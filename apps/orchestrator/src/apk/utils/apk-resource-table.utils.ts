@@ -30,13 +30,6 @@ export interface NamedBinaryXmlAttribute {
   data: number;
 }
 
-interface SimpleResourceEntry {
-  resourceId: number;
-  dataType: number;
-  data: number;
-  density: number;
-}
-
 export function* readBinaryResourceChunks(
   buffer: Buffer,
   startOffset = readChunkHeaderSize(buffer, 0),
@@ -134,11 +127,7 @@ export const readResourceTableHeader = (buffer: Buffer) => {
   if (buffer.length < 12 || buffer.readUInt16LE(0) !== resTableType) {
     return null;
   }
-  const stringPoolOffset = readChunkHeaderSize(buffer, 0);
-  const stringPoolChunk = readBinaryResourceChunks(
-    buffer,
-    stringPoolOffset,
-  ).next().value;
+  const stringPoolChunk = readBinaryResourceChunks(buffer).next().value;
   if (!stringPoolChunk || stringPoolChunk.type !== resStringPoolType) {
     return null;
   }
@@ -148,21 +137,18 @@ export const readResourceTableHeader = (buffer: Buffer) => {
   };
 };
 
-export function* readSimpleResourceEntries(
+export function* readResourceStringEntries(
   buffer: Buffer,
-  packageOffset: number,
-  packageSize: number,
-): Generator<SimpleResourceEntry> {
-  if (packageOffset + 284 > buffer.length) return;
+  pkg: BinaryResourceChunk,
+  sortedIds: readonly number[],
+) {
+  if (pkg.offset + 284 > buffer.length) return;
 
-  const packageId = buffer.readUInt32LE(packageOffset + 8);
-  const packageEnd = Math.min(packageOffset + packageSize, buffer.length);
-  const entriesStartOffset =
-    packageOffset + buffer.readUInt16LE(packageOffset + 2);
+  const packageId = buffer.readUInt32LE(pkg.offset + 8);
   for (const chunk of readBinaryResourceChunks(
     buffer,
-    entriesStartOffset,
-    packageEnd,
+    pkg.offset + pkg.headerSize,
+    pkg.offset + pkg.size,
   )) {
     if (chunk.type !== resTableTypeType || chunk.headerSize < 20) continue;
     const typeId = buffer.readUInt8(chunk.offset + 8);
@@ -174,7 +160,10 @@ export function* readSimpleResourceEntries(
         ? buffer.readUInt16LE(chunk.offset + 34)
         : 0;
 
-    for (let entryIndex = 0; entryIndex < entryCount; entryIndex += 1) {
+    const firstId = packageId * 0x01000000 + typeId * 0x00010000;
+    for (const resourceId of sortedIds) {
+      const entryIndex = resourceId - firstId;
+      if (entryIndex < 0 || entryIndex >= entryCount) continue;
       const entryOffsetPosition = offsetsStart + entryIndex * 4;
       if (entryOffsetPosition + 4 > chunk.offset + chunk.size) break;
       const entryOffset = buffer.readUInt32LE(entryOffsetPosition);
@@ -184,10 +173,10 @@ export function* readSimpleResourceEntries(
       if (valueOffset + 16 > chunk.offset + chunk.size) continue;
       const flags = buffer.readUInt16LE(valueOffset + 2);
       if ((flags & 0x0001) !== 0) continue;
+      if (buffer[valueOffset + 11] !== typedValueString) continue;
 
       yield {
-        resourceId: packageId * 0x01000000 + typeId * 0x00010000 + entryIndex,
-        dataType: buffer.readUInt8(valueOffset + 11),
+        resourceId,
         data: buffer.readUInt32LE(valueOffset + 12),
         density,
       };

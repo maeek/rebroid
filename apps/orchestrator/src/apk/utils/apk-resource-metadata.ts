@@ -1,9 +1,9 @@
-import { resTablePackageType, typedValueString } from '../types/apk.types';
+import { resTablePackageType } from '../types/apk.types';
 import { imageMimeType } from './apk-image.utils';
 import {
   readBinaryResourceChunks,
   readResourceTableHeader,
-  readSimpleResourceEntries,
+  readResourceStringEntries,
   scoreResourceIconPath,
 } from './apk-resource-table.utils';
 
@@ -17,6 +17,10 @@ export function readApkResourceMetadata(
   const header = readResourceTableHeader(resources);
   if (!header) return { label, icons };
 
+  // Walk requested slots once, in the same order as the on-disk offset table.
+  const ids = new Set(iconIds);
+  if (labelId !== undefined) ids.add(labelId);
+  const sortedIds = [...ids].filter(Number.isInteger).sort((a, b) => a - b);
   for (const chunk of readBinaryResourceChunks(
     resources,
     header.packagesOffset,
@@ -24,12 +28,11 @@ export function readApkResourceMetadata(
     if (chunk.type !== resTablePackageType) continue;
     // Android label lookup uses the first matching string in each package.
     let foundLabelInPackage = false;
-    for (const entry of readSimpleResourceEntries(
+    for (const entry of readResourceStringEntries(
       resources,
-      chunk.offset,
-      chunk.size,
+      chunk,
+      sortedIds,
     )) {
-      if (entry.dataType !== typedValueString) continue;
       if (!label && !foundLabelInPackage && entry.resourceId === labelId) {
         foundLabelInPackage = true;
         label = header.strings[entry.data] || null;

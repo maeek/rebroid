@@ -7,7 +7,7 @@ import {
   readLength16,
   readLength8,
   readResourceTableHeader,
-  readSimpleResourceEntries,
+  readResourceStringEntries,
   readUtf16String,
   readUtf8String,
   scoreResourceIconPath,
@@ -119,7 +119,13 @@ describe('apk resource table utilities', () => {
     expect(readResourceTableHeader(Buffer.from([0x02]))).toBeNull();
     expect(readUtf8String(Buffer.from([0x80]), 0)).toBe('');
     expect(readUtf16String(Buffer.from([0x00, 0x80]), 0)).toBe('');
-    expect([...readSimpleResourceEntries(Buffer.alloc(0), 0, 0)]).toEqual([]);
+    expect([
+      ...readResourceStringEntries(
+        Buffer.alloc(0),
+        { offset: 0, size: 0, type: 0x200, headerSize: 0 },
+        [0x7f010000],
+      ),
+    ]).toEqual([]);
   });
 
   it('reads bounded simple resource entries', () => {
@@ -140,11 +146,14 @@ describe('apk resource table utilities', () => {
     resources.writeUInt32LE(2, chunkOffset + 52);
 
     expect([
-      ...readSimpleResourceEntries(resources, 0, resources.length),
+      ...readResourceStringEntries(
+        resources,
+        { offset: 0, size: resources.length, type: 0x200, headerSize: 284 },
+        [0x7f010000],
+      ),
     ]).toEqual([
       {
         resourceId: 0x7f010000,
-        dataType: 0x03,
         data: 2,
         density: 480,
       },
