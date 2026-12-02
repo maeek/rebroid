@@ -19,6 +19,7 @@ type ViewerErrorDetails = {
 } | null
 
 export type ViewerSearchParams = {
+  run?: string
   keyboard?: string
   sound?: string
   player?: string

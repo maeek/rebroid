@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { IconPlus } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -17,6 +17,7 @@ import { ExternalDeviceConnection } from './device-connection'
 import type { ExternalDevice, ExternalDeviceAvailability } from '@/shared/contracts/external-device'
 
 export function ExternalDevicesPage({
+  shortcuts,
   initialDevices,
   availability,
   administrator,
@@ -26,6 +27,7 @@ export function ExternalDevicesPage({
   openRegistration = false,
   loading = false
 }: {
+  shortcuts?: ReactNode
   initialDevices: ExternalDevice[]
   availability?: ExternalDeviceAvailability
   administrator: boolean
@@ -77,6 +79,7 @@ export function ExternalDevicesPage({
         }
       />
       <PageContent>
+        {enabled && canConnect ? shortcuts : null}
         {loading ? (
           <Notice
             loading

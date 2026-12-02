@@ -1,47 +1,38 @@
 import { Suspense } from 'react'
-import { AppsList } from '@/features/applications/list/apps-list'
-import { AppsPageSkeleton } from '@/features/applications/list/apps-page-skeleton'
-import { StandardPage } from '@/shared/ui/page/page-layout'
+import { AppsInventory } from '@/features/applications/list/apps-list'
+import { AppsInventorySkeleton } from '@/features/applications/list/apps-page-skeleton'
+import { AppsListHeader } from '@/features/applications/list/components/apps-list-header'
+import { WorkflowShortcuts } from '@/features/shortcuts/workflow-shortcuts'
+import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { hasPermission } from '@/shared/permissions/permissions'
+import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { getAppsListPageData } from './page-data.server'
 
 const AppsPageContent = async () => {
-  const {
-    apps,
-    appsLoadedAt,
-    canCreate,
-    canStart,
-    canStop,
-    canDelete,
-    canFilterByOwner,
-    canViewSnapshots,
-    currentOwnerUserId,
-    initialSettings,
-    orchestratorError
-  } = await getAppsListPageData()
-
+  const { apps, ...props } = await getAppsListPageData()
   return (
-    <AppsList
-      canCreate={canCreate}
-      canStart={canStart}
-      canStop={canStop}
-      canDelete={canDelete}
-      canFilterByOwner={canFilterByOwner}
-      canViewSnapshots={canViewSnapshots}
+    <AppsInventory
+      {...props}
       yourApps={apps}
-      appsLoadedAt={appsLoadedAt}
-      currentOwnerUserId={currentOwnerUserId}
-      initialSettings={initialSettings}
-      orchestratorError={orchestratorError}
     />
   )
 }
 
-export const AppsListPageEntry = () => {
-  return (
-    <StandardPage gridToolbar>
-      <Suspense fallback={<AppsPageSkeleton withLayout={false} />}>
+const Header = async () => {
+  const user = await getCurrentUserContext()
+  return <AppsListHeader canCreate={hasPermission(user.permissions, 'applications:create')} />
+}
+
+export const AppsListPageEntry = () => (
+  <StandardPage gridToolbar>
+    <Suspense fallback={<AppsListHeader loading />}>
+      <Header />
+    </Suspense>
+    <PageContent>
+      <WorkflowShortcuts scope='managed' />
+      <Suspense fallback={<AppsInventorySkeleton />}>
         <AppsPageContent />
       </Suspense>
-    </StandardPage>
-  )
-}
+    </PageContent>
+  </StandardPage>
+)

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
@@ -9,7 +9,7 @@ import { PlatformOverviewLayout } from './platform-overview-layout'
 import { PlatformQuickGlanceSection } from './platform-quick-glance-section'
 import { PlatformRecentApps, recentlyOpenedAppsQueryKey } from './platform-recent-apps'
 
-export const PlatformOverviewPageClient = () => {
+export const PlatformOverviewPageClient = ({ shortcuts }: { shortcuts?: ReactNode }) => {
   const router = useRouter()
   const queryClient = useQueryClient()
   const [refreshKey, setRefreshKey] = useState(0)
@@ -40,6 +40,7 @@ export const PlatformOverviewPageClient = () => {
 
   return (
     <PlatformOverviewLayout
+      shortcuts={shortcuts}
       actions={
         <PlatformPageRefreshButton
           refreshResult={refreshResult}

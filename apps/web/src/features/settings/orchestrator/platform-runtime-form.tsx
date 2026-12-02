@@ -25,6 +25,7 @@ const runtimeFields = [
   'dockerImageRegistry',
   'defaultInactivityTimeoutSeconds',
   'maxApkUploadSizeMb',
+  'removeRuntimeOnStop',
   'removeDataOnDelete',
   'androidRendering'
 ] as const satisfies ReadonlyArray<keyof Omit<RuntimeUiSettingsPatch, 'services'>>
@@ -184,7 +185,7 @@ export const PlatformRuntimeForm = ({
         open={restoreOpen}
         onOpenChange={setRestoreOpen}
         title='Restore runtime defaults?'
-        description='Replace unsaved edits and immediately restore defaults for new apps, APK uploads, and service connections. Existing app definitions and the app data deletion policy are kept.'
+        description='Replace unsaved edits and immediately restore defaults for new apps, cleanup on stop, APK uploads, and service connections. Existing app definitions and the app data deletion policy are kept.'
         confirmLabel='Restore defaults'
         confirmDisabled={unavailable}
         tone='warning'

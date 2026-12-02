@@ -12,6 +12,7 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AuthPanel } from '@/features/auth/components/auth-panel'
+import { getLandingPath } from '@/hooks/use-desktop-viewport'
 import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { completeRequiredPasswordChangeAction } from '@/server/users/actions/complete-required-password-change-action'
@@ -56,7 +57,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
         return
       }
       toast({ title: 'Password updated', variant: 'success' })
-      router.replace('/apps')
+      router.replace(getLandingPath())
       router.refresh()
     } catch (submitError) {
       setError(getDisplayErrorMessage(submitError))

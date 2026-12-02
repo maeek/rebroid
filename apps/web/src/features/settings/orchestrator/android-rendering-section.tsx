@@ -88,7 +88,6 @@ export const AndroidRenderingSection = ({
       surface='plain'
       title='Hardware Acceleration'
       description='Choose how Redroid renders Android apps.'
-      className='@min-[48rem]/runtime:col-span-2 @min-[96rem]/runtime:col-span-1'
       contentClassName='gap-4'
     >
       {loading ? <FormLoadingBoundary>{fields}</FormLoadingBoundary> : fields}

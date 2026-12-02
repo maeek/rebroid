@@ -313,10 +313,12 @@ it.each(['webrtc', 'websocket'] as const)(
       expect(card).toHaveStyle({ rowGap: '6px' })
       expect(width / (height - headerHeight - 6)).toBeCloseTo(ratio)
       // This fixture is docked bottom-right; its 36px toolbar plus 8px gap faces left.
-      expect(x - 44).toBeGreaterThanOrEqual(24 - 1e-8)
-      expect(x + width).toBeLessThanOrEqual(window.innerWidth - 24 + 1e-8)
-      expect(y).toBeGreaterThanOrEqual(24 - 1e-8)
-      expect(y + height).toBeLessThanOrEqual(window.innerHeight - 24 + 1e-8)
+      // CSS serialization can round fractional positions and sizes independently.
+      const cssTolerance = 0.001
+      expect(x - 44).toBeGreaterThanOrEqual(24 - cssTolerance)
+      expect(x + width).toBeLessThanOrEqual(window.innerWidth - 24 + cssTolerance)
+      expect(y).toBeGreaterThanOrEqual(24 - cssTolerance)
+      expect(y + height).toBeLessThanOrEqual(window.innerHeight - 24 + cssTolerance)
       expect(screen.getByTitle('display viewer')).toBe(iframe)
       expect(iframe.contentWindow).toBe(frameWindow)
       expect(iframe).toHaveAttribute('src', frameSrc)

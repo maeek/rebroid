@@ -38,7 +38,11 @@ describe('login card', () => {
     expect(signIn).not.toHaveBeenCalled()
   })
 
-  it('signs in directly after valid credentials when MFA is disabled', async () => {
+  it.each([
+    [false, '/apps'],
+    [true, '/platform']
+  ] as const)('opens the viewport landing page after login (desktop: %s)', async (desktop, destination) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: desktop }))
     vi.mocked(beginLoginAction).mockResolvedValue(successfulAction(false))
     const navigate = vi.fn()
     render(<LoginCard navigate={navigate} />)
@@ -55,7 +59,7 @@ describe('login card', () => {
         redirect: false
       })
     )
-    expect(navigate).toHaveBeenCalledWith('/apps')
+    expect(navigate).toHaveBeenCalledWith(destination)
   })
 
   it('performs a full navigation directly to forced password change after login', async () => {

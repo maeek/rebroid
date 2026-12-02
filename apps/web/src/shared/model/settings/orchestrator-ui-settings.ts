@@ -12,6 +12,7 @@ export interface OrchestratorUiSettings {
   defaultInactivityTimeoutSeconds: number
   maxApkUploadSizeMb: number
   appListRefreshIntervalSeconds: number
+  removeRuntimeOnStop: boolean
   removeDataOnDelete: boolean
   scrcpyTransport: ScrcpyTransport
   defaultViewerPreset: ViewerStreamingPreset
@@ -68,6 +69,7 @@ export const pickGeneralUiSettings = (settings: GeneralUiSettings): GeneralUiSet
 
 type RuntimeUiSettings = Pick<
   OrchestratorUiSettings,
+  | 'removeRuntimeOnStop'
   | 'defaultContainerImage'
   | 'dockerImageRegistry'
   | 'defaultInactivityTimeoutSeconds'
@@ -92,6 +94,7 @@ export const defaultOrchestratorUiSettings: OrchestratorUiSettings = {
   defaultInactivityTimeoutSeconds: 900,
   maxApkUploadSizeMb: 512,
   appListRefreshIntervalSeconds: 5,
+  removeRuntimeOnStop: false,
   removeDataOnDelete: true,
   scrcpyTransport: 'webrtc',
   defaultViewerPreset: 'low-latency',
@@ -138,6 +141,7 @@ export const defaultRuntimeSettingsResponse: OrchestratorSettingsResponse = {
   androidRendering: defaultOrchestratorUiSettings.androidRendering,
   defaultContainerImage: defaultOrchestratorUiSettings.defaultContainerImage,
   dockerImageRegistry: defaultOrchestratorUiSettings.dockerImageRegistry,
+  removeRuntimeOnStop: defaultOrchestratorUiSettings.removeRuntimeOnStop,
   defaultScrcpyTransport: defaultOrchestratorUiSettings.scrcpyTransport,
   defaultInactivityTimeoutSeconds: defaultOrchestratorUiSettings.defaultInactivityTimeoutSeconds,
   maxApkUploadSizeMb: defaultOrchestratorUiSettings.maxApkUploadSizeMb,
@@ -179,6 +183,7 @@ export const normalizeOrchestratorUiSettings = (
   orchestratorApiUrl,
   appListRefreshIntervalSeconds:
     Number(web.appListRefreshIntervalSeconds) || defaultOrchestratorUiSettings.appListRefreshIntervalSeconds,
+  removeRuntimeOnStop: orchestrator.removeRuntimeOnStop === true,
   removeDataOnDelete:
     typeof web.removeDataOnDelete === 'boolean'
       ? web.removeDataOnDelete

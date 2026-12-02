@@ -11,6 +11,8 @@ import type { PlatformImage } from '@/shared/contracts/platform'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import type { AndroidRenderingSettings } from '@rebroid/android-application-core/redroid-runtime'
 
+const cleanupSwitchClassName = 'relative after:absolute after:-inset-x-1 after:-inset-y-3 focus-visible:ring-ring'
+
 const numberValue = (value: number, fallback: number) => (Number.isFinite(value) ? value : fallback)
 
 export const PlatformRuntimeFieldsSection = ({
@@ -38,7 +40,7 @@ export const PlatformRuntimeFieldsSection = ({
     <form
       id='runtime-defaults-form'
       aria-label='Runtime defaults'
-      className='grid min-w-0 items-stretch gap-6 @min-[48rem]/runtime:grid-cols-2 @min-[96rem]/runtime:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(16rem,0.85fr)]'
+      className='grid min-w-0 items-stretch gap-6 @min-[48rem]/runtime:grid-cols-2'
       onSubmit={onSubmit}
     >
       <Section
@@ -90,7 +92,6 @@ export const PlatformRuntimeFieldsSection = ({
         surface='plain'
         title='App behavior'
         className='@container/behavior'
-        description='Session behavior, APK uploads, and app data.'
         contentClassName='gap-6'
       >
         <div className='grid min-w-0 gap-x-form-column gap-y-4 @min-[30rem]/behavior:grid-cols-2'>
@@ -150,6 +151,30 @@ export const PlatformRuntimeFieldsSection = ({
             )}
           </FormField>
         </div>
+      </Section>
+      <Section
+        surface='plain'
+        title='App cleanup'
+        contentClassName='gap-6'
+      >
+        <FormField
+          layout='vertical'
+          label='Clean up Docker resources when an app stops'
+          modified={!loading && settings.removeRuntimeOnStop !== savedSettings.removeRuntimeOnStop}
+          controlId='runtime-cleanup-on-stop'
+          description='Remove the app’s container, network, and temporary volumes after a manual stop or inactivity timeout. Persistent profiles are kept.'
+        >
+          {loading ? (
+            <Skeleton className='h-5 w-9' />
+          ) : (
+            <Switch
+              className={cleanupSwitchClassName}
+              checked={settings.removeRuntimeOnStop}
+              disabled={disabled}
+              onCheckedChange={removeRuntimeOnStop => onSettingsChange({ removeRuntimeOnStop })}
+            />
+          )}
+        </FormField>
         <FormField
           layout='vertical'
           label='Remove app data on delete'
@@ -161,6 +186,7 @@ export const PlatformRuntimeFieldsSection = ({
             <Skeleton className='h-5 w-9' />
           ) : (
             <Switch
+              className={cleanupSwitchClassName}
               checked={settings.removeDataOnDelete}
               disabled={disabled}
               onCheckedChange={removeDataOnDelete => onSettingsChange({ removeDataOnDelete })}

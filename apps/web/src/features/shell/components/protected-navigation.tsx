@@ -85,21 +85,19 @@ export const ProtectedNavigation = ({
 
   return (
     <div className={styles.root}>
-      {isAdmin ? (
-        <ul className={styles.list}>
-          {overviewSections.map(({ name, Icon, href }) => (
-            <NavLink
-              key={href}
-              href={href}
-              label={name}
-              Icon={Icon}
-              isActive={itemIsActive(href)}
-              variant={variant}
-              onNavigate={onNavigate}
-            />
-          ))}
-        </ul>
-      ) : null}
+      <ul className={styles.list}>
+        {overviewSections.map(({ name, Icon, href }) => (
+          <NavLink
+            key={href}
+            href={href}
+            label={name}
+            Icon={Icon}
+            isActive={itemIsActive(href)}
+            variant={variant}
+            onNavigate={onNavigate}
+          />
+        ))}
+      </ul>
       <SectionHeader
         title='Apps'
         variant={variant}

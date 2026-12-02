@@ -17,13 +17,15 @@ import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 
-const { health, load } = vi.hoisted(() => ({
+const { health, load, currentUser } = vi.hoisted(() => ({
+  currentUser: vi.fn(() => Promise.resolve({ isPlatformAdmin: true })),
   health: vi.fn(() => Promise.resolve({ services: { orchestrator: { ok: false } } })),
   load: vi.fn()
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }), unstable_rethrow: vi.fn() }))
 vi.mock('@/server/auth/authorization', async importOriginal => ({
   ...(await importOriginal<typeof import('@/server/auth/authorization')>()),
+  getCurrentUser: currentUser,
   requireAdmin: vi.fn()
 }))
 vi.mock('@/server/orchestrator/orchestrator-page-read', async importOriginal => ({
@@ -78,7 +80,7 @@ const resolveBoundary = async (entry: ReactNode | Promise<ReactNode>) => {
 
 describe('runtime page outage matrix', () => {
   it.each([
-    ['Overview', () => PlatformOverviewPageEntry()],
+    ['Overview', () => PlatformOverviewPageEntry({ shortcuts: null })],
     ['Create app', () => CreateAppPageEntry()],
     ['Build Google Play image', () => RuntimeImageBuilderPageEntry()],
     ['Build custom image', () => CustomRuntimeImageBuilderPageEntry()],
@@ -93,6 +95,15 @@ describe('runtime page outage matrix', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
     expect(screen.queryByRole('table')).toBeNull()
     expect(load).not.toHaveBeenCalled()
+  })
+
+  it('shows personal shortcuts without requesting platform health for a regular account', async () => {
+    currentUser.mockResolvedValueOnce({ isPlatformAdmin: false })
+    render(await PlatformOverviewPageEntry({ shortcuts: <button>Show shop card</button> }))
+    expect(screen.getByRole('heading', { name: 'Overview' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Show shop card' })).toBeVisible()
+    expect(screen.queryByText('Capacity')).toBeNull()
+    expect(health).not.toHaveBeenCalled()
   })
 
   it('keeps the firewall page refreshable during an orchestrator outage and skips dependent reads', async () => {

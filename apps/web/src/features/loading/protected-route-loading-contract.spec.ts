@@ -18,7 +18,7 @@ const renderableRoutes = [
   '(standard)/automations/create',
   '(standard)/automations/runs/active',
   '(standard)/automations/triggers',
-  '(standard)/platform/(overview)',
+  '(standard)/(overview)/platform',
   '(standard)/platform/ai/(providers)',
   '(standard)/platform/ai/[providerId]',
   '(standard)/platform/casting',

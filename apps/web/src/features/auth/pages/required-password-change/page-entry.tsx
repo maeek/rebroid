@@ -8,7 +8,7 @@ export const RequiredPasswordChangePageEntry = async () => {
   const [user, settings] = await Promise.all([getAuthenticatedUser(), getWebSettings()])
 
   if (!user.passwordChangeRequired) {
-    redirect('/apps')
+    redirect('/')
   }
 
   return (

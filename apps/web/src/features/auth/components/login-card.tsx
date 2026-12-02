@@ -8,6 +8,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
+import { getLandingPath } from '@/hooks/use-desktop-viewport'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { beginLoginAction } from '@/server/users/actions/begin-login-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -27,9 +28,9 @@ export default function LoginCard({
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [step, setStep] = useState<'credentials' | 'mfa'>('credentials')
-  const [postLoginPath, setPostLoginPath] = useState('/apps')
+  const [requiresPasswordChange, setRequiresPasswordChange] = useState(false)
 
-  const completeSignIn = async (authenticationCode: string | undefined, destination: string) => {
+  const completeSignIn = async (authenticationCode: string | undefined, passwordChangeRequired: boolean) => {
     const result = await signIn('credentials', {
       username,
       password,
@@ -43,7 +44,7 @@ export default function LoginCard({
       )
     }
 
-    navigate(destination)
+    navigate(passwordChangeRequired ? requiredPasswordChangePath : getLandingPath())
   }
 
   const submitCredentials = async () => {
@@ -56,13 +57,12 @@ export default function LoginCard({
     setError(null)
     try {
       const result = unwrapActionResult(await beginLoginAction({ username, password }))
-      const destination = result.passwordChangeRequired ? requiredPasswordChangePath : '/apps'
       if (result.mfaRequired) {
-        setPostLoginPath(destination)
+        setRequiresPasswordChange(result.passwordChangeRequired)
         setStep('mfa')
         return
       }
-      await completeSignIn(undefined, destination)
+      await completeSignIn(undefined, result.passwordChangeRequired)
     } catch (submitError) {
       setError(getDisplayErrorMessage(submitError, 'Login failed. Refresh the page and try again.'))
     } finally {
@@ -78,7 +78,7 @@ export default function LoginCard({
     setIsSubmitting(true)
     setError(null)
     try {
-      await completeSignIn(mfaCode, postLoginPath)
+      await completeSignIn(mfaCode, requiresPasswordChange)
     } catch (submitError) {
       setError(getDisplayErrorMessage(submitError, 'Could not verify the authentication code.'))
     } finally {

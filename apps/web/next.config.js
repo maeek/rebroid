@@ -1,5 +1,3 @@
-/** @type {import('next').NextConfig} */
-const apkUploadBodySizeLimit = process.env.NEXT_PROXY_CLIENT_MAX_BODY_SIZE || '512mb'
 const allowedDevOrigins = (process.env.NEXT_ALLOWED_DEV_ORIGINS || '')
   .split(',')
   .map(origin => origin.trim())
@@ -21,7 +19,7 @@ const nextConfig = {
   // disabled so same-origin viewer routes do not trigger redirect loops.
   skipTrailingSlashRedirect: true,
   experimental: {
-    proxyClientMaxBodySize: apkUploadBodySizeLimit,
+    proxyClientMaxBodySize: '4mb',
     serverActions: {
       bodySizeLimit: process.env.NEXT_SERVER_ACTIONS_BODY_SIZE_LIMIT || '4mb'
     }
@@ -46,11 +44,6 @@ const nextConfig = {
   ],
   redirects: async () => {
     return [
-      {
-        source: '/',
-        destination: '/apps',
-        permanent: true
-      },
       {
         source: '/devices/external',
         destination: '/devices',

@@ -145,7 +145,7 @@ export const resolveDisplayViewerPageState = async ({
 
   let session: ScrcpySession
   try {
-    session = await opening.openSession()
+    session = await opening.openSession(searchParams?.run)
   } catch (error) {
     unstable_rethrow(error)
     if (error instanceof PublicActionError && error.code === 'forbidden') {
@@ -157,6 +157,12 @@ export const resolveDisplayViewerPageState = async ({
     }
     if (lookupIsUnavailableToUser(error)) return appUnavailable()
     if (error instanceof OrchestratorRequestError && error.status === 409) {
+      if (searchParams?.run)
+        return viewerUnavailable({
+          title: 'Shortcut result unavailable',
+          description: 'The app or its profile changed. Run the shortcut again to open its result.',
+          appHref
+        })
       return viewerUnavailable({
         title: 'App is not ready for viewing',
         description: 'The app’s runtime changed while opening the display.',
