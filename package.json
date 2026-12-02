@@ -1,9 +1,9 @@
 {
   "name": "rebroid",
   "private": true,
-  "packageManager": "pnpm@10.12.4",
+  "packageManager": "pnpm@10.34.9",
   "engines": {
-    "node": ">=24 <25"
+    "node": ">=24.9 <25"
   },
   "scripts": {
     "build": "turbo run build",
@@ -37,18 +37,19 @@
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
-    "dependency-cruiser": "^16.10.4",
-    "knip": "^5.63.1",
-    "openapi-typescript": "^7.9.1",
-    "turbo": "^2.11.11",
+    "dependency-cruiser": "^18.9.0",
+    "knip": "^6.50.0",
+    "openapi-typescript": "^7.13.0",
+    "turbo": "^2.11.13",
     "typescript": "catalog:"
   },
   "pnpm": {
     "overrides": {
-      "@nestjs/platform-express": "11.2.4",
-      "@nestjs/websockets": "11.2.4",
+      "@nestjs/platform-express": "11.2.12",
+      "@nestjs/websockets": "11.2.12",
       "@nestjs/platform-express>multer": "^2.2.0",
-      "@nestjs/swagger>js-yaml": "^4.3.1",
+      "@nestjs/schedule>cron": "4.4.2",
+      "js-yaml@4": "4.3.2",
       "dockerode>protobufjs": "^7.6.3",
       "monaco-editor>dompurify": "^3.4.17",
       "next-auth>uuid": "^11.1.1",
@@ -59,7 +60,18 @@
       "find-my-way@^9": "^9.7.0",
       "browserslist@^4": "^4.28.7",
       "baseline-browser-mapping@^2": "^2.11.0",
-      "@grpc/grpc-js@^1": "^1.14.5"
+      "@grpc/grpc-js@^1": "^1.14.5",
+      "ws@8": "8.23.1",
+      "glob@10": "14.0.7",
+      "glob@13": "14.0.7",
+      "glob@14": "14.0.7",
+      "minimatch@10": "11.0.10",
+      "minimatch@11": "11.0.10",
+      "brace-expansion@1": "1.1.22",
+      "brace-expansion@2": "2.1.8",
+      "cross-spawn@7": "7.1.2",
+      "terser@5": "5.51.4",
+      "vite@8": "8.4.1"
     }
   }
 }

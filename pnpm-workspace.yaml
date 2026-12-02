@@ -3,7 +3,7 @@ packages:
   - packages/*
 
 catalog:
-  "@types/node": ^24.19.2
+  "@types/node": ^24.19.4
   anser: 2.3.5
   prettier: 3.10.1
   typescript: ^5.9.3
