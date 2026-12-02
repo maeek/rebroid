@@ -43,6 +43,7 @@ const settings = (): StoredOrchestratorSettings => ({
   androidRendering: { mode: 'software', renderDevice: null },
   defaultContainerImage: 'rebroid:test',
   dockerImageRegistry: null,
+  removeRuntimeOnStop: false,
   defaultScrcpyTransport: 'webrtc',
   defaultInactivityTimeoutSeconds: 900,
   maxApkUploadSizeMb: 64,

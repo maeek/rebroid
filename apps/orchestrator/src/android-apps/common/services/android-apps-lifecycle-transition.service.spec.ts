@@ -218,6 +218,9 @@ describe('committed application changes', () => {
       } as never),
       new AndroidAppsProvisioningTrackerService(),
     );
+    const removeStoppedRuntime = jest.fn(async (app: AndroidApplication) => {
+      app.containerId = null;
+    });
     const power = new AndroidAppsPowerService(
       docker as never,
       {} as never,
@@ -227,11 +230,12 @@ describe('committed application changes', () => {
       } as never,
       queries,
       reconciler,
-      { releaseDisplaySessions: jest.fn() } as never,
+      { releaseDisplaySessions: jest.fn(), removeStoppedRuntime } as never,
       {} as never,
       {} as never,
       transitions,
       {} as never,
+      { getSettings: async () => ({ removeRuntimeOnStop: true }) } as never,
     );
     const lifecycle = new AndroidAppsLifecycleService(
       {} as never,
@@ -250,6 +254,7 @@ describe('committed application changes', () => {
 
     await rows.update(app.id, { lastScrcpyActivityAt: lastStartedAt });
     await sweep.stopInactiveApplications();
+    expect(removeStoppedRuntime).toHaveBeenCalledTimes(1);
     expect(docker.stopContainer.mock.calls).toEqual([['current-container', 0]]);
     await expect(queries.getStored(app.id)).resolves.toMatchObject({
       status: AndroidApplicationStatus.Stopped,

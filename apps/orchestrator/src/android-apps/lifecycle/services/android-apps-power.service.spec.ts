@@ -1,3 +1,6 @@
+import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
+import { AndroidAppsRemovalCleanupService } from './android-apps-removal-cleanup.service';
+import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
 import { InitializeSqliteSchema1800000008000 } from '../../../database/migrations/1800000008000-initialize-sqlite-schema';
 import { AndroidApplication } from '../../android-application.entity';
@@ -23,7 +26,7 @@ const deferred = () => {
   return { promise, release };
 };
 
-describe('Android application power commands', () => {
+describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
   it('drains container creation before Stop and fences callbacks from the old Start', async () => {
     const db = await new SerializedSqliteDataSource({
       type: 'better-sqlite3',
@@ -47,7 +50,8 @@ describe('Android application power commands', () => {
           containerImage: 'fixture',
           containerName: 'fixture',
           networkName: 'fixture',
-          volumeName: 'fixture',
+          volumeName: 'fixture-data',
+          profileMode: ApplicationProfileMode.Persistent,
           networkPolicyEnabled: false,
           networkPolicyAllowCidrs: '[]',
           savedProfilesJson: '[]',
@@ -90,17 +94,29 @@ describe('Android application power commands', () => {
           await releaseRestart.promise;
         }),
         stopContainer: jest.fn(),
+        removeContainer: jest.fn(),
+        removeNetwork: jest.fn(),
+        findContainerByName: jest.fn(),
       };
+      const cleanup = new AndroidAppsRemovalCleanupService(
+        docker as never,
+        docker as never,
+        {} as never,
+        {} as never,
+        { remove: jest.fn(), removeStartupGuard: jest.fn() } as never,
+        {} as never,
+        { releaseSessionsForApp: async () => {} } as never,
+        new AndroidAppsPolicyGate(),
+      );
+      const createApplicationContainer = jest.fn(async () => {
+        creating.release();
+        await releaseCreate.promise;
+        return { id: 'container-created-during-stop' };
+      });
       const activation = new AndroidAppsRuntimeActivationService(
         {} as never,
         docker as never,
-        {
-          createApplicationContainer: async () => {
-            creating.release();
-            await releaseCreate.promise;
-            return { id: 'container-created-during-stop' };
-          },
-        } as never,
+        { createApplicationContainer } as never,
         { imageExists: async () => true } as never,
         { engineSummary: async () => ({}) } as never,
         { shouldPrepareRemoteAccess: () => false } as never,
@@ -146,7 +162,7 @@ describe('Android application power commands', () => {
             outcome: 'unchanged',
           }),
         } as never,
-        { releaseDisplaySessions: jest.fn() } as never,
+        cleanup,
         {
           prepareRuntimeProfile,
           prepareRuntimeDefaults: jest.fn(),
@@ -156,6 +172,7 @@ describe('Android application power commands', () => {
         startWorker,
         transitions,
         {} as never,
+        { getSettings: async () => ({ removeRuntimeOnStop }) } as never,
       );
       const commands = new AndroidAppsLifecycleService(
         {} as never,
@@ -178,6 +195,23 @@ describe('Android application power commands', () => {
         'Another application command',
       );
       releaseCreate.release();
+      if (removeRuntimeOnStop) {
+        docker.removeNetwork.mockRejectedValueOnce(new Error('network busy'));
+        await expect(stop).rejects.toThrow('network busy');
+        await expect(queries.getStored(app.id)).resolves.toMatchObject({
+          status: AndroidApplicationStatus.Error,
+          containerId: null,
+        });
+        expect(docker.removeContainer).toHaveBeenCalledWith(
+          'container-created-during-stop',
+          {
+            applicationId: app.id,
+            force: false,
+            removeVolumes: true,
+          },
+        );
+        stop = commands.stop(app.id);
+      }
       await expect(stop).resolves.toMatchObject({
         status: AndroidApplicationStatus.Stopped,
       });
@@ -186,9 +220,32 @@ describe('Android application power commands', () => {
         0,
       );
       expect(docker.startContainer).not.toHaveBeenCalled();
+      expect(docker.removeContainer).toHaveBeenCalledTimes(
+        removeRuntimeOnStop ? 1 : 0,
+      );
+      if (removeRuntimeOnStop) {
+        expect(docker.removeNetwork).toHaveBeenLastCalledWith(
+          app.networkName,
+          app.id,
+        );
+        createApplicationContainer.mockResolvedValueOnce({
+          id: 'replacement-container',
+        });
+      } else {
+        expect(docker.removeNetwork).not.toHaveBeenCalled();
+      }
 
       await commands.start(app.id);
       await startingAgain.promise;
+      expect(createApplicationContainer).toHaveBeenCalledTimes(
+        removeRuntimeOnStop ? 2 : 1,
+      );
+      expect(createApplicationContainer).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          volumeName: 'fixture-data',
+          persistentData: true,
+        }),
+      );
       const [second] = await transitions.listJobs();
       expect(second.id).not.toBe(first.id);
       await expect(

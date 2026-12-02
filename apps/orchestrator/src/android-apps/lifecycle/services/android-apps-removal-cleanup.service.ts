@@ -15,6 +15,7 @@ import {
 import { DockerEngineConfigService } from '../../../config/docker-engine-config.service';
 import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
 import { AndroidApplication } from '../../android-application.entity';
+import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
 import { ApplicationProfileStorage } from '../policies/application-profile-storage';
 import { AndroidAppsRuntimeNetworkService } from '../../network/services/android-apps-runtime-network.service';
 import { AndroidAppsDisplaySidecarService } from '../../viewer/services/android-apps-display-sidecar.service';
@@ -34,6 +35,7 @@ export class AndroidAppsRemovalCleanupService {
     private readonly networkPolicy: NetworkPolicyService,
     private readonly runtimeNetwork: AndroidAppsRuntimeNetworkService,
     private readonly displaySidecar: AndroidAppsDisplaySidecarService,
+    private readonly policyGate: AndroidAppsPolicyGate,
   ) {}
 
   async cleanup(app: AndroidApplication, removeData: boolean) {
@@ -61,6 +63,27 @@ export class AndroidAppsRemovalCleanupService {
         this.resources.removeVolume(volumeName),
       ),
     );
+  }
+
+  async removeStoppedRuntime(app: AndroidApplication) {
+    await this.policyGate.run(app.id, async () => {
+      const containerId =
+        app.containerId ??
+        (await this.lifecycle.findContainerByName(app.containerName, app.id))
+          ?.Id;
+      if (containerId) {
+        // Docker removes anonymous volumes with the container and preserves named profile volumes.
+        await this.lifecycle.removeContainer(containerId, {
+          applicationId: app.id,
+          force: false,
+          removeVolumes: true,
+        });
+        app.containerId = null;
+        await this.networkPolicy.remove(app, containerId);
+      }
+      await this.networks.removeNetwork(app.networkName, app.id);
+      await this.networkPolicy.removeStartupGuard(app.id);
+    });
   }
 
   async removeRuntimeForRecreation(app: AndroidApplication) {

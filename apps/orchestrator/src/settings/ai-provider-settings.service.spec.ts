@@ -8,6 +8,7 @@ const createSettings = (): StoredOrchestratorSettings => ({
   androidRendering: { mode: 'software', renderDevice: null },
   defaultContainerImage: 'redroid/redroid:latest',
   dockerImageRegistry: null,
+  removeRuntimeOnStop: false,
   defaultScrcpyTransport: viewerTransport.WebRTC,
   defaultInactivityTimeoutSeconds: 300,
   maxApkUploadSizeMb: 128,

@@ -213,6 +213,7 @@ describe('AppModule', () => {
     expect(latestBuild.json()).toEqual({ job: null });
     expect(invalidBuildKind.statusCode).toBe(400);
 
+    expect(response.json()).toMatchObject({ removeRuntimeOnStop: false });
     const renderingUrl = '/api/v1/settings/android-rendering';
     const rendering = await app.inject({
       method: 'GET',
@@ -245,6 +246,24 @@ describe('AppModule', () => {
       mode: 'host',
       renderDevice: '/dev/dri/renderD128',
     });
+    const cleanupSettings = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/settings',
+      headers,
+      payload: { removeRuntimeOnStop: true },
+    });
+    expect(cleanupSettings.statusCode).toBe(200);
+    expect(cleanupSettings.json()).toMatchObject({
+      removeRuntimeOnStop: true,
+      androidRendering: saved.json(),
+    });
+    const unrelated = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/settings',
+      headers,
+      payload: { maxApkUploadSizeMb: 128 },
+    });
+    expect(unrelated.json()).toMatchObject({ removeRuntimeOnStop: true });
 
     const aiCatalog = await app.inject({
       method: 'GET',

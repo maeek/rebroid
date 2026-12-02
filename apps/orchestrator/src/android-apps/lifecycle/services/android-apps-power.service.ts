@@ -9,6 +9,7 @@ import {
   DOCKER_CONTAINER_LIFECYCLE,
   type DockerContainerLifecyclePort,
 } from '../../../docker/contracts/docker-container-lifecycle.port';
+import { SettingsService } from '../../../settings/settings.service';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
 import { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
@@ -51,11 +52,14 @@ export class AndroidAppsPowerService {
     private readonly startLifecycle: AndroidAppsStartLifecycleService,
     private readonly transitions: AndroidAppsLifecycleTransitionService,
     private readonly features: FeatureFlagsService,
+    private readonly settings: SettingsService,
   ) {}
 
   async start(
     id: string,
-    dto: StartAndroidApplicationDto = {},
+    dto: StartAndroidApplicationDto & {
+      expectedProfile?: Required<StartAndroidApplicationDto>;
+    } = {},
     maxOpenApps?: number,
   ) {
     const { application: app, outcome } =
@@ -66,6 +70,16 @@ export class AndroidAppsPowerService {
       );
     }
     this.assertRunnable(app);
+    // The lifecycle command gate excludes profile switches until this start is reserved.
+    if (
+      dto.expectedProfile &&
+      (dto.expectedProfile.profileMode !== app.profileMode ||
+        dto.expectedProfile.profileName !== (app.profileName || 'default'))
+    ) {
+      throw new ConflictException(
+        'Application profile changed before the workflow could start it.',
+      );
+    }
     if (app.networkPolicyEnabled) {
       this.features.assertEnabled('feature.firewall');
     }
@@ -247,17 +261,37 @@ export class AndroidAppsPowerService {
       }
     }
     await this.cleanup.releaseDisplaySessions(id, 'stopping');
-    if (app.recreateContainerOnNextStart && app.containerId) {
-      await this.runtimePreparation.removeManagedContainer(app);
-      app.recreateContainerOnNextStart = false;
+    try {
+      if ((await this.settings.getSettings()).removeRuntimeOnStop) {
+        await this.cleanup.removeStoppedRuntime(app);
+        app.recreateContainerOnNextStart = false;
+      } else if (app.recreateContainerOnNextStart && app.containerId) {
+        await this.runtimePreparation.removeManagedContainer(app);
+        app.recreateContainerOnNextStart = false;
+      }
+    } catch (error) {
+      const message =
+        'Application stopped, but runtime cleanup could not finish.';
+      await this.transitions.markState(id, {
+        status: AndroidApplicationStatus.Error,
+        lifecycleStage: AndroidApplicationLifecycleStage.Error,
+        statusMessage: message,
+        lastError: message,
+        lastStoppedAt: new Date(),
+        containerId: app.containerId,
+        ...(!app.containerId && { appliedRendering: null }),
+      });
+      throw error;
     }
 
     await this.transitions.markState(id, {
       status: AndroidApplicationStatus.Stopped,
       lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
       statusMessage: stoppedStatusMessage(app),
+      lastError: null,
       lastStoppedAt: new Date(),
       containerId: app.containerId,
+      ...(!app.containerId && { appliedRendering: null }),
       recreateContainerOnNextStart: app.recreateContainerOnNextStart,
     });
     await this.logs.append(id, 'Application stopped', {
