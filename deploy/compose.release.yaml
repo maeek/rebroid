@@ -1,0 +1,32 @@
+services:
+  orchestrator:
+    build: !reset null
+    image: ${REBROID_IMAGE_PREFIX:-ghcr.io/maeek/rebroid}/orchestrator:${REBROID_IMAGE_TAG:?Set REBROID_IMAGE_TAG to a release tag}
+    environment:
+      GAPPS_PATCHER_IMAGE: ${REBROID_IMAGE_PREFIX:-ghcr.io/maeek/rebroid}/gapps-patcher:${REBROID_IMAGE_TAG:?Set REBROID_IMAGE_TAG to a release tag}
+
+  firewall-agent:
+    platform: linux/amd64
+    build: !reset null
+    image: ${REBROID_IMAGE_PREFIX:-ghcr.io/maeek/rebroid}/firewall-agent:${REBROID_IMAGE_TAG:?Set REBROID_IMAGE_TAG to a release tag}
+
+  web:
+    build: !reset null
+    image: ${REBROID_IMAGE_PREFIX:-ghcr.io/maeek/rebroid}/web:${REBROID_IMAGE_TAG:?Set REBROID_IMAGE_TAG to a release tag}
+
+  edge:
+    platform: linux/amd64
+    build: !reset null
+    image: ${REBROID_IMAGE_PREFIX:-ghcr.io/maeek/rebroid}/edge:${REBROID_IMAGE_TAG:?Set REBROID_IMAGE_TAG to a release tag}
+
+  display-sidecar:
+    build: !reset null
+    image: &display-image ${REBROID_IMAGE_PREFIX:-ghcr.io/maeek/rebroid}/display-sidecar:${REBROID_IMAGE_TAG:?Set REBROID_IMAGE_TAG to a release tag}
+
+  ocr-sidecar:
+    build: !reset null
+    image: ${REBROID_IMAGE_PREFIX:-ghcr.io/maeek/rebroid}/ocr-sidecar:${REBROID_IMAGE_TAG:?Set REBROID_IMAGE_TAG to a release tag}
+
+  external-adb:
+    build: !reset null
+    image: *display-image

@@ -30,7 +30,13 @@ services:
     ports: !override
       - "${REBROID_PORT:-3001}:3443"
     volumes:
-      - web-test-data:/app/data:ro
+      - type: volume
+        source: web-test-data
+        target: /app/data/certificates
+        read_only: true
+        volume:
+          subpath: certificates
+          nocopy: true
 
   display-sidecar:
     image: rebroid/display-sidecar:test

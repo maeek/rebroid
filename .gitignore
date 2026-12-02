@@ -15,6 +15,7 @@ uploads/
 deploy/docker-images/
 production/
 graphify-out/
+/docs/research/
 __pycache__/
 *.py[cod]
 .pytest_cache/

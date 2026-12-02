@@ -14,6 +14,9 @@ Use a native **Linux x86-64 (amd64)** host you administer, with rootful Docker E
 
 ### 1. Start Rebroid
 
+For prebuilt images, follow [Run a tagged release](docs/deployment.md#run-a-tagged-release).
+To build locally, clone the source and start the stack.
+
 ```bash
 git clone https://github.com/maeek/rebroid.git
 cd rebroid
@@ -21,6 +24,8 @@ docker compose -f deploy/compose.yaml up -d --build
 ```
 
 The first build includes the OCR service and its dependencies. The default stack generates internal secrets and a self-signed certificate automatically. If you’ll open Rebroid from another machine, set the browser-facing hostname or IP before starting the stack. [HTTPS and LAN setup](docs/deployment.md#local-https)
+
+For public hosting, use the proxy overlay and configure a public HTTPS hostname. [Reverse proxy setup](docs/deployment.md#reverse-proxies-and-media)
 
 ### 2. Sign in
 

@@ -14,8 +14,24 @@ case "$server_names" in
     ;;
 esac
 
+if ! trusted_proxies="$(printf '%s\n' "${REBROID_TRUSTED_PROXIES:-}" | tr ',' '\n' | awk '
+  NF == 0 { next }
+  NF != 1 { exit 1 }
+  {
+    parts = split($1, entry, "/")
+    if (parts > 2 || (parts == 2 && entry[2] !~ /^[1-9][0-9]*$/)) exit 1
+    if (entry[1] !~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ &&
+        entry[1] !~ /^[0-9A-Fa-f.]*:[0-9A-Fa-f:.]*$/) exit 1
+    print "set_real_ip_from " $1 ";"
+  }
+')"; then
+  echo "REBROID_TRUSTED_PROXIES must contain comma-separated IP addresses or CIDRs with nonzero prefixes." >&2
+  exit 1
+fi
+
 export REBROID_NGINX_SERVER_NAMES="$server_names"
-envsubst '${REBROID_NGINX_SERVER_NAMES}' \
+export REBROID_NGINX_TRUSTED_PROXIES="$trusted_proxies"
+envsubst '${REBROID_NGINX_SERVER_NAMES} ${REBROID_NGINX_TRUSTED_PROXIES}' \
   < /opt/rebroid-edge/nginx.conf.template \
   > /tmp/rebroid-nginx.conf
 

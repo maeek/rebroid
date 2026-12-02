@@ -1,0 +1,15 @@
+# Apply after the base and any release overlay when a reverse proxy fronts Rebroid.
+services:
+  edge:
+    environment:
+      REBROID_PUBLIC_HOSTS: ${REBROID_PUBLIC_HOSTS:?Set REBROID_PUBLIC_HOSTS to the public browser hostname}
+    ports: !override
+      - "${REBROID_PROXY_BIND_ADDRESS:-127.0.0.1}:${REBROID_HTTPS_PORT:-3443}:3443"
+
+  display-sidecar:
+    ports: !override
+      - "${REBROID_WEBRTC_BIND_ADDRESS:-127.0.0.1}:${DISPLAY_WEBRTC_UDP_PORT:-40000}:${DISPLAY_WEBRTC_UDP_PORT:-40000}/udp"
+
+  external-adb:
+    ports: !override
+      - "${REBROID_WEBRTC_BIND_ADDRESS:-127.0.0.1}:${EXTERNAL_DISPLAY_WEBRTC_UDP_PORT:-40002}:${EXTERNAL_DISPLAY_WEBRTC_UDP_PORT:-40002}/udp"

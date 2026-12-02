@@ -8,7 +8,7 @@ see [Contributing](../CONTRIBUTING.md#local-development).
 - A rootful engine and Compose provider with support for named-volume subdirectory mounts
   (`volume.subpath`), and access to the engine socket.
 - Android binder support for ReDroid.
-- Network access for initial builds, runtime images, and model downloads.
+- Network access for release image pulls or source builds, runtime images, and model downloads.
 - Host firewall support: Docker `DOCKER-USER`, nftables, or rootful Podman with Netavark.
 
 Rootless engines, Docker Desktop, Podman machine, and CNI-era Podman networking are unsupported.
@@ -17,6 +17,35 @@ On iptables deployments, the agent replaces its IPv4 forwarding rules in one `ip
 commit and preserves unrelated host rules.
 
 ## Start the stack
+
+### Run a tagged release
+
+Check out the source tag that matches the published images. In that checkout, set the tag for
+the [release overlay](../deploy/compose.release.yaml). Substitute your release tag for `v0.1.0`.
+Use Docker Compose 2.24.4 or later, or a Compose provider that supports `!reset` and
+`volume.subpath`.
+
+```bash
+export REBROID_IMAGE_TAG=v0.1.0
+docker compose -f deploy/compose.yaml -f deploy/compose.release.yaml pull
+docker compose -f deploy/compose.yaml -f deploy/compose.release.yaml up -d --no-build --pull never
+docker compose -f deploy/compose.yaml -f deploy/compose.release.yaml exec web cat /app/data/initial-admin-password
+```
+
+Open [https://localhost:3443](https://localhost:3443), sign in as `admin` with the initial password,
+and change it when prompted. Keep both Compose files and the tag in subsequent Compose commands.
+For USB devices, append `-f deploy/compose.usb.yaml` as described in
+[External Android devices](#external-android-devices).
+
+If you use Google Play image patching, also pull the worker on the engine that runs Rebroid.
+The release overlay configures the orchestrator to use the worker from the same tag. Set
+`REBROID_IMAGE_PREFIX` when deploying images from another GHCR namespace.
+
+```bash
+docker pull "${REBROID_IMAGE_PREFIX:-ghcr.io/maeek/rebroid}/gapps-patcher:${REBROID_IMAGE_TAG}"
+```
+
+### Build from source
 
 Run from the repository root:
 
@@ -48,7 +77,7 @@ and WebRTC UDP port `40101`. Override them with `REBROID_PORT` and `TEST_DISPLAY
 production stacks on separate hosts if they are active at the same time. Their firewall agents
 manage the same host rules, and their orchestrators use the same managed resource prefix.
 Include both files in subsequent test-stack commands, including `exec web` to read the generated
-password. Run `pnpm test:compose` to verify both resolved configurations.
+password. Run `pnpm test:compose` to verify the resolved Compose configurations.
 
 Use Compose service names for commands such as `docker compose -f deploy/compose.yaml logs web`.
 Compose assigns container names automatically. The display sidecar keeps its explicit name
@@ -134,6 +163,7 @@ These Compose variables control deployment wiring:
 | `REBROID_HTTPS_PORT`            | `3443`                 | Published HTTPS port.                                |
 | `REBROID_TLS_HOSTS`             | `localhost,127.0.0.1`  | Certificate hostnames and IPs.                       |
 | `REBROID_PUBLIC_HOSTS`          | TLS host list          | Browser hosts accepted by nginx.                     |
+| `REBROID_TRUSTED_PROXIES`       | Empty                  | Source IPs or CIDRs trusted to forward client addresses. |
 | `CONTAINER_ENGINE_SOCKET`       | `/var/run/docker.sock` | Rootful engine socket mounted into the orchestrator. |
 | `DISPLAY_WEBRTC_UDP_PORT`       | `40000`                | Published UDP media port.                           |
 | `DISPLAY_WEBRTC_ICE_HOST`       | Automatic              | Browser-reachable address advertised for WebRTC.     |
@@ -153,12 +183,12 @@ over a private Unix socket. See the
 For advanced settings such as `REDROID_COLLECT_BOOT_EVENTS`, `GAPPS_PATCHER_IMAGE`, or
 `SCRCPY_VIDEO_ENCODER`, add a Compose override that sets the variable on the relevant service.
 The test stack inherits the orchestrator defaults for the Redroid image, ADB port, and runtime
-privilege. Use a test override to customize those defaults, set `INITIAL_ADMIN_PASSWORD` on web,
-or set `NEXT_PROXY_CLIENT_MAX_BODY_SIZE` under `web.build.args`.
+privilege. Use a test override to customize those defaults or set `INITIAL_ADMIN_PASSWORD` on web.
 
 ## Local HTTPS
 
 nginx terminates HTTPS using the certificate under `/app/data/certificates` in `web-data`.
+The edge mounts only that certificate subdirectory, read-only.
 The edge accepts the hostnames web records alongside the certificate. Set
 `REBROID_PUBLIC_HOSTS` to override that browser host list. The edge also accepts `rebroid-web`
 for internal HTTPS checks.
@@ -199,23 +229,106 @@ Restart the browser after trusting the certificate.
 
 ## Reverse proxies and media
 
-List the final browser hostname in `REBROID_PUBLIC_HOSTS` when another proxy fronts Rebroid.
-The edge validates hosts and overwrites forwarded host, protocol, and client-address headers;
-it does not implicitly trust a proxy's claimed client address.
+### Connect a public HTTPS proxy
 
-Viewer assets, WebSocket media, and WebRTC signaling go directly from nginx to the display sidecar.
-The container terminal uses the same HTTPS origin and a separate
-`/terminal/docker/containers/` WebSocket route to the orchestrator. Forward upgrades
-on that route when running another proxy in front of nginx.
+Use a dedicated hostname such as `rebroid.example.com` and point its DNS to your public proxy.
+Serve Rebroid at the root of that HTTPS origin. Apply the [proxy overlay](../deploy/compose.proxy.yaml)
+after the base file and any release overlay. Set `REBROID_PUBLIC_HOSTS` to the browser hostname,
+or a comma-separated list of hostnames, without schemes or ports.
+
+```bash
+export REBROID_PUBLIC_HOSTS=rebroid.example.com
+docker compose -f deploy/compose.yaml -f deploy/compose.proxy.yaml up -d --build
+docker compose -f deploy/compose.yaml -f deploy/compose.proxy.yaml cp \
+  web:/app/data/certificates/rebroid-web.crt ./rebroid-web.crt
+```
+
+For a tagged release that includes proxy support, insert `-f deploy/compose.release.yaml` before
+the proxy overlay and use the [release commands](#run-a-tagged-release). Keep the same Compose files
+for subsequent commands. Restrict access to the public proxy while you complete the initial admin
+sign-in and password change.
+
+The overlay binds the HTTPS origin to `127.0.0.1:3443` for a proxy running on the same host. For a
+proxy on another host, set `REBROID_PROXY_BIND_ADDRESS` to a private interface address and restrict
+access to `REBROID_HTTPS_PORT` to the proxy at the host or network firewall. On Docker versions before
+28.0.0, use a network firewall to also protect loopback-published ports from adjacent hosts.
+[Docker port publishing](https://docs.docker.com/engine/network/port-publishing/)
+
+Configure your proxy to terminate browser TLS and connect to the **bundled edge** over HTTPS.
+Trust the exported edge certificate and verify the TLS name `localhost` with the default certificate.
+If you change `REBROID_TLS_HOSTS`, use a name covered by that certificate and refresh the proxy's
+trusted copy after the certificate changes. The HTTP `Host` must preserve the browser hostname and
+any port the browser includes. Preserve the request path, query, and `Origin` header.
+
+Allow HTTP/1.1 WebSocket upgrades upstream for display, workflow events, and the container terminal.
+Disable response buffering, request buffering, caching, and compression for media, allow long-lived
+connections, and allow up to 513 MiB request bodies for APK uploads including multipart overhead.
+The bundled edge applies its [own request limits](../deploy/edge/nginx.conf.template) for each route.
+Keep the whole origin out of CDN
+caches and omit query strings and credentials from proxy logs. The workflow event WebSocket carries
+a short-lived subscription token in its query.
+
+### Forward the client address
+
+Set `REBROID_TRUSTED_PROXIES` to a comma-separated list of the proxy peer IPs or CIDRs **as seen by
+the edge container** so client addresses reach sign-in rate limits and audit events. Use nonzero
+CIDR prefixes. Without this
+setting the edge uses its TCP peer address. Docker port publishing may present a bridge gateway
+address even for a host-local proxy. With trust unset, make a request to `/login` through the proxy
+and check the first field in the edge access log to identify that peer. Trust the specific address
+and keep the origin accessible only to the proxy and trusted local processes.
+
+At the public entry point, replace any incoming `X-Forwarded-For` with the observed client address.
+With several trusted hops, have each internal proxy append its observed peer and list those hops in
+`REBROID_TRUSTED_PROXIES`. The edge walks the chain from the right and sends one client address
+upstream. The edge derives scheme and authority from its HTTPS listener and validated `Host`.
+[nginx real IP module](https://nginx.org/en/docs/http/ngx_http_realip_module.html)
+
+### Proxy examples
+
+For nginx, use the [example virtual host](../deploy/examples/nginx-reverse-proxy.conf) with your
+public hostname, public TLS certificate, and a copy of the edge certificate. Load it in the `http`
+context and test the configuration with `nginx -t` before reloading.
+
+For Caddy on the same host, copy the edge certificate to `/etc/caddy/rebroid-web.crt` and use:
+
+```caddyfile
+rebroid.example.com {
+    reverse_proxy https://127.0.0.1:3443 {
+        header_up Host {http.request.hostport}
+        transport http {
+            tls_server_name localhost
+            tls_trust_pool file /etc/caddy/rebroid-web.crt
+            compression off
+        }
+    }
+}
+```
+
+Caddy handles WebSocket upgrades and sets `X-Forwarded-For` from the client connection by default.
+[Caddy reverse proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
+
+### Media and verification
+
+With the overlay's default port bindings, remote browsers use WebSocket media over the public
+HTTPS origin when WebRTC cannot connect. For direct WebRTC, set `REBROID_WEBRTC_BIND_ADDRESS` to
+the host interface that receives UDP, set `DISPLAY_WEBRTC_ICE_HOST` to the browser-reachable IP or
+hostname, and allow or forward UDP `40000` for managed devices and `40002` for external devices as
+needed. Use a media address that resolves to the UDP endpoint when the public HTTPS hostname points
+to a CDN or a separate host. The TCP binding stays private.
+
+Before opening public access, request `/edge-health` through the proxy and confirm it returns `200`.
+Sign in over the public HTTPS origin, save a setting, upload a file, and check that a viewer,
+workflow event stream, and authorized terminal each connect through that origin. Check that the
+edge access log shows the client address and that the origin TCP port is unreachable from outside
+the proxy network.
+
 The sidecar needs private access to the web backend for viewer authorization. On the Compose
 network its default `WEB_INTERNAL_URL` is `http://web:3101`. A standalone sidecar needs the
-corresponding web URL and the shared service secret. Use the same HTTPS origin for the web console
-and the browser viewer.
+corresponding web URL and the shared service secret.
 Deploy web, orchestrator, display sidecar, and edge together when upgrading from token-based viewer
 links. Reopen existing viewers from the app page after the upgrade.
-WebRTC media uses the published UDP port and needs a browser-reachable address. For extra proxy
-layers, enable WebSocket upgrades and disable media buffering. See
-[display proxy configuration](display-streaming.md#reverse-proxies).
+See [display proxy configuration](display-streaming.md#reverse-proxies) for transport details.
 
 When upgrading from the UDP range, replace `DISPLAY_WEBRTC_UDP_PORT_RANGE` with
 `DISPLAY_WEBRTC_UDP_PORT` if you use a custom port. For the test stack, use

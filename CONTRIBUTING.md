@@ -6,8 +6,10 @@ changing service boundaries, and [AGENTS.md](AGENTS.md) for repository-specific 
 
 ## Local development
 
-Use Node.js 24 and pnpm through Corepack. Run commands from the repository root unless noted.
-The display sidecar tests use Go 1.24 and local UDP sockets for WebRTC loopback.
+Use Node.js 24.9 or later in the 24.x series and pnpm through Corepack. Run commands from the
+repository root unless noted. The orchestrator's Jest runner uses Node's ESM support.
+The display sidecar tests use the [Go module toolchain](apps/display-sidecar/webrtc-bridge/go.mod)
+and local UDP sockets for WebRTC loopback.
 Running managed Redroid containers requires a supported rootful Linux engine and binder devices.
 
 ```bash
@@ -82,6 +84,25 @@ Use this setup for console and API development on macOS, including the broker av
 Use the [main Compose stack on Linux](docs/deployment.md#external-android-devices) for live Android
 connections and viewer testing. For broker-only debugging, run `pnpm dev:external-adb`.
 
+## Publish a release
+
+From the commit you intend to release, create and push a version tag. Prerelease tags such as
+`v0.1.0-rc.1` work too.
+
+```bash
+git tag -a v0.1.0 -m 'Rebroid v0.1.0'
+git push origin refs/tags/v0.1.0
+```
+
+The [publish workflow](.github/workflows/publish-images.yml) runs only on matching tag pushes.
+One standard Ubuntu runner uses [Bake](deploy/docker-bake.hcl) to publish all seven `linux/amd64`
+images under `ghcr.io/maeek/rebroid/` with the Git tag as their image tag. Wait for the full job to
+succeed before announcing the release. On the first publish, set each package to **Public** in
+its GitHub package settings and confirm anonymous pulls.
+[GitHub package visibility](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility#configuring-visibility-of-packages-for-your-personal-account)
+
+Use [Run a tagged release](docs/deployment.md#run-a-tagged-release) to install and verify the images.
+
 ## Code ownership
 
 Keep runtime integrations, framework adapters, persistence, and environment parsing in their owning
@@ -150,7 +171,6 @@ Dependabot's grouping and deferred upgrades are defined in
 | Node declarations | Keep `@types/node` on 24.x until the runtime and deployment images move together.                                  |
 | TypeScript        | Upgrade the shared compiler and consumers together; verify CommonJS resolution, Jest, lint, contracts, and builds. |
 | Web ESLint        | Verify plugin/config compatibility before raising the major.                                                       |
-| `p-limit`         | ESM-only releases require migration of orchestrator runtime loading and CommonJS Jest tests.                       |
 | NestJS            | Align runtime/testing packages, adapter dependencies, and root peer overrides.                                     |
 
 Remove a deferred-upgrade rule only after completing its migration and verification. Run `pnpm check`

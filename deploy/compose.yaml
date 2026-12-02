@@ -64,10 +64,17 @@ services:
         restart: true
     environment:
       REBROID_PUBLIC_HOSTS:
+      REBROID_TRUSTED_PROXIES:
     ports:
       - "${REBROID_HTTPS_PORT:-3443}:3443"
     volumes:
-      - web-data:/app/data:ro
+      - type: volume
+        source: web-data
+        target: /app/data/certificates
+        read_only: true
+        volume:
+          subpath: certificates
+          nocopy: true
     networks: [platform, external-adb]
 
   display-sidecar:

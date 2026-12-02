@@ -8,6 +8,10 @@ const defaultEnvironment = { ...process.env };
 for (const name of [
   "REBROID_HTTPS_PORT",
   "REBROID_PORT",
+  "REBROID_PUBLIC_HOSTS",
+  "REBROID_PROXY_BIND_ADDRESS",
+  "REBROID_TRUSTED_PROXIES",
+  "REBROID_WEBRTC_BIND_ADDRESS",
   "DISPLAY_WEBRTC_UDP_PORT",
   "TEST_DISPLAY_WEBRTC_UDP_PORT",
   "EXTERNAL_ADB_BROKER_SECRET",
@@ -18,6 +22,8 @@ for (const name of [
   "EXTERNAL_DISPLAY_WEBRTC_UDP_PORT",
   "TEST_EXTERNAL_DISPLAY_WEBRTC_UDP_PORT",
   "CONTAINER_ENGINE_SOCKET",
+  "REBROID_IMAGE_PREFIX",
+  "REBROID_IMAGE_TAG",
 ]) {
   delete defaultEnvironment[name];
 }
@@ -127,8 +133,12 @@ function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
     ),
   );
   const webData = web.volumes.find((mount) => mount.target === "/app/data");
-  const edgeData = edge.volumes.find((mount) => mount.target === "/app/data");
+  assert.equal(edge.volumes.length, 1);
+  const [edgeData] = edge.volumes;
   assert.equal(edgeData.source, webData.source);
+  assert.equal(edgeData.target, "/app/data/certificates");
+  assert.equal(edgeData.volume.subpath, "certificates");
+  assert.equal(edgeData.volume.nocopy, true);
   assert(edgeData.read_only);
 
   assert.equal(
@@ -147,8 +157,14 @@ function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
 
 const productionFiles = ["compose.yaml"];
 const testFiles = ["compose.yaml", "compose.test.yaml"];
+const releaseFiles = ["compose.yaml", "compose.release.yaml"];
+const proxyFiles = [...productionFiles, "compose.proxy.yaml"];
 const production = loadCompose(productionFiles);
 const test = loadCompose(testFiles);
+const releaseTag = "v0.1.0-rc.1";
+const releasePrefix = "ghcr.io/maeek/rebroid";
+const releaseEnvironment = { REBROID_IMAGE_TAG: releaseTag };
+const release = loadCompose(releaseFiles, releaseEnvironment);
 const dockerSocket = "/var/run/docker.sock";
 assert.equal(
   checkStack(production, "3443", "40000", dockerSocket),
@@ -157,6 +173,26 @@ assert.equal(
 assert.equal(
   checkStack(test, "3001", "40101", dockerSocket),
   "shared-test-secrets",
+);
+assert.equal(
+  checkStack(release, "3443", "40000", dockerSocket),
+  "shared-secrets",
+);
+assert.deepEqual(release.volumes, production.volumes);
+assert.deepEqual(release.networks, production.networks);
+assert.deepEqual(
+  Object.keys(release.services).sort(),
+  Object.keys(production.services).sort(),
+);
+for (const [serviceName, service] of Object.entries(release.services)) {
+  const imageName = serviceName === "external-adb" ? "display-sidecar" : serviceName;
+  assert.equal(service.image, `${releasePrefix}/${imageName}:${releaseTag}`);
+  assert.equal(service.platform, "linux/amd64");
+  assert.equal(service.build, undefined);
+}
+assert.equal(
+  release.services.orchestrator.environment.GAPPS_PATCHER_IMAGE,
+  `${releasePrefix}/gapps-patcher:${releaseTag}`,
 );
 assert.equal(production.networks.platform.name, "rebroid-platform");
 assert.equal(test.networks.platform.name, "rebroid-test-platform");
@@ -241,6 +277,42 @@ function checkBroker({ services }, port, keyVolume) {
 }
 checkBroker(production, 40002, "external-adb-keys");
 checkBroker(test, 40102, "external-adb-test-keys");
+checkBroker(release, 40002, "external-adb-keys");
+
+const proxyEnvironment = { REBROID_PUBLIC_HOSTS: "rebroid.example.com" };
+const behindProxy = loadCompose(proxyFiles, proxyEnvironment);
+checkStack(behindProxy, "3443", "40000", dockerSocket);
+checkBroker(behindProxy, 40002, "external-adb-keys");
+for (const name of ["edge", "display-sidecar", "external-adb"]) {
+  assert.equal(behindProxy.services[name].ports.length, 1);
+  assert.equal(behindProxy.services[name].ports[0].host_ip, "127.0.0.1");
+}
+assert.equal(
+  behindProxy.services.edge.environment.REBROID_PUBLIC_HOSTS,
+  proxyEnvironment.REBROID_PUBLIC_HOSTS,
+);
+assert(!behindProxy.services.edge.environment.REBROID_TRUSTED_PROXIES);
+
+const proxiedRelease = loadCompose([...releaseFiles, "compose.proxy.yaml"], {
+  ...releaseEnvironment,
+  ...proxyEnvironment,
+  REBROID_PROXY_BIND_ADDRESS: "192.0.2.10",
+  REBROID_HTTPS_PORT: "4443",
+  REBROID_TRUSTED_PROXIES: "192.0.2.20,2001:db8:1::/64",
+  REBROID_WEBRTC_BIND_ADDRESS: "192.0.2.11",
+  DISPLAY_WEBRTC_UDP_PORT: "42000",
+  EXTERNAL_DISPLAY_WEBRTC_UDP_PORT: "42002",
+});
+checkStack(proxiedRelease, "4443", "42000", dockerSocket);
+checkBroker(proxiedRelease, 42002, "external-adb-keys");
+assert.equal(proxiedRelease.services.edge.ports[0].host_ip, "192.0.2.10");
+assert.equal(
+  proxiedRelease.services.edge.environment.REBROID_TRUSTED_PROXIES,
+  "192.0.2.20,2001:db8:1::/64",
+);
+for (const name of ["display-sidecar", "external-adb"]) {
+  assert.equal(proxiedRelease.services[name].ports[0].host_ip, "192.0.2.11");
+}
 
 const usbSettings = {
   EXTERNAL_ADB_USB_GID: "1002",
@@ -269,6 +341,15 @@ checkBroker(customMediaPort, 42002, "external-adb-keys");
 
 const usb = loadCompose([...productionFiles, "compose.usb.yaml"], usbSettings);
 checkBroker(usb, 40002, "external-adb-keys");
+const releaseUsb = loadCompose([...releaseFiles, "compose.usb.yaml"], {
+  ...releaseEnvironment,
+  ...usbSettings,
+});
+checkBroker(releaseUsb, 40002, "external-adb-keys");
+assert.deepEqual(
+  releaseUsb.services["external-adb"].volumes,
+  usb.services["external-adb"].volumes,
+);
 const usbMount = usb.services["external-adb"].volumes.find(
   ({ target }) => target === "/dev/bus/usb",
 );
