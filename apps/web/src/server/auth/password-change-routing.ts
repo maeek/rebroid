@@ -12,7 +12,7 @@ export const passwordChangeRedirectPath = ({
   }
 
   if (!passwordChangeRequired && pathname === requiredPasswordChangePath) {
-    return '/apps'
+    return '/'
   }
 
   return null

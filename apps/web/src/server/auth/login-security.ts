@@ -2,8 +2,10 @@ import { createHash } from 'node:crypto'
 import 'server-only'
 import { clearPersistentRateLimits, consumePersistentRateLimit } from '@/server/persistence/auth-security-repository'
 
-const rateLimitKey = (kind: 'account' | 'source', value: string) =>
-  createHash('sha256').update(`${kind}:${value.trim().toLowerCase()}`).digest('hex')
+const rateLimitKey = (kind: 'account-source' | 'source', ...values: string[]) =>
+  createHash('sha256')
+    .update(JSON.stringify([kind, ...values.map(value => value.trim().toLowerCase())]))
+    .digest('hex')
 
 export const loginSourceFromHeaders = (headers: Headers) =>
   headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
@@ -15,7 +17,7 @@ export const loginSourceFromHeaderRecord = (headers?: Record<string, string | st
 }
 
 export const consumeLoginAttempt = (username: string, source: string) => {
-  const accountKey = rateLimitKey('account', username)
+  const accountKey = rateLimitKey('account-source', username, source)
   const sourceKey = rateLimitKey('source', source)
   const sourceAllowed = consumePersistentRateLimit(sourceKey, 50, 15 * 60 * 1000)
   const allowed = sourceAllowed && consumePersistentRateLimit(accountKey, 10, 15 * 60 * 1000)

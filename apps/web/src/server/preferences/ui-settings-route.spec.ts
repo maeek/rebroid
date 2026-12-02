@@ -113,6 +113,17 @@ describe('Browser settings reads', () => {
 })
 
 describe('Runtime settings BFF validation', () => {
+  it('checks authentication before consuming the body', async () => {
+    vi.mocked(getCurrentUser).mockRejectedValueOnce(
+      new PublicActionError('Sign in to continue.', { code: 'unauthenticated', status: 401 })
+    )
+    const update = request({ maxApkUploadSizeMb: 128 })
+    const response = await POST(update)
+    expect(response.status).toBe(401)
+    expect(update.bodyUsed).toBe(false)
+    expect(saveRuntimeUiSettings).not.toHaveBeenCalled()
+  })
+
   it('returns a validation error and request reference for malformed JSON', async () => {
     const response = await POST(new Request('https://example.test', { method: 'POST', body: '{' }))
     expect(response.status).toBe(400)
@@ -129,6 +140,7 @@ describe('Runtime settings BFF validation', () => {
     { services: { firewall: defaultOrchestratorUiSettings.services.firewall } },
     { defaultContainerImage: 'local/runtime:latest' },
     { maxApkUploadSizeMb: 256, androidRendering: { mode: 'host', renderDevice: '/dev/dri/renderD128' } },
+    { removeRuntimeOnStop: true },
     { removeDataOnDelete: false }
   ])('accepts a scoped update %o', async settings => {
     const response = await POST(request(settings))
@@ -139,6 +151,7 @@ describe('Runtime settings BFF validation', () => {
   it.each([
     {},
     { unknown: true },
+    { removeRuntimeOnStop: 'false' },
     { services: {} },
     { maxApkUploadSizeMb: 0 },
     { maxApkUploadSizeMb: 4097 },

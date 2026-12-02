@@ -31,10 +31,10 @@ export const loadApkLibrary = async () => {
   }
 }
 
-export const mutateApkLibrary = async (input: unknown) => {
-  const { ownerUserId, permissions } = await getCurrentUserContext()
+export const mutateApkLibrary = async (readInput: () => Promise<unknown>) => {
+  const { ownerUserId, permissions } = await getCurrentUserContext('api')
   if (!hasPermission(permissions, 'apks:review')) throw forbidden()
-  const parsed = mutation.safeParse(input)
+  const parsed = mutation.safeParse(await readInput())
   if (!parsed.success) {
     throw new PublicActionError('Choose up to 100 APKs and a valid action.', { code: 'validation', status: 400 })
   }

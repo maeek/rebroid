@@ -13,7 +13,7 @@ import {
 } from './audit-model'
 import { getDatabase } from './database'
 import type { AuditEventInput, AuditEventRow } from './audit-model'
-import type { AuditEventFilters, AuditEventOutcome, AuditEventPage, AuditEventSort } from '@/shared/contracts/audit'
+import type { AuditEventFilters, AuditEventPage, AuditEventSort } from '@/shared/contracts/audit'
 
 export const appendAuditEvent = (input: AuditEventInput) => {
   getDatabase()
@@ -43,42 +43,26 @@ export const listAuditEvents = (
   const { page: requestedPage, pageSize } = normalizePagination(options)
   const where = auditWhere(filters)
   const client = getDatabase()
-  const total = (
-    client.prepare(`SELECT COUNT(*) AS count FROM ${auditEventsWithActors} ${where.sql}`).get(...where.values) as {
-      count: number
-    }
-  ).count
-  const page = Math.min(requestedPage, Math.max(Math.ceil(total / pageSize), 1))
-  const outcomeRows = client
-    .prepare(`SELECT outcome, COUNT(*) AS count FROM ${auditEventsWithActors} ${where.sql} GROUP BY outcome`)
-    .all(...where.values) as Array<{ outcome: AuditEventOutcome; count: number }>
-  const lastEventAt =
-    (
-      client
-        .prepare(`SELECT MAX(created_at) AS value FROM ${auditEventsWithActors} ${where.sql}`)
-        .get(...where.values) as {
-        value: string | null
-      }
-    ).value ?? null
-  const rows = client
-    .prepare(
-      `SELECT ${auditSelectColumns} FROM ${auditEventsWithActors} ${where.sql} ORDER BY ${auditOrderBy(
-        options.sorting
-      )} LIMIT ? OFFSET ?`
-    )
-    .all(...where.values, pageSize, (page - 1) * pageSize) as AuditEventRow[]
-
-  return {
-    events: rows.map(parseAuditRow),
-    total,
-    page,
-    pageSize,
-    summary: {
-      success: outcomeRows.find(row => row.outcome === 'success')?.count ?? 0,
-      failure: outcomeRows.find(row => row.outcome === 'failure')?.count ?? 0,
-      lastEventAt
-    }
-  }
+  // The counts and page must describe the same snapshot if another process appends or prunes events.
+  return client.transaction(() => {
+    const source = filters.search?.trim() ? auditEventsWithActors : 'audit_events'
+    const summary = client
+      .prepare(
+        `SELECT COUNT(*) FILTER (WHERE outcome = 'success') AS success,
+                COUNT(*) FILTER (WHERE outcome = 'failure') AS failure, MAX(created_at) AS lastEventAt
+         FROM ${source} ${where.sql}`
+      )
+      .get(...where.values) as AuditEventPage['summary']
+    const total = summary.success + summary.failure
+    const page = Math.min(requestedPage, Math.max(Math.ceil(total / pageSize), 1))
+    const rows = client
+      .prepare(
+        `SELECT ${auditSelectColumns} FROM ${auditEventsWithActors} ${where.sql}
+         ORDER BY ${auditOrderBy(options.sorting)} LIMIT ? OFFSET ?`
+      )
+      .all(...where.values, pageSize, (page - 1) * pageSize) as AuditEventRow[]
+    return { events: rows.map(parseAuditRow), total, page, pageSize, summary }
+  })()
 }
 
 export const listAuditFacetValues = () => {

@@ -29,6 +29,7 @@ interface UserRow {
   password_hash: string
   mfa_secret_encrypted: string | null
   mfa_recovery_codes_json: string
+  group_ids_json: string
   created_at: string
   updated_at: string
 }
@@ -42,54 +43,66 @@ export const readUserDisplayNames = (userIds: readonly string[]) => {
   return new Map(rows.map(user => [user.id, user.name || user.username]))
 }
 
-const readGroups = (): UserGroup[] =>
-  (getDatabase().prepare('SELECT * FROM groups ORDER BY id').all() as GroupRow[]).map(row => ({
-    id: row.id,
-    name: row.name,
-    description: row.description,
-    permissions: groupPermissionsSchema.parse(JSON.parse(row.permissions_json)),
-    quotas: normalizeGroupQuota(groupQuotaSchema.parse(JSON.parse(row.quotas_json))),
-    createdAt: row.created_at,
-    updatedAt: row.updated_at
-  }))
+const decodeGroup = (row: GroupRow): UserGroup => ({
+  id: row.id,
+  name: row.name,
+  description: row.description,
+  permissions: groupPermissionsSchema.parse(JSON.parse(row.permissions_json)),
+  quotas: normalizeGroupQuota(groupQuotaSchema.parse(JSON.parse(row.quotas_json))),
+  createdAt: row.created_at,
+  updatedAt: row.updated_at
+})
 
-export const readUsersFileFromDatabase = (): UsersFile | null => {
-  const client = getDatabase()
-  const rows = client.prepare('SELECT * FROM users ORDER BY id').all() as UserRow[]
-  const groups = readGroups()
-  if (rows.length === 0 && groups.length === 0) return null
+const stringList = z.array(z.string())
+const usersWithMemberships = `
+  SELECT users.*, (
+    SELECT json_group_array(group_id ORDER BY position) FROM group_memberships WHERE user_id = users.id
+  ) AS group_ids_json FROM users`
 
-  const memberships = client
-    .prepare('SELECT user_id, group_id FROM group_memberships ORDER BY user_id, position')
-    .all() as Array<{
-    user_id: string
-    group_id: string
-  }>
-  const groupIdsByUser = new Map<string, string[]>()
-  for (const membership of memberships) {
-    const groupIds = groupIdsByUser.get(membership.user_id) ?? []
-    groupIds.push(membership.group_id)
-    groupIdsByUser.set(membership.user_id, groupIds)
+const decodeUser = (row: UserRow): StoredUser => ({
+  id: row.id,
+  username: row.username,
+  name: row.name,
+  groupIds: stringList.parse(JSON.parse(row.group_ids_json)),
+  disabled: row.disabled === 1,
+  passwordChangeRequired: row.password_change_required === 1,
+  sessionVersion: row.session_version,
+  avatarDataUrl: row.avatar_data_url,
+  accentColor: row.accent_color,
+  passwordHash: row.password_hash,
+  mfaSecretEncrypted: row.mfa_secret_encrypted,
+  mfaRecoveryCodeHashes: stringList.parse(JSON.parse(row.mfa_recovery_codes_json)),
+  createdAt: row.created_at,
+  updatedAt: row.updated_at
+})
+
+const prepareDirectoryRead = (client: ReturnType<typeof getDatabase>) => {
+  const users = client.prepare<[], UserRow>(usersWithMemberships + ' ORDER BY id')
+  const user = client.prepare<[string], UserRow>(usersWithMemberships + ' WHERE id = ?')
+  const allGroups = client.prepare<[], GroupRow>('SELECT * FROM groups ORDER BY id')
+  const assigned = client.prepare<[string], GroupRow>(
+    'SELECT g.* FROM group_memberships m JOIN groups g ON g.id = m.group_id WHERE m.user_id = ?'
+  )
+  const initialized = client.prepare('SELECT 1 FROM users UNION ALL SELECT 1 FROM groups LIMIT 1')
+  return client.transaction((userId?: string): UsersFile | null => {
+    const rows = userId === undefined ? users.all() : user.all(userId)
+    // Only a completely empty store may bootstrap the first administrator.
+    if (userId !== undefined && !rows.length) return initialized.get() ? { users: [], groups: [] } : null
+    const groups = (userId === undefined ? allGroups.all() : assigned.all(userId)).map(decodeGroup)
+    return rows.length || groups.length ? { users: rows.map(decodeUser), groups } : null
+  })
+}
+
+const directoryReaders = new WeakMap<ReturnType<typeof getDatabase>, ReturnType<typeof prepareDirectoryRead>>()
+
+export const readUsersFileFromDatabase = (userId?: string) => {
+  const db = getDatabase()
+  let read = directoryReaders.get(db)
+  if (!read) {
+    read = prepareDirectoryRead(db)
+    directoryReaders.set(db, read)
   }
-
-  const users: StoredUser[] = rows.map(row => ({
-    id: row.id,
-    username: row.username,
-    name: row.name,
-    groupIds: groupIdsByUser.get(row.id) ?? [],
-    disabled: row.disabled === 1,
-    passwordChangeRequired: row.password_change_required === 1,
-    sessionVersion: row.session_version,
-    avatarDataUrl: row.avatar_data_url,
-    accentColor: row.accent_color,
-    passwordHash: row.password_hash,
-    mfaSecretEncrypted: row.mfa_secret_encrypted,
-    mfaRecoveryCodeHashes: z.array(z.string()).parse(JSON.parse(row.mfa_recovery_codes_json)),
-    createdAt: row.created_at,
-    updatedAt: row.updated_at
-  }))
-
-  return { users, groups }
+  return read(userId)
 }
 
 export const writeUsersFileToDatabase = (file: UsersFile, revocation?: ViewerRevocationJob) => {

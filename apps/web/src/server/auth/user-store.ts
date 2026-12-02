@@ -35,12 +35,12 @@ const defaultAdminUser = async (): Promise<StoredUser> => {
   }
 }
 
-export const readUsersFile = async (): Promise<UsersFile> => {
-  const stored = readUsersFileFromDatabase()
+export const readUsersFile = async (userId?: string): Promise<UsersFile> => {
+  const stored = readUsersFileFromDatabase(userId)
   if (stored !== null) return stored
 
   const initial = { groups: defaultGroups(), users: [await defaultAdminUser()] }
-  const initialized = readUsersFileFromDatabase()
+  const initialized = readUsersFileFromDatabase(userId)
   if (initialized !== null) return initialized
   writeUsersFileToDatabase(initial)
   return initial

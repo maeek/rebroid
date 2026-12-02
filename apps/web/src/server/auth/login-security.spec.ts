@@ -26,4 +26,12 @@ describe('login throttling', () => {
     clearLoginAccountAttempts(accountKey)
     expect(clearPersistentRateLimits).toHaveBeenCalledExactlyOnceWith([accountKey])
   })
+
+  it('isolates an account’s attempt budget by source', () => {
+    vi.mocked(consumePersistentRateLimit).mockReturnValue(true)
+    const first = consumeLoginAttempt('account', '192.0.2.1')
+    const second = consumeLoginAttempt('ACCOUNT', '192.0.2.2')
+    expect(first.accountKey).not.toBe(second.accountKey)
+    expect(first.accountKey).toBe(consumeLoginAttempt('ACCOUNT', '192.0.2.1').accountKey)
+  })
 })

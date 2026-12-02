@@ -16,17 +16,22 @@ export const listUsers = async () => {
 export const listGroups = async () => (await readUsersFile()).groups
 
 export const getUserById = async (id: string) => {
-  const file = await readUsersFile()
+  const file = await readUsersFile(id)
   const user = file.users.find(item => item.id === id)
   return user ? toPublicUser(file, user) : null
 }
 
-export const verifyPrimaryCredentials = async (username: string, password: string) => {
+const verifyAccountPassword = async (username: string, password: string) => {
   const file = await readUsersFile()
   const normalizedUsername = username.trim().toLocaleLowerCase('en-US')
   const user = file.users.find(item => item.username.toLocaleLowerCase('en-US') === normalizedUsername)
   const passwordMatches = await verifyPassword(password, user?.passwordHash ?? (await dummyPasswordHash))
-  if (!user || user.disabled || !passwordMatches) return null
+  return user && !user.disabled && passwordMatches ? user : null
+}
+
+export const verifyPrimaryCredentials = async (username: string, password: string) => {
+  const user = await verifyAccountPassword(username, password)
+  if (!user) return null
   return {
     userId: user.id,
     userLabel: user.name,
@@ -36,13 +41,8 @@ export const verifyPrimaryCredentials = async (username: string, password: strin
 }
 
 export const authenticate = async (username: string, password: string, mfaCode?: string) => {
-  const file = await readUsersFile()
-  const normalizedUsername = username.trim().toLocaleLowerCase('en-US')
-  const user = file.users.find(item => item.username.toLocaleLowerCase('en-US') === normalizedUsername)
-  const passwordMatches = await verifyPassword(password, user?.passwordHash ?? (await dummyPasswordHash))
-  if (!user || user.disabled || !passwordMatches) {
-    return null
-  }
+  const user = await verifyAccountPassword(username, password)
+  if (!user) return null
   if (user.mfaSecretEncrypted) {
     const code = mfaCode?.trim() ?? ''
     const totpValid = verifyTotp(decryptMfaSecret(user.mfaSecretEncrypted), code)

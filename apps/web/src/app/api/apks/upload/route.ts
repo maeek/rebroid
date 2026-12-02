@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { recordAuditEvent } from '@/server/audit/events'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { rejectCrossOriginRequest } from '@/server/http/csrf'
 import { orchestratorApkUploadsClient } from '@/server/orchestrator/applications/apk-client'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { consumeRateLimit } from '@/server/rate-limit/in-memory'
@@ -11,6 +12,8 @@ export const runtime = 'nodejs'
 const maxApkUploadBytes = 512 * 1024 * 1024
 
 export const POST = async (request: NextRequest) => {
+  const rejection = rejectCrossOriginRequest(request)
+  if (rejection) return rejection
   const { user, response } = await getApkRouteUser()
   if (response) return response
 

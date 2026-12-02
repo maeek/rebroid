@@ -2,6 +2,7 @@ import { runtimeFileUploadLimit } from '@rebroid/android-application-core/redroi
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { recordApplicationAudit } from '@/server/audit/application-event'
+import { rejectCrossOriginRequest } from '@/server/http/csrf'
 import { runRouteHandler } from '@/server/http/route-handler'
 import { parseRouteInput } from '@/server/http/route-input'
 import { orchestratorAppRuntimeClient } from '@/server/orchestrator/applications/runtime-client'
@@ -16,6 +17,7 @@ const overwriteSchema = z.enum(['true', 'false']).default('false')
 export const runtime = 'nodejs'
 
 export const POST = (request: NextRequest, context: RouteContext) =>
+  rejectCrossOriginRequest(request) ??
   runRouteHandler(async () => {
     const { id } = await context.params
     const path = readRuntimeFilePath(request, 'directory')

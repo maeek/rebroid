@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
-import { actionError } from '@/shared/actions/action-result'
+import { rejectCrossOriginRequest, requestOrigin } from '@/server/http/csrf'
+import { normalizeRequestId } from '@/server/observability/request-id'
 
 const contentSecurityPolicy = (nonce: string, terminalSource?: string) =>
   [
@@ -17,59 +18,10 @@ const contentSecurityPolicy = (nonce: string, terminalSource?: string) =>
     "base-uri 'self'"
   ].join('; ')
 
-const unsafeMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
-
-const firstHeaderValue = (value: string | null) => value?.split(',')[0]?.trim() || null
-
-const requestOrigin = (request: NextRequest) => {
-  const host =
-    firstHeaderValue(request.headers.get('x-forwarded-host')) ??
-    firstHeaderValue(request.headers.get('host')) ??
-    request.nextUrl.host
-  const protocol =
-    firstHeaderValue(request.headers.get('x-forwarded-proto')) ?? request.nextUrl.protocol.replace(/:$/, '')
-
-  if (!host || (protocol !== 'http' && protocol !== 'https')) return null
-
-  try {
-    return new URL(`${protocol}://${host}`).origin
-  } catch {
-    return null
-  }
-}
-
-export const csrfRequestIsAllowed = (request: NextRequest) => {
-  if (!unsafeMethods.has(request.method) || !request.nextUrl.pathname.startsWith('/api/')) return true
-  if (request.nextUrl.pathname.startsWith('/api/auth/')) return true
-
-  const origin = request.headers.get('origin')
-  if (!origin) return !request.headers.has('cookie')
-  try {
-    return new URL(origin).origin === requestOrigin(request)
-  } catch {
-    return false
-  }
-}
-
 export const proxy = (request: NextRequest) => {
-  const providedRequestId = request.headers.get('x-request-id')?.trim()
-  const requestId =
-    providedRequestId && /^[A-Za-z0-9._:-]{1,128}$/.test(providedRequestId) ? providedRequestId : randomUUID()
-
-  if (!csrfRequestIsAllowed(request)) {
-    return Response.json(
-      actionError(
-        {
-          message: 'Cross-origin request rejected.',
-          code: 'forbidden',
-          status: 403,
-          requestId
-        },
-        requestId
-      ),
-      { status: 403, headers: { 'x-request-id': requestId } }
-    )
-  }
+  const requestId = normalizeRequestId(request.headers.get('x-request-id')) ?? randomUUID()
+  const rejection = rejectCrossOriginRequest(request, requestId)
+  if (rejection) return rejection
   const nonce = Buffer.from(randomUUID()).toString('base64')
   const origin = requestOrigin(request)
   const terminalSource =
@@ -91,9 +43,10 @@ export const proxy = (request: NextRequest) => {
 
 export const config = {
   matcher: [
-    '/api/:path*',
+    // Next.js clones bodies matched by Proxy. These routes check CSRF themselves and stream uploads.
+    '/api/((?!(?:apks/upload|runtime-images/build-context/upload|bff/devices/[^/]+/runtime/files/upload)/?$).*)',
     {
-      source: '/((?!_next/static|_next/image|favicon.ico).*)',
+      source: '/((?!api/|_next/static|_next/image|favicon.ico).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' }

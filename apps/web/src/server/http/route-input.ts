@@ -12,11 +12,14 @@ export function parseRouteInput<T>(schema: z.ZodType<T>, value: unknown, message
 }
 
 export async function readRouteJson(
-  request: Pick<Request, 'json'>,
-  message = 'Invalid JSON request body.'
+  request: Request,
+  message = 'Invalid JSON request body.',
+  maxBytes = 256 * 1024,
+  tooLargeMessage = 'The JSON request body is too large.'
 ): Promise<unknown> {
   try {
-    return await request.json()
+    const body = request.body && enforceStreamingLimit(request.body, maxBytes, tooLargeMessage)
+    return await new Response(body).json()
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error
     throw new PublicActionError(message, { code: 'validation', status: 400 })
@@ -28,7 +31,6 @@ export async function parseBoundedRouteJson<T>(
   schema: z.ZodType<T>,
   options: { maxBytes: number; tooLargeMessage: string; invalidMessage: string }
 ) {
-  const body = request.body && enforceStreamingLimit(request.body, options.maxBytes, options.tooLargeMessage)
-  const input = await readRouteJson(new Response(body), options.invalidMessage)
+  const input = await readRouteJson(request, options.invalidMessage, options.maxBytes, options.tooLargeMessage)
   return parseRouteInput(schema, input, options.invalidMessage)
 }

@@ -16,7 +16,7 @@ describe('password change route enforcement', () => {
 
   it('redirects unflagged users away from the required password-change page', () => {
     expect(passwordChangeRedirectPath({ passwordChangeRequired: false, pathname: requiredPasswordChangePath })).toBe(
-      '/apps'
+      '/'
     )
   })
 

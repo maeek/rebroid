@@ -5,6 +5,7 @@ import { findActiveAccountSession } from '@/server/persistence/account-sessions-
 import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance-repository'
 import { revokeUserViewerSessions } from '@/server/users/revoke-viewer-sessions'
 import { defaultUserQuota } from '@/shared/permissions/permissions'
+import { orchestratorAutomationsClient } from '../automations/client'
 import { requireFeature } from '../features'
 import { requireOwnedRuntimeContext, getAccessibleApplication } from './actions/common/action-helpers'
 import { orchestratorAppViewerClient } from './viewer-client'
@@ -24,6 +25,7 @@ vi.mock('./actions/common/action-helpers', () => ({
   ownedRuntimeControlMessage: 'Viewer control requires ownership.'
 }))
 vi.mock('./viewer-client', () => ({ orchestratorAppViewerClient: { getScrcpySession: vi.fn() } }))
+vi.mock('../automations/client', () => ({ orchestratorAutomationsClient: { assertShortcutViewerTarget: vi.fn() } }))
 
 const permissions = { 'applications:control-viewer': true, 'applications:sync-clipboard': true } as const
 const account = {
@@ -135,6 +137,26 @@ describe('viewer grant issuance', () => {
     vi.mocked(getAccessibleApplication).mockResolvedValue({ app: { id: 'app', ownerUserId: 'other' } as never, user })
     const foreign = await loadViewerPageApplication('app')
     await expect(foreign.openSession()).rejects.toThrow('Viewer access requires ownership')
+    expect(orchestratorAppViewerClient.getScrcpySession).toHaveBeenCalledTimes(1)
+  })
+
+  it('withholds the shortcut viewer when the app restarts while its grant is being issued', async () => {
+    const user = {
+      ownerUserId: 'user',
+      isPlatformAdmin: false,
+      permissions: { ...permissions, 'applications:view-backend-details': true, 'automations:run': true },
+      quotas: defaultUserQuota
+    }
+    vi.mocked(getAccessibleApplication).mockResolvedValue({ app: { id: 'app', ownerUserId: 'user' } as never, user })
+    vi.mocked(userService.getUserById).mockResolvedValue({ ...account, effectivePermissions: user.permissions })
+    vi.mocked(orchestratorAppViewerClient.getScrcpySession).mockResolvedValue({ applicationId: 'app' } as never)
+    vi.mocked(orchestratorAutomationsClient.assertShortcutViewerTarget)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('Runtime changed'))
+    const opening = await loadViewerPageApplication('app')
+    await expect(opening.openSession('run')).rejects.toThrow('Runtime changed')
+    expect(orchestratorAutomationsClient.assertShortcutViewerTarget).toHaveBeenCalledTimes(2)
+    expect(orchestratorAutomationsClient.assertShortcutViewerTarget).toHaveBeenLastCalledWith('user', 'run', 'app')
     expect(orchestratorAppViewerClient.getScrcpySession).toHaveBeenCalledTimes(1)
   })
 })
