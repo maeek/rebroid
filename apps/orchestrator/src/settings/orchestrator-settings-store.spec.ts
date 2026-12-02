@@ -150,6 +150,7 @@ describe('OrchestratorSettingsStore', () => {
       'defaultScrcpyTransport',
       'dockerImageRegistry',
       'maxApkUploadSizeMb',
+      'removeRuntimeOnStop',
       'services',
     ]);
   });
@@ -194,6 +195,7 @@ describe('OrchestratorSettingsStore', () => {
       defaultContainerImage: 'rebroid:custom',
       dockerImageRegistry: 'registry.test',
       defaultInactivityTimeoutSeconds: 300,
+      removeRuntimeOnStop: true,
       maxApkUploadSizeMb: 256,
       services: {
         ocr: { ...defaults.services.ocr, endpoint: 'http://custom-ocr.test' },

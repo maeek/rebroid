@@ -1,4 +1,4 @@
-export const webSchemaVersion = 7
+export const webSchemaVersion = 8
 
 export const freshWebSchema = `
   CREATE TABLE groups (
@@ -47,6 +47,22 @@ export const freshWebSchema = `
     opened_at INTEGER NOT NULL,
     PRIMARY KEY (user_id, device_id)
   );
+
+  CREATE TABLE workflow_shortcuts (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    schema_version INTEGER NOT NULL DEFAULT 1 CHECK (schema_version = 1),
+    revision INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
+    settings TEXT NOT NULL CHECK (json_valid(settings)),
+    target_kind TEXT GENERATED ALWAYS AS (json_extract(settings, '$.target.kind')) STORED NOT NULL
+      CHECK (target_kind IN ('managed', 'external')),
+    target_name TEXT NOT NULL,
+    workflow_name TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX workflow_shortcuts_owner ON workflow_shortcuts(user_id, created_at, id);
+  CREATE INDEX workflow_shortcuts_owner_kind ON workflow_shortcuts(user_id, target_kind, created_at, id);
 
   CREATE TABLE audit_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -113,6 +129,8 @@ export const freshWebSchema = `
   CREATE INDEX audit_events_created_at ON audit_events(created_at DESC);
   CREATE INDEX audit_events_category_created_at ON audit_events(category, created_at DESC);
   CREATE INDEX audit_events_actor_created_at ON audit_events(actor_user_id, created_at DESC);
+  CREATE INDEX audit_events_resource_activity
+    ON audit_events(resource_id, resource_type, created_at DESC, id DESC, outcome) WHERE resource_id IS NOT NULL;
   CREATE INDEX login_rate_limits_reset_at ON login_rate_limits(reset_at);
   CREATE INDEX account_sessions_user_activity ON account_sessions(user_id, last_active_at DESC);
   CREATE INDEX account_sessions_expiry ON account_sessions(expires_at);

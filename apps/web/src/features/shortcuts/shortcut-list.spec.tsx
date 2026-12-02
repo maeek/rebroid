@@ -1,0 +1,172 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { galleryPreviewApplications } from '@/features/applications/list/apps-gallery-preview-data'
+import { AppsInventory } from '@/features/applications/list/apps-list'
+import { getBff } from '@/lib/http/bff'
+import { saveShortcutAction } from '@/server/shortcuts/actions'
+import { actionError, actionOk } from '@/shared/actions/action-result'
+import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
+import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import { ShortcutEditor } from './shortcut-editor'
+import { ShortcutList } from './shortcut-list'
+import type { WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
+
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams()
+}))
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
+vi.mock('@/server/shortcuts/actions', () => ({
+  saveShortcutAction: vi.fn(),
+  deleteShortcutAction: vi.fn(),
+  runShortcutAction: vi.fn()
+}))
+
+const first: WorkflowShortcut = {
+  name: 'Show shop card',
+  target: { kind: 'managed', targetDeviceId: 'app', startPolicy: 'start-if-needed', profile: { binding: 'current' } },
+  presentation: 'open-viewer-on-success',
+  automationId: 'workflow',
+  id: 'shortcut-1',
+  revision: 2,
+  schemaVersion: 1,
+  createdAt: '',
+  updatedAt: '',
+  targetName: 'Selgros',
+  workflowName: 'Show card'
+}
+const records = [
+  first,
+  ...['Check parking', 'Check order', 'Show receipt'].map((name, index) => ({
+    ...first,
+    id: 'shortcut-' + (index + 2),
+    name
+  }))
+]
+beforeEach(() => vi.resetAllMocks())
+
+it('shows two app shortcuts, loads more on demand and applies fresh server state on return', async () => {
+  vi.mocked(getBff).mockResolvedValue(records)
+  const props = { scope: 'managed' as const, ownerId: 'me', canStart: true, canPinProfile: true }
+  const view = render(
+    <ShortcutList
+      {...props}
+      initial={actionOk(records.slice(0, 3))}
+    />
+  )
+  expect(screen.getAllByRole('button', { name: /^Run / })).toHaveLength(2)
+  expect(getBff).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+  expect(await screen.findByRole('button', { name: /^Run Show receipt/ })).toBeVisible()
+  expect(getBff).toHaveBeenCalledExactlyOnceWith('/api/bff/shortcuts?scope=managed', expect.any(AbortSignal))
+  fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }))
+  expect(screen.getAllByRole('button', { name: /^Run / })).toHaveLength(2)
+  view.rerender(
+    <ShortcutList
+      {...props}
+      initial={actionOk([{ ...first, name: 'Renamed shortcut' }])}
+    />
+  )
+  expect(screen.getByRole('button', { name: /^Run Renamed shortcut/ })).toBeVisible()
+  expect(screen.queryByRole('button', { name: /^Run Check parking/ })).not.toBeInTheDocument()
+})
+
+it('preserves an edit on a failed save and submits the owned revision with the selected behavior', async () => {
+  vi.mocked(getBff).mockResolvedValue({
+    workflows: [{ id: 'workflow', name: 'Show card' }],
+    targets: [{ kind: 'managed', id: 'app', name: 'Selgros' }]
+  })
+  const saved = { ...first, revision: 3, presentation: 'stay-here' as const, name: 'My shop card' }
+  vi.mocked(saveShortcutAction)
+    .mockResolvedValueOnce(actionError({ message: 'Workflow service unavailable.' }))
+    .mockResolvedValueOnce(actionOk(saved))
+  const onSave = vi.fn()
+  render(
+    <ShortcutEditor
+      scope='managed'
+      shortcut={first}
+      canStart
+      canPinProfile
+      finalFocus={() => null}
+      onClose={() => undefined}
+      onSave={onSave}
+    />
+  )
+  const dialog = await screen.findByRole('dialog', { name: 'Edit shortcut' })
+  const save = within(dialog).getByRole('button', { name: 'Save shortcut' })
+  await waitFor(() => expect(save).toBeEnabled())
+  expect(getBff).toHaveBeenCalledExactlyOnceWith('/api/bff/shortcuts/options?scope=managed', expect.any(AbortSignal))
+  const name = within(dialog).getByRole('textbox', { name: /Shortcut name/ })
+  fireEvent.change(name, { target: { value: 'My shop card' } })
+  fireEvent.click(within(dialog).getByRole('switch', { name: 'Open viewer after success' }))
+  fireEvent.click(save)
+  expect(await within(dialog).findByText('Workflow service unavailable.')).toBeVisible()
+  expect(name).toHaveValue('My shop card')
+  expect(saveShortcutAction).toHaveBeenCalledWith(
+    { name: saved.name, target: first.target, automationId: 'workflow', presentation: 'stay-here' },
+    { id: first.id, revision: first.revision }
+  )
+  fireEvent.click(save)
+  await waitFor(() => expect(onSave).toHaveBeenCalledWith(saved))
+})
+
+it('saves an external-device preset with no managed startup or profile fields', async () => {
+  const preset = { ...first, target: { kind: 'external' as const, targetDeviceId: 'phone' } }
+  vi.mocked(getBff).mockResolvedValue({
+    workflows: [{ id: 'workflow', name: 'Show card' }],
+    targets: [{ kind: 'external', id: 'phone', name: 'Pixel' }]
+  })
+  vi.mocked(saveShortcutAction).mockResolvedValue(actionOk(preset))
+  const runWorkflow = vi.fn()
+  render(
+    <form onSubmit={runWorkflow}>
+      <ShortcutEditor
+        scope='external'
+        prefill={preset}
+        canStart
+        canPinProfile
+        finalFocus={() => null}
+        onClose={() => undefined}
+        onSave={() => undefined}
+      />
+    </form>
+  )
+  const save = await screen.findByRole('button', { name: 'Save shortcut' })
+  await waitFor(() => expect(save).toBeEnabled())
+  expect(screen.queryByRole('switch', { name: 'Start app if stopped' })).not.toBeInTheDocument()
+  fireEvent.click(save)
+  expect(saveShortcutAction).toHaveBeenCalledWith(
+    { name: preset.name, automationId: preset.automationId, target: preset.target, presentation: preset.presentation },
+    undefined
+  )
+  expect(runWorkflow).not.toHaveBeenCalled()
+})
+
+it('keeps the shortcut available when app search hides its target', async () => {
+  const app = toAppGalleryItem({ ...galleryPreviewApplications[1], name: 'Selgros' })
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ShortcutList
+        ownerId='me'
+        scope='managed'
+        canStart
+        canPinProfile
+        initial={actionOk([first])}
+      />
+      <AppsInventory
+        canCreate={false}
+        canFilterByOwner={false}
+        yourApps={[app]}
+        currentOwnerUserId='me'
+        appsLoadedAt={Date.now()}
+        initialSettings={defaultOrchestratorUiSettings}
+      />
+    </QueryClientProvider>
+  )
+  fireEvent.change(screen.getByPlaceholderText('Search apps'), { target: { value: 'no such app' } })
+  expect(await screen.findByText('No matching apps')).toBeVisible()
+  expect(screen.getByRole('button', { name: /^Run Show shop card/ })).toBeEnabled()
+  expect(getBff).not.toHaveBeenCalled()
+})

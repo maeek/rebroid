@@ -22,6 +22,9 @@ import type {
 
 export const runAutomationAction = async (id: string, input: RunAutomationInput) => {
   const user = await requireAutomationUser('automations:run')
+  if ('shortcutInvocation' in input) {
+    throw new PublicActionError('Run a saved shortcut from its shortcuts list.', { code: 'validation' })
+  }
   const automation = await requireRunnableWorkflow(user, id, input)
   if (input.attachmentId) await assertCurrentExternalAttachment(input.targetDeviceId, input.attachmentId)
   const run = await orchestratorAutomationsClient.run(user.ownerUserId, id, input)

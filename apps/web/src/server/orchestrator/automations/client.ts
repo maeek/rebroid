@@ -1,5 +1,5 @@
 import { AUTOMATION_DRAFT_TIMEOUT_MS } from '@rebroid/automation-core/yaml-draft'
-import { emptyRequest, jsonRequest, request, responseRequest } from '../request'
+import { emptyRequest, jsonRequest, request, requestVoid, responseRequest } from '../request'
 import type {
   Automation,
   AutomationOption,
@@ -93,6 +93,11 @@ export const orchestratorAutomationsClient = {
   listRunHistory(ownerUserId: string, id: string, limit = 50) {
     const query = new URLSearchParams({ ownerUserId, limit: String(limit) })
     return emptyRequest<AutomationRunHistoryRow[]>(`/automations/${encodeURIComponent(id)}/run-history?${query}`)
+  },
+
+  assertShortcutViewerTarget(ownerUserId: string, runId: string, targetDeviceId: string) {
+    const path = `/automations/runs/${encodeURIComponent(runId)}/managed-viewer-target`
+    return requestVoid(`${path}/${encodeURIComponent(targetDeviceId)}?${ownerQuery(ownerUserId)}`)
   },
 
   getRun(ownerUserId: string, runId: string, signal?: AbortSignal) {

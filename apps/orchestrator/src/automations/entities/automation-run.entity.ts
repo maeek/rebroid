@@ -31,6 +31,18 @@ export class AutomationRun {
   @Column({ type: 'varchar', nullable: true })
   automationTriggerId!: string | null;
 
+  @Column({ type: 'varchar', nullable: true })
+  shortcutId?: string | null;
+
+  @Column({ type: 'integer', nullable: true })
+  shortcutRevision?: number | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  invocationKey?: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  shortcutRuntimeKey?: string | null;
+
   @Column({ type: 'text' })
   ownerUserId!: string;
 

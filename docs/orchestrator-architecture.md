@@ -87,7 +87,9 @@ failures, and a failed log write cannot strand a reservation or reverse a commit
 - **Stop** discards queued work and waits for in-flight runtime work to settle before looking up and stopping the
   container. Cancellation releases the worker's wait on a shared image pull. The inactivity sweep
   defers busy runtimes and admits Stop only after the database confirms the same runtime is still
-  running and overdue under its current timeout and viewer activity.
+  running and overdue under its current timeout and viewer activity. Optional cleanup removes the stopped
+  container with its anonymous volumes and the app-owned network. Start rebuilds the runtime using the
+  existing app definition and any named profile volume.
 - **Remove** drains existing work before reserving and performing bounded cleanup of runtime, network, volume, and
   viewer resources.
 - **Startup recovery** follows the persisted job kind. Missing or inconsistent reservations become explicit errors
@@ -147,6 +149,11 @@ Target preparation authorizes either attaching or starting, then verifies the re
 ready runtime. For a managed target, the workflow captures Docker's start timestamp. Android checks it,
 the container ID and the stored profile before each device command or AI capture. External runs
 are bound to the verified attachment recorded at enqueue.
+For a saved shortcut, the run captures its workflow at enqueue. Current-profile startup checks the
+authorized profile inside the lifecycle command gate. The managed viewer checks the successful
+run's owner, target, profile and Docker start generation before and after issuing a grant.
+[Target preparation](../apps/orchestrator/src/automations/runner/automation-runner-target.service.ts) ·
+[Shortcut viewer authorization](../apps/web/src/server/orchestrator/applications/viewer-grant-access.ts)
 Runtime changes fence new admissions and drain work in progress. Cancellation stops new workflow
 admissions and keeps the target reserved until admitted work settles, including in-flight ADB setup.
 The runner retries the guarded cancellation write after admitted work drains. If the request's

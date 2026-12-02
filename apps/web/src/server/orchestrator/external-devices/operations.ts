@@ -67,18 +67,18 @@ export const listExternalUsbCandidates = async () => {
   return externalDeviceClient.candidates(actor).catch(translateBrokerFailure)
 }
 
-export const checkExternalTcpEndpoint = async (body: unknown) => {
+export const checkExternalTcpEndpoint = async (readInput: () => Promise<unknown>) => {
   const { actor } = await context('api')
   if (!actor.canEnroll) throw forbidden()
-  const input = z.strictObject({ endpoint: tcpEndpoint }).safeParse(body)
+  const input = z.strictObject({ endpoint: tcpEndpoint }).safeParse(await readInput())
   if (!input.success) throw invalid('Enter an approved IPv4 address and TCP port.')
   return externalDeviceClient.checkTcp(input.data.endpoint, actor).catch(translateBrokerFailure)
 }
 
-export const registerExternalDevice = async (body: unknown) => {
+export const registerExternalDevice = async (readInput: () => Promise<unknown>) => {
   const { actor } = await context('api')
   if (!actor.canEnroll) throw forbidden()
-  const input = registration.safeParse(body)
+  const input = registration.safeParse(await readInput())
   if (!input.success) throw invalid('Check the device name and connection target.')
   if (input.data.transport === 'usb' && !actor.administrator) throw forbidden()
   const device = await externalDeviceClient.register(input.data, actor).catch(translateBrokerFailure)
@@ -86,9 +86,9 @@ export const registerExternalDevice = async (body: unknown) => {
   return device
 }
 
-export const operateExternalDevice = async (id: string, body: unknown) => {
+export const operateExternalDevice = async (id: string, readInput: () => Promise<unknown>) => {
   const { actor } = await context('api')
-  const input = command.safeParse(body)
+  const input = command.safeParse(await readInput())
   if (!input.success || !z.uuid().safeParse(id).success) throw invalid('Invalid device operation.')
   const { action } = input.data
   if (action === 'screenshot' || action === 'logcat') {

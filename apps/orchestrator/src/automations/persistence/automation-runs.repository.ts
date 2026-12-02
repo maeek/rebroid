@@ -27,6 +27,10 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
     return this.runs.findOneBy({ id });
   }
 
+  findShortcutInvocation(ownerUserId: string, invocationKey: string) {
+    return this.runs.findOneBy({ ownerUserId, invocationKey });
+  }
+
   listAllActive() {
     return this.runs.find({
       select: { id: true },

@@ -1,0 +1,95 @@
+import 'server-only'
+import { PublicActionError } from '@/server/errors/public-action-error'
+import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
+import { orchestratorAppCatalogClient } from '../applications/catalog-client'
+import { externalDeviceClient } from '../external-devices/client'
+import { requireFeature } from '../features'
+import {
+  assertAutomationPermission,
+  assertDefinitionPermissions,
+  assertRunProfilePermission,
+  recordAutomationAudit,
+  type requireAutomationUser
+} from './action-helpers'
+import { orchestratorAutomationsClient } from './client'
+import type { RunAutomationInput } from '@/shared/contracts/automation'
+import type { WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
+
+type ShortcutUser = Awaited<ReturnType<typeof requireAutomationUser>>
+type Target = WorkflowShortcutInput['target']
+type Invocation = NonNullable<RunAutomationInput['shortcutInvocation']>
+const unavailableTarget = () =>
+  new PublicActionError('This shortcut target is unavailable.', { code: 'not_found', status: 404 })
+
+async function resolveTarget(user: ShortcutUser, target: Target, forRun: boolean) {
+  const { targetDeviceId } = target
+  if (target.kind === 'external') {
+    assertAutomationPermission(user, 'devices:use-external')
+    await requireFeature('feature.external-devices', 'api')
+    const device = await externalDeviceClient.get(targetDeviceId, {
+      userId: user.ownerUserId,
+      administrator: user.isPlatformAdmin
+    })
+    if (device.ownerUserId !== user.ownerUserId || (device.transport === 'usb' && !user.isPlatformAdmin))
+      throw unavailableTarget()
+    const attachmentId = device.connection.state === 'ready' ? device.connection.attachmentId : null
+    if (forRun && !attachmentId) {
+      throw new PublicActionError('Connect and verify this device before running its shortcut.', {
+        code: 'conflict',
+        fieldErrors: { attachmentId: ['A verified connection is required.'] },
+        status: 409
+      })
+    }
+    return { targetName: device.name, input: { targetDeviceId, ...(attachmentId && { attachmentId }) } }
+  }
+  if (target.startPolicy === 'start-if-needed') assertAutomationPermission(user, 'applications:start')
+  const profile =
+    target.profile.binding === 'pinned'
+      ? { profileMode: target.profile.profileMode, profileName: target.profile.profileName }
+      : { useCurrentProfile: true }
+  if (target.profile.binding === 'pinned') assertRunProfilePermission(user, target.profile)
+  const apps = await orchestratorAppCatalogClient.listApplicationSummaries(user.ownerUserId, {
+    applicationIds: [targetDeviceId]
+  })
+  const app = apps.find(item => item.id === targetDeviceId && item.ownerUserId === user.ownerUserId)
+  if (!app || app.currentStatus === 'removed' || app.currentStatus === 'removing') throw unavailableTarget()
+  return { targetName: app.name, input: { targetDeviceId, startPolicy: target.startPolicy, ...profile } }
+}
+
+async function resolveShortcut(user: ShortcutUser, shortcut: WorkflowShortcutInput, forRun: boolean) {
+  assertAutomationPermission(user, 'automations:run')
+  // The workflow read checks the effective workflow feature and scopes the definition to its owner.
+  const [workflow, target] = await Promise.all([
+    orchestratorAutomationsClient.get(user.ownerUserId, shortcut.automationId),
+    resolveTarget(user, shortcut.target, forRun)
+  ])
+  await assertDefinitionPermissions(user, workflow.definition, shortcut.target.kind === 'external')
+  return { workflow, ...target }
+}
+
+export async function validateShortcutExecution(user: ShortcutUser, shortcut: WorkflowShortcutInput) {
+  const { workflow, targetName } = await resolveShortcut(user, shortcut, false)
+  return { targetName, workflowName: workflow.name }
+}
+
+export async function executeShortcut(
+  user: ShortcutUser,
+  shortcut: WorkflowShortcutInput,
+  shortcutInvocation: Invocation
+) {
+  const { workflow, input } = await resolveShortcut(user, shortcut, true)
+  const run = await orchestratorAutomationsClient.run(user.ownerUserId, workflow.id, { ...input, shortcutInvocation })
+  recordAutomationAudit(user.ownerUserId, 'automation.run', workflow.id, workflow.name, {
+    runId: run.id,
+    targetDeviceId: run.targetDeviceId,
+    shortcutId: shortcutInvocation.shortcutId,
+    shortcutRevision: shortcutInvocation.shortcutRevision
+  })
+  let viewerHref = null
+  if (shortcut.presentation === 'open-viewer-on-success') {
+    if (shortcut.target.kind === 'managed')
+      viewerHref = `/viewer/devices/${encodeURIComponent(run.targetDeviceId)}?${new URLSearchParams({ run: run.id })}`
+    else if (run.targetAttachmentId) viewerHref = externalDeviceViewerHref(run.targetDeviceId, run.targetAttachmentId)
+  }
+  return { runId: run.id, viewerHref }
+}

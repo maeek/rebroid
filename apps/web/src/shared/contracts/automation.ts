@@ -111,9 +111,14 @@ export interface RunAutomationInput {
   profileMode?: string | null
   profileName?: string | null
   startPolicy?: AutomationStartPolicy
+  useCurrentProfile?: boolean
+  shortcutInvocation?: OrchestratorApiSchemas['ShortcutInvocationDto']
 }
 
-export interface RunAdHocAiAutomationInput extends RunAutomationInput {
+export interface RunAdHocAiAutomationInput extends Omit<
+  RunAutomationInput,
+  'shortcutInvocation' | 'useCurrentProfile'
+> {
   prompt: string
   conversation?: Array<{ role: 'user' | 'assistant'; content: string }>
   providerId?: string

@@ -11,6 +11,7 @@ import { AutomationRunEvent } from '../entities/automation-run-event.entity';
 import type {
   AutomationRunEventInput,
   AutomationRunEventRecord,
+  AutomationRunEventType,
 } from '../events/automation-run-events.types';
 import {
   AutomationRun,
@@ -26,8 +27,27 @@ import type { AutomationStepResult } from '../runner/automation-runner.types';
 
 const eventPageSize = 1_000;
 const replayPageBytes = 1024 * 1024;
+const conversationSummaryTypes = [
+  'ai.user.message',
+  'ai.message.completed',
+  'run.completed',
+  'run.failed',
+  'run.canceled',
+] as const satisfies readonly AutomationRunEventType[];
+
+// Each literal lets SQLite seek the partial summary index, including for absent types.
+const latestConversationSummaries = conversationSummaryTypes
+  .map(
+    (type) => `SELECT (SELECT rowid FROM automation_run_events
+                       WHERE runId = requested.runId AND ownerUserId = :ownerUserId
+                         AND type = '${type}'
+                       ORDER BY sequence DESC LIMIT 1)
+               FROM requested`,
+  )
+  .join(' UNION ALL ');
 
 export class AutomationRunTargetConflictError extends Error {}
+export class ShortcutInvocationConflictError extends Error {}
 
 function isActiveTargetConflict(error: unknown) {
   if (!(error instanceof QueryFailedError)) return false;
@@ -44,6 +64,7 @@ function isActiveTargetConflict(error: unknown) {
 type RunTransition =
   | {
       status: AutomationRunStatus.Running;
+      shortcutRuntimeKey?: string;
       targetProfileMode: string | null;
       targetProfileName: string | null;
       startedAt: Date;
@@ -61,6 +82,9 @@ type RunTransition =
 type QueuedRun = Pick<
   AutomationRun,
   | 'automationId'
+  | 'shortcutId'
+  | 'shortcutRevision'
+  | 'invocationKey'
   | 'automationTriggerId'
   | 'ownerUserId'
   | 'targetDeviceId'
@@ -156,6 +180,17 @@ export class AutomationRunEventsRepository {
       try {
         run = await runs.save(reservation);
       } catch (error) {
+        if (
+          input.invocationKey &&
+          error instanceof QueryFailedError &&
+          error.driverError.message ===
+            'UNIQUE constraint failed: automation_runs.ownerUserId, automation_runs.invocationKey'
+        ) {
+          throw new ShortcutInvocationConflictError(
+            'This invocation was already queued.',
+            { cause: error },
+          );
+        }
         if (isActiveTargetConflict(error)) {
           throw new AutomationRunTargetConflictError(
             'An automation run already reserves this target.',
@@ -380,47 +415,23 @@ export class AutomationRunEventsRepository {
 
   async listConversationEvents(ownerUserId: string, runIds: string[]) {
     if (!runIds.length) return [];
-    const query = this.events.createQueryBuilder('event');
-    const recent = query
-      .subQuery()
-      .select('recent.id')
-      .from(
-        (ranked) =>
-          ranked
-            .select('candidate.id', 'id')
-            .addSelect('candidate.type', 'type')
-            .addSelect(
-              'ROW_NUMBER() OVER (PARTITION BY candidate.runId, candidate.type ORDER BY candidate.sequence DESC)',
-              'typeRank',
-            )
-            .addSelect(
-              'ROW_NUMBER() OVER (PARTITION BY candidate.runId ORDER BY candidate.sequence DESC)',
-              'rank',
-            )
-            .from(AutomationRunEvent, 'candidate')
-            .where(
-              'candidate.ownerUserId = :ownerUserId AND candidate.runId IN (:...runIds)',
-            ),
-        'recent',
-      )
+    // Seek from the end of each run and each summary type before loading payloads.
+    const rows = await this.events
+      .createQueryBuilder('event')
       .where(
-        'recent.rank <= 80 OR (recent.type IN (:...summaryTypes) AND recent.typeRank = 1)',
+        `event.rowid IN (
+          WITH requested(runId) AS (SELECT value FROM json_each(:runIds))
+          SELECT recent.rowid FROM requested CROSS JOIN automation_run_events recent
+          WHERE recent.rowid IN (
+            SELECT rowid FROM automation_run_events
+            WHERE runId = requested.runId AND ownerUserId = :ownerUserId
+            ORDER BY sequence DESC LIMIT 80
+          )
+          UNION ALL
+          ${latestConversationSummaries}
+        )`,
+        { ownerUserId, runIds: JSON.stringify(runIds) },
       )
-      .getQuery();
-    const rows = await query
-      .where(
-        'event.ownerUserId = :ownerUserId AND event.runId IN (:...runIds)',
-        { ownerUserId, runIds },
-      )
-      .andWhere(`event.id IN ${recent}`, {
-        summaryTypes: [
-          'ai.user.message',
-          'ai.message.completed',
-          'run.completed',
-          'run.failed',
-          'run.canceled',
-        ],
-      })
       .orderBy('event.sequence', 'ASC')
       .getMany();
     return rows.map(toRecord);

@@ -1611,6 +1611,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/automations/runs/{runId}/managed-viewer-target/{targetDeviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AutomationsController_assertShortcutViewerTarget"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/automations/runs/{runId}/cancel": {
         parameters: {
             query?: never;
@@ -2562,6 +2578,11 @@ export interface components {
              * @example 900
              */
             defaultInactivityTimeoutSeconds: number;
+            /**
+             * @description Remove the stopped app container, its anonymous volumes, and its managed network.
+             * @default false
+             */
+            removeRuntimeOnStop: boolean;
             /** @example 512 */
             maxApkUploadSizeMb: number;
             services: components["schemas"]["OptionalServicesSettingsDto"];
@@ -2590,6 +2611,8 @@ export interface components {
             defaultInactivityTimeoutSeconds?: number;
             /** @example 512 */
             maxApkUploadSizeMb?: number;
+            /** @default false */
+            removeRuntimeOnStop: boolean;
             androidRendering?: components["schemas"]["AndroidRenderingSettingsDto"];
             services?: components["schemas"]["UpdateOptionalServicesSettingsDto"];
         };
@@ -4092,6 +4115,13 @@ export interface components {
             /** @description Omitted schedule settings retain their current values. */
             triggerConfig?: components["schemas"]["UpdateAutomationScheduleTriggerConfigDto"];
         };
+        ShortcutInvocationDto: {
+            /** Format: uuid */
+            shortcutId: string;
+            shortcutRevision: number;
+            /** Format: uuid */
+            invocationKey: string;
+        };
         RunAutomationDto: {
             /** @example user_123 */
             ownerUserId: string;
@@ -4104,6 +4134,9 @@ export interface components {
              * @enum {string}
              */
             startPolicy: "require-running" | "start-if-needed";
+            /** @description Preserve the current managed profile when starting or attaching. */
+            useCurrentProfile?: boolean;
+            shortcutInvocation?: components["schemas"]["ShortcutInvocationDto"];
             /** @example 98a530d6-a45d-466a-9cb4-c023067c4971 */
             targetDeviceId?: string | null;
             /** Format: uuid */
@@ -7522,6 +7555,28 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AutomationRunDto"];
                 };
+            };
+        };
+    };
+    AutomationsController_assertShortcutViewerTarget: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path: {
+                runId: string;
+                targetDeviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -241,11 +241,15 @@ export class InitializeSqliteSchema1800000008000 implements MigrationInterface {
           idColumn,
           { name: 'automationId', type: 'varchar' },
           { name: 'automationTriggerId', type: 'varchar', isNullable: true },
+          { name: 'shortcutId', type: 'varchar', isNullable: true },
+          { name: 'shortcutRevision', type: 'integer', isNullable: true },
+          { name: 'invocationKey', type: 'varchar', isNullable: true },
           { name: 'ownerUserId', type: 'text' },
           { name: 'targetDeviceId', type: 'varchar' },
           { name: 'targetKind', type: 'varchar', default: "'managed'" },
           { name: 'targetAttachmentId', type: 'varchar', isNullable: true },
           { name: 'targetProfileMode', type: 'varchar', isNullable: true },
+          { name: 'shortcutRuntimeKey', type: 'varchar', isNullable: true },
           { name: 'targetProfileName', type: 'varchar', isNullable: true },
           { name: 'trigger', type: 'varchar' },
           { name: 'status', type: 'varchar', default: "'queued'" },
@@ -265,6 +269,11 @@ export class InitializeSqliteSchema1800000008000 implements MigrationInterface {
          resultJson text NOT NULL,
          PRIMARY KEY (runId, sequence)
        )`,
+    );
+    // History counts need only the status, even when a step has a large output.
+    await queryRunner.query(
+      `CREATE INDEX automation_run_step_results_run_status_idx
+       ON automation_run_step_results (runId, json_extract(resultJson, '$.status'))`,
     );
 
     await queryRunner.createTable(
@@ -405,6 +414,15 @@ export class InitializeSqliteSchema1800000008000 implements MigrationInterface {
       [
         'automation_runs',
         new TableIndex({
+          name: 'automation_runs_owner_invocation_unique',
+          columnNames: ['ownerUserId', 'invocationKey'],
+          isUnique: true,
+          where: 'invocationKey IS NOT NULL',
+        }),
+      ],
+      [
+        'automation_runs',
+        new TableIndex({
           name: 'automation_runs_active_target_unique',
           columnNames: ['targetDeviceId'],
           isUnique: true,
@@ -417,6 +435,15 @@ export class InitializeSqliteSchema1800000008000 implements MigrationInterface {
           name: 'automation_run_events_run_sequence_unique',
           columnNames: ['runId', 'sequence'],
           isUnique: true,
+        }),
+      ],
+      [
+        'automation_run_events',
+        new TableIndex({
+          name: 'automation_run_events_conversation_summary_idx',
+          columnNames: ['runId', 'ownerUserId', 'type', 'sequence'],
+          where: `type = 'ai.user.message' OR type = 'ai.message.completed'
+                  OR type = 'run.completed' OR type = 'run.failed' OR type = 'run.canceled'`,
         }),
       ],
       [

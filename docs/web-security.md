@@ -8,6 +8,8 @@ be reported through the [security policy](../SECURITY.md).
 - `getCurrentUser()` validates the persisted account session, auth epoch, per-user session version,
   disabled state, and required password changes. The protected routing shell and forced-password-change
   screen and completion use `getAuthenticatedUser()`.
+- Account lookups by ID validate the account and its assigned groups in one SQLite snapshot.
+  Directory-wide reads still validate every account and group. [Account lookup tests](../apps/web/src/server/auth/account-lookup.spec.ts)
 - Each browser sign-in creates its own account session. Revocation takes effect on the next authenticated
   request, even if the browser retains the cookie. Visible protected tabs check every 15 seconds and
   when they regain focus. This status check leaves the existing 30-day rolling cookie lifetime alone.
@@ -50,9 +52,12 @@ session and the matching display grant. Platform feature flags never replace per
 
 ## Proxies and public output
 
-The edge accepts only configured public hosts, strips internal-secret headers, and overwrites
-forwarded host, protocol, and client address. With another proxy in front, the observed client
-address is that proxy; there is no implicit trusted-forwarded-header mode.
+The edge accepts configured public hosts, strips internal-secret headers, and sets forwarded
+host, HTTPS scheme, and client address. It uses the TCP peer address by default. Operators can
+enable client-address forwarding for explicit proxy peers with `REBROID_TRUSTED_PROXIES`.
+The public proxy must replace any client-supplied forwarding chain. Only the authenticated
+workflow event WebSocket is routed under `/api/v1` through the edge. Internal API calls use the
+private Compose network. See [reverse proxy deployment](deployment.md#reverse-proxies-and-media).
 
 Public errors contain safe messages and request references. Ordinary users receive redacted
 backend identifiers, endpoints, filesystem paths, and diagnostics. Raw upstream failures and
@@ -121,6 +126,14 @@ Viewer URLs contain the session ID and playback settings. nginx blocks the inter
 routes from public ingress.
 
 Workflow inputs must not override the session owner or supply alternate unchecked definitions.
+Personal shortcuts accept workflow and target IDs and validated run settings. Reading, editing
+and launching scope the saved record to the current account. The launch uses the revision shown
+to the operator and an invocation key. The run reservation stores both so retrying the same
+request can return the accepted run. A managed shortcut viewer rechecks the completed run and
+its runtime before and after the viewer grant. External viewing uses the verified attachment
+captured by the run. [Shortcut actions](../apps/web/src/server/shortcuts/actions.ts) ·
+[Viewer grant checks](../apps/web/src/server/orchestrator/applications/viewer-grant-access.ts)
+
 Resource quotas apply to effective create defaults and reject unlimited update values under finite
 quotas. The orchestrator authorizes the resolved image for create and clone, including the deployment
 default and registry. The official Docker Hub `redroid/redroid` repository qualifies for Redroid-only
@@ -133,11 +146,16 @@ RFC 1918 private ranges require internet egress permission for manual and workfl
 The orchestrator checks the resulting policy before saving it. If reapplying a restricted policy
 to a running app fails, the orchestrator stops that runtime.
 
-Server Actions default to a 4 MB body limit (`NEXT_SERVER_ACTIONS_BODY_SIZE_LIMIT`).
-Streaming upload routes retain their separate 512 MB proxy ceiling
-(`NEXT_PROXY_CLIENT_MAX_BODY_SIZE`) and enforce their own authenticated file limits.
+The edge caps ordinary request bodies at 4 MiB, and the Next.js Proxy uses that same buffer limit.
+Small JSON mutation routes check authentication before parsing and bound the bytes they read.
+APK, image build context, and runtime file uploads check CSRF and authentication in their route
+handlers and stream through per-route ingress limits. See [edge upload limits](../deploy/edge/nginx.conf.template).
 Runtime file access is owner-only. File mutations require both Transfer files and Manage files.
 Runtime file uploads have a 256 MiB per-file limit. Downloads use buffered responses and have a 25 MiB per-file limit.
+
+Sign-in throttles the client address and each account-and-address pair. A request from another
+client address has its own account attempt budget. Workflow drafting shares an [in-process limit](../apps/web/src/server/orchestrator/automations/workflow-draft.ts)
+across the API and Server Action, with one active stream per account and a 15-minute usage budget.
 
 Viewer control messages are validated at dispatch for allowed types, bounded text, finite coordinates,
 and correctly typed modifiers. Public HTTP controls fix their action type on the server; clients cannot

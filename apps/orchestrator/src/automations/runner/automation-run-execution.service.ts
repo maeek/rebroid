@@ -4,6 +4,8 @@ import { AutomationRunStatus } from '../entities/automation-run.entity';
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationRunnableResolverService } from './automation-runnable-resolver.service';
+import type { RunnableAutomation } from './automation-runnable';
+import { shortcutRuntimeKey } from './shortcut-runtime-key';
 import { AutomationExecutionState } from './automation-runner-execution.types';
 import { AutomationStepExecutorService } from './automation-step-executor.service';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
@@ -21,6 +23,7 @@ import type {
 interface AutomationRunExecutionInput {
   runId: string;
   automationId: string;
+  capturedWorkflow?: RunnableAutomation;
   abortSignal: AbortSignal;
   targetOptions: AutomationRunTargetOptions;
   admitTargetWork: AdmitAutomationTargetWork;
@@ -49,7 +52,9 @@ export class AutomationRunExecutionService {
   async execute(input: AutomationRunExecutionInput) {
     let endExecution: (() => void) | undefined;
     try {
-      const runnable = await this.runnableResolver.resolve(input.automationId);
+      const runnable =
+        input.capturedWorkflow ??
+        (await this.runnableResolver.resolve(input.automationId));
       const queuedRun = await this.runs.findById(input.runId);
       if (
         queuedRun?.status !== AutomationRunStatus.Queued ||
@@ -101,6 +106,10 @@ export class AutomationRunExecutionService {
 
       const run = await this.events.transitionRun(queuedRun.id, {
         status: AutomationRunStatus.Running,
+        ...(queuedRun.shortcutId &&
+          target.kind !== 'external' && {
+            shortcutRuntimeKey: shortcutRuntimeKey(target),
+          }),
         targetProfileMode:
           target.kind === 'external' ? null : target.profileMode,
         targetProfileName:

@@ -214,7 +214,14 @@ export interface AndroidAppsAutomationPort {
   getAutomationDevice?(id: string): Promise<AndroidAutomationApplication>;
   start(
     id: string,
-    dto?: { profileMode?: ApplicationProfileMode; profileName?: string },
+    dto?: {
+      profileMode?: ApplicationProfileMode;
+      profileName?: string;
+      expectedProfile?: {
+        profileMode: ApplicationProfileMode;
+        profileName: string;
+      };
+    },
     maxOpenApps?: number,
   ): Promise<ManagedAutomationApplication>;
   captureAutomationTarget(

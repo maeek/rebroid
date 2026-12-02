@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsNumber,
@@ -113,6 +114,14 @@ export class OrchestratorSettingsDto {
   @Min(-1)
   @Max(86400)
   defaultInactivityTimeoutSeconds!: number;
+
+  @ApiProperty({
+    default: false,
+    description:
+      'Remove the stopped app container, its anonymous volumes, and its managed network.',
+  })
+  @IsBoolean()
+  removeRuntimeOnStop!: boolean;
 
   @ApiProperty({ example: 512, minimum: 1, maximum: 512 })
   @Type(() => Number)

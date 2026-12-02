@@ -77,6 +77,40 @@ const createService = (
 };
 
 describe('AutomationRunnerService', () => {
+  it('recovers the accepted run on a shortcut retry without dispatching it twice', async () => {
+    const shortcutInvocation = {
+      shortcutId: 'shortcut',
+      shortcutRevision: 3,
+      invocationKey: 'key',
+    };
+    const automation = {
+      id: run.automationId,
+      ownerUserId: run.ownerUserId,
+      definitionJson: '{}',
+    } as never;
+    const accepted = { ...run, ...shortcutInvocation };
+    const { service, execution } = createService({
+      runs: { findShortcutInvocation: jest.fn().mockResolvedValue(accepted) },
+      events: {
+        enqueueRun: jest
+          .fn()
+          .mockResolvedValueOnce(accepted)
+          .mockRejectedValue(activeTargetConflict),
+      },
+    });
+    const launch = (revision: number) =>
+      service.enqueue(automation, AutomationRunTrigger.Manual, {
+        targetDeviceId: run.targetDeviceId,
+        shortcutInvocation: {
+          ...shortcutInvocation,
+          shortcutRevision: revision,
+        },
+      });
+    await expect(launch(3)).resolves.toBe(accepted);
+    await expect(launch(3)).resolves.toBe(accepted);
+    await expect(launch(4)).rejects.toThrow('different shortcut');
+    expect(execution.execute).toHaveBeenCalledTimes(1);
+  });
   it.each(['android.adbShell', 'android.pullFile'])(
     'rejects a nested external %s before reservation',
     async (uses) => {

@@ -1,0 +1,108 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import { orchestratorAppCatalogClient as apps } from '../applications/catalog-client'
+import { externalDeviceClient as devices } from '../external-devices/client'
+import { orchestratorAutomationsClient as workflows } from './client'
+import { executeShortcut, validateShortcutExecution } from './shortcut-execution'
+import type { WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
+
+vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
+vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
+vi.mock('../features', () => ({ requireFeature: vi.fn() }))
+vi.mock('../applications/catalog-client', () => ({
+  orchestratorAppCatalogClient: { listApplicationSummaries: vi.fn() }
+}))
+vi.mock('../external-devices/client', () => ({ externalDeviceClient: { get: vi.fn() } }))
+vi.mock('./client', () => ({ orchestratorAutomationsClient: { get: vi.fn(), listCommands: vi.fn(), run: vi.fn() } }))
+
+const user = {
+  ownerUserId: 'owner',
+  isPlatformAdmin: false,
+  permissions: { 'automations:run': true, 'devices:use-external': true, 'applications:start': true },
+  quotas: {}
+} as Parameters<typeof executeShortcut>[0]
+const managed: WorkflowShortcutInput = {
+  name: 'Shop card',
+  automationId: 'workflow',
+  presentation: 'stay-here',
+  target: { kind: 'managed', targetDeviceId: 'target', startPolicy: 'start-if-needed', profile: { binding: 'current' } }
+}
+const external: WorkflowShortcutInput = {
+  ...managed,
+  presentation: 'open-viewer-on-success',
+  target: { kind: 'external', targetDeviceId: 'target' }
+}
+const invocation = { shortcutId: 'shortcut', shortcutRevision: 2, invocationKey: 'invocation' }
+const target = { id: 'target', name: 'Selgros', ownerUserId: 'owner', currentStatus: 'stopped' }
+const device = {
+  name: 'Phone',
+  ownerUserId: 'owner',
+  transport: 'tcp',
+  connection: { state: 'offline', attachmentId: null }
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.mocked(workflows.get).mockResolvedValue({
+    id: 'workflow',
+    name: 'Show card',
+    definition: { spec: { steps: [] } }
+  } as never)
+  vi.mocked(workflows.listCommands).mockResolvedValue([])
+  vi.mocked(apps.listApplicationSummaries).mockResolvedValue([target] as never)
+  vi.mocked(devices.get).mockResolvedValue(device as never)
+  vi.mocked(workflows.run).mockResolvedValue({ id: 'run', targetDeviceId: 'target' } as never)
+})
+
+it('saves an offline device but binds a run and viewer to its verified attachment', async () => {
+  await expect(validateShortcutExecution(user, external)).resolves.toEqual({
+    targetName: 'Phone',
+    workflowName: 'Show card'
+  })
+  await expect(executeShortcut(user, external, invocation)).rejects.toMatchObject({ code: 'conflict' })
+  expect(workflows.run).not.toHaveBeenCalled()
+  vi.mocked(devices.get).mockResolvedValue({
+    ...device,
+    connection: { state: 'ready', attachmentId: 'attachment' }
+  } as never)
+  vi.mocked(workflows.run).mockResolvedValue({
+    id: 'run',
+    targetDeviceId: 'target',
+    targetAttachmentId: 'attachment'
+  } as never)
+  await expect(executeShortcut(user, external, invocation)).resolves.toEqual({
+    runId: 'run',
+    viewerHref: '/viewer/devices/external/target?attachment=attachment'
+  })
+  expect(workflows.run).toHaveBeenCalledWith('owner', 'workflow', {
+    targetDeviceId: 'target',
+    attachmentId: 'attachment',
+    shortcutInvocation: invocation
+  })
+})
+
+it('sends the current profile through managed startup and returns a silent result', async () => {
+  await expect(executeShortcut(user, managed, invocation)).resolves.toEqual({ runId: 'run', viewerHref: null })
+  expect(workflows.run).toHaveBeenCalledWith('owner', 'workflow', {
+    targetDeviceId: 'target',
+    startPolicy: 'start-if-needed',
+    useCurrentProfile: true,
+    shortcutInvocation: invocation
+  })
+})
+
+it('opens a managed viewer through the successful run', async () => {
+  await expect(
+    executeShortcut(user, { ...managed, presentation: 'open-viewer-on-success' }, invocation)
+  ).resolves.toEqual({ runId: 'run', viewerHref: '/viewer/devices/target?run=run' })
+})
+
+it('rejects a revoked grant and a foreign target, including for an administrator', async () => {
+  await expect(
+    validateShortcutExecution({ ...user, permissions: { 'automations:run': true } }, managed)
+  ).rejects.toMatchObject({ code: 'forbidden' })
+  vi.mocked(apps.listApplicationSummaries).mockResolvedValue([{ ...target, ownerUserId: 'other' }] as never)
+  await expect(executeShortcut({ ...user, isPlatformAdmin: true }, managed, invocation)).rejects.toMatchObject({
+    code: 'not_found'
+  })
+  expect(workflows.run).not.toHaveBeenCalled()
+})

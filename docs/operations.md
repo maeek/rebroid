@@ -141,6 +141,8 @@ keep their original names and contents.
 ## Stored state
 
 Web and orchestrator initialize fresh databases at startup. Prerelease schemas have no in-place upgrade path.
+Personal workflow shortcut settings live in the web database. The orchestrator stores their
+accepted runs, invocation keys and events. Back up both databases together when preserving shortcuts and their history.
 When resetting an existing installation, stop writes and take a restorable backup. Preview the
 affected paths and engine resources with the operator before supplying `--execute`.
 The web service stores device icons under `data/device-icons`. Set `WEB_DEVICE_ICONS_PATH` to

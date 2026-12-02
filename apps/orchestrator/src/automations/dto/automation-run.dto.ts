@@ -2,13 +2,17 @@ import { AutomationRunEventDto } from './automation-run-event.dto';
 import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
+import { ShortcutInvocationDto } from './shortcut-invocation.dto';
 import {
   AutomationRunStatus,
   AutomationRunTrigger,
@@ -19,6 +23,22 @@ import {
 } from './automation-request-target.dto';
 
 export class RunAutomationDto extends AutomationRunTargetDto {
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'Preserve the current managed profile when starting or attaching.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  useCurrentProfile?: boolean;
+
+  @ApiPropertyOptional({ type: ShortcutInvocationDto })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ShortcutInvocationDto)
+  shortcutInvocation?: ShortcutInvocationDto;
+
   @ApiPropertyOptional({
     type: String,
     example: '98a530d6-a45d-466a-9cb4-c023067c4971',

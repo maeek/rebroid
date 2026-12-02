@@ -6,6 +6,7 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
+import { SaveWorkflowShortcut } from '@/features/shortcuts/save-workflow-shortcut'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
@@ -25,6 +26,7 @@ export function ExternalWorkflowRun({
   const [run, setRun] = useState<AutomationRun>()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const selectedWorkflow = workflows.find(item => item.id === workflow)
   const { feed, active, stopping, stop, stopError } = useWorkflowRunUpdates(run, false, async () => {
     if (run) {
       const params = new URLSearchParams({ workflow: run.automationId, attachment: attachmentId })
@@ -89,6 +91,17 @@ export function ExternalWorkflowRun({
               Stop workflow
             </MutationButton>
           ) : null}
+          <SaveWorkflowShortcut
+            disabled={pending}
+            prefill={
+              selectedWorkflow && {
+                name: selectedWorkflow.name.slice(0, 60),
+                automationId: workflow,
+                presentation: 'stay-here',
+                target: { kind: 'external', targetDeviceId: deviceId }
+              }
+            }
+          />
         </div>
         {error || stopError ? <Notice tone='danger'>{error || stopError?.message}</Notice> : null}
         {run && active ? (

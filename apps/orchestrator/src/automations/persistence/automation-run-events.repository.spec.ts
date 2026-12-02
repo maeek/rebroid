@@ -17,7 +17,7 @@ import {
   AutomationRunTargetConflictError,
 } from './automation-run-events.repository';
 
-it('projects the original prompt and terminal outcome past the first event page', async () => {
+it('returns each owned run’s latest 80 events and newest summary of each type in sequence order', async () => {
   const database = await new SerializedSqliteDataSource({
     type: 'better-sqlite3',
     database: ':memory:',
@@ -34,13 +34,20 @@ it('projects the original prompt and terminal outcome past the first event page'
     };
     const rows = [
       { ...base, sequence: 1, type: 'ai.user.message' },
-      ...Array.from({ length: 1_050 }, (_, index) => ({
+      { ...base, sequence: 2, type: 'ai.user.message' },
+      ...Array.from({ length: 1_049 }, (_, index) => ({
         ...base,
-        sequence: index + 2,
+        sequence: index + 3,
         type: 'ai.action.decided',
       })),
       { ...base, sequence: 1_052, type: 'ai.message.completed' },
       { ...base, sequence: 1_053, type: 'run.completed' },
+      ...Array.from({ length: 81 }, (_, index) => ({
+        ...base,
+        runId: 'second',
+        sequence: index + 1,
+        type: 'step.progress',
+      })),
       {
         ...base,
         runId: 'other',
@@ -60,14 +67,27 @@ it('projects the original prompt and terminal outcome past the first event page'
     );
     const history = await repository.listConversationEvents('owner', [
       'run',
+      'second',
+      'run',
       'other',
+      'missing',
     ]);
-    expect(history[0]).toMatchObject({ sequence: 1, type: 'ai.user.message' });
+    const sequences = (runId: string) =>
+      history.filter((event) => event.runId === runId).map((e) => e.sequence);
+    expect(sequences('run')).toEqual([
+      2,
+      ...Array.from({ length: 80 }, (_, i) => 974 + i),
+    ]);
+    expect(sequences('second')).toEqual(
+      Array.from({ length: 80 }, (_, i) => 2 + i),
+    );
+    const order = history.map((event) => event.sequence);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(history.slice(-2).map((event) => event.type)).toEqual([
       'ai.message.completed',
       'run.completed',
     ]);
-    expect(history).toHaveLength(81);
+    expect(history).toHaveLength(161);
     expect(history.every((event) => event.ownerUserId === 'owner')).toBe(true);
   } finally {
     await database.destroy();
@@ -111,6 +131,38 @@ const createRunPersistence = async (status = AutomationRunStatus.Running) => {
   });
   return { db, runs, events, run, attachments };
 };
+
+it('preserves the invocation reservation after the target is released', async () => {
+  const { db, events, run } = await createRunPersistence();
+  try {
+    const input = {
+      ownerUserId: run.ownerUserId,
+      automationId: run.automationId,
+      automationTriggerId: null,
+      targetDeviceId: 'free',
+      targetProfileName: null,
+      targetProfileMode: null,
+      trigger: run.trigger,
+      shortcutId: 'shortcut',
+      shortcutRevision: 2,
+      invocationKey: 'invocation',
+    };
+    const accepted = await events.enqueueRun(input);
+    await events.transitionRun(accepted.run.id, {
+      status: AutomationRunStatus.Canceled,
+      completedAt: new Date(),
+      error: null,
+    });
+    await expect(events.enqueueRun(input)).rejects.toThrow(
+      'invocation was already queued',
+    );
+    await expect(
+      events.enqueueRun({ ...input, ownerUserId: 'second' }),
+    ).resolves.toMatchObject({ run: { ownerUserId: 'second' } });
+  } finally {
+    await db.destroy();
+  }
+});
 
 it('pins external attachment identity under the queue reservation', async () => {
   const { db, events, attachments } = await createRunPersistence();

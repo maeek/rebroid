@@ -103,9 +103,7 @@ export class AutomationRunnerTargetService {
         },
       };
     }
-    const currentProfileOnly =
-      options.currentProfileOnly === true &&
-      options.startPolicy === AutomationRunStartPolicy.RequireRunning;
+    const currentProfileOnly = options.currentProfileOnly === true;
     const profile: TargetProfile = {
       profileMode: (options.targetProfileMode ??
         (currentProfileOnly
@@ -167,7 +165,11 @@ export class AutomationRunnerTargetService {
 
     if (onPreparationPhase) await onPreparationPhase('starting-app', profile);
     await admitTargetWork(() =>
-      this.apps.start(targetDeviceId, profileOverride, maxOpenApps),
+      this.apps.start(
+        targetDeviceId,
+        currentProfileOnly ? { expectedProfile: profile } : profileOverride,
+        maxOpenApps,
+      ),
     );
     abortSignal.throwIfAborted();
     if (onPreparationPhase)

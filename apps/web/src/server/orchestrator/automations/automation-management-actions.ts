@@ -17,11 +17,12 @@ import {
   validatePermittedWorkflowYaml
 } from './action-helpers'
 import { orchestratorAutomationsClient } from './client'
+import { openWorkflowDraft } from './workflow-draft'
 import type { AutomationRunEvent, DraftAutomationYamlInput, SaveAutomationInput } from '@/shared/contracts/automation'
 
-const draftFromStream = async (input: DraftAutomationYamlInput): Promise<AutomationYamlDraft> => {
-  const response = await orchestratorAutomationsClient.draftYamlStream(input)
-  const outcome = await readAutomationDraftStream(response.body)
+const draftFromStream = async (ownerUserId: string, input: DraftAutomationYamlInput): Promise<AutomationYamlDraft> => {
+  const stream = await openWorkflowDraft(ownerUserId, input)
+  const outcome = await readAutomationDraftStream(stream)
   if (outcome.type === 'draft.completed') return outcome.draft
   if (outcome.type === 'draft.failed') throw new Error(outcome.message)
   throw new Error(`AI draft needs more detail: ${outcome.question}`)
@@ -122,7 +123,7 @@ export const draftWorkflowFromAdHocRunAction = async ({
   if (finalAiRunEvent(events)?.data.completed !== true) {
     throw new Error('Only completed AI tasks can be saved as workflow drafts.')
   }
-  const draft = await draftFromStream({
+  const draft = await draftFromStream(user.ownerUserId, {
     prompt: promptFromAdHocRun({
       events,
       runId: run.id,

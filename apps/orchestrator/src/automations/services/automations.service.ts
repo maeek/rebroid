@@ -288,11 +288,29 @@ export class AutomationsService {
   }
 
   async run(ownerUserId: string, id: string, dto: RunAutomationDto) {
+    if (dto.useCurrentProfile && (dto.profileMode || dto.profileName)) {
+      throw new BadRequestException(
+        'Choose either the current profile or a named profile.',
+      );
+    }
     const automation = await this.queries.getEntity(ownerUserId, id);
-    await this.targetApplications.assertOwnerAccess(
+    const device = await this.targetApplications.assertOwnerAccess(
       ownerUserId,
       dto.targetDeviceId,
     );
+    if (dto.useCurrentProfile && device?.kind === 'external') {
+      throw new BadRequestException(
+        'External devices do not support managed profiles.',
+      );
+    }
+    if (
+      dto.attachmentId &&
+      (device?.kind !== 'external' || dto.attachmentId !== device.attachmentId)
+    ) {
+      throw new ConflictException(
+        'The verified device attachment has changed.',
+      );
+    }
     const run = await this.runner.enqueue(
       automation,
       AutomationRunTrigger.Manual,
@@ -301,6 +319,10 @@ export class AutomationsService {
         targetAttachmentId: dto.attachmentId,
         targetProfileMode: dto.profileMode,
         targetProfileName: dto.profileName?.trim() || null,
+        ...(dto.useCurrentProfile && { currentProfileOnly: true }),
+        ...(dto.shortcutInvocation && {
+          shortcutInvocation: dto.shortcutInvocation,
+        }),
         startPolicy: toAutomationRunStartPolicy(
           dto.startPolicy ?? AutomationStartPolicy.RequireRunning,
         ),
@@ -423,6 +445,31 @@ export class AutomationsService {
 
   async getRun(ownerUserId: string, id: string) {
     return this.runDetails(await this.getOwnedRun(ownerUserId, id));
+  }
+
+  async assertShortcutViewerTarget(
+    ownerUserId: string,
+    runId: string,
+    targetDeviceId: string,
+  ) {
+    const run = await this.runs.findMetadataByOwnerAndId(ownerUserId, runId);
+    if (
+      !run?.shortcutId ||
+      run.targetDeviceId !== targetDeviceId ||
+      run.targetKind === 'external'
+    ) {
+      throw new NotFoundException('Shortcut run not found for this app.');
+    }
+    if (run.status !== AutomationRunStatus.Success || !run.shortcutRuntimeKey) {
+      throw new ConflictException(
+        'The shortcut has no completed viewer result.',
+      );
+    }
+    await this.targetApplications.assertShortcutRuntime(
+      ownerUserId,
+      targetDeviceId,
+      run.shortcutRuntimeKey,
+    );
   }
 
   private async runDetails(run: AutomationRun) {

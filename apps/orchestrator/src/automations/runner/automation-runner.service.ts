@@ -18,7 +18,10 @@ import {
   type AutomationRun,
 } from '../entities/automation-run.entity';
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
-import { AutomationRunTargetConflictError } from '../persistence/automation-run-events.repository';
+import {
+  AutomationRunTargetConflictError,
+  ShortcutInvocationConflictError,
+} from '../persistence/automation-run-events.repository';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import type {
@@ -163,6 +166,7 @@ export class AutomationRunnerService
       run = await this.events.enqueueRun(
         {
           automationId: runnable.entity.id,
+          ...options.shortcutInvocation,
           automationTriggerId: options.automationTriggerId ?? null,
           ownerUserId: runnable.entity.ownerUserId,
           targetDeviceId,
@@ -178,6 +182,33 @@ export class AutomationRunnerService
         userMessage,
       );
     } catch (error) {
+      // The invocation and target reservation commit together. Only the writer dispatches.
+      if (
+        options.shortcutInvocation &&
+        (error instanceof ShortcutInvocationConflictError ||
+          error instanceof AutomationRunTargetConflictError)
+      ) {
+        const prior = await this.runs.findShortcutInvocation(
+          runnable.entity.ownerUserId,
+          options.shortcutInvocation.invocationKey,
+        );
+        if (prior) {
+          if (
+            prior.shortcutId !== options.shortcutInvocation.shortcutId ||
+            prior.shortcutRevision !==
+              options.shortcutInvocation.shortcutRevision ||
+            prior.automationId !== runnable.entity.id ||
+            prior.targetDeviceId !== targetDeviceId ||
+            (prior.targetAttachmentId ?? null) !==
+              (options.targetAttachmentId ?? null)
+          ) {
+            throw new ConflictException(
+              'This invocation belongs to a different shortcut, revision or attachment.',
+            );
+          }
+          return prior;
+        }
+      }
       if (runnable.ephemeral) {
         this.ephemeralAutomations.delete(runnable.entity.id);
       }
@@ -189,7 +220,7 @@ export class AutomationRunnerService
       throw error;
     }
 
-    this.dispatch(run.id, runnable.entity.id, options);
+    this.dispatch(run.id, runnable, options);
     return run;
   }
 
@@ -282,7 +313,7 @@ export class AutomationRunnerService
 
   private dispatch(
     runId: string,
-    automationId: string,
+    runnable: RunnableAutomation,
     targetOptions: AutomationRunTargetOptions,
   ) {
     const active = this.getOrCreateActiveRun(runId);
@@ -302,7 +333,8 @@ export class AutomationRunnerService
     void this.execution
       .execute({
         runId,
-        automationId,
+        automationId: runnable.entity.id,
+        ...(targetOptions.shortcutInvocation && { capturedWorkflow: runnable }),
         targetOptions,
         abortSignal,
         admitTargetWork,

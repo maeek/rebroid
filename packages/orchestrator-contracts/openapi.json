@@ -5333,6 +5333,46 @@
         ]
       }
     },
+    "/api/v1/automations/runs/{runId}/managed-viewer-target/{targetDeviceId}": {
+      "get": {
+        "operationId": "AutomationsController_assertShortcutViewerTarget",
+        "parameters": [
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "targetDeviceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ownerUserId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "user_123",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "automations"
+        ]
+      }
+    },
     "/api/v1/automations/runs/{runId}/cancel": {
       "post": {
         "operationId": "AutomationsController_cancelRun",
@@ -7919,6 +7959,11 @@
             "maximum": 86400,
             "description": "Use -1 to keep sessions running until manually stopped."
           },
+          "removeRuntimeOnStop": {
+            "type": "boolean",
+            "default": false,
+            "description": "Remove the stopped app container, its anonymous volumes, and its managed network."
+          },
           "maxApkUploadSizeMb": {
             "type": "number",
             "example": 512,
@@ -7934,6 +7979,7 @@
           "defaultContainerImage",
           "defaultScrcpyTransport",
           "defaultInactivityTimeoutSeconds",
+          "removeRuntimeOnStop",
           "maxApkUploadSizeMb",
           "services"
         ]
@@ -7982,6 +8028,10 @@
             "example": 512,
             "minimum": 1,
             "maximum": 512
+          },
+          "removeRuntimeOnStop": {
+            "type": "boolean",
+            "default": false
           },
           "androidRendering": {
             "$ref": "#/components/schemas/AndroidRenderingSettingsDto"
@@ -13368,6 +13418,28 @@
           }
         }
       },
+      "ShortcutInvocationDto": {
+        "type": "object",
+        "properties": {
+          "shortcutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shortcutRevision": {
+            "type": "number",
+            "minimum": 1
+          },
+          "invocationKey": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "shortcutId",
+          "shortcutRevision",
+          "invocationKey"
+        ]
+      },
       "RunAutomationDto": {
         "type": "object",
         "properties": {
@@ -13395,6 +13467,13 @@
               "start-if-needed"
             ],
             "default": "require-running"
+          },
+          "useCurrentProfile": {
+            "type": "boolean",
+            "description": "Preserve the current managed profile when starting or attaching."
+          },
+          "shortcutInvocation": {
+            "$ref": "#/components/schemas/ShortcutInvocationDto"
           },
           "targetDeviceId": {
             "type": "string",

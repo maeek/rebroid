@@ -1,0 +1,115 @@
+import { randomUUID } from 'node:crypto'
+import 'server-only'
+import { PublicActionError } from '@/server/errors/public-action-error'
+import {
+  workflowShortcutInput,
+  type ShortcutIdentity,
+  type ShortcutScope,
+  type WorkflowShortcut,
+  type WorkflowShortcutInput
+} from '@/shared/contracts/workflow-shortcut'
+import { getDatabase } from './database'
+import type Database from 'better-sqlite3'
+
+interface ShortcutRow {
+  id: string
+  schema_version: number
+  revision: number
+  settings: string
+  target_name: string
+  workflow_name: string
+  created_at: string
+  updated_at: string
+}
+
+function decode(row: ShortcutRow): WorkflowShortcut {
+  if (row.schema_version !== 1) throw new Error('Unsupported shortcut version')
+  return {
+    ...workflowShortcutInput.parse(JSON.parse(row.settings)),
+    id: row.id,
+    schemaVersion: 1,
+    revision: row.revision,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    targetName: row.target_name,
+    workflowName: row.workflow_name
+  }
+}
+
+const lists = new WeakMap<
+  Database.Database,
+  {
+    all: Database.Statement<[string, number], ShortcutRow>
+    scoped: Database.Statement<[string, string, number], ShortcutRow>
+  }
+>()
+
+export function listShortcuts(owner: string, scope: ShortcutScope, limit = -1) {
+  const db = getDatabase()
+  let queries = lists.get(db)
+  if (!queries) {
+    queries = {
+      all: db.prepare('SELECT * FROM workflow_shortcuts WHERE user_id = ? ORDER BY created_at, id LIMIT ?'),
+      scoped: db.prepare(
+        'SELECT * FROM workflow_shortcuts WHERE user_id = ? AND target_kind = ? ORDER BY created_at, id LIMIT ?'
+      )
+    }
+    lists.set(db, queries)
+  }
+  const rows = scope === 'all' ? queries.all.all(owner, limit) : queries.scoped.all(owner, scope, limit)
+  return rows.map(decode)
+}
+
+const changed = () =>
+  new PublicActionError('This shortcut changed or was removed. Refresh your shortcuts and try again.', {
+    code: 'conflict',
+    status: 409
+  })
+
+export function getShortcut(owner: string, { id, revision }: ShortcutIdentity) {
+  const row = getDatabase()
+    .prepare<[string, string, number], ShortcutRow>(
+      'SELECT * FROM workflow_shortcuts WHERE user_id = ? AND id = ? AND revision = ?'
+    )
+    .get(owner, id, revision)
+  if (!row) throw changed()
+  return decode(row)
+}
+
+export function saveShortcut(
+  owner: string,
+  input: WorkflowShortcutInput,
+  labels: Pick<WorkflowShortcut, 'targetName' | 'workflowName'>,
+  existing?: ShortcutIdentity
+) {
+  const db = getDatabase()
+  const settings = JSON.stringify(input)
+  const now = new Date().toISOString()
+  if (existing) {
+    const row = db
+      .prepare<unknown[], ShortcutRow>(
+        `UPDATE workflow_shortcuts
+      SET settings = ?, target_name = ?, workflow_name = ?, updated_at = ?, revision = revision + 1
+      WHERE user_id = ? AND id = ? AND revision = ? RETURNING *`
+      )
+      .get(settings, labels.targetName, labels.workflowName, now, owner, existing.id, existing.revision)
+    if (!row) throw changed()
+    return decode(row)
+  }
+  const row = db
+    .prepare<unknown[], ShortcutRow>(
+      `INSERT INTO workflow_shortcuts
+    (id, user_id, settings, target_name, workflow_name, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`
+    )
+    .get(randomUUID(), owner, settings, labels.targetName, labels.workflowName, now, now)
+  if (!row) throw new Error('Shortcut insert did not return a row')
+  return decode(row)
+}
+
+export function deleteShortcut(owner: string, { id, revision }: ShortcutIdentity) {
+  const result = getDatabase()
+    .prepare('DELETE FROM workflow_shortcuts WHERE user_id = ? AND id = ? AND revision = ?')
+    .run(owner, id, revision)
+  if (!result.changes) throw changed()
+}

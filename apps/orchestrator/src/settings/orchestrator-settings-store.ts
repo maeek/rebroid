@@ -109,6 +109,7 @@ export class OrchestratorSettingsStore {
       defaultInactivityTimeoutSeconds: this.config.getOrThrow<number>(
         'app.redroid.defaultInactivityTimeoutSeconds',
       ),
+      removeRuntimeOnStop: false,
       maxApkUploadSizeMb: this.config.getOrThrow<number>(
         'app.redroid.maxApkUploadSizeMb',
       ),
@@ -145,6 +146,7 @@ export class OrchestratorSettingsStore {
         -1,
         86400,
       ),
+      removeRuntimeOnStop: value.removeRuntimeOnStop === true,
       maxApkUploadSizeMb: numberInRange(
         value.maxApkUploadSizeMb,
         defaults.maxApkUploadSizeMb,
@@ -202,6 +204,7 @@ export class OrchestratorSettingsStore {
       dockerImageRegistry: settings.dockerImageRegistry,
       defaultScrcpyTransport: settings.defaultScrcpyTransport,
       defaultInactivityTimeoutSeconds: settings.defaultInactivityTimeoutSeconds,
+      removeRuntimeOnStop: settings.removeRuntimeOnStop,
       maxApkUploadSizeMb: settings.maxApkUploadSizeMb,
       services: settings.services,
     };

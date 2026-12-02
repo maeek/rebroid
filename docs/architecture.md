@@ -95,7 +95,7 @@ The [orchestrator guide](orchestrator-architecture.md) covers lifecycle and auto
 
 | State                                                        | Owner and storage                                    |
 | ------------------------------------------------------------ | ---------------------------------------------------- |
-| Users, authentication, preferences, and audit records        | Web SQLite database and files in `web-data`.         |
+| Users, authentication, personal workflow shortcuts, preferences, and audit records | Web SQLite database and files in `web-data`. |
 | Applications, lifecycle jobs, workflows, runs, and events    | Orchestrator SQLite database in `orchestrator-data`. |
 | Runtime settings, provider configuration, and feature intent | Orchestrator settings file in `orchestrator-data`.   |
 | Running application thumbnails                               | Private files in `orchestrator-data/runtime-snapshots`. |

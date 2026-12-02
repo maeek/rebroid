@@ -16,6 +16,24 @@ The recent app list refreshes while the desktop sidebar or mobile drawer is visi
 Right-click or long-press a running app shortcut and choose **Stop app…** to stop it from the current
 page. This action requires ownership of the app and permission to stop apps.
 
+## Personal workflow shortcuts
+
+Choose **New shortcut** under **My shortcuts**. Give the action a name such as **Show shop card**,
+select a saved workflow and choose the app or device it should operate. A shortcut belongs to
+your account. You can also choose **Save as shortcut** from a device's **Run workflow** form
+to reuse your selection. Apps shows managed-app shortcuts, Devices shows external-device shortcuts, and
+desktop Overview shows both. The pencil opens the saved settings.
+
+For a managed app, choose whether it must already be running or can **start if needed**. Keep
+the current Android profile or pin the profile the workflow needs. For an external device,
+verify its connection before running the shortcut. Each launch checks access to the target,
+workflow commands and requested options.
+
+Tap the shortcut to run it. **Stay here** keeps the inventory or Overview open. **Open device
+viewer** opens the target after a successful run. Removing a shortcut preserves the workflow
+and its run history. The [shortcut settings contract](../apps/web/src/shared/contracts/workflow-shortcut.ts)
+defines the stored options.
+
 ## Finding permissions
 
 Open a user or group under **Users & groups**, then choose **Permissions** to browse by category. Use
@@ -38,6 +56,11 @@ browser sessions individually or together. Signing out a session also disconnect
 Administrators manage shared list refresh and streaming defaults in
 **Administration → General → Console defaults** (`/platform/console`). Save defaults and Restore defaults
 apply to everyone. Android app defaults are on **Administration → General**.
+
+Under **Administration → General → App cleanup**, enable **Clean up Docker resources when an app stops**
+and select **Save**. Manual stops and inactivity timeouts then remove the app’s container, its managed network,
+and its anonymous volumes. The next Start creates a new runtime. Temporary profile data is lost, and
+persistent profiles reuse their saved volumes. The setting is off by default.
 
 ## Casting
 
@@ -325,6 +348,10 @@ caches are kept.
 time, keeping the latest completed build for each target image. The task leaves built images in Docker.
 
 ## Platform overview
+
+After sign-in, narrow screens open **Apps** and desktop screens open **Overview**.
+Overview brings together personal app and device shortcuts. Administrators also see
+recently opened apps, operations, and capacity.
 
 **App operations** opens the filtered inventory. **Active workflow runs** lists the current
 account’s queued and running executions and links to their traces. Authorized operators can

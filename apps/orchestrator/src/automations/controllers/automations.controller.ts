@@ -5,6 +5,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -14,6 +15,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiQuery,
   ApiTags,
@@ -32,6 +34,7 @@ import {
   ValidateAutomationYamlDto,
 } from '../dto/automation.dto';
 import { AutomationCommandDto } from '../dto/automation-command.dto';
+import { AutomationOwnerDto } from '../dto/automation-request-target.dto';
 import {
   ApplicationWorkflowRunDto,
   ApplicationWorkflowRunPageDto,
@@ -255,6 +258,22 @@ export class AutomationsController {
     @Query('ownerUserId') ownerUserId: string,
   ) {
     return this.automations.getRun(ownerUserId, runId);
+  }
+
+  @RequiresFeature('feature.workflows')
+  @Get('runs/:runId/managed-viewer-target/:targetDeviceId')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  assertShortcutViewerTarget(
+    @Param('runId', ParseUUIDPipe) runId: string,
+    @Param('targetDeviceId', ParseUUIDPipe) targetDeviceId: string,
+    @Query() query: AutomationOwnerDto,
+  ) {
+    return this.automations.assertShortcutViewerTarget(
+      query.ownerUserId,
+      runId,
+      targetDeviceId,
+    );
   }
 
   @Post('runs/:runId/cancel')

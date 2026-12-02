@@ -214,6 +214,43 @@ describe('AutomationRunExecutionService', () => {
     );
   });
 
+  it('starts the authorized current profile under the lifecycle gate without switching', async () => {
+    const profile = {
+      profileMode: ApplicationProfileMode.Persistent,
+      profileName: 'shop',
+    };
+    const stopped = { ...stoppedTarget, ...profile };
+    const { service, events, start, assertAllowed, executeSteps } =
+      createExecution({
+        getTarget: jest
+          .fn()
+          .mockResolvedValueOnce(stopped)
+          .mockResolvedValueOnce(stopped)
+          .mockResolvedValue({ ...target, ...profile }),
+      });
+    events.transitionRun.mockResolvedValue({
+      ...queuedRun,
+      status: AutomationRunStatus.Running,
+    });
+    await service.execute({
+      ...runInput(),
+      targetOptions: { ...startIfNeeded, currentProfileOnly: true },
+    });
+    expect(assertAllowed).toHaveBeenCalledWith(
+      queuedRun.ownerUserId,
+      runnable.definition,
+      target.id,
+      { operation: 'start', profileName: undefined, profileMode: undefined },
+      expect.any(AbortSignal),
+    );
+    expect(start).toHaveBeenCalledWith(
+      target.id,
+      { expectedProfile: profile },
+      undefined,
+    );
+    expect(executeSteps).toHaveBeenCalled();
+  });
+
   it('does not start a canceled target after deferred authorization resolves', async () => {
     const authorization = deferred<{
       canUseInternet: boolean;

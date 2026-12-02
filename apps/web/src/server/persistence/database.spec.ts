@@ -61,7 +61,8 @@ describe('fresh web database', () => {
       'recent_devices',
       'users',
       'web_maintenance_jobs',
-      'web_settings'
+      'web_settings',
+      'workflow_shortcuts'
     ])
   })
 
@@ -164,6 +165,33 @@ describe('fresh web database', () => {
   it('protects audit CSV exports from spreadsheet formulas', () => {
     appendAuditEvent({ actorLabel: '=HYPERLINK("https://example.invalid")', category: 'auth', action: 'login' })
     expect(auditEventsToCsv(exportAuditEvents())).toContain("'=HYPERLINK")
+  })
+
+  it('reads audit totals and page rows from one snapshot during a concurrent append', () => {
+    appendAuditEvent({ action: 'application.start', category: 'application' })
+    const client = getDatabase()
+    const writer = new Database(process.env.WEB_DATABASE_PATH)
+    const prepare = client.prepare.bind(client)
+    const reader = vi.spyOn(client, 'prepare').mockImplementation(sql => {
+      if (sql.includes('LIMIT ? OFFSET ?')) {
+        writer
+          .prepare(
+            "INSERT INTO audit_events (created_at, actor_label, action, category, outcome, details_json) VALUES (?, 'system', 'application.stop', 'application', 'failure', '{}')"
+          )
+          .run(new Date().toISOString())
+      }
+      return prepare(sql)
+    })
+    try {
+      const page = listAuditEvents()
+      expect(page.total).toBe(1)
+      expect(page.summary).toMatchObject({ success: 1, failure: 0 })
+      expect(page.events.map(event => event.action)).toEqual(['application.start'])
+    } finally {
+      reader.mockRestore()
+      writer.close()
+    }
+    expect(listAuditEvents().total).toBe(2)
   })
 
   it('searches readable audit labels without widening the selected application scope', () => {

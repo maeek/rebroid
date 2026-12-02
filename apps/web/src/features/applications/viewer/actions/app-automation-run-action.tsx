@@ -19,6 +19,7 @@ import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useApplicationViewerContext } from '@/features/applications/detail/application-viewer-context'
 import { useRemoveApplicationProfile } from '@/features/applications/manage/use-remove-application-profile'
+import { SaveWorkflowShortcut } from '@/features/shortcuts/save-workflow-shortcut'
 import { usePickerOptions } from '@/hooks/use-picker-options'
 import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
@@ -71,6 +72,8 @@ export const AppAutomationRunAction = ({
   }
 
   const canDeleteProfiles = hasPermission(permissions, 'applications:delete')
+  const canStart = hasPermission(permissions, 'applications:start')
+  const canPinProfile = hasPermission(permissions, 'applications:switch-profile')
 
   const deleteProfile = async (deletedProfileName: string) => {
     await removeProfile(deletedProfileName)
@@ -195,6 +198,28 @@ export const AppAutomationRunAction = ({
             </FormField>
           </fieldset>
           <DialogFooter>
+            <SaveWorkflowShortcut
+              disabled={running}
+              canStart={canStart}
+              canPinProfile={canPinProfile}
+              prefill={
+                selectedWorkflow && {
+                  name: selectedWorkflow.name.slice(0, 60),
+                  automationId: selectedWorkflow.id,
+                  presentation: 'stay-here',
+                  target: {
+                    kind: 'managed',
+                    targetDeviceId: app.id,
+                    startPolicy: startIfNeeded && canStart ? 'start-if-needed' : 'require-running',
+                    profile:
+                      canPinProfile &&
+                      (profileMode !== app.profileMode || profileName !== (app.profileName ?? 'default'))
+                        ? { binding: 'pinned', profileMode, profileName: profileName.trim() || 'default' }
+                        : { binding: 'current' }
+                  }
+                }
+              }
+            />
             {loadError ? (
               <Button
                 type='button'

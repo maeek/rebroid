@@ -1,9 +1,12 @@
+import type { ShortcutInvocationDto } from '../dto/shortcut-invocation.dto';
+
 export enum AutomationRunStartPolicy {
   RequireRunning = 'require-running',
   StartIfNeeded = 'start-if-needed',
 }
 
 export interface AutomationRunTargetOptions {
+  shortcutInvocation?: ShortcutInvocationDto;
   targetDeviceId?: string | null;
   targetKind?: 'managed' | 'external';
   targetAttachmentId?: string | null;

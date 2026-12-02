@@ -91,6 +91,9 @@ export class SettingsService {
     const updated = await this.store.updateSettings((current) => ({
       ...current,
       ...dto,
+      androidRendering: dto.androidRendering ?? current.androidRendering,
+      removeRuntimeOnStop:
+        dto.removeRuntimeOnStop ?? current.removeRuntimeOnStop,
       services: {
         ocr: dto.services?.ocr ?? current.services.ocr,
         firewall: dto.services?.firewall ?? current.services.firewall,
@@ -108,6 +111,7 @@ export class SettingsService {
       defaultInactivityTimeoutSeconds: defaults.defaultInactivityTimeoutSeconds,
       maxApkUploadSizeMb: defaults.maxApkUploadSizeMb,
       services: defaults.services,
+      removeRuntimeOnStop: defaults.removeRuntimeOnStop,
     }));
     return this.store.toPublicSettings(updated);
   }
