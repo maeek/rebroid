@@ -19,7 +19,7 @@ COPY apps/display-sidecar/scripts ./scripts
 COPY apps/display-sidecar/src ./src
 RUN pnpm build
 
-FROM golang:1.24-bookworm AS webrtc-bridge
+FROM golang:1.27.4-bookworm AS webrtc-bridge
 
 WORKDIR /src
 COPY apps/display-sidecar/webrtc-bridge/go.mod apps/display-sidecar/webrtc-bridge/go.sum ./
