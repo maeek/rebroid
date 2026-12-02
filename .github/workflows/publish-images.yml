@@ -31,7 +31,8 @@ jobs:
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
 
       - name: Build and push all seven images
-        working-directory: deploy
+        env:
+          BUILDX_BAKE_FILE_RELATIVE_PATHS: '1'
         run: |
           if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ || ${#GITHUB_REF_NAME} -gt 128 ]]; then
             echo '::error::Use a release tag like v1.2.3 or v1.2.3-rc.1, up to 128 characters.'
@@ -41,4 +42,4 @@ jobs:
           export REBROID_IMAGE_PREFIX="ghcr.io/$repository"
           export REBROID_IMAGE_TAG="$GITHUB_REF_NAME"
           export REBROID_SOURCE_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
-          docker buildx bake --file compose.yaml --file docker-bake.hcl --push release
+          docker buildx bake --file deploy/compose.yaml --file deploy/docker-bake.hcl --push release
