@@ -103,7 +103,8 @@ test("runtime-scoped virtual surface release works with multiple main sessions",
   assert.deepEqual(closed, [surface.id]);
 });
 
-test("released and expired sessions are purged", () => {
+test("released and expired sessions are purged", (t) => {
+  t.mock.timers.enable({ apis: ["Date"] });
   const service = createService();
   const released = service.create({
     udid: "127.0.0.1:5555",
@@ -112,12 +113,8 @@ test("released and expired sessions are purged", () => {
   service.release(released.id);
   assert.equal(service.list().length, 0);
 
-  const expired = service.create({ udid: "127.0.0.1:5555", appId: "expired" });
-  const stored = (
-    service as unknown as { sessions: Map<string, { expiresAt: string }> }
-  ).sessions.get(expired.id);
-  assert.ok(stored);
-  stored.expiresAt = new Date(0).toISOString();
+  service.create({ udid: "127.0.0.1:5555", appId: "expired", ttlSeconds: 1 });
+  t.mock.timers.tick(1000);
   assert.equal(service.list().length, 0);
 });
 
@@ -132,6 +129,55 @@ test("activity can observe expiry without throwing out of the stream heartbeat",
   assert.doesNotThrow(() => service.touch(session.id));
   assert.deepEqual(closed, [session.id]);
   assert.throws(() => service.get(session.id), /Display session not found/);
+});
+
+test("renewal can shorten the initial TTL and must respect the absolute lifetime", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const service = createService();
+  const first = service.create({ udid: "first", ttlSeconds: 5000 });
+  const other = service.create({ udid: "other", ttlSeconds: 5000 });
+  const closed: string[] = [];
+  service.onClosed((id) => closed.push(id));
+  service.touch(first.id);
+  t.mock.timers.tick(900_000);
+  service.touch(other.id);
+  assert.deepEqual(closed, [first.id]);
+  for (let i = 0; i < 4; i++) {
+    t.mock.timers.tick(600_000);
+    service.touch(other.id);
+  }
+  const visible = service.getPublic(other.id);
+  assert.equal(visible.lastActivityAt, new Date(3_300_000).toISOString());
+  assert.equal(visible.surface.lastActivityAt, visible.lastActivityAt);
+  assert.equal(visible.expiresAt, visible.maxExpiresAt);
+  t.mock.timers.tick(300_000);
+  service.touch(other.id);
+  assert.deepEqual(closed, [first.id, other.id]);
+});
+
+test("reentrant activity during expiry cannot revive a second expired session", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const service = createService();
+  const first = service.create({ udid: "first", ttlSeconds: 1 });
+  const second = service.create({ udid: "second", ttlSeconds: 1.0005 });
+  const closed: string[] = [];
+  service.onClosed((id) => {
+    closed.push(id);
+    if (id === first.id) service.touch(second.id);
+  });
+  t.mock.timers.tick(1000);
+  service.touch("absent");
+  assert.deepEqual(closed, [first.id, second.id]);
+  assert.deepEqual(service.listInventory(), []);
+});
+
+test("an invalid initial deadline never occupies a session slot", () => {
+  const service = createService(1);
+  assert.throws(
+    () => service.create({ udid: "bad", ttlSeconds: Infinity }),
+    RangeError,
+  );
+  assert.ok(service.create({ udid: "valid" }).id);
 });
 
 test("display sessions reject new work at capacity", () => {

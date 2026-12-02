@@ -53,9 +53,6 @@ func (samples *latencySamples) takeP95() float64 {
 	}
 	sort.Float64s(values)
 	index := (len(values)*95 + 99) / 100
-	if index < 1 {
-		index = 1
-	}
 	return values[index-1]
 }
 
@@ -68,14 +65,26 @@ type rtpWriter interface {
 	WriteRTP(*rtp.Packet) error
 }
 
-func (metrics *bridgeMetrics) writeRTP(track rtpWriter, packet *rtp.Packet) error {
-	if err := track.WriteRTP(packet); err != nil {
-		metrics.rtpSendErrors.Add(1)
-		return err
+// A track has one media worker. Pion copies the header inside WriteRTP, so
+// consecutive fragments can reuse this packet while keeping independent payloads.
+func (metrics *bridgeMetrics) rtpSender(track rtpWriter, payloadType uint8, ssrc uint32) func(uint32, bool, []byte) error {
+	packet := rtp.Packet{Header: rtp.Header{
+		Version: 2, PayloadType: payloadType, SSRC: ssrc,
+		SequenceNumber: rtp.NewRandomSequencer().NextSequenceNumber(),
+	}}
+	return func(timestamp uint32, marker bool, payload []byte) error {
+		packet.Timestamp, packet.Marker, packet.Payload = timestamp, marker, payload
+		err := track.WriteRTP(&packet)
+		packet.Payload = nil
+		if err != nil {
+			metrics.rtpSendErrors.Add(1)
+			return err
+		}
+		packet.SequenceNumber++
+		metrics.rtpPackets.Add(1)
+		metrics.rtpBytes.Add(uint64(len(payload)))
+		return nil
 	}
-	metrics.rtpPackets.Add(1)
-	metrics.rtpBytes.Add(uint64(len(packet.Payload)))
-	return nil
 }
 
 func drainRTCP(sender *webrtc.RTPSender, metrics *bridgeMetrics, feedback *receiverFeedback, recovery *videoRecovery, emit func(stdoutMessage)) {

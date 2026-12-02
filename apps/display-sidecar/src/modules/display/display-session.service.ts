@@ -44,8 +44,16 @@ const externalCapability = z.enum([
   "screenshot",
 ]);
 
+function deadlineMs(now: number, seconds: number): number {
+  const deadline = new Date(now + seconds * 1000).getTime();
+  if (!Number.isFinite(deadline)) throw new RangeError("Invalid time value");
+  return deadline;
+}
+
 @Injectable()
 export class DisplaySessionService {
+  // Every stored expiry is at or after this time. Renewals may leave it early.
+  private nextExpiryCheck = Infinity;
   private readonly sessions = new Map<string, DisplaySession>();
   private readonly closeListeners = new Set<(sessionId: string) => void>();
 
@@ -101,7 +109,7 @@ export class DisplaySessionService {
       );
     }
 
-    const now = new Date();
+    const now = Date.now();
     const ttlSeconds = body.ttlSeconds ?? this.config.sessionTtlSeconds;
     const session: DisplaySession = {
       id: randomUUID(),
@@ -117,16 +125,15 @@ export class DisplaySessionService {
       displayId: this.validDisplayId(body.displayId),
       newDisplay: body.newDisplay,
       status: "created",
-      createdAt: now.toISOString(),
-      lastActivityAt: now.toISOString(),
-      expiresAt: new Date(now.getTime() + ttlSeconds * 1000).toISOString(),
-      maxExpiresAt: new Date(
-        now.getTime() + this.config.sessionMaxLifetimeSeconds * 1000,
-      ).toISOString(),
+      createdAt: new Date(now).toISOString(),
+      lastActivityAt: now,
+      expiresAt: deadlineMs(now, ttlSeconds),
+      maxExpiresAt: deadlineMs(now, this.config.sessionMaxLifetimeSeconds),
       capabilities: this.normalizeCapabilities(body.capabilities),
     };
 
     this.sessions.set(session.id, session);
+    this.nextExpiryCheck = Math.min(this.nextExpiryCheck, session.expiresAt);
     return this.toPublic(session);
   }
 
@@ -192,8 +199,8 @@ export class DisplaySessionService {
       ownerUserId: session.ownerUserId,
       status: session.status,
       createdAt: session.createdAt,
-      lastActivityAt: session.lastActivityAt,
-      expiresAt: session.expiresAt,
+      lastActivityAt: new Date(session.lastActivityAt).toISOString(),
+      expiresAt: new Date(session.expiresAt).toISOString(),
       capabilities: session.capabilities,
     }));
   }
@@ -240,7 +247,8 @@ export class DisplaySessionService {
   }
 
   touch(id: string) {
-    this.purgeInactiveSessions();
+    const now = Date.now();
+    if (now >= this.nextExpiryCheck) this.purgeInactiveSessions(now);
     const session = this.sessions.get(id);
     if (session) this.extend(session);
   }
@@ -253,7 +261,7 @@ export class DisplaySessionService {
   release(id: string): PublicDisplaySession {
     const session = this.get(id);
     session.status = "released";
-    session.lastActivityAt = new Date().toISOString();
+    session.lastActivityAt = Date.now();
     const released = this.toPublic(session);
     this.sessions.delete(id);
     this.notifyClosed(id);
@@ -265,7 +273,7 @@ export class DisplaySessionService {
       .filter((session) => session.appId === appId)
       .map((session) => {
         session.status = "released";
-        session.lastActivityAt = new Date().toISOString();
+        session.lastActivityAt = Date.now();
         return this.toPublic(session);
       });
     for (const session of released) {
@@ -318,7 +326,7 @@ export class DisplaySessionService {
     }
 
     surface.status = "released";
-    surface.lastActivityAt = new Date().toISOString();
+    surface.lastActivityAt = Date.now();
     this.sessions.delete(surface.id);
     const released = this.toPublic(surface);
     this.notifyClosed(surface.id);
@@ -363,9 +371,9 @@ export class DisplaySessionService {
       newDisplay: session.newDisplay,
       status: session.status,
       createdAt: session.createdAt,
-      lastActivityAt: session.lastActivityAt,
-      expiresAt: session.expiresAt,
-      maxExpiresAt: session.maxExpiresAt,
+      lastActivityAt: surface.lastActivityAt,
+      expiresAt: new Date(session.expiresAt).toISOString(),
+      maxExpiresAt: new Date(session.maxExpiresAt).toISOString(),
       capabilities: session.capabilities,
       surface,
       surfaces: this.findActiveSurfaces(session).map((item) =>
@@ -384,7 +392,7 @@ export class DisplaySessionService {
       if (session.status === "released" || session.status === "expired") {
         return false;
       }
-      if (new Date(session.expiresAt).getTime() <= now) {
+      if (session.expiresAt <= now) {
         return false;
       }
       return (
@@ -419,16 +427,20 @@ export class DisplaySessionService {
     return capability.trim();
   }
 
-  private purgeInactiveSessions() {
-    const now = Date.now();
+  private purgeInactiveSessions(now = Date.now()) {
+    this.nextExpiryCheck = Infinity;
     for (const [id, session] of this.sessions) {
-      if (
-        session.status === "released" ||
-        new Date(session.expiresAt).getTime() <= now
-      ) {
+      if (session.status === "released" || session.expiresAt <= now) {
         session.status = "expired";
         this.sessions.delete(id);
+        // A close listener can reenter touch before the rest of the map is checked.
+        this.nextExpiryCheck = -Infinity;
         this.notifyClosed(id);
+      } else {
+        this.nextExpiryCheck = Math.min(
+          this.nextExpiryCheck,
+          session.expiresAt,
+        );
       }
     }
   }
@@ -479,7 +491,7 @@ export class DisplaySessionService {
       name: session.displayName,
       status: session.status,
       createdAt: session.createdAt,
-      lastActivityAt: session.lastActivityAt,
+      lastActivityAt: new Date(session.lastActivityAt).toISOString(),
       streamPath: `${prefix}/rebroid/display/stream?sessionId=${encodeURIComponent(session.id)}`,
       viewerPath: `${prefix}/viewer/display?sessionId=${encodeURIComponent(session.id)}&surfaceKind=${session.surfaceKind}`,
       webrtcOfferPath: `${prefix}/rebroid/display/public/sessions/${encodeURIComponent(session.id)}/webrtc/offer`,
@@ -513,13 +525,13 @@ export class DisplaySessionService {
   }
 
   private extend(session: DisplaySession) {
-    const now = new Date();
-    session.lastActivityAt = now.toISOString();
-    session.expiresAt = new Date(
-      Math.min(
-        now.getTime() + this.config.sessionTtlSeconds * 1000,
-        new Date(session.maxExpiresAt).getTime(),
-      ),
-    ).toISOString();
+    const now = Date.now();
+    session.lastActivityAt = now;
+    session.expiresAt = Math.min(
+      now + this.config.sessionTtlSeconds * 1000,
+      session.maxExpiresAt,
+    );
+    // The first renewal may shorten a caller-supplied TTL.
+    this.nextExpiryCheck = Math.min(this.nextExpiryCheck, session.expiresAt);
   }
 }

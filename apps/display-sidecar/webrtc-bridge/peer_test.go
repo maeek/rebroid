@@ -34,8 +34,8 @@ func receive[T any](t *testing.T, messages <-chan T) T {
 
 type attemptFixture struct {
 	cancel   context.CancelFunc
-	video    *io.PipeWriter
-	audio    *io.PipeWriter
+	video    io.WriteCloser
+	audio    io.WriteCloser
 	events   chan stdoutMessage
 	result   chan error
 	client   *webrtc.PeerConnection
@@ -60,6 +60,10 @@ func startAttempt(t *testing.T) *attemptFixture {
 }
 
 func startAttemptWithAudioInput(t *testing.T, hasAudioInput bool) *attemptFixture {
+	return startAttemptWithSetting(t, hasAudioInput, loopbackICE(), func() (io.ReadCloser, io.WriteCloser) { return io.Pipe() })
+}
+
+func startAttemptWithSetting(t *testing.T, hasAudioInput bool, setting webrtc.SettingEngine, openMedia func() (io.ReadCloser, io.WriteCloser)) *attemptFixture {
 	t.Helper()
 	client, err := webrtc.NewAPI(webrtc.WithSettingEngine(loopbackICE())).NewPeerConnection(webrtc.Configuration{})
 	if err != nil {
@@ -94,8 +98,8 @@ func startAttemptWithAudioInput(t *testing.T, hasAudioInput bool) *attemptFixtur
 	}
 	receive(t, gathered)
 	commandIn, commands := io.Pipe()
-	videoIn, video := io.Pipe()
-	audioIn, audio := io.Pipe()
+	videoIn, video := openMedia()
+	audioIn, audio := openMedia()
 	ctx, cancel := context.WithCancel(context.Background())
 	fixture := &attemptFixture{
 		cancel: cancel, video: video, audio: audio, events: make(chan stdoutMessage, 64),
@@ -114,7 +118,7 @@ func startAttemptWithAudioInput(t *testing.T, hasAudioInput bool) *attemptFixtur
 		} else {
 			_ = audioIn.Close()
 		}
-		fixture.result <- runPeer(ctx, commandIn, videoIn, input, func(event stdoutMessage) { fixture.events <- event }, loopbackICE())
+		fixture.result <- runPeer(ctx, commandIn, videoIn, input, func(event stdoutMessage) { fixture.events <- event }, setting)
 	}()
 	if err := fixture.commands.Encode(configMessage{Type: "offer", SDP: client.LocalDescription().SDP, Audio: true}); err != nil {
 		t.Fatal(err)
@@ -205,7 +209,7 @@ func TestCancelClosesBlockedMediaReads(t *testing.T) {
 	if err := receive(t, fixture.result); err != nil {
 		t.Fatal(err)
 	}
-	for _, pipe := range []*io.PipeWriter{fixture.video, fixture.audio} {
+	for _, pipe := range []io.WriteCloser{fixture.video, fixture.audio} {
 		if _, err := pipe.Write([]byte{1}); !errors.Is(err, io.ErrClosedPipe) {
 			t.Fatalf("media pipe should be closed: %v", err)
 		}
@@ -322,7 +326,7 @@ func TestReceiverObservesSourcePTSAndSenderReports(t *testing.T) {
 		}
 	})
 	fixture.connect(t)
-	writeFrame := func(pipe *io.PipeWriter, kind uint8, seq uint32, pts uint64, flags uint16, data []byte) {
+	writeFrame := func(pipe io.Writer, kind uint8, seq uint32, pts uint64, flags uint16, data []byte) {
 		t.Helper()
 		if _, err := pipe.Write(encodedMediaFrame(kind, seq, pts, flags, data)); err != nil {
 			t.Fatal(err)

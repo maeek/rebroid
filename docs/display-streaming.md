@@ -319,8 +319,9 @@ and rotate it. Check that idle resets stop and real loss still recovers.
 
 ## Reverse proxies
 
-Set the final browser host in `REBROID_PUBLIC_HOSTS`. A front proxy can use the edge's private
-TLS SNI name `rebroid-web`; the HTTP Host still needs to match the public allowlist.
+Use the [reverse proxy deployment](deployment.md#reverse-proxies-and-media) for origin binding,
+upstream TLS verification and client-address forwarding. The HTTP `Host` carries the browser
+authority. WebRTC reaches the configured UDP media address directly.
 
 Media paths need HTTP/1.1 upgrades, `tcp_nodelay`, long read/send timeouts, and buffering,
 request buffering, caching, and compression disabled. Enable WebSocket support in Nginx Proxy Manager.
@@ -381,6 +382,17 @@ and count any encoder resets requested while the replacement peer attaches.
 The interactive profile is native resolution, 60 FPS, H.264, a 16 Mbps encoder target, and a
 one-second IDR interval. Scrcpy is variable-frame-rate; measure sustained FPS only with a
 deterministic motion workload, not a static screen.
+
+The WebRTC bridge spaces large keyframes into short RTP bursts to reduce loss at the receiver.
+Each video worker spaces its own bursts against a bounded time window. The RTP write latency metric includes this wait. Audio runs independently.
+The burst size and pacing window are defined in the [H.264 sender](../apps/display-sidecar/webrtc-bridge/video.go).
+
+To measure bridge capacity, run the [receiver benchmark](../apps/display-sidecar/webrtc-bridge/capacity_test.go)
+from `apps/display-sidecar/webrtc-bridge` with `WEBRTC_BENCH_PEERS=8,32,64,96 go test -run '^TestWebRTCCapacity$' -v -count=1`.
+It injects synthetic video and Opus over Unix sockets. A single bridge UDP port serves independent Pion receivers in the same test process.
+The receivers check RTP sequence numbers, complete frame sizes and deadlines, including reordered packets and retransmissions.
+`holding60` counts receivers that received every 60 fps frame within 50 ms of its source deadline.
+`WEBRTC_BENCH_SECONDS` selects the measured duration after a two-second warmup.
 
 Run ten minutes of active 1080×2340 motion over wired LAN. These are acceptance targets, not
 performance claims: at least 57 presented FPS in 95% of one-second windows; presentation-gap

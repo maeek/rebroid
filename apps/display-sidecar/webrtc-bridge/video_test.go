@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"errors"
 	"strings"
@@ -53,7 +54,7 @@ func TestH264RelayWaitsForConfigAndIDRAfterGap(t *testing.T) {
 	put(1_000_010, mediaFlagKey, key)
 	var metrics bridgeMetrics
 	var output captureRTP
-	if err := streamH264(&media, &output, &metrics, &videoRecovery{}, &sourceTimeline{}, func(stdoutMessage) {}); err != nil {
+	if err := streamH264(context.Background(), &media, &output, &metrics, &videoRecovery{}, &sourceTimeline{}, func(stdoutMessage) {}); err != nil {
 		t.Fatal(err)
 	}
 	if metrics.videoDropped.Load() != 2 || metrics.videoFrames.Load() != 2 || len(output.timestamps) < 2 {
@@ -94,7 +95,7 @@ func TestH264RelayRecoversAfterTwoPointEightFiveSeconds(t *testing.T) {
 	var metrics bridgeMetrics
 	var track captureRTP
 	var recovery videoRecovery
-	err := streamH264(&media, &track, &metrics, &recovery, &sourceTimeline{}, func(event stdoutMessage) {
+	err := streamH264(context.Background(), &media, &track, &metrics, &recovery, &sourceTimeline{}, func(event stdoutMessage) {
 		if event.Message == "first timestamped video access unit written" {
 			now := time.Now()
 			if !recovery.requestPLI(now).requested {
@@ -117,7 +118,7 @@ func TestH264RecoveryExpiresWithAdvancingKeyFlagsThatProduceNoRTP(t *testing.T) 
 		media.Write(encodedMediaFrame(mediaKindVideo, uint32(sequence+1), pts, mediaFlagKey, []byte{0, 0, 0, 1, 0x09, 0xf0}))
 	}
 	var metrics bridgeMetrics
-	err := streamH264(&media, &captureRTP{}, &metrics, &videoRecovery{}, &sourceTimeline{}, func(stdoutMessage) {})
+	err := streamH264(context.Background(), &media, &captureRTP{}, &metrics, &videoRecovery{}, &sourceTimeline{}, func(stdoutMessage) {})
 	if err == nil || !strings.Contains(err.Error(), "without a recovery keyframe") ||
 		metrics.videoFrames.Load() != 0 || metrics.videoDropped.Load() != 4 {
 		t.Fatalf("expected recovery expiry on the fourth unwritten key, got sent=%d dropped=%d err=%v",
@@ -200,7 +201,7 @@ func TestAudioWriteErrorsCountInAggregate(t *testing.T) {
 	input := bytes.NewReader(encodedMediaFrame(mediaKindAudio, 1, 0, 0, []byte{0xf8, 0xff, 0xfe}))
 	var metrics bridgeMetrics
 	failure := errors.New("audio write failed")
-	if err := streamOpus(input, &captureRTP{failure: failure}, &metrics, &sourceTimeline{}, func(stdoutMessage) {}); !errors.Is(err, failure) {
+	if err := streamOpus(context.Background(), input, &captureRTP{failure: failure}, &metrics, &sourceTimeline{}, func(stdoutMessage) {}); !errors.Is(err, failure) {
 		t.Fatalf("expected audio write failure, got %v", err)
 	}
 	if metrics.rtpSendErrors.Load() != 1 || metrics.rtpPackets.Load() != 0 {
@@ -214,7 +215,7 @@ func TestDroppedVideoRegressionInvalidatesSharedTimeline(t *testing.T) {
 		media.Write(encodedMediaFrame(mediaKindVideo, uint32(sequence), pts, 0, []byte{0, 0, 0, 1, 0x41, 1}))
 	}
 	timeline := &sourceTimeline{}
-	err := streamH264(&media, &captureRTP{}, &bridgeMetrics{}, &videoRecovery{}, timeline, func(stdoutMessage) {})
+	err := streamH264(context.Background(), &media, &captureRTP{}, &bridgeMetrics{}, &videoRecovery{}, timeline, func(stdoutMessage) {})
 	if !errors.Is(err, errSourceTimestampRegressed) {
 		t.Fatalf("expected timestamp regression while dropping deltas, got %v", err)
 	}

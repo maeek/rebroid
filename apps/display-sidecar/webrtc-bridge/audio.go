@@ -1,34 +1,27 @@
 package main
 
 import (
+	"bufio"
+	"context"
 	"errors"
 	"io"
-
-	"github.com/pion/rtp"
-	"github.com/pion/rtp/codecs"
 )
 
 const audioClockRate = uint64(48_000)
 
 func streamOpus(
+	ctx context.Context,
 	input io.Reader,
 	track rtpWriter,
 	metrics *bridgeMetrics,
 	timeline *sourceTimeline,
 	emit func(stdoutMessage),
 ) error {
-	packetizer := rtp.NewPacketizer(
-		videoRTPMTU,
-		111,
-		2,
-		&codecs.OpusPayloader{},
-		rtp.NewRandomSequencer(),
-		uint32(audioClockRate),
-	)
-	var wroteFrame bool
+	sendRTP := metrics.rtpSender(track, 111, 2)
+	reader := bufio.NewReader(input)
 
-	for {
-		frame, err := readMediaFrame(input, mediaKindAudio)
+	for ctx.Err() == nil {
+		frame, err := readMediaFrame(reader, mediaKindAudio)
 		if err != nil {
 			if errors.Is(err, io.EOF) {
 				return nil
@@ -46,17 +39,12 @@ func streamOpus(
 		if err != nil {
 			return err
 		}
-		packets := packetizer.Packetize(frame.data, 0)
-		for _, packet := range packets {
-			packet.Timestamp = rtpTimestamp
-			if err := metrics.writeRTP(track, packet); err != nil {
-				return err
-			}
+		if err := sendRTP(rtpTimestamp, true, frame.data); err != nil {
+			return err
 		}
-		metrics.audioFrames.Add(1)
-		if !wroteFrame {
-			wroteFrame = true
+		if metrics.audioFrames.Add(1) == 1 {
 			emit(stdoutMessage{Type: "log", Message: "first timestamped audio packet written"})
 		}
 	}
+	return nil
 }

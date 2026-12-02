@@ -64,16 +64,7 @@ func servePeer(attempt *peerLifetime, emit func(stdoutMessage), setting webrtc.S
 	recovery := &videoRecovery{}
 	timeline := &sourceTimeline{}
 
-	videoTrack, err := webrtc.NewTrackLocalStaticRTP(
-		webrtc.RTPCodecCapability{
-			MimeType:     webrtc.MimeTypeH264,
-			ClockRate:    90000,
-			SDPFmtpLine:  cfg.H264FmtpLine,
-			RTCPFeedback: h264RTCPFeedback(),
-		},
-		"video",
-		"rebroid",
-	)
+	videoTrack, err := webrtc.NewTrackLocalStaticRTP(h264Capability(cfg.H264FmtpLine), "video", "rebroid")
 	if err != nil {
 		return err
 	}
@@ -156,7 +147,7 @@ func servePeer(attempt *peerLifetime, emit func(stdoutMessage), setting webrtc.S
 	} else {
 		attempt.startWorker(func() {
 			defer attempt.closeAudio()
-			err := streamOpus(attempt.audio, audioTrack, metrics, timeline, emit)
+			err := streamOpus(ctx, attempt.audio, audioTrack, metrics, timeline, emit)
 			if ctx.Err() != nil {
 				return
 			}
@@ -173,7 +164,7 @@ func servePeer(attempt *peerLifetime, emit func(stdoutMessage), setting webrtc.S
 	}
 
 	attempt.startWorker(func() {
-		err := streamH264(attempt.video, videoTrack, metrics, recovery, timeline, emit)
+		err := streamH264(ctx, attempt.video, videoTrack, metrics, recovery, timeline, emit)
 		stop(withPeerFailure("video_relay_failed", err))
 	})
 	<-ctx.Done()
@@ -211,13 +202,16 @@ func attemptError(ctx context.Context) error {
 	return err
 }
 
-func h264RTCPFeedback() []webrtc.RTCPFeedback {
-	return []webrtc.RTCPFeedback{
-		{Type: "goog-remb"},
-		{Type: "ccm", Parameter: "fir"},
-		{Type: "nack"},
-		{Type: "nack", Parameter: "pli"},
-		{Type: "transport-cc"},
+func h264Capability(fmtp string) webrtc.RTPCodecCapability {
+	return webrtc.RTPCodecCapability{
+		MimeType: webrtc.MimeTypeH264, ClockRate: 90_000, SDPFmtpLine: fmtp,
+		RTCPFeedback: []webrtc.RTCPFeedback{
+			{Type: "goog-remb"},
+			{Type: "ccm", Parameter: "fir"},
+			{Type: "nack"},
+			{Type: "nack", Parameter: "pli"},
+			{Type: "transport-cc"},
+		},
 	}
 }
 
@@ -250,13 +244,5 @@ func configuredH264Codec(cfg configMessage) webrtc.RTPCodecParameters {
 	if fmtp == "" {
 		fmtp = "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"
 	}
-	return webrtc.RTPCodecParameters{
-		RTPCodecCapability: webrtc.RTPCodecCapability{
-			MimeType:     webrtc.MimeTypeH264,
-			ClockRate:    90000,
-			SDPFmtpLine:  fmtp,
-			RTCPFeedback: h264RTCPFeedback(),
-		},
-		PayloadType: 96,
-	}
+	return webrtc.RTPCodecParameters{RTPCodecCapability: h264Capability(fmtp), PayloadType: 96}
 }

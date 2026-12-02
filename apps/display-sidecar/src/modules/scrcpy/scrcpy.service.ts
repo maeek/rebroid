@@ -44,7 +44,7 @@ import { buildScrcpyServerOptions } from "./scrcpy-server-options";
 import { ScrcpyStreamLiveness } from "./scrcpy-stream-liveness";
 import { ScrcpyStreamSessionRegistry } from "./scrcpy-stream-session-registry";
 import { ScrcpySourceStream } from "./scrcpy-source-stream";
-import { ScrcpyVideoPacketForwarder } from "./scrcpy-video-packet-forwarder";
+import { ScrcpyVideoPacketStats } from "./scrcpy-video-packet-stats";
 import { ScrcpyVideoResetWatchdog } from "./scrcpy-video-reset-watchdog";
 import {
   ForwardedVideoSocket,
@@ -482,7 +482,7 @@ export class ScrcpyService implements OnModuleDestroy {
     let liveness: ScrcpyStreamLiveness | null = null;
     let heartbeatTimer: NodeJS.Timeout | null = null;
     let bytesForwarded = 0;
-    let videoPacketForwarder: ScrcpyVideoPacketForwarder | null = null;
+    const videoStats = new ScrcpyVideoPacketStats();
     const startedAt = Date.now();
     let forwardActive = false;
     let reverseActive = false;
@@ -506,11 +506,6 @@ export class ScrcpyService implements OnModuleDestroy {
       source?.stream.invalidateVideoBootstrap();
       if (source) this.clearVideoReset(source);
 
-      const videoStats = videoPacketForwarder?.snapshot() ?? {
-        mediaPackets: 0,
-        keyFrames: 0,
-        configPackets: 0,
-      };
       this.logger.debug(
         `[${logPrefix}] closing scrcpy attempt: ${reason}; bytes=${bytesForwarded}; mediaPackets=${videoStats.mediaPackets}; keyframes=${videoStats.keyFrames}; configPackets=${videoStats.configPackets}; durationMs=${Date.now() - startedAt}; sinkOpen=${options.sink.isOpen()}; queues=${JSON.stringify(options.sink.snapshot())}`,
       );
@@ -802,26 +797,22 @@ export class ScrcpyService implements OnModuleDestroy {
       }, STREAM_HEARTBEAT_INTERVAL_MS);
       heartbeatTimer.unref?.();
 
-      videoPacketForwarder = new ScrcpyVideoPacketForwarder();
       const forwardVideoPayload = (packet: ScrcpyPacket) => {
         options.onActivity?.();
-        const forwarded = videoPacketForwarder!.accept(packet);
-        if (forwarded.firstConfigPacket) {
+        videoStats.record(packet);
+        const { configPackets, mediaPackets, keyFrames } = videoStats;
+        if (packet.config && configPackets === 1) {
           this.logger.debug(
             `[${logPrefix}] first video config packet received; bytes=${packet.data.byteLength}`,
           );
         }
-        if (!forwarded.packet) {
-          return;
-        }
-        const streamPacket = forwarded.packet;
         // A control socket can open before scrcpy initializes the capture.
         if (
           activeControl &&
           !activeControl.captureReady &&
-          forwarded.stats.configPackets > 0 &&
-          !streamPacket.config &&
-          streamPacket.keyFrame
+          configPackets > 0 &&
+          !packet.config &&
+          packet.keyFrame
         ) {
           activeControl.captureReady = true;
         }
@@ -830,28 +821,28 @@ export class ScrcpyService implements OnModuleDestroy {
           activeControl &&
           this.controlSockets.get(options.sessionId) === activeControl
         ) {
-          this.observeVideoReset(source, streamPacket);
+          this.observeVideoReset(source, packet);
         }
-        if (forwarded.firstMediaPacket) {
+        if (!packet.config && mediaPackets === 1) {
           this.logger.debug(
-            `[${logPrefix}] first video media packet received; keyFrame=${streamPacket.keyFrame}; bytes=${streamPacket.data.byteLength}`,
+            `[${logPrefix}] first video media packet received; keyFrame=${packet.keyFrame}; bytes=${packet.data.byteLength}`,
           );
         }
-        if (forwarded.firstKeyFrame) {
+        if (!packet.config && packet.keyFrame && keyFrames === 1) {
           this.logger.debug(
-            `[${logPrefix}] first video keyframe received; bytes=${streamPacket.data.byteLength}; configPrepended=${forwarded.configPrepended}`,
+            `[${logPrefix}] first video keyframe received; bytes=${packet.data.byteLength}; configPrepended=false`,
           );
         }
-        if (!streamPacket.config) {
-          liveness?.recordVideoPacket(streamPacket);
+        if (!packet.config) {
+          liveness?.recordVideoPacket(packet);
         }
-        const chunk = streamPacket.data;
+        const chunk = packet.data;
         if (!chunk.length) {
           return;
         }
         if (options.sink.isOpen()) {
           bytesForwarded += chunk.byteLength;
-          options.sink.writeVideo(streamPacket, (error?: Error) => {
+          options.sink.writeVideo(packet, (error?: Error) => {
             if (error) {
               this.runInBackground(
                 cleanup(`display video send failed: ${error.message}`),

@@ -10,7 +10,7 @@ export type DisplaySessionStatus =
   | "released"
   | "expired";
 
-export interface DisplaySession {
+export interface DisplaySession<Timestamp = number> {
   id: string;
   appId?: string;
   runtimeId?: string;
@@ -23,9 +23,9 @@ export interface DisplaySession {
   newDisplay?: DisplayNewDisplayConfig;
   status: DisplaySessionStatus;
   createdAt: string;
-  lastActivityAt: string;
-  expiresAt: string;
-  maxExpiresAt: string;
+  lastActivityAt: Timestamp;
+  expiresAt: Timestamp;
+  maxExpiresAt: Timestamp;
   capabilities: string[];
 }
 
@@ -53,7 +53,7 @@ export interface DisplaySurface {
 }
 
 export interface PublicDisplaySession
-  extends Omit<DisplaySession, "udid" | "ownerUserId" | "runtimeId"> {
+  extends Omit<DisplaySession<string>, "udid" | "ownerUserId" | "runtimeId"> {
   surface: DisplaySurface;
   surfaces: DisplaySurface[];
   streamPath: string;

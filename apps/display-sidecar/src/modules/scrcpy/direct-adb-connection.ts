@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import { Socket } from "node:net";
+import { BufferChunkQueue } from "./buffer-chunk-queue";
 import { ScrcpySocket } from "./scrcpy.types";
 import {
   MAX_LIVE_POINTERS,
@@ -43,7 +44,8 @@ interface DirectAdbReadMessage {
 
 export class DirectAdbConnection {
   private readonly transport = new Socket();
-  private buffer = Buffer.alloc(0);
+  private readonly incoming = new BufferChunkQueue();
+  private pendingHeader: Buffer | null = null;
   private closed = false;
   private connected = false;
   private nextLocalId = Math.floor(Math.random() * 0x3fffffff) + 1;
@@ -205,16 +207,13 @@ export class DirectAdbConnection {
   }
 
   private handleTransportData(chunk: Buffer) {
-    this.buffer = Buffer.concat([this.buffer, chunk]);
-    while (this.buffer.length >= 24) {
-      const length = this.buffer.readUInt32LE(12);
-      if (this.buffer.length < 24 + length) {
-        return;
-      }
-
-      const header = this.buffer.subarray(0, 24);
-      const payload = this.buffer.subarray(24, 24 + length);
-      this.buffer = this.buffer.subarray(24 + length);
+    this.incoming.push(chunk);
+    while (true) {
+      const header = (this.pendingHeader ??= this.incoming.take(24));
+      if (!header) return;
+      const payload = this.incoming.take(header.readUInt32LE(12));
+      if (!payload) return;
+      this.pendingHeader = null;
       this.handlePacket(
         header.readUInt32LE(0),
         header.readUInt32LE(4),
