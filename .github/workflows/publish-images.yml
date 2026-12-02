@@ -1,0 +1,44 @@
+name: Publish release images
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-[0-9A-Za-z]*'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: publish-images-${{ github.ref }}
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Build and push all seven images
+        working-directory: deploy
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ || ${#GITHUB_REF_NAME} -gt 128 ]]; then
+            echo '::error::Use a release tag like v1.2.3 or v1.2.3-rc.1, up to 128 characters.'
+            exit 1
+          fi
+          repository=$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          export REBROID_IMAGE_PREFIX="ghcr.io/$repository"
+          export REBROID_IMAGE_TAG="$GITHUB_REF_NAME"
+          export REBROID_SOURCE_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          docker buildx bake --file compose.yaml --file docker-bake.hcl --push release
