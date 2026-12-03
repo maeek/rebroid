@@ -20,9 +20,8 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatDateLocale } from '@/lib/format'
-import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGrid, type DataGridRowFocus } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { StateView } from '@/shared/ui/state-view'
 import {
@@ -34,23 +33,8 @@ import type { ApplicationRuntimeFile } from '@/shared/contracts/application'
 
 const sortLabels = { name: 'Name', size: 'Size', modified: 'Modified' } satisfies Record<RuntimeFileSort, string>
 const sortFields: RuntimeFileSort[] = ['name', 'size', 'modified']
-const defaultPageSize = 20
-
 const getRowId = (entry: ApplicationRuntimeFile) => entry.path
-
-const moveEntryFocus = (event: KeyboardEvent<HTMLButtonElement>) => {
-  if (!['ArrowDown', 'ArrowUp', 'End', 'Home'].includes(event.key)) return
-  const scope = event.currentTarget.closest('[data-runtime-file-list]')
-  if (!scope) return
-  const entries = Array.from(scope.querySelectorAll<HTMLButtonElement>('[data-runtime-file-entry]'))
-  const currentIndex = entries.indexOf(event.currentTarget)
-  if (currentIndex < 0) return
-  event.preventDefault()
-  let nextIndex = event.key === 'Home' ? 0 : entries.length - 1
-  if (event.key === 'ArrowDown') nextIndex = Math.min(currentIndex + 1, entries.length - 1)
-  if (event.key === 'ArrowUp') nextIndex = Math.max(currentIndex - 1, 0)
-  entries[nextIndex]?.focus()
-}
+const fileEntrySelector = '[data-runtime-file-entry]'
 
 export const RuntimeFileList = ({
   canManageFiles,
@@ -88,7 +72,7 @@ export const RuntimeFileList = ({
   onDownload: (entry: ApplicationRuntimeFile) => void
   onFocusRestored?: (found: boolean) => void
   onOpen: (entry: ApplicationRuntimeFile, trigger?: HTMLButtonElement) => void
-  onPrefetch: (path: string) => void
+  onPrefetch: (path: string) => void | Promise<void>
   onRefresh: () => void
   onRename: (entry: ApplicationRuntimeFile) => void
   onSearchChange: (value: string) => void
@@ -99,7 +83,7 @@ export const RuntimeFileList = ({
   const [listWidth, setListWidth] = useState(0)
   const compact = listWidth > 0 && listWidth < 560
   const nameWidth = Math.min(720, Math.max(160, listWidth - (compact ? 116 : 416)))
-  const [pageSize, setPageSize] = useState(defaultPageSize)
+  const [keyboardFocusPath, setKeyboardFocusPath] = useState<string>()
   useEffect(() => {
     const list = listRef.current
     if (!list || typeof ResizeObserver === 'undefined') return
@@ -110,25 +94,17 @@ export const RuntimeFileList = ({
     return () => observer.disconnect()
   }, [])
 
-  const [requestedPage, setPage] = useState(0)
-  const pageIndex = Math.min(requestedPage, Math.max(0, Math.ceil(files.length / pageSize) - 1))
-  useEffect(() => {
-    if (!focusRequest || loading) return
-    const index = files.findIndex(entry => entry.path === focusRequest.path)
-    if (index < 0) {
-      onFocusRestored?.(false)
-      return
+  const focusRow = useMemo<DataGridRowFocus | undefined>(() => {
+    if (keyboardFocusPath) {
+      return {
+        id: keyboardFocusPath,
+        selector: fileEntrySelector,
+        onComplete: () => setKeyboardFocusPath(undefined)
+      }
     }
-    const targetPage = Math.floor(index / pageSize)
-    if (targetPage !== pageIndex) {
-      setPage(targetPage)
-      return
-    }
-    const entries = listRef.current?.querySelectorAll<HTMLButtonElement>('[data-runtime-file-entry]')
-    const target = Array.from(entries ?? []).find(entry => entry.dataset.runtimeFileEntry === focusRequest.path)
-    target?.focus()
-    onFocusRestored?.(Boolean(target))
-  }, [files, focusRequest, loading, onFocusRestored, pageIndex, pageSize])
+    if (!focusRequest) return
+    return { id: focusRequest.path ?? '', selector: fileEntrySelector, onComplete: onFocusRestored }
+  }, [focusRequest, keyboardFocusPath, onFocusRestored])
 
   const columns = useMemo<ColumnDef<ApplicationRuntimeFile>[]>(
     () => [
@@ -141,7 +117,7 @@ export const RuntimeFileList = ({
         enableHiding: false,
         enableSorting: !compact,
         meta: { skeleton: { kind: compact ? 'stacked' : 'text' } },
-        cell: ({ row: { original: entry } }) => {
+        cell: ({ row: { original: entry, index } }) => {
           const isDirectory = entry.type === 'directory'
           const Icon = isDirectory ? IconFolder : IconFile
           return (
@@ -151,9 +127,16 @@ export const RuntimeFileList = ({
               className='h-auto min-h-8 w-full min-w-0 justify-start px-0 text-left'
               aria-label={entry.name}
               data-runtime-file-entry={entry.path}
-              onKeyDown={moveEntryFocus}
+              onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
+                if (!['ArrowDown', 'ArrowUp', 'End', 'Home'].includes(event.key)) return
+                event.preventDefault()
+                let nextIndex = event.key === 'Home' ? 0 : files.length - 1
+                if (event.key === 'ArrowDown') nextIndex = Math.min(index + 1, files.length - 1)
+                if (event.key === 'ArrowUp') nextIndex = Math.max(index - 1, 0)
+                setKeyboardFocusPath(files[nextIndex]?.path)
+              }}
               onMouseEnter={() => {
-                if (isDirectory) onPrefetch(entry.path)
+                if (isDirectory) void onPrefetch(entry.path)
               }}
               onClick={event => onOpen(entry, event.currentTarget)}
               title={entry.name}
@@ -198,18 +181,9 @@ export const RuntimeFileList = ({
         )
       }
     ],
-    [compact, isDownloading, nameWidth, onOpen, onPrefetch]
+    [compact, files, isDownloading, nameWidth, onOpen, onPrefetch]
   )
-  const changeSort = (nextSort: RuntimeFileSort, direction: RuntimeFileSortDirection) => {
-    setPage(0)
-    onSort(nextSort, direction)
-  }
   const sorting = [{ id: sort, desc: sortDirection === 'desc' }]
-  const changeSearch = (value: string) => {
-    if (searchQuery === value) return
-    setPage(0)
-    onSearchChange(value)
-  }
 
   return (
     <div
@@ -220,8 +194,8 @@ export const RuntimeFileList = ({
       <DataGridWorkspace
         search={searchQuery}
         searchPlaceholder='Search this folder'
-        onSearchChange={changeSearch}
-        onSearch={changeSearch}
+        onSearchChange={onSearchChange}
+        onSearch={onSearchChange}
         disabled={loading}
         actions={
           <>
@@ -242,7 +216,7 @@ export const RuntimeFileList = ({
                   {sortFields.map(field => (
                     <DropdownMenuItem
                       key={field}
-                      onClick={() => changeSort(field, field === sort && sortDirection === 'asc' ? 'desc' : 'asc')}
+                      onClick={() => onSort(field, field === sort && sortDirection === 'asc' ? 'desc' : 'asc')}
                     >
                       {sortLabels[field]}
                       {field === sort ? (sortDirection === 'asc' ? ' ↑' : ' ↓') : ''}
@@ -268,17 +242,16 @@ export const RuntimeFileList = ({
       >
         <DataGrid
           columns={compact ? columns.slice(0, 1) : columns}
-          data={files.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize)}
-          totalItems={files.length}
-          pageIndex={pageIndex}
-          pageSize={pageSize}
+          data={files}
+          virtualized={{ label: 'Folder entries', resetKey: searchQuery }}
+          focusRow={focusRow}
           getRowId={getRowId}
           loading={loading}
           sorting={sorting}
           onSortingChange={updater => {
             const [next] = functionalUpdate(updater, sorting)
             if (next?.id === 'name' || next?.id === 'size' || next?.id === 'modified') {
-              changeSort(next.id, next.desc ? 'desc' : 'asc')
+              onSort(next.id, next.desc ? 'desc' : 'asc')
             }
           }}
           rowContextMenu={({ original: entry }) => (
@@ -367,18 +340,6 @@ export const RuntimeFileList = ({
             )
           }
         />
-        {files.length > pageSize || pageSize !== defaultPageSize ? (
-          <DataGridPagination
-            pageIndex={pageIndex}
-            pageSize={pageSize}
-            totalItems={files.length}
-            onPageIndexChange={setPage}
-            onPageSizeChange={size => {
-              setPageSize(size)
-              setPage(0)
-            }}
-          />
-        ) : null}
       </DataGridWorkspace>
     </div>
   )

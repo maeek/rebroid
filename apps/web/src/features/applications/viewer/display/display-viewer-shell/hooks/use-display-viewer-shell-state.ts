@@ -14,6 +14,7 @@ import {
 } from '@/features/applications/viewer/display/display-viewer-shell/surface/surface-layout'
 import type { DisplayViewerSurface } from '@/features/applications/viewer/display/display-viewer-surfaces'
 import type {
+  DisplayFrameSize,
   ViewerStreamMetricsV4,
   ViewerFrameObservation,
   ViewerStreamStatus
@@ -344,17 +345,13 @@ export const useDisplayViewerShellState = ({
     }
   }
 
-  const setSurfaceStreamMetrics = (surfaceId: string, metrics: ViewerStreamMetricsV4) => {
-    const { width, height } = metrics
-    if (width && width > 0 && height && height > 0) {
-      setStreamSizes(current => {
-        const previous = current[surfaceId]
-        return previous?.width === width && previous.height === height
-          ? current
-          : { ...current, [surfaceId]: { width, height } }
-      })
-    }
-    onStreamMetrics?.(surfaceId, metrics)
+  const setSurfaceSize = (surfaceId: string, size: DisplayFrameSize) => {
+    setStreamSizes(current => {
+      const previous = current[surfaceId]
+      return previous?.width === size.width && previous.height === size.height
+        ? current
+        : { ...current, [surfaceId]: size }
+    })
   }
 
   return {
@@ -369,7 +366,8 @@ export const useDisplayViewerShellState = ({
     orderedSurfaces,
     streamSizes,
     scrollContainerRef,
-    setSurfaceStreamMetrics,
+    setSurfaceSize,
+    onStreamMetrics,
     setSurfaceStreamStatus,
     surfaceViewportElementsRef,
     streamStatuses,

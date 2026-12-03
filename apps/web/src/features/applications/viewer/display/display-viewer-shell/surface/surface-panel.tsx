@@ -50,6 +50,7 @@ export const SurfacePanel = ({
     onOpenPopout,
     onRetry,
     onSelect,
+    onDisplaySize,
     onStreamMetrics,
     onStreamStatus,
     onSurfaceElement,
@@ -170,6 +171,7 @@ export const SurfacePanel = ({
                     }
                     isActive={!miniPlayer && !streamStatus?.blocking && active}
                     onActivate={compact || miniPlayer || streamStatus?.blocking ? undefined : onSelect}
+                    onDisplaySize={onDisplaySize}
                     onStreamMetrics={onStreamMetrics}
                     onStreamStatus={onStreamStatus}
                     surfaceId={surface.id}

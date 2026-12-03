@@ -4,7 +4,6 @@ import { Suspense } from 'react'
 import { useRouter } from 'next/navigation'
 import { Notice } from '@/components/ui/notice'
 import { useApplicationViewerApp } from '@/features/applications/detail/application-viewer-context'
-import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { RuntimeToolContent } from './runtime-tool-content'
 import { getRuntimeTools, type RuntimeToolId } from './runtime-tool-definitions'
@@ -41,9 +40,6 @@ export const RuntimeToolsPanel = ({ toolId }: { toolId: RuntimeToolId }) => {
           app={app}
           initialAiContextualSuggestionsEnabled={initialSettings.aiContextualSuggestionsEnabled}
           onOpenWorkflowDraft={() => router.push('/automations/create')}
-          onToolSelected={next => {
-            if (next !== toolId) router.push(appResourceHref(app.id, next))
-          }}
           permissions={permissions}
           toolId={toolId}
         />

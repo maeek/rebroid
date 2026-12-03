@@ -33,7 +33,6 @@ export const AppViewerHeading = ({
         {loading ? <AppIconSkeleton className='size-12 shrink-0' /> : null}
         {app && !loading ? (
           <AppIcon
-            appId={app.id}
             appName={app.name}
             icon={app.icon}
             className='size-12 shrink-0'

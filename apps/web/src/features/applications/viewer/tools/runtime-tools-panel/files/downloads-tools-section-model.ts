@@ -42,7 +42,7 @@ export const runtimeFileNameError = (value: string) => {
 
 export const runtimeFileEntryDetail = (entry: ApplicationRuntimeFile) => {
   if (entry.type !== 'directory') return formatBytes(entry.sizeBytes ?? 0)
-  return entry.itemCount === null ? 'Folder' : runtimeItemLabel(entry.itemCount)
+  return runtimeItemLabel(entry.itemCount)
 }
 
 const imageExtensions = new Set(['gif', 'jpeg', 'jpg', 'png', 'webp'])
@@ -53,14 +53,7 @@ export const runtimeFileCanPreview = (entry: ApplicationRuntimeFile) => {
   return extension ? imageExtensions.has(extension) : false
 }
 
-const compareNullable = (left: number | string | null, right: number | string | null) => {
-  if (left === right) return 0
-  if (left === null) return -1
-  if (right === null) return 1
-  return typeof left === 'number' && typeof right === 'number'
-    ? left - right
-    : String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: 'base' })
-}
+const sortField = { name: 'name', size: 'sizeBytes', modified: 'modifiedAt' } as const
 
 export const filterAndSortRuntimeFiles = ({
   files,
@@ -74,15 +67,23 @@ export const filterAndSortRuntimeFiles = ({
   direction: RuntimeFileSortDirection
 }) => {
   const normalizedQuery = query.trim().toLocaleLowerCase()
-  return files
-    .filter(file => !normalizedQuery || file.name.toLocaleLowerCase().includes(normalizedQuery))
-    .toSorted((left, right) => {
-      if (left.type !== right.type) return left.type === 'directory' ? -1 : 1
-      let comparison = 0
-      if (sort === 'size') comparison = compareNullable(left.sizeBytes, right.sizeBytes)
-      else if (sort === 'modified') comparison = compareNullable(left.modifiedAt, right.modifiedAt)
-      else comparison = compareNullable(left.name, right.name)
-      if (comparison === 0) comparison = compareNullable(left.name, right.name)
-      return direction === 'asc' ? comparison : -comparison
-    })
+  const matches = normalizedQuery
+    ? files.filter(file => file.name.toLocaleLowerCase().includes(normalizedQuery))
+    : [...files]
+  const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+  const field = sortField[sort]
+  return matches.sort((left, right) => {
+    if (left.type !== right.type) return left.type === 'directory' ? -1 : 1
+    const leftValue = left[field]
+    const rightValue = right[field]
+    let order = 0
+    if (leftValue !== rightValue) {
+      if (leftValue === null) order = -1
+      else if (rightValue === null) order = 1
+      else if (typeof leftValue === 'number' && typeof rightValue === 'number') order = leftValue - rightValue
+      else order = compare(String(leftValue), String(rightValue))
+    }
+    if (order === 0 && sort !== 'name') order = compare(left.name, right.name)
+    return direction === 'asc' ? order : -order
+  })
 }

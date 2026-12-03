@@ -17,6 +17,7 @@ export function usePinnedViewerRegistration(
     keyboardCaptureEnabled,
     isRetrying,
     retryError,
+    onDisplaySize,
     onStreamMetrics,
     onStreamStatus,
     onRetry,
@@ -32,10 +33,10 @@ export function usePinnedViewerRegistration(
   const active = viewerVisible && isActive
   const [registration] = useState(() => Symbol('viewer dock'))
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null)
-  const callbacks = useRef({ onStreamStatus, onStreamMetrics, onRetry, onSelect })
+  const callbacks = useRef({ onStreamStatus, onDisplaySize, onStreamMetrics, onRetry, onSelect })
 
   useLayoutEffect(() => {
-    callbacks.current = { onStreamStatus, onStreamMetrics, onRetry, onSelect }
+    callbacks.current = { onStreamStatus, onDisplaySize, onStreamMetrics, onRetry, onSelect }
   })
   useLayoutEffect(() => {
     if (!managed || !viewport || !dockedSession) return
@@ -50,6 +51,7 @@ export function usePinnedViewerRegistration(
       canClipboard: canClipboard === true,
       isActive: active,
       keyboardCaptureEnabled: viewerVisible && keyboardCaptureEnabled,
+      onDisplaySize: size => callbacks.current.onDisplaySize(size),
       onStreamMetrics: metrics => callbacks.current.onStreamMetrics(metrics),
       onStreamStatus: status => callbacks.current.onStreamStatus(status),
       onRetry: () => callbacks.current.onRetry(),

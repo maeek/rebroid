@@ -36,7 +36,7 @@ const statusCodes = new Set<ViewerStreamStatusCode>([
 
 const statusSeverities = new Set<ViewerStreamStatusSeverity>(['info', 'warning', 'error'])
 
-const isDisplayFrameSize = (value: unknown): value is DisplayFrameSize => {
+export const isDisplayFrameSize = (value: unknown): value is DisplayFrameSize => {
   if (!value || typeof value !== 'object') return false
   const { width, height } = value as Record<string, unknown>
   return (

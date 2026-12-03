@@ -78,7 +78,6 @@ const ViewerPlaceholderBackground = ({ app }: { app?: AppDefinition }) => (
     <Visible when={app}>
       <div className='absolute inset-0 opacity-5 blur-3xl'>
         <AppIcon
-          appId={app!.id}
           appName={app!.name}
           icon={app!.icon}
           className='h-full w-full'
@@ -182,7 +181,6 @@ const ViewerPlaceholderIcon = ({ app }: { app?: AppDefinition }) => {
 
   return (
     <AppIcon
-      appId={app.id}
       appName={app.name}
       icon={app.icon}
       className='size-24 text-xl drop-shadow-[0_12px_24px_rgba(15,23,42,0.24)]'

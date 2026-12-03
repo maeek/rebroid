@@ -88,13 +88,6 @@ const RuntimeFiles = ({ appId, scope, canManageFiles }: { appId: string; scope: 
     [navigateToFolder, setSelectedFile]
   )
 
-  const prefetchFolder = useCallback(
-    (path: string) => {
-      void prefetchPath(path)
-    },
-    [prefetchPath]
-  )
-
   const restoreFileFocus = useCallback((found: boolean) => {
     if (!found) currentFolderRef.current?.focus()
     setFileActionFocus(null)
@@ -202,7 +195,7 @@ const RuntimeFiles = ({ appId, scope, canManageFiles }: { appId: string; scope: 
           onDelete={openDelete}
           onDownload={entry => void browser.downloadFile(entry)}
           onOpen={openEntry}
-          onPrefetch={prefetchFolder}
+          onPrefetch={prefetchPath}
           onRefresh={() => void browser.refresh()}
           onRename={openRename}
           onSearchChange={browser.setSearchQuery}

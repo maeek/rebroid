@@ -57,6 +57,31 @@ describe('downloads tools section model', () => {
     expect(filterAndSortRuntimeFiles({ files, query: '', sort: 'size', direction: 'desc' })[0]?.name).toBe('Alpha')
   })
 
+  it('preserves natural ordering, nulls and stable ties across all file views without mutating the response', () => {
+    const files = ['log10', 'Lóg02', 'log2', 'log1', 'Logs', 'logs'].map((name, i) =>
+      runtimeFile({
+        name,
+        path: '/data/' + name,
+        type: i < 4 ? 'file' : 'directory',
+        sizeBytes: [20, 10, 10, 0, null, null][i],
+        modifiedAt: [null, '2026-02-01', '2026-02-01', '2026-10-01', null, null][i]
+      })
+    )
+    Object.freeze(files)
+    const expected = {
+      name: { asc: [4, 5, 3, 1, 2, 0], desc: [4, 5, 0, 1, 2, 3] },
+      size: { asc: [4, 5, 3, 1, 2, 0], desc: [4, 5, 0, 1, 2, 3] },
+      modified: { asc: [4, 5, 0, 1, 2, 3], desc: [4, 5, 3, 1, 2, 0] }
+    }
+    for (const sort of ['name', 'size', 'modified'] as const) {
+      for (const direction of ['asc', 'desc'] as const) {
+        expect(filterAndSortRuntimeFiles({ files, query: '', sort, direction })).toEqual(
+          expected[sort][direction].map(index => files[index])
+        )
+      }
+    }
+  })
+
   it('only offers bounded image formats for preview', () => {
     expect(runtimeFileCanPreview(runtimeFile({ name: 'photo.JPEG' }))).toBe(true)
     expect(runtimeFileCanPreview(runtimeFile({ name: 'vector.svg' }))).toBe(false)

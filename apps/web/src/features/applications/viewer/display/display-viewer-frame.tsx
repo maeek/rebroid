@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef } from 'react'
 import {
+  isDisplayFrameSize,
   isDisplayViewerStreamMetrics,
   isDisplayViewerStreamStatus
 } from '@/features/applications/viewer/display/display-viewer-stream-status'
@@ -14,7 +15,11 @@ import {
   viewerControlResultMessageType
 } from '@/features/applications/viewer/player/viewer-keyboard-relay'
 import type { ViewerControlCommandEventDetail } from '@/features/applications/viewer/player/viewer-keyboard-relay'
-import type { ViewerStreamMetricsV4, ViewerStreamStatus } from '@rebroid/android-application-core/viewer-stream'
+import type {
+  DisplayFrameSize,
+  ViewerStreamMetricsV4,
+  ViewerStreamStatus
+} from '@rebroid/android-application-core/viewer-stream'
 
 const presentationMessageType = 'rebroid-viewer-presentation'
 const minimizeShortcutMessageType = 'rebroid-viewer-minimize-shortcut'
@@ -76,6 +81,7 @@ export const DisplayViewerFrame = ({
   keyboardCaptureEnabled,
   onStreamStatus,
   onStreamMetrics,
+  onDisplaySize,
   onClipboard,
   surfaceId,
   isActive = true,
@@ -86,6 +92,7 @@ export const DisplayViewerFrame = ({
   src: string
   keyboardCaptureEnabled: boolean
   onStreamStatus?: (status: ViewerStreamStatus) => void
+  onDisplaySize?: (size: DisplayFrameSize) => void
   onStreamMetrics?: (metrics: ViewerStreamMetricsV4) => void
   onClipboard?: (text: string) => void
   surfaceId?: string
@@ -95,6 +102,7 @@ export const DisplayViewerFrame = ({
   onMinimizeShortcut?: () => void
 }) => {
   const iframeRef = useRef<HTMLIFrameElement>(null)
+  const hasSizeEvent = useRef(false)
   const capturesKeyboard = isActive && keyboardCaptureEnabled && !compact
   const minimizeShortcutEnabled = Boolean(isActive && onMinimizeShortcut && !capturesKeyboard && !compact)
   const enabledRef = useRef(capturesKeyboard)
@@ -151,6 +159,7 @@ export const DisplayViewerFrame = ({
     } catch {
       viewerOriginRef.current = window.location.origin
     }
+    hasSizeEvent.current = false
     const pending = pendingControls.current
     return () => {
       for (const finish of pending.values()) finish('The viewer display changed.')
@@ -162,31 +171,40 @@ export const DisplayViewerFrame = ({
   useEffect(() => {
     const handleMessage = (event: MessageEvent<unknown>) => {
       const viewerOrigin = getViewerOrigin()
-      const isFrameSource = event.source === iframeRef.current?.contentWindow
-      if (event.origin === viewerOrigin && isFrameSource && hasMessageType(event.data, activateDisplayMessageType)) {
+      if (event.origin !== viewerOrigin) return
+      const fromViewer = event.source === iframeRef.current?.contentWindow
+      if (fromViewer && hasMessageType(event.data, activateDisplayMessageType)) {
         if (!compact) onActivate?.()
         return
       }
-      if (event.origin === viewerOrigin && isFrameSource && hasMessageType(event.data, minimizeShortcutMessageType)) {
+      if (fromViewer && hasMessageType(event.data, minimizeShortcutMessageType)) {
         if (minimizeShortcutEnabled && !enabledRef.current) onMinimizeShortcut?.()
         return
       }
-      if (event.origin === viewerOrigin && isFrameSource && isViewerControlResult(event.data)) {
+      if (fromViewer && isViewerControlResult(event.data)) {
         const failure = event.data.message || 'The viewer did not execute the command.'
         pendingControls.current.get(event.data.requestId)?.(event.data.ok ? undefined : failure)
         return
       }
-      if (event.origin === viewerOrigin && isFrameSource && isDisplayViewerStreamStatus(event.data)) {
+      if (fromViewer && isDisplayViewerStreamStatus(event.data)) {
         onStreamStatus?.(event.data)
         return
       }
-      if (event.origin === viewerOrigin && isFrameSource && isDisplayViewerStreamMetrics(event.data)) {
+      if (fromViewer && hasMessageType(event.data, 'rebroid-viewer-size') && isDisplayFrameSize(event.data)) {
+        hasSizeEvent.current = true
+        onDisplaySize?.({ width: event.data.width, height: event.data.height })
+        return
+      }
+      if (fromViewer && isDisplayViewerStreamMetrics(event.data)) {
+        // Older sidecars publish dimensions only in their periodic metrics.
+        if (!hasSizeEvent.current && isDisplayFrameSize(event.data)) {
+          onDisplaySize?.({ width: event.data.width, height: event.data.height })
+        }
         onStreamMetrics?.(event.data)
         return
       }
       if (
-        event.origin === viewerOrigin &&
-        isFrameSource &&
+        fromViewer &&
         isActive &&
         !compact &&
         event.data &&
@@ -201,7 +219,7 @@ export const DisplayViewerFrame = ({
         return
       }
 
-      if (event.origin !== viewerOrigin || event.source !== window.parent || !isActive || compact) return
+      if (event.source !== window.parent || !isActive || compact) return
       if (!isKeyboardCaptureMessage(event.data)) {
         if (
           (enabledRef.current && isKeyboardEventMessage(event.data)) ||
@@ -230,6 +248,7 @@ export const DisplayViewerFrame = ({
     onActivate,
     onMinimizeShortcut,
     onStreamMetrics,
+    onDisplaySize,
     onClipboard,
     onStreamStatus,
     postKeyboardCapturePreference,

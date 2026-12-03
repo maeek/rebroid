@@ -56,6 +56,7 @@ const InlineViewer = ({ keyboardCaptureEnabled = false }: { keyboardCaptureEnabl
       canClipboard: true,
       isActive: true,
       keyboardCaptureEnabled,
+      onDisplaySize: vi.fn(),
       onStreamMetrics: vi.fn(),
       onStreamStatus: vi.fn(),
       onRetry: vi.fn(),
@@ -290,9 +291,9 @@ it('minimizes with i outside text fields only when keyboard capture is off', () 
   expect(iframe).toHaveAttribute('data-viewer-compact')
 })
 
-it.each(['webrtc', 'websocket'] as const)(
-  'keeps the %s frame connected across rotation and a narrow window on another page',
-  transport => {
+it.each(['size event', 'legacy metrics'] as const)(
+  'keeps the frame connected across rotation and a narrow window using %s',
+  signal => {
     vi.mocked(useDesktopViewport).mockReturnValue(true)
     const original = { width: window.innerWidth, height: window.innerHeight }
     const view = render(<Console />)
@@ -324,35 +325,39 @@ it.each(['webrtc', 'websocket'] as const)(
       expect(iframe).toHaveAttribute('src', frameSrc)
       expect(screen.getByRole('group', { name: 'Viewer toolbar' })).toBeVisible()
     }
-    const rotate = (width: number, height: number) =>
+    const rotate = (width: number, height: number, message = signal) =>
       fireEvent(
         window,
         new MessageEvent('message', {
           source: frameWindow,
           origin: window.location.origin,
-          data: {
-            type: 'rebroid-viewer-stream-metrics-v4',
-            version: 4,
-            transport,
-            renderer: transport === 'webrtc' ? 'webrtc-video' : 'chromium-webcodecs',
-            width,
-            height,
-            effectiveProfile: {
-              transport,
-              codec: 'h264',
-              maxSize: 2340,
-              maxFps: 60,
-              bitrate: 8000000,
-              iFrameInterval: 1,
-              audio: true
-            },
-            collectedAt: Date.now()
-          }
+          data:
+            message === 'size event'
+              ? { type: 'rebroid-viewer-size', width, height }
+              : {
+                  type: 'rebroid-viewer-stream-metrics-v4',
+                  version: 4,
+                  transport: 'webrtc',
+                  renderer: 'webrtc-video',
+                  width,
+                  height,
+                  effectiveProfile: {
+                    transport: 'webrtc',
+                    codec: 'h264',
+                    maxSize: 2340,
+                    maxFps: 60,
+                    bitrate: 8000000,
+                    iFrameInterval: 1,
+                    audio: true
+                  },
+                  collectedAt: Date.now()
+                }
         })
       )
     try {
       assertGeometry(1080 / 2340)
       rotate(2340, 1080)
+      if (signal === 'size event') rotate(1080, 2340, 'legacy metrics')
       assertGeometry(2340 / 1080)
       window.innerWidth = 320
       window.innerHeight = 240

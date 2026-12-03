@@ -18,6 +18,7 @@ export type DockedViewer = {
   canClipboard: boolean
   isActive: boolean
   keyboardCaptureEnabled: boolean
+  onDisplaySize: (size: DisplaySize) => void
   onStreamMetrics: (metrics: ViewerStreamMetricsV4) => void
   onStreamStatus: (status: ViewerStreamStatus) => void
   onRetry: () => void

@@ -117,7 +117,8 @@ export const useDisplayViewerSurface = (surface: DisplayViewerSurface) => {
     fullscreenSurfaceId,
     keyboardCaptureEnabled,
     setActiveSurfaceId,
-    setSurfaceStreamMetrics,
+    setSurfaceSize,
+    onStreamMetrics,
     setSurfaceStreamStatus,
     surfaceElementsRef,
     streamStatuses,
@@ -175,7 +176,8 @@ export const useDisplayViewerSurface = (surface: DisplayViewerSurface) => {
     onClose: () => viewerActions.closeDisplay(surface),
     onOpenPopout: () => openViewerPopout(applicationId, surface),
     onSelect: () => setActiveSurfaceId(surface.id),
-    onStreamMetrics: (metrics: ViewerStreamMetricsV4) => setSurfaceStreamMetrics(surface.id, metrics),
+    onDisplaySize: (size: typeof displaySize) => setSurfaceSize(surface.id, size),
+    onStreamMetrics: (metrics: ViewerStreamMetricsV4) => onStreamMetrics?.(surface.id, metrics),
     onStreamStatus: (status: ViewerStreamStatus) => setSurfaceStreamStatus(surface.id, status),
     onSurfaceElement: (element: HTMLElement | null) => {
       surfaceElementsRef.current[surface.id] = element

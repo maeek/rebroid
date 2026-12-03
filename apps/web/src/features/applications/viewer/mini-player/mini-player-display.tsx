@@ -11,7 +11,7 @@ import { DesktopMiniPlayer } from './desktop-mini-player'
 import { MiniPlayerToolbar } from './mini-player-toolbar'
 import { useDockedViewerPosition } from './use-docked-viewer-position'
 import type { DockedViewer } from './pinned-viewer-context'
-import type { ViewerStreamMetricsV4, ViewerStreamStatus } from '@rebroid/android-application-core/viewer-stream'
+import type { DisplayFrameSize, ViewerStreamStatus } from '@rebroid/android-application-core/viewer-stream'
 
 export const MiniPlayerDisplay = ({
   viewer,
@@ -71,15 +71,13 @@ export const MiniPlayerDisplay = ({
     if (viewer.element.isConnected) viewer.onStreamStatus(next)
   }
 
-  const onMetrics = (metrics: ViewerStreamMetricsV4) => {
-    const { width, height } = metrics
-    if (width && width > 0 && height && height > 0) {
-      setStream(current => {
-        if (current?.key === frameKey && current.size?.width === width && current.size.height === height) return current
-        return { ...(current?.key === frameKey ? current : undefined), key: frameKey, size: { width, height } }
-      })
-    }
-    if (viewer.element.isConnected) viewer.onStreamMetrics(metrics)
+  const onDisplaySize = (next: DisplayFrameSize) => {
+    setStream(current => {
+      if (current?.key === frameKey && current.size?.width === next.width && current.size.height === next.height)
+        return current
+      return { ...(current?.key === frameKey ? current : undefined), key: frameKey, size: next }
+    })
+    if (viewer.element.isConnected) viewer.onDisplaySize(next)
   }
 
   const canMinimize =
@@ -156,7 +154,8 @@ export const MiniPlayerDisplay = ({
           keyboardCaptureEnabled={!floating && viewer.canControl && viewer.keyboardCaptureEnabled}
           onMinimizeShortcut={canMinimize ? onMinimize : undefined}
           onStreamStatus={onStatus}
-          onStreamMetrics={onMetrics}
+          onDisplaySize={onDisplaySize}
+          onStreamMetrics={metrics => viewer.element.isConnected && viewer.onStreamMetrics(metrics)}
         />
       </div>
       <ViewerStreamOverlay

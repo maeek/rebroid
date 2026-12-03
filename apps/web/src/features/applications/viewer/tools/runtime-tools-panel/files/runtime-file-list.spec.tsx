@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest'
 import { RuntimeFileList } from './runtime-file-list'
 import type { ApplicationRuntimeFile } from '@/shared/contracts/application'
 
-it('moves focus between visible file names without opening a file or paging', () => {
+it('moves focus through the full folder without opening a file', () => {
   const files = Array.from({ length: 21 }, (_, index): ApplicationRuntimeFile => ({
     name: `File ${index + 1}`,
     path: `/data/file-${index + 1}`,
@@ -35,7 +35,7 @@ it('moves focus between visible file names without opening a file or paging', ()
 
   const first = screen.getByRole('button', { name: 'File 1' })
   const second = screen.getByRole('button', { name: 'File 2' })
-  const last = screen.getByRole('button', { name: 'File 20' })
+  const last = screen.getByRole('button', { name: 'File 21' })
   first.focus()
   fireEvent.keyDown(first, { key: 'ArrowDown' })
   expect(second).toHaveFocus()

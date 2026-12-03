@@ -178,7 +178,6 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
     hasLoadedFiles: filesQuery.data !== undefined,
     isDownloading,
     downloadingNames: [...pendingDownloads.values()],
-    isLoading: filesQuery.isLoading,
     isRefreshing: filesQuery.isFetching && filesQuery.data !== undefined,
     navigateTo,
     prefetchPath,
