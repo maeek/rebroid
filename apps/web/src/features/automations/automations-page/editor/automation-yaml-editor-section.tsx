@@ -1,20 +1,11 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import dynamic from 'next/dynamic'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { AutomationMonacoYamlEditor } from './monaco-yaml/automation-monaco-yaml-editor'
 import type { AutomationCommand } from '@/shared/contracts/automation'
-
-const AutomationMonacoYamlEditor = dynamic(
-  () => import('./monaco-yaml/automation-monaco-yaml-editor').then(module => module.AutomationMonacoYamlEditor),
-  {
-    ssr: false,
-    loading: () => <Skeleton className='h-full w-full rounded-none' />
-  }
-)
 
 export function AutomationYamlEditorSection({
   yaml,

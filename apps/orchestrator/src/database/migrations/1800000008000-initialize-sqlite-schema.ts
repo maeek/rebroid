@@ -332,6 +332,24 @@ export class InitializeSqliteSchema1800000008000 implements MigrationInterface {
   }
 
   private async createIndexes(queryRunner: QueryRunner) {
+    await queryRunner.query(
+      `CREATE INDEX automation_runs_retention_idx ON automation_runs
+       (strftime('%Y-%m-%d %H:%M:%f', COALESCE(completedAt, updatedAt)))
+       WHERE status IN ('success', 'failed', 'canceled') AND automationId NOT LIKE 'ephemeral-ai-%'`,
+    );
+    await queryRunner.query(
+      `CREATE INDEX automation_runs_owner_target_kind_created_idx ON automation_runs
+       (ownerUserId, targetDeviceId, (automationId LIKE 'ephemeral-ai-%'), createdAt)`,
+    );
+    await queryRunner.query(
+      `CREATE INDEX automation_runs_attachment_history_idx ON automation_runs
+       (ownerUserId, targetDeviceId, targetAttachmentId, (automationId LIKE 'ephemeral-ai-%'), createdAt)
+       WHERE targetAttachmentId IS NOT NULL`,
+    );
+    await queryRunner.query(
+      `CREATE INDEX android_devices_open_owner_idx ON android_devices(ownerUserId, status, lifecycleStage)
+       WHERE status IN ('running', 'provisioning') OR lifecycleStage = 'stopping'`,
+    );
     const indexes: Array<[string, TableIndex]> = [
       [
         'android_devices',
@@ -388,13 +406,6 @@ export class InitializeSqliteSchema1800000008000 implements MigrationInterface {
           name: 'automation_runs_owner_trigger_created_idx',
           columnNames: ['ownerUserId', 'automationTriggerId', 'createdAt'],
           where: 'automationTriggerId IS NOT NULL',
-        }),
-      ],
-      [
-        'automation_runs',
-        new TableIndex({
-          name: 'automation_runs_owner_target_created_idx',
-          columnNames: ['ownerUserId', 'targetDeviceId', 'createdAt'],
         }),
       ],
       [

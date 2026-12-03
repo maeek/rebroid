@@ -46,6 +46,10 @@ submission order. Select **Run next task** to start the oldest queued prompt onc
 available. Queued prompts stay out of provider history until dispatched. After a task completes,
 **Draft workflow** uses its prompt and result to prepare an editable workflow draft.
 
+On an external device, the viewer shows the newest runs for its verified attachment.
+Clearing that conversation cancels its active runs before removing the selected runs, their
+events and step results together. Other attachments keep their history.
+
 The target is selected when the workflow runs. The caller needs `automations:run-ai` and the
 permissions required by the actions it executes. `providerId` and `modelId` can select a specific
 configured controller; otherwise provider selection uses the configured role defaults.

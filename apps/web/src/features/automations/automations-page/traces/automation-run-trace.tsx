@@ -1,13 +1,10 @@
 'use client'
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { IconFileText, IconListCheck, IconListDetails, IconPlayerStop } from '@tabler/icons-react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { TabsList, TabsPanel, TabsRoot, TabsTrigger } from '@/components/ui/tabs'
 import { workflowRunStepLabel } from '@/shared/model/workflow-action-presentation'
 import { workflowAuthorizationFailure, workflowRunFailureMessage } from '@/shared/model/workflow-run-failure'
@@ -16,41 +13,10 @@ import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-u
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
 import { WorkflowRunSummaryPanel } from '@/shared/ui/automation/workflow-run-summary-panel'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
-import { DetailFields } from '@/shared/ui/detail-fields'
-import { StateView } from '@/shared/ui/state-view'
-import type { AutomationRun, AutomationStepResult } from '@/shared/contracts/automation'
+import { AutomationRunSteps, elapsed } from './automation-run-steps'
+import type { AutomationRun } from '@/shared/contracts/automation'
 
 const triggerLabels = { manual: 'Manual', schedule: 'Scheduled' } as const
-const ocrStepCommands = new Set(['vision.observe', 'vision.locate', 'ai.run'])
-
-const stepResultBadge = ({ status, output }: AutomationStepResult) => {
-  if (status === 'failed') {
-    if (output?.commandOutcome === 'not_found') return <Badge variant='danger'>Not found</Badge>
-    if (output?.commandOutcome === 'uncertain') return <Badge variant='danger'>Uncertain</Badge>
-    return <Badge variant='danger'>Failed</Badge>
-  }
-  if (status === 'skipped') return <Badge>Skipped</Badge>
-  switch (output?.commandOutcome) {
-    case 'not_found':
-      return <Badge>Not found</Badge>
-    case 'unsupported':
-      return <Badge variant='warning'>Unsupported</Badge>
-    case 'uncertain':
-      return <Badge variant='warning'>Uncertain</Badge>
-    case 'failed':
-      return <Badge variant='warning'>Command failed</Badge>
-    default:
-      return <Badge>Success</Badge>
-  }
-}
-
-const elapsed = (start: string | null, end: string | null) => {
-  if (!start || !end) return '—'
-  const ms = Date.parse(end) - Date.parse(start)
-  if (!Number.isFinite(ms) || ms < 0) return '—'
-  return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`
-}
-
 export function AutomationRunTrace({
   run,
   showTargetId,
@@ -62,18 +28,16 @@ export function AutomationRunTrace({
 }) {
   const [tab, setTab] = useState('summary')
   const [ocrStep, setOcrStep] = useState<{ stepId: string; path?: string | null }>()
-  const failedRow = useRef<HTMLTableRowElement>(null)
-  const jumpToFailure = useRef(false)
+  const [jumpToFailure, setJumpToFailure] = useState(false)
   const { feed, active, stopping, stop, stopError } = useWorkflowRunUpdates(run, tab === 'events', refresh)
   const failureIndex = run.stepResults.findIndex(step => step.status === 'failed')
   const failedStep = run.stepResults[failureIndex]
   const authorizationFailure = workflowAuthorizationFailure(run.failureCode)
-  useLayoutEffect(() => {
-    if (tab === 'steps' && jumpToFailure.current) {
-      jumpToFailure.current = false
-      failedRow.current?.focus()
-    }
-  }, [tab])
+  const clearStepFocus = useCallback(() => setJumpToFailure(false), [])
+  const showStepOcrEvents = useCallback((step: { stepId: string; path?: string | null }) => {
+    setOcrStep(step)
+    setTab('events')
+  }, [])
   return (
     <TabsRoot
       value={tab}
@@ -151,7 +115,7 @@ export function AutomationRunTrace({
                   variant='secondary'
                   size='sm'
                   onClick={() => {
-                    jumpToFailure.current = true
+                    setJumpToFailure(true)
                     setTab('steps')
                   }}
                 >
@@ -230,78 +194,12 @@ export function AutomationRunTrace({
         />
       </TabsPanel>
       <TabsPanel value='steps'>
-        {run.stepResults.length ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Step</TableHead>
-                <TableHead>Result</TableHead>
-                <TableHead>Duration</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {run.stepResults.map((step, index) => (
-                <TableRow
-                  key={`${step.path ?? step.stepId}-${index}`}
-                  ref={index === failureIndex ? failedRow : undefined}
-                  tabIndex={index === failureIndex ? -1 : undefined}
-                  className='focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
-                >
-                  <TableCell className='whitespace-normal'>
-                    <span className='font-medium'>
-                      {index + 1}. {workflowRunStepLabel(step.uses)}
-                    </span>
-                    <Disclosure className='mt-1 text-xs text-foreground-muted'>
-                      <DisclosureSummary className='flex w-fit cursor-pointer items-center gap-1 rounded-control focus-visible:outline-ring'>
-                        <DisclosureChevron
-                          direction='right'
-                          className='size-3.5'
-                        />
-                        Step identifiers
-                      </DisclosureSummary>
-                      <DetailFields
-                        compact
-                        layout='list'
-                        fields={[
-                          { label: 'Step ID', value: step.stepId, copyValue: step.stepId },
-                          { label: 'Command ID', value: step.uses, copyValue: step.uses }
-                        ]}
-                      />
-                    </Disclosure>
-                    {step.error ? (
-                      <p className='mt-1 [overflow-wrap:anywhere]'>
-                        {workflowRunFailureMessage(step.error, step.startedAt)}
-                      </p>
-                    ) : null}
-                    {ocrStepCommands.has(step.uses) ? (
-                      <Button
-                        variant='ghost'
-                        size='sm'
-                        aria-label={`OCR events for ${step.stepId}`}
-                        onClick={() => {
-                          setOcrStep({ stepId: step.stepId, path: step.path })
-                          setTab('events')
-                        }}
-                      >
-                        OCR events
-                      </Button>
-                    ) : null}
-                  </TableCell>
-                  <TableCell>{stepResultBadge(step)}</TableCell>
-                  <TableCell>{elapsed(step.startedAt, step.completedAt)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        ) : (
-          <StateView
-            scope='section'
-            kind='empty'
-            artwork='workflow'
-            title='No recorded steps'
-            description='Any recorded execution activity appears under Events.'
-          />
-        )}
+        <AutomationRunSteps
+          steps={run.stepResults}
+          focusIndex={jumpToFailure ? failureIndex : undefined}
+          onFocusComplete={clearStepFocus}
+          onShowOcrEvents={showStepOcrEvents}
+        />
       </TabsPanel>
       <TabsPanel value='events'>
         {tab === 'events' ? (

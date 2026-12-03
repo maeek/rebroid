@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, LessThanOrEqual, Repository } from 'typeorm';
+import type { ListAutomationTriggersGridQueryDto } from '../dto/automation-trigger.dto';
 import {
   AutomationTrigger,
   AutomationTriggerType,
 } from '../entities/automation-trigger.entity';
+import { readAutomationGridPage } from './automation-grid-query';
 
 type TriggerConfigurationPatch = Partial<
   Pick<
@@ -95,6 +97,16 @@ export class AutomationTriggersRepository {
       where: { ownerUserId },
       order: { updatedAt: 'DESC' },
     });
+  }
+
+  listGrid(query: ListAutomationTriggersGridQueryDto) {
+    return this.triggers.manager.transaction((manager) =>
+      readAutomationGridPage(
+        manager.getRepository(AutomationTrigger),
+        'triggers',
+        query,
+      ),
+    );
   }
 
   findByOwnerAndId(ownerUserId: string, id: string) {

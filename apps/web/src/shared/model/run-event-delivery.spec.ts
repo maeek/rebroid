@@ -127,3 +127,48 @@ it('aborts the pending socket-token request when a subscription closes', async (
   await reply.promise
   expect(socket).not.toHaveBeenCalled()
 })
+
+it('reconstructs the accepted suffix for every page partition and starting cursor of a six-event history', async () => {
+  const history = Array.from({ length: 6 }, (_, index) =>
+    event(index + 1, index === 5 ? 'run.completed' : 'step.progress')
+  )
+  for (let after = 0; after <= history.length; after++) {
+    const suffix = history.slice(after)
+    const partitions = 2 ** Math.max(0, suffix.length - 1)
+    for (let mask = 0; mask < partitions; mask++) {
+      const received: AutomationRunEvent[] = []
+      const ready = Promise.withResolvers<void>()
+      const cursors = [after]
+      for (let i = 1; i < suffix.length; i++) {
+        if (mask & (1 << (i - 1))) cursors.push(after + i)
+      }
+      for (const [index, cursor] of cursors.entries()) {
+        const nextAfter = cursors[index + 1] ?? null
+        vi.mocked(getBff).mockResolvedValueOnce({
+          events: history.slice(cursor, nextAfter ?? history.length),
+          nextAfter
+        })
+      }
+      const readsBefore = vi.mocked(getBff).mock.calls.length
+      const stop = subscribeToRunEvents({
+        runId,
+        after,
+        isLive: () => false,
+        onEvents: events => received.push(...events),
+        onReady: ready.resolve
+      })
+      try {
+        await ready.promise
+        expect(received).toEqual(suffix)
+        const urls = vi
+          .mocked(getBff)
+          .mock.calls.slice(readsBefore)
+          .map(([url]) => url)
+        expect(urls).toEqual(cursors.map(cursor => `/api/bff/automations/runs/${runId}/events?after=${cursor}`))
+      } finally {
+        stop()
+      }
+    }
+  }
+  expect(sendBff).not.toHaveBeenCalled()
+})

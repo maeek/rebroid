@@ -2,22 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconAlertTriangle } from '@tabler/icons-react'
-import dynamic from 'next/dynamic'
 import { parse, stringify } from 'yaml'
 import { getActionUiStateFromInput, normalizeActionInput } from '../../actions/action-registry'
+import { AutomationMonacoYamlEditor } from '../../editor/monaco-yaml/automation-monaco-yaml-editor'
 import { buildAutomationActionInputYamlSchema } from '../../editor/monaco-yaml/schema/automation-yaml-schema'
 import { parseStepInput } from '../shared/automation-step-utils'
 import type { AutomationActionStepForm } from '../../editor/builder-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
-
-const AutomationMonacoYamlEditor = dynamic(
-  () =>
-    import('../../editor/monaco-yaml/automation-monaco-yaml-editor').then(module => module.AutomationMonacoYamlEditor),
-  {
-    ssr: false,
-    loading: () => <div className='h-44 rounded-control border border-surface-border/60 bg-surface-band/35' />
-  }
-)
 
 export function AutomationStepYamlEditor({
   step,

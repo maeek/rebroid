@@ -6,7 +6,6 @@ import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -25,8 +24,6 @@ export const ActiveWorkflowRunsGrid = ({
 }) => {
   const [search, setSearch] = useState('')
   const [appliedSearch, setAppliedSearch] = useState('')
-  const [pageIndex, setPageIndex] = useState(0)
-  const [pageSize, setPageSize] = useState(20)
   const columns = useMemo<ColumnDef<ActiveWorkflowRun>[]>(
     () => [
       {
@@ -94,7 +91,6 @@ export const ActiveWorkflowRunsGrid = ({
       value.toLowerCase().includes(query)
     )
   )
-  const currentPage = Math.min(pageIndex, Math.max(0, Math.ceil(matches.length / pageSize) - 1))
 
   return (
     <DataGridWorkspace
@@ -102,18 +98,13 @@ export const ActiveWorkflowRunsGrid = ({
       appliedSearch={appliedSearch}
       searchPlaceholder='Search active runs'
       onSearchChange={setSearch}
-      onSearch={value => {
-        setAppliedSearch(value)
-        setPageIndex(0)
-      }}
+      onSearch={setAppliedSearch}
       disabled={loading}
     >
       <DataGrid
         columns={columns}
-        data={matches.slice(currentPage * pageSize, (currentPage + 1) * pageSize)}
-        totalItems={matches.length}
-        pageIndex={currentPage}
-        pageSize={pageSize}
+        data={matches}
+        virtualized={{ fillPage: true, label: 'Active workflow runs', resetKey: query }}
         getRowId={run => run.id}
         minWidth='44rem'
         loading={loading}
@@ -125,17 +116,6 @@ export const ActiveWorkflowRunsGrid = ({
             description='Queued and running workflows appear here.'
           />
         }
-      />
-      <DataGridPagination
-        pageIndex={currentPage}
-        pageSize={pageSize}
-        totalItems={matches.length}
-        onPageIndexChange={setPageIndex}
-        onPageSizeChange={size => {
-          setPageSize(size)
-          setPageIndex(0)
-        }}
-        loading={loading}
       />
     </DataGridWorkspace>
   )

@@ -9,6 +9,8 @@ import {
   AutomationTrigger,
   AutomationTriggerType,
 } from '../entities/automation-trigger.entity';
+import { Automation } from '../entities/automation.entity';
+import { AutomationRun } from '../entities/automation-run.entity';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationTriggersRepository } from '../persistence/automation-triggers.repository';
 import { AutomationsRepository } from '../persistence/automations.repository';
@@ -46,7 +48,7 @@ describe('trigger configuration', () => {
     database = await new SerializedSqliteDataSource({
       type: 'better-sqlite3',
       database: ':memory:',
-      entities: [AutomationTrigger],
+      entities: [AutomationTrigger, Automation, AutomationRun],
       synchronize: true,
     }).initialize();
     repository = new AutomationTriggersRepository(

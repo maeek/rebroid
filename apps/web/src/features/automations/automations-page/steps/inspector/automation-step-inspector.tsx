@@ -45,33 +45,35 @@ export function AutomationStepInspector({
 
   return (
     <>
-      <aside
-        aria-label='Step configuration'
-        className='hidden min-w-0 xl:block'
-      >
-        <Surface
-          level='panel'
-          className='grid min-h-(--workflow-editor-height) overflow-hidden border-0'
+      {isDesktop !== false ? (
+        <aside
+          aria-label='Step configuration'
+          className='hidden min-w-0 xl:block'
         >
-          {step ? (
-            <AutomationStepInspectorContent
-              step={step}
-              referenceIssues={referenceIssues}
-              rootSteps={rootSteps}
-              commands={commands}
-              commandByUses={commandByUses}
-              yamlStepKey={yamlStepKey}
-              onYamlStepKeyChange={onYamlStepKeyChange}
-              onChange={onChange}
-            />
-          ) : (
-            <div className='grid content-center gap-2 px-6 py-10 text-center text-sm text-foreground-muted'>
-              <span className='font-medium text-foreground'>Step configuration</span>
-              <span>Select a step from the sequence to edit its action and settings.</span>
-            </div>
-          )}
-        </Surface>
-      </aside>
+          <Surface
+            level='panel'
+            className='grid min-h-(--workflow-editor-height) overflow-hidden border-0'
+          >
+            {step ? (
+              <AutomationStepInspectorContent
+                step={step}
+                referenceIssues={referenceIssues}
+                rootSteps={rootSteps}
+                commands={commands}
+                commandByUses={commandByUses}
+                yamlStepKey={yamlStepKey}
+                onYamlStepKeyChange={onYamlStepKeyChange}
+                onChange={onChange}
+              />
+            ) : (
+              <div className='grid content-center gap-2 px-6 py-10 text-center text-sm text-foreground-muted'>
+                <span className='font-medium text-foreground'>Step configuration</span>
+                <span>Select a step from the sequence to edit its action and settings.</span>
+              </div>
+            )}
+          </Surface>
+        </aside>
+      ) : null}
 
       {isDesktop === false ? (
         <Drawer

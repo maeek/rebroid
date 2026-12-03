@@ -524,8 +524,9 @@ describe('AppModule', () => {
     await expect(
       events.listReplayPage('owner-1', runId, 10, Number.MAX_SAFE_INTEGER),
     ).resolves.toHaveLength(10);
-    await events.deleteForRuns('owner-1', []);
-    await events.deleteForRuns('owner-1', [runId]);
+    const history = app.get(AutomationRunsRepository);
+    await expect(history.deleteByIds('owner-1', [])).resolves.toBe(0);
+    await expect(history.deleteByIds('owner-1', [runId])).resolves.toBe(1);
     await expect(
       events.listReplayPage('owner-1', runId, 0, Number.MAX_SAFE_INTEGER),
     ).resolves.toEqual([]);

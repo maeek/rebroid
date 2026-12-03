@@ -41,7 +41,10 @@ Check permissions and resource ownership on the server before orchestrator calls
 permission/quota types support UI and server code, but browser visibility is not authorization.
 The web backend validates application IDs and log sources before building upstream URLs and
 encodes each path selector as its own segment. Administrative user and group page loaders check
-current administrator access before reading account or group data.
+current administrator access before reading account or group data. The [Users list loader](../apps/web/src/features/settings/users/pages/users-list/page-data.server.ts)
+reads one directory snapshot and sends the browser only the [account fields and group options](../apps/web/src/shared/contracts/auth-user.ts)
+used by the grid and the account creation dialog. The [Firewall inventory loader](../apps/web/src/features/platform/pages/firewall/page-data.server.ts)
+projects each visible device to its policy, runtime status, and device and owner identifiers and names before sending it to the browser.
 Automation definitions, targets, profiles, and triggers are revalidated before use; unknown command
 permissions fail closed.
 

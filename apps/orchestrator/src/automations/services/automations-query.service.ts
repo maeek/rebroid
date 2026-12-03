@@ -11,16 +11,13 @@ import {
   RunnableAutomationOptionDto,
 } from '../dto/automation.dto';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
-import { AutomationTriggersRepository } from '../persistence/automation-triggers.repository';
 import { AutomationsRepository } from '../persistence/automations.repository';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
-import { buildAutomationGridPage } from './automations-grid-utils';
 
 @Injectable()
 export class AutomationsQueryService {
   constructor(
     private readonly automations: AutomationsRepository,
-    private readonly triggers: AutomationTriggersRepository,
     private readonly runs: AutomationRunsRepository,
     private readonly mapper: AutomationsDtoMapper,
   ) {}
@@ -59,49 +56,26 @@ export class AutomationsQueryService {
   async listGrid(
     query: ListAutomationsGridQueryDto,
   ): Promise<AutomationsGridPageDto> {
-    const ownerUserId = query.ownerUserId.trim();
-    const [automations, triggers, latestRuns] = await Promise.all([
-      this.automations.listByOwner(ownerUserId),
-      this.triggers.listByOwner(ownerUserId),
-      this.runs.latestForAutomations(ownerUserId),
-    ]);
-
-    const targetDeviceIdsByAutomation = new Map<string, Set<string>>();
-    for (const trigger of triggers) {
-      const appIds =
-        targetDeviceIdsByAutomation.get(trigger.automationId) ??
-        new Set<string>();
-      appIds.add(trigger.targetDeviceId);
-      targetDeviceIdsByAutomation.set(trigger.automationId, appIds);
-    }
-
-    const rows = automations.map((automation) => {
-      const definition = JSON.parse(
-        automation.definitionJson,
-      ) as AutomationDefinition;
-      return {
-        ...this.mapper.automationSummary(
-          automation,
-          definition.metadata.tags ?? [],
-          latestRuns.get(automation.id),
-        ),
-        steps: definition.spec.steps,
-      };
-    });
-    const page = buildAutomationGridPage(
-      rows,
-      query,
-      targetDeviceIdsByAutomation,
-    );
+    const { items, targetDeviceIdsByAutomation, ...page } =
+      await this.automations.listGrid(query);
     return {
       ...page,
-      items: page.items.map(({ steps, ...summary }) => ({
-        ...summary,
-        stepCount: countAutomationSteps(steps),
-        targetDeviceIds: Array.from(
-          targetDeviceIdsByAutomation.get(summary.id) ?? [],
-        ),
-      })),
+      items: items.map((automation) => {
+        const definition = JSON.parse(
+          automation.definitionJson,
+        ) as AutomationDefinition;
+        return {
+          ...this.mapper.automationSummary(
+            automation,
+            definition.metadata.tags ?? [],
+            automation.latestRun,
+          ),
+          stepCount: countAutomationSteps(definition.spec.steps),
+          targetDeviceIds: Array.from(
+            targetDeviceIdsByAutomation.get(automation.id) ?? [],
+          ),
+        };
+      }),
     };
   }
 

@@ -1,5 +1,5 @@
 import type { AutomationDefinition } from '@rebroid/automation-core/definition';
-import { DataSource } from 'typeorm';
+import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { InitializeSqliteSchema1800000008000 } from '../../database/migrations/1800000008000-initialize-sqlite-schema';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import {
@@ -23,13 +23,13 @@ import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
 
 describe('workflow run summaries', () => {
-  let db: DataSource;
+  let db: SerializedSqliteDataSource;
   let definitions: AutomationDefinitionService;
   let queries: AutomationsQueryService;
   let runs: AutomationRunsRepository;
 
   beforeEach(async () => {
-    db = await new DataSource({
+    db = await new SerializedSqliteDataSource({
       type: 'better-sqlite3',
       database: ':memory:',
       entities: [Automation, AutomationRun, AutomationTrigger],
@@ -40,7 +40,6 @@ describe('workflow run summaries', () => {
     definitions = new AutomationDefinitionService({} as never);
     queries = new AutomationsQueryService(
       new AutomationsRepository(db.getRepository(Automation)),
-      new AutomationTriggersRepository(db.getRepository(AutomationTrigger)),
       runs,
       new AutomationsDtoMapper(definitions),
     );
@@ -54,6 +53,49 @@ describe('workflow run summaries', () => {
 
   afterEach(async () => {
     if (db?.isInitialized) await db.destroy();
+  });
+
+  it('uses a bounded database page and keeps search, totals and owner facets consistent', async () => {
+    const repository = db.getRepository(Automation);
+    await repository.insert([
+      {
+        id: 'b',
+        ownerUserId: 'owner',
+        name: 'Łódź inventory',
+        definitionJson:
+          '{"metadata":{"tags":[{"name":"nightly","color":"#64748b"}]},"spec":{"steps":[]}}',
+      },
+      {
+        id: 'a',
+        ownerUserId: 'owner',
+        name: 'ŁÓDŹ inventory',
+        definitionJson: '{"metadata":{},"spec":{"steps":[]}}',
+      },
+      {
+        id: 'c',
+        ownerUserId: 'another-owner',
+        name: 'Łódź inventory',
+        definitionJson:
+          '{"metadata":{"tags":[{"name":"private","color":"#64748b"}]},"spec":{"steps":[]}}',
+      },
+    ]);
+    const queryLog = jest.spyOn(db.logger, 'logQuery');
+    const result = await queries.listGrid({
+      ownerUserId: 'owner',
+      page: 2,
+      pageSize: 1,
+      q: 'łódź',
+      sort: 'name:asc',
+    });
+
+    expect(result).toMatchObject({
+      total: 2,
+      items: [{ id: 'b' }],
+      facets: { tags: ['nightly'], targetDeviceIds: [] },
+    });
+    expect(
+      queryLog.mock.calls.some(([sql]) => sql.includes(' LIMIT 1 OFFSET 1')),
+    ).toBe(true);
   });
 
   it('returns paged summaries with nested step counts and leaves YAML to full workflow reads', async () => {
@@ -261,7 +303,7 @@ describe('workflow run summaries', () => {
     await expect(
       service.listGrid({ ownerUserId: 'owner', q: 'Check inventory' }),
     ).resolves.toMatchObject({ total: 1 });
-    expect(listNames).toHaveBeenCalledWith('owner');
+    expect(listNames).not.toHaveBeenCalled();
     expect(listDefinitions).not.toHaveBeenCalled();
 
     const enqueue = (createdAt: string) =>

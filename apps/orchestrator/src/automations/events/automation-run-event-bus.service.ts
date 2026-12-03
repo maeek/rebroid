@@ -86,10 +86,6 @@ export class AutomationRunEventBus {
     return this.events.findFailureDetails(ownerUserId, runId);
   }
 
-  deleteForRuns(ownerUserId: string, runIds: string[]) {
-    return this.events.deleteForRuns(ownerUserId, runIds);
-  }
-
   subscribe(
     runId: string,
     listener: (event: AutomationRunEventRecord) => void,

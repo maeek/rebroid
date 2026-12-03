@@ -177,6 +177,9 @@ These are correctness guarantees:
 - Live listeners subscribe before replay. Replay reads bounded pages through a fixed sequence, then sends
   buffered live events in order and skips duplicates.
 - Step results commit with their events, in execution order, and are assembled for run reads.
+- History retention uses the completion time, falling back to the last update for older rows.
+  A run at the exact cutoff survives. The [history benchmark](../apps/orchestrator/benchmarks/workflow-history.cjs)
+  measures a maintenance pass with zero or one expired workflow and a device-agent conversation lookup.
 - Workflow run history reads summary rows with step counts. An open trace refreshes the selected run after committed
   step or status events, with a focused poll while event delivery reconnects.
 - Queued and running rows found at startup fail instead of resuming partially executed workflows.

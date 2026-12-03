@@ -32,7 +32,6 @@ import {
   type ScheduleTriggerConfig,
 } from './automation-trigger-scheduler.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
-import { buildAutomationTriggerGridPage } from './automations-grid-utils';
 import { AutomationsQueryService } from './automations-query.service';
 
 const stringifyTags = (value: unknown) =>
@@ -72,19 +71,13 @@ export class AutomationTriggersService implements OnModuleInit {
   async listGrid(
     query: ListAutomationTriggersGridQueryDto,
   ): Promise<AutomationTriggersGridPageDto> {
-    const ownerUserId = query.ownerUserId.trim();
-    const [triggerDtos, automations] = await Promise.all([
-      this.list(ownerUserId),
-      query.q?.trim() ? this.automations.listNamesByOwner(ownerUserId) : [],
-    ]);
-    const automationNamesById = new Map(
-      automations.map((automation) => [automation.id, automation.name]),
-    );
-    return buildAutomationTriggerGridPage(
-      triggerDtos,
-      query,
-      automationNamesById,
-    );
+    const page = await this.triggers.listGrid(query);
+    return {
+      ...page,
+      items: page.items.map((trigger) =>
+        this.mapper.trigger(trigger, trigger.latestRun),
+      ),
+    };
   }
 
   async get(ownerUserId: string, id: string) {

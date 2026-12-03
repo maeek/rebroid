@@ -212,6 +212,7 @@ export class AutomationsService {
     ownerUserId: string,
     targetDeviceId: string,
     limit?: number,
+    attachmentId?: string,
   ) {
     await this.targetApplications.assertOwnerAccess(
       ownerUserId,
@@ -222,6 +223,7 @@ export class AutomationsService {
         ownerUserId.trim(),
         targetDeviceId,
         limit,
+        attachmentId,
       )
     ).map((run) => this.mapper.run(run));
   }
@@ -232,14 +234,12 @@ export class AutomationsService {
     limit?: number,
     attachmentId?: string,
   ) {
-    const history = await this.listAdHocAiRuns(
+    const runs = await this.listAdHocAiRuns(
       ownerUserId,
       targetDeviceId,
       limit,
+      attachmentId,
     );
-    const runs = attachmentId
-      ? history.filter((run) => run.targetAttachmentId === attachmentId)
-      : history;
     const events = await this.events.listConversationEvents(
       ownerUserId.trim(),
       runs.map((run) => run.id),
@@ -262,17 +262,18 @@ export class AutomationsService {
       ownerUserId,
       targetDeviceId,
     );
-    if (device?.kind === 'external' && !attachmentId)
+    if (
+      device?.kind === 'external' &&
+      (!attachmentId || attachmentId !== device.attachmentId)
+    )
       throw new ConflictException(
-        'Select a device attachment to clear its conversation.',
+        'Select the current device attachment to clear its conversation.',
       );
-    const history = await this.runs.listAllAdHocAiForTarget(
+    const runs = await this.runs.listAllAdHocAiForTarget(
       ownerUserId.trim(),
       targetDeviceId,
+      attachmentId,
     );
-    const runs = attachmentId
-      ? history.filter((run) => run.targetAttachmentId === attachmentId)
-      : history;
     for (const run of runs) {
       if (
         run.status === AutomationRunStatus.Queued ||
@@ -282,9 +283,7 @@ export class AutomationsService {
       }
     }
     const runIds = runs.map((run) => run.id);
-    await this.events.deleteForRuns(ownerUserId, runIds);
-    await this.runs.deleteByIds(ownerUserId, runIds);
-    return { cleared: runIds.length };
+    return { cleared: await this.runs.deleteByIds(ownerUserId, runIds) };
   }
 
   async run(ownerUserId: string, id: string, dto: RunAutomationDto) {

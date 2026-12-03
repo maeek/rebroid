@@ -132,6 +132,48 @@ const createRunPersistence = async (status = AutomationRunStatus.Running) => {
   return { db, runs, events, run, attachments };
 };
 
+it('commits exactly one event per legal transition and preserves terminal runs under retries', async () => {
+  const { db, events, run } = await createRunPersistence();
+  const table = db.getRepository(AutomationRun);
+  const { Queued, Running, Canceled, Failed, Success } = AutomationRunStatus;
+  const now = new Date();
+  const transitions = [
+    {
+      status: Running,
+      startedAt: now,
+      targetProfileName: null,
+      targetProfileMode: null,
+      error: null,
+    },
+    { status: Success, completedAt: now, error: null },
+    { status: Canceled, completedAt: now, error: 'Canceled' },
+    { status: Failed, completedAt: now, error: 'Failed' },
+  ] as const;
+  try {
+    for (const source of Object.values(AutomationRunStatus)) {
+      for (const transition of transitions) {
+        const id = `${source}-${transition.status}`;
+        await table.insert({ ...run, id, targetDeviceId: id, status: source });
+        const legal =
+          source === Queued
+            ? transition.status !== Success
+            : source === Running && transition.status !== Running;
+        const first = await events.transitionRun(id, transition);
+        expect(first !== null).toBe(legal);
+        expect(await events.transitionRun(id, transition)).toBeNull();
+        const log = await events.listReplayPage(run.ownerUserId, id, 0, 10);
+        expect(log.map((entry) => entry.sequence)).toEqual(legal ? [1] : []);
+        expect(await table.findOneByOrFail({ id })).toMatchObject({
+          status: legal ? transition.status : source,
+          lastEventSequence: log.length,
+        });
+      }
+    }
+  } finally {
+    await db.destroy();
+  }
+});
+
 it('preserves the invocation reservation after the target is released', async () => {
   const { db, events, run } = await createRunPersistence();
   try {
@@ -159,6 +201,53 @@ it('preserves the invocation reservation after the target is released', async ()
     await expect(
       events.enqueueRun({ ...input, ownerUserId: 'second' }),
     ).resolves.toMatchObject({ run: { ownerUserId: 'second' } });
+  } finally {
+    await db.destroy();
+  }
+});
+
+it('rolls back earlier clear batches and their events when a later run cannot be deleted', async () => {
+  const { db, runs, run } = await createRunPersistence(
+    AutomationRunStatus.Success,
+  );
+  try {
+    const table = db.getRepository(AutomationRun);
+    await table.insert({ ...run, id: 'later' });
+    await table.insert({ ...run, id: 'foreign', ownerUserId: 'other' });
+    for (const id of [run.id, 'later', 'foreign']) {
+      await db.getRepository(AutomationRunEvent).insert({
+        runId: id,
+        ownerUserId: id === 'foreign' ? 'other' : run.ownerUserId,
+        sequence: 1,
+        type: 'run.completed',
+        message: '',
+      });
+      await db.query(
+        'INSERT INTO automation_run_step_results VALUES (?, 1, ?)',
+        [id, '{}'],
+      );
+    }
+    const ids = [
+      run.id,
+      ...Array<string>(249).fill('missing'),
+      'later',
+      'foreign',
+    ];
+    await db.query(`CREATE TRIGGER reject_clear BEFORE DELETE ON automation_runs WHEN OLD.id = 'later'
+      BEGIN SELECT RAISE(ABORT, 'fixture rejected deletion'); END`);
+    await expect(runs.deleteByIds(run.ownerUserId, ids)).rejects.toThrow(
+      'fixture rejected deletion',
+    );
+    const counts = () =>
+      db.query(`SELECT
+      (SELECT COUNT(*) FROM automation_runs) AS runs,
+      (SELECT COUNT(*) FROM automation_run_events) AS events,
+      (SELECT COUNT(*) FROM automation_run_step_results) AS steps`);
+    expect(await counts()).toEqual([{ runs: 3, events: 3, steps: 3 }]);
+    await db.query('DROP TRIGGER reject_clear');
+    await expect(runs.deleteByIds(run.ownerUserId, ids)).resolves.toBe(2);
+    expect(await counts()).toEqual([{ runs: 1, events: 1, steps: 1 }]);
+    await expect(table.existsBy({ id: 'foreign' })).resolves.toBe(true);
   } finally {
     await db.destroy();
   }

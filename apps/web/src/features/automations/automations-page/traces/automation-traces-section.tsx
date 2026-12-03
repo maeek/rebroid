@@ -316,9 +316,11 @@ export function AutomationTracesSection({
           loading={loading}
           columns={columns}
           data={sortedRuns}
-          totalItems={sortedRuns.length}
-          pageIndex={0}
-          pageSize={Math.max(sortedRuns.length, 1)}
+          virtualized={{
+            fillPage: true,
+            label: 'Recent workflow runs',
+            resetKey: JSON.stringify([search, statusFilter, sourceFilter, targetFilter])
+          }}
           getRowId={run => run.id}
           sorting={sorting}
           onSortingChange={updater =>

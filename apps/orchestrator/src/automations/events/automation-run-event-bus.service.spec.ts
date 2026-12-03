@@ -123,11 +123,10 @@ describe('AutomationRunEventBus', () => {
     },
   );
 
-  it('delegates reads/deletes and filters live events by owner', async () => {
+  it('filters live events by owner', async () => {
     const repository = {
       latestSequence: jest.fn().mockResolvedValue(0),
       listForRun: jest.fn().mockResolvedValue([]),
-      deleteForRuns: jest.fn().mockResolvedValue(undefined),
       appendWhileRunning: jest
         .fn()
         .mockResolvedValueOnce({ ...event(1), ownerUserId: 'owner-2' })
@@ -152,10 +151,8 @@ describe('AutomationRunEventBus', () => {
       ownerUserId: 'owner-1',
       type: 'run.started',
     });
-    await bus.deleteForRuns('owner-1', ['run-1']);
 
     expect(received).toEqual([2]);
-    expect(repository.deleteForRuns).toHaveBeenCalledWith('owner-1', ['run-1']);
     unsubscribe();
   });
 });

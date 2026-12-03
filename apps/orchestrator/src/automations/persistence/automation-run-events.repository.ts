@@ -436,15 +436,6 @@ export class AutomationRunEventsRepository {
       .getMany();
     return rows.map(toRecord);
   }
-
-  async deleteForRuns(ownerUserId: string, runIds: string[]) {
-    if (runIds.length === 0) {
-      return;
-    }
-    await this.queue.run(() =>
-      this.events.delete({ ownerUserId, runId: In(runIds) }),
-    );
-  }
 }
 
 const toRecord = (event: AutomationRunEvent): AutomationRunEventRecord => ({

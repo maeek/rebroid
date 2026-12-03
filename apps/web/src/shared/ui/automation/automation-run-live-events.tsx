@@ -11,6 +11,7 @@ import { WorkflowOcrExchangeDetails } from '@/shared/ui/automation/workflow-ocr-
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { JsonViewer } from '@/shared/ui/json-viewer'
 import { StateView } from '@/shared/ui/state-view'
+import { VirtualCardGrid, virtualCardGridThreshold } from '@/shared/ui/virtual-card-grid'
 import type { useAutomationRunEvents } from './use-automation-run-events'
 import type { AutomationRun, AutomationRunEvent } from '@/shared/contracts/automation'
 
@@ -31,8 +32,17 @@ const eventLabel = (event: AutomationRunEvent) => {
   return event.message || event.type
 }
 
-const ExpandableRunEvent = ({ event, startedAt }: { event: AutomationRunEvent; startedAt: string | null }) => {
-  const [open, setOpen] = useState(false)
+const ExpandableRunEvent = ({
+  event,
+  startedAt,
+  open,
+  onToggle
+}: {
+  event: AutomationRunEvent
+  startedAt: string | null
+  open: boolean
+  onToggle: (id: string, open: boolean) => void
+}) => {
   const failed = event.type === 'run.failed'
   const authorizationFailure = failed ? workflowAuthorizationFailure(event.data.code) : undefined
   const label =
@@ -40,9 +50,16 @@ const ExpandableRunEvent = ({ event, startedAt }: { event: AutomationRunEvent; s
   return (
     <Disclosure
       className='group border-b border-surface-border/50'
-      onToggle={change => setOpen(change.currentTarget.open)}
+      open={open}
     >
-      <DisclosureSummary className='flex cursor-pointer items-start gap-2 rounded-control px-2 py-2 text-sm hover:bg-control/35 focus-visible:outline-ring'>
+      <DisclosureSummary
+        className='flex cursor-pointer items-start gap-2 rounded-control px-2 py-2 text-sm hover:bg-control/35 focus-visible:outline-ring'
+        onClick={click => {
+          // Scrolling can unmount this event before the browser delivers a native toggle event.
+          click.preventDefault()
+          onToggle(event.id, !open)
+        }}
+      >
         <DisclosureChevron
           direction='right'
           className='mt-0.5 size-4 shrink-0'
@@ -108,6 +125,7 @@ export function AutomationRunEventsPanel({
   onClearOcrStep?: () => void
 }) {
   const { events, status, streamError, hasLoadedEvents } = feed
+  const [openEvents, setOpenEvents] = useState<ReadonlySet<string>>(() => new Set())
   const visibleEvents = useMemo(
     () =>
       events.filter(event => {
@@ -127,6 +145,24 @@ export function AutomationRunEventsPanel({
   const waitingForEvents = !hasLoadedEvents || active
   const emptyEventTitle = ocrStep ? 'No OCR exchange recorded' : 'No recorded events'
   const emptyEventDescription = ocrStep ? undefined : 'Use Summary to inspect the run outcome.'
+  const windowed = visibleEvents.length > virtualCardGridThreshold
+  const renderEvent = (event: AutomationRunEvent) => (
+    <ExpandableRunEvent
+      key={event.id}
+      event={event}
+      startedAt={run.startedAt}
+      open={openEvents.has(event.id)}
+      onToggle={(id, open) => {
+        setOpenEvents(current => {
+          if (current.has(id) === open) return current
+          const next = new Set(current)
+          if (open) next.add(id)
+          else next.delete(id)
+          return next
+        })
+      }}
+    />
+  )
 
   return (
     <div className='grid min-h-0'>
@@ -145,7 +181,7 @@ export function AutomationRunEventsPanel({
       <div
         role='log'
         aria-label={`Events for run ${run.id.slice(0, 8)}`}
-        aria-live='polite'
+        aria-live={windowed ? 'off' : 'polite'}
         className='grid min-w-0'
       >
         {!streamError && visibleEvents.length === 0 ? (
@@ -157,13 +193,17 @@ export function AutomationRunEventsPanel({
             description={active ? 'Events will appear as the workflow runs.' : emptyEventDescription}
           />
         ) : null}
-        {visibleEvents.map(event => (
-          <ExpandableRunEvent
-            key={event.id}
-            event={event}
-            startedAt={run.startedAt}
+        {windowed ? (
+          <VirtualCardGrid
+            items={visibleEvents}
+            renderItem={renderEvent}
+            label='Workflow events'
+            resetKey={JSON.stringify([run.id, ocrStep?.stepId, ocrStep?.path])}
+            estimatedRowHeight={48}
           />
-        ))}
+        ) : (
+          visibleEvents.map(renderEvent)
+        )}
         {streamError ? (
           <Notice
             tone='warning'
@@ -171,6 +211,14 @@ export function AutomationRunEventsPanel({
           />
         ) : null}
       </div>
+      {windowed ? (
+        <span
+          className='sr-only'
+          role='status'
+        >
+          {visibleEvents.length} recorded events
+        </span>
+      ) : null}
     </div>
   )
 }

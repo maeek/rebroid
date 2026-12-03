@@ -2,11 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTheme } from 'next-themes'
-import { Textarea } from '@/components/ui/textarea'
+import { focusMonacoEditor } from '@/lib/monaco/focus-monaco-editor'
 import { registerMonacoWorkers } from '@/lib/monaco/register-monaco-workers'
 import { cn } from '@/lib/utils'
-import { createAutomationYamlCompletionProvider } from './language/automation-yaml-completions'
-import { validateAutomationYamlModel } from './language/automation-yaml-validation'
+import { CodeEditorSurface, type CodeEditorStatus } from '@/shared/ui/code-editor-surface'
 import { buildAutomationYamlSchema } from './schema/automation-yaml-schema'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type * as Monaco from 'monaco-editor'
@@ -41,10 +40,12 @@ export function AutomationMonacoYamlEditor({
   const valueRef = useRef(value)
   const onChangeRef = useRef(onChange)
   const onValidationChangeRef = useRef(onValidationChange)
-  const [fallbackReason, setFallbackReason] = useState<string | null>(null)
+  const [status, setStatus] = useState<CodeEditorStatus>('loading')
+  const unavailable = status === 'unavailable'
   const resolvedCommands = useMemo(() => commands ?? [], [commands])
   const resolvedSchema = useMemo(() => schema ?? buildAutomationYamlSchema(commands ?? []), [commands, schema])
   const monacoTheme = resolvedTheme === 'light' ? 'vs' : 'vs-dark'
+  const themeRef = useRef(monacoTheme)
 
   useEffect(() => {
     valueRef.current = value
@@ -56,7 +57,12 @@ export function AutomationMonacoYamlEditor({
   }, [onValidationChange])
 
   useEffect(() => {
-    if (!containerRef.current || editorRef.current || fallbackReason) return
+    themeRef.current = monacoTheme
+    monacoRef.current?.editor.setTheme(monacoTheme)
+  }, [monacoTheme])
+
+  useEffect(() => {
+    if (!containerRef.current || editorRef.current || unavailable) return
     let disposed = false
     let markersDisposable: Monaco.IDisposable | null = null
     let contentDisposable: Monaco.IDisposable | null = null
@@ -65,7 +71,13 @@ export function AutomationMonacoYamlEditor({
     const initialize = async () => {
       try {
         registerMonacoWorkers()
-        const monaco = await import('monaco-editor')
+        const [monaco, { createAutomationYamlCompletionProvider }, { validateAutomationYamlModel }] = await Promise.all(
+          [
+            import('monaco-editor'),
+            import('./language/automation-yaml-completions'),
+            import('./language/automation-yaml-validation')
+          ]
+        )
         if (disposed || !containerRef.current) return
         monacoRef.current = monaco
         if (!monaco.languages.getLanguages().some(language => language.id === 'yaml')) {
@@ -121,10 +133,11 @@ export function AutomationMonacoYamlEditor({
           minimap: { enabled: false },
           scrollBeyondLastLine: false,
           fontSize: 12,
+          ariaLabel,
           tabSize: 2,
           wordWrap: 'on',
           wordBasedSuggestions: 'off',
-          theme: monacoTheme
+          theme: themeRef.current
         })
         completionDisposable = monaco.languages.registerCompletionItemProvider(
           'yaml',
@@ -150,6 +163,7 @@ export function AutomationMonacoYamlEditor({
         })
         validateModel()
         window.setTimeout(() => {
+          if (disposed) return
           const markers = monaco.editor.getModelMarkers({ resource: model.uri })
           const errors = markers.filter(marker => marker.severity === monaco.MarkerSeverity.Error)
           onValidationChangeRef.current?.(
@@ -157,8 +171,9 @@ export function AutomationMonacoYamlEditor({
             errors.map(marker => marker.message)
           )
         }, 0)
-      } catch (error) {
-        setFallbackReason(error instanceof Error ? error.message : 'Monaco failed to load.')
+        setStatus('ready')
+      } catch {
+        if (!disposed) setStatus('unavailable')
       }
     }
 
@@ -179,38 +194,22 @@ export function AutomationMonacoYamlEditor({
       modelRef.current = null
       monacoRef.current = null
     }
-  }, [fallbackReason, modelUri, monacoTheme, resolvedCommands, resolvedSchema])
+  }, [ariaLabel, modelUri, resolvedCommands, resolvedSchema, unavailable])
 
   useEffect(() => {
     const model = modelRef.current
     if (model && model.getValue() !== value) model.setValue(value)
   }, [value])
 
-  useEffect(() => {
-    void import('monaco-editor').then(monaco => {
-      monaco.editor.setTheme(monacoTheme)
-    })
-  }, [monacoTheme])
-
-  if (fallbackReason) {
-    return (
-      <Textarea
-        value={value}
-        className={cn('h-full min-h-[28rem] resize-y font-mono text-xs', className)}
-        aria-label={ariaLabel}
-        onChange={event => onChange(event.target.value)}
-      />
-    )
-  }
-
   return (
-    <div
-      ref={containerRef}
-      className={cn(
-        'h-full min-h-[28rem] w-full resize-y overflow-hidden rounded-control border border-surface-border/60',
-        className
-      )}
-      aria-label={`${ariaLabel} editor`}
+    <CodeEditorSurface
+      value={value}
+      label={ariaLabel}
+      status={status}
+      hostRef={containerRef}
+      onChange={onChange}
+      focusAdvancedEditor={selection => focusMonacoEditor(editorRef.current, selection)}
+      className={cn('h-full min-h-[28rem] w-full resize-y', className)}
     />
   )
 }

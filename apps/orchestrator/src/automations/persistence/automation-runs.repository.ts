@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, IsNull, LessThan, Like, Not, Repository } from 'typeorm';
+import { type EntityManager, In, Repository } from 'typeorm';
 import { adHocAiAutomationIdPrefix } from '../contracts/automation-run-kind';
 import type { WorkflowHistoryMaintenancePort } from '../contracts/workflow-history-maintenance.port';
 import { SerialQueue } from '../../common/serial-queue';
@@ -13,7 +13,33 @@ import {
 } from '../entities/automation-run.entity';
 
 const adHocAiPattern = `${adHocAiAutomationIdPrefix}%`;
+// The run-kind expression is also a key in SQLite's per-device history indexes.
+const adHocRunKind = `(run.automationId LIKE '${adHocAiPattern}')`;
 const historyBatchSize = 250;
+// This expression and predicate match the retention index in the initial schema.
+const finishTime =
+  "strftime('%Y-%m-%d %H:%M:%f', COALESCE(completedAt, updatedAt))";
+const finishedWorkflow = `status IN ('success', 'failed', 'canceled') AND automationId NOT LIKE '${adHocAiPattern}'`;
+
+async function deleteHistoryBatch(
+  manager: EntityManager,
+  ids: string[],
+  ownerUserId?: string,
+) {
+  const owner = ownerUserId === undefined ? {} : { ownerUserId };
+  await manager.delete(AutomationRunEvent, { ...owner, runId: In(ids) });
+  // Step results cascade with their run. Events must commit with it on existing databases too.
+  return (
+    (await manager.delete(AutomationRun, { ...owner, id: In(ids) })).affected ??
+    0
+  );
+}
+
+export const latestAutomationRunId = (
+  foreignKey: 'automationId' | 'automationTriggerId',
+) => `SELECT latest.id FROM automation_runs latest
+      WHERE latest.ownerUserId = resource.ownerUserId AND latest.${foreignKey} = resource.id
+      ORDER BY latest.createdAt DESC, latest.rowid DESC LIMIT 1`;
 
 @Injectable()
 export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort {
@@ -145,9 +171,7 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
       ])
       .where(
         `run.id IN (
-          SELECT (SELECT latest.id FROM automation_runs latest
-                  WHERE latest.ownerUserId = resource.ownerUserId AND latest.${foreignKey} = resource.id
-                  ORDER BY latest.createdAt DESC, latest.rowid DESC LIMIT 1)
+          SELECT (${latestAutomationRunId(foreignKey)})
           FROM ${table} resource
           WHERE resource.ownerUserId = :ownerUserId ${id === undefined ? '' : 'AND resource.id = :id'}
         )`,
@@ -242,9 +266,7 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
   private applicationWorkflows(ownerUserId: string, targetDeviceId: string) {
     return this.runsWithWorkflow()
       .where({ ownerUserId, targetDeviceId })
-      .andWhere('run.automationId NOT LIKE :adHocAiPattern', {
-        adHocAiPattern,
-      });
+      .andWhere(`${adHocRunKind} = 0`);
   }
 
   private runsWithWorkflow() {
@@ -261,30 +283,39 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
     ownerUserId: string,
     targetDeviceId: string,
     limit = 20,
+    attachmentId?: string,
   ) {
-    return this.runs
-      .createQueryBuilder('run')
+    return this.adHocRuns(ownerUserId, targetDeviceId, attachmentId)
       .addSelect('run.stepResultsJson')
-      .where({
-        ownerUserId,
-        targetDeviceId,
-        automationId: Like(adHocAiPattern),
-      })
-      .orderBy('run.createdAt', 'DESC')
       .take(Math.max(1, Math.min(Math.trunc(limit), 50)))
       .getMany();
   }
 
-  listAllAdHocAiForTarget(ownerUserId: string, targetDeviceId: string) {
-    return this.runs.find({
-      select: { id: true, status: true },
-      where: {
+  listAllAdHocAiForTarget(
+    ownerUserId: string,
+    targetDeviceId: string,
+    attachmentId?: string,
+  ) {
+    return this.adHocRuns(ownerUserId, targetDeviceId, attachmentId)
+      .select(['run.id', 'run.status'])
+      .getMany();
+  }
+
+  private adHocRuns(
+    ownerUserId: string,
+    targetDeviceId: string,
+    attachmentId?: string,
+  ) {
+    return this.runs
+      .createQueryBuilder('run')
+      .where({
         ownerUserId,
         targetDeviceId,
-        automationId: Like(adHocAiPattern),
-      },
-      order: { createdAt: 'DESC' },
-    });
+        ...(attachmentId && { targetAttachmentId: attachmentId }),
+      })
+      .andWhere(`${adHocRunKind} = 1`)
+      .orderBy('run.createdAt', 'DESC')
+      .addOrderBy('run.rowid', 'DESC');
   }
 
   findByOwnerAndId(ownerUserId: string, id: string) {
@@ -304,47 +335,40 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
   }
 
   async deleteByIds(ownerUserId: string, ids: string[]) {
-    if (ids.length === 0) {
-      return;
-    }
-    await this.queue.run(() => this.runs.delete({ ownerUserId, id: In(ids) }));
+    if (!ids.length) return 0;
+    return this.queue.run(() =>
+      this.runs.manager.transaction(async (manager) => {
+        let removed = 0;
+        for (let i = 0; i < ids.length; i += historyBatchSize) {
+          removed += await deleteHistoryBatch(
+            manager,
+            ids.slice(i, i + historyBatchSize),
+            ownerUserId,
+          );
+        }
+        return removed;
+      }),
+    );
   }
 
   async pruneWorkflowHistory(cutoff: Date) {
     let removedRuns = 0;
-    const finishedWorkflows = {
-      automationId: Not(Like(adHocAiPattern)),
-      status: In([
-        AutomationRunStatus.Success,
-        AutomationRunStatus.Failed,
-        AutomationRunStatus.Canceled,
-      ]),
-    };
     while (true) {
       const count = await this.queue.run(() =>
         this.runs.manager.transaction(async (manager) => {
-          const runs = manager.getRepository(AutomationRun);
-          const expired = await runs.find({
-            select: { id: true },
-            where: [
-              { ...finishedWorkflows, completedAt: LessThan(cutoff) },
-              {
-                ...finishedWorkflows,
-                completedAt: IsNull(),
-                updatedAt: LessThan(cutoff),
-              },
-            ],
-            order: { completedAt: 'ASC', id: 'ASC' },
-            take: historyBatchSize,
-          });
+          const expired = await manager
+            .createQueryBuilder(AutomationRun, 'run')
+            .select('run.id', 'id')
+            .where(finishedWorkflow)
+            .andWhere(`${finishTime} < :cutoff`, { cutoff })
+            .orderBy(finishTime, 'ASC')
+            .limit(historyBatchSize)
+            .getRawMany<{ id: string }>();
           if (!expired.length) return 0;
-          const ids = In(expired.map(({ id }) => id));
-          await manager
-            .getRepository(AutomationRunEvent)
-            .delete({ runId: ids });
-          // Step results cascade with the run. Events are removed in the same transaction.
-          await runs.delete({ id: ids });
-          return expired.length;
+          return deleteHistoryBatch(
+            manager,
+            expired.map(({ id }) => id),
+          );
         }),
       );
       removedRuns += count;

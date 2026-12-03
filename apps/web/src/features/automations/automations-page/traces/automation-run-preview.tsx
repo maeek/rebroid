@@ -30,12 +30,26 @@ const run: AutomationRun = {
     }
   ]
 }
-export const AutomationRunPreview = () => (
+const largeRun: AutomationRun = {
+  ...run,
+  stepResults: [
+    ...Array.from({ length: 999 }, (_, index) => ({
+      ...run.stepResults[0],
+      stepId: `check-${index + 1}`,
+      uses: 'debug.log',
+      status: 'success' as const,
+      error: null
+    })),
+    ...run.stepResults
+  ]
+}
+
+export const AutomationRunPreview = ({ large = false }: { large?: boolean }) => (
   <AutomationTracesPage
     applications={[applicationPreview]}
     automation={{ id: previewWorkflow.id, name: previewWorkflow.name }}
     runs={[]}
-    initialRun={run}
+    initialRun={large ? largeRun : run}
     selectedRunId={run.id}
   />
 )

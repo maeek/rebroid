@@ -119,7 +119,18 @@ export class SerializedSqliteDataSource extends DataSource {
   private readonly admission = new SqliteAdmission();
 
   constructor(options: BetterSqlite3DataSourceOptions) {
-    super(options);
+    super({
+      ...options,
+      prepareDatabase: async (connection) => {
+        await options.prepareDatabase?.(connection);
+        // SQLite's built-in lower() only case-folds ASCII.
+        connection.function(
+          'rebroid_lower',
+          { deterministic: true },
+          (value: string) => value.toLowerCase(),
+        );
+      },
+    });
   }
 
   override createQueryRunner() {
