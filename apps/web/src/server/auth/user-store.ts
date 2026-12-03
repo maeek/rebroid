@@ -2,6 +2,7 @@ import { readUsersFileFromDatabase, writeUsersFileToDatabase } from '@/server/pe
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 import { createViewerRevocationJob, finishViewerRevocation } from '@/server/users/viewer-revocation-job'
 import { administratorsGroupId } from '@/shared/permissions/effective-access'
+import { reauthorizeApiToken } from './api-tokens'
 import { hashPassword } from './password-hashing'
 import { assertAdministratorForMutation } from './user-admin-guard'
 import { defaultGroups, nowIso } from './user-model'
@@ -51,6 +52,13 @@ export type AdministratorMutation = {
   requestId: string
 }
 
+export type DirectoryMutation =
+  | AdministratorMutation
+  | {
+      apiToken: { ownerUserId: string; tokenId: string; scope: 'groups:write' | 'users:write' }
+      requestId: string
+    }
+
 const enqueueUsersMutation = <Result>(mutation: (file: UsersFile) => Promise<Result>) => {
   const pending = usersMutationQueue.then(async () => mutation(await readUsersFile()))
   usersMutationQueue = pending.then(
@@ -80,12 +88,27 @@ type AdministratorMutationResult<Value> = {
 }
 
 export const mutateAdministratorUsersFile = async <Value>(
-  { identity, requestId }: AdministratorMutation,
-  mutation: (file: UsersFile) => AdministratorMutationResult<Value> | Promise<AdministratorMutationResult<Value>>
+  actor: DirectoryMutation,
+  mutation: (
+    file: UsersFile,
+    requireAdminManagement: () => void
+  ) => AdministratorMutationResult<Value> | Promise<AdministratorMutationResult<Value>>
 ) => {
   const committed = await enqueueUsersMutation(async file => {
-    assertAdministratorForMutation(file, identity)
-    const { value, affectedOwners } = await mutation(file)
+    const recheckApiActor = () => {
+      if ('apiToken' in actor) {
+        const { ownerUserId, tokenId, scope } = actor.apiToken
+        reauthorizeApiToken(ownerUserId, tokenId, scope)
+      }
+    }
+    if ('identity' in actor) assertAdministratorForMutation(file, actor.identity)
+    else recheckApiActor()
+    const requireAdminManagement = () => {
+      if ('apiToken' in actor) {
+        reauthorizeApiToken(actor.apiToken.ownerUserId, actor.apiToken.tokenId, 'users:manage-admins')
+      }
+    }
+    const { value, affectedOwners } = await mutation(file, requireAdminManagement)
     let revocation: ViewerRevocationJob | undefined
     if (affectedOwners?.length) {
       const signal = AbortSignal.timeout(20_000)
@@ -95,8 +118,10 @@ export const mutateAdministratorUsersFile = async <Value>(
           ? revokeViewerSessionsForUsers(affectedOwners, signal, 'external')
           : undefined
       ])
-      revocation = createViewerRevocationJob(affectedOwners, requestId)
+      revocation = createViewerRevocationJob(affectedOwners, actor.requestId)
     }
+    // Hashing passwords and revoking viewers can yield while a token is revoked.
+    recheckApiActor()
     writeUsersFileToDatabase(file, revocation)
     return { value, revocation }
   })

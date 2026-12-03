@@ -85,6 +85,34 @@ describe('scheduled task execution reservation', () => {
     },
   );
 
+  it('rejects a stale authorized action at update, run and removal', async () => {
+    const service = new ScheduledTasksService(
+      tasks,
+      {} as never,
+      {} as never,
+      {} as never,
+      runner,
+    );
+    const previous = ScheduledTaskActionType.CleanWorkflowHistory;
+    await expect(service.runNow('task-1', previous)).rejects.toThrow(
+      'scheduled task action changed',
+    );
+    await expect(
+      service.update('task-1', { enabled: false }, previous),
+    ).rejects.toThrow('scheduled task action changed');
+    await expect(service.remove('task-1', previous)).rejects.toThrow(
+      'scheduled task action changed',
+    );
+    await expect(
+      tasks.deleteMatchingAction('task-1', previous),
+    ).resolves.toMatchObject({ affected: 0 });
+    await expect(service.get('task-1')).resolves.toMatchObject({
+      enabled: true,
+      actionType: ScheduledTaskActionType.CleanOrphanedApkFiles,
+    });
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it('retains a concurrent cron edit when updating a task name', async () => {
     const registerTask = jest.fn();
     const service = new ScheduledTasksService(

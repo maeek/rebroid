@@ -11,6 +11,7 @@ vi.mock('@/server/auth/authorization', () => ({
   requireAdmin: vi.fn()
 }))
 vi.mock('@/server/persistence/account-sessions-repository', () => ({ listActiveAccountSessions: vi.fn() }))
+vi.mock('@/server/persistence/api-tokens-repository', () => ({ listPersonalApiTokens: () => [] }))
 vi.mock('@/server/web-settings/store', () => ({ getWebSettings: vi.fn() }))
 
 describe('preferences and console settings scope', () => {
@@ -22,6 +23,7 @@ describe('preferences and console settings scope', () => {
       avatarDataUrl: null,
       accentColor: 'blue',
       mfaEnabled: true,
+      effectivePermissions: {},
       isPlatformAdmin
     } as Awaited<ReturnType<typeof getCurrentUser>>)
     vi.mocked(getCurrentSessionIdentity).mockResolvedValue({
@@ -34,7 +36,12 @@ describe('preferences and console settings scope', () => {
     expect(await getPreferencesGeneralPageData()).toEqual({
       user: { name: 'Operator', avatarDataUrl: null, accentColor: 'blue' }
     })
-    expect(await getPreferencesSecurityPageData()).toEqual({ mfaEnabled: true, sessions: [] })
+    expect(await getPreferencesSecurityPageData()).toEqual({
+      mfaEnabled: true,
+      sessions: [],
+      apiTokens: [],
+      tokenScopes: []
+    })
     expect(listActiveAccountSessions).toHaveBeenCalledWith('operator', 'browser-session')
     expect(getWebSettings).not.toHaveBeenCalled()
     expect(requireAdmin).not.toHaveBeenCalled()

@@ -3,17 +3,23 @@
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
+import { AccountApiTokens } from '../../ui/account-api-tokens'
 import { AccountMfaSettings } from '../../ui/account-mfa-settings'
 import { AccountPasswordSettings } from '../../ui/account-password-settings'
 import { AccountSessionsSection } from '../../ui/account-sessions-section'
 import type { AccountSession } from '@/shared/contracts/account-session'
+import type { ApiTokenSummary, ApiTokenScope } from '@/shared/contracts/api-token'
 
 export const PreferencesSecurityPageClient = ({
   mfaEnabled,
   sessions,
+  apiTokens = [],
+  tokenScopes = [],
   loading = false
 }: {
   mfaEnabled: boolean
+  apiTokens?: ApiTokenSummary[]
+  tokenScopes?: ApiTokenScope[]
   sessions?: AccountSession[]
   loading?: boolean
 }) => (
@@ -31,6 +37,10 @@ export const PreferencesSecurityPageClient = ({
           loading={loading}
         />
       </div>
+      <AccountApiTokens
+        tokens={apiTokens}
+        scopes={tokenScopes}
+      />
       <AccountSessionsSection
         sessions={sessions}
         loading={loading}

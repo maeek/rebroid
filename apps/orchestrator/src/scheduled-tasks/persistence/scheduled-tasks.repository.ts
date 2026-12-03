@@ -75,6 +75,10 @@ export class ScheduledTasksRepository {
     );
   }
 
+  deleteMatchingAction(id: string, actionType: ScheduledTaskActionType) {
+    return this.tasks.delete({ id, actionType });
+  }
+
   remove(task: ScheduledTask) {
     return this.tasks.remove(task);
   }

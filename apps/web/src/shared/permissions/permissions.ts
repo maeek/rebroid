@@ -1,4 +1,5 @@
 export const permissionCategories = {
+  integrations: 'Integrations',
   'application-lifecycle': 'Application lifecycle',
   'external-devices': 'External devices',
   'apk-management': 'APK management',
@@ -10,6 +11,12 @@ export const permissionCategories = {
 } as const
 
 export const permissionDefinitions = [
+  {
+    id: 'api-tokens:manage',
+    category: 'integrations',
+    name: 'Use personal API tokens',
+    description: 'Issue personal tokens and access the public API with the account’s current permissions.'
+  },
   {
     id: 'devices:enroll-external',
     category: 'external-devices',

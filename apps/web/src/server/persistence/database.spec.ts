@@ -53,6 +53,7 @@ describe('fresh web database', () => {
       .all() as Array<{ name: string }>
     expect(tables.map(table => table.name)).toEqual([
       'account_sessions',
+      'api_tokens',
       'audit_events',
       'auth_state',
       'group_memberships',

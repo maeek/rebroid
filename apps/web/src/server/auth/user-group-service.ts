@@ -4,7 +4,7 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { administratorsGroupId, isBuiltInGroup } from '@/shared/permissions/effective-access'
 import { defaultUserPermissions } from '@/shared/permissions/permissions'
 import { nowIso, validateGroupPolicy } from './user-model'
-import { mutateAdministratorUsersFile, type AdministratorMutation } from './user-store'
+import { mutateAdministratorUsersFile, type DirectoryMutation } from './user-store'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 import type { PermissionMap, ResourceQuota } from '@/shared/permissions/permissions'
 
@@ -13,7 +13,7 @@ const updateGroup = (
   input: Partial<Omit<UserGroup, 'id' | 'createdAt' | 'updatedAt' | 'quotas'>> & {
     quotas?: Partial<ResourceQuota>
   },
-  administrator: AdministratorMutation
+  administrator: DirectoryMutation
 ) =>
   mutateAdministratorUsersFile(administrator, file => {
     const group = file.groups.find(item => item.id === id)
@@ -28,7 +28,7 @@ const updateGroup = (
     return { value: group, affectedOwners }
   })
 
-const deleteGroup = (id: string, administrator: AdministratorMutation) =>
+const deleteGroup = (id: string, administrator: DirectoryMutation) =>
   mutateAdministratorUsersFile(administrator, file => {
     if (isBuiltInGroup(id)) {
       throw new PublicActionError('Built-in groups cannot be deleted.', { code: 'conflict', status: 409 })
@@ -53,7 +53,7 @@ const createGroup = async (
     permissions?: PermissionMap
     quotas?: Partial<ResourceQuota>
   },
-  administrator: AdministratorMutation
+  administrator: DirectoryMutation
 ) => {
   const { value } = await mutateAdministratorUsersFile(administrator, file => {
     const name = input.name.trim()

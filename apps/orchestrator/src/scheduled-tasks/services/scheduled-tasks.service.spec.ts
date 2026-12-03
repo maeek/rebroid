@@ -233,6 +233,10 @@ describe('ScheduledTasksService', () => {
       lastError: 'cleanup failed',
     });
 
-    expect(taskRunner.runTask).toHaveBeenCalledWith(existing.id);
+    expect(taskRunner.runTask).toHaveBeenCalledWith(
+      existing.id,
+      undefined,
+      undefined,
+    );
   });
 });

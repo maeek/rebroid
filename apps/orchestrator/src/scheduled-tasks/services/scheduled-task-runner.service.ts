@@ -26,7 +26,7 @@ export class ScheduledTaskRunnerService {
     private readonly registry: ScheduledTaskCronRegistryService,
   ) {}
 
-  async runTask(id: string, tick?: ScheduledTaskTick) {
+  async runTask(id: string, tick?: ScheduledTaskTick, expectedAction?: string) {
     if (this.runningTasks.has(id)) {
       if (!tick)
         throw new ConflictException(
@@ -44,6 +44,9 @@ export class ScheduledTaskRunnerService {
         if (!tick)
           throw new NotFoundException(`Scheduled task "${id}" was not found.`);
         return;
+      }
+      if (expectedAction !== undefined && task.actionType !== expectedAction) {
+        throw new ConflictException('The scheduled task action changed.');
       }
       if (
         tick &&

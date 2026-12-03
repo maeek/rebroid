@@ -1,4 +1,4 @@
-export const webSchemaVersion = 8
+export const webSchemaVersion = 9
 
 export const freshWebSchema = `
   CREATE TABLE groups (
@@ -95,6 +95,18 @@ export const freshWebSchema = `
     last_active_at INTEGER NOT NULL,
     expires_at INTEGER NOT NULL
   );
+
+  CREATE TABLE api_tokens (
+    id TEXT PRIMARY KEY NOT NULL,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    digest TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    scopes TEXT NOT NULL CHECK (json_valid(scopes)),
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    last_used_at INTEGER
+  );
+  CREATE INDEX api_tokens_owner ON api_tokens(owner_id, created_at DESC);
 
   CREATE TABLE login_rate_limits (
     key_hash TEXT PRIMARY KEY NOT NULL,

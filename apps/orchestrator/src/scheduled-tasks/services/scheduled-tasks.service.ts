@@ -90,7 +90,11 @@ export class ScheduledTasksService implements OnModuleInit {
     return this.toDto(saved);
   }
 
-  async update(id: string, dto: UpdateScheduledTaskDto) {
+  async update(
+    id: string,
+    dto: UpdateScheduledTaskDto,
+    expectedAction?: string,
+  ) {
     if (
       dto.payload !== undefined &&
       dto.name === undefined &&
@@ -99,6 +103,7 @@ export class ScheduledTasksService implements OnModuleInit {
       dto.actionType === undefined
     ) {
       const task = await this.getEntity(id);
+      this.checkExpectedAction(task, expectedAction);
       const payload = this.actions.normalizePayload(
         task.actionType,
         dto.payload ? { ...dto.payload } : null,
@@ -115,6 +120,7 @@ export class ScheduledTasksService implements OnModuleInit {
       return this.toDto(current);
     }
     const saved = await this.tasks.updateConfiguration(id, (current) => {
+      this.checkExpectedAction(current, expectedAction);
       const cronExpression =
         dto.cronExpression === undefined
           ? current.cronExpression
@@ -149,22 +155,35 @@ export class ScheduledTasksService implements OnModuleInit {
     return this.toDto(saved);
   }
 
-  async remove(id: string) {
+  async remove(id: string, expectedAction?: string) {
     const task = await this.getEntity(id);
+    this.checkExpectedAction(task, expectedAction);
     if (task.kind === ScheduledTaskKind.Predefined) {
       throw new BadRequestException(
         'Predefined scheduled tasks cannot be deleted.',
       );
     }
     const removed = this.toDto(task);
-    await this.tasks.remove(task);
+    if (expectedAction !== undefined) {
+      const result = await this.tasks.deleteMatchingAction(id, task.actionType);
+      if (!result.affected)
+        throw new ConflictException('The scheduled task action changed.');
+    } else {
+      await this.tasks.remove(task);
+    }
     this.cronRegistry.unregisterTask(id);
     return removed;
   }
 
-  async runNow(id: string) {
-    await this.runner.runTask(id);
+  async runNow(id: string, expectedAction?: string) {
+    await this.runner.runTask(id, undefined, expectedAction);
     return this.get(id);
+  }
+
+  private checkExpectedAction(task: ScheduledTask, expectedAction?: string) {
+    if (expectedAction !== undefined && task.actionType !== expectedAction) {
+      throw new ConflictException('The scheduled task action changed.');
+    }
   }
 
   private async getEntity(id: string) {

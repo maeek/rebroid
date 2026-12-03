@@ -1,0 +1,108 @@
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import 'server-only'
+import { z } from 'zod'
+import { PublicActionError } from '@/server/errors/public-action-error'
+import { findActiveAccountSession } from '@/server/persistence/account-sessions-repository'
+import {
+  deletePersonalApiToken,
+  insertPersonalApiToken,
+  readPersonalTokenAccess
+} from '@/server/persistence/api-tokens-repository'
+import { readUsersFileFromDatabase } from '@/server/persistence/users-repository'
+import {
+  apiTokenExpiryDays,
+  apiTokenScopes,
+  personalTokenScopeOptions,
+  type ApiTokenScope,
+  type ApiTokenSummary,
+  type CreateApiTokenInput
+} from '@/shared/contracts/api-token'
+import { hasPermission } from '@/shared/permissions/permissions'
+import { toPublicUser } from './user-model'
+import type { AccountSessionIdentity } from './session-identity'
+
+const invalidCredential = () =>
+  new PublicActionError('A valid API token is required.', { code: 'unauthenticated', status: 401 })
+const forbidden = () =>
+  new PublicActionError('This account or token cannot perform the requested operation.', {
+    code: 'forbidden',
+    status: 403
+  })
+const tokenDigest = (token: string) => createHash('sha256').update(token).digest('hex')
+
+const currentTokenOwner = (ownerId: string) => {
+  const snapshot = readUsersFileFromDatabase(ownerId)
+  const account = snapshot?.users[0]
+  if (!snapshot || !account || account.disabled || account.passwordChangeRequired) throw invalidCredential()
+  const owner = toPublicUser(snapshot, account)
+  if (!hasPermission(owner.effectivePermissions, 'api-tokens:manage')) throw forbidden()
+  return owner
+}
+
+const assertSession = (identity: AccountSessionIdentity) => {
+  const session = findActiveAccountSession(identity)
+  if (!session || session.passwordChangeRequired) throw forbidden()
+}
+
+const createTokenSchema = z.strictObject({
+  name: z.string().trim().min(1).max(100),
+  scopes: z.array(z.enum(apiTokenScopes)).min(1).max(apiTokenScopes.length),
+  expiryDays: z.number().refine(days => apiTokenExpiryDays.some(value => value === days))
+})
+
+export const issueApiToken = (identity: AccountSessionIdentity, input: CreateApiTokenInput) => {
+  const parsed = createTokenSchema.safeParse(input)
+  if (!parsed.success)
+    throw new PublicActionError('Choose a token name, scopes, and expiration.', { code: 'validation', status: 422 })
+  const { name, scopes, expiryDays } = parsed.data
+  const createdAt = Date.now()
+  const credential = 'rba_' + randomBytes(32).toString('base64url')
+  const token: ApiTokenSummary = {
+    id: randomUUID(),
+    name,
+    scopes: [...new Set(scopes)],
+    createdAt,
+    expiresAt: createdAt + expiryDays * 86400_000,
+    lastUsedAt: null
+  }
+  insertPersonalApiToken(identity.userId, tokenDigest(credential), token, () => {
+    assertSession(identity)
+    const owner = currentTokenOwner(identity.userId)
+    const allowed = personalTokenScopeOptions(owner.isPlatformAdmin)
+    if (!token.scopes.every(scope => allowed.includes(scope))) throw forbidden()
+  })
+  return { token, credential }
+}
+
+export const revokeApiToken = (identity: AccountSessionIdentity, tokenId: string) => {
+  if (!z.uuid().safeParse(tokenId).success)
+    throw new PublicActionError('Invalid token ID.', { code: 'validation', status: 422 })
+  return deletePersonalApiToken(identity.userId, tokenId, () => assertSession(identity))
+}
+
+const authorize = (lookup: Parameters<typeof readPersonalTokenAccess>[0], scope: ApiTokenScope) => {
+  const principal = readPersonalTokenAccess(lookup, (token, ownerId) => {
+    const owner = currentTokenOwner(ownerId)
+    if (!token.scopes.includes(scope) || !personalTokenScopeOptions(owner.isPlatformAdmin).includes(scope))
+      throw forbidden()
+    return {
+      tokenId: token.id,
+      scopes: token.scopes,
+      ownerUserId: owner.id,
+      isPlatformAdmin: owner.isPlatformAdmin,
+      permissions: owner.effectivePermissions,
+      quotas: owner.effectiveQuotas
+    }
+  })
+  if (!principal) throw invalidCredential()
+  return principal
+}
+
+export const authenticateApiToken = (request: Request, scope: ApiTokenScope) => {
+  const token = /^Bearer (rba_[A-Za-z0-9_-]{43})$/i.exec(request.headers.get('authorization') ?? '')?.[1]
+  if (!token) throw invalidCredential()
+  return authorize({ digest: tokenDigest(token) }, scope)
+}
+
+export const reauthorizeApiToken = (ownerUserId: string, tokenId: string, scope: ApiTokenScope) =>
+  authorize({ id: tokenId, ownerId: ownerUserId }, scope)

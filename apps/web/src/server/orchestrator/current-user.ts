@@ -1,8 +1,9 @@
 import { cache } from 'react'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 
-export const getCurrentUserContext = cache(async (response?: 'api') => {
+const getBrowserUserContext = cache(async (response?: 'api') => {
   const user = response ? await getCurrentUser(response) : await getCurrentUser()
   if (!user.id) throw new PublicActionError('Sign in to continue.', { code: 'unauthenticated', status: 401 })
 
@@ -13,3 +14,14 @@ export const getCurrentUserContext = cache(async (response?: 'api') => {
     quotas: user.effectiveQuotas
   }
 })
+
+// Only the public API dispatcher installs this context after verifying a bearer and its operation scope.
+// Browser session/identity APIs remain independent for operations that require an interactive sign-in.
+type OperationActor = Awaited<ReturnType<typeof getBrowserUserContext>>
+const operationActor = new AsyncLocalStorage<OperationActor>()
+
+export const withOperationActor = <T>(actor: OperationActor, operation: () => Promise<T>) =>
+  operationActor.run(actor, operation)
+
+export const getCurrentUserContext = async (response?: 'api') =>
+  operationActor.getStore() ?? getBrowserUserContext(response)
