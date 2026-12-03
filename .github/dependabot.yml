@@ -40,6 +40,3 @@ updates:
       # The web lint plugins still declare ESLint 9 compatibility.
       - dependency-name: eslint
         update-types: [version-update:semver-major]
-      # p-limit 4+ is ESM-only; the orchestrator Jest setup uses CommonJS.
-      - dependency-name: p-limit
-        update-types: [version-update:semver-major]
