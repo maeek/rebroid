@@ -1,6 +1,6 @@
 import type { AutomationDefinition } from '@rebroid/automation-core/definition';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import { InitializeSqliteSchema1800000008000 } from '../../database/migrations/1800000008000-initialize-sqlite-schema';
+import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import {
   Automation,
@@ -33,7 +33,7 @@ describe('workflow run summaries', () => {
       type: 'better-sqlite3',
       database: ':memory:',
       entities: [Automation, AutomationRun, AutomationTrigger],
-      migrations: [InitializeSqliteSchema1800000008000],
+      migrations: [InitializeSqliteSchema1800000009000],
       migrationsRun: true,
     }).initialize();
     runs = new AutomationRunsRepository(db.getRepository(AutomationRun));
@@ -53,6 +53,29 @@ describe('workflow run summaries', () => {
 
   afterEach(async () => {
     if (db?.isInitialized) await db.destroy();
+  });
+
+  it('reads the input revision and declarations from the same runnable option row', async () => {
+    const inputs = [{ key: 'pin', type: 'secret' }];
+    await db.getRepository(Automation).update(
+      { id: 'workflow' },
+      {
+        definitionJson: JSON.stringify({
+          metadata: {},
+          spec: { steps: [], inputs },
+        }),
+        inputRevision: 7,
+      },
+    );
+    await expect(queries.listRunnableOptions('owner')).resolves.toEqual([
+      {
+        id: 'workflow',
+        name: 'Check inventory',
+        inputs,
+        inputRevision: 7,
+        configuredSecrets: [],
+      },
+    ]);
   });
 
   it('uses a bounded database page and keeps search, totals and owner facets consistent', async () => {
@@ -196,6 +219,7 @@ describe('workflow run summaries', () => {
       id: 'audit',
       name: 'Inventory audit',
       description: null,
+      inputRevision: 0,
       tags: definition.metadata.tags,
       topLevelStepCount: 3,
     });
@@ -206,6 +230,7 @@ describe('workflow run summaries', () => {
     ).toEqual({
       id: 'audit',
       name: 'Inventory audit',
+      inputRevision: 0,
     });
     await expect(queries.listOptions('other-owner')).resolves.toEqual([]);
     await expect(queries.listRunnableOptions('other-owner')).resolves.toEqual(
@@ -275,7 +300,7 @@ describe('workflow run summaries', () => {
     );
     const automations = new AutomationsRepository(db.getRepository(Automation));
     const listDefinitions = jest.spyOn(automations, 'listByOwner');
-    const listNames = jest.spyOn(automations, 'listNamesByOwner');
+    const listNames = jest.spyOn(automations, 'listRunnableByOwner');
     const service = new AutomationTriggersService(
       automations,
       triggers,

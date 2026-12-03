@@ -2,6 +2,52 @@ import { expect, test } from '@playwright/test'
 
 const widths = [390, 768, 1440, 2048]
 
+test('declares a workflow input at a step field and reuses it by name', async ({ page, isMobile }, testInfo) => {
+  await page.setViewportSize({ width: isMobile ? 390 : 1440, height: isMobile ? 844 : 900 })
+  await page.goto('/skeleton-contract-test?editor=workflow')
+  const inputs = page.getByRole('region', { name: 'Workflow inputs' })
+  const sequence = page.getByRole('region', { name: 'Step sequence' })
+  await expect(inputs.getByRole('button', { name: 'Add input' })).toBeVisible()
+  expect((await inputs.boundingBox())!.y).toBeLessThan((await sequence.boundingBox())!.y)
+  await sequence.getByRole('button', { name: 'Edit step 3: Write to run log' }).click()
+  const inspector = isMobile
+    ? page.getByRole('dialog', { name: 'Edit step', exact: true })
+    : page.getByRole('complementary', { name: 'Step configuration' })
+  const message = inspector.getByRole('textbox', { name: 'Message' })
+  await message.fill('Fixed message')
+  const picker = inspector.getByRole('button', { name: 'Use variable for Message' })
+  if (isMobile) await page.setViewportSize({ width: 320, height: 720 })
+  await picker.click()
+  await page.getByRole('button', { name: 'Add workflow input', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add workflow input' })
+  if (isMobile) {
+    const box = (await dialog.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(320)
+  }
+  await dialog.getByRole('textbox', { name: 'Input key' }).fill('releaseName')
+  await dialog.getByRole('textbox', { name: 'Default value' }).fill('staging')
+  await dialog.getByRole('button', { name: 'Add input' }).click()
+  const source = inspector.getByRole('button', { name: 'Change source for Message' })
+  await expect(source).toBeFocused()
+  await expect(inspector.getByText('releaseName', { exact: true })).toBeVisible()
+  await inspector.getByRole('button', { name: 'Use a fixed value for Message' }).click()
+  await expect(message).toHaveValue('Fixed message')
+  if (isMobile) await page.setViewportSize({ width: 390, height: 844 })
+  await picker.click()
+  const search = page.getByRole('combobox', { name: 'Search sources for Message' })
+  await search.fill('releaseName')
+  await page.screenshot({ path: testInfo.outputPath('variable-picker.png'), animations: 'disabled' })
+  await search.press('ArrowDown')
+  await search.press('Enter')
+  await expect(inspector.getByText('releaseName', { exact: true })).toBeVisible()
+  if (isMobile) await inspector.getByRole('button', { name: 'Close inspector' }).click()
+  await expect(inputs.getByRole('button', { name: 'Edit input releaseName' })).toBeVisible()
+  await expect(sequence.getByText('Uses workflow input → releaseName')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(isMobile ? 390 : 1440)
+  await page.screenshot({ path: testInfo.outputPath('workflow-inputs.png'), animations: 'disabled' })
+})
+
 test('workflow workspace remains readable across widths and themes', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
@@ -128,7 +174,9 @@ test('workflow toolbar stays visible and covers steps during scroll', async ({ p
   }
 })
 
-test('workflow inspector fills the desktop viewport beside an unboxed sequence', async ({ page }) => {
+test('workflow inspector fills the desktop viewport beside workflow inputs and the unboxed sequence', async ({
+  page
+}) => {
   await page.goto('/skeleton-contract-test?editor=workflow')
   const sequence = page.getByRole('region', { name: 'Step sequence' })
   await expect(sequence).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
@@ -140,7 +188,9 @@ test('workflow inspector fills the desktop viewport beside an unboxed sequence',
     await expect.poll(() => inspector.evaluate(element => innerHeight - element.getBoundingClientRect().bottom)).toBe(8)
     const sequenceBox = (await sequence.boundingBox())!
     const inspectorBox = (await inspector.boundingBox())!
-    expect(sequenceBox.y).toBe(inspectorBox.y)
+    const inputsBox = (await page.getByRole('region', { name: 'Workflow inputs' }).boundingBox())!
+    expect(inputsBox.y).toBe(inspectorBox.y)
+    expect(inputsBox.y + inputsBox.height).toBeLessThanOrEqual(sequenceBox.y)
     expect(sequenceBox.height).toBeLessThan(inspectorBox.height)
   }
 })

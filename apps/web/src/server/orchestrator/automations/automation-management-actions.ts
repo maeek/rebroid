@@ -147,19 +147,27 @@ export const draftWorkflowFromAdHocRunAction = async ({
   return draft
 }
 
-const saveWorkflowInput = z.object({ yaml: z.string() }).strict()
+const saveWorkflowInput = z
+  .object({
+    yaml: z.string(),
+    inputRevision: z.number().int().nonnegative().optional(),
+    secretChanges: z
+      .record(z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/), z.string().min(1).max(4096).nullable())
+      .optional()
+  })
+  .strict()
 
 export const saveAutomationAction = async (id: string | null, input: SaveAutomationInput) =>
   runSafeAction(
     async () => {
       const user = await requireAutomationUser('automations:manage')
-      const { yaml } = saveWorkflowInput.parse(input)
+      const { yaml, ...bindings } = saveWorkflowInput.parse(input)
       const validation = await validatePermittedWorkflowYaml(user, yaml)
       if (!validation.valid || !validation.definition) {
         const message = validation.errors[0] ?? 'Automation YAML is invalid.'
         throw new PublicActionError(message, { code: 'validation', status: 400, fieldErrors: { yaml: [message] } })
       }
-      const payload = { yaml: validation.yaml ?? yaml }
+      const payload = { yaml: validation.yaml ?? yaml, ...bindings }
       const automation = id
         ? await orchestratorAutomationsClient.update(user.ownerUserId, id, payload)
         : await orchestratorAutomationsClient.create(user.ownerUserId, payload)
@@ -169,7 +177,7 @@ export const saveAutomationAction = async (id: string | null, input: SaveAutomat
         id ? 'automation.update' : 'automation.create',
         automation.id,
         automation.name,
-        id ? { fields: ['yaml'] } : undefined
+        id ? { fields: bindings.secretChanges === undefined ? ['yaml'] : ['yaml', 'secretChanges'] } : undefined
       )
       return automation
     },

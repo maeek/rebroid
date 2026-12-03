@@ -22,6 +22,7 @@ import {
   automationVisualSecondaryDesktopClassName,
   automationVisualWorkspaceClassName
 } from '../../editor/automation-editor-layout'
+import { WorkflowInputSettings } from '../../editor/workflow-input-settings'
 import { AutomationStepInspector } from '../inspector/automation-step-inspector'
 import { AutomationStepOutlineListView } from '../outline/automation-step-outline-list-view'
 import { isAutomationStepForm, readAutomationStepFromText } from '../shared/automation-step-clipboard'
@@ -204,6 +205,7 @@ export function AutomationStepsList({
       const workspace = workspaceRef.current
       const target = event.target
       if (!workspace || workspace.closest('[inert]') || !(target instanceof HTMLElement)) return
+      if (target.closest('[data-workflow-inputs]')) return
       if (target !== document.body && !workspace.contains(target) && !target.closest('[data-workflow-toolbar]')) return
       if (
         target.isContentEditable ||
@@ -261,6 +263,7 @@ export function AutomationStepsList({
     const handlePaste = (event: ClipboardEvent) => {
       if (workspaceRef.current?.closest('[inert]')) return
       if (isEditablePasteTarget(event.target)) return
+      if (event.target instanceof Element && event.target.closest('[data-workflow-inputs]')) return
 
       const text = event.clipboardData?.getData('text/plain') ?? ''
       if (!text.trim()) return
@@ -355,6 +358,9 @@ export function AutomationStepsList({
         <AutomationStepsProvider value={stepsContext}>
           <div className={automationVisualWorkspaceClassName}>
             <div className={automationVisualPrimaryClassName}>
+              <div data-workflow-inputs=''>
+                <WorkflowInputSettings steps={safeSteps} />
+              </div>
               {referenceIssues?.size ? (
                 <Notice
                   tone='warning'

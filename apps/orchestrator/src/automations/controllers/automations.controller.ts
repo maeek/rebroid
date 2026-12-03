@@ -1,3 +1,4 @@
+import { ApiRunRequestDto, ApiRunReceiptDto } from '../dto/api-run.dto';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { once } from 'node:events';
 import {
@@ -403,6 +404,13 @@ export class AutomationsController {
   @ApiOkResponse({ type: AutomationDto })
   remove(@Param('id') id: string, @Query('ownerUserId') ownerUserId: string) {
     return this.automations.remove(ownerUserId, id);
+  }
+
+  @RequiresFeature('feature.workflows')
+  @Post(':id/api-runs')
+  @ApiCreatedResponse({ type: ApiRunReceiptDto })
+  runFromApi(@Param('id') id: string, @Body() dto: ApiRunRequestDto) {
+    return this.automations.runFromApi(id, dto);
   }
 
   @RequiresFeature('feature.workflows')

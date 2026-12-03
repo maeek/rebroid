@@ -30,6 +30,12 @@ export class Automation {
   @Column({ type: 'text' })
   definitionJson!: string;
 
+  @Column({ type: 'text', default: '{}' })
+  inputSecretsJson?: string;
+
+  @Column({ type: 'integer', default: 0 })
+  inputRevision?: number;
+
   @CreateDateColumn()
   createdAt!: Date;
 

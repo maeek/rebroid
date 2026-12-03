@@ -55,6 +55,40 @@ spec:
     });
   });
 
+  it('preserves typed input references and rejects unsafe secret destinations', () => {
+    const { service } = createService();
+    const yaml = `
+apiVersion: rebroid.io/automation/v2
+kind: AndroidAutomation
+metadata: { name: Private assertion }
+spec:
+  inputs: [{ key: marker, type: secret, required: true }]
+  steps:
+    - uses: assert.textExists
+      with: { text: { $input: marker } }
+`;
+    const definition = service.parseYaml(yaml);
+    expect(service.parseYaml(service.toYaml(definition))).toEqual(definition);
+    expect(definition.spec.steps[0]).toMatchObject({
+      with: { text: { $input: 'marker' } },
+    });
+    expect(() =>
+      service.parseYaml(yaml.replace('$input: marker', '$input: missing')),
+    ).toThrow('undeclared');
+    expect(() =>
+      service.parseYaml(
+        yaml
+          .replace('assert.textExists', 'debug.log')
+          .replace('with: { text', 'with: { message'),
+      ),
+    ).toThrow('Secret inputs');
+    expect(() =>
+      service.parseYaml(
+        yaml.replace('type: secret', 'type: secret, default: unsafe'),
+      ),
+    ).toThrow('Save secret values separately');
+  });
+
   it('rejects unsupported commands', () => {
     const { service } = createService();
 

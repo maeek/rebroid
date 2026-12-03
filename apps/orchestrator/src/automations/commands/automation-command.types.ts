@@ -29,6 +29,7 @@ export interface AutomationCommandContext {
   abortSignal?: AbortSignal;
   deadline?: number;
   visionSnapshot?: AutomationScreenObservation;
+  privateTextAssertion?: boolean;
   recordOcrExchange?: AutomationOcrExchangeRecorder;
   executeCommand?: AutomationCommandExecutor;
   withTarget?: AutomationTargetExecutor;

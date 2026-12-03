@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { defaultConditionStep, defaultRepeatStep, defaultStep, defaultSwitchStep } from '../../editor/builder-utils'
 import { moveStepToList, ROOT_STEP_LIST_ID } from '../tree/automation-step-tree'
 import { collectStepReferenceIssues } from './automation-step-reference-issues'
+import type { AutomationCommand } from '@/shared/contracts/automation'
 
 const output = (stepId: string) => ({ source: 'stepOutput' as const, stepId, outputKey: 'summary' })
 const actionWithReference = (stepId: string) => ({
@@ -17,8 +18,8 @@ describe('workflow step reference issues', () => {
     expect(collectStepReferenceIssues(steps).size).toBe(0)
 
     const moved = moveStepToList(steps, producer.clientKey, ROOT_STEP_LIST_ID, 2)
-    expect(collectStepReferenceIssues(moved).get(consumer.clientKey)?.issues).toEqual([
-      { field: 'Source for message', reference: output(producer.id) }
+    expect(collectStepReferenceIssues(moved).get(consumer.clientKey)?.issues).toMatchObject([
+      { field: 'Source for message', reference: 'producer.summary' }
     ])
     expect(collectStepReferenceIssues(moveStepToList(moved, producer.clientKey, ROOT_STEP_LIST_ID, 0)).size).toBe(0)
   })
@@ -68,10 +69,51 @@ describe('workflow step reference issues', () => {
     }
 
     const issues = collectStepReferenceIssues([condition, choose, repeat, count, unary])
-    expect(issues.get(condition.clientKey)?.issues.map(issue => issue.reference)).toEqual([value, compare])
+    expect(issues.get(condition.clientKey)?.issues.map(issue => issue.reference)).toEqual([
+      'missing-value.summary',
+      'missing-comparison.summary'
+    ])
     expect(issues.get(choose.clientKey)?.issues.map(issue => issue.field)).toEqual(['Switch value'])
-    expect(issues.get(repeat.clientKey)?.issues.map(issue => issue.reference)).toEqual([value, compare])
+    expect(issues.get(repeat.clientKey)?.issues).toEqual(issues.get(condition.clientKey)?.issues)
     expect(issues.has(count.clientKey)).toBe(false)
-    expect(issues.get(unary.clientKey)?.issues.map(issue => issue.reference)).toEqual([value])
+    expect(issues.get(unary.clientKey)?.issues.map(issue => issue.reference)).toEqual(['missing-value.summary'])
+  })
+
+  it.each([
+    ['debug.log', 'message', 'string', { $input: 'release' }, true],
+    ['debug.log', 'message', 'string', { $input: 'absent' }, false],
+    ['debug.log', 'message', 'string', { $input: 'pin' }, false],
+    ['assert.textExists', 'text', 'string', { $input: 'pin' }, true],
+    ['android.wait', 'durationMs', 'integer', { $input: 'release' }, false],
+    ['ai.run', 'prompt', 'string', { $input: 'release' }, false],
+    ['debug.log', 'message', 'string', { $input: 'release', extra: true }, false],
+    ['debug.log', 'message', 'string', { $input: 5 }, false]
+  ] as const)('checks a nested %s.%s (%s) binding %j', (uses, field, type, binding, valid) => {
+    const command: AutomationCommand = {
+      uses,
+      label: uses,
+      description: '',
+      requiredPermissions: [],
+      inputSchema: { properties: { [field]: { type } } },
+      outputs: [],
+      editor: { inputDefaults: {}, inputFieldOrder: [field], yamlSnippetFields: [] }
+    }
+    const consumer = { ...defaultStep(uses), withJson: JSON.stringify({ [field]: binding }) }
+    const branch = { ...defaultRepeatStep(), steps: [consumer] }
+    const issues = collectStepReferenceIssues(
+      [branch],
+      [command],
+      [
+        { key: 'release', type: 'text' },
+        { key: 'pin', type: 'secret' }
+      ]
+    )
+    if (valid) expect(issues.size).toBe(0)
+    else {
+      expect(issues.get(consumer.clientKey)).toMatchObject({
+        ancestors: [branch.clientKey],
+        issues: [{ field: `Source for ${field}` }]
+      })
+    }
   })
 })

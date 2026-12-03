@@ -13,8 +13,8 @@ const requireBuilt = createRequire(
   resolvePath(process.env.BENCH_ORCHESTRATOR_DIST ?? 'apps/orchestrator/dist', 'src/index.js')
 )
 const { SerializedSqliteDataSource } = requireBuilt('./database/serialized-sqlite-data-source')
-const { InitializeSqliteSchema1800000008000 } = requireBuilt(
-  './database/migrations/1800000008000-initialize-sqlite-schema'
+const { InitializeSqliteSchema1800000009000 } = requireBuilt(
+  './database/migrations/1800000009000-initialize-sqlite-schema'
 )
 const { UploadedApk } = requireBuilt('./apk/entities/uploaded-apk.entity')
 const { ApkBlockRule } = requireBuilt('./apk/entities/apk-block-rule.entity')
@@ -35,7 +35,7 @@ const db = new SerializedSqliteDataSource({
   type: 'better-sqlite3',
   database: join(directory, 'catalog.sqlite'),
   entities: [UploadedApk, ApkBlockRule],
-  migrations: [InitializeSqliteSchema1800000008000],
+  migrations: [InitializeSqliteSchema1800000009000],
   migrationsRun: true
 })
 const healthy = { ok: true, status: 'healthy', message: 'Available' }

@@ -11,8 +11,8 @@ const {
   AutomationRunsRepository,
 } = require('../dist/src/automations/persistence/automation-runs.repository');
 const {
-  InitializeSqliteSchema1800000008000,
-} = require('../dist/src/database/migrations/1800000008000-initialize-sqlite-schema');
+  InitializeSqliteSchema1800000009000,
+} = require('../dist/src/database/migrations/1800000009000-initialize-sqlite-schema');
 const {
   SerializedSqliteDataSource,
 } = require('../dist/src/database/serialized-sqlite-data-source');
@@ -22,7 +22,7 @@ async function benchmark(recentRuns) {
     type: 'better-sqlite3',
     database: ':memory:',
     entities: [AutomationRun, AutomationRunEvent],
-    migrations: [InitializeSqliteSchema1800000008000],
+    migrations: [InitializeSqliteSchema1800000009000],
     migrationsRun: true,
   }).initialize();
   try {

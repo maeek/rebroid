@@ -1787,6 +1787,22 @@ export interface paths {
         patch: operations["AutomationsController_update"];
         trace?: never;
     };
+    "/api/v1/automations/{id}/api-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AutomationsController_runFromApi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/automations/{id}/runs": {
         parameters: {
             query?: never;
@@ -1813,6 +1829,182 @@ export interface paths {
         get: operations["AutomationsController_listRunHistory"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow-webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkflowWebhooksController_list"];
+        put?: never;
+        post: operations["WorkflowWebhooksController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow-webhooks/summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkflowWebhooksController_listSummaries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow-webhooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkflowWebhooksController_get"];
+        put?: never;
+        post?: never;
+        delete: operations["WorkflowWebhooksController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["WorkflowWebhooksController_enable"];
+        trace?: never;
+    };
+    "/api/v1/workflow-webhooks/{id}/copy-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkflowWebhooksController_copyUrl"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow-webhooks/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["WorkflowWebhooksController_rename"];
+        trace?: never;
+    };
+    "/api/v1/workflow-webhooks/{id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["WorkflowWebhooksController_updateSettings"];
+        trace?: never;
+    };
+    "/api/v1/workflow-webhooks/{id}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkflowWebhooksController_rotate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow-webhooks/{id}/listeners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkflowWebhooksController_addListener"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow-webhooks/{id}/listeners/{listenerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["WorkflowWebhooksController_removeListener"];
+        options?: never;
+        head?: never;
+        patch: operations["WorkflowWebhooksController_updateListener"];
+        trace?: never;
+    };
+    "/api/v1/workflow-webhooks/{id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkflowWebhooksController_deliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow-webhooks/deliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkflowWebhooksController_deliver"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3012,6 +3204,13 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        UploadedApkChoiceDto: {
+            id: string;
+            originalName: string;
+            sizeBytes: number;
+            displayName: string | null;
+            packageName: string | null;
+        };
         CreateManagedAndroidDeviceDto: {
             /** @example Signal Android */
             name: string;
@@ -3724,7 +3923,16 @@ export interface components {
              */
             tags?: components["schemas"]["AutomationTagDto"][];
         };
+        WorkflowInputDeclarationDto: {
+            key: string;
+            /** @enum {string} */
+            type: "text" | "secret";
+            required?: boolean;
+            /** @description Saved default for text inputs only. */
+            default?: string;
+        };
         AutomationDefinitionSpecDto: {
+            inputs?: components["schemas"]["WorkflowInputDeclarationDto"][];
             steps: Record<string, never>[];
         };
         AutomationDefinitionDto: {
@@ -3846,7 +4054,7 @@ export interface components {
             targetProfileMode: string | null;
             targetProfileName: string | null;
             /** @enum {string} */
-            trigger: "manual" | "schedule";
+            trigger: "manual" | "api" | "schedule" | "webhook";
             /** @enum {string} */
             status: "queued" | "running" | "success" | "failed" | "canceled";
             startedAt: string | null;
@@ -3932,6 +4140,8 @@ export interface components {
             lastError: string | null;
             createdAt: string;
             updatedAt: string;
+            configuredSecrets?: string[];
+            inputRevision?: number;
             definition: components["schemas"]["AutomationDefinitionDto"];
             yaml: string;
         };
@@ -3963,6 +4173,9 @@ export interface components {
             facets: components["schemas"]["AutomationsGridFacetsDto"];
         };
         AutomationOptionDto: {
+            inputRevision?: number;
+            inputs?: components["schemas"]["WorkflowInputDeclarationDto"][];
+            configuredSecrets?: string[];
             id: string;
             name: string;
             description: string | null;
@@ -3970,12 +4183,20 @@ export interface components {
             topLevelStepCount: number;
         };
         RunnableAutomationOptionDto: {
+            inputRevision?: number;
+            inputs?: components["schemas"]["WorkflowInputDeclarationDto"][];
+            configuredSecrets?: string[];
             id: string;
             name: string;
         };
         CreateAutomationDto: {
             /** @example user_123 */
             ownerUserId: string;
+            /** @description Set a secret default, or send null to remove it. Omitted keys are preserved. */
+            secretChanges?: {
+                [key: string]: string | null;
+            };
+            inputRevision?: number;
             /** @description YAML automation definition. Required unless definition is supplied. */
             yaml?: string;
             definition?: components["schemas"]["AutomationDefinitionDto"];
@@ -3995,7 +4216,7 @@ export interface components {
             id: string;
             automationId: string;
             /** @enum {string} */
-            trigger: "manual" | "schedule";
+            trigger: "manual" | "api" | "schedule" | "webhook";
             /** @enum {string} */
             status: "queued" | "running" | "success" | "failed" | "canceled";
             startedAt: string | null;
@@ -4020,7 +4241,7 @@ export interface components {
             targetProfileMode: string | null;
             targetProfileName: string | null;
             /** @enum {string} */
-            trigger: "manual" | "schedule";
+            trigger: "manual" | "api" | "schedule" | "webhook";
             /** @enum {string} */
             status: "queued" | "running" | "success" | "failed" | "canceled";
             startedAt: string | null;
@@ -4044,6 +4265,8 @@ export interface components {
             expiresAt: string;
         };
         AutomationTriggerDto: {
+            configuredSecrets?: string[];
+            inputRevision?: number;
             id: string;
             ownerUserId: string;
             name: string;
@@ -4078,6 +4301,9 @@ export interface components {
             facets: components["schemas"]["AutomationTriggersGridFacetsDto"];
         };
         AutomationScheduleTriggerConfigDto: {
+            inputs?: {
+                [key: string]: string;
+            };
             /** @example 0 9 * * * */
             cronExpression: string;
             /**
@@ -4093,6 +4319,10 @@ export interface components {
             profileMode?: "persistent" | "temporary" | null;
             /** @example default */
             profileName?: string | null;
+            secretChanges?: {
+                [key: string]: string | null;
+            };
+            inputRevision?: number;
             /** @example Daily setup */
             name: string;
             description?: string | null;
@@ -4106,6 +4336,9 @@ export interface components {
             triggerConfig: components["schemas"]["AutomationScheduleTriggerConfigDto"];
         };
         UpdateAutomationScheduleTriggerConfigDto: {
+            inputs?: {
+                [key: string]: string;
+            };
             /** @example 0 9 * * * */
             cronExpression?: string;
             /** @enum {string} */
@@ -4118,6 +4351,10 @@ export interface components {
             profileMode?: "persistent" | "temporary" | null;
             /** @example default */
             profileName?: string | null;
+            secretChanges?: {
+                [key: string]: string | null;
+            };
+            inputRevision?: number;
             /** @example Daily setup */
             name?: string;
             description?: string | null;
@@ -4150,6 +4387,10 @@ export interface components {
              * @enum {string}
              */
             startPolicy: "require-running" | "start-if-needed";
+            inputRevision?: number;
+            inputs?: {
+                [key: string]: string;
+            };
             /** @description Preserve the current managed profile when starting or attaching. */
             useCurrentProfile?: boolean;
             shortcutInvocation?: components["schemas"]["ShortcutInvocationDto"];
@@ -4161,9 +4402,46 @@ export interface components {
         UpdateAutomationDto: {
             /** @example user_123 */
             ownerUserId?: string;
+            /** @description Set a secret default, or send null to remove it. Omitted keys are preserved. */
+            secretChanges?: {
+                [key: string]: string | null;
+            };
+            inputRevision?: number;
             /** @description YAML automation definition. Required unless definition is supplied. */
             yaml?: string;
             definition?: components["schemas"]["AutomationDefinitionDto"];
+        };
+        ApiRunRequestDto: {
+            /** @example user_123 */
+            ownerUserId: string;
+            /** @enum {string|null} */
+            profileMode?: "persistent" | "temporary" | null;
+            /** @example default */
+            profileName?: string | null;
+            /**
+             * @default require-running
+             * @enum {string}
+             */
+            startPolicy: "require-running" | "start-if-needed";
+            inputRevision?: number;
+            inputs?: {
+                [key: string]: string;
+            };
+            /** @description Preserve the current managed profile when starting or attaching. */
+            useCurrentProfile?: boolean;
+            shortcutInvocation?: components["schemas"]["ShortcutInvocationDto"];
+            /** @example 98a530d6-a45d-466a-9cb4-c023067c4971 */
+            targetDeviceId?: string | null;
+            /** Format: uuid */
+            attachmentId?: string;
+            /** Format: uuid */
+            apiTokenId: string;
+            deliveryKey?: string;
+            requestDigest?: string;
+        };
+        ApiRunReceiptDto: {
+            /** Format: uuid */
+            id: string;
         };
         AutomationRunHistoryRowDto: {
             id: string;
@@ -4174,7 +4452,7 @@ export interface components {
             targetProfileMode: string | null;
             targetProfileName: string | null;
             /** @enum {string} */
-            trigger: "manual" | "schedule";
+            trigger: "manual" | "api" | "schedule" | "webhook";
             /** @enum {string} */
             status: "queued" | "running" | "success" | "failed" | "canceled";
             startedAt: string | null;
@@ -4634,13 +4912,6 @@ export interface components {
             firewall: boolean;
             ocr: boolean;
             services: components["schemas"]["OrchestratorDiagnosticsServicesDto"];
-        };
-        UploadedApkChoiceDto: {
-            id: string;
-            originalName: string;
-            sizeBytes: number;
-            displayName: string | null;
-            packageName: string | null;
         };
     };
     responses: never;
@@ -7960,6 +8231,31 @@ export interface operations {
             };
         };
     };
+    AutomationsController_runFromApi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiRunRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiRunReceiptDto"];
+                };
+            };
+        };
+    };
     AutomationsController_listRuns: {
         parameters: {
             query: {
@@ -8029,6 +8325,783 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutomationRunHistoryRowDto"][];
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_list: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        enabled: boolean;
+                        allowedMethods: ("GET" | "POST" | "PUT" | "PATCH" | "DELETE")[];
+                        /** Format: date-time */
+                        expiresAt: string | null;
+                        listeners: {
+                            workflowId: string;
+                            targetDeviceId: string;
+                            /** @enum {string} */
+                            profileMode?: "persistent" | "temporary";
+                            profileName?: string;
+                            /** @enum {string} */
+                            startPolicy: "require-running" | "start-if-needed";
+                            values?: {
+                                [key: string]: string;
+                            };
+                            mappings: {
+                                [key: string]: string;
+                            };
+                            /** Format: uuid */
+                            id: string;
+                            revision: number;
+                            configuredSecrets: string[];
+                        }[];
+                    }[];
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_create: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    allowedMethods?: ("GET" | "POST" | "PUT" | "PATCH" | "DELETE")[];
+                    /** Format: date-time */
+                    expiresAt?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        endpoint: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            enabled: boolean;
+                            allowedMethods: ("GET" | "POST" | "PUT" | "PATCH" | "DELETE")[];
+                            /** Format: date-time */
+                            expiresAt: string | null;
+                            listeners: {
+                                workflowId: string;
+                                targetDeviceId: string;
+                                /** @enum {string} */
+                                profileMode?: "persistent" | "temporary";
+                                profileName?: string;
+                                /** @enum {string} */
+                                startPolicy: "require-running" | "start-if-needed";
+                                values?: {
+                                    [key: string]: string;
+                                };
+                                mappings: {
+                                    [key: string]: string;
+                                };
+                                /** Format: uuid */
+                                id: string;
+                                revision: number;
+                                configuredSecrets: string[];
+                            }[];
+                        };
+                        capability: string;
+                    };
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {number} */
+                        statusCode: 503;
+                        /** @enum {string} */
+                        code: "webhook_key_unavailable";
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_listSummaries: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        enabled: boolean;
+                        /** Format: date-time */
+                        expiresAt: string | null;
+                        listenerCount: number;
+                        /** Format: date-time */
+                        lastTriggeredAt: string | null;
+                    }[];
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_get: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        enabled: boolean;
+                        allowedMethods: ("GET" | "POST" | "PUT" | "PATCH" | "DELETE")[];
+                        /** Format: date-time */
+                        expiresAt: string | null;
+                        listeners: {
+                            workflowId: string;
+                            targetDeviceId: string;
+                            /** @enum {string} */
+                            profileMode?: "persistent" | "temporary";
+                            profileName?: string;
+                            /** @enum {string} */
+                            startPolicy: "require-running" | "start-if-needed";
+                            values?: {
+                                [key: string]: string;
+                            };
+                            mappings: {
+                                [key: string]: string;
+                            };
+                            /** Format: uuid */
+                            id: string;
+                            revision: number;
+                            configuredSecrets: string[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_remove: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                    };
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_enable: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        enabled: boolean;
+                        allowedMethods: ("GET" | "POST" | "PUT" | "PATCH" | "DELETE")[];
+                        /** Format: date-time */
+                        expiresAt: string | null;
+                        listeners: {
+                            workflowId: string;
+                            targetDeviceId: string;
+                            /** @enum {string} */
+                            profileMode?: "persistent" | "temporary";
+                            profileName?: string;
+                            /** @enum {string} */
+                            startPolicy: "require-running" | "start-if-needed";
+                            values?: {
+                                [key: string]: string;
+                            };
+                            mappings: {
+                                [key: string]: string;
+                            };
+                            /** Format: uuid */
+                            id: string;
+                            revision: number;
+                            configuredSecrets: string[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_copyUrl: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        capability: string;
+                    };
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {number} */
+                        statusCode: 503;
+                        /** @enum {string} */
+                        code: "webhook_key_unavailable";
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_rename: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        enabled: boolean;
+                        allowedMethods: ("GET" | "POST" | "PUT" | "PATCH" | "DELETE")[];
+                        /** Format: date-time */
+                        expiresAt: string | null;
+                        listeners: {
+                            workflowId: string;
+                            targetDeviceId: string;
+                            /** @enum {string} */
+                            profileMode?: "persistent" | "temporary";
+                            profileName?: string;
+                            /** @enum {string} */
+                            startPolicy: "require-running" | "start-if-needed";
+                            values?: {
+                                [key: string]: string;
+                            };
+                            mappings: {
+                                [key: string]: string;
+                            };
+                            /** Format: uuid */
+                            id: string;
+                            revision: number;
+                            configuredSecrets: string[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_updateSettings: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    allowedMethods?: ("GET" | "POST" | "PUT" | "PATCH" | "DELETE")[];
+                    /** Format: date-time */
+                    expiresAt?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        enabled: boolean;
+                        allowedMethods: ("GET" | "POST" | "PUT" | "PATCH" | "DELETE")[];
+                        /** Format: date-time */
+                        expiresAt: string | null;
+                        listeners: {
+                            workflowId: string;
+                            targetDeviceId: string;
+                            /** @enum {string} */
+                            profileMode?: "persistent" | "temporary";
+                            profileName?: string;
+                            /** @enum {string} */
+                            startPolicy: "require-running" | "start-if-needed";
+                            values?: {
+                                [key: string]: string;
+                            };
+                            mappings: {
+                                [key: string]: string;
+                            };
+                            /** Format: uuid */
+                            id: string;
+                            revision: number;
+                            configuredSecrets: string[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_rotate: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        endpoint: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            enabled: boolean;
+                            allowedMethods: ("GET" | "POST" | "PUT" | "PATCH" | "DELETE")[];
+                            /** Format: date-time */
+                            expiresAt: string | null;
+                            listeners: {
+                                workflowId: string;
+                                targetDeviceId: string;
+                                /** @enum {string} */
+                                profileMode?: "persistent" | "temporary";
+                                profileName?: string;
+                                /** @enum {string} */
+                                startPolicy: "require-running" | "start-if-needed";
+                                values?: {
+                                    [key: string]: string;
+                                };
+                                mappings: {
+                                    [key: string]: string;
+                                };
+                                /** Format: uuid */
+                                id: string;
+                                revision: number;
+                                configuredSecrets: string[];
+                            }[];
+                        };
+                        capability: string;
+                    };
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {number} */
+                        statusCode: 503;
+                        /** @enum {string} */
+                        code: "webhook_key_unavailable";
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_addListener: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    workflowRevision: number;
+                    workflowId: string;
+                    targetDeviceId: string;
+                    /** @enum {string} */
+                    profileMode?: "persistent" | "temporary";
+                    profileName?: string;
+                    /** @enum {string} */
+                    startPolicy: "require-running" | "start-if-needed";
+                    values?: {
+                        [key: string]: string;
+                    };
+                    secretChanges?: {
+                        [key: string]: string | null;
+                    };
+                    mappings: {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        enabled: boolean;
+                        allowedMethods: ("GET" | "POST" | "PUT" | "PATCH" | "DELETE")[];
+                        /** Format: date-time */
+                        expiresAt: string | null;
+                        listeners: {
+                            workflowId: string;
+                            targetDeviceId: string;
+                            /** @enum {string} */
+                            profileMode?: "persistent" | "temporary";
+                            profileName?: string;
+                            /** @enum {string} */
+                            startPolicy: "require-running" | "start-if-needed";
+                            values?: {
+                                [key: string]: string;
+                            };
+                            mappings: {
+                                [key: string]: string;
+                            };
+                            /** Format: uuid */
+                            id: string;
+                            revision: number;
+                            configuredSecrets: string[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_removeListener: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+                listenerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        enabled: boolean;
+                        allowedMethods: ("GET" | "POST" | "PUT" | "PATCH" | "DELETE")[];
+                        /** Format: date-time */
+                        expiresAt: string | null;
+                        listeners: {
+                            workflowId: string;
+                            targetDeviceId: string;
+                            /** @enum {string} */
+                            profileMode?: "persistent" | "temporary";
+                            profileName?: string;
+                            /** @enum {string} */
+                            startPolicy: "require-running" | "start-if-needed";
+                            values?: {
+                                [key: string]: string;
+                            };
+                            mappings: {
+                                [key: string]: string;
+                            };
+                            /** Format: uuid */
+                            id: string;
+                            revision: number;
+                            configuredSecrets: string[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_updateListener: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+                listenerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    workflowRevision: number;
+                    revision: number;
+                    mappings?: {
+                        [key: string]: string;
+                    };
+                    values?: {
+                        [key: string]: string;
+                    };
+                    secretChanges?: {
+                        [key: string]: string | null;
+                    };
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        enabled: boolean;
+                        allowedMethods: ("GET" | "POST" | "PUT" | "PATCH" | "DELETE")[];
+                        /** Format: date-time */
+                        expiresAt: string | null;
+                        listeners: {
+                            workflowId: string;
+                            targetDeviceId: string;
+                            /** @enum {string} */
+                            profileMode?: "persistent" | "temporary";
+                            profileName?: string;
+                            /** @enum {string} */
+                            startPolicy: "require-running" | "start-if-needed";
+                            values?: {
+                                [key: string]: string;
+                            };
+                            mappings: {
+                                [key: string]: string;
+                            };
+                            /** Format: uuid */
+                            id: string;
+                            revision: number;
+                            configuredSecrets: string[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_deliveries: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        createdAt: string;
+                        outcomes: {
+                            /** Format: uuid */
+                            listenerId: string;
+                            workflowId: string;
+                            /** Format: uuid */
+                            runId?: string;
+                            /** @enum {string} */
+                            status: "queued" | "target_busy" | "invalid_inputs" | "workflow_changed" | "unavailable";
+                        }[];
+                    }[];
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_deliver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    capability: string;
+                    /** @enum {string} */
+                    method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
+                    raw: string;
+                    idempotencyKey?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        deliveryId: string;
+                    };
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {number} */
+                        statusCode: 405;
+                        /** @enum {string} */
+                        code: "webhook_method_not_allowed";
+                        allowedMethods: ("GET" | "POST" | "PUT" | "PATCH" | "DELETE")[];
+                    };
                 };
             };
         };
@@ -8855,7 +9928,10 @@ export interface operations {
     ScheduledTasksController_remove: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Apply the operation only while the stored action type matches this value. */
+                "x-expected-action-type"?: string;
+            };
             path: {
                 id: string;
             };
@@ -8876,7 +9952,10 @@ export interface operations {
     ScheduledTasksController_update: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Apply the operation only while the stored action type matches this value. */
+                "x-expected-action-type"?: string;
+            };
             path: {
                 id: string;
             };
@@ -8901,7 +9980,10 @@ export interface operations {
     ScheduledTasksController_runNow: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Apply the operation only while the stored action type matches this value. */
+                "x-expected-action-type"?: string;
+            };
             path: {
                 id: string;
             };

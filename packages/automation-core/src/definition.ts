@@ -154,7 +154,15 @@ export const visitAutomationSteps = (
   }
 };
 
+export interface WorkflowInputDeclaration {
+  key: string;
+  type: "text" | "secret";
+  required?: boolean;
+  default?: string;
+}
+
 export interface AutomationDefinitionSpec {
+  inputs?: WorkflowInputDeclaration[];
   steps: AutomationDefinitionStep[];
 }
 

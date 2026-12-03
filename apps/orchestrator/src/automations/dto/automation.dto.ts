@@ -20,12 +20,30 @@ import { AutomationLastStatus } from '../entities/automation.entity';
 import {
   AutomationDefinitionDto,
   AutomationTagDto,
+  WorkflowInputDeclarationDto,
 } from './automation-definition.dto';
 
 import { AutomationOwnerDto } from './automation-request-target.dto';
 import { AutomationAiModelSelectionDto } from './automation-ai-model-selection.dto';
 
 export class CreateAutomationDto extends AutomationOwnerDto {
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string', nullable: true },
+    writeOnly: true,
+    description:
+      'Set a secret default, or send null to remove it. Omitted keys are preserved.',
+  })
+  @IsOptional()
+  @IsObject()
+  secretChanges?: Record<string, string | null>;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  inputRevision?: number;
+
   @ApiPropertyOptional({
     description:
       'YAML automation definition. Required unless definition is supplied.',
@@ -182,6 +200,12 @@ export class AutomationSummaryDto {
 }
 
 export class AutomationDto extends AutomationSummaryDto {
+  @ApiPropertyOptional({ type: String, isArray: true })
+  configuredSecrets?: string[];
+
+  @ApiPropertyOptional()
+  inputRevision?: number;
+
   @ApiProperty({ type: AutomationDefinitionDto })
   definition!: AutomationDefinitionDto;
 
@@ -198,6 +222,15 @@ class AutomationGridRowDto extends AutomationSummaryDto {
 }
 
 export class RunnableAutomationOptionDto {
+  @ApiPropertyOptional({ type: 'integer', minimum: 0 })
+  inputRevision?: number;
+
+  @ApiPropertyOptional({ type: WorkflowInputDeclarationDto, isArray: true })
+  inputs?: WorkflowInputDeclarationDto[];
+
+  @ApiPropertyOptional({ type: String, isArray: true })
+  configuredSecrets?: string[];
+
   @ApiProperty()
   id!: string;
 

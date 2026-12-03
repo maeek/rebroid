@@ -91,6 +91,15 @@ it('requires startup permission on manual starts and permits attaching to the cu
   expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', attach)
 })
 
+it('returns a recoverable form conflict when the input revision changed during authorization', async () => {
+  vi.mocked(orchestratorAutomationsClient.run).mockRejectedValue(
+    new OrchestratorRequestError('Workflow inputs changed.', 409, 'request', { code: 'workflow_inputs_changed' })
+  )
+  const input = { targetDeviceId: 'target', inputs: { key: 'fixture' }, inputRevision: 7 }
+  await expect(runAutomationAction('workflow', input)).resolves.toEqual({ staleInputs: true })
+  expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', input)
+})
+
 it('requires the current ready attachment for manual external runs', async () => {
   vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockRejectedValue(
     new OrchestratorRequestError('Unknown managed device', 404)

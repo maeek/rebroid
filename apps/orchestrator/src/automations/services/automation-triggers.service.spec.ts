@@ -45,6 +45,10 @@ describe('trigger configuration', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    getEntity.mockResolvedValue({
+      id: input.automationId,
+      definitionJson: JSON.stringify({ spec: { steps: [] } }),
+    });
     database = await new SerializedSqliteDataSource({
       type: 'better-sqlite3',
       database: ':memory:',
@@ -69,7 +73,10 @@ describe('trigger configuration', () => {
             findByOwnerAndId,
           },
         },
-        { provide: AutomationRunnerService, useValue: { enqueue } },
+        {
+          provide: AutomationRunnerService,
+          useValue: { enqueue, validateBoundFields: jest.fn() },
+        },
         {
           provide: AutomationRunsRepository,
           useValue: {
@@ -114,6 +121,202 @@ describe('trigger configuration', () => {
       id: 'accepted-run',
     });
     expect(enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps saved secrets write-only through reads, unrelated changes, stale writes and rotation', async () => {
+    const originalKey = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '44'.repeat(32);
+    try {
+      const definitionJson = JSON.stringify({
+        spec: { inputs: [{ key: 'marker', type: 'secret' }], steps: [] },
+      });
+      const workflow = {
+        id: input.automationId,
+        ownerUserId: 'owner',
+        definitionJson,
+      };
+      getEntity.mockResolvedValue(workflow);
+      const secret = '  simulated comparison value ';
+      const trigger = await service.create({
+        ...input,
+        secretChanges: { marker: secret },
+      });
+      expect(trigger.configuredSecrets).toEqual(['marker']);
+      const loaded = await repository.findByOwnerAndId('owner', trigger.id);
+      expect(loaded?.inputSecretsJson).toBeTruthy();
+      expect(loaded?.inputSecretsJson).not.toContain(secret);
+      const renamed = await service.update('owner', trigger.id, {
+        name: 'Renamed',
+      });
+      expect(
+        (await repository.findByOwnerAndId('owner', trigger.id))
+          ?.inputSecretsJson,
+      ).toBe(loaded?.inputSecretsJson);
+      expect(
+        JSON.stringify([
+          trigger,
+          renamed,
+          await service.list('owner'),
+          await service.get('owner', trigger.id),
+        ]),
+      ).not.toContain(secret);
+      await expect(
+        service.update('owner', trigger.id, {
+          inputRevision: trigger.inputRevision,
+          secretChanges: { marker: 'replacement' },
+        }),
+      ).rejects.toThrow('Reload');
+      enqueue.mockResolvedValueOnce({ id: 'run' });
+      await service.run('owner', trigger.id);
+      const options = enqueue.mock.calls[0][2] as {
+        inputs: Record<string, string>;
+        assertInputBindings: () => Promise<void>;
+      };
+      expect(options.inputs).toEqual({ marker: secret });
+      await options.assertInputBindings();
+      const cleared = await service.update('owner', trigger.id, {
+        inputRevision: renamed.inputRevision,
+        secretChanges: { marker: null },
+      });
+      expect(cleared.configuredSecrets).toEqual([]);
+      await expect(options.assertInputBindings()).rejects.toThrow(
+        'have changed',
+      );
+    } finally {
+      if (originalKey === undefined)
+        delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+      else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = originalKey;
+    }
+  });
+
+  it('preserves a rotated credential when another caller retargets a schedule without its current revision', async () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      WORKFLOW_INPUT_ENCRYPTION_KEYS: '55'.repeat(32),
+    });
+    try {
+      const source = {
+        id: input.automationId,
+        ownerUserId: input.ownerUserId,
+        definitionJson: JSON.stringify({
+          spec: { inputs: [{ key: 'marker', type: 'secret' }], steps: [] },
+        }),
+      };
+      getEntity.mockResolvedValue(source);
+      const original = await service.create({
+        ...input,
+        secretChanges: { marker: 'first test value' },
+      });
+      const rotated = await service.update('owner', original.id, {
+        inputRevision: original.inputRevision,
+        secretChanges: { marker: 'second test value' },
+      });
+      const afterRotation = await repository.findByOwnerAndId(
+        'owner',
+        original.id,
+      );
+      const destination = { ...source, id: 'another-workflow' };
+      getEntity.mockResolvedValue(destination);
+      for (const inputRevision of [undefined, original.inputRevision]) {
+        await expect(
+          service.update('owner', original.id, {
+            automationId: destination.id,
+            inputRevision,
+          }),
+        ).rejects.toThrow('Reload');
+      }
+      await expect(
+        repository.findByOwnerAndId('owner', original.id),
+      ).resolves.toMatchObject({
+        automationId: source.id,
+        inputRevision: rotated.inputRevision,
+        inputSecretsJson: afterRotation!.inputSecretsJson,
+      });
+      await expect(
+        service.update('owner', original.id, {
+          automationId: destination.id,
+          inputRevision: rotated.inputRevision,
+        }),
+      ).resolves.toMatchObject({
+        automationId: destination.id,
+        configuredSecrets: [],
+      });
+      getEntity.mockResolvedValue(source);
+      await expect(
+        service.update('owner', original.id, { automationId: source.id }),
+      ).resolves.toMatchObject({
+        automationId: source.id,
+        configuredSecrets: [],
+      });
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('repairs obsolete managed-schedule secrets explicitly and preserves other credentials', async () => {
+    const originalKey = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '44'.repeat(32);
+    try {
+      const setKeys = (keys: string[]) =>
+        getEntity.mockResolvedValue({
+          id: input.automationId,
+          ownerUserId: 'owner',
+          definitionJson: JSON.stringify({
+            spec: {
+              steps: [],
+              inputs: keys.map((key) => ({ key, type: 'secret' })),
+            },
+          }),
+        });
+      setKeys(['retired', 'keep']);
+      const trigger = await service.create({
+        ...input,
+        secretChanges: { retired: 'old-value', keep: 'kept-value' },
+      });
+      setKeys(['keep']);
+      await expect(service.run('owner', trigger.id)).rejects.toThrow(
+        'unavailable secret',
+      );
+      // Editing other bindings must not silently delete a saved credential.
+      await expect(
+        service.update('owner', trigger.id, {
+          inputRevision: trigger.inputRevision,
+          triggerConfig: { inputs: {} },
+        }),
+      ).rejects.toThrow('unavailable secret');
+      const renamed = await service.update('owner', trigger.id, {
+        name: 'Updated schedule',
+      });
+      await expect(
+        service.update('owner', trigger.id, {
+          inputRevision: trigger.inputRevision,
+          secretChanges: { retired: null },
+        }),
+      ).rejects.toThrow('Reload');
+      expect(renamed.configuredSecrets).toEqual(['retired', 'keep']);
+      const repaired = await service.update('owner', trigger.id, {
+        inputRevision: renamed.inputRevision,
+        secretChanges: { retired: null },
+      });
+      expect(repaired.configuredSecrets).toEqual(['keep']);
+      for (const inputRevision of [renamed.inputRevision, undefined]) {
+        await expect(
+          service.update('owner', trigger.id, {
+            inputRevision,
+            secretChanges: { retired: null },
+          }),
+        ).rejects.toMatchObject({ status: 409 });
+      }
+      enqueue.mockResolvedValueOnce({ id: 'run' });
+      await service.run('owner', trigger.id);
+      expect(enqueue.mock.calls[0][2]).toMatchObject({
+        inputs: { keep: 'kept-value' },
+      });
+    } finally {
+      if (originalKey === undefined)
+        delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+      else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = originalKey;
+    }
   });
 
   it('keeps the timer registered when deletion fails', async () => {

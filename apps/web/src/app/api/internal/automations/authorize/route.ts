@@ -1,5 +1,6 @@
 import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/automation-core/ai-run'
 import { z } from 'zod'
+import { reauthorizeApiToken } from '@/server/auth/api-tokens'
 import { hasInternalSecret } from '@/server/auth/internal-secret'
 import { authorizeAutomationExecution } from '@/server/automations/authorize-execution'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -13,6 +14,8 @@ const inputSchema = z
   .object({
     ownerUserId: z.string().min(1).max(200),
     targetDeviceId: z.string().min(1).max(200),
+    webhook: z.literal(true).optional(),
+    apiTokenId: z.uuid().optional(),
     attachmentId: z.uuid().optional(),
     command: z.string().max(120).optional(),
     definition: z.custom<AutomationDefinition>(value => Boolean(value && typeof value === 'object' && 'spec' in value)),
@@ -28,6 +31,7 @@ export const POST = async (request: Request) => {
   const input = inputSchema.safeParse(await request.json().catch(() => null))
   if (!input.success) return new Response(null, { status: 400, headers: { 'x-request-id': requestId } })
   try {
+    if (input.data.apiTokenId) reauthorizeApiToken(input.data.ownerUserId, input.data.apiTokenId, 'runs:start')
     const { maxOpenApps, canUseInternet, defaultAiCapabilities } = await authorizeAutomationExecution(input.data)
     if (defaultAiCapabilities !== undefined && request.headers.get(AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER) !== '1') {
       return new Response(null, { status: 503, headers: { 'x-request-id': requestId } })

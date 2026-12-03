@@ -5,10 +5,10 @@ import { IconArrowBackUp, IconArrowForwardUp, IconChevronLeft } from '@tabler/ic
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { EditableTitle } from '@/shared/ui/page/editable-title'
 import { pageBackButtonClassName } from '@/shared/ui/page/page-breadcrumbs'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { handleEditorHistoryShortcut, type useAutomationEditorHistory } from './use-automation-editor-history'
-import { WorkflowEditorTitle } from './workflow-editor-title'
 import styles from './workflow-editor-workspace.module.css'
 
 export const WorkflowEditorWorkspace = ({
@@ -84,10 +84,13 @@ export const WorkflowEditorWorkspace = ({
             </Link>
           </Button>
           <div className='flex min-h-(--page-header-control-size) min-w-0 flex-1 items-center'>
-            <WorkflowEditorTitle
-              title={title}
-              onRename={disabled || yamlOpen ? undefined : onRename}
-            />
+            <h1 className='min-w-0 flex-1 text-lg font-medium [overflow-wrap:anywhere] max-sm:truncate'>
+              <EditableTitle
+                title={title}
+                label='Workflow name'
+                onRename={disabled || yamlOpen ? undefined : onRename}
+              />
+            </h1>
           </div>
         </div>
 

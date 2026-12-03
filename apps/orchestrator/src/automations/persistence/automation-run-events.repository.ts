@@ -1,3 +1,8 @@
+import {
+  assertNewApiRun,
+  recordApiRun,
+  type ApiRunGrant,
+} from './api-run-receipt';
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import {
@@ -85,6 +90,9 @@ type QueuedRun = Pick<
   | 'shortcutId'
   | 'shortcutRevision'
   | 'invocationKey'
+  | 'apiTokenId'
+  | 'webhookEndpointId'
+  | 'webhookDeliveryId'
   | 'automationTriggerId'
   | 'ownerUserId'
   | 'targetDeviceId'
@@ -147,81 +155,99 @@ export class AutomationRunEventsRepository {
   enqueueRun(
     input: QueuedRun,
     userMessage?: { prompt: string; clientMessageId?: string },
+    apiGrant?: ApiRunGrant,
   ) {
     return this.persistEvent(async (manager) => {
-      if (input.targetKind === 'external') {
-        // Read the attachment under the same transaction as the device reservation.
-        const attachmentId = await this.attachments.readOwnedAttachmentId(
-          manager,
-          input.targetDeviceId,
-          input.ownerUserId,
-        );
-        if (
-          input.targetAttachmentId &&
-          attachmentId !== input.targetAttachmentId
-        ) {
-          throw new ConflictException(
-            'The external attachment changed before the run could be queued.',
-          );
-        }
-        input = { ...input, targetAttachmentId: attachmentId };
-      }
-      const runs = manager.getRepository(AutomationRun);
-      const reservation = runs.create({
-        ...input,
-        status: AutomationRunStatus.Queued,
-        createdAt: new Date(),
-        startedAt: null,
-        completedAt: null,
-        error: null,
-        lastEventSequence: 0,
-      });
-      let run: AutomationRun;
-      try {
-        run = await runs.save(reservation);
-      } catch (error) {
-        if (
-          input.invocationKey &&
-          error instanceof QueryFailedError &&
-          error.driverError.message ===
-            'UNIQUE constraint failed: automation_runs.ownerUserId, automation_runs.invocationKey'
-        ) {
-          throw new ShortcutInvocationConflictError(
-            'This invocation was already queued.',
-            { cause: error },
-          );
-        }
-        if (isActiveTargetConflict(error)) {
-          throw new AutomationRunTargetConflictError(
-            'An automation run already reserves this target.',
-            { cause: error },
-          );
-        }
-        throw error;
-      }
-      const identity = { runId: run.id, ownerUserId: run.ownerUserId };
-      const queued = await this.appendInTransaction(manager, {
-        ...identity,
-        type: 'run.queued',
-        message: 'Automation queued.',
-        data: { automationId: run.automationId, trigger: run.trigger },
-      });
-      const events = [toRecord(queued)];
-      if (userMessage) {
-        events.push(
-          toRecord(
-            await this.appendInTransaction(manager, {
-              ...identity,
-              type: 'ai.user.message',
-              message: userMessage.prompt,
-              data: { clientMessageId: userMessage.clientMessageId ?? null },
-            }),
-          ),
-        );
-      }
-      run.lastEventSequence = events[events.length - 1].sequence;
-      return { run, events };
+      if (apiGrant?.deliveryKey)
+        await assertNewApiRun(manager, input.ownerUserId, apiGrant);
+      const result = await this.enqueueInTransaction(
+        manager,
+        apiGrant ? { ...input, apiTokenId: apiGrant.apiTokenId } : input,
+        userMessage,
+      );
+      if (apiGrant?.deliveryKey)
+        await recordApiRun(manager, input.ownerUserId, apiGrant, result.run.id);
+      return result;
     });
+  }
+
+  async enqueueInTransaction(
+    manager: EntityManager,
+    input: QueuedRun,
+    userMessage?: { prompt: string; clientMessageId?: string },
+  ) {
+    if (input.targetKind === 'external') {
+      // Read the attachment under the same transaction as the device reservation.
+      const attachmentId = await this.attachments.readOwnedAttachmentId(
+        manager,
+        input.targetDeviceId,
+        input.ownerUserId,
+      );
+      if (
+        input.targetAttachmentId &&
+        attachmentId !== input.targetAttachmentId
+      ) {
+        throw new ConflictException(
+          'The external attachment changed before the run could be queued.',
+        );
+      }
+      input = { ...input, targetAttachmentId: attachmentId };
+    }
+    const runs = manager.getRepository(AutomationRun);
+    const reservation = runs.create({
+      ...input,
+      status: AutomationRunStatus.Queued,
+      createdAt: new Date(),
+      startedAt: null,
+      completedAt: null,
+      error: null,
+      lastEventSequence: 0,
+    });
+    let run: AutomationRun;
+    try {
+      run = await runs.save(reservation);
+    } catch (error) {
+      if (
+        input.invocationKey &&
+        error instanceof QueryFailedError &&
+        error.driverError.message ===
+          'UNIQUE constraint failed: automation_runs.ownerUserId, automation_runs.invocationKey'
+      ) {
+        throw new ShortcutInvocationConflictError(
+          'This invocation was already queued.',
+          { cause: error },
+        );
+      }
+      if (isActiveTargetConflict(error)) {
+        throw new AutomationRunTargetConflictError(
+          'An automation run already reserves this target.',
+          { cause: error },
+        );
+      }
+      throw error;
+    }
+    const identity = { runId: run.id, ownerUserId: run.ownerUserId };
+    const queued = await this.appendInTransaction(manager, {
+      ...identity,
+      type: 'run.queued',
+      message: 'Automation queued.',
+      data: { automationId: run.automationId, trigger: run.trigger },
+    });
+    const events = [toRecord(queued)];
+    if (userMessage) {
+      events.push(
+        toRecord(
+          await this.appendInTransaction(manager, {
+            ...identity,
+            type: 'ai.user.message',
+            message: userMessage.prompt,
+            data: { clientMessageId: userMessage.clientMessageId ?? null },
+          }),
+        ),
+      );
+    }
+    run.lastEventSequence = events[events.length - 1].sequence;
+    return { run, events };
   }
 
   appendWhileRunning(input: AutomationRunEventInput) {

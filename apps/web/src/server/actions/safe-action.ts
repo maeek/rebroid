@@ -46,6 +46,15 @@ const safeMessageForActionError = (error: unknown, fallbackMessage: string) => {
   }
 
   if (error instanceof OrchestratorRequestError) {
+    if (error.status === 409 && error.details?.code === 'workflow_inputs_changed') {
+      return 'Review the current workflow inputs and supply their inputRevision before starting a new run.'
+    }
+    if (error.status === 409 && error.details?.code === 'webhook_workflow_changed') {
+      return 'Workflow changed. Reload and review its inputs before saving the listener.'
+    }
+    if (error.status === 503 && error.details?.code === 'webhook_key_unavailable') {
+      return 'The webhook encryption key is unavailable. Check the orchestrator workflow keyring and try again.'
+    }
     if (
       error.message.startsWith(orchestratorTransportPrefix) ||
       error.status === 502 ||

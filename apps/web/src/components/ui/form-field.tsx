@@ -23,6 +23,7 @@ interface FormFieldProps {
   hint?: React.ReactNode
   hintPending?: boolean
   label: React.ReactNode
+  labelAction?: React.ReactNode
   layout?: 'vertical' | 'horizontal'
   /** Shows an unsaved-change marker without changing label alignment. */
   modified?: boolean
@@ -51,6 +52,7 @@ export const FormField = (props: FormFieldProps) => {
     hint,
     hintPending,
     label,
+    labelAction,
     layout = 'horizontal',
     required,
     resetAction,
@@ -108,7 +110,7 @@ export const FormField = (props: FormFieldProps) => {
       )}
     >
       <div className={cn('grid min-w-0 gap-1', fieldLayout === 'horizontal' ? 'flex-1' : 'w-full')}>
-        <div className='flex min-w-0 items-center gap-1'>
+        <div className={cn('flex min-w-0 items-center gap-1', labelAction && 'flex-wrap gap-x-2')}>
           <Label
             htmlFor={id}
             className='relative min-w-0 only:flex-1 leading-5 touch:text-base/6'
@@ -117,6 +119,7 @@ export const FormField = (props: FormFieldProps) => {
             {label}
             {required ? <span className='ml-1 text-xs font-medium text-foreground-muted'>*</span> : null}
           </Label>
+          {labelAction && !loading ? <div className='ml-auto'>{labelAction}</div> : null}
           {showReset && resetAction ? (
             <RowActionButton
               label={resetAction.label}

@@ -2,7 +2,7 @@ import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy
 import { AndroidAppsRemovalCleanupService } from './android-apps-removal-cleanup.service';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
-import { InitializeSqliteSchema1800000008000 } from '../../../database/migrations/1800000008000-initialize-sqlite-schema';
+import { InitializeSqliteSchema1800000009000 } from '../../../database/migrations/1800000009000-initialize-sqlite-schema';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
@@ -32,7 +32,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
       type: 'better-sqlite3',
       database: ':memory:',
       entities: [AndroidApplication, AndroidAppLifecycleJob],
-      migrations: [InitializeSqliteSchema1800000008000],
+      migrations: [InitializeSqliteSchema1800000009000],
       migrationsRun: true,
     }).initialize();
     const creating = deferred();

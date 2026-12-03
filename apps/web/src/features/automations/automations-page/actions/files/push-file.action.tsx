@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { actionInputBinding } from '@rebroid/automation-core/command-registry'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { workflowInputKey } from '../../steps/value-ref/workflow-input-key'
 import { TextField } from '../shared/action-fields'
 import { AdvancedActionFields } from '../shared/advanced-action-fields'
 import { normalizeStringInput, stringInputValue } from '../shared/input-values'
@@ -29,8 +30,12 @@ function PushFileFields({ input, patchInput }: Parameters<AutomationActionDefini
     applyInput.current = patchInput
   }, [patchInput])
   useEffect(() => () => activeReader.current?.abort(), [])
+  const variable = workflowInputKey(input.contentBase64)
   const linked = actionInputBinding(input.contentBase64)
   const contents = stringInputValue(input, 'contentBase64')
+  let contentSummary = contents ? 'Embedded content' : undefined
+  if (linked) contentSummary = 'Uses step output'
+  if (variable) contentSummary = `Uses variable · ${variable}`
   return (
     <div className='grid gap-3'>
       <TextField
@@ -82,15 +87,15 @@ function PushFileFields({ input, patchInput }: Parameters<AutomationActionDefini
         </p>
       ) : null}
       <AdvancedActionFields
-        label='Base64 and step outputs'
-        open={Boolean(linked)}
-        summary={linked ? 'Uses step output' : contents ? 'Embedded content' : undefined}
+        label='Base64 or variable'
+        open={Boolean(variable || linked)}
+        summary={contentSummary}
       >
         <TextField
           multiline
           field='contentBase64'
           label='File contents (base64)'
-          description='Paste encoded content or use the File content output of an earlier step.'
+          description='Use base64-encoded content from a fixed value, a variable, or an earlier step.'
           className='font-mono'
           value={contents}
           onChange={value => patchInput({ contentBase64: value })}

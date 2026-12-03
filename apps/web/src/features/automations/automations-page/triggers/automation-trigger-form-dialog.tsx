@@ -1,7 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import { IconDeviceFloppy, IconPlus } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
+import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import {
   Dialog,
   DialogContent,
@@ -14,11 +16,14 @@ import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
+import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import { ScheduleEditor } from '@/shared/ui/schedule/schedule-editor'
+import { SavedSecretField } from '../editor/saved-secret-field'
 import { triggerApplicationOption, triggerWorkflowOption } from './automation-trigger-resource-options'
 import { AutomationTriggerTagPicker } from './automation-trigger-tag-picker'
 import { appProfileMode, appProfileName, appSavedProfiles } from './automation-trigger-utils'
@@ -58,8 +63,20 @@ export function AutomationTriggerFormDialog({
   onUpdateWorkflow: (automationId: string) => void
   onUpdateTargetApplication: (targetDeviceId: string) => void
 }) {
+  const [confirmSecretRemoval, setConfirmSecretRemoval] = useState(false)
   const selectedWorkflow = automations.find(automation => automation.id === form?.automationId)
   const validTarget = Boolean(selectedApplication && selectedWorkflow)
+  const textInputs = selectedWorkflow?.inputs?.filter(input => input.type === 'text') ?? []
+  const obsoleteKeys = selectedWorkflow
+    ? Object.keys(form?.inputs ?? {}).filter(key => !textInputs.some(input => input.key === key))
+    : []
+  const obsoleteSecretKeys =
+    form?.configuredSecrets?.filter(
+      key =>
+        selectedWorkflow &&
+        form.secretChanges?.[key] !== null &&
+        !selectedWorkflow.inputs?.some(input => input.key === key && input.type === 'secret')
+    ) ?? []
   return (
     <FieldChangesProvider
       value={form}
@@ -227,6 +244,85 @@ export function AutomationTriggerFormDialog({
                     )}
                   </fieldset>
                   <div className='grid min-w-0 gap-x-form-column gap-y-4 lg:col-span-2 lg:grid-cols-2 xl:col-span-1 xl:grid-cols-1'>
+                    {obsoleteKeys.length > 0 && (
+                      <Notice
+                        tone='warning'
+                        title='Obsolete text overrides'
+                        description={`This workflow no longer accepts text for ${obsoleteKeys.join(', ')}.`}
+                        actions={
+                          <Button
+                            type='button'
+                            size='sm'
+                            variant='secondary'
+                            onClick={() =>
+                              onUpdateForm(current => {
+                                const inputs = { ...current.inputs }
+                                for (const key of obsoleteKeys) delete inputs[key]
+                                return { ...current, inputs }
+                              })
+                            }
+                          >
+                            Remove obsolete overrides
+                          </Button>
+                        }
+                      />
+                    )}
+                    {obsoleteSecretKeys.length > 0 && (
+                      <Notice
+                        tone='warning'
+                        title='Obsolete secret overrides'
+                        description={`This workflow no longer accepts a secret for ${obsoleteSecretKeys.join(', ')}.`}
+                        actions={
+                          <Button
+                            type='button'
+                            size='sm'
+                            variant='secondary'
+                            onClick={() => setConfirmSecretRemoval(true)}
+                          >
+                            Remove obsolete secrets
+                          </Button>
+                        }
+                      />
+                    )}
+                    <ConfirmMutationDialog
+                      open={confirmSecretRemoval}
+                      onOpenChange={setConfirmSecretRemoval}
+                      title='Remove obsolete secrets?'
+                      description={`Saving this trigger will delete the saved overrides for ${obsoleteSecretKeys.join(', ')}.`}
+                      confirmLabel='Remove secrets'
+                      onConfirm={() => {
+                        onUpdateForm(current => {
+                          const secretChanges = { ...current.secretChanges }
+                          for (const key of obsoleteSecretKeys) secretChanges[key] = null
+                          return { ...current, secretChanges }
+                        })
+                        setConfirmSecretRemoval(false)
+                      }}
+                    />
+                    <WorkflowRunInputs
+                      inputs={textInputs}
+                      values={form.inputs ?? {}}
+                      onChange={inputs => onUpdateForm(current => ({ ...current, inputs }))}
+                    />
+                    {selectedWorkflow?.inputs
+                      ?.filter(input => input.type === 'secret')
+                      .map(input => (
+                        <SavedSecretField
+                          key={input.key}
+                          label={input.key}
+                          saved={form.configuredSecrets?.includes(input.key) === true}
+                          inherited={selectedWorkflow.configuredSecrets?.includes(input.key)}
+                          change={form.secretChanges?.[input.key]}
+                          onChange={value =>
+                            onUpdateForm(current => {
+                              const secretChanges = { ...current.secretChanges }
+                              if (value === undefined) delete secretChanges[input.key]
+                              else secretChanges[input.key] = value
+                              return { ...current, secretChanges }
+                            })
+                          }
+                        />
+                      ))}
                     <ScheduleEditor
                       schedule={form.schedule}
                       onScheduleChange={patch =>

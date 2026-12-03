@@ -4,6 +4,10 @@ import type { ScheduleDraft } from '@/shared/model/automation-schedule'
 import type { AutomationTag } from '@rebroid/automation-core/definition'
 
 export type TriggerFormState = {
+  inputRevision?: number
+  inputs?: Record<string, string>
+  secretChanges?: Record<string, string | null>
+  configuredSecrets?: string[]
   id?: string
   name: string
   description: string

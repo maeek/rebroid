@@ -237,6 +237,7 @@ export const AutomationEditorActions = ({
         >
           <DialogContent
             data-editor-dialog=''
+            className='max-h-[85dvh] overflow-y-auto'
             finalFocus={menuTriggerRef}
             showCloseButton={false}
           >

@@ -29,6 +29,8 @@ export class AutomationRunAuthorizationService {
     targetDeviceId: string,
     target: {
       operation: 'attach' | 'start';
+      webhook?: true;
+      apiTokenId?: string;
       attachmentId?: string;
       command?: string;
       profileMode?: string | null;

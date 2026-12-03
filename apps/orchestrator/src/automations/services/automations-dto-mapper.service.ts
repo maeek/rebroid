@@ -37,6 +37,12 @@ export class AutomationsDtoMapper {
         definition.metadata.tags ?? [],
         latestRun,
       ),
+      inputRevision: automation.inputRevision ?? 0,
+      ...(definition.spec.inputs?.length && {
+        configuredSecrets: Object.keys(
+          JSON.parse(automation.inputSecretsJson ?? '{}') as object,
+        ),
+      }),
       definition,
       yaml: this.definitions.toYaml(definition),
     };
@@ -107,6 +113,12 @@ export class AutomationsDtoMapper {
   ): AutomationTriggerDto {
     return {
       id: trigger.id,
+      inputRevision: trigger.inputRevision ?? 0,
+      ...(trigger.inputSecretsJson && {
+        configuredSecrets: Object.keys(
+          JSON.parse(trigger.inputSecretsJson) as object,
+        ),
+      }),
       ownerUserId: trigger.ownerUserId,
       name: trigger.name,
       description: trigger.description,

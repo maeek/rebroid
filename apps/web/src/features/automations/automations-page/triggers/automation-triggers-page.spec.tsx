@@ -267,6 +267,91 @@ describe('Triggers editor workflow', () => {
     )
   })
 
+  it.each([true, false])('repairs obsolete overrides with current text inputs present: %s', async hasTextInput => {
+    const trigger = {
+      ...previewTrigger,
+      inputRevision: 7,
+      triggerConfig: {
+        ...previewTrigger.triggerConfig,
+        inputs: { oldName: 'outdated', pin: 'old text', ...(hasTextInput && { region: 'west' }) }
+      }
+    }
+    vi.mocked(updateAutomationTriggerAction).mockResolvedValue(actionOk(trigger))
+    render(
+      <AutomationTriggersPage
+        initialApplications={[applicationPreview]}
+        targetApps={[applicationPreview]}
+        initialAutomations={[
+          {
+            ...previewWorkflowOption,
+            inputs: [
+              { key: 'pin', type: 'secret' },
+              ...(hasTextInput
+                ? [
+                    { key: 'region', type: 'text' as const },
+                    { key: 'newName', type: 'text' as const }
+                  ]
+                : [])
+            ]
+          }
+        ]}
+        triggersPage={{ items: [trigger], total: 1, page: 1, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }}
+        gridQuery={{}}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: previewTrigger.name }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Edit trigger' }))
+    expect(dialog.getByText('This workflow no longer accepts text for oldName, pin.')).toBeVisible()
+    expect(dialog.queryByDisplayValue('old text')).toBeNull()
+    if (hasTextInput) fireEvent.change(dialog.getByRole('textbox', { name: 'newName' }), { target: { value: 'ready' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Remove obsolete overrides' }))
+    expect(dialog.queryByText('Obsolete text overrides')).toBeNull()
+    expect(updateAutomationTriggerAction).not.toHaveBeenCalled()
+    fireEvent.click(dialog.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() =>
+      expect(updateAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(trigger.id, {
+        inputRevision: 7,
+        triggerConfig: { inputs: hasTextInput ? { region: 'west', newName: 'ready' } : {} }
+      })
+    )
+  })
+
+  it('names obsolete saved secrets and submits only confirmed removals with their trigger revision', async () => {
+    const trigger = { ...previewTrigger, configuredSecrets: ['retired'], inputRevision: 9 }
+    vi.mocked(updateAutomationTriggerAction).mockResolvedValue(actionOk(trigger))
+    render(
+      <AutomationTriggersPage
+        initialApplications={[applicationPreview]}
+        targetApps={[applicationPreview]}
+        initialAutomations={[previewWorkflowOption]}
+        triggersPage={{ items: [trigger], total: 1, page: 1, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }}
+        gridQuery={{}}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: previewTrigger.name }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Edit trigger' }))
+    const remove = dialog.getByRole('button', { name: 'Remove obsolete secrets' })
+    fireEvent.click(remove)
+    const confirmation = await screen.findByRole('dialog', { name: 'Remove obsolete secrets?' })
+    expect(within(confirmation).getByText(/saved overrides for retired/)).toBeVisible()
+    fireEvent.click(within(confirmation).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(confirmation).not.toBeInTheDocument())
+    expect(remove).toBeVisible()
+    fireEvent.click(remove)
+    const next = await screen.findByRole('dialog', { name: 'Remove obsolete secrets?' })
+    fireEvent.click(within(next).getByRole('button', { name: 'Remove secrets' }))
+    await waitFor(() => expect(next).not.toBeInTheDocument())
+    expect(dialog.queryByText('Obsolete secret overrides')).toBeNull()
+    expect(updateAutomationTriggerAction).not.toHaveBeenCalled()
+    fireEvent.click(dialog.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() =>
+      expect(updateAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(trigger.id, {
+        inputRevision: 9,
+        secretChanges: { retired: null }
+      })
+    )
+  })
+
   it('locks the editor while saving and keeps its draft after failure', async () => {
     let fail!: (error: Error) => void
     vi.mocked(createAutomationTriggerAction).mockImplementation(

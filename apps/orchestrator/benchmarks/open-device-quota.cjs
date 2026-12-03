@@ -17,8 +17,8 @@ const {
   assertOpenDeviceSlot,
 } = require('../dist/src/android-apps/common/services/open-device-quota');
 const {
-  InitializeSqliteSchema1800000008000,
-} = require('../dist/src/database/migrations/1800000008000-initialize-sqlite-schema');
+  InitializeSqliteSchema1800000009000,
+} = require('../dist/src/database/migrations/1800000009000-initialize-sqlite-schema');
 const {
   SerializedSqliteDataSource,
 } = require('../dist/src/database/serialized-sqlite-data-source');
@@ -40,7 +40,7 @@ async function benchmark(directory, stopped) {
     type: 'better-sqlite3',
     database: join(directory, String(stopped)),
     entities: [AndroidApplication, AndroidAppLifecycleJob],
-    migrations: [InitializeSqliteSchema1800000008000],
+    migrations: [InitializeSqliteSchema1800000009000],
     migrationsRun: true,
     prepareDatabase(connection) {
       connection.pragma('journal_mode = WAL');

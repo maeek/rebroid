@@ -1,6 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
-import { AutomationRunStatus } from '../entities/automation-run.entity';
+import { assertUnattendedWorkflow } from './automation-runner-policy';
+import {
+  AutomationRunStatus,
+  AutomationRunTrigger,
+} from '../entities/automation-run.entity';
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationRunnableResolverService } from './automation-runnable-resolver.service';
@@ -70,6 +74,9 @@ export class AutomationRunExecutionService {
         return;
       }
 
+      if (queuedRun.trigger === AutomationRunTrigger.Schedule)
+        assertUnattendedWorkflow(runnable.definition);
+      await input.targetOptions.assertInputBindings?.();
       const { target, ...permissions } = await this.targets.prepareTarget({
         ownerUserId: queuedRun.ownerUserId,
         targetDeviceId: queuedRun.targetDeviceId,
@@ -125,6 +132,20 @@ export class AutomationRunExecutionService {
       endExecution = this.metrics.beginAutomationRunExecution();
 
       const state: AutomationExecutionState = {
+        ...(input.targetOptions.inputs && {
+          inputs: input.targetOptions.inputs,
+          assertSecretAccess: async () => {
+            if (queuedRun.trigger === AutomationRunTrigger.Schedule)
+              assertUnattendedWorkflow(runnable.definition);
+            await input.targetOptions.assertInputBindings?.();
+            await input.targetOptions.assertWebhookGrant?.();
+          },
+          secretInputs: new Set(
+            runnable.definition.spec.inputs
+              ?.filter((i) => i.type === 'secret')
+              .map((i) => i.key),
+          ),
+        }),
         app: target,
         target,
         ...permissions,

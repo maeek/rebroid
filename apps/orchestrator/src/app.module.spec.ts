@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AppModule } from './app.module';
@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { AndroidApplication } from './android-apps/android-application.entity';
 import { AutomationRunEventsRepository } from './automations/persistence/automation-run-events.repository';
 import { AutomationRunsRepository } from './automations/persistence/automation-runs.repository';
-import { InitializeSqliteSchema1800000008000 } from './database/migrations/1800000008000-initialize-sqlite-schema';
+import { InitializeSqliteSchema1800000009000 } from './database/migrations/1800000009000-initialize-sqlite-schema';
 import {
   configureFastifyPlatform,
   createFastifyAdapter,
@@ -24,6 +24,8 @@ const envKeys = [
   'RUNTIME_LOGS_DIR',
   'SETTINGS_PATH',
   'UPLOADS_DIR',
+  'WORKFLOW_INPUT_ENCRYPTION_KEYS',
+  'WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE',
 ] as const;
 
 describe('AppModule', () => {
@@ -61,12 +63,107 @@ describe('AppModule', () => {
     await rm(temporaryDirectory, { recursive: true, force: true });
   });
 
+  it('rejects a database initialized by the previous prerelease before writing the new workflow tables', async () => {
+    const options = {
+      type: 'better-sqlite3' as const,
+      database: process.env.DATABASE_PATH!,
+    };
+    const legacy = await new DataSource(options).initialize();
+    try {
+      await legacy.query(
+        'CREATE TABLE migrations (id integer PRIMARY KEY AUTOINCREMENT, timestamp bigint NOT NULL, name varchar NOT NULL)',
+      );
+      await legacy.query(
+        'INSERT INTO migrations(timestamp,name) VALUES (?,?)',
+        [1800000008000, 'InitializeSqliteSchema1800000008000'],
+      );
+      await legacy.query('CREATE TABLE android_devices (id text PRIMARY KEY)');
+      await legacy.query('INSERT INTO android_devices(id) VALUES (?)', [
+        'retained',
+      ]);
+    } finally {
+      await legacy.destroy();
+    }
+    const current = new DataSource({
+      ...options,
+      migrations: [InitializeSqliteSchema1800000009000],
+      migrationsRun: true,
+    });
+    await expect(current.initialize()).rejects.toThrow(
+      'Unsupported orchestrator database schema',
+    );
+    const reopened = await new DataSource(options).initialize();
+    try {
+      expect(await reopened.query('SELECT id FROM android_devices')).toEqual([
+        { id: 'retained' },
+      ]);
+      expect(
+        await reopened.query('SELECT count(*) AS count FROM migrations'),
+      ).toEqual([{ count: 1 }]);
+    } finally {
+      await reopened.destroy();
+    }
+  });
+
+  it('stays healthy while a missing keyring blocks webhook secret operations', async () => {
+    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    const keyFile = join(temporaryDirectory, 'missing-keyring');
+    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE = keyFile;
+    const database = await new DataSource({
+      type: 'better-sqlite3',
+      database: process.env.DATABASE_PATH!,
+      migrations: [InitializeSqliteSchema1800000009000],
+      migrationsRun: true,
+    }).initialize();
+    try {
+      await database.query(
+        'INSERT INTO workflow_webhooks(id, ownerUserId, name, digest, sealedCapability) VALUES(?,?,?,?,?)',
+        [
+          randomUUID(),
+          'owner',
+          'Unrecoverable without key',
+          'test-digest',
+          'sealed-fixture',
+        ],
+      );
+    } finally {
+      await database.destroy();
+    }
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication<NestFastifyApplication>(
+      createFastifyAdapter(),
+    );
+    await configureFastifyPlatform(app);
+    await app.init();
+    expect(
+      (await app.inject({ method: 'GET', url: '/health/live' })).statusCode,
+    ).toBe(200);
+    const headers = { 'x-orchestrator-secret': 'test-secret' };
+    const summaries = await app.inject({
+      method: 'GET',
+      headers,
+      url: '/api/v1/workflow-webhooks/summaries?ownerUserId=owner',
+    });
+    expect(summaries.statusCode).toBe(200);
+    const create = await app.inject({
+      method: 'POST',
+      headers,
+      url: '/api/v1/workflow-webhooks?ownerUserId=owner',
+      payload: { name: 'New' },
+    });
+    expect(create.statusCode).toBe(503);
+    expect(create.json()).toMatchObject({ code: 'webhook_key_unavailable' });
+    await expect(stat(keyFile)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
   it('preserves stored workflow results when recovering an interrupted run', async () => {
     const results = [{ stepId: 'first' }, { stepId: 'second' }];
     const database = await new DataSource({
       type: 'better-sqlite3',
       database: join(temporaryDirectory, 'orchestrator.sqlite'),
-      migrations: [InitializeSqliteSchema1800000008000],
+      migrations: [InitializeSqliteSchema1800000009000],
       migrationsRun: true,
     }).initialize();
     try {

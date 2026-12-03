@@ -32,7 +32,10 @@ export const proxy = (request: NextRequest) => {
   const headers = new Headers(request.headers)
   headers.set('x-nonce', nonce)
   headers.set('x-request-id', requestId)
-  headers.set('x-pathname', request.nextUrl.pathname)
+  headers.set(
+    'x-pathname',
+    request.nextUrl.pathname.startsWith('/hooks/') ? '/hooks/[redacted]' : request.nextUrl.pathname
+  )
   headers.set('Content-Security-Policy', policy)
 
   const response = NextResponse.next({ request: { headers } })
@@ -44,7 +47,7 @@ export const proxy = (request: NextRequest) => {
 export const config = {
   matcher: [
     // Next.js clones bodies matched by Proxy. These routes check CSRF themselves and stream uploads.
-    '/api/((?!(?:apks/upload|runtime-images/build-context/upload|bff/devices/[^/]+/runtime/files/upload)/?$).*)',
+    '/api/((?!(?:apks/upload|public/v1/apks/upload|runtime-images/build-context/upload|bff/devices/[^/]+/runtime/files/upload)/?$).*)',
     {
       source: '/((?!api/|_next/static|_next/image|favicon.ico).*)',
       missing: [

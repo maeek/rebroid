@@ -38,6 +38,8 @@ const createService = (
     ephemeral?: object;
     execution?: object;
     devices?: object;
+    commands?: object;
+    workflows?: object;
   } = {},
 ) => {
   const runs = {
@@ -71,12 +73,63 @@ const createService = (
       execution,
       new MetricsService(),
       { assertEnabled: jest.fn() } as never,
+      (overrides.commands ?? {}) as never,
+      (overrides.workflows ?? {}) as never,
       overrides.devices as never,
     ),
   };
 };
 
 describe('AutomationRunnerService', () => {
+  it('validates bound values before reserving a device and keeps submitted inputs out of the stored run', async () => {
+    const definitionJson = JSON.stringify({
+      spec: {
+        inputs: [{ key: 'marker', type: 'secret', required: true }],
+        steps: [
+          {
+            id: 'presence',
+            uses: 'assert.textExists',
+            with: { text: { $input: 'marker' } },
+          },
+        ],
+      },
+    });
+    const automation = {
+      id: 'w',
+      ownerUserId: 'owner',
+      definitionJson,
+    } as never;
+    const value = 'private test marker';
+    const normalizeInput = jest.fn().mockImplementationOnce(() => {
+      throw new Error(value);
+    });
+    const { service, events, execution } = createService({
+      commands: { normalizeInput },
+    });
+    const runOptions = { targetDeviceId: 'target', inputs: { marker: value } };
+    expect(() =>
+      service.enqueue(automation, AutomationRunTrigger.Manual, runOptions),
+    ).toThrow('The inputs for workflow step "presence" are invalid.');
+    expect(events.enqueueRun).not.toHaveBeenCalled();
+    await service.enqueue(automation, AutomationRunTrigger.Manual, runOptions);
+    expect(normalizeInput).toHaveBeenLastCalledWith(
+      'assert.textExists',
+      { text: value },
+      [],
+    );
+    expect(
+      JSON.stringify(jest.mocked(events.enqueueRun).mock.calls),
+    ).not.toContain(value);
+    expect(execution.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        targetOptions: expect.objectContaining({ inputs: runOptions.inputs }),
+        capturedWorkflow: expect.objectContaining({
+          definition: JSON.parse(definitionJson),
+        }),
+      }),
+    );
+  });
+
   it('recovers the accepted run on a shortcut retry without dispatching it twice', async () => {
     const shortcutInvocation = {
       shortcutId: 'shortcut',
@@ -86,7 +139,7 @@ describe('AutomationRunnerService', () => {
     const automation = {
       id: run.automationId,
       ownerUserId: run.ownerUserId,
-      definitionJson: '{}',
+      definitionJson: JSON.stringify({ spec: { steps: [] } }),
     } as never;
     const accepted = { ...run, ...shortcutInvocation };
     const { service, execution } = createService({
@@ -223,7 +276,10 @@ describe('AutomationRunnerService', () => {
     const { service, execution } = createService({
       events: { enqueueRun: jest.fn().mockRejectedValue(error) },
     });
-    const automation = { ...run, definitionJson: '{}' } as never;
+    const automation = {
+      ...run,
+      definitionJson: JSON.stringify({ spec: { steps: [] } }),
+    } as never;
 
     await expect(
       service.enqueue(automation, AutomationRunTrigger.Manual, {
@@ -284,6 +340,31 @@ describe('AutomationRunnerService', () => {
       }),
     );
   });
+
+  it.each([AutomationRunTrigger.Api, AutomationRunTrigger.Schedule])(
+    'requires interactive approval for AI shell before admitting a %s run',
+    (trigger) => {
+      const { service, events } = createService();
+      const automation = {
+        ...run,
+        definitionJson: JSON.stringify({
+          spec: {
+            steps: [
+              {
+                id: 'agent',
+                uses: 'ai.run',
+                with: { rawShellPolicy: 'allowlisted' },
+              },
+            ],
+          },
+        }),
+      } as never;
+      expect(() => service.enqueue(automation, trigger)).toThrow(
+        'Raw AI shell access requires an interactive run.',
+      );
+      expect(events.enqueueRun).not.toHaveBeenCalled();
+    },
+  );
 
   it('enqueues persisted definitions and propagates unrelated storage errors', async () => {
     const automation = {

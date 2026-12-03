@@ -1,4 +1,4 @@
-import { InitializeSqliteSchema1800000008000 } from '../../database/migrations/1800000008000-initialize-sqlite-schema';
+import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
 import type { ExternalAttachmentReservationPort } from '../../android-apps/contracts/external-attachment-reservation.port';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { MetricsService } from '../../metrics/metrics.service';
@@ -22,7 +22,7 @@ it('returns each owned run’s latest 80 events and newest summary of each type 
     type: 'better-sqlite3',
     database: ':memory:',
     entities: [AutomationRunEvent],
-    migrations: [InitializeSqliteSchema1800000008000],
+    migrations: [InitializeSqliteSchema1800000009000],
     migrationsRun: true,
   }).initialize();
   try {
@@ -99,7 +99,7 @@ const createRunPersistence = async (status = AutomationRunStatus.Running) => {
     type: 'better-sqlite3',
     database: ':memory:',
     entities: [AutomationRun, AutomationRunEvent],
-    migrations: [InitializeSqliteSchema1800000008000],
+    migrations: [InitializeSqliteSchema1800000009000],
     migrationsRun: true,
   }).initialize();
   const queue = new SerialQueue();
@@ -765,6 +765,79 @@ it('projects ordered step results through the run and fences writes after cancel
     expect(await db.query('SELECT * FROM automation_run_step_results')).toEqual(
       [],
     );
+  } finally {
+    await db.destroy();
+  }
+});
+
+it('atomically deduplicates API admissions, detects changed content, and expires receipts independently of run history', async () => {
+  const { db, runs, events } = await createRunPersistence();
+  const grant = {
+    apiTokenId: 'test-token',
+    deliveryKey: 'release',
+    requestDigest: 'fingerprint',
+  };
+  const input = {
+    ownerUserId: 'owner',
+    targetDeviceId: 'target',
+    targetProfileMode: null,
+    targetProfileName: null,
+    automationId: 'workflow',
+    automationTriggerId: null,
+    trigger: AutomationRunTrigger.Api,
+  };
+  try {
+    const [first, duplicate] = await Promise.allSettled([
+      events.enqueueRun(input, undefined, grant),
+      events.enqueueRun(input, undefined, grant),
+    ]);
+    expect(first.status).toBe('fulfilled');
+    if (first.status !== 'fulfilled') throw first.reason;
+    const runId = first.value.run.id;
+    expect(first.value.run.apiTokenId).toBe(grant.apiTokenId);
+    expect(duplicate).toMatchObject({ status: 'rejected', reason: { runId } });
+    expect(
+      await db.query(
+        'SELECT count(*) AS count FROM automation_run_events WHERE runId=?',
+        [runId],
+      ),
+    ).toEqual([{ count: 1 }]);
+    await expect(
+      events.enqueueRun(input, undefined, {
+        ...grant,
+        requestDigest: 'different',
+      }),
+    ).rejects.toThrow('different request');
+    const busy = { ...grant, deliveryKey: 'new-request' };
+    await expect(
+      events.enqueueRun(input, undefined, busy),
+    ).rejects.toBeInstanceOf(AutomationRunTargetConflictError);
+    await expect(runs.readApiReceipt('owner', busy)).resolves.toBeUndefined();
+    await runs.deleteByIds('owner', [runId]);
+    await expect(runs.readApiReceipt('owner', grant)).resolves.toBe(runId);
+    await expect(
+      runs.readApiReceipt('another-owner', grant),
+    ).resolves.toBeUndefined();
+    await expect(
+      runs.readApiReceipt('owner', { ...grant, apiTokenId: 'another-token' }),
+    ).resolves.toBeUndefined();
+    await db.query('UPDATE api_run_receipts SET expiresAt=0');
+    await expect(runs.readApiReceipt('owner', grant)).resolves.toBeUndefined();
+    await db.query(
+      "CREATE TRIGGER reject_receipt BEFORE INSERT ON api_run_receipts BEGIN SELECT RAISE(ABORT,'receipt unavailable'); END",
+    );
+    await expect(events.enqueueRun(input, undefined, grant)).rejects.toThrow(
+      'receipt unavailable',
+    );
+    expect(
+      await db.query('SELECT * FROM automation_runs WHERE targetDeviceId=?', [
+        'target',
+      ]),
+    ).toEqual([]);
+    expect(await db.query('SELECT * FROM automation_run_events')).toEqual([]);
+    await db.query('DROP TRIGGER reject_receipt');
+    const renewed = await events.enqueueRun(input, undefined, grant);
+    expect(renewed.run.id).not.toBe(runId);
   } finally {
     await db.destroy();
   }

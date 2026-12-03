@@ -9,6 +9,8 @@ import {
   IsBoolean,
   IsEnum,
   IsIn,
+  IsInt,
+  Min,
   IsObject,
   IsOptional,
   IsString,
@@ -38,6 +40,14 @@ export class ListAutomationTriggersGridQueryDto extends ListAutomationsGridQuery
 }
 
 class AutomationScheduleTriggerConfigDto {
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+  })
+  @IsOptional()
+  @IsObject()
+  inputs?: Record<string, string>;
+
   @ApiProperty({ example: '0 9 * * *' })
   @IsString()
   @MinLength(5)
@@ -54,6 +64,21 @@ class AutomationScheduleTriggerConfigDto {
 }
 
 export class CreateAutomationTriggerDto extends AutomationProfileTargetDto {
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string', nullable: true },
+    writeOnly: true,
+  })
+  @IsOptional()
+  @IsObject()
+  secretChanges?: Record<string, string | null>;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  inputRevision?: number;
+
   @ApiProperty({ example: 'Daily setup' })
   @IsString()
   @MinLength(2)
@@ -118,6 +143,12 @@ export class UpdateAutomationTriggerDto extends PartialType(
 }
 
 export class AutomationTriggerDto {
+  @ApiPropertyOptional({ type: String, isArray: true })
+  configuredSecrets?: string[];
+
+  @ApiPropertyOptional()
+  inputRevision?: number;
+
   @ApiProperty()
   id!: string;
 

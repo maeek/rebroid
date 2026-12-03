@@ -1,3 +1,4 @@
+import { textInputOverrides } from '../definition/workflow-inputs';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { CronTick } from '../../common/cron-registration';
 import {
@@ -12,6 +13,7 @@ import {
 import { AutomationCronRegistryService } from '../scheduler/automation-cron-registry.service';
 
 export interface ScheduleTriggerConfig {
+  inputs?: Record<string, string>;
   cronExpression: string;
   startPolicy: AutomationStartPolicy;
 }
@@ -42,6 +44,9 @@ export class AutomationTriggerSchedulerService {
 
     return {
       cronExpression: normalizeCronExpression(cronExpressionValue),
+      ...(config.inputs !== undefined && {
+        inputs: textInputOverrides(config.inputs),
+      }),
       startPolicy,
     } satisfies ScheduleTriggerConfig;
   }

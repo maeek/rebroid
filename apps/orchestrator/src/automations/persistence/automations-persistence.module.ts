@@ -8,6 +8,7 @@ import { AutomationRunEventsRepository } from './automation-run-events.repositor
 import { AutomationRunsRepository } from './automation-runs.repository';
 import { AutomationTriggersRepository } from './automation-triggers.repository';
 import { AutomationsRepository } from './automations.repository';
+import { WorkflowWebhooksRepository } from './workflow-webhooks.repository';
 import { SerialQueue } from '../../common/serial-queue';
 import { MetricsModule } from '../../metrics/metrics.module';
 import { AndroidAppsModule } from '../../android-apps/android-apps.module';
@@ -34,6 +35,7 @@ import { WORKFLOW_HISTORY_MAINTENANCE } from '../contracts/workflow-history-main
       useExisting: AutomationRunsRepository,
     },
     AutomationTriggersRepository,
+    WorkflowWebhooksRepository,
   ],
   exports: [
     AutomationsRepository,
@@ -41,6 +43,7 @@ import { WORKFLOW_HISTORY_MAINTENANCE } from '../contracts/workflow-history-main
     AutomationRunsRepository,
     WORKFLOW_HISTORY_MAINTENANCE,
     AutomationTriggersRepository,
+    WorkflowWebhooksRepository,
   ],
 })
 export class AutomationsPersistenceModule {}

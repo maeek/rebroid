@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { AutomationBoundControl, useAutomationField } from '../../steps/value-ref/automation-input-bindings'
+import { AutomationActionField, useAutomationField } from '../../steps/value-ref/automation-input-bindings'
 
 interface FieldDetails {
   field?: string
@@ -53,33 +52,28 @@ export function NumberField({
   else if (integerError) error = 'Enter a whole number.'
 
   return (
-    <FormField
+    <AutomationActionField
+      field={field}
       label={suffix ? `${label} (${suffix})` : label}
       description={description}
       error={error}
-      layout='vertical'
     >
-      <AutomationBoundControl
-        field={field}
-        label={label}
-      >
-        <Input
-          type='number'
-          className='w-full tabular-nums'
-          inputMode={increment === 1 ? 'numeric' : 'decimal'}
-          min={minimum}
-          max={maximum}
-          step={increment}
-          value={empty ? '' : String(value ?? '')}
-          onBlur={() => setEmpty(false)}
-          onChange={event => {
-            const next = event.target.valueAsNumber
-            setEmpty(Number.isNaN(next))
-            if (Number.isFinite(next)) onChange(next)
-          }}
-        />
-      </AutomationBoundControl>
-    </FormField>
+      <Input
+        type='number'
+        className='w-full tabular-nums'
+        inputMode={increment === 1 ? 'numeric' : 'decimal'}
+        min={minimum}
+        max={maximum}
+        step={increment}
+        value={empty ? '' : String(value ?? '')}
+        onBlur={() => setEmpty(false)}
+        onChange={event => {
+          const next = event.target.valueAsNumber
+          setEmpty(Number.isNaN(next))
+          if (Number.isFinite(next)) onChange(next)
+        }}
+      />
+    </AutomationActionField>
   )
 }
 
@@ -107,25 +101,20 @@ export function TextField({
   const { property } = useAutomationField(field)
   const Control = multiline ? Textarea : Input
   return (
-    <FormField
+    <AutomationActionField
+      field={field}
       label={label}
       description={description}
       error={error}
-      layout='vertical'
     >
-      <AutomationBoundControl
-        field={field}
-        label={label}
-      >
-        <Control
-          value={value}
-          placeholder={placeholder}
-          maxLength={maxLength ?? (typeof property?.maxLength === 'number' ? property.maxLength : undefined)}
-          className={className}
-          onChange={event => onChange(event.target.value)}
-        />
-      </AutomationBoundControl>
-    </FormField>
+      <Control
+        value={value}
+        placeholder={placeholder}
+        maxLength={maxLength ?? (typeof property?.maxLength === 'number' ? property.maxLength : undefined)}
+        className={className}
+        onChange={event => onChange(event.target.value)}
+      />
+    </AutomationActionField>
   )
 }
 
@@ -145,35 +134,30 @@ export function SelectField({
   const normalizedOptions = normalizeOptions(options)
 
   return (
-    <FormField
+    <AutomationActionField
+      field={field}
       label={label}
       description={description}
-      layout='vertical'
     >
-      <AutomationBoundControl
-        field={field}
-        label={label}
+      <Select
+        value={value}
+        onValueChange={onChange}
       >
-        <Select
-          value={value}
-          onValueChange={onChange}
-        >
-          <SelectTrigger className='w-full'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {normalizedOptions.map(option => (
-              <SelectItem
-                key={option.value}
-                value={option.value}
-              >
-                {option.label ?? option.value}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </AutomationBoundControl>
-    </FormField>
+        <SelectTrigger className='w-full'>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {normalizedOptions.map(option => (
+            <SelectItem
+              key={option.value}
+              value={option.value}
+            >
+              {option.label ?? option.value}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </AutomationActionField>
   )
 }
 

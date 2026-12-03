@@ -14,6 +14,7 @@ import { defaultForm, defaultStep, type AutomationFormState } from './builder-ut
 import { useAutomationEditorHistory } from './use-automation-editor-history'
 import { useAutomationEditorSelection } from './use-automation-editor-selection'
 import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
+import { WorkflowInputsProvider } from './workflow-input-settings'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 const commandLabels: Record<string, string> = {
@@ -80,7 +81,10 @@ export const WorkflowEditorPreview = ({
   )
   const history = useAutomationEditorHistory(initialForm)
   const { form, yamlOpen, yamlDraft, visualYaml, commitEditorChange, changeEditorView } = history
-  const referenceIssues = useMemo(() => collectStepReferenceIssues(form.steps, previewCommands), [form.steps])
+  const referenceIssues = useMemo(
+    () => collectStepReferenceIssues(form.steps, previewCommands, form.inputs),
+    [form.steps, form.inputs]
+  )
   const hasBrokenReferences = !yamlOpen && referenceIssues.size > 0
   const updateForm = (patch: Partial<AutomationFormState>) =>
     commitEditorChange(snapshot => ({ ...snapshot, form: { ...snapshot.form, ...patch } }))
@@ -125,22 +129,30 @@ export const WorkflowEditorPreview = ({
           onYamlChange={yaml => commitEditorChange(snapshot => ({ ...snapshot, yamlDraft: yaml }))}
         />
       ) : (
-        <AutomationStepsList
-          steps={form.steps}
-          referenceIssues={referenceIssues}
-          commands={previewCommands}
-          selectedStepKey={selection.selectedStepKey}
-          openBlockKeys={selection.openBlockKeys}
-          yamlStepKey={selection.yamlStepKey}
-          onSelectStep={selection.setSelectedStepKey}
-          onToggleBlock={selection.toggleBlock}
-          onOpenBlock={selection.openBlock}
-          onYamlStepKeyChange={selection.setYamlStepKey}
-          onChange={steps => updateForm({ steps })}
-          onStepChange={(index, step) =>
-            updateForm({ steps: form.steps.map((item, i) => (i === index ? step : item)) })
-          }
-        />
+        <WorkflowInputsProvider
+          inputs={form.inputs ?? []}
+          changes={history.secretChanges}
+          configured={[]}
+          onInputs={history.editInputs}
+          groupEditorChanges={history.groupEditorChanges}
+        >
+          <AutomationStepsList
+            steps={form.steps}
+            referenceIssues={referenceIssues}
+            commands={previewCommands}
+            selectedStepKey={selection.selectedStepKey}
+            openBlockKeys={selection.openBlockKeys}
+            yamlStepKey={selection.yamlStepKey}
+            onSelectStep={selection.setSelectedStepKey}
+            onToggleBlock={selection.toggleBlock}
+            onOpenBlock={selection.openBlock}
+            onYamlStepKeyChange={selection.setYamlStepKey}
+            onChange={steps => updateForm({ steps })}
+            onStepChange={(index, step) =>
+              updateForm({ steps: form.steps.map((item, i) => (i === index ? step : item)) })
+            }
+          />
+        </WorkflowInputsProvider>
       )}
     </WorkflowEditorWorkspace>
   )

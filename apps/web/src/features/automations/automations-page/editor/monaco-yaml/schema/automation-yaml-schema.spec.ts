@@ -39,6 +39,16 @@ describe('automation YAML schema', () => {
     ])
   })
 
+  it('offers typed workflow input references on string data fields', () => {
+    const schema = buildAutomationYamlSchema([
+      { ...commands[0], uses: 'assert.textExists', inputSchema: { properties: { text: { type: 'string' } } } }
+    ])
+    const action = stepVariants(schema)[0] as { properties: { with: { properties: { text: { anyOf: unknown[] } } } } }
+    expect(action.properties.with.properties.text.anyOf).toContainEqual(
+      expect.objectContaining({ required: ['$input'] })
+    )
+  })
+
   it('keeps command defaults on the command input schema', () => {
     const schema = buildAutomationYamlSchema(commands)
     const actionStep = stepVariants(schema)[0] as Record<string, unknown>

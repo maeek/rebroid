@@ -43,6 +43,7 @@ import { useAutomationEditorHistory } from './use-automation-editor-history'
 import { useAutomationEditorSelection } from './use-automation-editor-selection'
 import { downloadWorkflowYaml, useAutomationWorkflowFiles } from './use-automation-workflow-files'
 import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
+import { WorkflowInputsProvider } from './workflow-input-settings'
 import type { AutomationEditorPageProps } from './types'
 import type { Automation } from '@/shared/contracts/automation'
 
@@ -69,11 +70,12 @@ export function AutomationEditorPage({
     commitEditorChange,
     changeEditorView,
     hasUnsavedChanges,
+    secretChanges,
     markEditorSaved
   } = history
   const referenceIssues = useMemo(
-    () => collectStepReferenceIssues(form.steps, initialCommands),
-    [form.steps, initialCommands]
+    () => collectStepReferenceIssues(form.steps, initialCommands, form.inputs),
+    [form.steps, initialCommands, form.inputs]
   )
   const {
     openBlock,
@@ -86,6 +88,7 @@ export function AutomationEditorPage({
     yamlStepKey
   } = useAutomationEditorSelection(form.steps)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [removedSecrets, setRemovedSecrets] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
   const importInputRef = useRef<HTMLInputElement | null>(null)
@@ -193,9 +196,29 @@ export function AutomationEditorPage({
     updateSteps(form.steps.map((item, itemIndex) => (itemIndex === index ? step : item)))
   }
 
-  const persistAutomation = async (input: { yaml: string }) => {
+  const persistAutomation = async (input: { yaml: string }, confirmedRemovals: string[]) => {
     const wasNew = !automation
-    const result = await saveAutomationAction(automation?.id ?? null, input)
+    const configuredSecrets = automation?.configuredSecrets ?? []
+    let declarations = form.inputs
+    if (yamlOpen && (configuredSecrets.length || Object.keys(secretChanges).length)) {
+      const checked = await draft.validateYamlNow()
+      if (checked.error !== null) return
+      declarations = checked.definition.spec.inputs
+    }
+    const secretInputs = (declarations ?? []).filter(({ type }) => type === 'secret')
+    const removed = configuredSecrets.filter(key => !secretInputs.some(declaration => declaration.key === key))
+    if (removed.some(key => !confirmedRemovals.includes(key))) {
+      setRemovedSecrets(removed)
+      return
+    }
+    const pendingSecrets = secretInputs
+      .filter(({ key }) => Object.hasOwn(secretChanges, key))
+      .map(({ key }) => [key, secretChanges[key]] as const)
+    const result = await saveAutomationAction(automation?.id ?? null, {
+      ...input,
+      ...(automation?.inputRevision !== undefined && { inputRevision: automation.inputRevision }),
+      ...(pendingSecrets.length > 0 && { secretChanges: Object.fromEntries(pendingSecrets) })
+    })
     if (!result.ok) {
       const validationError = result.error.fieldErrors?.yaml?.[0]
       if (yamlOpen && validationError) {
@@ -225,14 +248,14 @@ export function AutomationEditorPage({
     }
   }
 
-  const save = async () => {
+  const save = async (confirmedRemovals: string[] = []) => {
     if (busy || saveInFlight.current || draft.switchingToVisual || !draft.canSave) return
     saveInFlight.current = true
     setBusy(true)
     saveFeedback.resetSaveFeedback()
     setSaving(true)
     try {
-      if (currentYaml !== null) await persistAutomation({ yaml: currentYaml })
+      if (currentYaml !== null) await persistAutomation({ yaml: currentYaml }, confirmedRemovals)
     } catch (error) {
       toast({
         title: 'Could not save workflow',
@@ -323,21 +346,29 @@ export function AutomationEditorPage({
                 {visualError}
               </Notice>
             ) : null}
-            <AutomationStepsList
-              steps={form.steps}
-              referenceIssues={referenceIssues}
-              commands={initialCommands}
-              selectedStepKey={selectedStepKey}
-              openBlockKeys={openBlockKeys}
-              yamlStepKey={yamlStepKey}
-              onSelectStep={setSelectedStepKey}
-              onToggleBlock={toggleBlock}
-              onOpenBlock={openBlock}
-              onYamlStepKeyChange={setYamlStepKey}
-              onChange={updateSteps}
-              onStepChange={updateStepAt}
-              className='w-full'
-            />
+            <WorkflowInputsProvider
+              inputs={form.inputs ?? []}
+              configured={automation?.configuredSecrets ?? []}
+              changes={secretChanges}
+              onInputs={history.editInputs}
+              groupEditorChanges={history.groupEditorChanges}
+            >
+              <AutomationStepsList
+                steps={form.steps}
+                referenceIssues={referenceIssues}
+                commands={initialCommands}
+                selectedStepKey={selectedStepKey}
+                openBlockKeys={openBlockKeys}
+                yamlStepKey={yamlStepKey}
+                onSelectStep={setSelectedStepKey}
+                onToggleBlock={toggleBlock}
+                onOpenBlock={openBlock}
+                onYamlStepKeyChange={setYamlStepKey}
+                onChange={updateSteps}
+                onStepChange={updateStepAt}
+                className='w-full'
+              />
+            </WorkflowInputsProvider>
           </>
         )}
       </WorkflowEditorWorkspace>
@@ -373,6 +404,20 @@ export function AutomationEditorPage({
         accept='.yaml,.yml,text/yaml,application/x-yaml'
         className='hidden'
         onChange={event => void handleWorkflowImport(event.currentTarget.files?.[0] ?? null)}
+      />
+
+      <ConfirmMutationDialog
+        open={removedSecrets.length > 0}
+        title='Remove saved secrets?'
+        description={`Saving this workflow will permanently delete the saved values for ${removedSecrets.join(', ')}.`}
+        confirmLabel='Remove and save'
+        onConfirm={() => {
+          setRemovedSecrets([])
+          void save(removedSecrets)
+        }}
+        onOpenChange={open => {
+          if (!open) setRemovedSecrets([])
+        }}
       />
 
       <ConfirmMutationDialog

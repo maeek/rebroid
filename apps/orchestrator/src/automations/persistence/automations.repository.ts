@@ -21,6 +21,24 @@ export class AutomationsRepository {
     return this.automations.save(automation);
   }
 
+  async updateRevision(workflow: Automation, revision: number) {
+    const result = await this.automations.update(
+      {
+        id: workflow.id,
+        ownerUserId: workflow.ownerUserId,
+        inputRevision: revision,
+      },
+      {
+        name: workflow.name,
+        description: workflow.description,
+        definitionJson: workflow.definitionJson,
+        inputSecretsJson: workflow.inputSecretsJson,
+        inputRevision: revision + 1,
+      },
+    );
+    return result.affected === 1;
+  }
+
   remove(automation: Automation) {
     return this.automations.remove(automation);
   }
@@ -32,12 +50,29 @@ export class AutomationsRepository {
     });
   }
 
-  listNamesByOwner(ownerUserId: string) {
-    return this.automations.find({
-      where: { ownerUserId },
-      select: { id: true, name: true },
-      order: { updatedAt: 'DESC' },
-    });
+  listRunnableByOwner(ownerUserId: string) {
+    return this.automations
+      .createQueryBuilder('workflow')
+      .select('workflow.id', 'id')
+      .addSelect('workflow.name', 'name')
+      .addSelect('workflow.inputRevision', 'inputRevision')
+      .addSelect(
+        "json_extract(workflow.definitionJson, '$.spec.inputs')",
+        'inputsJson',
+      )
+      .addSelect(
+        '(SELECT json_group_array(key) FROM json_each(workflow.inputSecretsJson))',
+        'configuredKeysJson',
+      )
+      .where('workflow.ownerUserId = :ownerUserId', { ownerUserId })
+      .orderBy('workflow.updatedAt', 'DESC')
+      .getRawMany<{
+        id: string;
+        name: string;
+        inputRevision: number;
+        inputsJson: string | null;
+        configuredKeysJson: string;
+      }>();
   }
 
   listGrid(query: ListAutomationsGridQueryDto) {

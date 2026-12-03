@@ -1,6 +1,8 @@
 import type { AutomationRunTrigger } from '@/shared/contracts/automation'
 
 export const workflowRunTriggerLabels: Record<AutomationRunTrigger, string> = {
+  webhook: 'Webhook',
+  api: 'API',
   manual: 'Manual',
   schedule: 'Scheduled'
 }

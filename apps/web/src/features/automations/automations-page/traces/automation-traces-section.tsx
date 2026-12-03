@@ -251,7 +251,7 @@ export function AutomationTracesSection({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value='all'>Any source</SelectItem>
-                  {['manual', 'schedule'].map(value => (
+                  {['manual', 'schedule', 'webhook', 'api'].map(value => (
                     <SelectItem
                       key={value}
                       value={value}

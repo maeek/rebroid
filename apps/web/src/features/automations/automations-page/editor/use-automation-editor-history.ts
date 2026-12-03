@@ -1,10 +1,23 @@
-import { useCallback, useMemo, useReducer } from 'react'
+import { useCallback, useMemo, useReducer, useRef } from 'react'
 import { buildYaml, type AutomationFormState } from './builder-utils'
+import type { WorkflowInputDeclaration } from '@rebroid/automation-core/definition'
+
+// Undo and redo need pending writes in memory. A symbol keeps them out of serialized snapshots.
+const pendingSecrets = Symbol('pending workflow secrets')
+type SecretChanges = Record<string, string | null>
+export type WorkflowInputEdit = (
+  inputs: WorkflowInputDeclaration[],
+  change?: {
+    key: string
+    value: string | null | undefined
+  }
+) => void
 
 export type EditorSnapshot = {
   form: AutomationFormState
   yamlOpen: boolean
   yamlDraft: string
+  [pendingSecrets]?: SecretChanges
 }
 
 type EditorUpdate = (snapshot: EditorSnapshot) => EditorSnapshot
@@ -24,6 +37,7 @@ type HistoryAction =
 const maxEditorHistoryEntries = 100
 
 const sameSnapshot = (left: EditorSnapshot, right: EditorSnapshot) =>
+  left[pendingSecrets] === right[pendingSecrets] &&
   left.yamlOpen === right.yamlOpen &&
   left.yamlDraft === right.yamlDraft &&
   (left.form === right.form || JSON.stringify(left.form) === JSON.stringify(right.form))
@@ -36,6 +50,25 @@ const initializeHistory = (form: AutomationFormState): EditorHistory => {
   return { current: snapshot, saved: snapshot, undo: [], redo: [] }
 }
 
+const forgetSecretChanges = (snapshot: EditorSnapshot): EditorSnapshot => {
+  if (!snapshot[pendingSecrets]) return snapshot
+  const { form, yamlOpen, yamlDraft } = snapshot
+  return { form, yamlOpen, yamlDraft }
+}
+
+// A secret-only history entry has nothing left to restore after a successful save.
+const forgetSavedSecrets = (current: EditorSnapshot, entries: EditorSnapshot[]) => {
+  const kept: EditorSnapshot[] = []
+  for (const entry of entries) {
+    const snapshot = forgetSecretChanges(entry)
+    if (!sameSnapshot(current, snapshot)) {
+      kept.push(snapshot)
+      current = snapshot
+    }
+  }
+  return kept
+}
+
 const updateHistory = (history: EditorHistory, action: HistoryAction): EditorHistory => {
   switch (action.type) {
     case 'commit':
@@ -45,8 +78,20 @@ const updateHistory = (history: EditorHistory, action: HistoryAction): EditorHis
       if (action.type === 'view') return { ...history, current: next }
       return { ...history, current: next, undo: appendUndo(history.undo, history.current), redo: [] }
     }
-    case 'saved':
-      return { ...history, current: action.snapshot, saved: action.snapshot }
+    case 'saved': {
+      const saved = forgetSecretChanges(action.snapshot)
+      const hadSecrets =
+        history.current[pendingSecrets] ||
+        history.undo.some(entry => entry[pendingSecrets]) ||
+        history.redo.some(entry => entry[pendingSecrets])
+      if (!hadSecrets) return { ...history, current: saved, saved }
+      return {
+        current: saved,
+        saved,
+        undo: forgetSavedSecrets(saved, [...history.undo].reverse()).reverse(),
+        redo: forgetSavedSecrets(saved, history.redo)
+      }
+    }
     case 'discard':
       return { ...history, current: history.saved, undo: [], redo: [] }
     case 'undo': {
@@ -84,11 +129,43 @@ export const useAutomationEditorHistory = (initialForm: AutomationFormState) => 
     visualYaml !== null && savedVisualYaml !== null
       ? visualYaml === savedVisualYaml
       : JSON.stringify(current.form) === JSON.stringify(saved.form)
-  const hasUnsavedChanges = current.yamlOpen
+  const hasFormChanges = current.yamlOpen
     ? current.yamlDraft !== savedVisualYaml && (!saved.yamlOpen || current.yamlDraft !== saved.yamlDraft)
     : !sameVisualDraft
 
-  const commitEditorChange = useCallback((update: EditorUpdate) => dispatch({ type: 'commit', update }), [])
+  const groupedChanges = useRef<EditorUpdate[] | null>(null)
+  const commitEditorChange = useCallback((update: EditorUpdate) => {
+    if (groupedChanges.current) groupedChanges.current.push(update)
+    else dispatch({ type: 'commit', update })
+  }, [])
+  const groupEditorChanges = (edit: () => void) => {
+    if (groupedChanges.current) return edit()
+    const updates: EditorUpdate[] = []
+    groupedChanges.current = updates
+    try {
+      edit()
+    } finally {
+      groupedChanges.current = null
+    }
+    dispatch({ type: 'commit', update: snapshot => updates.reduce((draft, update) => update(draft), snapshot) })
+  }
+  const editInputs: WorkflowInputEdit = (inputs, change) => {
+    commitEditorChange(snapshot => {
+      const next = { ...snapshot, form: { ...snapshot.form, inputs } }
+      const removed = Object.keys(snapshot[pendingSecrets] ?? {}).filter(
+        key => !inputs.some(input => input.key === key && input.type === 'secret')
+      )
+      if (!change && !removed.length) return next
+
+      const values = { ...snapshot[pendingSecrets] }
+      for (const key of removed) delete values[key]
+      if (change) {
+        if (change.value === undefined) delete values[change.key]
+        else values[change.key] = change.value
+      }
+      return { ...next, [pendingSecrets]: Object.keys(values).length ? values : undefined }
+    })
+  }
   const changeEditorView = useCallback((update: EditorUpdate) => dispatch({ type: 'view', update }), [])
   const markEditorSaved = useCallback((snapshot: EditorSnapshot) => dispatch({ type: 'saved', snapshot }), [])
   const discardChanges = useCallback(() => dispatch({ type: 'discard' }), [])
@@ -101,7 +178,10 @@ export const useAutomationEditorHistory = (initialForm: AutomationFormState) => 
     savedForm: saved.form,
     canRedo: history.redo.length > 0,
     canUndo: history.undo.length > 0,
-    hasUnsavedChanges,
+    hasUnsavedChanges: hasFormChanges || Boolean(current[pendingSecrets]),
+    secretChanges: current[pendingSecrets] ?? {},
+    editInputs,
+    groupEditorChanges,
     commitEditorChange,
     changeEditorView,
     markEditorSaved,

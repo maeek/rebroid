@@ -17,7 +17,9 @@ export enum AutomationRunStatus {
 
 export enum AutomationRunTrigger {
   Manual = 'manual',
+  Api = 'api',
   Schedule = 'schedule',
+  Webhook = 'webhook',
 }
 
 @Entity({ name: 'automation_runs' })
@@ -27,6 +29,15 @@ export class AutomationRun {
 
   @Column()
   automationId!: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  apiTokenId?: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  webhookEndpointId?: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  webhookDeliveryId?: string | null;
 
   @Column({ type: 'varchar', nullable: true })
   automationTriggerId!: string | null;

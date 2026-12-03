@@ -124,6 +124,7 @@ export const useAutomationEditorDraft = ({
     errorFocusRequest,
     switchingToVisual,
     toggleYamlEditor,
+    validateYamlNow,
     reportSaveError: (error: string) => {
       latestCheck.current = null
       setValidation({ draft: yamlDraft, error })

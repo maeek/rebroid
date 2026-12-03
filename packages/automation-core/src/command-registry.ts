@@ -69,6 +69,20 @@ export const actionInputBindingType = (
   return undefined;
 };
 
+export const acceptsWorkflowInput = (
+  uses: string,
+  field: string,
+  type: "text" | "secret",
+) => {
+  if (uses === "ai.run" || uses === "android.adbShell") return false;
+  if (uses === "android.viewerCommand" && field === "command") return false;
+  if (type === "text") return true;
+  return (
+    field === "text" &&
+    (uses === "assert.textExists" || uses === "assert.textMissing")
+  );
+};
+
 export const hasActionInputBinding = (
   value: unknown,
 ): value is Record<"$ref", unknown> =>

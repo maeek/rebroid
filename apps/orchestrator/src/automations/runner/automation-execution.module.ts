@@ -37,6 +37,6 @@ import { EphemeralAutomationRegistryService } from './ephemeral-automation-regis
     AutomationStepExecutorService,
     EphemeralAutomationRegistryService,
   ],
-  exports: [AutomationRunnerService],
+  exports: [AutomationRunnerService, AutomationRunAuthorizationService],
 })
 export class AutomationExecutionModule {}

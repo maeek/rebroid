@@ -1,3 +1,5 @@
+import { assertUnattendedWorkflow } from './automation-runner-policy';
+import { resolveWorkflowInputs } from '../definition/workflow-inputs';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
   BadRequestException,
@@ -31,7 +33,14 @@ import type {
 import { AutomationRunStartPolicy } from './automation-runner-options';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
 import { RunnableAutomation } from './automation-runnable';
-import { AutomationDefinition } from '@rebroid/automation-core/definition';
+import {
+  AutomationDefinition,
+  visitAutomationSteps,
+} from '@rebroid/automation-core/definition';
+import { hasActionInputBinding } from '@rebroid/automation-core/command-registry';
+import { workflowInputReference } from '../definition/workflow-inputs';
+import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
+import { AutomationsRepository } from '../persistence/automations.repository';
 import { MetricsService } from '../../metrics/metrics.service';
 import { getErrorMessage } from '../../common/error-message';
 import {
@@ -73,6 +82,8 @@ export class AutomationRunnerService
     private readonly execution: AutomationRunExecutionService,
     private readonly metrics: MetricsService,
     private readonly features: FeatureFlagsService,
+    private readonly commands: AutomationCommandRegistryService,
+    private readonly workflows: AutomationsRepository,
     @Optional()
     @Inject(ANDROID_APPS_AUTOMATION)
     private readonly devices?: AndroidAppsAutomationPort,
@@ -93,17 +104,82 @@ export class AutomationRunnerService
     this.shutdown.abort();
   }
 
+  validateBoundFields(
+    definition: AutomationDefinition,
+    inputs: Record<string, string>,
+  ) {
+    visitAutomationSteps(definition.spec.steps, (step) => {
+      if (!('uses' in step)) return;
+      const fields = Object.entries(step.with);
+      if (!fields.some(([, value]) => workflowInputReference(value))) return;
+      const resolved: Record<string, unknown> = {};
+      const deferred: string[] = [];
+      for (const [field, value] of fields) {
+        const input = workflowInputReference(value);
+        if (hasActionInputBinding(value)) deferred.push(field);
+        else if (!input) resolved[field] = value;
+        else if (Object.hasOwn(inputs, input)) resolved[field] = inputs[input];
+      }
+      try {
+        this.commands.normalizeInput(step.uses, resolved, deferred);
+      } catch {
+        throw new BadRequestException(
+          `The inputs for workflow step "${step.id}" are invalid.`,
+        );
+      }
+    });
+  }
+
   enqueue(
     automation: Automation,
     trigger: AutomationRunTrigger,
     options: AutomationRunTargetOptions = {},
   ) {
     this.features.assertEnabled('feature.workflows');
+    const definition = JSON.parse(
+      automation.definitionJson,
+    ) as AutomationDefinition;
+    if (trigger !== AutomationRunTrigger.Manual)
+      assertUnattendedWorkflow(definition);
+    if (definition.spec.inputs?.length || options.inputs !== undefined) {
+      if (options.shortcutInvocation && options.inputs !== undefined)
+        throw new BadRequestException(
+          'Shortcut inputs come from the saved workflow.',
+        );
+      const inputs = resolveWorkflowInputs(
+        automation,
+        definition,
+        options.inputs,
+      );
+      this.validateBoundFields(definition, inputs);
+      const usesSavedSecret = definition.spec.inputs?.some(
+        (i) =>
+          i.type === 'secret' &&
+          !Object.hasOwn(options.inputs ?? {}, i.key) &&
+          Object.hasOwn(inputs, i.key),
+      );
+      const assertTriggerBindings = options.assertInputBindings;
+      options = {
+        ...options,
+        inputs,
+        ...(usesSavedSecret && {
+          assertInputBindings: async () => {
+            await assertTriggerBindings?.();
+            const current = await this.workflows.findByOwnerAndId(
+              automation.ownerUserId,
+              automation.id,
+            );
+            if (!current || current.inputRevision !== automation.inputRevision)
+              throw new ConflictException(
+                'Saved workflow inputs have changed. Start a new run.',
+              );
+          },
+        }),
+      };
+    }
     return this.enqueueRunnable(
       {
-        definition: JSON.parse(
-          automation.definitionJson,
-        ) as AutomationDefinition,
+        definition,
         entity: automation,
         ephemeral: false,
       },
@@ -180,6 +256,7 @@ export class AutomationRunnerService
           trigger,
         },
         userMessage,
+        ...(options.apiGrant ? ([options.apiGrant] as const) : []),
       );
     } catch (error) {
       // The invocation and target reservation commit together. Only the writer dispatches.
@@ -220,7 +297,7 @@ export class AutomationRunnerService
       throw error;
     }
 
-    this.dispatch(run.id, runnable, options);
+    this.dispatchCommittedRun(run.id, runnable, options);
     return run;
   }
 
@@ -311,7 +388,7 @@ export class AutomationRunnerService
     return canceled;
   }
 
-  private dispatch(
+  dispatchCommittedRun(
     runId: string,
     runnable: RunnableAutomation,
     targetOptions: AutomationRunTargetOptions,
@@ -334,7 +411,10 @@ export class AutomationRunnerService
       .execute({
         runId,
         automationId: runnable.entity.id,
-        ...(targetOptions.shortcutInvocation && { capturedWorkflow: runnable }),
+        ...((targetOptions.apiGrant ||
+          targetOptions.inputs ||
+          targetOptions.shortcutInvocation ||
+          targetOptions.assertWebhookGrant) && { capturedWorkflow: runnable }),
         targetOptions,
         abortSignal,
         admitTargetWork,

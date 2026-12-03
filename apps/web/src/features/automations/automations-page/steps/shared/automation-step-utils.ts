@@ -2,6 +2,7 @@ import { actionInputBinding } from '@rebroid/automation-core/command-registry'
 import { automationActionPresentation } from '@/shared/model/workflow-action-presentation'
 import { summarizeActionInput } from '../../actions/action-registry'
 import { conditionOperatorLabel, needsCompareValue, valueRefLabel } from '../value-ref/automation-value-ref-utils'
+import { workflowInputKey } from '../value-ref/workflow-input-key'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { AutomationConditionExpression, AutomationValueRef } from '@rebroid/automation-core/definition'
@@ -49,6 +50,8 @@ export const stepSummary = (step: AutomationStepForm) => {
   }
   const input = parseStepInput(step)
   for (const value of Object.values(input)) {
+    const key = workflowInputKey(value)
+    if (key) return `Uses workflow input → ${key}`
     const reference = actionInputBinding(value)
     if (reference) return `Uses ${reference.stepId} → ${reference.outputKey}`
   }

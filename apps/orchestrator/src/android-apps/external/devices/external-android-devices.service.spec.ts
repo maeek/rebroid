@@ -12,7 +12,7 @@ import {
   AndroidAppLifecycleJobKind,
 } from '../../lifecycle/entities/android-app-lifecycle-job.entity';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
-import { InitializeSqliteSchema1800000008000 } from '../../../database/migrations/1800000008000-initialize-sqlite-schema';
+import { InitializeSqliteSchema1800000009000 } from '../../../database/migrations/1800000009000-initialize-sqlite-schema';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { ExternalAndroidDevice } from './external-android-device.entity';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
@@ -62,7 +62,7 @@ describe('external device enrollment', () => {
         AndroidApplication,
         AndroidAppLifecycleJob,
       ],
-      migrations: [InitializeSqliteSchema1800000008000],
+      migrations: [InitializeSqliteSchema1800000009000],
       migrationsRun: true,
     }).initialize();
     config = new ConfigService({

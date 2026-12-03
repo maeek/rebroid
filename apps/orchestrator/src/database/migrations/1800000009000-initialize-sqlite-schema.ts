@@ -1,3 +1,4 @@
+import { createWorkflowWebhookSchema } from '../create-workflow-webhook-schema';
 import { managedAndroidDeviceKind } from '@rebroid/android-application-core/android-device';
 import { MigrationInterface, QueryRunner, Table, TableIndex } from 'typeorm';
 import {
@@ -10,8 +11,8 @@ import {
   dropRuntimeImageSchema,
 } from '../create-runtime-image-schema';
 
-export class InitializeSqliteSchema1800000008000 implements MigrationInterface {
-  name = 'InitializeSqliteSchema1800000008000';
+export class InitializeSqliteSchema1800000009000 implements MigrationInterface {
+  name = 'InitializeSqliteSchema1800000009000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     if (
@@ -229,6 +230,8 @@ export class InitializeSqliteSchema1800000008000 implements MigrationInterface {
           { name: 'name', type: 'varchar' },
           { name: 'description', type: 'text', isNullable: true },
           { name: 'definitionJson', type: 'text' },
+          { name: 'inputSecretsJson', type: 'text', default: "'{}'" },
+          { name: 'inputRevision', type: 'integer', default: 0 },
           ...timestampColumns,
         ],
       }),
@@ -240,6 +243,9 @@ export class InitializeSqliteSchema1800000008000 implements MigrationInterface {
         columns: [
           idColumn,
           { name: 'automationId', type: 'varchar' },
+          { name: 'apiTokenId', type: 'varchar', isNullable: true },
+          { name: 'webhookEndpointId', type: 'varchar', isNullable: true },
+          { name: 'webhookDeliveryId', type: 'varchar', isNullable: true },
           { name: 'automationTriggerId', type: 'varchar', isNullable: true },
           { name: 'shortcutId', type: 'varchar', isNullable: true },
           { name: 'shortcutRevision', type: 'integer', isNullable: true },
@@ -299,6 +305,8 @@ export class InitializeSqliteSchema1800000008000 implements MigrationInterface {
         name: 'automation_triggers',
         columns: [
           idColumn,
+          { name: 'inputSecretsJson', type: 'text', default: "'{}'" },
+          { name: 'inputRevision', type: 'integer', default: 0 },
           { name: 'ownerUserId', type: 'text' },
           { name: 'name', type: 'varchar' },
           { name: 'description', type: 'text', isNullable: true },
@@ -321,6 +329,15 @@ export class InitializeSqliteSchema1800000008000 implements MigrationInterface {
     await this.createIndexes(queryRunner);
 
     await createRuntimeImageSchema(queryRunner);
+    await queryRunner.query(`CREATE TABLE api_run_receipts (
+      owner TEXT NOT NULL, tokenId TEXT NOT NULL, deliveryKey TEXT NOT NULL,
+      requestDigest TEXT NOT NULL, runId TEXT NOT NULL, expiresAt INTEGER NOT NULL,
+      PRIMARY KEY (owner,tokenId,deliveryKey)
+    )`);
+    await queryRunner.query(
+      'CREATE INDEX api_run_receipts_expiry ON api_run_receipts(expiresAt)',
+    );
+    await createWorkflowWebhookSchema(queryRunner);
 
     await queryRunner.createIndex(
       'container_image_runtime_metadata',
@@ -486,6 +503,10 @@ export class InitializeSqliteSchema1800000008000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.dropTable('api_run_receipts');
+    await queryRunner.dropTable('workflow_webhook_deliveries');
+    await queryRunner.dropTable('workflow_webhook_listeners');
+    await queryRunner.dropTable('workflow_webhooks');
     await dropRuntimeImageSchema(queryRunner);
     await queryRunner.dropTable('automation_run_events');
     await queryRunner.dropTable('automation_run_step_results');

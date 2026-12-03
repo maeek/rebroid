@@ -61,6 +61,10 @@ const assertText =
           : xml.includes(text)
         : findUiTextTarget(xml, text, match, { requireEnabled: false }) !==
           null;
+    if (context.privateTextAssertion) {
+      if (found !== present) throw new Error('Private text assertion failed.');
+      return { summary: 'Private text assertion succeeded.' };
+    }
     if (found !== present)
       throw new Error(
         present ? `Text "${text}" was not found.` : `Text "${text}" was found.`,

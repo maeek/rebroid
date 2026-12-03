@@ -16,7 +16,8 @@ import {
   IconShield,
   IconSparkles,
   IconToggleLeft,
-  IconUsers
+  IconUsers,
+  IconWebhook
 } from '@tabler/icons-react'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import type { NavigationHealthId } from './platform-health-context'
@@ -56,7 +57,8 @@ export const automationSections: NavigationItem[] = [
     Icon: IconCalendarTime,
     href: '/automations/triggers',
     shortcut: { href: '/automations/triggers?create=1', label: 'Create trigger' }
-  }
+  },
+  { name: 'Webhooks', Icon: IconWebhook, href: '/automations/webhooks' }
 ]
 
 export type NavigationGroup = {

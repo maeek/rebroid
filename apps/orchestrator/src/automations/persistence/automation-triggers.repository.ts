@@ -21,6 +21,8 @@ type TriggerConfigurationPatch = Partial<
     | 'tagsJson'
     | 'triggerType'
     | 'triggerConfigJson'
+    | 'inputRevision'
+    | 'inputSecretsJson'
     | 'nextRunAt'
   >
 >;

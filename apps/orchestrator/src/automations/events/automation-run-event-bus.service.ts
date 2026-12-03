@@ -53,7 +53,7 @@ export class AutomationRunEventBus {
     return event !== null;
   }
 
-  private publish(event: AutomationRunEventRecord) {
+  publish(event: AutomationRunEventRecord) {
     for (const listener of this.emitter.listeners(event.runId)) {
       try {
         listener(event);

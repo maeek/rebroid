@@ -23,6 +23,21 @@ import {
 } from './automation-request-target.dto';
 
 export class RunAutomationDto extends AutomationRunTargetDto {
+  @ApiPropertyOptional({ type: 'integer', minimum: 0 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  inputRevision?: number;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+    writeOnly: true,
+  })
+  @IsOptional()
+  @IsObject()
+  inputs?: Record<string, string>;
+
   @ApiPropertyOptional({
     type: Boolean,
     description:

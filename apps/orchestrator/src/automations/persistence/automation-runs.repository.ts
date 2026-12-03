@@ -1,3 +1,4 @@
+import { readApiRunReceipt, type ApiRunGrant } from './api-run-receipt';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { type EntityManager, In, Repository } from 'typeorm';
@@ -51,6 +52,10 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
 
   findById(id: string) {
     return this.runs.findOneBy({ id });
+  }
+
+  readApiReceipt(owner: string, grant: ApiRunGrant) {
+    return readApiRunReceipt(this.runs.manager, owner, grant);
   }
 
   findShortcutInvocation(ownerUserId: string, invocationKey: string) {

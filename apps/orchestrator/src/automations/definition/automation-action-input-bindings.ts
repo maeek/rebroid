@@ -1,5 +1,7 @@
+import { workflowInputReference } from './workflow-inputs';
 import { isRecord } from '../../common/object-record';
 import {
+  acceptsWorkflowInput,
   actionInputBinding,
   actionInputBindingType,
   hasActionInputBinding,
@@ -21,14 +23,28 @@ export const normalizeActionInputs = (
   path: string,
 ) => {
   const entries = Object.entries(input);
-  const references = entries.filter(([, value]) =>
-    hasActionInputBinding(value),
+  const references = entries.filter(
+    ([, value]) =>
+      hasActionInputBinding(value) || workflowInputReference(value),
   );
   if (!references.length) return registry.normalizeInput(uses, input);
   const { properties } = registry.inputSchemaFor(uses);
   const bindings = references.map(([key, value]) => {
     const ref = actionInputBinding(value);
     const fieldPath = `${path}.${key}`;
+    const workflowInput = workflowInputReference(value);
+    if (workflowInput) {
+      const fieldType = actionInputBindingType(
+        uses,
+        key,
+        isRecord(properties) ? properties[key] : undefined,
+      );
+      if (fieldType !== 'string' || !acceptsWorkflowInput(uses, key, 'text'))
+        throw new BadRequestException(
+          `${fieldPath} does not accept a workflow input.`,
+        );
+      return [key, { $input: workflowInput }] as const;
+    }
     if (!ref) {
       throw new BadRequestException(
         `${fieldPath}.$ref must identify a step output.`,
@@ -53,7 +69,10 @@ export const normalizeActionInputs = (
     return [key, { $ref: ref }] as const;
   });
   const literals = Object.fromEntries(
-    entries.filter(([, value]) => !hasActionInputBinding(value)),
+    entries.filter(
+      ([, value]) =>
+        !hasActionInputBinding(value) && !workflowInputReference(value),
+    ),
   );
   const normalized = registry.normalizeInput(
     uses,
@@ -66,9 +85,12 @@ export const normalizeActionInputs = (
 export const resolveActionInputBindings = (
   input: Record<string, unknown>,
   resolve: (ref: AutomationStepOutputRef) => unknown,
+  inputs?: Record<string, string>,
 ) =>
   Object.fromEntries(
     Object.entries(input).map(([key, value]) => {
+      const workflowInput = workflowInputReference(value);
+      if (workflowInput) return [key, inputs?.[workflowInput]];
       if (!hasActionInputBinding(value)) return [key, value];
       const ref = actionInputBinding(value);
       if (!ref)

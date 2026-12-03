@@ -1,9 +1,14 @@
+import type { ApiRunRequestDto } from '../dto/api-run.dto';
+import { PriorApiRun, type ApiRunGrant } from '../persistence/api-run-receipt';
 import {
   BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { type AutomationDefinition } from '@rebroid/automation-core/definition';
+import { randomUUID } from 'node:crypto';
+import { patchWorkflowSecrets } from '../definition/workflow-inputs';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { AutomationAiDefinitionFactory } from '../ai/automation-ai-definition.factory';
 import { AutomationAiSuggestionsService } from '../ai/automation-ai-suggestions.service';
@@ -102,11 +107,17 @@ export class AutomationsService {
   async create(dto: CreateAutomationDto) {
     const definition = this.definitionFromDto(dto);
     const automation = this.automations.create({
+      id: randomUUID(),
       ownerUserId: dto.ownerUserId.trim(),
       name: definition.metadata.name,
       description: definition.metadata.description ?? null,
       definitionJson: JSON.stringify(definition),
     });
+    automation.inputSecretsJson = patchWorkflowSecrets(
+      automation,
+      definition,
+      dto.secretChanges,
+    );
     return this.mapper.automation(await this.automations.save(automation));
   }
 
@@ -119,7 +130,29 @@ export class AutomationsService {
       automation.definitionJson = JSON.stringify(definition);
     }
 
-    await this.automations.save(automation);
+    const revision = automation.inputRevision ?? 0;
+    const nextSecrets = patchWorkflowSecrets(
+      automation,
+      JSON.parse(automation.definitionJson) as AutomationDefinition,
+      dto.secretChanges,
+    );
+    const changesSecrets =
+      nextSecrets !== (automation.inputSecretsJson ?? '{}');
+    if (
+      (changesSecrets ||
+        dto.secretChanges !== undefined ||
+        dto.inputRevision !== undefined) &&
+      dto.inputRevision !== revision
+    ) {
+      throw new ConflictException(
+        'Workflow inputs changed. Reload the workflow before saving.',
+      );
+    }
+    automation.inputSecretsJson = nextSecrets;
+    if (!(await this.automations.updateRevision(automation, revision)))
+      throw new ConflictException(
+        'Workflow changed. Reload the workflow before saving.',
+      );
     return this.queries.get(ownerUserId, id);
   }
 
@@ -286,13 +319,55 @@ export class AutomationsService {
     return { cleared: await this.runs.deleteByIds(ownerUserId, runIds) };
   }
 
-  async run(ownerUserId: string, id: string, dto: RunAutomationDto) {
+  async runFromApi(id: string, dto: ApiRunRequestDto) {
+    if (
+      dto.shortcutInvocation ||
+      Boolean(dto.deliveryKey) !== Boolean(dto.requestDigest)
+    )
+      throw new BadRequestException('Invalid API invocation.');
+    const grant = {
+      apiTokenId: dto.apiTokenId,
+      deliveryKey: dto.deliveryKey,
+      requestDigest: dto.requestDigest,
+    };
+    // The web boundary reauthorizes each request. Recover its receipt before validating new defaults.
+    if (grant.deliveryKey) {
+      const prior = await this.runs.readApiReceipt(dto.ownerUserId, grant);
+      if (prior) return { id: prior };
+    }
+    try {
+      const run = await this.run(dto.ownerUserId, id, dto, grant);
+      return { id: run.id };
+    } catch (error) {
+      if (error instanceof PriorApiRun) return { id: error.runId };
+      throw error;
+    }
+  }
+
+  async run(
+    ownerUserId: string,
+    id: string,
+    dto: RunAutomationDto,
+    apiGrant?: ApiRunGrant,
+  ) {
     if (dto.useCurrentProfile && (dto.profileMode || dto.profileName)) {
       throw new BadRequestException(
         'Choose either the current profile or a named profile.',
       );
     }
     const automation = await this.queries.getEntity(ownerUserId, id);
+    // Compare against the same snapshot the runner uses to classify and redact inputs.
+    if (
+      (Object.keys(dto.inputs ?? {}).length > 0 && dto.inputRevision == null) ||
+      (dto.inputRevision !== undefined &&
+        dto.inputRevision !== automation.inputRevision)
+    ) {
+      throw new ConflictException({
+        code: 'workflow_inputs_changed',
+        message:
+          'Workflow inputs changed. Review the current fields and enter the values again.',
+      });
+    }
     const device = await this.targetApplications.assertOwnerAccess(
       ownerUserId,
       dto.targetDeviceId,
@@ -313,9 +388,11 @@ export class AutomationsService {
     }
     const run = await this.runner.enqueue(
       automation,
-      AutomationRunTrigger.Manual,
+      apiGrant ? AutomationRunTrigger.Api : AutomationRunTrigger.Manual,
       {
+        ...(apiGrant && { apiGrant }),
         targetDeviceId: dto.targetDeviceId,
+        ...(dto.inputs !== undefined && { inputs: dto.inputs }),
         targetAttachmentId: dto.attachmentId,
         targetProfileMode: dto.profileMode,
         targetProfileName: dto.profileName?.trim() || null,

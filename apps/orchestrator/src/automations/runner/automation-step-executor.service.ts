@@ -18,6 +18,7 @@ import type {
 } from '../commands/automation-command.types';
 import { adHocAiAutomationIdPrefix } from '../contracts/automation-run-kind';
 import { AutomationConditionService } from '../condition/automation-condition.service';
+import { workflowInputReference } from '../definition/workflow-inputs';
 import { resolveActionInputBindings } from '../definition/automation-action-input-bindings';
 import { AutomationRun } from '../entities/automation-run.entity';
 import {
@@ -102,6 +103,10 @@ export class AutomationStepExecutorService {
     step: Extract<AutomationDefinitionStep, { uses: string }>,
     options: AutomationStepExecutionOptions,
   ): Promise<AutomationStepExecutionResult> {
+    const usesSecret = Object.values(step.with).some((value) => {
+      const ref = workflowInputReference(value);
+      return ref !== undefined && state.secretInputs?.has(ref);
+    });
     const occurrence = stepOccurrence(step.id, step.uses, options);
     const started = await this.recorder.recordActionStarted(run, occurrence);
     if (!started || options.abortSignal.aborted) return stoppedExecution;
@@ -123,6 +128,7 @@ export class AutomationStepExecutorService {
         : undefined;
     try {
       const commandContext = {
+        privateTextAssertion: usesSecret,
         ...this.applications.automationAdapters(
           state.canUseInternet,
           state.target,
@@ -151,11 +157,14 @@ export class AutomationStepExecutorService {
           });
         return dispatch(uses, signal, execute);
       };
-      let commandInput = resolveActionInputBindings(step.with, (ref) =>
-        this.conditions.resolveValueRef(ref, {
-          ...state,
-          app: state.app as unknown as Record<string, unknown>,
-        }),
+      let commandInput = resolveActionInputBindings(
+        step.with,
+        (ref) =>
+          this.conditions.resolveValueRef(ref, {
+            ...state,
+            app: state.app as unknown as Record<string, unknown>,
+          }),
+        state.inputs,
       );
       if (step.uses === 'ai.run' && commandInput.capabilities === undefined) {
         if (state.defaultAiCapabilities === undefined) {
@@ -168,8 +177,9 @@ export class AutomationStepExecutorService {
           capabilities: state.defaultAiCapabilities,
         };
       }
-      const execute = (app: AutomationExecutionState['app']) =>
-        this.registry.execute(step.uses, commandInput, {
+      const execute = async (app: AutomationExecutionState['app']) => {
+        if (usesSecret) await state.assertSecretAccess?.();
+        return this.registry.execute(step.uses, commandInput, {
           ...commandContext,
           app,
           aiHarness: this.aiHarness,
@@ -185,11 +195,17 @@ export class AutomationStepExecutorService {
               ? withTarget
               : undefined,
         });
+      };
+      const result = await dispatch(step.uses, options.abortSignal, execute);
       outcome = {
-        result: await dispatch(step.uses, options.abortSignal, execute),
+        result: usesSecret
+          ? { summary: 'Private text assertion succeeded.' }
+          : result,
       };
     } catch (error) {
-      outcome = { error };
+      outcome = {
+        error: usesSecret ? new Error('Private text assertion failed.') : error,
+      };
     }
 
     await drain();

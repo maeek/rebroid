@@ -76,6 +76,29 @@ describe('App run workflow dialog', () => {
     expect(within(dialog).getByRole('switch', { name: 'Start app if needed' })).not.toBeChecked()
   })
 
+  it('submits the revision displayed with input values and clears them when the workflow changed', async () => {
+    const option = { ...previewWorkflow, inputs: [{ key: 'pin', type: 'secret' }], inputRevision: 0 }
+    vi.mocked(getBff)
+      .mockResolvedValueOnce([option])
+      .mockResolvedValueOnce([{ ...option, inputs: [{ key: 'pin', type: 'text' }], inputRevision: 1 }])
+    vi.mocked(runAutomationAction).mockResolvedValue({ staleInputs: true })
+    render(<AppAutomationRunAction />)
+    fireEvent.click(screen.getByRole('button', { name: 'Run workflow' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Run workflow' })
+    const field = await within(dialog).findByLabelText('pin')
+    fireEvent.change(field, { target: { value: 'fixture' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Run workflow' }))
+    expect(runAutomationAction).toHaveBeenCalledWith(
+      option.id,
+      expect.objectContaining({
+        inputs: { pin: 'fixture' },
+        inputRevision: 0
+      })
+    )
+    await waitFor(() => expect(within(dialog).getByLabelText('pin')).toHaveAttribute('type', 'text'))
+    expect(within(dialog).getByLabelText('pin')).toHaveValue('')
+  })
+
   it('keeps cached workflows searchable on reopen and distinguishes refresh failure from an empty list', async () => {
     const refresh = Promise.withResolvers<unknown[]>()
     vi.mocked(getBff)

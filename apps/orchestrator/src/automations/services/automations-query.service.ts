@@ -34,23 +34,51 @@ export class AutomationsQueryService {
 
   async listOptions(ownerUserId: string): Promise<AutomationOptionDto[]> {
     const automations = await this.automations.listByOwner(ownerUserId);
-    return automations.map(({ id, name, description, definitionJson }) => {
-      const definition = JSON.parse(definitionJson) as AutomationDefinition;
-      return {
+    return automations.map(
+      ({
         id,
         name,
         description,
-        tags: definition.metadata.tags ?? [],
-        topLevelStepCount: definition.spec.steps.length,
-      };
-    });
+        definitionJson,
+        inputSecretsJson,
+        inputRevision,
+      }) => {
+        const definition = JSON.parse(definitionJson) as AutomationDefinition;
+        return {
+          id,
+          name,
+          description,
+          inputRevision,
+          ...(definition.spec.inputs?.length && {
+            inputs: definition.spec.inputs,
+            configuredSecrets: Object.keys(
+              JSON.parse(inputSecretsJson ?? '{}') as object,
+            ),
+          }),
+          tags: definition.metadata.tags ?? [],
+          topLevelStepCount: definition.spec.steps.length,
+        };
+      },
+    );
   }
 
   async listRunnableOptions(
     ownerUserId: string,
   ): Promise<RunnableAutomationOptionDto[]> {
-    const automations = await this.automations.listNamesByOwner(ownerUserId);
-    return automations.map(({ id, name }) => ({ id, name }));
+    const automations = await this.automations.listRunnableByOwner(ownerUserId);
+    return automations.map(
+      ({ id, name, inputsJson, configuredKeysJson, inputRevision }) => ({
+        id,
+        name,
+        inputRevision,
+        ...(inputsJson && {
+          inputs: JSON.parse(
+            inputsJson,
+          ) as AutomationDefinition['spec']['inputs'],
+          configuredSecrets: JSON.parse(configuredKeysJson) as string[],
+        }),
+      }),
+    );
   }
 
   async listGrid(

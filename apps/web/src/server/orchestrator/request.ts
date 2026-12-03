@@ -25,7 +25,7 @@ export class OrchestratorRequestError extends Error {
     message: string,
     readonly status: number,
     readonly requestId = 'unknown',
-    readonly details?: { code?: string; fields?: string[] }
+    readonly details?: { code?: string; fields?: string[]; allowedMethods?: string[] }
   ) {
     super(message)
     this.name = 'OrchestratorRequestError'
@@ -42,7 +42,10 @@ const parseResponseError = (response: Response, text: string, requestId: string)
   const details = body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
   return new OrchestratorRequestError(getErrorMessage(body, response.statusText), response.status, requestId, {
     code: typeof details.code === 'string' ? details.code : undefined,
-    fields: Array.isArray(details.fields) ? details.fields.filter(field => typeof field === 'string') : undefined
+    fields: Array.isArray(details.fields) ? details.fields.filter(field => typeof field === 'string') : undefined,
+    ...(Array.isArray(details.allowedMethods) && {
+      allowedMethods: details.allowedMethods.filter(method => typeof method === 'string')
+    })
   })
 }
 

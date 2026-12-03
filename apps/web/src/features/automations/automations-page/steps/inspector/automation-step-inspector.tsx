@@ -189,13 +189,9 @@ function AutomationStepInspectorContent({
               title='Broken step references'
             >
               <ul className='grid list-disc gap-1 pl-4 [overflow-wrap:anywhere]'>
-                {referenceIssues.issues.map(({ field, reference }) => (
+                {referenceIssues.issues.map(({ field, reference, reason }) => (
                   <li key={field}>
-                    {field} uses{' '}
-                    <code>
-                      {reference.stepId}.{reference.outputKey}
-                    </code>
-                    , which is unavailable at this step.
+                    {field} uses <code>{reference}</code>, {reason}
                   </li>
                 ))}
               </ul>

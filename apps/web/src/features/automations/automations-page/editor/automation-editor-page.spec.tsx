@@ -1,12 +1,14 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { sendBff } from '@/lib/http/bff'
 import { saveAutomationAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { AutomationStepEditor } from '../steps/editors/automation-step-editor'
 import { AutomationEditorPage } from './automation-editor-page'
 import { buildYaml, defaultStep, definitionToForm, type AutomationStepForm } from './builder-utils'
-import type { Automation, AutomationValidation } from '@/shared/contracts/automation'
+import { WorkflowInputSettings } from './workflow-input-settings'
+import type { Automation, AutomationCommand, AutomationValidation } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/automation-core/definition'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -16,13 +18,34 @@ vi.mock('@/server/orchestrator/automations/automation-management-actions', () =>
   saveAutomationAction: vi.fn()
 }))
 vi.mock('../steps/list/automation-steps-list', () => ({
-  AutomationStepsList: ({ onChange }: { onChange: (steps: AutomationStepForm[]) => void }) => (
-    <button
-      type='button'
-      onClick={() => onChange([{ ...defaultStep('debug.log'), withJson: '{' }])}
-    >
-      Set invalid step input
-    </button>
+  AutomationStepsList: ({
+    onChange,
+    steps,
+    commands,
+    onStepChange
+  }: {
+    onChange: (steps: AutomationStepForm[]) => void
+    steps: AutomationStepForm[]
+    commands: AutomationCommand[]
+    onStepChange: (index: number, step: AutomationStepForm) => void
+  }) => (
+    <>
+      <WorkflowInputSettings steps={steps} />
+      {steps[0]?.kind === 'action' && commands.length > 0 && (
+        <AutomationStepEditor
+          step={steps[0]}
+          commands={commands}
+          stepOptions={[]}
+          onChange={step => onStepChange(0, step)}
+        />
+      )}
+      <button
+        type='button'
+        onClick={() => onChange([{ ...defaultStep('debug.log'), withJson: '{' }])}
+      >
+        Set invalid step input
+      </button>
+    </>
   )
 }))
 vi.mock('./automation-yaml-editor-section', () => ({
@@ -68,12 +91,12 @@ const savedWorkflow = {
   updatedAt: '2026-01-01T00:00:00.000Z'
 } satisfies Automation
 
-const renderEditor = (initialAutomation?: Automation) =>
+const renderEditor = (initialAutomation?: Automation, commands: AutomationCommand[] = []) =>
   render(
     <FeatureFlagsProvider manifest={null}>
       <AutomationEditorPage
         initialAutomation={initialAutomation}
-        initialCommands={[]}
+        initialCommands={commands}
         canUseAi={false}
         canManageAi={false}
       />
@@ -133,6 +156,37 @@ it.each([
   fireEvent.click(exportItem())
   expect(saveAutomationAction).not.toHaveBeenCalled()
   expect(createObjectURL).not.toHaveBeenCalled()
+})
+
+it('blocks Visual Save and Export until the input referenced by a step is declared', async () => {
+  const withBinding: AutomationDefinition = {
+    ...definition,
+    spec: { steps: [{ id: 'log-copy', uses: 'debug.log', with: { message: { $input: 'release' } } }] }
+  }
+  renderEditor({ ...savedWorkflow, definition: withBinding, yaml: buildYaml(definitionToForm(withBinding)) }, [
+    {
+      uses: 'debug.log',
+      label: 'Log',
+      description: '',
+      requiredPermissions: [],
+      inputSchema: { properties: { message: { type: 'string' } } },
+      outputs: [],
+      editor: { inputDefaults: {}, inputFieldOrder: ['message'], yamlSnippetFields: [] }
+    }
+  ])
+  expect(saveButton()).toBeDisabled()
+  openActions()
+  expect(exportItem()).toHaveAttribute('aria-disabled', 'true')
+  fireEvent.keyDown(exportItem(), { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+
+  fireEvent.click(screen.getByRole('button', { name: 'Add input' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Add workflow input' }))
+  fireEvent.change(dialog.getByRole('textbox', { name: 'Input key' }), { target: { value: 'release' } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Add input' }))
+  await waitFor(() => expect(saveButton()).toBeEnabled())
+  openActions()
+  expect(exportItem()).not.toHaveAttribute('aria-disabled', 'true')
 })
 
 it('ignores older YAML validation and exports the current text after its own check', async () => {
@@ -214,3 +268,148 @@ it('keeps rejected YAML and puts the validation error beside the editor', async 
   expect(editor).toHaveValue('[')
   expect(saveButton()).toBeEnabled()
 })
+
+it('omits a pending secret replacement when its declaration is removed in YAML', async () => {
+  const withSecret: AutomationDefinition = {
+    ...definition,
+    spec: { ...definition.spec, inputs: [{ key: 'pin', type: 'secret' }] }
+  }
+  vi.mocked(sendBff).mockResolvedValue({ valid: true, errors: [], definition, yaml: savedYaml })
+  vi.mocked(saveAutomationAction).mockResolvedValue(actionOk(savedWorkflow))
+  renderEditor({
+    ...savedWorkflow,
+    definition: withSecret,
+    yaml: buildYaml(definitionToForm(withSecret)),
+    configuredSecrets: ['pin']
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Edit input pin' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Replace secret' }))
+  fireEvent.change(screen.getByLabelText('Replacement secret for pin'), { target: { value: 'sample-replacement' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Apply changes' }))
+  fireEvent.click(screen.getByRole('button', { name: 'YAML' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Workflow YAML' }), { target: { value: savedYaml } })
+  fireEvent.click(saveButton())
+  const confirmation = within(await screen.findByRole('dialog', { name: 'Remove saved secrets?' }))
+  expect(saveAutomationAction).not.toHaveBeenCalled()
+  fireEvent.click(confirmation.getByRole('button', { name: 'Remove and save' }))
+  await waitFor(() =>
+    expect(saveAutomationAction).toHaveBeenCalledExactlyOnceWith(savedWorkflow.id, { yaml: savedYaml })
+  )
+})
+
+it('requires confirmation before saving the removal of a configured secret input from Visual', async () => {
+  const withSecret: AutomationDefinition = {
+    ...definition,
+    spec: { ...definition.spec, inputs: [{ key: 'pin', type: 'secret' }] }
+  }
+  vi.mocked(saveAutomationAction).mockResolvedValue(actionOk(savedWorkflow))
+  renderEditor({
+    ...savedWorkflow,
+    definition: withSecret,
+    yaml: buildYaml(definitionToForm(withSecret)),
+    configuredSecrets: ['pin']
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Edit input pin' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Remove input' }))
+  fireEvent.click(saveButton())
+  const confirmationDialog = { name: 'Remove saved secrets?' }
+  const confirmation = within(await screen.findByRole('dialog', confirmationDialog))
+  expect(confirmation.getByText(/permanently delete.*pin/)).toBeVisible()
+  fireEvent.click(confirmation.getByRole('button', { name: 'Cancel' }))
+  await waitFor(() => expect(saveButton()).toBeEnabled())
+  expect(saveAutomationAction).not.toHaveBeenCalled()
+  fireEvent.click(saveButton())
+  fireEvent.click(
+    within(await screen.findByRole('dialog', confirmationDialog)).getByRole('button', { name: 'Remove and save' })
+  )
+  await waitFor(() =>
+    expect(saveAutomationAction).toHaveBeenCalledExactlyOnceWith(savedWorkflow.id, { yaml: savedYaml })
+  )
+})
+
+it.each(['replacement', 'removal'])('omits an undone secret %s from the actual workflow save', async operation => {
+  const withSecret: AutomationDefinition = {
+    ...definition,
+    spec: { ...definition.spec, inputs: [{ key: 'pin', type: 'secret' }] }
+  }
+  const workflow = {
+    ...savedWorkflow,
+    yaml: buildYaml(definitionToForm(withSecret)),
+    definition: withSecret,
+    inputRevision: 4,
+    configuredSecrets: ['pin']
+  }
+  vi.mocked(saveAutomationAction).mockResolvedValue(actionOk(workflow))
+  renderEditor(workflow)
+  fireEvent.click(screen.getByRole('button', { name: 'Edit input pin' }))
+  fireEvent.click(screen.getByRole('switch', { name: 'Required at run time' }))
+  if (operation === 'replacement') {
+    fireEvent.click(screen.getByRole('button', { name: 'Replace secret' }))
+    fireEvent.change(screen.getByLabelText('Replacement secret for pin'), { target: { value: 'sample-replacement' } })
+  } else {
+    fireEvent.click(screen.getByRole('button', { name: 'Remove secret' }))
+    const confirmation = within(screen.getByRole('dialog', { name: 'Remove saved secret?' }))
+    fireEvent.click(confirmation.getByRole('button', { name: 'Remove secret' }))
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Apply changes' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  fireEvent.click(saveButton())
+  await waitFor(() =>
+    expect(saveAutomationAction).toHaveBeenCalledExactlyOnceWith(workflow.id, {
+      inputRevision: 4,
+      yaml: workflow.yaml
+    })
+  )
+})
+
+it.each([false, true])(
+  'saves an inline secret declaration and its field binding together after Undo (redo=%s)',
+  async redo => {
+    const assertion: AutomationDefinition = {
+      ...definition,
+      spec: { steps: [{ id: 'check', uses: 'assert.textExists', with: { text: 'Ready' } }] }
+    }
+    const workflow = { ...savedWorkflow, definition: assertion, yaml: buildYaml(definitionToForm(assertion)) }
+    vi.mocked(saveAutomationAction).mockResolvedValue(actionOk(workflow))
+    renderEditor(workflow, [
+      {
+        uses: 'assert.textExists',
+        label: 'Check text',
+        description: '',
+        requiredPermissions: [],
+        inputSchema: { properties: { text: { type: 'string' } } },
+        outputs: [],
+        editor: { inputDefaults: {}, inputFieldOrder: ['text'], yamlSnippetFields: [] }
+      }
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Use variable for Text' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add workflow input' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Add workflow input' }))
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Input key' }), { target: { value: 'pin' } })
+    fireEvent.click(dialog.getByRole('combobox', { name: 'Input type' }))
+    const secret = await screen.findByRole('option', { name: 'Secret' })
+    fireEvent.pointerDown(secret, { pointerType: 'mouse' })
+    fireEvent.click(secret)
+    fireEvent.click(dialog.getByRole('button', { name: 'Set secret' }))
+    fireEvent.change(dialog.getByLabelText('Replacement secret for pin'), { target: { value: 'sample-pin' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Add input' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.queryByRole('button', { name: 'Edit input pin' })).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Text' })).toHaveValue('Ready')
+    if (redo) {
+      fireEvent.click(screen.getByRole('button', { name: 'Redo' }))
+      expect(screen.getByRole('button', { name: 'Edit input pin' })).toBeVisible()
+      expect(screen.getByRole('status', { name: 'Text' })).toHaveTextContent('pin')
+    }
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(saveAutomationAction).toHaveBeenCalledTimes(1))
+    const payload = vi.mocked(saveAutomationAction).mock.calls[0][1]
+    if (redo) {
+      expect(payload).toHaveProperty('secretChanges', { pin: 'sample-pin' })
+      expect(payload.yaml).toContain('$input: pin')
+      expect(payload.yaml).not.toContain('sample-pin')
+    } else {
+      expect(payload).toEqual({ yaml: workflow.yaml })
+    }
+  }
+)

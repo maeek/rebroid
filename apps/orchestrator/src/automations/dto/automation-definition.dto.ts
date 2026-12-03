@@ -26,7 +26,24 @@ class AutomationDefinitionMetadataDto {
   tags?: AutomationTagDto[];
 }
 
+export class WorkflowInputDeclarationDto {
+  @ApiProperty()
+  key!: string;
+
+  @ApiProperty({ enum: ['text', 'secret'] })
+  type!: 'text' | 'secret';
+
+  @ApiPropertyOptional()
+  required?: boolean;
+
+  @ApiPropertyOptional({ description: 'Saved default for text inputs only.' })
+  default?: string;
+}
+
 class AutomationDefinitionSpecDto {
+  @ApiPropertyOptional({ type: WorkflowInputDeclarationDto, isArray: true })
+  inputs?: WorkflowInputDeclarationDto[];
+
   @ApiProperty({ type: Object, isArray: true })
   steps!: unknown[];
 }

@@ -1,5 +1,5 @@
 import { DataSource } from 'typeorm';
-import { InitializeSqliteSchema1800000008000 } from '../../database/migrations/1800000008000-initialize-sqlite-schema';
+import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
 import { Automation } from '../entities/automation.entity';
 import { AutomationRunEvent } from '../entities/automation-run-event.entity';
 import {
@@ -17,7 +17,7 @@ beforeEach(async () => {
     type: 'better-sqlite3',
     database: ':memory:',
     entities: [Automation, AutomationRun, AutomationRunEvent],
-    migrations: [InitializeSqliteSchema1800000008000],
+    migrations: [InitializeSqliteSchema1800000009000],
     migrationsRun: true,
   }).initialize();
   runs = new AutomationRunsRepository(db.getRepository(AutomationRun));

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
@@ -9,7 +10,9 @@ import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { SaveWorkflowShortcut } from '@/features/shortcuts/save-workflow-shortcut'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { staleRunInputsMessage, useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
+import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
 import type { AutomationRun, RunnableAutomationOption } from '@/shared/contracts/automation'
 
@@ -23,10 +26,12 @@ export function ExternalWorkflowRun({
   workflows: RunnableAutomationOption[]
 }) {
   const [workflow, setWorkflow] = useState('')
+  const router = useRouter()
   const [run, setRun] = useState<AutomationRun>()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const selectedWorkflow = workflows.find(item => item.id === workflow)
+  const inputs = useManualRunInputs(selectedWorkflow)
   const { feed, active, stopping, stop, stopError } = useWorkflowRunUpdates(run, false, async () => {
     if (run) {
       const params = new URLSearchParams({ workflow: run.automationId, attachment: attachmentId })
@@ -35,11 +40,22 @@ export function ExternalWorkflowRun({
   })
 
   const start = async () => {
-    if (!workflow || pending || active) return
+    if (!selectedWorkflow || pending || active) return
     setPending(true)
     setError('')
     try {
-      setRun(await runAutomationAction(workflow, { targetDeviceId: deviceId, attachmentId }))
+      const result = await runAutomationAction(workflow, {
+        targetDeviceId: deviceId,
+        attachmentId,
+        ...inputs.payload
+      })
+      inputs.setValues({})
+      if ('staleInputs' in result) {
+        setError(staleRunInputsMessage)
+        router.refresh()
+        return
+      }
+      setRun(result)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The workflow could not start.')
     } finally {
@@ -66,17 +82,26 @@ export function ExternalWorkflowRun({
           <SingleSelectCombobox
             options={workflows.map(item => ({ value: item.id, label: item.name }))}
             value={workflow}
-            onValueChange={setWorkflow}
+            onValueChange={id => {
+              setWorkflow(id)
+              inputs.setValues({})
+            }}
             disabled={active || pending}
             placeholder='Choose a workflow'
           />
         </FormField>
+        <WorkflowRunInputs
+          inputs={selectedWorkflow?.inputs}
+          configuredSecrets={selectedWorkflow?.configuredSecrets}
+          values={inputs.values}
+          onChange={inputs.setValues}
+        />
         <div className='flex flex-wrap items-center gap-2'>
           <MutationButton
             type='submit'
             pending={pending}
             pendingLabel='Queuing…'
-            disabled={!workflow || active}
+            disabled={!selectedWorkflow || active}
           >
             Run workflow
           </MutationButton>

@@ -4,11 +4,13 @@ import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export type AutomationLastStatus = 'never_run' | 'success' | 'failed' | 'running'
 export type AutomationRunStatus = 'queued' | 'running' | 'success' | 'failed' | 'canceled'
-export type AutomationRunTrigger = 'manual' | 'schedule'
+export type AutomationRunTrigger = 'api' | 'manual' | 'schedule' | 'webhook'
 export type AutomationTriggerType = 'schedule'
 export type AutomationStartPolicy = 'require-running' | 'start-if-needed'
 
 export interface Automation {
+  configuredSecrets?: string[]
+  inputRevision?: number
   id: string
   ownerUserId: string
   name: string
@@ -103,9 +105,15 @@ export interface AutomationRun {
   updatedAt: string
 }
 
-export type SaveAutomationInput = Pick<OrchestratorApiSchemas['CreateAutomationDto'], 'yaml'>
+export interface SaveAutomationInput {
+  yaml?: string
+  secretChanges?: Record<string, string | null>
+  inputRevision?: number
+}
 
 export interface RunAutomationInput {
+  inputRevision?: number
+  inputs?: Record<string, string>
   targetDeviceId: string
   attachmentId?: string
   profileMode?: string | null
@@ -117,7 +125,7 @@ export interface RunAutomationInput {
 
 export interface RunAdHocAiAutomationInput extends Omit<
   RunAutomationInput,
-  'shortcutInvocation' | 'useCurrentProfile'
+  'shortcutInvocation' | 'useCurrentProfile' | 'inputs' | 'inputRevision'
 > {
   prompt: string
   conversation?: Array<{ role: 'user' | 'assistant'; content: string }>
@@ -150,6 +158,8 @@ export type AutomationRunEventPage = OrchestratorApiSchemas['AutomationRunEventP
 export type AutomationRunEventStreamToken = OrchestratorApiSchemas['AutomationRunEventStreamTokenDto']
 
 export interface AutomationTrigger {
+  inputRevision?: number
+  configuredSecrets?: string[]
   id: string
   ownerUserId: string
   name: string
@@ -172,6 +182,8 @@ export interface AutomationTrigger {
 }
 
 export interface SaveAutomationTriggerInput {
+  inputRevision?: number
+  secretChanges?: Record<string, string | null>
   name: string
   description?: string | null
   automationId: string

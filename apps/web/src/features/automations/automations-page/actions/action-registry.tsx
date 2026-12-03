@@ -130,8 +130,10 @@ export const getAutomationActionDefinition = (uses: string, command?: Automation
 export const getDefaultActionInput = (uses: string, command?: AutomationCommand) =>
   getAutomationActionDefinition(uses, command).defaultInput()
 
+const hasRuntimeBinding = (value: unknown) =>
+  hasActionInputBinding(value) || (typeof value === 'object' && value !== null && '$input' in value)
 export const normalizeActionInput = (uses: string, input: Record<string, unknown>) => {
-  if (Object.values(input).some(hasActionInputBinding)) return input
+  if (Object.values(input).some(hasRuntimeBinding)) return input
   const definition = getAutomationActionDefinition(uses)
   return definition.normalizeInput ? { ...input, ...definition.normalizeInput(input) } : input
 }
@@ -146,7 +148,7 @@ export const getBackendActionInput = (
   input: Record<string, unknown>,
   uiState: Record<string, unknown> = {}
 ) => {
-  if (Object.values(input).some(hasActionInputBinding)) return input
+  if (Object.values(input).some(hasRuntimeBinding)) return input
   const definition = getAutomationActionDefinition(uses)
   const normalizedInput = normalizeActionInput(uses, input)
   return definition.toBackendInput

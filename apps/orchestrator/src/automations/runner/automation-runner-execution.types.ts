@@ -6,6 +6,9 @@ import { AutomationRunTrigger } from '../entities/automation-run.entity';
 import type { AdmitAutomationTargetWork } from './automation-runner-options';
 
 export interface AutomationExecutionState {
+  assertSecretAccess?: () => Promise<void>;
+  inputs?: Record<string, string>;
+  secretInputs?: Set<string>;
   app: AndroidAutomationApplication;
   readonly target: AndroidAutomationTarget;
   canUseInternet: boolean;

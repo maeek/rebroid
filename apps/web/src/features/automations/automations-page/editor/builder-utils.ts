@@ -66,6 +66,7 @@ export type AutomationStepForm =
   AutomationActionStepForm | AutomationConditionStepForm | AutomationSwitchStepForm | AutomationRepeatStepForm
 
 export interface AutomationFormState {
+  inputs?: AutomationDefinition['spec']['inputs']
   id: string | null
   name: string
   description: string
@@ -205,6 +206,7 @@ export const definitionToForm = (
 
   return {
     id,
+    ...(definition.spec.inputs && { inputs: definition.spec.inputs }),
     name: definition.metadata.name,
     description: definition.metadata.description ?? '',
     tags: definition.metadata.tags ?? [],
@@ -276,8 +278,9 @@ const buildDefinition = ({
   name,
   description,
   tags,
+  inputs,
   steps
-}: Pick<AutomationFormState, 'name' | 'description' | 'tags' | 'steps'>): AutomationDefinition => {
+}: Pick<AutomationFormState, 'name' | 'description' | 'tags' | 'inputs' | 'steps'>): AutomationDefinition => {
   const normalizedSteps = steps.map((step, index) => stepFormToDefinition(step, index))
   const trimmedDescription = description.trim()
 
@@ -290,6 +293,7 @@ const buildDefinition = ({
       ...(tags.length > 0 ? { tags } : {})
     },
     spec: {
+      ...(inputs?.length && { inputs }),
       steps: normalizedSteps
     }
   }
@@ -297,7 +301,7 @@ const buildDefinition = ({
 
 const definitionToYaml = (definition: AutomationDefinition) => stringifyYaml(definition, { lineWidth: 0 }).trimEnd()
 
-export const buildYaml = (form: Pick<AutomationFormState, 'name' | 'description' | 'tags' | 'steps'>) =>
+export const buildYaml = (form: Pick<AutomationFormState, 'name' | 'description' | 'tags' | 'inputs' | 'steps'>) =>
   definitionToYaml(buildDefinition(form))
 
 const parseObjectJson = (value: string, fallback: Record<string, unknown> = {}) => {

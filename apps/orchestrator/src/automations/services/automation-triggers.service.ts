@@ -1,3 +1,10 @@
+import { randomUUID } from 'node:crypto';
+import {
+  readBoundWorkflowSecrets,
+  textInputOverrides,
+  patchWorkflowSecrets,
+  resolveWorkflowInputs,
+} from '../definition/workflow-inputs';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import {
   BadRequestException,
@@ -33,6 +40,17 @@ import {
 } from './automation-trigger-scheduler.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
+
+const bindingFor = (
+  trigger: Pick<
+    AutomationTrigger,
+    'ownerUserId' | 'id' | 'automationId' | 'inputSecretsJson'
+  >,
+) => ({
+  ownerUserId: trigger.ownerUserId,
+  id: `${trigger.automationId}:trigger:${trigger.id}`,
+  inputSecretsJson: trigger.inputSecretsJson,
+});
 
 const stringifyTags = (value: unknown) =>
   JSON.stringify(normalizeAutomationTags(value, 'tags') ?? []);
@@ -110,6 +128,7 @@ export class AutomationTriggersService implements OnModuleInit {
         triggerConfig,
       );
     const trigger = this.triggers.create({
+      id: randomUUID(),
       ownerUserId,
       name: dto.name.trim(),
       description: dto.description?.trim() || null,
@@ -129,6 +148,12 @@ export class AutomationTriggersService implements OnModuleInit {
               triggerConfig,
             ),
     });
+    trigger.inputSecretsJson = this.prepareInputBindings(
+      trigger,
+      workflow,
+      triggerConfig.inputs,
+      dto.secretChanges,
+    );
     const saved = await this.triggers.save(trigger);
     this.registerTrigger(saved);
     return this.mapper.trigger(saved);
@@ -145,7 +170,10 @@ export class AutomationTriggersService implements OnModuleInit {
       dto.targetDeviceId ?? existing.targetDeviceId,
     );
     const workflow =
-      device?.kind === 'external' || dto.automationId !== undefined
+      device?.kind === 'external' ||
+      dto.automationId !== undefined ||
+      dto.secretChanges !== undefined ||
+      dto.triggerConfig?.inputs !== undefined
         ? await this.queries.getEntity(
             ownerUserId,
             dto.automationId ?? existing.automationId,
@@ -163,6 +191,21 @@ export class AutomationTriggersService implements OnModuleInit {
             'The workflow trigger target changed. Refresh and try again.',
           );
         }
+        const revision = current.inputRevision ?? 0;
+        const previousSecrets = current.inputSecretsJson ?? '{}';
+        const clearsWorkflowSecrets =
+          dto.automationId !== undefined &&
+          dto.automationId !== current.automationId &&
+          previousSecrets !== '{}';
+        if (
+          (dto.inputRevision !== undefined ||
+            dto.secretChanges !== undefined ||
+            clearsWorkflowSecrets) &&
+          dto.inputRevision !== revision
+        )
+          throw new ConflictException(
+            'Trigger inputs changed. Reload the trigger before saving.',
+          );
         const triggerType = dto.triggerType ?? current.triggerType;
         const currentConfig = this.mapper.triggerConfig(current);
         const updatesConfig =
@@ -174,6 +217,14 @@ export class AutomationTriggersService implements OnModuleInit {
             })
           : currentConfig;
         const enabled = dto.enabled ?? current.enabled;
+        const inputSecretsJson = workflow
+          ? this.prepareInputBindings(
+              current,
+              workflow,
+              triggerConfig.inputs,
+              dto.secretChanges,
+            )
+          : previousSecrets;
         if (device?.kind === 'external' && workflow) {
           this.assertExternalConfiguration(
             workflow,
@@ -188,6 +239,8 @@ export class AutomationTriggersService implements OnModuleInit {
         }
         return {
           name: dto.name?.trim(),
+          inputRevision: revision + 1,
+          inputSecretsJson,
           description:
             dto.description === undefined
               ? undefined
@@ -220,6 +273,36 @@ export class AutomationTriggersService implements OnModuleInit {
     this.registerTrigger(saved);
     const latestRuns = await this.runs.latestForTriggers(ownerUserId, id);
     return this.mapper.trigger(saved, latestRuns.get(id));
+  }
+
+  private prepareInputBindings(
+    trigger: AutomationTrigger,
+    workflow: Automation,
+    overrides: unknown,
+    changes: unknown,
+  ) {
+    const definition = JSON.parse(
+      workflow.definitionJson,
+    ) as AutomationDefinition;
+    const binding = bindingFor({
+      ...trigger,
+      automationId: workflow.id,
+      inputSecretsJson:
+        workflow.id === trigger.automationId ? trigger.inputSecretsJson : '{}',
+    });
+    binding.inputSecretsJson = patchWorkflowSecrets(
+      binding,
+      definition,
+      changes,
+      'explicit',
+    );
+    const inputs = resolveWorkflowInputs(workflow, definition, {
+      ...textInputOverrides(overrides ?? {}, definition),
+      ...readBoundWorkflowSecrets(binding, definition),
+    });
+    if (definition.spec.inputs?.length)
+      this.runner.validateBoundFields(definition, inputs);
+    return binding.inputSecretsJson;
   }
 
   private assertExternalConfiguration(
@@ -272,7 +355,25 @@ export class AutomationTriggersService implements OnModuleInit {
     automation: Automation,
     config: ScheduleTriggerConfig,
   ) {
+    const definition = JSON.parse(
+      automation.definitionJson,
+    ) as AutomationDefinition;
+    const overrides = {
+      ...textInputOverrides(config.inputs ?? {}, definition),
+      ...readBoundWorkflowSecrets(bindingFor(trigger), definition),
+    };
     return this.runner.enqueue(automation, AutomationRunTrigger.Schedule, {
+      ...(Object.keys(overrides).length && { inputs: overrides }),
+      ...(Object.keys(JSON.parse(trigger.inputSecretsJson ?? '{}') as object)
+        .length && {
+        assertInputBindings: async () => {
+          const current = await this.getEntity(trigger.ownerUserId, trigger.id);
+          if (current.inputRevision !== trigger.inputRevision)
+            throw new ConflictException(
+              'Saved trigger inputs have changed. Start a new run.',
+            );
+        },
+      }),
       automationTriggerId: trigger.id,
       targetDeviceId: trigger.targetDeviceId,
       targetProfileMode: trigger.profileMode,

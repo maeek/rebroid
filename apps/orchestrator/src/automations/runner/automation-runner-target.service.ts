@@ -87,10 +87,19 @@ export class AutomationRunnerTargetService {
           ownerUserId,
           definition,
           targetDeviceId,
-          { operation: 'attach', attachmentId, ...(command && { command }) },
+          {
+            ...(options.assertWebhookGrant && { webhook: true as const }),
+            operation: 'attach',
+            attachmentId,
+            ...(options.apiGrant && {
+              apiTokenId: options.apiGrant.apiTokenId,
+            }),
+            ...(command && { command }),
+          },
           signal,
         );
       const permissions = await authorize(abortSignal);
+      await options.assertWebhookGrant?.();
       const target = await this.apps.captureAutomationTarget(
         initial,
         abortSignal,
@@ -125,13 +134,15 @@ export class AutomationRunnerTargetService {
         !matchesProfile(initial, profile))
         ? profile
         : undefined;
-    const { maxOpenApps, ...permissions } =
-      await this.authorization.assertAllowed(
+    const authorize = (operation: 'start' | 'attach') =>
+      this.authorization.assertAllowed(
         ownerUserId,
         definition,
         targetDeviceId,
         {
-          operation: startRequested ? 'start' : 'attach',
+          ...(options.apiGrant && { apiTokenId: options.apiGrant.apiTokenId }),
+          ...(options.assertWebhookGrant && { webhook: true as const }),
+          operation,
           profileMode: currentProfileOnly
             ? undefined
             : (profileOverride?.profileMode ?? options.targetProfileMode),
@@ -141,17 +152,26 @@ export class AutomationRunnerTargetService {
         },
         abortSignal,
       );
+    const initialGrant = await authorize(startRequested ? 'start' : 'attach');
     abortSignal.throwIfAborted();
 
-    const current = await this.apps.get(targetDeviceId);
-    abortSignal.throwIfAborted();
-    if (current.status === AndroidApplicationStatus.Running) {
+    const attach = async (ready: ManagedAutomationApplication) => {
       const target = await this.apps.captureAutomationTarget(
-        this.assertProfile(current, profile),
+        this.assertProfile(ready, profile),
         abortSignal,
       );
-      return { target, ...permissions };
-    }
+      // Startup can keep a run queued while the grant or its capabilities change.
+      const { canUseInternet, defaultAiCapabilities } = startRequested
+        ? await authorize('attach')
+        : initialGrant;
+      await options.assertWebhookGrant?.();
+      abortSignal.throwIfAborted();
+      return { target, canUseInternet, defaultAiCapabilities };
+    };
+    const current = await this.apps.get(targetDeviceId);
+    abortSignal.throwIfAborted();
+    if (current.status === AndroidApplicationStatus.Running)
+      return attach(current);
     if (!startRequested) {
       throw new ConflictException(
         'Application must be running before this automation can run.',
@@ -164,22 +184,24 @@ export class AutomationRunnerTargetService {
     }
 
     if (onPreparationPhase) await onPreparationPhase('starting-app', profile);
-    await admitTargetWork(() =>
-      this.apps.start(
+    await admitTargetWork(async () => {
+      const currentLimit =
+        options.apiGrant || options.assertWebhookGrant
+          ? (await authorize('start')).maxOpenApps
+          : initialGrant.maxOpenApps;
+      await options.assertWebhookGrant?.();
+      abortSignal.throwIfAborted();
+      return this.apps.start(
         targetDeviceId,
         currentProfileOnly ? { expectedProfile: profile } : profileOverride,
-        maxOpenApps,
-      ),
-    );
+        currentLimit,
+      );
+    });
     abortSignal.throwIfAborted();
     if (onPreparationPhase)
       await onPreparationPhase('waiting-for-android', profile);
     const app = await this.waitForRunningTarget(targetDeviceId, abortSignal);
-    const target = await this.apps.captureAutomationTarget(
-      this.assertProfile(app, profile),
-      abortSignal,
-    );
-    return { target, ...permissions };
+    return attach(app);
   }
 
   assertStillCurrent(target: AndroidAutomationTarget, signal: AbortSignal) {

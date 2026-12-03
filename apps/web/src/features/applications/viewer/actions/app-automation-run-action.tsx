@@ -27,6 +27,8 @@ import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
+import { staleRunInputsMessage, useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
+import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
 import type { AutomationRun, RunnableAutomationOption } from '@/shared/contracts/automation'
 
@@ -42,7 +44,11 @@ export const AppAutomationRunAction = ({
   const removeProfile = useRemoveApplicationProfile()
   const mutationPending = useRef(false)
   const cancelButton = useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = useState(false)
+  const [open, setDialogOpen] = useState(false)
+  const setOpen = (next: boolean) => {
+    if (!next) inputs.setValues({})
+    setDialogOpen(next)
+  }
   const {
     items: automations,
     loading,
@@ -52,6 +58,7 @@ export const AppAutomationRunAction = ({
   const [automationId, setAutomationId] = useState<string>()
   const selectedWorkflow =
     automationId === undefined ? automations?.[0] : automations?.find(workflow => workflow.id === automationId)
+  const inputs = useManualRunInputs(selectedWorkflow)
   const [profileMode, setProfileMode] = useState<ApplicationProfileMode>(() => app?.profileMode ?? 'persistent')
   const [profileName, setProfileName] = useState(() => app?.profileName ?? 'default')
   const [startIfNeeded, setStartIfNeeded] = useState(true)
@@ -89,11 +96,18 @@ export const AppAutomationRunAction = ({
     try {
       const result = await runAutomationAction(selectedWorkflow.id, {
         targetDeviceId: app.id,
+        ...inputs.payload,
         ...(canPinProfile
           ? { profileMode, profileName: profileName.trim() || 'default' }
           : { useCurrentProfile: true }),
         startPolicy: startIfNeeded && canStart ? 'start-if-needed' : 'require-running'
       })
+      if ('staleInputs' in result) {
+        inputs.setValues({})
+        retry()
+        toast({ title: 'Could not run workflow', description: staleRunInputsMessage, variant: 'danger' })
+        return
+      }
       toast({
         title: 'Workflow queued',
         description: `Run ${result.id.slice(0, 8)} was added to the queue.`,
@@ -154,11 +168,20 @@ export const AppAutomationRunAction = ({
               <SingleSelectCombobox
                 value={selectedWorkflow?.id ?? ''}
                 disabled={running || !automations?.length}
-                onValueChange={setAutomationId}
+                onValueChange={id => {
+                  setAutomationId(id)
+                  inputs.setValues({})
+                }}
                 placeholder='Search workflows'
                 options={automations?.map(workflow => ({ value: workflow.id, label: workflow.name })) ?? []}
               />
             </FormField>
+            <WorkflowRunInputs
+              inputs={selectedWorkflow?.inputs}
+              configuredSecrets={selectedWorkflow?.configuredSecrets}
+              values={inputs.values}
+              onChange={inputs.setValues}
+            />
             {loadError ? (
               <Notice tone='danger'>{getDisplayErrorMessage(loadError, 'Could not load workflows.')}</Notice>
             ) : null}

@@ -93,6 +93,25 @@ describe('automation triggers page model', () => {
     })
   })
 
+  it('sends only explicitly edited secret values', () => {
+    const baseline = editTriggerFormState({
+      trigger: trigger('saved', { configuredSecrets: ['pin'], inputRevision: 4 }),
+      app: app()
+    })
+    expect(triggerFormUpdatePayload({ ...baseline, name: 'Renamed' }, baseline)).toEqual({
+      name: 'Renamed',
+      inputRevision: 4
+    })
+    expect(triggerFormUpdatePayload({ ...baseline, secretChanges: { pin: '  new  ' } }, baseline)).toEqual({
+      inputRevision: 4,
+      secretChanges: { pin: '  new  ' }
+    })
+    expect(triggerFormUpdatePayload({ ...baseline, secretChanges: { pin: null } }, baseline)).toEqual({
+      inputRevision: 4,
+      secretChanges: { pin: null }
+    })
+  })
+
   it('updates target application profile defaults in an existing form', () => {
     const form = newTriggerFormState({ automation, app: app('app-1') })
     const nextApp = app('app-2', {

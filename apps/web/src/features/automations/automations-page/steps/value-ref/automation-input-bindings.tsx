@@ -1,13 +1,32 @@
 'use client'
 
-import { cloneElement, createContext, useContext, useId, useRef, useState, type ReactElement } from 'react'
-import { actionInputBinding, actionInputBindingType } from '@rebroid/automation-core/command-registry'
-import { IconLink, IconUnlink } from '@tabler/icons-react'
+import { createContext, useContext, useId, useState, type ReactNode } from 'react'
+import {
+  acceptsWorkflowInput,
+  actionInputBinding,
+  actionInputBindingType
+} from '@rebroid/automation-core/command-registry'
+import { IconLink, IconLock, IconPlus, IconUnlink, IconVariable } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
+import { FormField } from '@/components/ui/form-field'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
+import { maxWorkflowInputs, workflowInputKey } from './workflow-input-key'
 import type { AutomationStepReferenceOption } from './automation-value-ref-constants'
 import type { AutomationCommand } from '@/shared/contracts/automation'
+import type { WorkflowInputDeclaration } from '@rebroid/automation-core/definition'
+
+export const WorkflowInputDeclarationsContext = createContext<WorkflowInputDeclaration[]>([])
+
+export const WorkflowVariableCreationContext = createContext<
+  | ((options: {
+      allowSecret: boolean
+      onCreated: (key: string) => void
+      onClose: () => void
+      returnFocus: () => HTMLElement | null
+    }) => ReactNode)
+  | null
+>(null)
 
 export const AutomationInputContext = createContext<{
   command?: AutomationCommand
@@ -27,120 +46,221 @@ export function useAutomationField(field?: string) {
   return { context, property, type }
 }
 
-export function AutomationBoundControl({
-  field,
-  label,
-  children,
-  ...attributes
-}: {
+type ActionFieldProps = {
   field?: string
   label: string
-  children: ReactElement<{ id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }>
-  id?: string
-  'aria-describedby'?: string
-  'aria-invalid'?: boolean
-}) {
+  description?: string
+  error?: string
+  children: ReactNode
+}
+
+export function AutomationActionField({ field, children, ...details }: ActionFieldProps) {
   const { context, type } = useAutomationField(field)
   const [open, setOpen] = useState(false)
-  const literal = useRef<{ value: unknown } | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [literal, setLiteral] = useState<{ value: unknown } | null>(null)
+  const triggerId = useId()
   const searchId = useId()
-  if (!field || !type || !context) return cloneElement(children, attributes)
-  const current = actionInputBinding(context.input[field])
-  const options = context.stepOptions.flatMap(step =>
-    step.outputs
-      .filter(output => output.type === type)
-      .map(output => ({
-        value: JSON.stringify([step.id, output.key]),
-        label: output.label,
-        description: output.description,
-        group: step.label === step.id ? step.id : `${step.label} · ${step.id}`,
-        reference: { source: 'stepOutput', stepId: step.id, outputKey: output.key }
-      }))
-  )
-  if (!current && !options.length) return cloneElement(children, attributes)
-  const selected = current ? JSON.stringify([current.stepId, current.outputKey]) : ''
+  const declarations = useContext(WorkflowInputDeclarationsContext)
+  const renderCreate = useContext(WorkflowVariableCreationContext)
+  const command = context?.command
+  if (!field || !type || !context || !command) {
+    return (
+      <FormField
+        layout='vertical'
+        {...details}
+      >
+        {children}
+      </FormField>
+    )
+  }
+  const { stepOptions } = context
+  const value = context.input[field]
+  const onChange = (next: unknown) => context.patchInput({ [field]: next })
+  const current = actionInputBinding(value)
+  const workflowKey = workflowInputKey(value)
+  const bound = Boolean(current || workflowKey)
+  const allowVariables = type === 'string' && acceptsWorkflowInput(command.uses, field, 'text')
+  const allowSecret = allowVariables && acceptsWorkflowInput(command.uses, field, 'secret')
+  const variableOptions =
+    allowVariables && (open || workflowKey)
+      ? declarations
+          .filter(item => item.type === 'text' || allowSecret)
+          .map(item => ({
+            value: JSON.stringify([item.key]),
+            label: item.key,
+            description: item.type === 'secret' ? 'Secret' : 'Text',
+            group: 'Workflow inputs',
+            binding: { $input: item.key }
+          }))
+      : []
+  const outputOptions =
+    open || current
+      ? stepOptions.flatMap(step =>
+          step.outputs
+            .filter(output => output.type === type)
+            .map(output => ({
+              value: JSON.stringify([step.id, output.key]),
+              label: output.label,
+              description: output.description,
+              group: step.label === step.id ? step.id : `${step.label} · ${step.id}`,
+              binding: { $ref: { source: 'stepOutput', stepId: step.id, outputKey: output.key } }
+            }))
+        )
+      : []
+  const options = [...variableOptions, ...outputOptions]
+  let selected = ''
+  if (workflowKey) selected = JSON.stringify([workflowKey])
+  else if (current) selected = JSON.stringify([current.stepId, current.outputKey])
   const selectedOption = options.find(option => option.value === selected)
-  const referenceLabel = selectedOption
-    ? `${selectedOption.group} → ${selectedOption.label}`
-    : `${current?.stepId} → ${current?.outputKey} (unavailable)`
-  return (
-    <div className='flex w-full min-w-0 items-start gap-2'>
-      <div className='min-w-0 flex-1'>
-        {current ? (
-          <div
-            {...attributes}
-            className='flex min-h-9 items-center gap-2 rounded-control bg-primary/10 px-3 py-2 text-sm text-foreground'
-          >
-            <IconLink
-              aria-hidden
-              className='size-4 shrink-0 text-primary'
-            />
-            <span className='break-words [overflow-wrap:anywhere]'>{referenceLabel}</span>
-          </div>
-        ) : (
-          cloneElement(children, attributes)
-        )}
-      </div>
-      {options.length ? (
-        <Popover
-          open={open}
-          onOpenChange={setOpen}
-        >
-          <PopoverTrigger asChild>
-            <Button
-              type='button'
-              variant='ghost'
-              size='icon-md'
-              aria-label={`Use step output for ${label}`}
-              title='Use step output'
-            >
-              <IconLink
-                aria-hidden
-                className='size-4'
-              />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            align='end'
-            className='grid w-80 max-w-[calc(100vw-2rem)] gap-2 p-2'
-            initialFocus={() => document.getElementById(searchId)}
-          >
-            <SingleSelectCombobox
-              inline
-              id={searchId}
-              aria-label={`Find a step output for ${label}`}
-              placeholder='Search step outputs'
-              options={options}
-              value={selected}
-              onValueChange={value => {
-                const option = options.find(item => item.value === value)
-                if (!option) return
-                if (!current) literal.current = { value: context.input[field] }
-                context.patchInput({ [field]: { $ref: option.reference } })
-                setOpen(false)
-              }}
-            />
-          </PopoverContent>
-        </Popover>
-      ) : null}
-      {current ? (
+  const bind = (binding: unknown) => {
+    if (!bound) setLiteral({ value })
+    onChange(binding)
+    setOpen(false)
+  }
+  let action = allowVariables ? 'Use variable' : 'Use step output'
+  if (bound) action = 'Change source'
+  const canPick = allowVariables || stepOptions.some(step => step.outputs.some(output => output.type === type))
+  const picker = canPick && (
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+    >
+      <PopoverTrigger asChild>
         <Button
           type='button'
           variant='ghost'
-          size='icon-md'
-          aria-label={`Remove output reference for ${label}`}
-          title='Use a literal value'
-          onClick={() => {
-            const previous = literal.current ? literal.current.value : context.command?.editor.inputDefaults[field]
-            context.patchInput({ [field]: previous })
-          }}
+          size='sm'
+          id={triggerId}
+          className='-my-1 text-xs text-primary'
+          aria-label={`${action} for ${details.label}`}
         >
-          <IconUnlink
-            aria-hidden
-            className='size-4'
-          />
+          {allowVariables ? <IconVariable aria-hidden /> : <IconLink aria-hidden />}
+          {action}
         </Button>
-      ) : null}
+      </PopoverTrigger>
+      <PopoverContent
+        align='end'
+        className='grid w-80 max-w-[calc(100vw-2rem)] gap-1 p-2'
+        aria-label={`Value for ${details.label}`}
+        initialFocus={options.length ? () => document.getElementById(searchId) : undefined}
+        finalFocus={() => (creating ? false : document.getElementById(triggerId))}
+      >
+        {options.length ? (
+          <SingleSelectCombobox
+            inline
+            id={searchId}
+            aria-label={`Search sources for ${details.label}`}
+            placeholder={allowVariables ? 'Search variables and step outputs' : 'Search step outputs'}
+            options={options}
+            value={selected}
+            onValueChange={selection => {
+              const option = options.find(item => item.value === selection)
+              if (option) bind(option.binding)
+            }}
+          />
+        ) : (
+          <p className='px-2 py-2 text-sm text-foreground-muted'>
+            {declarations.length
+              ? 'This field accepts text inputs.'
+              : 'Add a workflow input to set this value when the workflow runs.'}
+          </p>
+        )}
+        {allowVariables && renderCreate && declarations.length < maxWorkflowInputs && (
+          <Button
+            type='button'
+            variant='ghost'
+            size='sm'
+            className='justify-start text-primary'
+            onClick={() => {
+              setOpen(false)
+              setCreating(true)
+            }}
+          >
+            <IconPlus aria-hidden /> Add workflow input
+          </Button>
+        )}
+      </PopoverContent>
+    </Popover>
+  )
+  const sourceLabel = workflowKey ?? selectedOption?.label ?? current?.outputKey
+  let sourceType = selectedOption?.group
+  if (workflowKey && selectedOption) sourceType = `${selectedOption.description} input`
+  if (!selectedOption) sourceType = 'Unavailable'
+  const SourceIcon = workflowKey ? IconVariable : IconLink
+  const ValueIcon = workflowKey && selectedOption?.description === 'Secret' ? IconLock : SourceIcon
+  return (
+    <>
+      <FormField
+        layout='vertical'
+        {...details}
+        labelAction={picker}
+        error={bound ? undefined : details.error}
+      >
+        {bound ? (
+          <BoundValue
+            label={details.label}
+            workflowKey={workflowKey}
+            onRemove={() => onChange(literal ? literal.value : command.editor.inputDefaults[field])}
+          >
+            <ValueIcon
+              aria-hidden
+              className='size-4 shrink-0 text-primary'
+            />
+            <span className='min-w-0 font-mono [overflow-wrap:anywhere]'>{sourceLabel}</span>
+            <span className='text-xs text-foreground-muted [overflow-wrap:anywhere]'>{sourceType}</span>
+          </BoundValue>
+        ) : (
+          children
+        )}
+      </FormField>
+      {creating &&
+        renderCreate?.({
+          allowSecret,
+          onCreated: key => bind({ $input: key }),
+          onClose: () => setCreating(false),
+          returnFocus: () => document.getElementById(triggerId)
+        })}
+    </>
+  )
+}
+
+function BoundValue({
+  label,
+  workflowKey,
+  onRemove,
+  children,
+  ...attributes
+}: {
+  label: string
+  workflowKey?: string
+  onRemove: () => void
+  children: ReactNode
+  id?: string
+  'aria-describedby'?: string
+}) {
+  return (
+    <div className='flex w-full min-w-0 items-center gap-1 rounded-control border border-control-border/35 bg-control pl-3'>
+      <output
+        {...attributes}
+        className='flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-1 text-sm'
+      >
+        {children}
+      </output>
+      <Button
+        type='button'
+        variant='ghost'
+        size='icon-md'
+        title='Use a fixed value'
+        aria-label={workflowKey ? `Use a fixed value for ${label}` : `Remove output reference for ${label}`}
+        onClick={() => {
+          onRemove()
+          const { id } = attributes
+          if (id) queueMicrotask(() => document.getElementById(id)?.focus())
+        }}
+      >
+        <IconUnlink aria-hidden />
+      </Button>
     </div>
   )
 }

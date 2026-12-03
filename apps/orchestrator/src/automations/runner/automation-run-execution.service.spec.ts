@@ -110,8 +110,12 @@ describe('AutomationRunExecutionService', () => {
   it('records target preparation before execution for a workflow that starts Android', async () => {
     const startRequest = deferred<typeof stoppedTarget>();
     const startEntered = deferred<void>();
-    const { service, events } = createExecution({
+    const { service, events, executeSteps } = createExecution({
       resolve: jest.fn().mockResolvedValue({ ...runnable, ephemeral: false }),
+      assertAllowed: jest
+        .fn()
+        .mockResolvedValueOnce({ canUseInternet: true })
+        .mockResolvedValue({ canUseInternet: false }),
       getTarget: jest
         .fn()
         .mockResolvedValueOnce(stoppedTarget)
@@ -139,6 +143,7 @@ describe('AutomationRunExecutionService', () => {
 
     startRequest.resolve(stoppedTarget);
     await execution;
+    expect(executeSteps.mock.calls[0][1].canUseInternet).toBe(false);
     expect(events.emitWhileQueued).toHaveBeenLastCalledWith(
       expect.objectContaining({
         type: 'run.preparing',
@@ -377,6 +382,109 @@ describe('AutomationRunExecutionService', () => {
     );
   });
 
+  it('checks the API token again inside the startup reservation before acting', async () => {
+    const assertAllowed = jest
+      .fn()
+      .mockResolvedValueOnce({ maxOpenApps: 2 })
+      .mockRejectedValueOnce(
+        new AutomationAuthorizationError(
+          'Token revoked.',
+          'auth-2',
+          'authorization_rejected',
+          403,
+        ),
+      );
+    const { service, start, executeSteps, events } = createExecution({
+      assertAllowed,
+      getTarget: jest.fn().mockResolvedValue(stoppedTarget),
+    });
+    await service.execute({
+      ...runInput(),
+      targetOptions: {
+        ...startIfNeeded,
+        apiGrant: { apiTokenId: 'original-token' },
+      },
+    });
+    expect(assertAllowed).toHaveBeenNthCalledWith(
+      2,
+      queuedRun.ownerUserId,
+      runnable.definition,
+      target.id,
+      expect.objectContaining({
+        apiTokenId: 'original-token',
+        operation: 'start',
+      }),
+      expect.any(AbortSignal),
+    );
+    expect(start).not.toHaveBeenCalled();
+    expect(executeSteps).not.toHaveBeenCalled();
+    expect(events.transitionRun).toHaveBeenCalledWith(
+      queuedRun.id,
+      expect.objectContaining({ status: AutomationRunStatus.Failed }),
+      expect.objectContaining({ code: 'authorization_rejected' }),
+    );
+  });
+
+  it.each(['api token', 'webhook'])(
+    'rejects a queued run when its %s is revoked during Android boot',
+    async (source) => {
+      const waiting = deferred<void>();
+      const boot = deferred<typeof target>();
+      const assertAllowed = jest
+        .fn()
+        .mockResolvedValue({ canUseInternet: false });
+      const assertWebhookGrant = jest.fn().mockResolvedValue(undefined);
+      const { service, events, executeSteps } = createExecution({
+        assertAllowed,
+        getTarget: jest
+          .fn()
+          .mockResolvedValueOnce(stoppedTarget)
+          .mockResolvedValueOnce(stoppedTarget)
+          .mockImplementationOnce(() => {
+            waiting.resolve();
+            return boot.promise;
+          }),
+      });
+      events.transitionRun.mockResolvedValue({
+        ...queuedRun,
+        status: AutomationRunStatus.Running,
+      });
+      const execution = service.execute({
+        ...runInput(),
+        targetOptions: {
+          ...startIfNeeded,
+          ...(source === 'api token'
+            ? { apiGrant: { apiTokenId: 'original-token' } }
+            : { assertWebhookGrant }),
+        },
+      });
+      await waiting.promise;
+      const grant = source === 'api token' ? assertAllowed : assertWebhookGrant;
+      grant.mockRejectedValue(new Error('Grant revoked during boot.'));
+      boot.resolve(target);
+      await execution;
+      expect(assertAllowed).toHaveBeenLastCalledWith(
+        queuedRun.ownerUserId,
+        runnable.definition,
+        target.id,
+        expect.objectContaining({
+          operation: 'attach',
+          ...(source === 'api token'
+            ? { apiTokenId: 'original-token' }
+            : { webhook: true }),
+        }),
+        expect.any(AbortSignal),
+      );
+      expect(executeSteps).not.toHaveBeenCalled();
+      expect(events.transitionRun).toHaveBeenCalledTimes(1);
+      expect(events.transitionRun).toHaveBeenCalledWith(
+        queuedRun.id,
+        expect.objectContaining({ status: AutomationRunStatus.Failed }),
+        undefined,
+      );
+    },
+  );
+
   it('terminalizes preparation failures and cleans ephemeral definitions', async () => {
     const getTarget = jest
       .fn()
@@ -425,6 +533,8 @@ describe('AutomationRunExecutionService', () => {
       service,
       metrics,
       { assertEnabled: jest.fn() } as never,
+      {} as never,
+      {} as never,
     );
     const executionFinished = deferred<void>();
     ephemeral.delete.mockImplementation(() => executionFinished.resolve());

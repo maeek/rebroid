@@ -62,6 +62,10 @@ export class AutomationTrigger {
   @Column({ type: 'text', nullable: true })
   lastEnqueueError!: string | null;
 
+  @Column({ type: 'text', default: '{}' })
+  inputSecretsJson?: string;
+  @Column({ type: 'integer', default: 0 })
+  inputRevision?: number;
   @CreateDateColumn()
   createdAt!: Date;
 

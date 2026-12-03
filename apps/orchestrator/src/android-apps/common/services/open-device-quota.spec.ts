@@ -1,5 +1,5 @@
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
-import { InitializeSqliteSchema1800000008000 } from '../../../database/migrations/1800000008000-initialize-sqlite-schema';
+import { InitializeSqliteSchema1800000009000 } from '../../../database/migrations/1800000009000-initialize-sqlite-schema';
 import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
@@ -10,7 +10,7 @@ it('counts open devices once per owner across every managed status and stage', a
   const db = await new SerializedSqliteDataSource({
     type: 'better-sqlite3',
     database: ':memory:',
-    migrations: [InitializeSqliteSchema1800000008000],
+    migrations: [InitializeSqliteSchema1800000009000],
     migrationsRun: true,
   }).initialize();
   try {

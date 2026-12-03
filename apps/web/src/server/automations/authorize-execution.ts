@@ -23,6 +23,7 @@ export const authorizeAutomationExecution = async (input: {
   command?: string
   profileMode?: string | null
   profileName?: string | null
+  webhook?: boolean
   operation: 'attach' | 'start'
 }) => {
   const account = await userService.getUserById(input.ownerUserId)
@@ -34,6 +35,7 @@ export const authorizeAutomationExecution = async (input: {
     permissions: account.effectivePermissions,
     quotas: account.effectiveQuotas
   }
+  if (input.webhook) assertAutomationPermission(user, 'automations:manage')
   assertAutomationPermission(user, 'automations:run')
   const external = input.attachmentId !== undefined
   const defaultAiCapabilities = external

@@ -41,6 +41,16 @@ export const editTriggerFormState = ({
   app: TriggerApplication | undefined
 }): TriggerFormState => ({
   id: trigger.id,
+  ...(trigger.triggerConfig.inputs !== null &&
+    typeof trigger.triggerConfig.inputs === 'object' && {
+      inputs: Object.fromEntries(
+        Object.entries(trigger.triggerConfig.inputs).filter(
+          (entry): entry is [string, string] => typeof entry[1] === 'string'
+        )
+      )
+    }),
+  ...(trigger.configuredSecrets && { configuredSecrets: trigger.configuredSecrets }),
+  ...(trigger.inputRevision !== undefined && { inputRevision: trigger.inputRevision }),
   name: trigger.name,
   description: trigger.description ?? '',
   automationId: trigger.automationId,
@@ -81,6 +91,9 @@ export const applyTriggerWorkflow = (
 ): TriggerFormState => ({
   ...form,
   automationId: workflow?.id ?? '',
+  inputs: {},
+  configuredSecrets: [],
+  secretChanges: {},
   name:
     !form.id && app && form.name === defaultTriggerName(previousWorkflow, app)
       ? defaultTriggerName(workflow, app)
@@ -98,7 +111,9 @@ export const triggerFormSavePayload = (form: TriggerFormState) =>
     enabled: form.enabled,
     tags: form.tags,
     triggerType: 'schedule',
+    ...(form.secretChanges && Object.keys(form.secretChanges).length > 0 && { secretChanges: form.secretChanges }),
     triggerConfig: {
+      ...(form.inputs && { inputs: form.inputs }),
       cronExpression: scheduleToCron(form.schedule),
       startPolicy: form.startPolicy
     }
@@ -112,10 +127,15 @@ export const triggerFormUpdatePayload = (
   const previous = triggerFormSavePayload(baseline)
   const { cronExpression, startPolicy } = next.triggerConfig
   const triggerConfig = {
+    ...(JSON.stringify(next.triggerConfig.inputs) !== JSON.stringify(previous.triggerConfig.inputs) && {
+      inputs: next.triggerConfig.inputs ?? {}
+    }),
     ...(cronExpression !== previous.triggerConfig.cronExpression && { cronExpression }),
     ...(startPolicy !== previous.triggerConfig.startPolicy && { startPolicy })
   }
   return {
+    ...(form.inputRevision !== undefined && { inputRevision: form.inputRevision }),
+    ...(next.secretChanges && { secretChanges: next.secretChanges }),
     ...(next.name !== previous.name && { name: next.name }),
     ...(next.description !== previous.description && { description: next.description }),
     ...(next.automationId !== previous.automationId && { automationId: next.automationId }),

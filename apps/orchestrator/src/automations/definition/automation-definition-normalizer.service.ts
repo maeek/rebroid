@@ -6,6 +6,7 @@ import {
   AutomationDefinition,
   AutomationCommandOutputMetadata,
   forkAutomationStepScope,
+  visitAutomationSteps,
   AutomationDefinitionMetadata,
   AutomationDefinitionStep,
   AutomationSwitchCase,
@@ -15,7 +16,12 @@ import {
   AutomationConditionService,
   type AvailableStepOutputs,
 } from '../condition/automation-condition.service';
+import { acceptsWorkflowInput } from '@rebroid/automation-core/command-registry';
 import { controlStepOutputs } from '@rebroid/automation-core/metadata';
+import {
+  workflowInputDeclarations,
+  workflowInputReference,
+} from './workflow-inputs';
 import { normalizeActionInputs } from './automation-action-input-bindings';
 import { normalizeAutomationTags } from '../tags/automation-tags';
 import {
@@ -65,11 +71,28 @@ export class AutomationDefinitionNormalizerService {
       new Map(),
     );
 
+    const inputs = workflowInputDeclarations(spec.inputs);
+    visitAutomationSteps(steps, (step) => {
+      if (!('uses' in step)) return;
+      for (const [field, value] of Object.entries(step.with)) {
+        const key = workflowInputReference(value);
+        if (!key) continue;
+        const input = inputs.find((i) => i.key === key);
+        if (!input)
+          throw new BadRequestException(
+            `Step "${step.id}" references an undeclared workflow input.`,
+          );
+        if (!acceptsWorkflowInput(step.uses, field, input.type))
+          throw new BadRequestException(
+            'Secret inputs can only be used as the text of a UI text assertion.',
+          );
+      }
+    });
     return {
       apiVersion: AUTOMATION_API_VERSION,
       kind: AUTOMATION_KIND,
       metadata,
-      spec: { steps },
+      spec: { ...(inputs.length && { inputs }), steps },
     };
   }
 

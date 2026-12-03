@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { OrchestratorRequestError } from '../request'
 import {
   assertAutomationPermission,
   requireRunnableWorkflow,
@@ -26,7 +27,17 @@ export const runAutomationAction = async (id: string, input: RunAutomationInput)
     throw new PublicActionError('Run a saved shortcut from its shortcuts list.', { code: 'validation' })
   }
   const automation = await requireRunnableWorkflow(user, id, input, { manualRun: true })
-  const run = await orchestratorAutomationsClient.run(user.ownerUserId, id, input)
+  const run = await orchestratorAutomationsClient.run(user.ownerUserId, id, input).catch((error: unknown) => {
+    if (
+      error instanceof OrchestratorRequestError &&
+      error.status === 409 &&
+      error.details?.code === 'workflow_inputs_changed'
+    ) {
+      return { staleInputs: true } as const
+    }
+    throw error
+  })
+  if ('staleInputs' in run) return run
   revalidatePath('/automations')
   revalidatePath(`/automations/${id}`)
   recordAutomationAudit(user.ownerUserId, 'automation.run', automation.id, automation.name, {

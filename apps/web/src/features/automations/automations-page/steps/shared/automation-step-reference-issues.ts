@@ -1,17 +1,22 @@
-import { actionInputBinding, actionInputBindingType } from '@rebroid/automation-core/command-registry'
+import {
+  acceptsWorkflowInput,
+  actionInputBinding,
+  actionInputBindingType
+} from '@rebroid/automation-core/command-registry'
 import { controlStepOutputs, unaryOperators } from '@rebroid/automation-core/metadata'
 import { visitStepScopes } from '../tree/automation-step-tree'
+import { workflowInputKey } from '../value-ref/workflow-input-key'
 import { parseStepInput } from './automation-step-utils'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type {
   AutomationConditionExpression,
-  AutomationStepOutputRef,
   AutomationValueRef,
-  AutomationValueType
+  AutomationValueType,
+  WorkflowInputDeclaration
 } from '@rebroid/automation-core/definition'
 
-type StepReferenceIssue = { field: string; reference: AutomationStepOutputRef }
+type StepReferenceIssue = { field: string; reference: string; reason: string }
 
 export type StepReferenceIssues = {
   step: AutomationStepForm
@@ -20,8 +25,13 @@ export type StepReferenceIssues = {
   issues: StepReferenceIssue[]
 }
 
-export const collectStepReferenceIssues = (steps: AutomationStepForm[], commands?: readonly AutomationCommand[]) => {
+export const collectStepReferenceIssues = (
+  steps: AutomationStepForm[],
+  commands?: readonly AutomationCommand[],
+  inputs: readonly WorkflowInputDeclaration[] = []
+) => {
   const commandByUses = new Map(commands?.map(command => [command.uses, command]))
+  const declarations = new Map(inputs.map(input => [input.key, input.type]))
   const affected = new Map<string, StepReferenceIssues>()
   visitStepScopes(steps, (step, id, scope, ancestors) => {
     const issues: StepReferenceIssue[] = []
@@ -37,7 +47,7 @@ export const collectStepReferenceIssues = (steps: AutomationStepForm[], commands
       const matchesOutput =
         !outputs || outputs.some(output => output.key === outputKey && (!expectedType || output.type === expectedType))
       if (stepId && outputKey && (!source || !matchesOutput)) {
-        issues.push({ field, reference: { ...reference, stepId, outputKey } })
+        issues.push({ field, reference: `${stepId}.${outputKey}`, reason: 'which is unavailable at this step.' })
       }
     }
     const checkExpression = (expression: AutomationConditionExpression) => {
@@ -56,7 +66,21 @@ export const collectStepReferenceIssues = (steps: AutomationStepForm[], commands
         for (const [key, input] of Object.entries(parseStepInput(step))) {
           const property: unknown =
             properties && typeof properties === 'object' ? Reflect.get(properties, key) : undefined
-          check(`Source for ${key}`, actionInputBinding(input), actionInputBindingType(step.uses, key, property))
+          const field = `Source for ${key}`
+          const fieldType = actionInputBindingType(step.uses, key, property)
+          if (typeof input === 'object' && input !== null && Object.hasOwn(input, '$input')) {
+            const name = workflowInputKey(input)
+            const type = name && declarations.get(name)
+            if (!name || Object.keys(input).length !== 1) {
+              issues.push({ field, reference: '$input', reason: 'which must specify a single workflow input key.' })
+            } else if (!type) {
+              issues.push({ field, reference: name, reason: 'which is missing from Workflow inputs.' })
+            } else if (fieldType !== 'string' || !acceptsWorkflowInput(step.uses, key, type)) {
+              issues.push({ field, reference: name, reason: `but this field cannot use a ${type} workflow input.` })
+            }
+          } else {
+            check(field, actionInputBinding(input), fieldType)
+          }
         }
         break
       }

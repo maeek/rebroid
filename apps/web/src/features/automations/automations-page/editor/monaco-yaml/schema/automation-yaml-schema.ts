@@ -1,4 +1,4 @@
-import { actionInputBindingType } from '@rebroid/automation-core/command-registry'
+import { acceptsWorkflowInput, actionInputBindingType } from '@rebroid/automation-core/command-registry'
 import { conditionOperators, runContextOutputs, unaryOperators } from '@rebroid/automation-core/metadata'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -57,6 +57,13 @@ const inputBindingSchema = {
   additionalProperties: false
 }
 
+const workflowInputSchema = {
+  type: 'object',
+  required: ['$input'],
+  properties: { $input: { type: 'string', pattern: '^[A-Za-z][A-Za-z0-9_]{0,63}$' } },
+  additionalProperties: false
+}
+
 const inputSchemaWithBindings = (command: AutomationCommand) => {
   const schema = command.inputSchema
   const properties = schema.properties
@@ -66,7 +73,18 @@ const inputSchemaWithBindings = (command: AutomationCommand) => {
     properties: Object.fromEntries(
       Object.entries(properties).map(([key, property]) => [
         key,
-        actionInputBindingType(command.uses, key, property) ? { anyOf: [property, inputBindingSchema] } : property
+        actionInputBindingType(command.uses, key, property)
+          ? {
+              anyOf: [
+                property,
+                inputBindingSchema,
+                ...(actionInputBindingType(command.uses, key, property) === 'string' &&
+                acceptsWorkflowInput(command.uses, key, 'text')
+                  ? [workflowInputSchema]
+                  : [])
+              ]
+            }
+          : property
       ])
     )
   }
@@ -177,6 +195,23 @@ export const buildAutomationYamlSchema = (commands: AutomationCommand[]): JsonSc
         type: 'object',
         required: ['steps'],
         properties: {
+          inputs: {
+            type: 'array',
+            maxItems: 32,
+            items: {
+              type: 'object',
+              required: ['key', 'type'],
+              properties: {
+                key: { type: 'string', pattern: '^[A-Za-z][A-Za-z0-9_]{0,63}$' },
+                type: { enum: ['text', 'secret'] },
+                required: { type: 'boolean' },
+                default: { type: 'string', maxLength: 4096 }
+              },
+              if: { properties: { type: { const: 'secret' } } },
+              then: { not: { required: ['default'] } },
+              additionalProperties: false
+            }
+          },
           steps: {
             type: 'array',
             minItems: 1,

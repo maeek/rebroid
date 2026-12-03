@@ -6,6 +6,8 @@ export enum AutomationRunStartPolicy {
 }
 
 export interface AutomationRunTargetOptions {
+  apiGrant?: import('../persistence/api-run-receipt').ApiRunGrant;
+  inputs?: Record<string, string>;
   shortcutInvocation?: ShortcutInvocationDto;
   targetDeviceId?: string | null;
   targetKind?: 'managed' | 'external';
@@ -14,6 +16,8 @@ export interface AutomationRunTargetOptions {
   targetProfileName?: string | null;
   automationTriggerId?: string | null;
   startPolicy?: AutomationRunStartPolicy;
+  assertInputBindings?: () => Promise<void>;
+  assertWebhookGrant?: () => Promise<void>;
   currentProfileOnly?: boolean;
 }
 

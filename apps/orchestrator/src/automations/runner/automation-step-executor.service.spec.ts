@@ -272,6 +272,61 @@ describe('AutomationStepExecutorService', () => {
     expect(registryExecute).not.toHaveBeenCalled();
   });
 
+  it.each(['success', 'failure', 'revoked'])(
+    'keeps secrets out of recorded %s results',
+    async (outcome) => {
+      const value = 'private test marker';
+      const registryExecute = jest.fn().mockImplementation(() => {
+        if (outcome === 'failure') throw new Error(value);
+        return { summary: value, data: { observed: value } };
+      });
+      const assertSecretAccess = jest.fn(async () => {
+        if (outcome === 'revoked') throw new Error('revoked');
+      });
+      const { service, recordActionCompleted, recordStepFailed } =
+        createService({ registryExecute });
+      const state = {
+        ...createState(),
+        secretInputs: new Set(['marker']),
+        inputs: { marker: value },
+        assertSecretAccess,
+      };
+      const run = createRun();
+      const result = await service.executeSteps(
+        [
+          {
+            id: 'compare',
+            uses: 'assert.textExists',
+            with: { text: { $input: 'marker' } },
+          },
+        ],
+        state,
+        run,
+        stepOptions,
+      );
+      expect(assertSecretAccess).toHaveBeenCalledTimes(1);
+      expect(result.failed).toBe(outcome !== 'success');
+      expect(registryExecute).toHaveBeenCalledTimes(
+        outcome === 'revoked' ? 0 : 1,
+      );
+      if (outcome === 'success')
+        expect(recordActionCompleted).toHaveBeenCalledWith(
+          run,
+          state,
+          expect.any(Object),
+          { summary: 'Private text assertion succeeded.' },
+        );
+      else
+        expect(recordStepFailed).toHaveBeenCalledWith(
+          run,
+          state,
+          expect.any(Object),
+          'Private text assertion failed.',
+          undefined,
+        );
+    },
+  );
+
   it('executes action steps and records successful output', async () => {
     const registryExecute = jest.fn().mockResolvedValue({
       summary: 'Tapped.',

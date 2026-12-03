@@ -16,7 +16,7 @@ import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { AutomationRunSteps, elapsed } from './automation-run-steps'
 import type { AutomationRun } from '@/shared/contracts/automation'
 
-const triggerLabels = { manual: 'Manual', schedule: 'Scheduled' } as const
+const triggerLabels = { manual: 'Manual', schedule: 'Scheduled', webhook: 'Webhook', api: 'API' } as const
 export function AutomationRunTrace({
   run,
   showTargetId,
