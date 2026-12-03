@@ -10,6 +10,7 @@ import { UploadedApk } from '../entities/uploaded-apk.entity';
 import { ApkBlockRulesRepository } from '../persistence/apk-block-rules.repository';
 import { UploadedApksRepository } from '../persistence/uploaded-apks.repository';
 import { ApkBlockPolicyService } from './apk-block-policy.service';
+import { ApkCatalogService } from './apk-catalog.service';
 import { ApkLibraryService } from './apk-library.service';
 import { ApkStorageService } from './apk-storage.service';
 
@@ -78,6 +79,79 @@ describe('APK library', () => {
     );
     return { upload, id: `sha256:${upload.sha256}` };
   };
+
+  it('returns the same ordered public choices as the live policy across rule and legacy manifest changes', async () => {
+    const owner = 'owner';
+    const foreign = await save('foreign', 'other');
+    const exact = await save('exact', owner);
+    const named = await save('named', owner, 'com.blocked.app');
+    const legacy = await save('legacy', owner, 'invalid');
+    const unknown = await save('unknown', owner);
+    unknown.upload.packageName = null;
+    await uploads.save(unknown.upload);
+    await save('retained', owner, 'com.allowed.app');
+    const extract = jest.fn(async (path: string): Promise<string | null> =>
+      path === legacy.upload.filePath ? 'com.allowed.app' : null,
+    );
+    const catalog = new ApkCatalogService(
+      uploads,
+      {} as never,
+      {} as never,
+      storage,
+      { extractPackageNameFromFile: extract } as never,
+      {} as never,
+      policy,
+    );
+    async function compare() {
+      const expected = (await catalog.list(owner)).map(
+        ({ id, displayName, originalName, packageName, sizeBytes }) => ({
+          id,
+          displayName,
+          originalName,
+          packageName,
+          sizeBytes,
+        }),
+      );
+      const choices = await catalog.listChoices(owner);
+      expect(choices).toEqual(expected);
+      expect(choices.map((choice) => choice.id)).not.toContain(
+        foreign.upload.id,
+      );
+      return choices.map((choice) => choice.id);
+    }
+    const query = jest.spyOn(dataSource.logger, 'logQuery');
+    expect(await catalog.listChoices(owner)).toHaveLength(5);
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(await compare()).toContain(unknown.upload.id);
+    expect(extract).not.toHaveBeenCalled();
+    await library.mutate({
+      action: 'block',
+      scope: 'sha256',
+      ids: [exact.id],
+      reason: 'Withdrawn build',
+    });
+    expect(await compare()).not.toContain(exact.upload.id);
+    await library.mutate({
+      action: 'block',
+      scope: 'package',
+      ids: [named.id],
+      reason: 'Withdrawn package',
+    });
+    const ids = await compare();
+    expect(ids).toContain(legacy.upload.id);
+    expect(ids).not.toContain(unknown.upload.id);
+    expect(ids).not.toContain(named.upload.id);
+    extract.mockResolvedValue('com.blocked.app');
+    expect(await compare()).not.toContain(legacy.upload.id);
+    extract.mockRejectedValue(new Error('Manifest read failed'));
+    await expect(catalog.listChoices(owner)).rejects.toThrow(
+      'Manifest read failed',
+    );
+    await expect(catalog.getForOwner(named.upload.id, owner)).rejects.toThrow(
+      'blocked',
+    );
+    await expect(catalog.listChoices('missing')).resolves.toEqual([]);
+  });
 
   it('reads distinct inspection evidence from older upload records', async () => {
     const { upload } = await save('original', 'owner');

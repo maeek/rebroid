@@ -22,7 +22,12 @@ import { UploadedApksRepository } from '../persistence/uploaded-apks.repository'
 import { ApkIconExtractorService } from './apk-icon-extractor.service';
 import { ApkGooglePlayServicesAnalyzerService } from './apk-google-play-services-analyzer.service';
 import { ApkStorageService } from './apk-storage.service';
-import { ApkBlockPolicyService } from './apk-block-policy.service';
+import {
+  ApkBlockPolicyService,
+  isAndroidPackageName,
+} from './apk-block-policy.service';
+
+type PolicyInput = Pick<UploadedApk, 'filePath' | 'sha256' | 'packageName'>;
 
 @Injectable()
 export class ApkCatalogService implements ApkCatalogPort {
@@ -143,7 +148,10 @@ export class ApkCatalogService implements ApkCatalogPort {
       sha256,
       ownerUserId,
     );
-    if (!upload) return null;
+    return upload && this.availableUpload(upload);
+  }
+
+  private async availableUpload<T extends PolicyInput>(upload: T) {
     try {
       await this.assertAllowed(upload);
       return upload;
@@ -157,17 +165,28 @@ export class ApkCatalogService implements ApkCatalogPort {
     const records = await this.uploadedApks.list(ownerUserId);
     if (!ownerUserId) return records;
     const available = await Promise.all(
-      records.map(async (record) => {
-        try {
-          await this.assertAllowed(record);
-          return record;
-        } catch (error) {
-          if (error instanceof ConflictException) return null;
-          throw error;
+      records.map((upload) => this.availableUpload(upload)),
+    );
+    return available.filter((upload) => upload !== null);
+  }
+
+  async listChoices(ownerUserId: string) {
+    const rows = await this.uploadedApks.listChoiceCandidates(ownerUserId);
+    const available = await Promise.all(
+      rows.map(async (row) => {
+        if (row.hasPackageRules) {
+          if (isAndroidPackageName(row.packageName)) {
+            if (row.packageBlocked) return null;
+          } else if (!(await this.availableUpload(row))) {
+            // A legacy name requires a manifest read and a live rule check.
+            return null;
+          }
         }
+        const { id, displayName, originalName, packageName, sizeBytes } = row;
+        return { id, displayName, originalName, packageName, sizeBytes };
       }),
     );
-    return available.filter((record) => record !== null);
+    return available.filter((choice) => choice !== null);
   }
 
   /**
@@ -188,7 +207,7 @@ export class ApkCatalogService implements ApkCatalogPort {
     return upload;
   }
 
-  private assertAllowed(upload: UploadedApk) {
+  private assertAllowed(upload: PolicyInput) {
     return this.policy.assertAllowed(upload.sha256, upload.packageName, () =>
       this.iconExtractor.extractPackageNameFromFile(upload.filePath),
     );

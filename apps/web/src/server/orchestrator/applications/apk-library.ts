@@ -4,7 +4,6 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../current-user'
-import { OrchestratorRequestError } from '../request'
 import { orchestratorApkUploadsClient } from './apk-client'
 import type { PermissionId } from '@/shared/permissions/permissions'
 
@@ -67,21 +66,11 @@ export const readOwnedApks = async (selectedId: string | null) => {
     if (!z.uuid().safeParse(selectedId).success) {
       throw new PublicActionError('Choose a valid APK.', { code: 'validation', status: 400 })
     }
-    try {
-      return await orchestratorApkUploadsClient.getUploadedApk(selectedId, user.ownerUserId)
-    } catch (error) {
-      if (error instanceof OrchestratorRequestError && error.status === 409) {
-        throw new PublicActionError('This APK is unavailable. Choose another file.', { code: 'conflict', status: 409 })
-      }
-      throw error
+    const upload = await orchestratorApkUploadsClient.findUploadedApk(selectedId, user.ownerUserId)
+    if (!upload) {
+      throw new PublicActionError('This APK is unavailable. Choose another file.', { code: 'conflict', status: 409 })
     }
+    return upload
   }
-  const uploads = await orchestratorApkUploadsClient.listUploadedApks(user.ownerUserId)
-  return uploads.map(({ id, displayName, originalName, packageName, sizeBytes }) => ({
-    id,
-    displayName,
-    originalName,
-    packageName,
-    sizeBytes
-  }))
+  return orchestratorApkUploadsClient.listChoices(user.ownerUserId)
 }

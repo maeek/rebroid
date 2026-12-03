@@ -21,10 +21,15 @@ import {
   ApkLibraryMutationDto,
   ApkLibraryMutationResultDto,
 } from '../dto/apk-library.dto';
-import { ListUploadedApksDto } from '../dto/list-uploaded-apks.dto';
+import {
+  ApkOwnerQueryDto,
+  RequiredApkOwnerQueryDto,
+} from '../dto/apk-owner-query.dto';
 import { LookupUploadedApkDto } from '../dto/lookup-uploaded-apk.dto';
-import { UploadApkDto } from '../dto/upload-apk.dto';
-import { UploadedApkResponseDto } from '../dto/uploaded-apk-response.dto';
+import {
+  UploadedApkChoiceDto,
+  UploadedApkResponseDto,
+} from '../dto/uploaded-apk-response.dto';
 import { ApkCatalogService } from '../services/apk-catalog.service';
 import { ApkLibraryService } from '../services/apk-library.service';
 
@@ -60,7 +65,7 @@ export class ApkController {
       },
     },
   })
-  async upload(@Req() request: FastifyRequest, @Query() dto: UploadApkDto) {
+  async upload(@Req() request: FastifyRequest, @Query() dto: ApkOwnerQueryDto) {
     return UploadedApkResponseDto.fromEntity(
       await this.apk.upload(request.raw, dto.ownerUserId),
     );
@@ -68,10 +73,16 @@ export class ApkController {
 
   @Get()
   @ApiOkResponse({ type: UploadedApkResponseDto, isArray: true })
-  async list(@Query() query: ListUploadedApksDto) {
+  async list(@Query() query: ApkOwnerQueryDto) {
     return (await this.apk.list(query.ownerUserId)).map((upload) =>
       UploadedApkResponseDto.fromEntity(upload),
     );
+  }
+
+  @Get('choices')
+  @ApiOkResponse({ type: UploadedApkChoiceDto, isArray: true })
+  choices(@Query() query: RequiredApkOwnerQueryDto) {
+    return this.apk.listChoices(query.ownerUserId);
   }
 
   @Get('lookup')
@@ -83,10 +94,7 @@ export class ApkController {
 
   @Get('selection/:id')
   @ApiOkResponse({ type: UploadedApkResponseDto })
-  async selection(
-    @Param('id') id: string,
-    @Query() query: ListUploadedApksDto,
-  ) {
+  async selection(@Param('id') id: string, @Query() query: ApkOwnerQueryDto) {
     const upload = await this.apk.getForOwner(id, query.ownerUserId);
     return UploadedApkResponseDto.fromEntity(upload);
   }

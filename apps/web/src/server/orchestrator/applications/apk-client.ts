@@ -1,5 +1,11 @@
-import { emptyRequest, jsonRequest, streamRequest } from '../request'
-import type { ApkLibraryEntry, ApkLibraryMutation, ApkLibraryMutationResult } from '@/shared/contracts/apk-library'
+import { z } from 'zod'
+import { emptyRequest, jsonRequest, OrchestratorRequestError, streamRequest } from '../request'
+import type {
+  ApkChoice,
+  ApkLibraryEntry,
+  ApkLibraryMutation,
+  ApkLibraryMutationResult
+} from '@/shared/contracts/apk-library'
 import type { UploadedApk } from '@/shared/contracts/application'
 
 export const orchestratorApkUploadsClient = {
@@ -13,13 +19,27 @@ export const orchestratorApkUploadsClient = {
     return emptyRequest<UploadedApk[]>(`/apk-uploads${query}`)
   },
 
+  listChoices(ownerUserId: string) {
+    return emptyRequest<ApkChoice[]>(`/apk-uploads/choices?${new URLSearchParams({ ownerUserId })}`)
+  },
+
   listLibrary() {
     return emptyRequest<ApkLibraryEntry[]>('/apk-uploads/library')
   },
 
-  getUploadedApk(id: string, ownerUserId: string) {
+  async findUploadedApk(id: string, ownerUserId: string): Promise<UploadedApk | null> {
+    // Older deep links accepted arbitrary strings. Keep those out of the selection URL.
+    if (!z.uuid().safeParse(id).success) {
+      const uploads = await orchestratorApkUploadsClient.listUploadedApks(ownerUserId)
+      return uploads.find(upload => upload.id === id) ?? null
+    }
     const query = new URLSearchParams({ ownerUserId })
-    return emptyRequest<UploadedApk>(`/apk-uploads/selection/${encodeURIComponent(id)}?${query}`)
+    try {
+      return await emptyRequest<UploadedApk>(`/apk-uploads/selection/${encodeURIComponent(id)}?${query}`)
+    } catch (error) {
+      if (error instanceof OrchestratorRequestError && error.status === 409) return null
+      throw error
+    }
   },
 
   mutateLibrary(input: ApkLibraryMutation) {

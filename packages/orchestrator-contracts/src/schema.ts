@@ -442,6 +442,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/apk-uploads/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ApkController_choices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/apk-uploads/lookup": {
         parameters: {
             query?: never;
@@ -4619,6 +4635,13 @@ export interface components {
             ocr: boolean;
             services: components["schemas"]["OrchestratorDiagnosticsServicesDto"];
         };
+        UploadedApkChoiceDto: {
+            id: string;
+            originalName: string;
+            sizeBytes: number;
+            displayName: string | null;
+            packageName: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -5402,6 +5425,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadedApkResponseDto"];
+                };
+            };
+        };
+    };
+    ApkController_choices: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadedApkChoiceDto"][];
                 };
             };
         };

@@ -3,6 +3,20 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { UploadedApk } from '../entities/uploaded-apk.entity';
 
+const choiceColumns = [
+  'id',
+  'displayName',
+  'originalName',
+  'packageName',
+  'sizeBytes',
+  'sha256',
+  'filePath',
+] as const;
+type ChoiceCandidate = Pick<UploadedApk, (typeof choiceColumns)[number]> & {
+  packageBlocked: number;
+  hasPackageRules: number;
+};
+
 @Injectable()
 export class UploadedApksRepository {
   constructor(
@@ -40,6 +54,26 @@ export class UploadedApksRepository {
       where: owner ? { ownerUserId: owner } : {},
       order: { createdAt: 'DESC' },
     });
+  }
+
+  listChoiceCandidates(ownerUserId: string) {
+    return this.uploadedApks
+      .createQueryBuilder('upload')
+      .select(choiceColumns.map((field) => `upload.${field} AS ${field}`))
+      .addSelect(
+        "EXISTS (SELECT 1 FROM apk_block_rules WHERE scope = 'package' AND value = upload.packageName)",
+        'packageBlocked',
+      )
+      .addSelect(
+        "EXISTS (SELECT 1 FROM apk_block_rules WHERE scope = 'package')",
+        'hasPackageRules',
+      )
+      .where('upload.ownerUserId = :owner', { owner: ownerUserId.trim() })
+      .andWhere(
+        "NOT EXISTS (SELECT 1 FROM apk_block_rules WHERE scope = 'sha256' AND value = upload.sha256)",
+      )
+      .orderBy('upload.createdAt', 'DESC')
+      .getRawMany<ChoiceCandidate>();
   }
 
   findBySha256(sha256: string) {

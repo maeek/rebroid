@@ -6,7 +6,4 @@ export type ApkLibraryMutationResult = OrchestratorApiSchemas['ApkLibraryMutatio
 export type ApkBlockScope = NonNullable<ApkLibraryMutation['scope']>
 export type ApkLibraryAction = ApkLibraryMutation['action']
 export type ApkLibraryData = { entries: ApkLibraryEntry[]; canDelete: boolean; canBlock: boolean }
-export type ApkChoice = Pick<
-  OrchestratorApiSchemas['UploadedApkResponseDto'],
-  'id' | 'displayName' | 'originalName' | 'packageName' | 'sizeBytes'
->
+export type ApkChoice = OrchestratorApiSchemas['UploadedApkChoiceDto']

@@ -1,5 +1,5 @@
 import { readGooglePlayServicesEvidence } from '../utils/google-play-services-evidence';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, PickType } from '@nestjs/swagger';
 import { UploadedApk } from '../entities/uploaded-apk.entity';
 import {
   googlePlayServicesEvidenceCodes,
@@ -74,3 +74,11 @@ export class UploadedApkResponseDto {
     };
   }
 }
+
+export class UploadedApkChoiceDto extends PickType(UploadedApkResponseDto, [
+  'id',
+  'displayName',
+  'originalName',
+  'packageName',
+  'sizeBytes',
+] as const) {}

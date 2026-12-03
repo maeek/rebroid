@@ -1070,6 +1070,40 @@
         ]
       }
     },
+    "/api/v1/apk-uploads/choices": {
+      "get": {
+        "operationId": "ApkController_choices",
+        "parameters": [
+          {
+            "name": "ownerUserId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "admin",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UploadedApkChoiceDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "apk-uploads"
+        ]
+      }
+    },
     "/api/v1/apk-uploads/lookup": {
       "get": {
         "operationId": "ApkController_lookup",
@@ -15221,6 +15255,35 @@
           "firewall",
           "ocr",
           "services"
+        ]
+      },
+      "UploadedApkChoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "originalName": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "packageName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "originalName",
+          "sizeBytes",
+          "displayName",
+          "packageName"
         ]
       }
     }

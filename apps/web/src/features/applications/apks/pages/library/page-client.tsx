@@ -12,7 +12,6 @@ import { isApplicationId } from '@/shared/model/application-id'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { ApkLibraryPageLayout } from './library-page-layout'
 import {
@@ -38,6 +37,7 @@ import type {
 } from '@/shared/contracts/apk-library'
 
 const api = '/api/bff/apk-library'
+const maxSelectedApks = 100
 const getRowId = (row: ApkLibraryEntry) => row.id
 const replaceLibraryQuery = (params: URLSearchParams) => {
   const encoded = params.toString()
@@ -63,8 +63,6 @@ export const ApkLibraryPageClient = ({
   const [data, setData] = useState(initialData)
   const [search, setSearch] = useState(query)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-  const [page, setPage] = useState(0)
-  const [pageSize, setPageSize] = useState(20)
   const [action, setAction] = useState<PendingLibraryAction | null>(null)
   const [scope, setScope] = useState<ApkBlockScope>('sha256')
   const [reason, setReason] = useState('')
@@ -75,9 +73,7 @@ export const ApkLibraryPageClient = ({
   const [result, setResult] = useState<{ message: string; details: string[] }>()
   const mutationLock = useRef(false)
   const filtered = filterLibraryEntries(data.entries, query, status, usage)
-  const pageIndex = Math.min(page, Math.max(0, Math.ceil(filtered.length / pageSize) - 1))
-  const rows = filtered.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize)
-  const selected = rows.filter(entry => selectedIds.has(entry.id))
+  const selected = filtered.filter(entry => selectedIds.has(entry.id))
   const canManage = data.canBlock || data.canDelete
   const busy = loading || working || refreshing
   const inspectedEntry = data.entries.find(entry => {
@@ -92,14 +88,16 @@ export const ApkLibraryPageClient = ({
       else updated.delete(key)
     }
     if (!replaceLibraryQuery(updated)) return
-    setPage(0)
     setSelectedIds(new Set())
   }
 
   const refresh = async () => {
     setRefreshing(true)
     try {
-      setData(await getBff<ApkLibraryData>(api))
+      const next = await getBff<ApkLibraryData>(api)
+      setData(next)
+      const visibleIds = new Set(filterLibraryEntries(next.entries, query, status, usage).map(entry => entry.id))
+      setSelectedIds(current => new Set([...current].filter(id => visibleIds.has(id))))
       setReadError(undefined)
     } catch (error) {
       setReadError(getDisplayErrorMessage(error, 'Could not refresh the APK library.'))
@@ -257,6 +255,9 @@ export const ApkLibraryPageClient = ({
           }
           notice={
             <>
+              {canManage && filtered.length > maxSelectedApks ? (
+                <p className='text-sm text-foreground-muted'>Select up to {maxSelectedApks} APKs per operation.</p>
+              ) : null}
               {readError ? (
                 <Notice
                   tone='warning'
@@ -283,12 +284,14 @@ export const ApkLibraryPageClient = ({
           <DataGrid
             loading={loading ? { selectable: true } : false}
             columns={apkLibraryColumns}
-            data={rows}
-            totalItems={filtered.length}
-            pageIndex={pageIndex}
-            pageSize={pageSize}
+            data={filtered}
+            virtualized={{ fillPage: true, label: 'APK library', resetKey: JSON.stringify([query, status, usage]) }}
             getRowId={getRowId}
-            selection={canManage ? { selectedIds, onSelectedIdsChange: setSelectedIds, disabled: busy } : undefined}
+            selection={
+              canManage
+                ? { selectedIds, onSelectedIdsChange: setSelectedIds, disabled: busy, maxSelected: maxSelectedApks }
+                : undefined
+            }
             rowActivation={{
               getLabel: entry => `Review ${entryLabel(entry)}`,
               onActivate: inspect
@@ -301,21 +304,6 @@ export const ApkLibraryPageClient = ({
                 description='Uploaded APKs appear here after inspection.'
               />
             }
-          />
-          <DataGridPagination
-            loading={loading}
-            totalItems={filtered.length}
-            pageIndex={pageIndex}
-            pageSize={pageSize}
-            onPageIndexChange={value => {
-              setSelectedIds(new Set())
-              setPage(value)
-            }}
-            onPageSizeChange={value => {
-              setSelectedIds(new Set())
-              setPage(0)
-              setPageSize(value)
-            }}
           />
         </DataGridWorkspace>
       </Section>
