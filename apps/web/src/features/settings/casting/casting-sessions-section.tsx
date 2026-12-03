@@ -8,7 +8,6 @@ import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { createCastingSessionColumns } from './casting-sessions-grid'
 import { activeStatuses } from './casting-sidecar-utils'
@@ -32,6 +31,7 @@ export const CastingSessionsSection = ({
     sessions,
     search,
     setSearch,
+    submittedSearch,
     setSubmittedSearch,
     statusFilter,
     setStatusFilter,
@@ -45,12 +45,7 @@ export const CastingSessionsSection = ({
     setSelectedIds,
     pendingEndSessions,
     setPendingEndSessions,
-    pageIndex,
-    setPageIndex,
-    pageSize,
-    setPageSize,
     appsById,
-    paginatedSessions,
     selectedSessions,
     sortedSessions,
     busy,
@@ -213,17 +208,15 @@ export const CastingSessionsSection = ({
           <DataGrid
             loading={loading}
             columns={columns}
-            data={paginatedSessions}
-            totalItems={sortedSessions.length}
-            pageIndex={pageIndex}
-            pageSize={pageSize}
+            data={sortedSessions}
+            virtualized={{
+              label: 'Casting sessions',
+              resetKey: JSON.stringify([submittedSearch, statusFilter, applicationFilter, ownerFilter])
+            }}
             getRowId={session => session.id}
             sorting={sorting}
-            onSortingChange={updater => {
-              setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
-              setPageIndex(0)
-            }}
-            selection={{ disabled: loading, selectedIds, onSelectedIdsChange: setSelectedIds }}
+            onSortingChange={setSorting}
+            selection={{ disabled: loading, selectAllLimit: 100, selectedIds, onSelectedIdsChange: setSelectedIds }}
             minWidth='76rem'
             emptyState={
               <DataGridEmptyState
@@ -258,17 +251,6 @@ export const CastingSessionsSection = ({
                   </ContextMenuItem>
                 </>
               )
-            }}
-          />
-          <DataGridPagination
-            loading={loading}
-            totalItems={sortedSessions.length}
-            pageIndex={pageIndex}
-            pageSize={pageSize}
-            onPageIndexChange={setPageIndex}
-            onPageSizeChange={size => {
-              setPageSize(size)
-              setPageIndex(0)
             }}
           />
         </DataGridWorkspace>

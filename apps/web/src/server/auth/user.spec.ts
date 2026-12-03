@@ -9,7 +9,7 @@ import { getWebSettings, saveWebSettings } from '@/server/web-settings/store'
 import { encryptMfaSecret } from './mfa-crypto'
 import { completeTestAdministratorSetup } from './test-administrator'
 import { userService } from './user'
-import { mutateUsersFile } from './user-store'
+import { mutateUsersFile, readUsersFile } from './user-store'
 
 vi.mock('@/server/users/revoke-viewer-sessions', () => ({ revokeViewerSessionsForUsers: vi.fn() }))
 
@@ -165,7 +165,7 @@ describe('userService.changeOwnPassword', () => {
       createUser({ username: 'user-two', password: 'original-password' })
     ])
 
-    await expect(userService.listUsers()).resolves.toEqual(
+    expect((await readUsersFile()).users).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ username: 'user-one' }),
         expect.objectContaining({ username: 'user-two' })

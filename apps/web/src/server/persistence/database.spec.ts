@@ -162,6 +162,32 @@ describe('fresh web database', () => {
     expect(purgeAuditEvents()).toBe(2)
   })
 
+  it('reads audit filter choices from indexes and seeks straight to the action page', () => {
+    const client = getDatabase()
+    const prepare = vi.spyOn(client, 'prepare')
+    listAuditFacetValues()
+    listAuditEvents({ action: 'automation.trigger.update' })
+    const statements = prepare.mock.calls.map(([sql]) => sql)
+    prepare.mockRestore()
+    const planFor = (fragment: string, ...params: (number | string)[]) => {
+      const sql = statements.find(statement => statement.includes(fragment))
+      expect(sql).toBeDefined()
+      return client
+        .prepare<unknown[], { detail: string }>('EXPLAIN QUERY PLAN ' + sql)
+        .all(...params)
+        .map(row => row.detail)
+        .join('\n')
+    }
+    expect(planFor('DISTINCT action')).toContain('COVERING INDEX audit_events_action_created_at')
+    expect(planFor('DISTINCT resource_type')).toContain('COVERING INDEX audit_events_resource_type')
+    expect(planFor('COUNT(*) FILTER', 'automation.trigger.update')).toContain(
+      'audit_events_action_created_at (action=?)'
+    )
+    const page = planFor('LIMIT ? OFFSET ?', 'automation.trigger.update', 20, 0)
+    expect(page).toContain('audit_events_action_created_at (action=?)')
+    expect(page).not.toContain('TEMP B-TREE')
+  })
+
   it('protects audit CSV exports from spreadsheet formulas', () => {
     appendAuditEvent({ actorLabel: '=HYPERLINK("https://example.invalid")', category: 'auth', action: 'login' })
     expect(auditEventsToCsv(exportAuditEvents())).toContain("'=HYPERLINK")

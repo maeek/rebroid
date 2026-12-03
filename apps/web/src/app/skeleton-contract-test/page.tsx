@@ -31,6 +31,7 @@ import {
   RuntimeImageDetailPageLoading,
   RuntimeNetworkDetailPageLoading
 } from '@/features/platform/components/platform-page-skeletons/platform-resource-detail-page-skeleton'
+import { RuntimeContainersPageClient } from '@/features/platform/components/runtime-containers-page-client'
 import { SkeletonContractFixture } from '@/features/platform/components/skeleton-contract-fixture'
 import { FirewallPageClient } from '@/features/platform/pages/firewall/page-client'
 import { FirewallPageLoading } from '@/features/platform/pages/firewall/page-loading'
@@ -193,6 +194,42 @@ export default async function SkeletonContractPage({
     )
   if (editor === 'startup-timings') return <StartupTimingsPreview />
   if (editor === 'apps-gallery') return <AppsGalleryPreview />
+  if (editor === 'apps-gallery-large') return <AppsGalleryPreview large />
+  if (editor === 'containers-large') {
+    const items = Array.from({ length: 240 }, (_, index) => {
+      const shortId = (index + 1).toString(16).padStart(12, '0')
+      return {
+        id: shortId.padEnd(64, '0'),
+        shortId,
+        names: [`worker-${String(index + 1).padStart(3, '0')}`],
+        image: 'local/worker:latest',
+        imageId: 'worker-image',
+        command: 'worker',
+        createdAt: '2026-01-01T00:00:00Z',
+        state: 'running',
+        status: 'Up',
+        labels: {},
+        managed: false,
+        orphaned: false,
+        applicationId: null,
+        component: null,
+        ports: [],
+        networks: ['bridge']
+      }
+    })
+    return (
+      <ConsoleShellPreview>
+        <RuntimeContainersPageClient
+          gridQuery={{ ownership: 'all' }}
+          containersGrid={{
+            items,
+            orphanedCount: 0,
+            facets: { states: ['running'], applications: [], images: ['local/worker:latest'], networks: ['bridge'] }
+          }}
+        />
+      </ConsoleShellPreview>
+    )
+  }
   if (editor === 'apps-gallery-snapshot') return <AppsGalleryPreview withSnapshot />
   if (editor === 'apps-gallery-loading') return <AppsPageSkeleton />
   if (editor === 'overview') return <PlatformOverviewPageClient />
@@ -400,6 +437,7 @@ export default async function SkeletonContractPage({
   if (editor === 'runtime-loading') return <PlatformRuntimePageSkeleton />
   if (editor === 'app-resource') return <AppResourcePreview activity={<AppActivityPreview />} />
   if (editor === 'failed-run') return <AutomationRunPreview />
+  if (editor === 'failed-run-large') return <AutomationRunPreview large />
   if (editor === 'app')
     return (
       <FeatureFlagsProvider manifest={appResourcePreviewFeatures}>

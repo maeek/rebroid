@@ -117,9 +117,7 @@ export const GroupsSection = ({
             loading={loading}
             columns={columns}
             data={sortedGroups}
-            totalItems={sortedGroups.length}
-            pageIndex={0}
-            pageSize={Math.max(sortedGroups.length, 1)}
+            virtualized={{ fillPage: true, label: 'Groups', resetKey: search }}
             getRowId={group => group.id}
             sorting={sorting}
             onSortingChange={updater =>

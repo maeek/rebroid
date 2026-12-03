@@ -1,14 +1,14 @@
 import { requireAdmin } from '@/server/auth/authorization'
-import { userService } from '@/server/auth/user'
 import { orchestratorDiagnosticsClient } from '@/server/orchestrator/diagnostics/client'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
+import { listOwnerLabels } from '@/server/users/owner-display-names'
 
 export const loadExternalAdbPageData = async () => {
   const admin = await requireAdmin()
-  const [availability, policy, users] = await Promise.all([
+  const [availability, policy, owners] = await Promise.all([
     externalDeviceClient.availability(),
     externalDeviceClient.tcpPolicy(admin.id),
-    userService.listUsers()
+    listOwnerLabels()
   ])
   const sessions =
     availability.enabled || availability.status === 'feature_disabled'
@@ -17,7 +17,7 @@ export const loadExternalAdbPageData = async () => {
   return {
     availability,
     policy,
-    owners: users.map(user => ({ id: user.id, name: user.name || user.username })),
+    owners,
     sessions
   }
 }

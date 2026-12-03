@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { isCurrentAccountSession } from '@/server/auth/account-sessions'
 import { getServerAuthSession } from '@/server/auth/auth'
 import { userService } from '@/server/auth/user'
+import { readUsersFile } from '@/server/auth/user-store'
 import { getWebSettings } from '@/server/web-settings/store'
 import { unlimitedQuota } from '@/shared/permissions/permissions'
 import { getGroupDetailPageData } from './group-detail/page-data.server'
@@ -12,8 +13,9 @@ import type { PublicUser, UserGroup } from '@/shared/contracts/auth-user'
 vi.mock('@/server/auth/account-sessions', () => ({ isCurrentAccountSession: vi.fn() }))
 vi.mock('@/server/auth/auth', () => ({ getServerAuthSession: vi.fn() }))
 vi.mock('@/server/auth/user', () => ({
-  userService: { getUserById: vi.fn(), listGroups: vi.fn(), listUsers: vi.fn() }
+  userService: { getUserById: vi.fn(), listGroups: vi.fn() }
 }))
+vi.mock('@/server/auth/user-store', () => ({ readUsersFile: vi.fn() }))
 vi.mock('@/server/web-settings/store', () => ({ getWebSettings: vi.fn() }))
 
 const timestamp = '2026-01-01T00:00:00Z'
@@ -49,8 +51,27 @@ const group: UserGroup = {
 }
 const protectedAccount = { ...account, id: 'account-2', username: 'private-account' }
 
+const listEntry = {
+  id: protectedAccount.id,
+  username: protectedAccount.username,
+  name: protectedAccount.name,
+  avatarDataUrl: null,
+  groupIds: [group.id],
+  disabled: false,
+  passwordChangeRequired: false,
+  mfaEnabled: true
+}
+
 const loaders = [
-  ['users list', getUsersListPageData, { users: [protectedAccount], groups: [group], passwordMinimumLength: 12 }],
+  [
+    'users list',
+    getUsersListPageData,
+    {
+      users: [listEntry],
+      groups: [{ id: group.id, name: group.name, description: group.description }],
+      passwordMinimumLength: 12
+    }
+  ],
   ['groups list', getGroupsListPageData, { groups: [group] }],
   ['group detail', () => getGroupDetailPageData(group.id), { group }]
 ] as const
@@ -60,7 +81,18 @@ describe.each(loaders)('administrative %s loader', (_name, load, expected) => {
     vi.mocked(getServerAuthSession).mockResolvedValue(session)
     vi.mocked(isCurrentAccountSession).mockReturnValue(true)
     vi.mocked(userService.getUserById).mockResolvedValue(account)
-    vi.mocked(userService.listUsers).mockResolvedValue([protectedAccount])
+    vi.mocked(readUsersFile).mockResolvedValue({
+      users: [
+        {
+          ...protectedAccount,
+          groupIds: ['missing', group.id],
+          passwordHash: 'private-hash',
+          mfaSecretEncrypted: 'private-secret',
+          mfaRecoveryCodeHashes: ['private-recovery']
+        }
+      ],
+      groups: [group]
+    })
     vi.mocked(userService.listGroups).mockResolvedValue([group])
     vi.mocked(getWebSettings).mockResolvedValue({
       passwordMinimumLength: 12
@@ -74,7 +106,7 @@ describe.each(loaders)('administrative %s loader', (_name, load, expected) => {
     vi.mocked(getServerAuthSession).mockResolvedValue(callerSession)
 
     await expect(load()).rejects.toHaveProperty('digest', expect.stringContaining(`;${path};`))
-    expect(userService.listUsers).not.toHaveBeenCalled()
+    expect(readUsersFile).not.toHaveBeenCalled()
     expect(userService.listGroups).not.toHaveBeenCalled()
     expect(getWebSettings).not.toHaveBeenCalled()
   })

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getDatabase, resetDatabaseForTests } from '@/server/persistence/database'
-import { getUserById, listUsers } from './user-queries'
+import { getUserById, listUsernamesById } from './user-queries'
 
 beforeEach(() => {
   vi.stubEnv('WEB_DATABASE_PATH', ':memory:')
@@ -36,7 +36,7 @@ it('validates the requested account and its current groups while isolating unrel
   expect(await getUserById('admin')).toEqual(expected)
   expect(await getUserById('missing')).toBeNull()
   await expect(getUserById('broken')).rejects.toThrow()
-  await expect(listUsers()).rejects.toThrow()
+  await expect(listUsernamesById()).rejects.toThrow()
   db.exec("INSERT INTO group_memberships VALUES ('admin', 'users', 1)")
   await expect(getUserById('admin')).rejects.toThrow()
   db.exec(

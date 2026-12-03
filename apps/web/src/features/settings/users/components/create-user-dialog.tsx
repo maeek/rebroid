@@ -24,7 +24,7 @@ import { unwrapActionResult } from '@/shared/actions/action-result'
 import { defaultUserGroupId } from '@/shared/permissions/effective-access'
 import { GroupMembershipPicker } from './group-membership-picker'
 import { useCreateDialog } from './use-create-dialog'
-import type { PublicUser, UserGroup } from '@/shared/contracts/auth-user'
+import type { PublicUser, UserGroupOption } from '@/shared/contracts/auth-user'
 
 const passwordAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 
@@ -35,7 +35,7 @@ export const CreateUserDialog = ({
   disabled = false
 }: {
   disabled?: boolean
-  groups: UserGroup[]
+  groups: UserGroupOption[]
   onCreated: (user: PublicUser) => void
   passwordMinimumLength: number
 }) => {

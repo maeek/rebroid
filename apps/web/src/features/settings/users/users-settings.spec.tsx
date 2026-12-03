@@ -31,6 +31,47 @@ beforeEach(() => {
   vi.resetAllMocks()
 })
 
+it('sorts ordered group labels, falls back to missing IDs and keeps user-ID ties in both directions', () => {
+  const memberships: [string, string[]][] = [
+    ['e', ['left', 'right']],
+    ['d', ['Middle']],
+    ['c', ['right', 'left']],
+    ['b', ['left', 'right']],
+    ['a', []]
+  ]
+  const users = memberships.map(([id, groupIds]) => ({ ...previewUsers[0], id, groupIds }))
+  const group = (id: string, name: string) => ({
+    id,
+    name,
+    permissions: {},
+    description: '',
+    quotas: previewUsers[0].effectiveQuotas,
+    createdAt: '',
+    updatedAt: ''
+  })
+  const view = (right: string) => (
+    <UsersSettings
+      initialUsers={users}
+      initialGroups={[group('left', 'Alpha'), group('right', right)]}
+      initialPasswordMinimumLength={8}
+    />
+  )
+  const order = () =>
+    screen
+      .getAllByRole('link')
+      .map(link => link.getAttribute('href'))
+      .filter(href => href?.startsWith('/security/users/'))
+      .map(href => href?.split('/').at(-1))
+  const { rerender } = render(view('Zeta'))
+  const header = screen.getByRole('button', { name: 'Groups' })
+  fireEvent.click(header)
+  expect(order()).toEqual(['a', 'b', 'e', 'd', 'c'])
+  fireEvent.click(header)
+  expect(order()).toEqual(['c', 'd', 'b', 'e', 'a'])
+  rerender(view('Aardvark'))
+  expect(order()).toEqual(['d', 'b', 'e', 'c', 'a'])
+})
+
 describe('Users account access actions', () => {
   it('shows a read-only status and lets users cancel an explicitly named disable action', async () => {
     renderUsers()
@@ -107,7 +148,7 @@ describe('Users account access actions', () => {
   it('confirms bulk disables and skips accounts that are already disabled', async () => {
     vi.mocked(setUserDisabledAction).mockResolvedValue(actionOk({ ...previewUsers[0], disabled: true }))
     renderUsers()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Select current page' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all matching rows' }))
     fireEvent.click(screen.getByRole('button', { name: 'Disable selected' }))
     const dialog = await screen.findByRole('dialog', { name: 'Disable Ada Lovelace?' })
     expect(setUserDisabledAction).not.toHaveBeenCalled()
@@ -125,7 +166,7 @@ describe('Users account access actions', () => {
     renderUsers(previewUsers.map(user => ({ ...user, disabled: false })))
     const adaRow = screen.getByRole('row', { name: /Ada Lovelace/ })
     const graceRow = screen.getByRole('row', { name: /Grace Hopper/ })
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Select current page' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all matching rows' }))
     fireEvent.click(screen.getByRole('button', { name: 'Disable selected' }))
     const dialog = await screen.findByRole('dialog', { name: 'Disable 2 users?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disable users' }))

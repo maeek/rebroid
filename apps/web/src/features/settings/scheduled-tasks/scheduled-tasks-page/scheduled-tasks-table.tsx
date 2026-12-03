@@ -291,9 +291,11 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
           <DataGrid
             columns={columns}
             data={sortedTasks}
-            totalItems={sortedTasks.length}
-            pageIndex={0}
-            pageSize={Math.max(sortedTasks.length, 1)}
+            virtualized={{
+              fillPage: true,
+              label: 'Scheduled tasks',
+              resetKey: JSON.stringify([search, kindFilter, enabledFilter, statusFilter])
+            }}
             getRowId={task => task.id}
             sorting={sorting}
             onSortingChange={updater =>

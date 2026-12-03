@@ -14,34 +14,35 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/utils/hsl-from-text'
-import type { PublicUser, UserGroup } from '@/shared/contracts/auth-user'
+import type { UserListEntry, UserGroupOption } from '@/shared/contracts/auth-user'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
-const groupLabel = (groups: UserGroup[], groupId: string) => groups.find(group => group.id === groupId)?.name ?? groupId
+type GroupNames = ReadonlyMap<string, string>
 
-const sortUsers = (users: PublicUser[], groups: UserGroup[], sorting: SortingState) => {
-  const activeSorting = sorting.length > 0 ? sorting : [{ id: 'name', desc: false }]
-  return [...users].sort((left, right) => {
-    for (const item of activeSorting) {
-      const multiplier = item.desc ? -1 : 1
+const membershipLabel = (user: UserListEntry, names: GroupNames) =>
+  user.groupIds.map(id => names.get(id) ?? id).join(', ')
+const defaultSorting = [{ id: 'name', desc: false }]
+
+const sortUsers = (users: UserListEntry[], names: GroupNames, sorting: SortingState) => {
+  const activeSorting = sorting.length ? sorting : defaultSorting
+  const groupLabels = new Map<UserListEntry, string>()
+  if (activeSorting.some(item => item.id === 'groups')) {
+    for (const user of users) groupLabels.set(user, membershipLabel(user, names))
+  }
+  return users.toSorted((left, right) => {
+    for (const { id, desc } of activeSorting) {
       let result = 0
-      if (item.id === 'name') result = left.name.localeCompare(right.name)
-      else if (item.id === 'groups') {
-        result = left.groupIds
-          .map(id => groupLabel(groups, id))
-          .join(', ')
-          .localeCompare(right.groupIds.map(id => groupLabel(groups, id)).join(', '))
-      } else if (item.id === 'status') {
-        result = Number(left.disabled) - Number(right.disabled)
-      }
-      if (result !== 0) return result * multiplier
+      if (id === 'name') result = left.name.localeCompare(right.name)
+      if (id === 'groups') result = (groupLabels.get(left) ?? '').localeCompare(groupLabels.get(right) ?? '')
+      if (id === 'status') result = Number(left.disabled) - Number(right.disabled)
+      if (result) return desc ? -result : result
     }
     return left.id.localeCompare(right.id)
   })
 }
 
-const UserIdentity = ({ user }: { user: PublicUser }) => (
+const UserIdentity = ({ user }: { user: UserListEntry }) => (
   <ResourceLink href={`/security/users/${user.id}`}>
     <div className='flex min-w-0 items-center gap-3'>
       <Avatar className='size-9'>
@@ -63,7 +64,7 @@ const UserIdentity = ({ user }: { user: PublicUser }) => (
   </ResourceLink>
 )
 
-const GroupBadges = ({ user, groups }: { user: PublicUser; groups: UserGroup[] }) => (
+const GroupBadges = ({ user, names }: { user: UserListEntry; names: GroupNames }) => (
   <div className='flex flex-wrap gap-1.5'>
     {user.groupIds.map(groupId => (
       <ResourceLink
@@ -74,14 +75,14 @@ const GroupBadges = ({ user, groups }: { user: PublicUser; groups: UserGroup[] }
           variant='neutral'
           className='max-w-full truncate text-primary hover:underline'
         >
-          {groupLabel(groups, groupId)}
+          {names.get(groupId) ?? groupId}
         </Badge>
       </ResourceLink>
     ))}
   </div>
 )
 
-const UserStatus = ({ user, busy }: { user: PublicUser; busy: boolean }) => (
+const UserStatus = ({ user, busy }: { user: UserListEntry; busy: boolean }) => (
   <div
     aria-busy={busy}
     className={`flex flex-wrap items-center gap-2 ${styles.settingsStack}`}
@@ -105,24 +106,20 @@ export const UsersGrid = ({
   onDisable,
   onEnable,
   onDelete,
-  onDeleteSelected,
-  onDisableSelected,
-  onEnableSelected
+  onDeleteSelected
 }: {
   loading?: boolean
-  users: PublicUser[]
-  groups: UserGroup[]
+  users: UserListEntry[]
+  groups: UserGroupOption[]
   busyUserId: string | null
   selectedIds: Set<string>
   setSelectedIds: React.Dispatch<React.SetStateAction<Set<string>>>
-  onDisable: (user: PublicUser) => void
-  onEnable: (user: PublicUser) => void
-  onDelete: (user: PublicUser) => void
-  onDeleteSelected: (users: PublicUser[]) => void
-  onDisableSelected: (users: PublicUser[]) => void
-  onEnableSelected: (users: PublicUser[]) => void
+  onDisable: (users: UserListEntry[]) => void
+  onEnable: (users: UserListEntry[]) => void
+  onDelete: (user: UserListEntry) => void
+  onDeleteSelected: (users: UserListEntry[]) => void
 }) => {
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
+  const [sorting, setSorting] = useState<SortingState>(defaultSorting)
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -138,14 +135,15 @@ export const UsersGrid = ({
       return true
     })
   }, [mfaFilter, search, statusFilter, users])
-  const sortedUsers = useMemo(() => sortUsers(filteredUsers, groups, sorting), [filteredUsers, groups, sorting])
+  const names = useMemo(() => new Map(groups.map(group => [group.id, group.name])), [groups])
+  const sortedUsers = useMemo(() => sortUsers(filteredUsers, names, sorting), [filteredUsers, names, sorting])
   const selectedUsers = sortedUsers.filter(user => selectedIds.has(user.id))
 
   useEffect(() => {
     setSelectedIds(current => retainVisibleSelectedIds(users, current))
   }, [users, setSelectedIds])
 
-  const columns = useMemo<ColumnDef<PublicUser>[]>(
+  const columns = useMemo<ColumnDef<UserListEntry>[]>(
     () => [
       {
         id: 'name',
@@ -158,14 +156,14 @@ export const UsersGrid = ({
       },
       {
         id: 'groups',
-        accessorFn: user => user.groupIds.map(groupId => groupLabel(groups, groupId)).join(', '),
+        accessorFn: user => membershipLabel(user, names),
         header: 'Groups',
         size: 288,
         meta: { compactSlot: 'details', label: 'Groups', skeleton: { kind: 'text', width: 'w-36' } },
         cell: ({ row }) => (
           <GroupBadges
             user={row.original}
-            groups={groups}
+            names={names}
           />
         )
       },
@@ -183,7 +181,7 @@ export const UsersGrid = ({
         )
       }
     ],
-    [busyUserId, groups]
+    [busyUserId, names]
   )
 
   return (
@@ -253,7 +251,7 @@ export const UsersGrid = ({
               type='button'
               variant='ghost'
               disabled={busyUserId !== null || !selectedUsers.some(user => user.disabled)}
-              onClick={() => onEnableSelected(selectedUsers)}
+              onClick={() => onEnable(selectedUsers)}
             >
               Enable selected
             </Button>
@@ -261,7 +259,7 @@ export const UsersGrid = ({
               type='button'
               variant='ghost'
               disabled={busyUserId !== null || !selectedUsers.some(user => !user.disabled)}
-              onClick={() => onDisableSelected(selectedUsers)}
+              onClick={() => onDisable(selectedUsers)}
             >
               Disable selected
             </Button>
@@ -281,14 +279,10 @@ export const UsersGrid = ({
           loading={loading}
           columns={columns}
           data={sortedUsers}
-          totalItems={sortedUsers.length}
-          pageIndex={0}
-          pageSize={Math.max(sortedUsers.length, 1)}
+          virtualized={{ fillPage: true, label: 'Users', resetKey: JSON.stringify([search, statusFilter, mfaFilter]) }}
           getRowId={user => user.id}
           sorting={sorting}
-          onSortingChange={updater =>
-            setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
-          }
+          onSortingChange={setSorting}
           selection={{
             disabled: loading,
             selectedIds,
@@ -311,13 +305,13 @@ export const UsersGrid = ({
                   <>
                     <ContextMenuItem
                       disabled={busyUserId !== null || !selectedUsers.some(user => user.disabled)}
-                      onSelect={() => onEnableSelected(selectedUsers)}
+                      onSelect={() => onEnable(selectedUsers)}
                     >
                       Enable selected ({selectedUsers.length})
                     </ContextMenuItem>
                     <ContextMenuItem
                       disabled={busyUserId !== null || !selectedUsers.some(user => !user.disabled)}
-                      onSelect={() => onDisableSelected(selectedUsers)}
+                      onSelect={() => onDisable(selectedUsers)}
                     >
                       Disable selected ({selectedUsers.length})
                     </ContextMenuItem>
@@ -334,8 +328,8 @@ export const UsersGrid = ({
                 <ContextMenuItem
                   disabled={busyUserId !== null}
                   onSelect={() => {
-                    if (row.original.disabled) onEnable(row.original)
-                    else onDisable(row.original)
+                    if (row.original.disabled) onEnable([row.original])
+                    else onDisable([row.original])
                   }}
                 >
                   {row.original.disabled ? 'Enable user' : 'Disable user…'}

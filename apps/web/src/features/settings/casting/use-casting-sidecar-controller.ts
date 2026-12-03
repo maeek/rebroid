@@ -44,8 +44,6 @@ export const useCastingSidecarController = ({
   const [sorting, setSorting] = useState<SortingState>([{ id: 'lastActivityAt', desc: true }])
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [pendingEndSessions, setPendingEndSessions] = useState<DisplaySidecarSession[]>([])
-  const [pageIndex, setPageIndex] = useState(0)
-  const [pageSize, setPageSize] = useState(20)
   const appsById = useMemo(() => new Map(applications.map(app => [app.id, app])), [applications])
   const filteredSessions = useMemo(
     () =>
@@ -58,17 +56,8 @@ export const useCastingSidecarController = ({
     [applicationFilter, appsById, ownerFilter, sessions, statusFilter, submittedSearch]
   )
   const sortedSessions = useMemo(() => sortSessions(filteredSessions, sorting), [filteredSessions, sorting])
-  const paginatedSessions = useMemo(
-    () => sortedSessions.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize),
-    [pageIndex, pageSize, sortedSessions]
-  )
   const selectedSessions = sortedSessions.filter(session => selectedIds.has(session.id))
 
-  useEffect(() => setPageIndex(0), [submittedSearch])
-  useEffect(() => {
-    const pageCount = Math.max(Math.ceil(sortedSessions.length / pageSize), 1)
-    if (pageIndex >= pageCount) setPageIndex(pageCount - 1)
-  }, [pageIndex, pageSize, sortedSessions.length])
   useEffect(() => {
     setSelectedIds(current => retainVisibleSelectedIds(sortedSessions, current))
   }, [sortedSessions])
@@ -205,12 +194,7 @@ export const useCastingSidecarController = ({
     setSelectedIds,
     pendingEndSessions,
     setPendingEndSessions,
-    pageIndex,
-    setPageIndex,
-    pageSize,
-    setPageSize,
     appsById,
-    paginatedSessions,
     selectedSessions,
     sortedSessions,
     endSessions

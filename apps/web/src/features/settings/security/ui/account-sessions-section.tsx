@@ -132,9 +132,7 @@ export const AccountSessionsSection = ({
           <DataGrid
             columns={sessionColumns}
             data={visibleSessions}
-            totalItems={visibleSessions.length}
-            pageIndex={0}
-            pageSize={Math.max(visibleSessions.length, 1)}
+            virtualized={{ label: 'Account sessions', resetKey: search }}
             getRowId={session => session.id}
             minWidth='36rem'
             loading={loading ? { rowCount: 1 } : false}

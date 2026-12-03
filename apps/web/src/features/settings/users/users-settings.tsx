@@ -13,30 +13,29 @@ import { StandardPage } from '@/shared/ui/page/page-layout'
 import { CreateUserDialog } from './components/create-user-dialog'
 import { PasswordPolicyDialog } from './components/password-policy-dialog'
 import { UsersGrid } from './components/users-grid'
-import type { PublicUser, UserGroup } from '@/shared/contracts/auth-user'
+import type { UserListEntry, UserGroupOption } from '@/shared/contracts/auth-user'
 
 export const UsersSettings = ({
   initialUsers,
-  initialGroups,
+  initialGroups: groups,
   initialPasswordMinimumLength,
   loading = false
 }: {
   loading?: boolean
-  initialUsers: PublicUser[]
-  initialGroups: UserGroup[]
+  initialUsers: UserListEntry[]
+  initialGroups: UserGroupOption[]
   initialPasswordMinimumLength: number
 }) => {
   const [users, setUsers] = useState(initialUsers)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [passwordMinimumLength, setPasswordMinimumLength] = useState(initialPasswordMinimumLength)
-  const groups = initialGroups
   const [busyUserId, setBusyUserId] = useState<string | null>(null)
-  const [pendingDisableUsers, setPendingDisableUsers] = useState<PublicUser[]>([])
+  const [pendingDisableUsers, setPendingDisableUsers] = useState<UserListEntry[]>([])
   const lastUserActionRef = useRef<HTMLElement | null>(null)
-  const [pendingDeleteUser, setPendingDeleteUser] = useState<PublicUser | null>(null)
-  const [pendingDeleteUsers, setPendingDeleteUsers] = useState<PublicUser[]>([])
+  const [pendingDeleteUser, setPendingDeleteUser] = useState<UserListEntry | null>(null)
+  const [pendingDeleteUsers, setPendingDeleteUsers] = useState<UserListEntry[]>([])
 
-  const upsertUser = (user: PublicUser) => {
+  const upsertUser = (user: UserListEntry) => {
     setUsers(current => {
       if (current.some(item => item.id === user.id)) {
         return current.map(item => (item.id === user.id ? user : item))
@@ -46,7 +45,7 @@ export const UsersSettings = ({
     })
   }
 
-  const requestDisableUsers = (targets: PublicUser[]) => {
+  const requestDisableUsers = (targets: UserListEntry[]) => {
     setPendingDisableUsers(targets.filter(user => !user.disabled))
   }
 
@@ -68,7 +67,7 @@ export const UsersSettings = ({
     }
   }
 
-  const setUsersDisabled = async (targets: PublicUser[], disabled: boolean) => {
+  const setUsersDisabled = async (targets: UserListEntry[], disabled: boolean) => {
     const changedUsers = targets.filter(user => user.disabled !== disabled)
     if (changedUsers.length === 0) return
     setBusyUserId(changedUsers.length === 1 ? changedUsers[0].id : 'bulk')
@@ -94,7 +93,7 @@ export const UsersSettings = ({
     }
   }
 
-  const deleteUsers = async (targets: PublicUser[]) => {
+  const deleteUsers = async (targets: UserListEntry[]) => {
     if (targets.length === 0) return
     setBusyUserId('bulk')
     try {
@@ -150,12 +149,10 @@ export const UsersSettings = ({
           busyUserId={busyUserId}
           selectedIds={selectedIds}
           setSelectedIds={setSelectedIds}
-          onDisable={user => requestDisableUsers([user])}
-          onEnable={user => void setUsersDisabled([user], false)}
           onDelete={setPendingDeleteUser}
           onDeleteSelected={setPendingDeleteUsers}
-          onDisableSelected={requestDisableUsers}
-          onEnableSelected={targets => void setUsersDisabled(targets, false)}
+          onDisable={requestDisableUsers}
+          onEnable={targets => void setUsersDisabled(targets, false)}
         />
       </section>
       <ConfirmMutationDialog

@@ -3,13 +3,12 @@ import { userAccountService } from './user-account-service'
 import { userGroupService } from './user-group-service'
 import { userMfaService } from './user-mfa-service'
 import { userPasswordService } from './user-password-service'
-import { authenticate, getUserById, listGroups, listUsers, verifyPrimaryCredentials } from './user-queries'
+import { authenticate, getUserById, listGroups, verifyPrimaryCredentials } from './user-queries'
 
 export const userService = {
   authenticate,
   getUserById,
   listGroups,
-  listUsers,
   verifyPrimaryCredentials,
   ...userAccountService,
   ...userGroupService,

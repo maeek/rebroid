@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { createTestSessionIdentity } from '@/server/auth/test-administrator'
 import { userService } from '@/server/auth/user'
-import { mutateUsersFile } from '@/server/auth/user-store'
+import { mutateUsersFile, readUsersFile } from '@/server/auth/user-store'
 import { runDueWebMaintenance } from '@/server/maintenance/web-maintenance'
 import { resetDatabaseForTests } from '@/server/persistence/database'
 import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance-repository'
@@ -182,6 +182,6 @@ describe('account access revocation', () => {
 
     await expect(demotion).resolves.toMatchObject({ ok: true, data: { isPlatformAdmin: false } })
     await expect(creation).resolves.toMatchObject({ ok: false, error: { code: 'forbidden' } })
-    expect((await userService.listUsers()).some(user => user.username === 'new-admin')).toBe(false)
+    expect((await readUsersFile()).users.some(user => user.username === 'new-admin')).toBe(false)
   })
 })

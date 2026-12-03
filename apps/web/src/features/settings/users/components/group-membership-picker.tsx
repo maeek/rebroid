@@ -1,27 +1,19 @@
 'use client'
 
 import { MultiSelectCombobox, type MultiSelectComboboxOption } from '@/components/ui/multi-select-combobox'
-import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
-import type { UserGroup } from '@/shared/contracts/auth-user'
+import type { UserGroupOption } from '@/shared/contracts/auth-user'
 
 export const GroupMembershipPicker = ({
   groups,
   selectedGroupIds,
   onChange,
-  className,
   disabled = false,
-  loading = false,
-  id,
-  'aria-describedby': describedBy,
-  'aria-invalid': invalid
+  ...field
 }: {
-  groups: UserGroup[]
+  groups: UserGroupOption[]
   selectedGroupIds: string[]
   onChange: (groupIds: string[]) => void
-  className?: string
   disabled?: boolean
-  loading?: boolean
   id?: string
   'aria-describedby'?: string
   'aria-invalid'?: boolean
@@ -33,13 +25,11 @@ export const GroupMembershipPicker = ({
   }))
 
   return (
-    <div className={cn('grid w-full min-w-0 gap-3', className)}>
+    <div className='grid w-full min-w-0 gap-3'>
       <MultiSelectCombobox
         className='max-h-40 overflow-y-auto transform-gpu'
-        id={id}
-        aria-describedby={describedBy}
-        aria-invalid={invalid}
-        disabled={disabled || loading}
+        {...field}
+        disabled={disabled}
         value={selectedGroupIds}
         options={options}
         placeholder='Search and add groups'
@@ -50,14 +40,7 @@ export const GroupMembershipPicker = ({
         className='text-xs text-foreground-muted'
         aria-live='polite'
       >
-        {loading ? (
-          <Skeleton
-            as='span'
-            className='block h-4 w-40'
-          />
-        ) : (
-          `${selectedGroupIds.length} of ${groups.length} groups selected`
-        )}
+        {`${selectedGroupIds.length} of ${groups.length} groups selected`}
       </p>
     </div>
   )

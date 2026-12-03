@@ -179,9 +179,7 @@ export const ProvidersGrid = ({
         <DataGrid
           columns={columns}
           data={visibleProviders}
-          totalItems={visibleProviders.length}
-          pageIndex={0}
-          pageSize={Math.max(visibleProviders.length, 1)}
+          virtualized={{ fillPage: true, label: 'AI providers', resetKey: search }}
           getRowId={provider => provider.id}
           selection={{ selectedIds, onSelectedIdsChange }}
           minWidth='58rem'

@@ -3,7 +3,6 @@ import { expect, it, vi } from 'vitest'
 import { createUserAction } from '@/server/users/actions/create-user-action'
 import { actionOk } from '@/shared/actions/action-result'
 import { defaultUserGroupId } from '@/shared/permissions/effective-access'
-import { defaultUserQuota } from '@/shared/permissions/permissions'
 import { previewUsers } from '../users-preview-data'
 import { CreateUserDialog } from './create-user-dialog'
 
@@ -16,17 +15,7 @@ it('generates a masked temporary password that meets the policy and submits the 
   const onCreated = vi.fn()
   render(
     <CreateUserDialog
-      groups={[
-        {
-          id: defaultUserGroupId,
-          name: 'Users',
-          description: '',
-          permissions: {},
-          quotas: defaultUserQuota,
-          createdAt: user.createdAt,
-          updatedAt: user.updatedAt
-        }
-      ]}
+      groups={[{ id: defaultUserGroupId, name: 'Users', description: '' }]}
       onCreated={onCreated}
       passwordMinimumLength={128}
     />

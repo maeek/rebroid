@@ -55,7 +55,7 @@ test('mobile inventory and workflow lists keep the primary record in view', asyn
     ['triggers', 'Trigger'],
     ['run-history', 'Run'],
     ['active-workflow-runs', 'Workflow run'],
-    ['display-sessions', 'Application and user'],
+    ['display-sessions', 'Device and user'],
     ['ai-list', 'Provider'],
     ['ai-models', 'Model'],
     ['policies', 'Application']

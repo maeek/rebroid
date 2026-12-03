@@ -8,10 +8,8 @@ import { mutateUsersFile, readUsersFile } from './user-store'
 
 const dummyPasswordHash = hashPassword(randomUUID())
 
-export const listUsers = async () => {
-  const file = await readUsersFile()
-  return file.users.map(user => toPublicUser(file, user))
-}
+export const listUsernamesById = async () =>
+  new Map((await readUsersFile()).users.map(user => [user.id, user.username]))
 
 export const listGroups = async () => (await readUsersFile()).groups
 

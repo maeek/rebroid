@@ -15,7 +15,6 @@ import { fieldValuesEqual } from '@/components/ui/field-changes'
 import { FormField } from '@/components/ui/form-field'
 import { useReorderFeedback } from '@/hooks/use-reorder-feedback'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { GroupMembershipGrid, type Membership } from './group-membership-grid'
 import { GroupMembershipPicker } from './group-membership-picker'
@@ -41,14 +40,11 @@ export const GroupMembershipEditor = ({
   const [open, setOpen] = useState(false)
   const [selection, setSelection] = useState<string[]>([])
   const [search, setSearch] = useState('')
-  const [pageIndex, setPageIndex] = useState(0)
-  const [pageSize, setPageSize] = useState(5)
   const query = search.trim().toLowerCase()
   const groupsById = new Map(groups.map(group => [group.id, group]))
   const rows = selectedGroupIds
     .map((id, index): Membership => ({ id, group: groupsById.get(id), priority: index + 1 }))
     .filter(row => `${row.group?.name ?? row.id} ${row.group?.description ?? ''}`.toLowerCase().includes(query))
-  const currentPage = Math.min(pageIndex, Math.max(0, Math.ceil(rows.length / pageSize) - 1))
   const move = (id: string, offset: number) => {
     const index = selectedGroupIds.indexOf(id)
     const next = [...selectedGroupIds]
@@ -57,8 +53,6 @@ export const GroupMembershipEditor = ({
     next[index] = next[index + offset]
     next[index + offset] = moving
     onChange(next)
-    const visibleIds = new Set(rows.map(row => row.id))
-    setPageIndex(Math.floor(next.filter(value => visibleIds.has(value)).indexOf(id) / pageSize))
     reportMove(id, groupsById.get(id)?.name ?? id, index + offset + 1)
   }
   return (
@@ -82,10 +76,7 @@ export const GroupMembershipEditor = ({
       <DataGridWorkspace
         search={search}
         searchPlaceholder='Search assigned groups'
-        onSearchChange={value => {
-          setSearch(value)
-          setPageIndex(0)
-        }}
+        onSearchChange={setSearch}
         onSearch={() => undefined}
         disabled={loading || disabled}
         actions={
@@ -109,10 +100,8 @@ export const GroupMembershipEditor = ({
           membershipCount={selectedGroupIds.length}
           onMove={move}
           onRemove={id => onChange(selectedGroupIds.filter(value => value !== id))}
-          data={rows.slice(currentPage * pageSize, (currentPage + 1) * pageSize)}
-          totalItems={rows.length}
-          pageIndex={currentPage}
-          pageSize={pageSize}
+          data={rows}
+          virtualized={{ label: 'Assigned groups', resetKey: query }}
           getRowId={row => row.id}
           loading={loading && { rowCount: 3 }}
           emptyState={
@@ -122,19 +111,6 @@ export const GroupMembershipEditor = ({
               description='Use Edit membership to assign groups and grant access.'
             />
           }
-        />
-        <DataGridPagination
-          itemLabels={{ singular: 'group', plural: 'groups' }}
-          pageIndex={currentPage}
-          pageSize={pageSize}
-          pageSizeOptions={[5, 10, 20, 50, 100]}
-          totalItems={rows.length}
-          onPageIndexChange={setPageIndex}
-          onPageSizeChange={size => {
-            setPageSize(size)
-            setPageIndex(0)
-          }}
-          loading={loading}
         />
       </DataGridWorkspace>
       <Dialog

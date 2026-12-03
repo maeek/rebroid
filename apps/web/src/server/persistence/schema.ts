@@ -128,6 +128,8 @@ export const freshWebSchema = `
     ON recent_devices(user_id, opened_at DESC);
   CREATE INDEX audit_events_created_at ON audit_events(created_at DESC);
   CREATE INDEX audit_events_category_created_at ON audit_events(category, created_at DESC);
+  CREATE INDEX audit_events_action_created_at ON audit_events(action, created_at DESC, id DESC, outcome);
+  CREATE INDEX audit_events_resource_type ON audit_events(resource_type) WHERE resource_type IS NOT NULL;
   CREATE INDEX audit_events_actor_created_at ON audit_events(actor_user_id, created_at DESC);
   CREATE INDEX audit_events_resource_activity
     ON audit_events(resource_id, resource_type, created_at DESC, id DESC, outcome) WHERE resource_id IS NOT NULL;

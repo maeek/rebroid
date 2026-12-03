@@ -269,9 +269,7 @@ export const ProviderModelsGrid = ({
         <DataGrid
           columns={columns}
           data={visibleRows}
-          totalItems={visibleRows.length}
-          pageIndex={0}
-          pageSize={Math.max(visibleRows.length, 1)}
+          virtualized={{ label: 'Provider models', resetKey: search }}
           getRowId={model => model.rowId}
           selection={{ selectedIds, onSelectedIdsChange: setSelectedIds }}
           minWidth='54rem'
