@@ -30,7 +30,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'server',
-          include: ['src/server/**/*.spec.{ts,tsx}'],
+          include: ['src/{app,server}/**/*.spec.{ts,tsx}'],
           environment: 'node'
         }
       },

@@ -3,6 +3,7 @@ packages:
   - packages/*
 
 catalog:
+  "@tanstack/react-virtual": ^3.14.31
   "@types/node": ^24.19.4
   anser: 2.3.5
   prettier: 3.10.1
