@@ -25,7 +25,7 @@ import {
   enforceSessionQuota,
   sanitizeAndroidApplicationForUser
 } from '../../safety'
-import { getAccessibleApplication } from '../common/action-helpers'
+import { requireApplicationPermissions, getAccessibleApplication } from '../common/action-helpers'
 import { toCreateApplicationError, toUpdateApplicationError } from './create-application-error'
 
 const assertCanChangeResources = (
@@ -111,10 +111,13 @@ const assertCanConfigureCreateNetworkPolicy = (
 export const updateApplicationAction = async (id: string, input: UpdateAndroidApplicationInput) =>
   runSafeAction(
     async () => {
-      const { user } = await getAccessibleApplication(id)
-      assertCanChangeResources(user, input)
-      assertCanChangeSessionLimit(user, input)
-      assertCanChangeContainerArgs(user, input)
+      const { user } = await getAccessibleApplication(id, {
+        authorize(actor) {
+          assertCanChangeResources(actor, input)
+          assertCanChangeSessionLimit(actor, input)
+          assertCanChangeContainerArgs(actor, input)
+        }
+      })
       const quotas = await getEnforcedResourceQuota(user.quotas)
       const update = { ...input }
       if (update.memoryLimitMb === null) update.memoryLimitMb = quotas.maxMemoryMb
@@ -207,10 +210,10 @@ export const submitCreateApplicationAction = async (input: CreateApplicationActi
 
 export const updateApkAction = async (id: string, uploadedApkId: string) =>
   runSafeAction(async () => {
-    const { user } = await getAccessibleApplication(id)
-    if (!hasPermission(user.permissions, 'applications:update-apk')) {
-      throw new PublicActionError('You do not have permission to update APKs.', { code: 'forbidden', status: 403 })
-    }
+    const { user } = await getAccessibleApplication(
+      id,
+      requireApplicationPermissions('You do not have permission to update APKs.', 'applications:update-apk')
+    )
     const command = await orchestratorAppLifecycleClient.updateApk(id, uploadedApkId).catch((error: unknown) => {
       if (error instanceof OrchestratorRequestError && error.details?.code === 'apk_blocked') {
         throw new PublicActionError('This APK was blocked by an administrator.', { code: 'conflict', status: 409 })

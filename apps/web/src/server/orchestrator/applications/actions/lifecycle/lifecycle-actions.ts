@@ -12,6 +12,7 @@ import { revalidateApplicationDetail, revalidateApplicationList } from '../../..
 import { orchestratorAppLifecycleClient } from '../../lifecycle-client'
 import { enforceRuntimeQuotas } from '../../resource-quota'
 import {
+  requireApplicationPermissions,
   assertCanUseOwnedApplicationRuntime,
   requireOwnedRuntimeContext,
   getAccessibleApplication,
@@ -28,19 +29,20 @@ export const requestApplicationStartAction = async (id: string, input?: SwitchAp
   runSafeAction<ApplicationPowerAcknowledgement>(
     async () => {
       assertValidApplicationId(id)
-      const { app: currentApp, user } = await assertCanUseOwnedApplicationRuntime(id, ownedRuntimeControlMessage)
-      if (!hasPermission(user.permissions, 'applications:start')) {
-        throw new PublicActionError('You do not have permission to start applications.', {
-          code: 'forbidden',
-          status: 403
-        })
-      }
-      if (input && !hasPermission(user.permissions, 'applications:switch-profile')) {
-        throw new PublicActionError('You do not have permission to switch profiles.', {
-          code: 'forbidden',
-          status: 403
-        })
-      }
+      const { app: currentApp, user } = await assertCanUseOwnedApplicationRuntime(id, ownedRuntimeControlMessage, {
+        authorize(actor) {
+          if (!hasPermission(actor.permissions, 'applications:start'))
+            throw new PublicActionError('You do not have permission to start applications.', {
+              code: 'forbidden',
+              status: 403
+            })
+          if (input && !hasPermission(actor.permissions, 'applications:switch-profile'))
+            throw new PublicActionError('You do not have permission to switch profiles.', {
+              code: 'forbidden',
+              status: 403
+            })
+        }
+      })
       await enforceRuntimeQuotas(currentApp.runtime, user.quotas)
       const command = await orchestratorAppLifecycleClient.startApplication(id, input, user.quotas.maxOpenApps)
       recordApplicationAudit(
@@ -65,13 +67,11 @@ export const requestApplicationStopAction = async (id: string) =>
   runSafeAction<ApplicationPowerAcknowledgement>(
     async () => {
       assertValidApplicationId(id)
-      const user = await requireOwnedRuntimeContext(id, ownedRuntimeControlMessage)
-      if (!hasPermission(user.permissions, 'applications:stop')) {
-        throw new PublicActionError('You do not have permission to stop applications.', {
-          code: 'forbidden',
-          status: 403
-        })
-      }
+      const user = await requireOwnedRuntimeContext(
+        id,
+        ownedRuntimeControlMessage,
+        requireApplicationPermissions('You do not have permission to stop applications.', 'applications:stop')
+      )
       const command = await orchestratorAppLifecycleClient.stopApplication(id)
       recordApplicationAudit(user.ownerUserId, 'application.stop', { id, name: command.name })
       revalidateApplicationList()
@@ -90,16 +90,15 @@ export const recreateApplicationAction = async (id: string) =>
   runSafeAction(
     async () => {
       assertValidApplicationId(id)
-      const { app, user } = await assertCanUseOwnedApplicationRuntime(id, ownedRuntimeControlMessage)
-      if (
-        !hasPermission(user.permissions, 'applications:start') ||
-        !hasPermission(user.permissions, 'applications:stop')
-      ) {
-        throw new PublicActionError('Recreating an app requires permission to start and stop it.', {
-          code: 'forbidden',
-          status: 403
-        })
-      }
+      const { app, user } = await assertCanUseOwnedApplicationRuntime(
+        id,
+        ownedRuntimeControlMessage,
+        requireApplicationPermissions(
+          'Recreating an app requires permission to start and stop it.',
+          'applications:start',
+          'applications:stop'
+        )
+      )
       await enforceRuntimeQuotas(app.runtime, user.quotas)
       const command = await orchestratorAppLifecycleClient.recreateApplication(id, user.quotas.maxOpenApps)
       recordApplicationAudit(user.ownerUserId, 'application.recreate', { id, name: command.name })
@@ -113,13 +112,13 @@ export const deleteApplicationProfileAction = async (id: string, profileName: st
   runSafeAction(
     async () => {
       assertValidApplicationId(id)
-      const { user } = await getAccessibleApplication(id)
-      if (!hasPermission(user.permissions, 'applications:delete')) {
-        throw new PublicActionError('You do not have permission to delete application profiles.', {
-          code: 'forbidden',
-          status: 403
-        })
-      }
+      const { user } = await getAccessibleApplication(
+        id,
+        requireApplicationPermissions(
+          'You do not have permission to delete application profiles.',
+          'applications:delete'
+        )
+      )
       const command = await orchestratorAppLifecycleClient.deleteSavedProfile(id, profileName)
       recordApplicationAudit(
         user.ownerUserId,
@@ -137,13 +136,10 @@ export const requestApplicationDeletionAction = async (id: string, removeData = 
   runSafeAction(
     async requestId => {
       assertValidApplicationId(id)
-      const { user } = await getAccessibleApplication(id)
-      if (!hasPermission(user.permissions, 'applications:delete')) {
-        throw new PublicActionError('You do not have permission to delete applications.', {
-          code: 'forbidden',
-          status: 403
-        })
-      }
+      const { user } = await getAccessibleApplication(
+        id,
+        requireApplicationPermissions('You do not have permission to delete applications.', 'applications:delete')
+      )
       const { acknowledgement, jobId } = await requestTrackedApplicationDeletion(id, removeData, requestId)
       if (jobId) {
         try {

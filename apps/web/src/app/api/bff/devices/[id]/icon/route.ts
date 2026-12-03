@@ -16,7 +16,7 @@ export const PATCH = (request: Request, context: { params: Promise<{ id: string 
   runRouteHandler(async () => {
     const { id } = await context.params
     if (!isApplicationId(id)) throw new PublicActionError('Invalid app ID.', { code: 'validation', status: 400 })
-    await requireOwnedRuntimeContext(id, ownedRuntimeMessage, 'api')
+    await requireOwnedRuntimeContext(id, ownedRuntimeMessage, { response: 'api' })
     const input = await parseBoundedRouteJson(request, iconInput, {
       maxBytes: maxAppIconRequestBytes,
       tooLargeMessage: 'The app icon is too large.',

@@ -126,18 +126,22 @@ describe('application lifecycle acknowledgements', () => {
   })
 
   it.each([
-    ['owner', 'forbidden'],
-    ['other-owner', 'not_found']
-  ])('checks profile deletion access for %s', async (ownerUserId, code) => {
-    vi.mocked(getCurrentUserContext).mockResolvedValue({
-      ownerUserId,
-      isPlatformAdmin: false,
-      permissions: {},
-      quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-    })
-    await expect(deleteApplicationProfileAction(id, 'Work')).resolves.toMatchObject({ ok: false, error: { code } })
-    expect(orchestratorAppLifecycleClient.deleteSavedProfile).not.toHaveBeenCalled()
-  })
+    ['owner', false, 'forbidden'],
+    ['other-owner', false, 'forbidden'],
+    ['other-owner', true, 'not_found']
+  ] as const)(
+    'checks profile deletion access for %s with delete permission %s',
+    async (ownerUserId, canDelete, code) => {
+      vi.mocked(getCurrentUserContext).mockResolvedValue({
+        ownerUserId,
+        isPlatformAdmin: false,
+        permissions: { 'applications:delete': canDelete },
+        quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
+      })
+      await expect(deleteApplicationProfileAction(id, 'Work')).resolves.toMatchObject({ ok: false, error: { code } })
+      expect(orchestratorAppLifecycleClient.deleteSavedProfile).not.toHaveBeenCalled()
+    }
+  )
 
   it('resumes metadata cleanup from disk after queued deletion outlives the request', async () => {
     const app = { id, ownerUserId: 'other-owner' } as AndroidApplication

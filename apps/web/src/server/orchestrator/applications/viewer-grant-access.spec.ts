@@ -18,7 +18,8 @@ vi.mock('@/server/persistence/account-sessions-repository', () => ({ findActiveA
 vi.mock('@/server/persistence/web-maintenance-repository', () => ({ hasPendingViewerRevocation: vi.fn() }))
 vi.mock('@/server/users/revoke-viewer-sessions', () => ({ revokeUserViewerSessions: vi.fn() }))
 vi.mock('../features', () => ({ requireFeature: vi.fn() }))
-vi.mock('./actions/common/action-helpers', () => ({
+vi.mock('./actions/common/action-helpers', async importOriginal => ({
+  ...(await importOriginal<typeof import('./actions/common/action-helpers')>()),
   requireOwnedRuntimeContext: vi.fn(),
   getAccessibleApplication: vi.fn(),
   ownedRuntimeMessage: 'Viewer access requires ownership.',

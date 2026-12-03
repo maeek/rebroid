@@ -13,7 +13,7 @@ import { revalidateApplicationDetail, revalidateApplicationList } from '../../..
 import { orchestratorAppCatalogClient } from '../../catalog-client'
 import { orchestratorAppNetworkPolicyClient } from '../../network-policy-client'
 import { sanitizeAndroidApplicationForUser } from '../../safety'
-import { getAccessibleApplication } from '../common/action-helpers'
+import { requireApplicationPermissions, getAccessibleApplication } from '../common/action-helpers'
 import type { UpdateNetworkPolicyInput } from '@/shared/contracts/application'
 
 const networkPolicyUpdateSchema = z.strictObject({
@@ -24,13 +24,13 @@ const networkPolicyUpdateSchema = z.strictObject({
 export const updateNetworkPolicyAction = async (id: string, input: UpdateNetworkPolicyInput) =>
   runSafeAction(
     async () => {
-      const { user } = await getAccessibleApplication(id)
-      if (!hasPermission(user.permissions, 'applications:configure-egress')) {
-        throw new PublicActionError('You do not have permission to configure network access.', {
-          code: 'forbidden',
-          status: 403
-        })
-      }
+      const { user } = await getAccessibleApplication(
+        id,
+        requireApplicationPermissions(
+          'You do not have permission to configure network access.',
+          'applications:configure-egress'
+        )
+      )
       const policy = networkPolicyUpdateSchema.safeParse(input)
       if (!policy.success) {
         throw new PublicActionError('Invalid network policy settings.', { code: 'validation', status: 400 })
@@ -69,13 +69,13 @@ export const updateNetworkPolicyAction = async (id: string, input: UpdateNetwork
 export const applyNetworkPolicyAction = async (id: string) =>
   runSafeAction(
     async () => {
-      const { user } = await getAccessibleApplication(id)
-      if (!hasPermission(user.permissions, 'applications:configure-egress')) {
-        throw new PublicActionError('You do not have permission to apply network policy.', {
-          code: 'forbidden',
-          status: 403
-        })
-      }
+      const { user } = await getAccessibleApplication(
+        id,
+        requireApplicationPermissions(
+          'You do not have permission to apply network policy.',
+          'applications:configure-egress'
+        )
+      )
       const command = await orchestratorAppNetworkPolicyClient.applyNetworkPolicy(id)
       recordApplicationAudit(user.ownerUserId, 'application.network.apply', { id, name: command.name })
       revalidateApplicationDetail(id)
@@ -89,7 +89,6 @@ export const applyNetworkPolicyAction = async (id: string) =>
   )
 
 export const reconcileNetworkPoliciesAction = async () => {
-  await requireFeature('feature.firewall')
   const user = await getCurrentUserContext()
   if (!user.isPlatformAdmin) {
     throw new PublicActionError('You do not have permission to reconcile all network policies.', {
@@ -97,6 +96,7 @@ export const reconcileNetworkPoliciesAction = async () => {
       status: 403
     })
   }
+  await requireFeature('feature.firewall')
   const result = await orchestratorAppNetworkPolicyClient.reconcileNetworkPolicies()
   recordAuditEvent({
     actorUserId: user.ownerUserId,

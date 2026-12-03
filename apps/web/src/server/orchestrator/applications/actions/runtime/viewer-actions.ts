@@ -3,12 +3,12 @@
 import { runSafeAction } from '@/server/actions/safe-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../../../current-user'
 import { sanitizeScrcpySessionForUser } from '../../safety'
 import { orchestratorAppViewerClient } from '../../viewer-client'
 import { assertViewerRevocationComplete, issueViewerGrant } from '../../viewer-grant-access'
 import {
+  requireApplicationPermissions,
   assertCanUseOwnedApplicationRuntime,
   requireOwnedRuntimeContext,
   ownedRuntimeControlMessage
@@ -40,13 +40,11 @@ export const recordViewerActivityAction = async (id: string, runtimeKey: string)
   )
 
 export const sendApplicationViewerControlAction = async (id: string, command: ApplicationViewerControlCommand) => {
-  const { app, user } = await assertCanUseOwnedApplicationRuntime(id, ownedRuntimeControlMessage)
-  if (!hasPermission(user.permissions, 'applications:control-viewer')) {
-    throw new PublicActionError('You do not have permission to control this viewer.', {
-      code: 'forbidden',
-      status: 403
-    })
-  }
+  const { app, user } = await assertCanUseOwnedApplicationRuntime(
+    id,
+    ownedRuntimeControlMessage,
+    requireApplicationPermissions('You do not have permission to control this viewer.', 'applications:control-viewer')
+  )
   const result = await orchestratorAppViewerClient.sendViewerControl(id, command)
   recordApplicationAudit(user.ownerUserId, 'application.viewer.control', { id, name: app.name }, { command })
   return result
@@ -60,13 +58,14 @@ export const createApplicationVirtualDisplayAction = async (id: string) => {
 }
 
 export const releaseApplicationVirtualDisplayAction = async (id: string, surfaceId: string) => {
-  const user = await requireOwnedRuntimeContext(id, ownedRuntimeControlMessage)
-  if (!hasPermission(user.permissions, 'applications:control-viewer')) {
-    throw new PublicActionError('You do not have permission to close displays for this viewer.', {
-      code: 'forbidden',
-      status: 403
-    })
-  }
+  await requireOwnedRuntimeContext(
+    id,
+    ownedRuntimeControlMessage,
+    requireApplicationPermissions(
+      'You do not have permission to close displays for this viewer.',
+      'applications:control-viewer'
+    )
+  )
 
   return orchestratorAppViewerClient.releaseVirtualDisplay(id, surfaceId)
 }

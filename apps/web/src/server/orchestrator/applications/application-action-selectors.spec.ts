@@ -3,9 +3,10 @@ import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { getCurrentUserContext } from '../current-user'
 import { updateNetworkPolicyAction } from './actions/configuration/network-policy-actions'
+import { requestApplicationStartAction, requestApplicationDeletionAction } from './actions/lifecycle/lifecycle-actions'
 import { deleteApplicationRuntimeFileAction } from './actions/runtime/file-actions'
 import { getApplicationLogsAction } from './actions/runtime/log-actions'
-import { recordViewerActivityAction } from './actions/runtime/viewer-actions'
+import { createApplicationVirtualDisplayAction, recordViewerActivityAction } from './actions/runtime/viewer-actions'
 import { orchestratorAppLifecycleClient } from './lifecycle-client'
 import type { UpdateNetworkPolicyInput } from '@/shared/contracts/application'
 
@@ -45,6 +46,21 @@ describe('application action URL selectors', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
+  })
+
+  it('checks operation permissions before looking up the device, its runtime or files', async () => {
+    const actor = await getCurrentUserContext()
+    vi.mocked(getCurrentUserContext).mockResolvedValue({ ...actor, permissions: {} })
+    await expect(getApplicationLogsAction(appId, 'container')).rejects.toMatchObject({ status: 403 })
+    await expect(createApplicationVirtualDisplayAction(appId)).rejects.toMatchObject({ status: 403 })
+    for (const result of [
+      await requestApplicationDeletionAction(appId),
+      await requestApplicationStartAction(appId),
+      await deleteApplicationRuntimeFileAction(appId, '/data/example.txt'),
+      await updateNetworkPolicyAction(appId, {})
+    ])
+      expect(result).toMatchObject({ ok: false, error: { status: 403 } })
+    expect(fetchUpstream).not.toHaveBeenCalled()
   })
 
   it('posts viewer activity with the authenticated account and no full application read', async () => {
@@ -133,9 +149,7 @@ describe('application action URL selectors', () => {
   })
 
   it('rejects a saved profile name that would collapse to a parent URL', () => {
-    expect(() => orchestratorAppLifecycleClient.deleteSavedProfile(appId, '..')).toThrow(
-      'Invalid application path selector.'
-    )
+    expect(() => orchestratorAppLifecycleClient.deleteSavedProfile(appId, '..')).toThrow('Invalid resource identifier.')
     expect(fetchUpstream).not.toHaveBeenCalled()
   })
 })

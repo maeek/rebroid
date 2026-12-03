@@ -188,7 +188,10 @@ describe('network policy actions', () => {
   )
 
   it.each([updateNetworkPolicyAction, applyNetworkPolicyAction])('preserves ownership checks', async action => {
-    vi.mocked(getCurrentUserContext).mockResolvedValue({ ...user({}, false), ownerUserId: 'other-owner' })
+    vi.mocked(getCurrentUserContext).mockResolvedValue({
+      ...user({ 'applications:configure-egress': true }),
+      ownerUserId: 'other-owner'
+    })
     await expect(action(networkPolicyAppId, { networkPolicyEnabled: false })).resolves.toMatchObject({
       ok: false,
       error: { code: 'not_found' }
@@ -212,7 +215,16 @@ describe('network policy actions', () => {
   })
 
   it('keeps bulk reconciliation gated', async () => {
+    vi.mocked(getCurrentUserContext).mockResolvedValue(user({}, true))
     await expect(reconcileNetworkPoliciesAction()).rejects.toThrow('feature.firewall is disabled.')
+    expect(orchestratorAppNetworkPolicyClient.reconcileNetworkPolicies).not.toHaveBeenCalled()
+  })
+
+  it('rejects signed-out and non-admin callers before loading firewall state', async () => {
+    vi.mocked(getCurrentUserContext).mockRejectedValueOnce(new Error('Sign in'))
+    await expect(reconcileNetworkPoliciesAction()).rejects.toThrow('Sign in')
+    await expect(reconcileNetworkPoliciesAction()).rejects.toMatchObject({ status: 403 })
+    expect(requireFeature).not.toHaveBeenCalled()
     expect(orchestratorAppNetworkPolicyClient.reconcileNetworkPolicies).not.toHaveBeenCalled()
   })
 

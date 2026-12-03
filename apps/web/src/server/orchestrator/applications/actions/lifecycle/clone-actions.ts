@@ -6,11 +6,10 @@ import { recordApplicationAudit } from '@/server/audit/application-event'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { logger } from '@/server/observability/logger'
 import { isApplicationId } from '@/shared/model/application-id'
-import { hasPermission } from '@/shared/permissions/permissions'
 import { revalidateApplicationDetail, revalidateApplicationList } from '../../../shared'
 import { orchestratorAppCatalogClient } from '../../catalog-client'
 import { enforceRuntimeQuotas } from '../../resource-quota'
-import { getAccessibleApplication } from '../common/action-helpers'
+import { requireApplicationPermissions, getAccessibleApplication } from '../common/action-helpers'
 
 export const requestApplicationCloneAction = async (id: string) =>
   runSafeAction(
@@ -18,13 +17,10 @@ export const requestApplicationCloneAction = async (id: string) =>
       if (!isApplicationId(id)) {
         throw new PublicActionError('Application not found.', { code: 'not_found', status: 404 })
       }
-      const { app: source, user } = await getAccessibleApplication(id)
-      if (!hasPermission(user.permissions, 'applications:create')) {
-        throw new PublicActionError('You do not have permission to create applications.', {
-          code: 'forbidden',
-          status: 403
-        })
-      }
+      const { app: source, user } = await getAccessibleApplication(
+        id,
+        requireApplicationPermissions('You do not have permission to create applications.', 'applications:create')
+      )
 
       await enforceRuntimeQuotas(source.runtime, user.quotas)
       const command = await orchestratorAppCatalogClient.cloneApplication(

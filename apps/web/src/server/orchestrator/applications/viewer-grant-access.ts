@@ -9,6 +9,7 @@ import { assertAutomationPermission } from '../automations/action-helpers'
 import { orchestratorAutomationsClient } from '../automations/client'
 import { requireFeature } from '../features'
 import {
+  requireApplicationPermissions,
   requireOwnedRuntimeContext,
   getAccessibleApplication,
   ownedRuntimeControlMessage,
@@ -42,7 +43,13 @@ export const issueViewerGrant = async <Grant>(
 ) => {
   const user = await requireOwnedRuntimeContext(
     id,
-    surface === 'main' ? ownedRuntimeMessage : ownedRuntimeControlMessage
+    surface === 'main' ? ownedRuntimeMessage : ownedRuntimeControlMessage,
+    surface === 'virtual'
+      ? requireApplicationPermissions(
+          'You do not have permission to add displays for this viewer.',
+          'applications:control-viewer'
+        )
+      : undefined
   )
   return mintViewerGrant(user, surface, mint)
 }
@@ -81,15 +88,7 @@ const mintViewerGrant = async <Grant>(
   if (identity.userId !== user.ownerUserId) throw staleViewerGrant()
 
   const capabilities = viewerCapabilitiesFor(user.permissions)
-  if (surface === 'virtual') {
-    await requireFeature('feature.display-virtual')
-    if (!capabilities.control) {
-      throw new PublicActionError('You do not have permission to add displays for this viewer.', {
-        code: 'forbidden',
-        status: 403
-      })
-    }
-  }
+  if (surface === 'virtual') await requireFeature('feature.display-virtual')
 
   assertViewerRevocationComplete(user.ownerUserId)
   const grant = await mint(capabilities)
