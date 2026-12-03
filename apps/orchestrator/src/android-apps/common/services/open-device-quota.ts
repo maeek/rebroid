@@ -1,10 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import { In, IsNull, type EntityManager } from 'typeorm';
-import { AndroidApplication } from '../../android-application.entity';
-import {
-  AndroidApplicationLifecycleStage,
-  AndroidApplicationStatus,
-} from '../../contracts/android-application-status';
+import type { EntityManager } from 'typeorm';
 
 export async function assertOpenDeviceSlot(
   manager: EntityManager,
@@ -12,25 +7,13 @@ export async function assertOpenDeviceSlot(
   limit?: number,
 ) {
   if (limit === undefined) return;
-  const owner = ownerUserId ?? IsNull();
-  const managed = await manager.getRepository(AndroidApplication).countBy([
-    {
-      ownerUserId: owner,
-      status: In([
-        AndroidApplicationStatus.Running,
-        AndroidApplicationStatus.Provisioning,
-      ]),
-    },
-    {
-      ownerUserId: owner,
-      lifecycleStage: AndroidApplicationLifecycleStage.Stopping,
-    },
-  ]);
-  const [external] = (await manager.query(
-    'SELECT COUNT(*) AS count FROM external_android_devices WHERE ownerUserId = ? AND attemptId IS NOT NULL',
-    [ownerUserId],
-  )) as Array<{ count: number }>;
-  const open = managed + external.count;
+  const [{ open }] = await manager.query<Array<{ open: number }>>(
+    `SELECT
+       (SELECT COUNT(*) FROM android_devices WHERE ownerUserId IS ?
+          AND (status IN ('running', 'provisioning') OR lifecycleStage = 'stopping'))
+       + (SELECT COUNT(*) FROM external_android_devices WHERE ownerUserId = ? AND attemptId IS NOT NULL) AS open`,
+    [ownerUserId, ownerUserId],
+  );
   if (open >= limit) {
     throw new ConflictException({
       statusCode: 409,

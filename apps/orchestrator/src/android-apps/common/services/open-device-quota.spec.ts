@@ -1,0 +1,70 @@
+import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
+import { InitializeSqliteSchema1800000008000 } from '../../../database/migrations/1800000008000-initialize-sqlite-schema';
+import {
+  AndroidApplicationLifecycleStage,
+  AndroidApplicationStatus,
+} from '../../contracts/android-application-status';
+import { assertOpenDeviceSlot } from './open-device-quota';
+
+it('counts open devices once per owner across every managed status and stage', async () => {
+  const db = await new SerializedSqliteDataSource({
+    type: 'better-sqlite3',
+    database: ':memory:',
+    migrations: [InitializeSqliteSchema1800000008000],
+    migrationsRun: true,
+  }).initialize();
+  try {
+    await db.transaction(async (manager) => {
+      await manager.query(`INSERT INTO external_android_devices
+        (id, name, ownerUserId, transport, selector, attemptId, connection) VALUES
+        ('active', '', 'owner', 'usb', 'a', 'attempt', '{}'),
+        ('offline', '', 'owner', 'usb', 'b', NULL, '{}'),
+        ('other', '', 'other', 'usb', 'c', 'attempt', '{}')`);
+      await manager.query(`INSERT INTO android_devices
+        (id, name, containerImage, containerName, networkName, volumeName)
+        VALUES ('device', '', '', '', '', '')`);
+      for (const owner of ['owner', null]) {
+        for (const status of Object.values(AndroidApplicationStatus)) {
+          for (const stage of Object.values(AndroidApplicationLifecycleStage)) {
+            await manager.query(
+              'UPDATE android_devices SET ownerUserId = ?, status = ?, lifecycleStage = ?',
+              [owner, status, stage],
+            );
+            const managed =
+              status === AndroidApplicationStatus.Running ||
+              status === AndroidApplicationStatus.Provisioning ||
+              stage === AndroidApplicationLifecycleStage.Stopping;
+            const total = Number(managed) + Number(owner !== null);
+            await assertOpenDeviceSlot(manager, owner, total + 1);
+            await expect(
+              assertOpenDeviceSlot(manager, owner, total),
+            ).rejects.toThrow(`Open device limit reached (${total}/${total})`);
+          }
+        }
+      }
+
+      const queries = jest.spyOn(manager, 'query');
+      await assertOpenDeviceSlot(manager, 'owner');
+      expect(queries).not.toHaveBeenCalled();
+      await assertOpenDeviceSlot(manager, 'owner', 3);
+      const [[sql, parameters]] = queries.mock.calls;
+      queries.mockRestore();
+      const plan = await manager.query<Array<{ detail: string }>>(
+        'EXPLAIN QUERY PLAN ' + sql,
+        parameters,
+      );
+      expect(plan.map(({ detail }) => detail)).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining(
+            'SEARCH android_devices USING COVERING INDEX android_devices_open_owner_idx',
+          ),
+          expect.stringContaining(
+            'SEARCH external_android_devices USING COVERING INDEX external_android_devices_owner_attempt',
+          ),
+        ]),
+      );
+    });
+  } finally {
+    await db.destroy();
+  }
+});
