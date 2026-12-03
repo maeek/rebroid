@@ -191,25 +191,31 @@ http {
       limit_req zone=public_api_ingress burst=40 nodelay;
       limit_req_status 429;
       client_max_body_size 513m;
+      # Let the web service return its own upload timeout.
+      proxy_read_timeout 6m;
       include /opt/rebroid-edge/web-proxy.conf;
     }
 
     location = /api/apks/upload {
       client_max_body_size 513m;
+      proxy_read_timeout 6m;
       include /opt/rebroid-edge/web-proxy.conf;
     }
 
     location = /api/runtime-images/build-context/upload {
       client_max_body_size 66m;
+      proxy_read_timeout 5m;
       include /opt/rebroid-edge/web-proxy.conf;
     }
 
     location ~ ^/api/bff/devices/[^/]+/runtime/files/upload$ {
       client_max_body_size 257m;
+      proxy_read_timeout 5m;
       include /opt/rebroid-edge/web-proxy.conf;
     }
 
     location / {
+      proxy_read_timeout 5m;
       include /opt/rebroid-edge/web-proxy.conf;
     }
   }

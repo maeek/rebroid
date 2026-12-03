@@ -8,10 +8,15 @@ import type {
 } from '@/shared/contracts/apk-library'
 import type { UploadedApk } from '@/shared/contracts/application'
 
+const apkUploadTimeoutMs = 5 * 60_000
+
 export const orchestratorApkUploadsClient = {
   uploadApk(input: ReadableStream<Uint8Array>, ownerUserId: string, contentType: string, signal?: AbortSignal) {
     const query = new URLSearchParams({ ownerUserId })
-    return streamRequest<UploadedApk>(`/apk-uploads?${query.toString()}`, 'POST', input, contentType, { signal })
+    return streamRequest<UploadedApk>(`/apk-uploads?${query.toString()}`, 'POST', input, contentType, {
+      signal,
+      timeoutMs: apkUploadTimeoutMs
+    })
   },
 
   listUploadedApks(ownerUserId?: string) {

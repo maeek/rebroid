@@ -288,6 +288,10 @@ Record image IDs, payload validation, duration, disk usage, and peak memory.
 ## APK library
 
 Create app and App Configuration let users choose an available APK from their own uploads.
+When the operator selects a local APK within the [browser's lookup size limit](../apps/web/src/features/applications/apks/upload.ts),
+the console can reuse an available, byte-identical APK already saved to their account. The browser
+sends the SHA-256 hash for the lookup and streams the file if the lookup finds no usable match
+within its deadline.
 Published uploads remain available even when no app uses them. The **Clean orphaned APK files**
 maintenance task removes abandoned transfers and unrecorded files after an hour.
 

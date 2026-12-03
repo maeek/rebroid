@@ -1,13 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
-import type {
-  GooglePlayServicesAnalysis,
-  GooglePlayServicesEvidenceCode,
+import {
+  apkGooglePlayServicesAnalysisVersion,
+  type GooglePlayServicesAnalysis,
+  type GooglePlayServicesEvidenceCode,
 } from '../types/google-play-services-analysis';
 import { ApkArchiveService } from './apk-archive.service';
 import { ApkManifestReaderService } from './apk-manifest-reader.service';
 
-const analysisVersion = 1;
 const maxManifestBytes = 64 * 1024 * 1024;
 const maxDexBytes = 256 * 1024 * 1024;
 
@@ -106,7 +106,7 @@ export class ApkGooglePlayServicesAnalyzerService {
       return {
         verdict,
         evidence: [...evidence],
-        analysisVersion,
+        analysisVersion: apkGooglePlayServicesAnalysisVersion,
       };
     } catch (error) {
       const message = getErrorMessage(error, 'unknown error');
@@ -122,6 +122,10 @@ export class ApkGooglePlayServicesAnalyzerService {
   private unknown(
     evidence: GooglePlayServicesEvidenceCode,
   ): GooglePlayServicesAnalysis {
-    return { verdict: 'unknown', evidence: [evidence], analysisVersion };
+    return {
+      verdict: 'unknown',
+      evidence: [evidence],
+      analysisVersion: apkGooglePlayServicesAnalysisVersion,
+    };
   }
 }

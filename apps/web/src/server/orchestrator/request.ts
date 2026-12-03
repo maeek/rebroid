@@ -51,6 +51,7 @@ const parseResponseError = (response: Response, text: string, requestId: string)
 
 interface OrchestratorRequestInit extends RequestInit {
   timeoutMs?: number
+  duplex?: 'half'
 }
 
 type RuntimeParser<T> = ((value: unknown) => T) | { parse: (value: unknown) => T }
@@ -183,7 +184,7 @@ export const streamRequest = <T>(
   method: 'POST' | 'PUT' | 'PATCH',
   body: ReadableStream<Uint8Array>,
   contentType: string,
-  init?: Omit<RequestInit, 'method' | 'body' | 'headers'>
+  init?: Omit<OrchestratorRequestInit, 'method' | 'body' | 'headers' | 'duplex'>
 ) =>
   request<T>(path, {
     ...init,
@@ -191,4 +192,4 @@ export const streamRequest = <T>(
     body,
     headers: { 'content-type': contentType },
     duplex: 'half'
-  } as RequestInit & { duplex: 'half' })
+  })

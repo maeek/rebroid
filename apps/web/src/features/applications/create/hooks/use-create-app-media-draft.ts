@@ -57,7 +57,7 @@ export function useCreateAppMediaDraft({
 
       applyApk(uploaded)
       toast({
-        title: 'APK uploaded',
+        title: 'APK ready',
         description: uploaded.extractedIconDataUrl
           ? 'Launcher icon was extracted.'
           : 'No direct launcher icon was found in the APK.',

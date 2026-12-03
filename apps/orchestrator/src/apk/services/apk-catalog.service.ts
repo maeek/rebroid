@@ -19,6 +19,8 @@ import type {
 } from '../contracts/apk-catalog.port';
 import type { UploadedApk } from '../entities/uploaded-apk.entity';
 import { UploadedApksRepository } from '../persistence/uploaded-apks.repository';
+import { apkGooglePlayServicesAnalysisVersion } from '../types/google-play-services-analysis';
+import { readGooglePlayServicesEvidence } from '../utils/google-play-services-evidence';
 import { ApkIconExtractorService } from './apk-icon-extractor.service';
 import { ApkGooglePlayServicesAnalyzerService } from './apk-google-play-services-analyzer.service';
 import { ApkStorageService } from './apk-storage.service';
@@ -144,11 +146,35 @@ export class ApkCatalogService implements ApkCatalogPort {
   }
 
   async findBySha256(sha256: string, ownerUserId?: string | null) {
-    const upload = await this.uploadedApks.findBySha256ForOwner(
-      sha256,
-      ownerUserId,
-    );
-    return upload && this.availableUpload(upload);
+    return this.storage.withHash(sha256, async () => {
+      const upload = await this.uploadedApks.findBySha256ForOwner(
+        sha256,
+        ownerUserId,
+      );
+      if (
+        !upload ||
+        !isAndroidPackageName(upload.packageName) ||
+        upload.googlePlayServicesAnalysisVersion !==
+          apkGooglePlayServicesAnalysisVersion ||
+        upload.sizeBytes > (await this.settings.getMaxApkUploadBytes())
+      ) {
+        return null;
+      }
+
+      if (
+        upload.googlePlayServicesVerdict === 'unknown' &&
+        !readGooglePlayServicesEvidence(
+          upload.googlePlayServicesEvidenceJson,
+        ).includes('dex_scan_limit_exceeded')
+      ) {
+        return null;
+      }
+
+      const available = await this.availableUpload(upload);
+      return available && (await this.storage.hasVerifiedApk(available))
+        ? available
+        : null;
+    });
   }
 
   private async availableUpload<T extends PolicyInput>(upload: T) {

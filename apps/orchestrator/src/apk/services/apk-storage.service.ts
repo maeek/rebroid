@@ -1,7 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomUUID } from 'node:crypto';
-import { link, lstat, mkdir, readdir, unlink } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { lstat, mkdir, readdir, rename, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { writeHashedUpload } from '../../common/write-hashed-upload';
@@ -44,17 +45,37 @@ export class ApkStorageService {
       );
       const filePath = join(apkDir, `${sha256}.apk`);
       return await this.withHash(sha256, async () => {
-        await link(temporaryPath, filePath).catch(
-          (error: NodeJS.ErrnoException) => {
-            if (error.code !== 'EEXIST') throw error;
-          },
-        );
+        // The freshly hashed file also repairs an existing damaged blob.
+        await rename(temporaryPath, filePath);
         return operation({ filePath, sha256, sizeBytes });
       });
     } finally {
       this.activeUploads.delete(temporaryPath);
       await unlink(temporaryPath).catch(() => undefined);
     }
+  }
+
+  /** Called with the hash lock held during reuse lookup. */
+  async hasVerifiedApk(upload: {
+    filePath: string;
+    sizeBytes: number;
+    sha256: string;
+  }) {
+    const metadata = await lstat(upload.filePath).catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code !== 'ENOENT') throw error;
+        return null;
+      },
+    );
+    if (!metadata?.isFile() || metadata.size !== upload.sizeBytes) {
+      return false;
+    }
+
+    const hash = createHash('sha256');
+    for await (const chunk of createReadStream(upload.filePath)) {
+      hash.update(chunk as Buffer);
+    }
+    return hash.digest('hex') === upload.sha256;
   }
 
   /** Called with the hash lock held while catalog references are changed. */

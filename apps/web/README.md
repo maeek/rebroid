@@ -26,12 +26,20 @@ for HTTPS and bootstrap login.
 
 ## Upload limits
 
-The Next.js transport ceiling defaults to `512mb`. The orchestrator's initial APK limit is 100 MB
-in the base stack and 512 MB in the test overlay unless overridden there.
-For a larger upload, align the edge's `client_max_body_size`, the web build argument
-`NEXT_PROXY_CLIENT_MAX_BODY_SIZE`, and the orchestrator's **Max APK size** under
-**Administration → General**. For a source build of the base stack, pass the web build argument
-through a Compose override. The test overlay and image export script forward it from the environment.
+APK uploads stream through the [edge](../../deploy/edge/nginx.conf.template) and the [web route](src/app/api/apks/upload/route.ts).
+Set the file limit under **Administration → General → Max APK size**. The orchestrator's
+[initial APK limit](../orchestrator/src/config/app-config-sections.ts) is 100 MB in the base stack,
+and the [test overlay](../../deploy/compose.test.yaml) defaults to 512 MB.
+
+The [APK upload client](src/server/orchestrator/applications/apk-client.ts) gives the transfer and
+APK inspection five minutes. The [bundled edge](../../deploy/edge/nginx.conf.template) waits up to
+six minutes for the web response. When the web service times out, the console shows the phase and
+the request ID for looking up the failure in the logs.
+
+The upload response's `Server-Timing` header reports `apk_transfer` until the web route forwards
+the body, and `apk_finish` for the time from then until the response. A timeout during transfer has
+only `apk_transfer`. Compare those timings with the browser's total request time when troubleshooting
+a connection through an additional reverse proxy.
 
 ## Verification
 

@@ -1,3 +1,5 @@
+export const apkGooglePlayServicesAnalysisVersion = 1;
+
 export const googlePlayServicesVerdicts = [
   'required',
   'likely',

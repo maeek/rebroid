@@ -22,11 +22,24 @@ export const POST = async (request: NextRequest) => {
     return NextResponse.json({ message: 'Too many APK uploads. Try again later.' }, { status: 429 })
   }
 
+  const startedAt = performance.now()
+  let streamedAt: number | undefined
+  const timingHeaders = () => {
+    const finishedAt = performance.now()
+    const transferMs = ((streamedAt ?? finishedAt) - startedAt).toFixed(1)
+    const timings = [`apk_transfer;dur=${transferMs}`]
+    if (streamedAt !== undefined) timings.push(`apk_finish;dur=${(finishedAt - streamedAt).toFixed(1)}`)
+    return new Headers({ 'server-timing': timings.join(', ') })
+  }
+
   try {
     const upload = prepareStreamingMultipartUpload(request, {
       maxBytes: maxApkUploadBytes,
       missingMessage: 'Multipart APK file is required',
-      tooLargeMessage: 'APK upload exceeds the 512 MB limit.'
+      tooLargeMessage: 'APK upload exceeds the 512 MB limit.',
+      onComplete: () => {
+        streamedAt = performance.now()
+      }
     })
 
     const uploaded = await orchestratorApkUploadsClient.uploadApk(
@@ -47,10 +60,19 @@ export const POST = async (request: NextRequest) => {
       sourceIp: clientAddress,
       userAgent: request.headers.get('user-agent')
     })
-    return NextResponse.json(uploaded)
+    return NextResponse.json(uploaded, { headers: timingHeaders() })
   } catch (error) {
     if (error instanceof PublicActionError)
       return NextResponse.json({ message: error.message }, { status: error.status })
+    if (error instanceof OrchestratorRequestError && error.status === 504) {
+      const headers = timingHeaders()
+      headers.set('x-request-id', error.requestId)
+      const phase = streamedAt === undefined ? 'while transferring the file' : 'while waiting for processing to finish'
+      return NextResponse.json(
+        { message: `APK upload timed out ${phase}. Request ID ${error.requestId}.`, requestId: error.requestId },
+        { status: 504, headers }
+      )
+    }
     const status = error instanceof OrchestratorRequestError ? error.status : 500
     const code = error instanceof OrchestratorRequestError ? error.details?.code : undefined
     const messages: Record<string, string> = {

@@ -7,9 +7,15 @@ interface StreamingUploadOptions {
   maxBytes: number
   missingMessage: string
   tooLargeMessage: string
+  onComplete?: () => void
 }
 
-export const enforceStreamingLimit = (body: ReadableStream<Uint8Array>, maximumBytes: number, message: string) => {
+export const enforceStreamingLimit = (
+  body: ReadableStream<Uint8Array>,
+  maximumBytes: number,
+  message: string,
+  onComplete?: () => void
+) => {
   let receivedBytes = 0
   return body.pipeThrough(
     new TransformStream<Uint8Array, Uint8Array>({
@@ -19,7 +25,8 @@ export const enforceStreamingLimit = (body: ReadableStream<Uint8Array>, maximumB
           throw new PublicActionError(message, { code: 'validation', status: 413 })
         }
         controller.enqueue(chunk)
-      }
+      },
+      flush: onComplete
     })
   )
 }
@@ -40,7 +47,7 @@ export const prepareStreamingMultipartUpload = (
   }
 
   return {
-    body: enforceStreamingLimit(request.body, maximumRequestBytes, options.tooLargeMessage),
+    body: enforceStreamingLimit(request.body, maximumRequestBytes, options.tooLargeMessage, options.onComplete),
     contentType
   }
 }

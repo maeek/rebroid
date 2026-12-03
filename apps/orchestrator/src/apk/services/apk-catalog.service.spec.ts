@@ -6,6 +6,7 @@ import {
   readFile,
   rm,
   symlink,
+  unlink,
   utimes,
   writeFile,
 } from 'node:fs/promises';
@@ -41,6 +42,8 @@ describe('APK catalog shared blob coordination', () => {
   let storage: ApkStorageService;
   let service: ApkCatalogService;
   let analyze: jest.Mock;
+  let analyzeDependencies: jest.Mock;
+  let maxUploadBytes: number;
 
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), 'rebroid-apk-catalog-'));
@@ -62,7 +65,7 @@ describe('APK catalog shared blob coordination', () => {
         records.find(
           (record) =>
             record.sha256 === sha256 && record.ownerUserId === ownerUserId,
-        ),
+        ) ?? null,
       countBySha256: async (sha256: string) =>
         records.filter((record) => record.sha256 === sha256).length,
       remove: async (record: UploadedApk) => {
@@ -78,19 +81,19 @@ describe('APK catalog shared blob coordination', () => {
       } as unknown as ConfigService,
     );
     analyze = jest.fn().mockResolvedValue({ packageName: 'com.example.app' });
+    analyzeDependencies = jest.fn().mockResolvedValue({
+      verdict: 'not_detected',
+      evidence: [],
+      analysisVersion: 1,
+    });
+    maxUploadBytes = 1024;
     service = new ApkCatalogService(
       repository as never,
       { countUsingUploadedApk: async () => 0 } as never,
-      { getMaxApkUploadBytes: async () => 1024 } as never,
+      { getMaxApkUploadBytes: async () => maxUploadBytes } as never,
       storage,
       { extractMetadataFromFile: analyze } as never,
-      {
-        analyze: async () => ({
-          verdict: 'unknown',
-          evidence: [],
-          analysisVersion: 1,
-        }),
-      } as never,
+      { analyze: analyzeDependencies } as never,
       {
         assertFileAllowed: async () => undefined,
         assertAllowed: async () => undefined,
@@ -162,6 +165,71 @@ describe('APK catalog shared blob coordination', () => {
     ]);
     expect(results[0].id).toBe(results[1].id);
     expect(records).toHaveLength(2);
+  });
+
+  it('only finds an exact owner match while the saved APK still exists', async () => {
+    const stored = await service.upload(uploadRequest(), 'owner');
+    await expect(service.findBySha256(stored.sha256, 'owner')).resolves.toBe(
+      stored,
+    );
+    await expect(
+      service.findBySha256(stored.sha256, 'other-owner'),
+    ).resolves.toBeNull();
+
+    await unlink(stored.filePath);
+    await expect(
+      service.findBySha256(stored.sha256, 'owner'),
+    ).resolves.toBeNull();
+    await expect(service.upload(uploadRequest(), 'owner')).resolves.toBe(
+      stored,
+    );
+    await expect(readFile(stored.filePath)).resolves.toEqual(
+      Buffer.from('apk-content'),
+    );
+  });
+
+  it.each(['partial', 'bad-content'])(
+    'restores damaged content when a reuse miss falls back to uploading',
+    async (damaged) => {
+      const stored = await service.upload(uploadRequest(), 'owner');
+      await writeFile(stored.filePath, damaged);
+
+      await expect(
+        service.findBySha256(stored.sha256, 'owner'),
+      ).resolves.toBeNull();
+      await expect(service.upload(uploadRequest(), 'owner')).resolves.toBe(
+        stored,
+      );
+      await expect(readFile(stored.filePath)).resolves.toEqual(
+        Buffer.from('apk-content'),
+      );
+    },
+  );
+
+  it('uses the current upload limit for a reuse lookup', async () => {
+    const stored = await service.upload(uploadRequest(), 'owner');
+    maxUploadBytes = stored.sizeBytes - 1;
+    await expect(
+      service.findBySha256(stored.sha256, 'owner'),
+    ).resolves.toBeNull();
+    await expect(service.getForOwner(stored.id, 'owner')).resolves.toBe(stored);
+  });
+
+  it('allows another upload to refresh retryable analysis', async () => {
+    analyzeDependencies.mockResolvedValueOnce({
+      verdict: 'unknown',
+      evidence: ['analysis_failed'],
+      analysisVersion: 1,
+    });
+    const stored = await service.upload(uploadRequest(), 'owner');
+    await expect(
+      service.findBySha256(stored.sha256, 'owner'),
+    ).resolves.toBeNull();
+    await service.upload(uploadRequest(), 'owner');
+    await expect(service.findBySha256(stored.sha256, 'owner')).resolves.toBe(
+      stored,
+    );
+    expect(stored.googlePlayServicesVerdict).toBe('not_detected');
   });
 
   it('keeps a reused old blob through upload, deletion, and orphan cleanup', async () => {
