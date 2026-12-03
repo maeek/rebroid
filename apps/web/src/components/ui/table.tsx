@@ -4,11 +4,13 @@ import { cn } from '@/lib/utils'
 type TableProps = React.HTMLAttributes<HTMLTableElement> & {
   containerClassName?: string
   containerRef?: React.Ref<HTMLDivElement>
+  containerProps?: React.HTMLAttributes<HTMLDivElement>
 }
 
 const Table = React.forwardRef<HTMLTableElement, TableProps>(
-  ({ className, containerClassName, containerRef, ...props }, ref) => (
+  ({ className, containerClassName, containerRef, containerProps, ...props }, ref) => (
     <div
+      {...containerProps}
       ref={containerRef}
       className={cn('relative w-full overflow-auto transform-gpu', containerClassName)}
     >

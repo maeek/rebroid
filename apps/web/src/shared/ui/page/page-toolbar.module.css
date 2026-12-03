@@ -57,6 +57,29 @@
   --page-toolbar-width: initial;
 }
 
+/* Give the primary list the remaining height after headers, notices, filters and row controls. */
+.page:has(.listViewport) {
+  block-size: var(--console-content-height);
+  min-block-size: min-content;
+}
+
+.page :where(div, section):has(.listViewport) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.page > :has(.listViewport) {
+  padding-block-end: 0.5rem;
+}
+
+.page .listViewport {
+  contain: size;
+  flex: 1 1 auto;
+  min-block-size: min(12rem, 50dvh);
+  max-block-size: none;
+}
+
 .page:has(> header .breadcrumbRefresh) {
   --breadcrumb-refresh-space: calc(var(--page-header-control-size) + 0.5rem);
 }

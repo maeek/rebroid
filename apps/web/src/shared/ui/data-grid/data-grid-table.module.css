@@ -37,6 +37,17 @@
   display: none;
 }
 
+.virtualViewport {
+  max-block-size: min(64dvh, 44rem);
+  overflow: auto;
+  overflow-anchor: none;
+}
+
+.virtualSpacer > td {
+  padding: 0;
+  border: 0;
+}
+
 @container settings-grid (width < 44rem) {
   .settings,
   .settings thead,
@@ -64,6 +75,16 @@
     align-items: center;
     row-gap: 0.25rem;
     padding-block: 0.5rem;
+  }
+
+  .settings tbody tr.virtualSpacer {
+    display: block;
+    padding: 0;
+  }
+
+  .settings tbody .virtualSpacer > td {
+    display: block;
+    padding: 0;
   }
 
   .settings :is(th, td) {

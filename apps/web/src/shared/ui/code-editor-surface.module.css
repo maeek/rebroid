@@ -1,0 +1,31 @@
+.progress {
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 1px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+
+.progress::before {
+  content: '';
+  display: block;
+  width: 30%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
+  animation: editor-loading 1.8s ease-in-out 2;
+}
+
+@keyframes editor-loading {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(335%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress::before {
+    animation: none;
+  }
+}

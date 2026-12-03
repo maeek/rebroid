@@ -30,15 +30,16 @@ export const useResourceGridController = <TItem extends { id: string }, TQuery e
 }: {
   items: TItem[]
   gridQuery: TQuery
-  pageSize: number
+  pageSize?: number
   parseSort: (sort: string | undefined) => SortingState
   history?: 'replace' | 'push'
   buildHref: (input: ResourceGridHrefInput<TQuery>) => string
 }) => {
   const router = useRouter()
+  const resetPage = pageSize === undefined ? {} : { page: 1 }
   const { query, searchDraft, setSearchDraft, isNavigating, submit } = useRoutedGridQuery({
     committedQuery: gridQuery,
-    hrefFor: next => buildHref({ gridQuery: next, pageSize, patch: {} }),
+    hrefFor: next => buildHref({ gridQuery: next, pageSize: pageSize ?? 20, patch: {} }),
     searchFrom: next => next.q,
     navigate: href => (history === 'push' ? router.push(href) : router.replace(href, { scroll: false }))
   })
@@ -55,7 +56,7 @@ export const useResourceGridController = <TItem extends { id: string }, TQuery e
     submit(current => ({
       ...current,
       sort: serializeSortParam(typeof updater === 'function' ? updater(parseSort(current.sort)) : updater),
-      page: 1
+      ...resetPage
     }))
   }
 
@@ -70,7 +71,7 @@ export const useResourceGridController = <TItem extends { id: string }, TQuery e
     sorting,
     pushGridParams,
     onSearch: (value: string) =>
-      submit(current => ({ ...current, q: value.trim() || undefined, page: 1 }), { search: value }),
+      submit(current => ({ ...current, q: value.trim() || undefined, ...resetPage }), { search: value }),
     onSortingChange,
     onPageIndexChange: (pageIndex: number) => pushGridParams({ page: pageIndex + 1 } as Partial<TQuery>),
     onPageSizeChange: (nextPageSize: number) => pushGridParams({ page: 1, pageSize: nextPageSize } as Partial<TQuery>),

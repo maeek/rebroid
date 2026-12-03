@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, useId, type ReactNode } from 'react'
+import { useContext } from 'react'
 import { Input } from '@/components/ui/input'
 import { Visible } from '@/components/ui/visible'
 import { formatDisplayNumber } from '@/lib/format'
@@ -30,7 +30,6 @@ type NumberFieldBaseProps = {
   placeholder?: string
   suffix?: string
   inputSuffix?: string
-  inputNote?: ReactNode
   boundsPending?: boolean
   layout?: 'stacked' | 'side-by-side'
   allowEmpty?: boolean
@@ -66,7 +65,6 @@ export const NumberSliderField = ({
   placeholder,
   suffix,
   inputSuffix,
-  inputNote,
   boundsPending = false,
   layout = 'stacked',
   rangeLabel,
@@ -80,7 +78,6 @@ export const NumberSliderField = ({
 }: NumberSliderFieldProps) => {
   const formLoading = useContext(FormLoadingContext)
   const loading = loadingProp || formLoading
-  const noteId = useId()
   const sideBySide = layout === 'side-by-side'
   const inputMax = typeof max === 'number' && Number.isFinite(max) && max >= min ? max : undefined
   const sliderMax = inputMax === undefined ? min : lastSliderStep(min, inputMax, step)
@@ -105,8 +102,8 @@ export const NumberSliderField = ({
   }
 
   const number = (
-    <div className={cn('flex min-w-0 items-center gap-2', sideBySide && '@min-[29rem]/number-field:col-start-2')}>
-      <div className={cn('min-w-0', sideBySide ? 'w-24 shrink-0' : 'max-w-48 flex-1')}>
+    <div className='flex min-w-0 items-center gap-2'>
+      <div className={cn('min-w-0', sideBySide ? 'w-28 shrink-0' : 'max-w-48 flex-1')}>
         {loading ? (
           <Skeleton className='touch-control h-9 w-full' />
         ) : (
@@ -114,9 +111,7 @@ export const NumberSliderField = ({
             id={id}
             name={name}
             disabled={disabled}
-            aria-describedby={
-              [ariaDescribedBy, inputNote && !pending ? noteId : null].filter(Boolean).join(' ') || undefined
-            }
+            aria-describedby={ariaDescribedBy}
             aria-invalid={ariaInvalid}
             value={value}
             min={min}
@@ -133,14 +128,6 @@ export const NumberSliderField = ({
       <Visible when={inputSuffix}>
         <span className='shrink-0 whitespace-nowrap text-sm text-foreground-muted'>{inputSuffix}</span>
       </Visible>
-      {inputNote ? (
-        <div
-          id={pending ? undefined : noteId}
-          className='ml-1 min-w-0 text-pretty text-xs leading-4 text-foreground-muted touch:text-sm/5'
-        >
-          {pending ? <Skeleton className='h-3 w-20 max-w-full' /> : inputNote}
-        </div>
-      ) : null}
     </div>
   )
 
@@ -194,17 +181,15 @@ export const NumberSliderField = ({
 
   return (
     <div className={cn('w-full min-w-0', sideBySide && '@container/number-field', className)}>
-      {sideBySide ? (
-        <div className='grid items-start gap-3 @min-[29rem]/number-field:grid-cols-[minmax(0,1fr)_18rem] @min-[29rem]/number-field:gap-x-form-column'>
-          {range}
-          {number}
-        </div>
-      ) : (
-        <div className='flex flex-col gap-2'>
-          {number}
-          {range}
-        </div>
-      )}
+      <div
+        className={cn(
+          'grid items-start gap-2',
+          sideBySide && '@min-[25rem]/number-field:grid-cols-[9.5rem_minmax(0,1fr)] @min-[25rem]/number-field:gap-x-4'
+        )}
+      >
+        {number}
+        {range}
+      </div>
     </div>
   )
 }

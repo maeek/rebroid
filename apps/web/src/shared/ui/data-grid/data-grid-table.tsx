@@ -1,17 +1,31 @@
-import type { ReactNode, RefObject } from 'react'
+import {
+  Fragment,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject
+} from 'react'
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
 import { flexRender, type Row, type Table as ReactTable } from '@tanstack/react-table'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import { useListVirtualizer } from '@/shared/ui/use-list-virtualizer'
+import pageStyles from '../page/page-toolbar.module.css'
 import { DataGridColumnResize } from './data-grid-column-resize'
 import { DataGridEmptyState } from './data-grid-empty-state'
+import { DataGridScrollControls } from './data-grid-scroll-controls'
 import styles from './data-grid-table.module.css'
 import type {
   DataGridCellSkeleton,
   DataGridLoadingState,
+  DataGridProps,
   DataGridRowActivation,
+  DataGridRowFocus,
   DataGridSelectionState
 } from './data-grid'
 
@@ -31,6 +45,8 @@ type DataGridTableProps<TData> = {
   emptyState?: ReactNode
   rowContextMenu?: (row: Row<TData>) => ReactNode
   rowActivation?: DataGridRowActivation<TData>
+  virtualized?: DataGridProps<TData>['virtualized']
+  focusRow?: DataGridRowFocus
   onContextMenuRow: (row: Row<TData>) => void
   loading?: DataGridLoadingState
 }
@@ -58,6 +74,8 @@ const isNestedInteractiveTarget = (target: EventTarget | null, row: HTMLTableRow
   const interactiveTarget = target.closest(interactiveRowTargetSelector)
   return interactiveTarget !== null && interactiveTarget !== row
 }
+
+const estimateRowHeight = () => 64
 
 const renderLoadingCell = (skeleton: DataGridCellSkeleton | undefined, rowIndex: number, isTitle: boolean) => {
   if (skeleton?.kind === 'custom') return skeleton.render(rowIndex)
@@ -97,6 +115,8 @@ export const DataGridTable = <TData,>({
   emptyState,
   rowContextMenu,
   rowActivation,
+  virtualized,
+  focusRow,
   onContextMenuRow,
   loading
 }: DataGridTableProps<TData>) => {
@@ -105,6 +125,51 @@ export const DataGridTable = <TData,>({
   // TanStack updates the row model in place while keeping the table instance stable.
   const rows = table.getRowModel().rows
   const isEmpty = !loading && rows.length === 0
+  const windowed = Boolean(virtualized && !loading && !getRowGroupLabel && rows.length > 32)
+  const headerRef = useRef<HTMLTableSectionElement>(null)
+  const [headerHeight, setHeaderHeight] = useState(0)
+  const [focusedId, setFocusedId] = useState<string>()
+  const [menuId, setMenuId] = useState<string>()
+  const requestedId = focusRow?.id
+  const pinnedIndices = useMemo(
+    () => [requestedId, focusedId, menuId].map(id => (id ? rows.findIndex(row => row.id === id) : -1)),
+    [requestedId, focusedId, menuId, rows]
+  )
+  const requestedIndex = pinnedIndices[0]
+  const getItemKey = useCallback((index: number) => rows[index].id, [rows])
+  const resetKey = virtualized ? JSON.stringify([virtualized.resetKey, table.getState().sorting]) : undefined
+  const virtualRows = useListVirtualizer<HTMLTableRowElement>({
+    enabled: windowed,
+    count: rows.length,
+    scrollRef: tableContainerRef,
+    estimateSize: estimateRowHeight,
+    getItemKey,
+    pinnedIndices,
+    scrollMargin: headerHeight,
+    resetKey
+  })
+  const virtualItems = virtualRows.getVirtualItems()
+  const requestedRowReady = !windowed || requestedIndex < 0 || virtualItems.some(item => item.index === requestedIndex)
+
+  useLayoutEffect(() => {
+    const header = headerRef.current
+    if (!windowed || !header) return
+    const measure = () => setHeaderHeight(header.offsetHeight)
+    measure()
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
+    observer?.observe(header)
+    return () => observer?.disconnect()
+  }, [windowed])
+
+  useLayoutEffect(() => {
+    if (!focusRow || loading || !requestedRowReady) return
+    const row = tableContainerRef.current?.querySelector<HTMLElement>(`[data-grid-row-index="${requestedIndex}"]`)
+    const target = focusRow.selector ? row?.querySelector<HTMLElement>(focusRow.selector) : row
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+    focusRow.onComplete?.(Boolean(target))
+  }, [focusRow, loading, requestedIndex, requestedRowReady, tableContainerRef])
+
   const settingsLayout = table.getAllLeafColumns().some(column => column.columnDef.meta?.compactSlot === 'title')
   const rowGroups = new Map<string | undefined, Row<TData>[]>()
   if (getRowGroupLabel && rows.length > 0) {
@@ -115,8 +180,22 @@ export const DataGridTable = <TData,>({
       else rowGroups.set(label, [row])
     }
   } else {
-    rowGroups.set(undefined, rows)
+    rowGroups.set(undefined, windowed ? virtualItems.map(item => rows[item.index]) : rows)
   }
+  const columnsCount = table.getVisibleLeafColumns().length
+  const headerGroups = table.getHeaderGroups()
+  const spacer = (height: number) =>
+    height > 0 ? (
+      <tr
+        className={styles.virtualSpacer}
+        aria-hidden='true'
+      >
+        <td
+          colSpan={columnsCount}
+          style={{ height }}
+        />
+      </tr>
+    ) : null
 
   return (
     <>
@@ -127,26 +206,43 @@ export const DataGridTable = <TData,>({
       >
         <Table
           role={settingsLayout ? 'table' : undefined}
+          aria-rowcount={windowed ? rows.length + headerGroups.length : undefined}
           className={cn('table-fixed', settingsLayout && styles.settings)}
           containerClassName={cn(
-            'overflow-x-auto overflow-y-hidden',
+            windowed ? styles.virtualViewport : 'overflow-x-auto overflow-y-hidden',
+            windowed && virtualized?.fillPage && pageStyles.listViewport,
             (scrollStart || scrollEnd) && 'pb-4',
             !isEmpty && 'border-b border-surface-border/40'
           )}
           containerRef={tableContainerRef}
+          containerProps={
+            windowed
+              ? {
+                  role: 'region',
+                  'aria-label': virtualized?.label,
+                  tabIndex: 0,
+                  style: { scrollPaddingTop: headerHeight }
+                }
+              : undefined
+          }
           style={{
             width: renderedTableWidth,
             minWidth: minWidth ? `max(100%, ${minWidth})` : '100%'
           }}
         >
           <TableHeader
+            ref={headerRef}
             role={settingsLayout ? 'rowgroup' : undefined}
-            className='bg-surface-editor [clip-path:inset(0_round_var(--shape-control))] [&_tr]:border-b-0'
+            className={cn(
+              'bg-surface-editor [clip-path:inset(0_round_var(--shape-control))] [&_tr]:border-b-0',
+              windowed && 'sticky top-0 z-[2]'
+            )}
           >
-            {table.getHeaderGroups().map(headerGroup => (
+            {headerGroups.map((headerGroup, index) => (
               <TableRow
                 key={headerGroup.id}
                 role={settingsLayout ? 'row' : undefined}
+                aria-rowindex={windowed ? index + 1 : undefined}
                 className='hover:bg-transparent'
               >
                 {headerGroup.headers.map(header => {
@@ -295,11 +391,20 @@ export const DataGridTable = <TData,>({
                       })}
                     </TableRow>
                   ))
-                : groupRows.map(row => {
+                : groupRows.map((row, renderedIndex) => {
+                    const item = windowed ? virtualItems[renderedIndex] : undefined
+                    const rowIndex = item?.index ?? renderedIndex
+                    const rowFocusRequested = row.id === requestedId && !focusRow?.selector
+                    let tabIndex = rowActivation ? 0 : undefined
+                    if ((rowFocusRequested || row.id === focusedId) && tabIndex === undefined) tabIndex = -1
                     const rowContent = (
                       <TableRow
                         key={row.id}
+                        ref={item ? virtualRows.measureElement : undefined}
                         role={settingsLayout ? 'row' : undefined}
+                        aria-rowindex={item ? item.index + headerGroups.length + 1 : undefined}
+                        data-index={item?.index}
+                        data-grid-row-index={rowIndex}
                         data-reorder-id={getRowId(row.original)}
                         data-row-actions-scope
                         aria-label={rowActivation?.getLabel(row.original)}
@@ -310,10 +415,23 @@ export const DataGridTable = <TData,>({
                           'data-[state=selected]:hover:bg-primary/12 dark:data-[state=selected]:bg-primary/10',
                           'oled:data-[state=selected]:bg-primary/12 oled:data-[state=selected]:hover:bg-primary/16',
                           rowActivation &&
-                            'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+                            'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                          !rowActivation &&
+                            row.id === focusedId &&
+                            'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
                         )}
                         data-state={selection?.selectedIds.has(getRowId(row.original)) ? 'selected' : undefined}
-                        tabIndex={rowActivation ? 0 : undefined}
+                        tabIndex={tabIndex}
+                        onFocus={virtualized ? () => setFocusedId(row.id) : undefined}
+                        onBlur={
+                          virtualized
+                            ? event => {
+                                if (!event.currentTarget.contains(event.relatedTarget)) {
+                                  setFocusedId(current => (current === row.id ? undefined : current))
+                                }
+                              }
+                            : undefined
+                        }
                         onClick={event => {
                           if (!rowActivation || isNestedInteractiveTarget(event.target, event.currentTarget)) return
                           rowActivation.onActivate(row.original)
@@ -375,19 +493,44 @@ export const DataGridTable = <TData,>({
                       </TableRow>
                     )
 
-                    return rowContextMenu ? (
-                      <ContextMenu key={row.id}>
+                    const content = rowContextMenu ? (
+                      <ContextMenu
+                        onOpenChange={
+                          virtualized
+                            ? open => {
+                                setMenuId(current => (open ? row.id : current === row.id ? undefined : current))
+                              }
+                            : undefined
+                        }
+                      >
                         <ContextMenuTrigger asChild>{rowContent}</ContextMenuTrigger>
                         <ContextMenuContent>{rowContextMenu(row)}</ContextMenuContent>
                       </ContextMenu>
                     ) : (
                       rowContent
                     )
+                    const gap = item ? item.start - (virtualItems[renderedIndex - 1]?.end ?? headerHeight) : 0
+                    return (
+                      <Fragment key={row.id}>
+                        {spacer(gap)}
+                        {content}
+                      </Fragment>
+                    )
                   })}
+              {windowed
+                ? spacer(virtualRows.getTotalSize() + headerHeight - (virtualItems.at(-1)?.end ?? headerHeight))
+                : null}
             </TableBody>
           ))}
         </Table>
       </div>
+      {windowed && virtualized?.fillPage ? (
+        <DataGridScrollControls
+          virtualizer={virtualRows}
+          label={virtualized.label}
+          headerHeight={headerHeight}
+        />
+      ) : null}
       {isEmpty ? (emptyState ?? <DataGridEmptyState />) : null}
     </>
   )

@@ -1,4 +1,4 @@
-import { type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { useMemo, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { IconDotsVertical } from '@tabler/icons-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { RowActions, RowActionButton } from '@/components/ui/row-actions'
@@ -8,7 +8,11 @@ import type { CellContext, ColumnDef, HeaderContext, Row, RowData } from '@tanst
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   interface TableMeta<TData extends RowData> {
-    gridSelection?: { selection: DataGridSelectionState; lastSelectedIndexRef: RefObject<number | null> }
+    gridSelection?: {
+      selection: DataGridSelectionState
+      lastSelectedIdRef: RefObject<string | null>
+      selectAllLabel?: string
+    }
   }
 }
 
@@ -28,21 +32,27 @@ const openContextMenuFromButton = (event: MouseEvent<HTMLButtonElement>) => {
 const SelectionHeader = <TData,>({ table }: HeaderContext<TData, unknown>) => {
   'use no memo'
 
-  const selection = table.options.meta?.gridSelection?.selection
+  const { selection, selectAllLabel } = table.options.meta?.gridSelection ?? {}
+  const rows = table.getRowModel().rows
+  const canSelectId = selection?.canSelectId
+  const selectedIds = selection?.selectedIds
+  const ids = useMemo(() => rows.map(row => row.id).filter(id => canSelectId?.(id) !== false), [rows, canSelectId])
+  const selectedCount = useMemo(() => {
+    if (!selectedIds?.size) return 0
+    return ids.reduce((count, id) => count + Number(selectedIds.has(id)), 0)
+  }, [ids, selectedIds])
   if (!selection) return null
-  const ids = table
-    .getRowModel()
-    .rows.map(row => row.id)
-    .filter(id => selection.canSelectId?.(id) !== false)
-  const allSelected = ids.length > 0 && ids.every(id => selection.selectedIds.has(id))
+  const selectAllLimit = selection.selectAllLimit ?? selection.maxSelected ?? Infinity
+  if (ids.length > selectAllLimit) return null
+  const allSelected = ids.length > 0 && selectedCount === ids.length
   return (
     <div className='flex min-h-5 items-center justify-center'>
       <Checkbox
         className='relative touch:after:absolute touch:after:-inset-3.5'
         checked={allSelected}
-        indeterminate={!allSelected && ids.some(id => selection.selectedIds.has(id))}
+        indeterminate={!allSelected && selectedCount > 0}
         disabled={selection.disabled || ids.length === 0}
-        aria-label='Select current page'
+        aria-label={selectAllLabel ?? 'Select current page'}
         onCheckedChange={checked => {
           if (selection.disabled) return
           const next = new Set(selection.selectedIds)
@@ -62,32 +72,38 @@ const SelectionCell = <TData,>({ row, table }: CellContext<TData, unknown>) => {
 
   const selectionMeta = table.options.meta?.gridSelection
   if (!selectionMeta) return null
-  const { selection, lastSelectedIndexRef } = selectionMeta
+  const { selection, lastSelectedIdRef } = selectionMeta
   const { id } = row
   if (selection.canSelectId?.(id) === false) return null
+  const maxSelected = selection.maxSelected ?? Infinity
+  const checked = selection.selectedIds.has(id)
   return (
     <div className='flex min-h-10 items-center justify-center'>
       <Checkbox
         className='relative touch:after:absolute touch:after:-inset-3.5'
-        checked={selection.selectedIds.has(id)}
-        disabled={selection.disabled}
+        checked={checked}
+        disabled={selection.disabled || (!checked && selection.selectedIds.size >= maxSelected)}
         aria-label='Select row'
         onClick={event => {
           if (selection.disabled) return
           const next = new Set(selection.selectedIds)
-          if (event.shiftKey && lastSelectedIndexRef.current !== null) {
-            const rows = table.getRowModel().rows
-            const start = Math.min(lastSelectedIndexRef.current, row.index)
-            const end = Math.max(lastSelectedIndexRef.current, row.index)
-            for (const rangeRow of rows.slice(start, end + 1)) {
+          const rows = table.getRowModel().rows
+          const anchor = event.shiftKey ? rows.findIndex(item => item.id === lastSelectedIdRef.current) : -1
+          if (anchor !== -1) {
+            const index = rows.indexOf(row)
+            const start = Math.min(anchor, index)
+            const end = Math.max(anchor, index)
+            for (let position = start; position <= end; position += 1) {
+              if (next.size >= maxSelected) break
+              const rangeRow = rows[position]
               if (selection.canSelectId?.(rangeRow.id) !== false) next.add(rangeRow.id)
             }
           } else if (next.has(id)) {
             next.delete(id)
-          } else {
+          } else if (next.size < maxSelected) {
             next.add(id)
           }
-          lastSelectedIndexRef.current = row.index
+          lastSelectedIdRef.current = row.id
           selection.onSelectedIdsChange(next)
         }}
         onCheckedChange={() => undefined}

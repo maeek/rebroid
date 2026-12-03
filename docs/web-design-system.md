@@ -55,6 +55,13 @@ Page inventories with meaningful facets can add the shared filter sheet. Keep st
 in validated URL state. Keep active filters visible and restore focus to Filters when the sheet
 closes. Clearing filters preserves fixed owner and resource scope.
 
+For collections read as complete snapshots, use the [virtualized grid](../apps/web/src/shared/ui/data-grid/data-grid.tsx)
+or [virtualized cards](../apps/web/src/shared/ui/virtual-card-grid.tsx). Search and sort the snapshot
+before rendering the visible window. Set `fillPage` on a primary inventory in a grid-toolbar page
+so its scroll area uses the space below the header and filters. Embedded lists keep a bounded
+scroll area. Use page controls when the data source can return only the
+requested page. Apply search, filters and stable ordering before requesting that page.
+
 The shared grid owns the unboxed toolbar, quiet header, transparent body and row separators.
 Selection swaps the toolbar in place. Keep inactive controls inert. Bulk actions apply to selected
 visible rows. Keep failed rows selected after a partial success. Use container width to stack
@@ -68,6 +75,11 @@ mutations while the form is inert. Scope route loaders to the destination they r
 Preserve the selected resource view and render known headings and controls immediately.
 Mask unknown values, health and availability with neutral placeholders.
 [Protected route checks](../apps/web/src/features/loading/protected-route-loading-contract.spec.ts) · [Loading layout tests](../apps/web/e2e/page-loading-layout.spec.ts)
+
+Use the [shared code editor surface](../apps/web/src/shared/ui/code-editor-surface.tsx) when the
+document is ready and Monaco is still loading. Show the real text immediately, keep focused
+plain-text input mounted, and offer the advanced editor once it is ready. Carry the draft and
+selection into Monaco on an explicit switch. Keep the document editable in plain text if loading fails.
 
 ## Surfaces and feedback
 

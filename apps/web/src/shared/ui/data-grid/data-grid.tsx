@@ -50,6 +50,8 @@ export type DataGridLoadingState = {
 
 export type DataGridSelectionState = {
   disabled?: boolean
+  maxSelected?: number
+  selectAllLimit?: number
   canSelectId?: (rowId: string) => boolean
   selectedIds: Set<string>
   onSelectedIdsChange: (selectedIds: Set<string>) => void
@@ -60,12 +62,18 @@ export type DataGridRowActivation<TData> = {
   onActivate: (row: TData) => void
 }
 
+export type DataGridRowFocus = {
+  id: string
+  selector?: string
+  onComplete?: (found: boolean) => void
+}
+
 export type DataGridProps<TData> = {
   columns: ColumnDef<TData>[]
   data: TData[]
-  totalItems: number
-  pageIndex: number
-  pageSize: number
+  totalItems?: number
+  pageIndex?: number
+  pageSize?: number
   getRowId: (row: TData) => string
   /** Group rows by label. Supplied rows also determine the groups and placeholder counts during loading. */
   getRowGroupLabel?: (row: TData) => string
@@ -81,6 +89,8 @@ export type DataGridProps<TData> = {
   rowContextMenu?: (row: Row<TData>) => ReactNode
   rowQuickAction?: (row: Row<TData>) => ReactNode
   rowActivation?: DataGridRowActivation<TData>
+  virtualized?: { label: string; resetKey?: string; fillPage?: boolean }
+  focusRow?: DataGridRowFocus
   className?: string
   loading?: boolean | DataGridLoadingState
 }
@@ -88,9 +98,9 @@ export type DataGridProps<TData> = {
 export function DataGrid<TData>({
   columns,
   data,
-  totalItems,
-  pageIndex,
-  pageSize,
+  totalItems = data.length,
+  pageIndex = 0,
+  pageSize = Math.max(data.length, 1),
   getRowId,
   getRowGroupLabel,
   sorting = [],
@@ -103,6 +113,8 @@ export function DataGrid<TData>({
   rowContextMenu,
   rowQuickAction,
   rowActivation,
+  virtualized,
+  focusRow,
   className,
   loading = false
 }: DataGridProps<TData>) {
@@ -133,6 +145,7 @@ export function DataGrid<TData>({
     columnVisibility,
     onColumnVisibilityChange,
     selection,
+    selectAllLabel: virtualized ? 'Select all matching rows' : undefined,
     rowContextMenu,
     rowQuickAction,
     loadingState
@@ -167,6 +180,8 @@ export function DataGrid<TData>({
         emptyState={emptyState}
         rowContextMenu={rowContextMenu}
         rowActivation={rowActivation}
+        virtualized={virtualized}
+        focusRow={focusRow}
         onContextMenuRow={selectRowForContextMenu}
         loading={loadingState}
       />

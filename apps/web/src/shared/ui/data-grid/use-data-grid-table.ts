@@ -27,6 +27,7 @@ type UseDataGridTableInput<TData> = {
   columnVisibility?: VisibilityState
   onColumnVisibilityChange?: OnChangeFn<VisibilityState>
   selection?: DataGridSelectionState
+  selectAllLabel?: string
   rowContextMenu?: (row: Row<TData>) => ReactNode
   rowQuickAction?: (row: Row<TData>) => ReactNode
   loadingState?: DataGridLoadingState
@@ -44,11 +45,12 @@ export const useDataGridTable = <TData>({
   columnVisibility,
   onColumnVisibilityChange,
   selection,
+  selectAllLabel,
   rowContextMenu,
   rowQuickAction,
   loadingState
 }: UseDataGridTableInput<TData>) => {
-  const lastSelectedIndexRef = useRef<number | null>(null)
+  const lastSelectedIdRef = useRef<string | null>(null)
   const tableContainerRef = useRef<HTMLDivElement | null>(null)
   const [internalSorting, setInternalSorting] = useState<SortingState>(sorting)
   const [internalColumnVisibility, setInternalColumnVisibility] = useState<VisibilityState>(columnVisibility ?? {})
@@ -109,7 +111,7 @@ export const useDataGridTable = <TData>({
   const table = useReactTable({
     data,
     columns: resolvedColumns,
-    meta: { gridSelection: selection ? { selection, lastSelectedIndexRef } : undefined },
+    meta: { gridSelection: selection ? { selection, lastSelectedIdRef, selectAllLabel } : undefined },
     defaultColumn: {
       minSize: 72,
       size: 160,
@@ -153,7 +155,7 @@ export const useDataGridTable = <TData>({
     const rowId = getRowId(row.original)
     if (selection.selectedIds.has(rowId) || selection.canSelectId?.(rowId) === false) return
 
-    lastSelectedIndexRef.current = row.index
+    lastSelectedIdRef.current = rowId
     selection.onSelectedIdsChange(new Set([rowId]))
   }
 
