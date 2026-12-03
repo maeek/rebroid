@@ -1,3 +1,4 @@
+import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, requestVoid } from '../request'
 import type {
   AutomationAiModelCatalogProvider,
@@ -45,11 +46,11 @@ export const orchestratorSettingsClient = {
   },
 
   updateAiProvider(providerId: string, input: Partial<AutomationAiProvider>) {
-    return jsonRequest<AutomationAiProvider>(`/settings/ai-providers/${encodeURIComponent(providerId)}`, 'PATCH', input)
+    return jsonRequest<AutomationAiProvider>(`/settings/ai-providers/${encodePathSegment(providerId)}`, 'PATCH', input)
   },
 
   deleteAiProvider(providerId: string) {
-    return requestVoid(`/settings/ai-providers/${encodeURIComponent(providerId)}`, { method: 'DELETE' })
+    return requestVoid(`/settings/ai-providers/${encodePathSegment(providerId)}`, { method: 'DELETE' })
   },
 
   checkAiProviderHealth(providerId: string, modelId?: string, role?: 'controller' | 'planner' | 'vision') {
@@ -58,19 +59,19 @@ export const orchestratorSettingsClient = {
     if (role) params.set('role', role)
     const query = params.size > 0 ? `?${params.toString()}` : ''
     return emptyRequest<AutomationAiProviderHealth>(
-      `/settings/ai-providers/${encodeURIComponent(providerId)}/health${query}`
+      `/settings/ai-providers/${encodePathSegment(providerId)}/health${query}`
     )
   },
 
   listAiProviderRemoteModels(providerId: string) {
     return emptyRequest<AutomationAiProviderRemoteModel[]>(
-      `/settings/ai-providers/${encodeURIComponent(providerId)}/remote-models`
+      `/settings/ai-providers/${encodePathSegment(providerId)}/remote-models`
     )
   },
 
   createAiProviderModel(providerId: string, input: AutomationAiProviderModel) {
     return jsonRequest<AutomationAiProviderModel>(
-      `/settings/ai-providers/${encodeURIComponent(providerId)}/models`,
+      `/settings/ai-providers/${encodePathSegment(providerId)}/models`,
       'POST',
       input
     )
@@ -78,7 +79,7 @@ export const orchestratorSettingsClient = {
 
   downloadAiProviderModel(providerId: string, input: { modelId: string; label?: string }) {
     return jsonRequest<AutomationAiProviderModelDownload>(
-      `/settings/ai-providers/${encodeURIComponent(providerId)}/models/download`,
+      `/settings/ai-providers/${encodePathSegment(providerId)}/models/download`,
       'POST',
       input
     )
@@ -86,13 +87,13 @@ export const orchestratorSettingsClient = {
 
   listActiveAiProviderModelDownloads(providerId: string) {
     return emptyRequest<AutomationAiProviderModelDownload[]>(
-      `/settings/ai-providers/${encodeURIComponent(providerId)}/models/downloads`
+      `/settings/ai-providers/${encodePathSegment(providerId)}/models/downloads`
     )
   },
 
   getAiProviderModelDownload(providerId: string, downloadId: string) {
     return emptyRequest<AutomationAiProviderModelDownload>(
-      `/settings/ai-providers/${encodeURIComponent(providerId)}/models/downloads/${encodeURIComponent(downloadId)}`
+      `/settings/ai-providers/${encodePathSegment(providerId)}/models/downloads/${encodePathSegment(downloadId)}`
     )
   },
 

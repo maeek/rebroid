@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { orchestratorPlatformClient } from '../platform/client'
 import { emptyRequest, jsonRequest } from '../request'
 import { orchestratorAutomationsClient as client } from './client'
 vi.mock('../request', () => ({
@@ -8,6 +9,14 @@ vi.mock('../request', () => ({
   responseRequest: vi.fn()
 }))
 describe('automation owner boundary', () => {
+  it('keeps workflow and platform identifiers inside the authorized operation', async () => {
+    expect(() => client.cancelRun('actor', '.')).toThrow('Invalid resource identifier.')
+    expect(() => orchestratorPlatformClient.stopPlatformContainer('..')).toThrow('Invalid resource identifier.')
+    expect(jsonRequest).not.toHaveBeenCalled()
+    expect(emptyRequest).not.toHaveBeenCalled()
+    await orchestratorPlatformClient.stopPlatformContainer('test/container')
+    expect(emptyRequest).toHaveBeenCalledWith('/platform/docker/containers/test%2Fcontainer/stop', { method: 'POST' })
+  })
   it('preserves the session owner in both grid queries', async () => {
     const input = { ownerUserId: 'victim', q: 'login' }
     await client.listGrid('actor', input)

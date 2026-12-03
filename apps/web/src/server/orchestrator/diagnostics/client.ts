@@ -1,3 +1,4 @@
+import { encodePathSegment } from '../path-segment'
 import { emptyRequest, request } from '../request'
 import type {
   DisplaySidecarSession,
@@ -42,7 +43,7 @@ export const orchestratorDiagnosticsClient = {
 
   releaseDisplaySidecarSession(id: string, signal?: AbortSignal, external = false) {
     const path = external ? externalViewerSessions : '/platform/display-sidecar/sessions'
-    return emptyRequest<DisplaySidecarSession>(`${path}/${encodeURIComponent(id)}`, {
+    return emptyRequest<DisplaySidecarSession>(`${path}/${encodePathSegment(id)}`, {
       method: 'DELETE',
       signal
     })

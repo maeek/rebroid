@@ -1,12 +1,13 @@
+import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest } from '../request'
-import { applicationPath, encodeApplicationPathSegment } from './application-path'
+import { applicationPath } from './application-path'
 import { openAppQuotaHeaders, throwOpenAppQuotaError } from './open-app-quota'
 import type { ApplicationCommandResult, SwitchApplicationProfileInput } from '@/shared/contracts/application'
 
 export const orchestratorAppLifecycleClient = {
   deleteSavedProfile(id: string, profileName: string) {
     return emptyRequest<ApplicationCommandResult>(
-      `${applicationPath(id)}/lifecycle/profiles/${encodeApplicationPathSegment(profileName)}`,
+      `${applicationPath(id)}/lifecycle/profiles/${encodePathSegment(profileName)}`,
       {
         method: 'DELETE'
       }

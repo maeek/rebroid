@@ -1,4 +1,5 @@
 import { AUTOMATION_DRAFT_TIMEOUT_MS } from '@rebroid/automation-core/yaml-draft'
+import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, request, requestVoid, responseRequest } from '../request'
 import type {
   Automation,
@@ -66,7 +67,7 @@ export const orchestratorAutomationsClient = {
   },
 
   get(ownerUserId: string, id: string) {
-    return emptyRequest<Automation>(`/automations/${encodeURIComponent(id)}?${ownerQuery(ownerUserId)}`)
+    return emptyRequest<Automation>(`/automations/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`)
   },
 
   create(ownerUserId: string, input: SaveAutomationInput) {
@@ -74,17 +75,17 @@ export const orchestratorAutomationsClient = {
   },
 
   update(ownerUserId: string, id: string, input: Partial<SaveAutomationInput>) {
-    return jsonRequest<Automation>(`/automations/${encodeURIComponent(id)}?${ownerQuery(ownerUserId)}`, 'PATCH', input)
+    return jsonRequest<Automation>(`/automations/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`, 'PATCH', input)
   },
 
   remove(ownerUserId: string, id: string) {
-    return request<Automation>(`/automations/${encodeURIComponent(id)}?${ownerQuery(ownerUserId)}`, {
+    return request<Automation>(`/automations/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`, {
       method: 'DELETE'
     })
   },
 
   run(ownerUserId: string, id: string, input: RunAutomationInput) {
-    return jsonRequest<AutomationRun>(`/automations/${encodeURIComponent(id)}/runs`, 'POST', {
+    return jsonRequest<AutomationRun>(`/automations/${encodePathSegment(id)}/runs`, 'POST', {
       ...input,
       ownerUserId
     })
@@ -92,23 +93,23 @@ export const orchestratorAutomationsClient = {
 
   listRunHistory(ownerUserId: string, id: string, limit = 50) {
     const query = new URLSearchParams({ ownerUserId, limit: String(limit) })
-    return emptyRequest<AutomationRunHistoryRow[]>(`/automations/${encodeURIComponent(id)}/run-history?${query}`)
+    return emptyRequest<AutomationRunHistoryRow[]>(`/automations/${encodePathSegment(id)}/run-history?${query}`)
   },
 
   assertShortcutViewerTarget(ownerUserId: string, runId: string, targetDeviceId: string) {
-    const path = `/automations/runs/${encodeURIComponent(runId)}/managed-viewer-target`
-    return requestVoid(`${path}/${encodeURIComponent(targetDeviceId)}?${ownerQuery(ownerUserId)}`)
+    const path = `/automations/runs/${encodePathSegment(runId)}/managed-viewer-target`
+    return requestVoid(`${path}/${encodePathSegment(targetDeviceId)}?${ownerQuery(ownerUserId)}`)
   },
 
   getRun(ownerUserId: string, runId: string, signal?: AbortSignal) {
-    return emptyRequest<AutomationRun>(`/automations/runs/${encodeURIComponent(runId)}?${ownerQuery(ownerUserId)}`, {
+    return emptyRequest<AutomationRun>(`/automations/runs/${encodePathSegment(runId)}?${ownerQuery(ownerUserId)}`, {
       signal
     })
   },
 
   cancelRun(ownerUserId: string, runId: string) {
     return jsonRequest<AutomationRun>(
-      `/automations/runs/${encodeURIComponent(runId)}/cancel?${ownerQuery(ownerUserId)}`,
+      `/automations/runs/${encodePathSegment(runId)}/cancel?${ownerQuery(ownerUserId)}`,
       'POST',
       {}
     )
@@ -116,20 +117,20 @@ export const orchestratorAutomationsClient = {
 
   listRunConversationEvents(ownerUserId: string, runId: string) {
     return emptyRequest<AutomationRunEvent[]>(
-      `/automations/runs/${encodeURIComponent(runId)}/events/conversation?${ownerQuery(ownerUserId)}`
+      `/automations/runs/${encodePathSegment(runId)}/events/conversation?${ownerQuery(ownerUserId)}`
     )
   },
 
   listRunEventPage(ownerUserId: string, runId: string, after: number, signal: AbortSignal) {
     const query = new URLSearchParams({ ownerUserId, after: String(after) })
-    return emptyRequest<AutomationRunEventPage>(`/automations/runs/${encodeURIComponent(runId)}/events/page?${query}`, {
+    return emptyRequest<AutomationRunEventPage>(`/automations/runs/${encodePathSegment(runId)}/events/page?${query}`, {
       signal
     })
   },
 
   createRunEventStreamToken(ownerUserId: string, runId: string, signal: AbortSignal) {
     return jsonRequest<AutomationRunEventStreamToken>(
-      `/automations/runs/${encodeURIComponent(runId)}/events/token`,
+      `/automations/runs/${encodePathSegment(runId)}/events/token`,
       'POST',
       { ownerUserId },
       { signal }
@@ -171,7 +172,7 @@ export const orchestratorAutomationsClient = {
   },
 
   getTrigger(ownerUserId: string, id: string) {
-    return emptyRequest<AutomationTrigger>(`/automations/triggers/${encodeURIComponent(id)}?${ownerQuery(ownerUserId)}`)
+    return emptyRequest<AutomationTrigger>(`/automations/triggers/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`)
   },
 
   createTrigger(ownerUserId: string, input: SaveAutomationTriggerInput) {
@@ -180,19 +181,19 @@ export const orchestratorAutomationsClient = {
 
   updateTrigger(ownerUserId: string, id: string, input: Partial<SaveAutomationTriggerInput>) {
     return jsonRequest<AutomationTrigger>(
-      `/automations/triggers/${encodeURIComponent(id)}?${ownerQuery(ownerUserId)}`,
+      `/automations/triggers/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`,
       'PATCH',
       input
     )
   },
 
   removeTrigger(ownerUserId: string, id: string) {
-    return request<AutomationTrigger>(`/automations/triggers/${encodeURIComponent(id)}?${ownerQuery(ownerUserId)}`, {
+    return request<AutomationTrigger>(`/automations/triggers/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`, {
       method: 'DELETE'
     })
   },
 
   runTrigger(ownerUserId: string, id: string) {
-    return jsonRequest<AutomationRun>(`/automations/triggers/${encodeURIComponent(id)}/runs`, 'POST', { ownerUserId })
+    return jsonRequest<AutomationRun>(`/automations/triggers/${encodePathSegment(id)}/runs`, 'POST', { ownerUserId })
   }
 }

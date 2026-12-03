@@ -3,7 +3,12 @@ import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { enforceStreamingLimit } from '@/server/upload-proxy/streaming-upload'
 
-export const routeResourceId = z.string().trim().min(1).max(128)
+export const routeResourceId = z
+  .string()
+  .trim()
+  .min(1)
+  .max(128)
+  .refine(id => id !== '.' && id !== '..')
 
 export function parseRouteInput<T>(schema: z.ZodType<T>, value: unknown, message = 'Invalid request parameters.'): T {
   const parsed = schema.safeParse(value)

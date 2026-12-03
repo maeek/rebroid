@@ -7,11 +7,3 @@ export const applicationPath = (id: string) => {
   }
   return `/devices/${encodeURIComponent(id)}`
 }
-
-export const encodeApplicationPathSegment = (value: string) => {
-  // The URL parser normalizes dot segments even if their dots are percent-encoded.
-  if (typeof value !== 'string' || !value || value === '.' || value === '..') {
-    throw new PublicActionError('Invalid application path selector.', { code: 'validation', status: 400 })
-  }
-  return encodeURIComponent(value)
-}

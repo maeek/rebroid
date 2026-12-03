@@ -1,6 +1,9 @@
 import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
 import { NextRequest } from 'next/server'
 import { describe, expect, it } from 'vitest'
+import { POST as uploadApk } from '@/app/api/apks/upload/route'
+import { POST as uploadRuntimeFile } from '@/app/api/bff/devices/[id]/runtime/files/upload/route'
+import { POST as uploadBuildContext } from '@/app/api/runtime-images/build-context/upload/route'
 import { config, proxy } from '../../proxy'
 import { csrfRequestIsAllowed, rejectCrossOriginRequest } from './csrf'
 
@@ -50,19 +53,25 @@ describe('API CSRF boundary', () => {
     ).toBe(true)
   })
 
-  it.each(['/api/apks/upload', '/api/runtime-images/build-context/upload', '/api/bff/devices/id/runtime/files/upload'])(
-    'streams %s outside Proxy while retaining the CSRF check',
-    url => {
-      expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false)
-      expect(unstable_doesMiddlewareMatch({ config, url: `${url}/` })).toBe(false)
-      expect(
-        rejectCrossOriginRequest(request(url, { cookie: 'session=value', origin: 'https://other.example' }))?.status
-      ).toBe(403)
-      expect(
-        rejectCrossOriginRequest(request(url, { cookie: 'session=value', origin: 'https://rebroid.example' }))
-      ).toBeNull()
+  it.each([
+    ['/api/apks/upload', uploadApk],
+    ['/api/runtime-images/build-context/upload', uploadBuildContext],
+    ['/api/bff/devices/id/runtime/files/upload', uploadRuntimeFile]
+  ] as const)('streams %s outside Proxy while retaining the CSRF check', async (url, upload) => {
+    expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false)
+    expect(unstable_doesMiddlewareMatch({ config, url: `${url}/` })).toBe(false)
+    for (const origin of [undefined, 'https://other.example']) {
+      const headers = { cookie: 'session=value', ...(origin && { origin }) }
+      const input = new NextRequest('https://rebroid.example' + url, { method: 'POST', headers, body: 'fixture' })
+      const response = await upload(input, { params: Promise.resolve({ id: 'device' }) })
+      expect(response.status).toBe(403)
+      await expect(response.json()).resolves.toMatchObject({ error: { message: 'Cross-origin request rejected.' } })
+      expect(input.bodyUsed).toBe(false)
     }
-  )
+    expect(
+      rejectCrossOriginRequest(request(url, { cookie: 'session=value', origin: 'https://rebroid.example' }))
+    ).toBeNull()
+  })
 
   it('leaves NextAuth CSRF handling and non-cookie clients intact', () => {
     expect(csrfRequestIsAllowed(request('/api/auth/callback/credentials', { cookie: 'session=value' }))).toBe(true)

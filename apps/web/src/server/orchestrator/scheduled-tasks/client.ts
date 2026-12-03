@@ -1,3 +1,4 @@
+import { encodePathSegment } from '../path-segment'
 import { request } from '../request'
 import type { SaveScheduledTaskInput, ScheduledTask, ScheduledTaskAction } from '@/shared/contracts/scheduled-task'
 
@@ -18,17 +19,17 @@ export const orchestratorScheduledTasksClient = {
   },
 
   update(id: string, input: Partial<SaveScheduledTaskInput>) {
-    return request<ScheduledTask>(`/scheduled-tasks/${encodeURIComponent(id)}`, {
+    return request<ScheduledTask>(`/scheduled-tasks/${encodePathSegment(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(input)
     })
   },
 
   runNow(id: string) {
-    return request<ScheduledTask>(`/scheduled-tasks/${encodeURIComponent(id)}/run`, { method: 'POST' })
+    return request<ScheduledTask>(`/scheduled-tasks/${encodePathSegment(id)}/run`, { method: 'POST' })
   },
 
   remove(id: string) {
-    return request<ScheduledTask>(`/scheduled-tasks/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    return request<ScheduledTask>(`/scheduled-tasks/${encodePathSegment(id)}`, { method: 'DELETE' })
   }
 }
