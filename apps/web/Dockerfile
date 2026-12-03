@@ -31,9 +31,8 @@ RUN rm -rf node_modules/@rebroid \
   && ln -s /workspace/packages/firewall-policy-core node_modules/@rebroid/firewall-policy-core \
   && ln -s /workspace/packages/orchestrator-contracts node_modules/@rebroid/orchestrator-contracts
 COPY apps/web ./
-ARG NEXT_PROXY_CLIENT_MAX_BODY_SIZE=512mb
 RUN --mount=type=cache,target=/workspace/apps/web/.next/cache \
-  NEXT_PROXY_CLIENT_MAX_BODY_SIZE="$NEXT_PROXY_CLIENT_MAX_BODY_SIZE" pnpm build
+  pnpm build
 
 FROM node:24-alpine AS runner
 WORKDIR /app

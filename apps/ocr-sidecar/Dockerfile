@@ -25,7 +25,8 @@ ENV PATH=/opt/ocr/bin:$PATH
 COPY requirements.txt requirements-runtime.txt install_runtime.py /app/
 RUN --mount=type=cache,target=/root/.cache/pip \
   export PIP_CACHE_DIR=/root/.cache/pip \
-  && pip install --no-compile --target /tmp/wheel-tools wheel==0.46.3 \
+  && python -m pip install --only-binary=:all: --no-compile pip==26.3 \
+  && pip install --no-compile --target /tmp/wheel-tools wheel==0.48.0 \
   && PYTHONPATH=/tmp/wheel-tools python install_runtime.py \
   && rm -rf /tmp/wheel-tools
 

@@ -33,8 +33,9 @@ COPY --from=builder /out/package.json ./package.json
 COPY --from=builder /workspace/apps/orchestrator/dist/src ./dist/src
 COPY apps/gapps-patcher/Dockerfile apps/gapps-patcher/run.sh /app/gapps-patcher/
 COPY --chmod=755 apps/orchestrator/docker-entrypoint.sh /usr/local/bin/rebroid-orchestrator-entrypoint
-RUN mkdir -p /app/data /app/uploads /app/secrets /run/rebroid-firewall \
-  && chown node:node /app/data /app/uploads /app/secrets /run/rebroid-firewall
+RUN mkdir -p /app/data /app/uploads /app/secrets /app/workflow-secrets /run/rebroid-firewall \
+  && chmod 700 /app/workflow-secrets \
+  && chown node:node /app/data /app/uploads /app/secrets /app/workflow-secrets /run/rebroid-firewall
 USER node
 EXPOSE 4100
 HEALTHCHECK --interval=15s --timeout=5s --retries=5 CMD node -e "fetch('http://127.0.0.1:4100/health/live').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
