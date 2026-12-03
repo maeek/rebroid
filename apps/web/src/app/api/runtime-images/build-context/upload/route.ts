@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { recordAuditEvent } from '@/server/audit/events'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { rejectCrossOriginRequest } from '@/server/http/csrf'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { orchestratorPlatformClient } from '@/server/orchestrator/platform/client'
@@ -9,7 +10,7 @@ import { prepareStreamingMultipartUpload } from '@/server/upload-proxy/streaming
 
 export const runtime = 'nodejs'
 
-const maxUploadBytes = 65 * 1024 * 1024
+const maxUploadBytes = 65 * 1024 * 1024 // 65 MB
 const defaultUploadFailureMessage = 'Build context upload failed.'
 const orchestratorTransportPrefix = 'Orchestrator request failed:'
 
@@ -36,6 +37,8 @@ const uploadErrorResponse = (error: unknown) => {
 }
 
 export const POST = async (request: NextRequest) => {
+  const rejection = rejectCrossOriginRequest(request)
+  if (rejection) return rejection
   let user: Awaited<ReturnType<typeof getCurrentUserContext>>
   try {
     user = await getCurrentUserContext()

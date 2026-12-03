@@ -7,20 +7,49 @@ import type {
 } from './dockerfile-context-types'
 import type { ContainerImageBuildContextFile } from '@/shared/contracts/platform'
 
+const append = <T>(groups: Map<string, T[]>, path: string, value: T) => {
+  const group = groups.get(path)
+  if (group) group.push(value)
+  else groups.set(path, [value])
+}
+
+const indexDirectories = <T>(byPath: Map<string, T>) => {
+  const directories = new Map<string, T[]>()
+  for (const [path, value] of byPath) {
+    for (let slash = path.indexOf('/'); slash !== -1; slash = path.indexOf('/', slash + 1)) {
+      append(directories, path.slice(0, slash), value)
+    }
+  }
+  return directories
+}
+
+export const indexBuildContextFiles = (
+  contextFiles: ContainerImageBuildContextFile[],
+  localFiles: LocalBuildContextFile[]
+) => {
+  const uploads = new Map<string, ContainerImageBuildContextFile[]>()
+  for (const file of contextFiles) {
+    const path = normalizeBuildContextPath(file.contextPath)
+    if (path) append(uploads, path, file)
+  }
+  const locals = new Map<string, LocalBuildContextFile>()
+  for (const { contextPath, file } of localFiles) {
+    const path = normalizeBuildContextPath(contextPath)
+    if (path && !locals.has(path)) locals.set(path, { contextPath: path, file })
+  }
+  // Directory results follow first-seen path order, with duplicate uploads grouped together.
+  return { uploads, locals, uploadedChildren: indexDirectories(uploads), localChildren: indexDirectories(locals) }
+}
+
 export const resolveDockerfileContextReferences = ({
-  contextFiles,
-  localFiles,
+  index,
   references,
   selectedContextFileIds
 }: {
-  contextFiles: ContainerImageBuildContextFile[]
-  localFiles: LocalBuildContextFile[]
+  index: ReturnType<typeof indexBuildContextFiles>
   references: DockerfileContextReference[]
   selectedContextFileIds: Set<string>
 }): ResolvedContextReference[] => {
-  const uploadedByPath = contextFilesByPath(contextFiles)
-  const localByPath = localFilesByPath(localFiles)
-
   return references.map(reference => {
     if (reference.state === 'ignored') {
       return resolved(reference, 'ignored', reference.reason ?? 'Ignored by Dockerfile context import.', [], [])
@@ -29,27 +58,31 @@ export const resolveDockerfileContextReferences = ({
       return resolved(reference, 'unsupported', reference.reason ?? 'Unsupported Dockerfile source.', [], [])
     }
 
-    const uploadedMatches = matchingUploadedFiles(reference, uploadedByPath)
-    const selectedUploadedMatches = uploadedMatches.filter(file => selectedContextFileIds.has(file.id))
-    const unselectedUploadedMatches = uploadedMatches.filter(file => !selectedContextFileIds.has(file.id))
-    const localMatches = matchingLocalFiles(
-      reference,
-      localByPath,
-      new Set(uploadedMatches.map(file => file.contextPath))
-    )
+    const path = reference.contextPath
+    const exactUploads = index.uploads.get(path) ?? []
+    const uploadedMatches =
+      exactUploads.length && !reference.directoryHint
+        ? exactUploads
+        : exactUploads.concat((index.uploadedChildren.get(path) ?? []).flat())
+    const existingFileIds = uploadedMatches.filter(file => !selectedContextFileIds.has(file.id)).map(file => file.id)
+    const uploadedPaths = new Set(uploadedMatches.map(file => file.contextPath))
+    const exactLocal = index.locals.get(path)
+    const localMatches =
+      exactLocal && !reference.directoryHint && !uploadedPaths.has(path)
+        ? [exactLocal]
+        : (index.localChildren.get(path) ?? []).filter(file => !uploadedPaths.has(file.contextPath))
 
-    if (selectedUploadedMatches.length > 0 && unselectedUploadedMatches.length === 0 && localMatches.length === 0) {
+    if (uploadedMatches.length > 0 && existingFileIds.length === 0 && localMatches.length === 0) {
       return resolved(
         reference,
         'selected',
-        selectedUploadedMatches.length === 1 ? 'Selected' : `${selectedUploadedMatches.length} uploaded files selected`,
-        selectedUploadedMatches.map(file => file.id),
+        uploadedMatches.length === 1 ? 'Selected' : `${uploadedMatches.length} uploaded files selected`,
+        uploadedMatches.map(file => file.id),
         []
       )
     }
 
-    if (unselectedUploadedMatches.length > 0 || localMatches.length > 0) {
-      const existingFileIds = unselectedUploadedMatches.map(file => file.id)
+    if (existingFileIds.length > 0 || localMatches.length > 0) {
       const uploadFiles = localMatches.map(file => ({ contextPath: file.contextPath, file: file.file }))
       const parts: string[] = []
       if (existingFileIds.length > 0) {
@@ -79,67 +112,3 @@ const resolved = (
   status,
   uploadFiles
 })
-
-const contextFilesByPath = (files: ContainerImageBuildContextFile[]) => {
-  const byPath = new Map<string, ContainerImageBuildContextFile[]>()
-  files.forEach(file => {
-    const normalized = normalizeBuildContextPath(file.contextPath)
-    if (!normalized) {
-      return
-    }
-    byPath.set(normalized, [...(byPath.get(normalized) ?? []), file])
-  })
-  return byPath
-}
-
-const localFilesByPath = (files: LocalBuildContextFile[]) => {
-  const byPath = new Map<string, LocalBuildContextFile>()
-  files.forEach(file => {
-    const normalized = normalizeBuildContextPath(file.contextPath)
-    if (!normalized || byPath.has(normalized)) {
-      return
-    }
-    byPath.set(normalized, { contextPath: normalized, file: file.file })
-  })
-  return byPath
-}
-
-const matchingUploadedFiles = (
-  reference: DockerfileContextReference,
-  uploadedByPath: Map<string, ContainerImageBuildContextFile[]>
-) => {
-  if (!reference.contextPath) {
-    return []
-  }
-
-  const exactMatches = uploadedByPath.get(reference.contextPath) ?? []
-  if (exactMatches.length > 0 && !reference.directoryHint) {
-    return exactMatches
-  }
-
-  const prefix = `${reference.contextPath}/`
-  const directoryMatches = [...uploadedByPath.entries()]
-    .filter(([path]) => path.startsWith(prefix))
-    .flatMap(([, files]) => files)
-  return [...exactMatches, ...directoryMatches]
-}
-
-const matchingLocalFiles = (
-  reference: DockerfileContextReference,
-  localByPath: Map<string, LocalBuildContextFile>,
-  uploadedPaths: Set<string>
-) => {
-  if (!reference.contextPath) {
-    return []
-  }
-
-  const exactMatch = localByPath.get(reference.contextPath)
-  if (exactMatch && !uploadedPaths.has(reference.contextPath) && !reference.directoryHint) {
-    return [exactMatch]
-  }
-
-  const prefix = `${reference.contextPath}/`
-  return [...localByPath.entries()]
-    .filter(([path]) => path.startsWith(prefix) && !uploadedPaths.has(path))
-    .map(([, file]) => file)
-}

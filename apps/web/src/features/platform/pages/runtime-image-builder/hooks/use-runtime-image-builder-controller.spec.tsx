@@ -50,6 +50,27 @@ const renderBuilder = (initialJob: ContainerImageBuildJob | null = null) =>
 describe('useRuntimeImageBuilderController', () => {
   beforeEach(() => vi.clearAllMocks())
 
+  it('replaces local matches when a different folder is connected', () => {
+    const { result } = renderBuilder()
+    act(() => result.current.onDockerfileChange('FROM alpine\nCOPY config/ /etc/'))
+    const selectFolder = (path: string) => {
+      const file = new File([], 'settings.xml')
+      Object.defineProperty(file, 'webkitRelativePath', { value: path })
+      const input = document.createElement('input')
+      Object.defineProperty(input, 'files', { value: [file] })
+      act(() =>
+        result.current.contextSectionProps.onFolderInputChange({
+          currentTarget: input
+        } as ChangeEvent<HTMLInputElement>)
+      )
+    }
+
+    selectFolder('first/config/settings.xml')
+    expect(result.current.contextSectionProps.resolvedContextReferences[0].status).toBe('uploadable')
+    selectFolder('second/other/settings.xml')
+    expect(result.current.contextSectionProps.resolvedContextReferences[0].status).toBe('missing')
+  })
+
   it('keeps recipe editing, context selection, and build start in one controller state', async () => {
     vi.mocked(startImageBuildAction).mockResolvedValue(actionOk(job('queued')))
     const { result } = renderBuilder()

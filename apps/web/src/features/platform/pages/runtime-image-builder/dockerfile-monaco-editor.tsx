@@ -4,9 +4,10 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTheme } from 'next-themes'
 import { Skeleton } from '@/components/ui/skeleton'
 import { controlSurfaceClassName } from '@/components/ui/surface'
-import { Textarea } from '@/components/ui/textarea'
+import { focusMonacoEditor } from '@/lib/monaco/focus-monaco-editor'
 import { registerMonacoWorkers } from '@/lib/monaco/register-monaco-workers'
 import { cn } from '@/lib/utils'
+import { CodeEditorSurface, type CodeEditorStatus } from '@/shared/ui/code-editor-surface'
 import type * as Monaco from 'monaco-editor'
 
 const dockerfileEditorHeight = 'h-[clamp(22rem,50dvh,36rem)] min-h-[22rem]'
@@ -32,7 +33,8 @@ export const DockerfileMonacoEditor = ({
   const monacoRef = useRef<typeof Monaco | null>(null)
   const valueRef = useRef(value)
   const onChangeRef = useRef(onChange)
-  const [fallbackReason, setFallbackReason] = useState<string | null>(null)
+  const [status, setStatus] = useState<CodeEditorStatus>('loading')
+  const unavailable = status === 'unavailable'
   const monacoTheme = resolvedTheme === 'light' ? 'rebroid-dockerfile-light' : 'rebroid-dockerfile-dark'
   const themeRef = useRef(monacoTheme)
   const disabledRef = useRef(disabled)
@@ -45,7 +47,7 @@ export const DockerfileMonacoEditor = ({
   }, [disabled, monacoTheme, onChange, value])
 
   useEffect(() => {
-    if (loading || !containerRef.current || editorRef.current || fallbackReason) return
+    if (loading || !containerRef.current || editorRef.current || unavailable) return
     let disposed = false
     let contentDisposable: Monaco.IDisposable | null = null
 
@@ -92,10 +94,13 @@ export const DockerfileMonacoEditor = ({
           wordWrap: 'on',
           theme: themeRef.current
         })
-        contentDisposable = model.onDidChangeContent(() => onChangeRef.current(model.getValue()))
-      } catch (error) {
-        if (disposed) return
-        setFallbackReason(error instanceof Error ? error.message : 'Monaco failed to load.')
+        contentDisposable = model.onDidChangeContent(() => {
+          const nextValue = model.getValue()
+          if (nextValue !== valueRef.current) onChangeRef.current(nextValue)
+        })
+        setStatus('ready')
+      } catch {
+        if (!disposed) setStatus('unavailable')
       }
     }
 
@@ -110,7 +115,7 @@ export const DockerfileMonacoEditor = ({
       modelRef.current = null
       monacoRef.current = null
     }
-  }, [editorId, fallbackReason, loading])
+  }, [editorId, loading, unavailable])
 
   useEffect(() => {
     const model = modelRef.current
@@ -128,23 +133,16 @@ export const DockerfileMonacoEditor = ({
 
   if (loading) return <Skeleton className={cn(dockerfileEditorHeight, className)} />
 
-  if (fallbackReason) {
-    return (
-      <Textarea
-        value={value}
-        disabled={disabled}
-        className={cn(dockerfileEditorHeight, 'resize-y font-mono text-sm', className)}
-        aria-label='Dockerfile'
-        onChange={event => onChange(event.target.value)}
-      />
-    )
-  }
-
   return (
-    <div
-      ref={containerRef}
-      className={cn(dockerfileEditorHeight, 'overflow-hidden rounded-control', controlSurfaceClassName, className)}
-      aria-label='Dockerfile editor'
+    <CodeEditorSurface
+      value={value}
+      label='Dockerfile'
+      status={status}
+      hostRef={containerRef}
+      onChange={onChange}
+      readOnly={disabled}
+      focusAdvancedEditor={selection => focusMonacoEditor(editorRef.current, selection)}
+      className={cn(dockerfileEditorHeight, controlSurfaceClassName, className)}
     />
   )
 }

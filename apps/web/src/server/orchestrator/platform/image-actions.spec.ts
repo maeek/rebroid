@@ -1,4 +1,8 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { POST as cancelBuildJob } from '@/app/api/bff/platform/image-builds/[jobId]/cancel/route'
+import { GET as readBuildJob } from '@/app/api/bff/platform/image-builds/[jobId]/route'
+import { DELETE as clearCache } from '@/app/api/bff/platform/image-builds/gapps/cache/route'
+import { POST as startBuild } from '@/app/api/bff/platform/image-builds/gapps/route'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { clearGappsCache, startGappsBuild } from '@/server/platform/image-build-service'
@@ -30,6 +34,29 @@ const recipe: ContainerImageRecipeInput = {
   dockerfile: 'FROM example:base'
 }
 beforeEach(() => vi.resetAllMocks())
+
+it.each([
+  ['POST', startBuild],
+  ['DELETE', clearCache]
+] as const)('checks administrator access before reading the GApps %s body', async (method, handle) => {
+  for (const [status, code] of [
+    [401, 'unauthenticated'],
+    [403, 'forbidden']
+  ] as const) {
+    vi.mocked(requireAdmin).mockRejectedValueOnce(new PublicActionError('Access denied.', { status, code }))
+    const request = new Request('https://example.test', { method, body: '{}' })
+    expect((await handle(request)).status).toBe(status)
+    expect(request.bodyUsed).toBe(false)
+  }
+  expect(requireFeature).not.toHaveBeenCalled()
+  expect(orchestratorPlatformClient.startGappsBuild).not.toHaveBeenCalled()
+  expect(orchestratorPlatformClient.clearGappsCache).not.toHaveBeenCalled()
+})
+
+it.each([readBuildJob, cancelBuildJob])('accepts only generated job IDs before dispatch', async handle => {
+  const response = await handle(new Request('https://example.test'), { params: Promise.resolve({ jobId: 'invalid' }) })
+  expect(response.status).toBe(400)
+})
 
 it.each([
   ['startGappsBuild', () => startGappsBuild({ androidVersion: '15', targetImage: 'example:play' })],

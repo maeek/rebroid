@@ -1,3 +1,4 @@
+import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, streamRequest } from '../request'
 import type {
   ContainerImageBuildContextFile,
@@ -27,22 +28,22 @@ export const orchestratorPlatformClient = {
   },
 
   getPlatformContainer(id: string) {
-    return emptyRequest<PlatformContainerDetails>(`/platform/docker/containers/${id}`)
+    return emptyRequest<PlatformContainerDetails>(`/platform/docker/containers/${encodePathSegment(id)}`)
   },
 
   getPlatformContainerSummary(id: string) {
-    return emptyRequest<PlatformContainerSummary>(`/platform/docker/containers/${encodeURIComponent(id)}/summary`)
+    return emptyRequest<PlatformContainerSummary>(`/platform/docker/containers/${encodePathSegment(id)}/summary`)
   },
 
   getPlatformContainerLogs(id: string, tail = 500) {
     const query = new URLSearchParams({ tail: String(tail) })
     return emptyRequest<PlatformContainerLog>(
-      `/platform/docker/containers/${encodeURIComponent(id)}/logs?${query.toString()}`
+      `/platform/docker/containers/${encodePathSegment(id)}/logs?${query.toString()}`
     )
   },
 
   getPlatformContainerStats(id: string) {
-    return emptyRequest<PlatformContainerStats>(`/platform/docker/containers/${id}/stats`)
+    return emptyRequest<PlatformContainerStats>(`/platform/docker/containers/${encodePathSegment(id)}/stats`)
   },
 
   listPlatformImages() {
@@ -54,17 +55,17 @@ export const orchestratorPlatformClient = {
   },
 
   getPlatformImagePull(id: string) {
-    return emptyRequest<PlatformImagePull>(`/platform/container-images/pulls/${encodeURIComponent(id)}`)
+    return emptyRequest<PlatformImagePull>(`/platform/container-images/pulls/${encodePathSegment(id)}`)
   },
 
   getPlatformImage(id: string) {
-    return emptyRequest<PlatformImageDetails>(`/platform/docker/images/${encodeURIComponent(id)}`)
+    return emptyRequest<PlatformImageDetails>(`/platform/docker/images/${encodePathSegment(id)}`)
   },
 
   removePlatformImage(id: string, force = false) {
     const query = new URLSearchParams({ force: String(force) })
     return emptyRequest<{ id: string; removed: boolean }>(
-      `/platform/docker/images/${encodeURIComponent(id)}?${query.toString()}`,
+      `/platform/docker/images/${encodePathSegment(id)}?${query.toString()}`,
       { method: 'DELETE' }
     )
   },
@@ -90,9 +91,12 @@ export const orchestratorPlatformClient = {
   },
 
   removeImageBuildContextFile(id: string) {
-    return emptyRequest<{ id: string; removed: boolean }>(`/platform/container-images/build-context/${id}`, {
-      method: 'DELETE'
-    })
+    return emptyRequest<{ id: string; removed: boolean }>(
+      `/platform/container-images/build-context/${encodePathSegment(id)}`,
+      {
+        method: 'DELETE'
+      }
+    )
   },
 
   listImageBuildRecipes() {
@@ -116,11 +120,13 @@ export const orchestratorPlatformClient = {
   },
 
   getImageBuildJob(id: string) {
-    return emptyRequest<ContainerImageBuildJob>(`/platform/container-images/builds/${id}`)
+    return emptyRequest<ContainerImageBuildJob>(`/platform/container-images/builds/${encodePathSegment(id)}`)
   },
 
   cancelImageBuild(id: string) {
-    return emptyRequest<ContainerImageBuildJob>(`/platform/container-images/builds/${id}/cancel`, { method: 'POST' })
+    return emptyRequest<ContainerImageBuildJob>(`/platform/container-images/builds/${encodePathSegment(id)}/cancel`, {
+      method: 'POST'
+    })
   },
 
   listGappsBuildPresets() {
@@ -133,7 +139,7 @@ export const orchestratorPlatformClient = {
 
   clearGappsCache(androidVersion: string) {
     return emptyRequest<{ androidVersion: string; cleared: boolean }>(
-      `/platform/container-images/gapps-cache/${encodeURIComponent(androidVersion)}`,
+      `/platform/container-images/gapps-cache/${encodePathSegment(androidVersion)}`,
       { method: 'DELETE' }
     )
   },
@@ -143,21 +149,28 @@ export const orchestratorPlatformClient = {
   },
 
   getPlatformNetwork(id: string) {
-    return emptyRequest<PlatformNetworkDetails>(`/platform/docker/networks/${id}`)
+    return emptyRequest<PlatformNetworkDetails>(`/platform/docker/networks/${encodePathSegment(id)}`)
   },
 
   removePlatformNetwork(id: string) {
-    return emptyRequest<{ id: string; removed: boolean }>(`/platform/docker/networks/${id}`, { method: 'DELETE' })
+    return emptyRequest<{ id: string; removed: boolean }>(`/platform/docker/networks/${encodePathSegment(id)}`, {
+      method: 'DELETE'
+    })
   },
 
   stopPlatformContainer(id: string) {
-    return emptyRequest<{ id: string; stopped: boolean }>(`/platform/docker/containers/${id}/stop`, { method: 'POST' })
+    return emptyRequest<{ id: string; stopped: boolean }>(`/platform/docker/containers/${encodePathSegment(id)}/stop`, {
+      method: 'POST'
+    })
   },
 
   removePlatformContainer(id: string, force = false) {
     const query = new URLSearchParams({ force: String(force) })
-    return emptyRequest<{ id: string; removed: boolean }>(`/platform/docker/containers/${id}?${query.toString()}`, {
-      method: 'DELETE'
-    })
+    return emptyRequest<{ id: string; removed: boolean }>(
+      `/platform/docker/containers/${encodePathSegment(id)}?${query.toString()}`,
+      {
+        method: 'DELETE'
+      }
+    )
   }
 }

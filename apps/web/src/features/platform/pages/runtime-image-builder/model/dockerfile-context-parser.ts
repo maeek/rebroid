@@ -6,7 +6,6 @@ type LogicalDockerfileLine = {
   text: string
 }
 
-const localInstructions = new Set<DockerfileContextInstruction>(['ADD', 'COPY'])
 const remoteUrlPattern = /^[a-z][a-z0-9+.-]*:\/\//i
 const globPattern = /[*?[]/
 
@@ -19,10 +18,6 @@ export const parseDockerfileContextReferences = (dockerfile: string): Dockerfile
     }
 
     const instruction = match[1].toUpperCase() as DockerfileContextInstruction
-    if (!localInstructions.has(instruction)) {
-      continue
-    }
-
     references.push(...parseInstructionSources(instruction, match[2], line.lineNumber))
   }
 
@@ -253,6 +248,4 @@ const splitDockerfileOptions = (tokens: string[]) => {
 }
 
 const hasStageCopyOption = (options: string[]) =>
-  options.some(
-    (option, index) => option === '--from' || option.startsWith('--from=') || options[index - 1] === '--from'
-  )
+  options.some(option => option === '--from' || option.startsWith('--from='))

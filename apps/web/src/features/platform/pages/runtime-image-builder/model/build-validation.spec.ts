@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildValidation } from './build-validation'
 import { defaultBuilderValues } from './builder-values'
 import { parseDockerfileContextReferences } from './dockerfile-context-parser'
-import { resolveDockerfileContextReferences } from './dockerfile-context-resolver'
+import { indexBuildContextFiles, resolveDockerfileContextReferences } from './dockerfile-context-resolver'
 import type { LocalBuildContextFile } from './dockerfile-context-types'
 
 const validate = (localFiles: LocalBuildContextFile[] = []) =>
@@ -10,8 +10,7 @@ const validate = (localFiles: LocalBuildContextFile[] = []) =>
     defaultBuilderValues,
     [],
     resolveDockerfileContextReferences({
-      contextFiles: [],
-      localFiles,
+      index: indexBuildContextFiles([], localFiles),
       references: parseDockerfileContextReferences(defaultBuilderValues.dockerfile),
       selectedContextFileIds: new Set()
     })

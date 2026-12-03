@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { parseDockerfileContextReferences } from './model/dockerfile-context-parser'
-import { resolveDockerfileContextReferences } from './model/dockerfile-context-resolver'
+import { indexBuildContextFiles, resolveDockerfileContextReferences } from './model/dockerfile-context-resolver'
 import { uploadResolvedContextReferences } from './model/dockerfile-context-upload-planner'
 import type { LocalBuildContextFile } from './model/dockerfile-context-types'
 import type { ContainerImageBuildContextFile } from '@/shared/contracts/platform'
@@ -79,8 +79,10 @@ COPY apks/*.apk /tmp/apks/
 ADD https://example.test/app.apk /tmp/app.apk
 `)
     const resolved = resolveDockerfileContextReferences({
-      contextFiles: [uploadedFile('selected-id', 'selected.apk'), uploadedFile('existing-id', 'existing.apk')],
-      localFiles: [localFile('local.apk')],
+      index: indexBuildContextFiles(
+        [uploadedFile('selected-id', 'selected.apk'), uploadedFile('existing-id', 'existing.apk')],
+        [localFile('local.apk')]
+      ),
       references,
       selectedContextFileIds: new Set(['selected-id'])
     })
@@ -100,8 +102,10 @@ ADD https://example.test/app.apk /tmp/app.apk
   it('resolves directory references to uploaded and local child files', () => {
     const references = parseDockerfileContextReferences('COPY apks/ /tmp/apks/')
     const resolved = resolveDockerfileContextReferences({
-      contextFiles: [uploadedFile('uploaded-id', 'apks/existing.apk')],
-      localFiles: [localFile('apks/new.apk'), localFile('other.apk')],
+      index: indexBuildContextFiles(
+        [uploadedFile('uploaded-id', 'apks/existing.apk')],
+        [localFile('apks/new.apk'), localFile('other.apk')]
+      ),
       references,
       selectedContextFileIds: new Set()
     })
@@ -109,6 +113,31 @@ ADD https://example.test/app.apk /tmp/app.apk
     expect(resolved[0].status).toBe('uploadable')
     expect(resolved[0].existingFileIds).toEqual(['uploaded-id'])
     expect(resolved[0].uploadFiles.map(file => file.contextPath)).toEqual(['apks/new.apk'])
+  })
+
+  it('keeps exact matches, directory boundaries and first-seen path ordering when inventories overlap', () => {
+    const first = localFile('dir/./b')
+    const index = indexBuildContextFiles(
+      ['dir/x', 'dir', 'dir/y/z', './dir/x', 'directory/no'].map((path, i) => uploadedFile(String(i), path)),
+      [localFile('dir'), first, localFile('dir/b'), localFile('dir/x'), localFile('dir/a')]
+    )
+    const references = parseDockerfileContextReferences('COPY dir dir/ /tmp/')
+    const [exact, directory] = resolveDockerfileContextReferences({
+      index,
+      references,
+      selectedContextFileIds: new Set()
+    })
+    expect(exact.existingFileIds).toEqual(['1'])
+    expect(exact.uploadFiles.map(file => file.contextPath)).toEqual(['dir/b', 'dir/x', 'dir/a'])
+    expect(directory.existingFileIds).toEqual(['1', '0', '3', '2'])
+    expect(directory.uploadFiles.map(file => file.contextPath)).toEqual(['dir/b', 'dir/a'])
+    expect(directory.uploadFiles[0].file).toBe(first.file)
+    const selected = resolveDockerfileContextReferences({
+      index,
+      references,
+      selectedContextFileIds: new Set(['0', '1'])
+    })
+    expect(selected[1].existingFileIds).toEqual(['3', '2'])
   })
 })
 
@@ -120,8 +149,7 @@ COPY local.apk /tmp/local.apk
 COPY local.apk /tmp/local-copy.apk
 `)
     const resolved = resolveDockerfileContextReferences({
-      contextFiles: [uploadedFile('existing-id', 'existing.apk')],
-      localFiles: [localFile('local.apk')],
+      index: indexBuildContextFiles([uploadedFile('existing-id', 'existing.apk')], [localFile('local.apk')]),
       references,
       selectedContextFileIds: new Set()
     })
@@ -142,8 +170,7 @@ COPY local.apk /tmp/local-copy.apk
   it('rejects selections over the build context file limit', async () => {
     const references = parseDockerfileContextReferences('COPY local.apk /tmp/local.apk')
     const resolved = resolveDockerfileContextReferences({
-      contextFiles: [],
-      localFiles: [localFile('local.apk')],
+      index: indexBuildContextFiles([], [localFile('local.apk')]),
       references,
       selectedContextFileIds: new Set()
     })

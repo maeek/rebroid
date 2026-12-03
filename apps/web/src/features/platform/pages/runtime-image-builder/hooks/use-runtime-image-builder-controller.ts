@@ -25,7 +25,7 @@ import {
 } from '../model/builder-values'
 import { maxSelectedContextFiles, mergeContextFiles } from '../model/context-selection'
 import { parseDockerfileContextReferences } from '../model/dockerfile-context-parser'
-import { resolveDockerfileContextReferences } from '../model/dockerfile-context-resolver'
+import { indexBuildContextFiles, resolveDockerfileContextReferences } from '../model/dockerfile-context-resolver'
 import { uploadResolvedContextReferences } from '../model/dockerfile-context-upload-planner'
 import { uploadRuntimeImageContextFile } from '../upload-runtime-image-context-file'
 import { useActiveImageBuild } from './use-active-image-build'
@@ -82,15 +82,18 @@ export const useRuntimeImageBuilderController = ({
     () => parseDockerfileContextReferences(values.dockerfile),
     [values.dockerfile]
   )
+  const contextIndex = useMemo(
+    () => indexBuildContextFiles(availableContextFiles, localContextFiles),
+    [availableContextFiles, localContextFiles]
+  )
   const resolvedContextReferences = useMemo(
     () =>
       resolveDockerfileContextReferences({
-        contextFiles: availableContextFiles,
-        localFiles: localContextFiles,
+        index: contextIndex,
         references: dockerfileContextReferences,
         selectedContextFileIds
       }),
-    [availableContextFiles, dockerfileContextReferences, localContextFiles, selectedContextFileIds]
+    [contextIndex, dockerfileContextReferences, selectedContextFileIds]
   )
   const selectedContextFiles = useMemo(
     () => availableContextFiles.filter(file => selectedContextFileIds.has(file.id)),
