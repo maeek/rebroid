@@ -8,7 +8,11 @@ export type AndroidApplication = Omit<OrchestratorApiSchemas['AndroidApplication
   }
 }
 
-export type FirewallPolicyApplication = AndroidApplication & { ownerUsername?: string }
+export type FirewallPolicyApplication = Pick<AndroidApplication, 'id' | 'name' | 'ownerUserId'> & {
+  ownerUsername?: string
+  status: Pick<AndroidApplication['status'], 'currentStatus'>
+  network: Pick<AndroidApplication['network'], 'policy'>
+}
 
 export type ApplicationCommandResult = OrchestratorApiSchemas['ApplicationCommandResultDto']
 export type ApplicationPowerAcknowledgement = Pick<

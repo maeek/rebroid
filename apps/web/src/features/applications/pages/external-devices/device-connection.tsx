@@ -34,6 +34,13 @@ const connectionHelp = {
   awaiting_verification: 'Someone with enrollment permission must verify the identity of this device.'
 } as const
 
+export type ExternalDeviceInteraction = {
+  pending?: string
+  error?: string
+  forgetting?: boolean
+  verification?: ExternalVerificationInstructions
+}
+
 export function ExternalDeviceConnection({
   device,
   enabled,
@@ -41,6 +48,7 @@ export function ExternalDeviceConnection({
   canConnect,
   ownedByCurrentUser,
   linkToDetails = false,
+  interaction,
   onChange,
   onForget
 }: {
@@ -50,23 +58,25 @@ export function ExternalDeviceConnection({
   canConnect: boolean
   ownedByCurrentUser: boolean
   linkToDetails?: boolean
+  interaction?: { state?: ExternalDeviceInteraction; update: (patch: ExternalDeviceInteraction) => void }
   onChange: (device: ExternalDevice) => void
   onForget: () => void
 }) {
-  const [pending, setPending] = useState('')
-  const [error, setError] = useState('')
-  const [forgetting, setForgetting] = useState(false)
-  const [verification, setVerification] = useState<ExternalVerificationInstructions>()
+  const [localInteraction, setLocalInteraction] = useState<ExternalDeviceInteraction>({})
+  const { pending, error, forgetting, verification } = interaction?.state ?? localInteraction
+  const updateInteraction =
+    interaction?.update ??
+    ((patch: ExternalDeviceInteraction) => setLocalInteraction(current => ({ ...current, ...patch })))
   const { state, attemptId, attachmentId, failure, observedAt } = device.connection
   const help = Object.hasOwn(connectionHelp, state) ? connectionHelp[state as keyof typeof connectionHelp] : null
   const path = `${externalDeviceBffPath}/${encodeURIComponent(device.id)}`
   const run = async (action: string, proof?: ExternalDeviceVerificationProof) => {
     if (pending) return
-    setPending(action)
-    setError('')
+    updateInteraction({ pending: action, error: undefined })
     try {
       if (action === 'instructions') {
-        setVerification(await sendBff<ExternalVerificationInstructions>(path, { action, attemptId }))
+        const instructions = await sendBff<ExternalVerificationInstructions>(path, { action, attemptId })
+        updateInteraction({ verification: instructions })
         return
       }
       if (action === 'forget') {
@@ -76,12 +86,14 @@ export function ExternalDeviceConnection({
       }
       const body = action === 'verify' ? { action, attemptId, proof } : { action }
       const changed = await sendBff<ExternalDevice>(path, body)
-      if (action !== 'refresh' || changed.connection.attemptId !== attemptId) setVerification(undefined)
+      if (action !== 'refresh' || changed.connection.attemptId !== attemptId) {
+        updateInteraction({ verification: undefined })
+      }
       onChange(changed)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The device operation failed.')
+      updateInteraction({ error: cause instanceof Error ? cause.message : 'The device operation failed.' })
     } finally {
-      setPending('')
+      updateInteraction({ pending: undefined })
     }
   }
   const button = (action: string, label: string, proof?: ExternalDeviceVerificationProof) => (
@@ -193,8 +205,7 @@ export function ExternalDeviceConnection({
           variant='danger-ghost'
           disabled={Boolean(pending)}
           onClick={() => {
-            setError('')
-            setForgetting(true)
+            updateInteraction({ error: undefined, forgetting: true })
           }}
         >
           Forget device…
@@ -204,8 +215,8 @@ export function ExternalDeviceConnection({
         title='Forget device'
         description={`Remove ${device.name} from Rebroid and end its connection.`}
         confirmLabel='Forget device'
-        open={forgetting}
-        onOpenChange={setForgetting}
+        open={Boolean(forgetting)}
+        onOpenChange={open => updateInteraction({ forgetting: open })}
         pending={pending === 'forget'}
         pendingLabel='Forgetting…'
         error={error}

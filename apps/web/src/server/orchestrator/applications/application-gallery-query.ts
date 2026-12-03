@@ -18,7 +18,7 @@ export const listApplicationNames = async (user: GalleryUser) =>
 export const listApplicationGallery = async (user: GalleryUser): Promise<ApplicationGalleryRow[]> => {
   const visible = await listVisibleGalleryRows(user)
   const ownerNames = user.isPlatformAdmin
-    ? await getVisibleOwnerDisplayNames(user, [
+    ? getVisibleOwnerDisplayNames(user, [
         ...new Set(visible.flatMap(row => (row.ownerUserId ? [row.ownerUserId] : [])))
       ])
     : null

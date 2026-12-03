@@ -71,7 +71,6 @@ export const RecentAppLink = ({
   const label = app.ownerDisplayName ? `${app.name} · ${app.ownerDisplayName}` : app.name
   const icon = (
     <AppIcon
-      appId={app.id}
       appName={app.name}
       icon={app.icon}
       className='size-6 text-[0.6rem]'

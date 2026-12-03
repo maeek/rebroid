@@ -171,12 +171,14 @@ const AppGalleryLink = ({
 }
 
 export const AppGalleryCard = ({
+  as: Container = 'li',
   app,
   disabled = false,
   selection,
   onSelect,
   actions
 }: {
+  as?: 'li' | 'div'
   app?: AppGalleryCardData
   disabled?: boolean
   selection?: CardSelection
@@ -239,12 +241,12 @@ export const AppGalleryCard = ({
   }
 
   return (
-    <li
+    <Container
       className={cn(panelSurfaceClassName, 'relative min-w-0', selection?.selected && 'bg-accent')}
       data-app-tile={app?.id}
       data-row-actions-scope
     >
       {content}
-    </li>
+    </Container>
   )
 }

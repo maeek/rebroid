@@ -11,10 +11,9 @@ vi.mock('@/server/orchestrator/applications/actions/common/action-helpers', () =
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/get-server-ui-settings', () => ({ getServerOrchestratorUiSettings: vi.fn() }))
 vi.mock('@/server/users/owner-display-names', () => ({
-  getOwnerDisplayName: vi.fn(),
-  getVisibleOwnerDisplayNames: vi.fn()
+  getApplicationOwnerDisplayName: vi.fn()
 }))
-vi.mock('@/features/applications/icons/enrich', () => ({ withStoredAppIcon: vi.fn() }))
+vi.mock('@/server/app-icons/store', () => ({ getStoredAppIcon: vi.fn() }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn() } }))
 
 describe('Application page data failure states', () => {

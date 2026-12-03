@@ -3,6 +3,7 @@ import { AppGalleryGrid } from '@/shared/ui/app-icon/app-gallery-grid'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { StateView } from '@/shared/ui/state-view'
+import { VirtualCardGrid, virtualCardGridThreshold } from '@/shared/ui/virtual-card-grid'
 import { AppsGalleryToolbar } from './components/apps-gallery-toolbar'
 import { AppsListBulkDialog } from './components/apps-list-bulk-dialog'
 import { AppsListProvider } from './components/apps-list-context'
@@ -77,6 +78,19 @@ const AppsListContent = ({
     yourApps,
     appsLoadedAt
   })
+  const renderApp = (app: AppGalleryItem, as?: 'div') => (
+    <AppsListItem
+      key={app.id}
+      as={as}
+      app={app}
+      showOwner={app.ownerUserId !== currentOwnerUserId}
+      canClone={canCreate && app.ownerUserId !== currentOwnerUserId}
+      canStart={canStart && app.ownerUserId === currentOwnerUserId}
+      canStop={canStop && app.ownerUserId === currentOwnerUserId}
+      canDelete={canDelete}
+      canViewSnapshot={canViewSnapshots && app.ownerUserId === currentOwnerUserId}
+    />
+  )
 
   return (
     <AppsListProvider value={contextValue}>
@@ -92,21 +106,20 @@ const AppsListContent = ({
       >
         {!hasApps ? (
           <AppsListEmptyState canCreate={canCreate} />
+        ) : visibleApps.length > virtualCardGridThreshold ? (
+          <VirtualCardGrid
+            fillPage
+            items={visibleApps}
+            renderItem={app => renderApp(app, 'div')}
+            label='Apps'
+            resetKey={JSON.stringify([search, statusFilter, ownershipFilter])}
+            className='[--grid-columns:1] sm:[--grid-columns:2] xl:[--grid-columns:3] 2xl:[--grid-columns:5]'
+            rowClassName='gap-3'
+            rowGapClassName='pb-3'
+            estimatedRowHeight={120}
+          />
         ) : visibleApps.length ? (
-          <AppGalleryGrid>
-            {visibleApps.map(app => (
-              <AppsListItem
-                key={app.id}
-                app={app}
-                showOwner={app.ownerUserId !== currentOwnerUserId}
-                canClone={canCreate && app.ownerUserId !== currentOwnerUserId}
-                canStart={canStart && app.ownerUserId === currentOwnerUserId}
-                canStop={canStop && app.ownerUserId === currentOwnerUserId}
-                canDelete={canDelete}
-                canViewSnapshot={canViewSnapshots && app.ownerUserId === currentOwnerUserId}
-              />
-            ))}
-          </AppGalleryGrid>
+          <AppGalleryGrid>{visibleApps.map(app => renderApp(app))}</AppGalleryGrid>
         ) : (
           <StateView
             kind='no-results'

@@ -5,7 +5,6 @@ import { AppIcon } from './app-icon'
 it('shows the default icon when the custom image fails to load', () => {
   const { rerender } = render(
     <AppIcon
-      appId='app-1'
       appName='żappka'
       icon='/api/device-icons/app-1'
     />
@@ -17,7 +16,6 @@ it('shows the default icon when the custom image fails to load', () => {
 
   rerender(
     <AppIcon
-      appId='app-1'
       appName='żappka'
       icon='/api/device-icons/app-1?v=new'
     />

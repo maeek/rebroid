@@ -6,7 +6,18 @@ import { StandardPage } from '@/shared/ui/page/page-layout'
 import { galleryPreviewApplications } from './apps-gallery-preview-data'
 import { AppsList } from './apps-list'
 
-export const AppsGalleryPreview = ({ withSnapshot = false }: { withSnapshot?: boolean }) => (
+const largeGallery = Array.from({ length: 1_000 }, (_, index) => {
+  const suffix = String(index + 1).padStart(4, '0')
+  return { ...galleryPreviewApplications[1], id: `gallery-app-${suffix}`, name: `Device ${suffix}` }
+})
+
+export const AppsGalleryPreview = ({
+  withSnapshot = false,
+  large = false
+}: {
+  withSnapshot?: boolean
+  large?: boolean
+}) => (
   <StandardPage gridToolbar>
     <AppsList
       canCreate
@@ -15,7 +26,7 @@ export const AppsGalleryPreview = ({ withSnapshot = false }: { withSnapshot?: bo
       canDelete
       canFilterByOwner
       canViewSnapshots={withSnapshot}
-      yourApps={galleryPreviewApplications.map(app => ({
+      yourApps={(large ? largeGallery : galleryPreviewApplications).map(app => ({
         ...toAppGalleryItem(app),
         ...(withSnapshot && app.id === 'gallery-app-1'
           ? { status: 'running' as const, lifecycleStage: 'ready' as const, running: true }

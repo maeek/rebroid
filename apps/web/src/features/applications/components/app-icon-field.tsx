@@ -8,7 +8,6 @@ import { Switch } from '@/components/ui/switch'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 
 type AppIconFieldProps = {
-  appId?: string
   appName: string
   iconPreview: string | null
   autoExtractIcon?: boolean
@@ -25,7 +24,6 @@ type AppIconFieldProps = {
 }
 
 export const AppIconField = ({
-  appId = 'new',
   appName,
   iconPreview,
   autoExtractIcon,
@@ -66,7 +64,6 @@ export const AppIconField = ({
           preview={
             appName || iconPreview ? (
               <AppIcon
-                appId={appId}
                 appName={appName || 'App'}
                 icon={iconPreview}
                 className='size-12 text-base'

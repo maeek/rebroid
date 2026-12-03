@@ -2,7 +2,7 @@ import { cache } from 'react'
 import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/android-application-core/redroid-runtime'
 import { unstable_rethrow } from 'next/navigation'
 import { mapAndroidApplicationToAppDefinition } from '@/features/applications/domain/app-mapper'
-import { withStoredAppIcon } from '@/features/applications/icons/enrich'
+import { getStoredAppIcon } from '@/server/app-icons/store'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { logger } from '@/server/observability/logger'
 import { getRequestId, normalizeRequestId } from '@/server/observability/request-id'
@@ -10,7 +10,7 @@ import { getSanitizedAccessibleApplication } from '@/server/orchestrator/applica
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { getServerOrchestratorUiSettings } from '@/server/orchestrator/get-server-ui-settings'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
-import { getOwnerDisplayName, getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
+import { getApplicationOwnerDisplayName } from '@/server/users/owner-display-names'
 import { isApplicationId } from '@/shared/model/application-id'
 import type { AppPageFailureState } from '@/features/applications/components/app-page-failure'
 
@@ -52,17 +52,14 @@ export const getApplicationPageData = async (id: string) => {
   const result = await loadApplication(id)
   if (result.failure) return { failure: result.failure }
 
-  const [initialSettings, ownerNames] = await Promise.all([
+  const [initialSettings, ownerDisplayName] = await Promise.all([
     getServerOrchestratorUiSettings(),
-    getVisibleOwnerDisplayNames(user)
+    getApplicationOwnerDisplayName(user, result.app.ownerUserId)
   ])
-  const app = await withStoredAppIcon({
-    ...result.app,
-    ownerDisplayName: getOwnerDisplayName(ownerNames, result.app.ownerUserId)
-  })
+  const icon = (await getStoredAppIcon(result.app.id)) ?? result.app.icon
   return {
     data: {
-      app,
+      app: { ...result.app, ownerDisplayName, icon },
       initialSettings,
       permissions: user.permissions,
       currentOwnerUserId: user.ownerUserId,

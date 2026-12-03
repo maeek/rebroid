@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 import { permissionDefinitions } from '../src/shared/permissions/permissions'
 
 for (const editor of ['user', 'group']) {
-  test(`${editor} access editor keeps drafts, quotas, and bounded tables usable`, async ({ page }) => {
-    for (const width of [390, 768, 1440, 2048]) {
+  for (const width of [390, 768, 1440, 2048]) {
+    test(`${editor} access editor keeps drafts, quotas, and bounded tables usable at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1000 })
       await page.goto(`/skeleton-contract-test?editor=${editor}`)
       // Match the space available beside the desktop navigation.
@@ -19,10 +19,8 @@ for (const editor of ['user', 'group']) {
       await page.getByRole('textbox', { name: identity, exact: false }).first().fill('Draft name')
       if (editor === 'user') {
         await page.getByRole('tab', { name: 'Groups', exact: true }).click()
-        await expect(page.getByRole('table').getByRole('row')).toHaveCount(6)
-        await expect(page.getByText('1–5 of 12', { exact: true })).toBeVisible()
-        await page.getByRole('button', { name: 'Next page' }).click()
-        await expect(page.getByText('6–10 of 12', { exact: true })).toBeVisible()
+        await expect(page.getByRole('table').getByRole('row')).toHaveCount(13)
+        await expect(page.getByRole('link', { name: 'Operations team 10', exact: true })).toBeVisible()
         await page.screenshot({
           path: `/tmp/rebroid-membership-${width}-${test.info().project.name}.png`,
           fullPage: true,
@@ -89,8 +87,8 @@ for (const editor of ['user', 'group']) {
       }
       await page.getByRole('tab', { name: 'Quotas', exact: true }).click()
       if (editor === 'group') await expect(quota).toHaveValue('7')
-    }
-  })
+    })
+  }
 }
 
 test('profile photo supports native upload, inline errors, and removal', async ({ page }) => {

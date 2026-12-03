@@ -11,9 +11,10 @@ import { externalDeviceHref } from '@/shared/model/applications/external-device-
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
+import { VirtualCardGrid } from '@/shared/ui/virtual-card-grid'
 import { ExternalDeviceRegistrationDialog } from '../register-device/registration-dialog'
 import { AvailabilityNotice } from './availability-notice'
-import { ExternalDeviceConnection } from './device-connection'
+import { ExternalDeviceConnection, type ExternalDeviceInteraction } from './device-connection'
 import type { ExternalDevice, ExternalDeviceAvailability } from '@/shared/contracts/external-device'
 
 export function ExternalDevicesPage({
@@ -39,6 +40,19 @@ export function ExternalDevicesPage({
 }) {
   const router = useRouter()
   const [devices, setDevices] = useState(initialDevices)
+  const [interactions, setInteractions] = useState(() => new Map<string, ExternalDeviceInteraction>())
+  const updateInteraction = (id: string, patch: ExternalDeviceInteraction) => {
+    setInteractions(current => {
+      const state = { ...current.get(id), ...patch }
+      const next = new Map(current)
+      if (state.pending || state.error || state.forgetting || state.verification) next.set(id, state)
+      else next.delete(id)
+      return next
+    })
+  }
+  const keepMountedIds = new Set(
+    Array.from(interactions).flatMap(([id, state]) => (state.forgetting || state.pending ? [id] : []))
+  )
   const [registrationOpen, setRegistrationOpen] = useState(openRegistration)
   const enabled = availability?.enabled === true
   const status = availability?.status
@@ -116,8 +130,15 @@ export function ExternalDevicesPage({
             surface='plain'
             title='Registered devices'
           >
-            <div className='grid items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3'>
-              {devices.map(device => (
+            <VirtualCardGrid
+              label='Registered devices'
+              items={devices}
+              keepMountedIds={keepMountedIds}
+              className='[--grid-columns:1] lg:[--grid-columns:2] 2xl:[--grid-columns:3]'
+              rowClassName='items-start gap-4'
+              rowGapClassName='pb-4'
+              estimatedRowHeight={224}
+              renderItem={device => (
                 <ExternalDeviceConnection
                   key={device.id}
                   device={device}
@@ -126,13 +147,25 @@ export function ExternalDevicesPage({
                   canEnroll={canEnroll}
                   canConnect={canConnect}
                   ownedByCurrentUser={device.ownerUserId === userId}
+                  interaction={{
+                    state: interactions.get(device.id),
+                    update: patch => updateInteraction(device.id, patch)
+                  }}
                   onChange={changed =>
                     setDevices(current => current.map(row => (row.id === changed.id ? changed : row)))
                   }
-                  onForget={() => setDevices(current => current.filter(row => row.id !== device.id))}
+                  onForget={() => {
+                    setDevices(current => current.filter(row => row.id !== device.id))
+                    updateInteraction(device.id, {
+                      pending: undefined,
+                      error: undefined,
+                      forgetting: false,
+                      verification: undefined
+                    })
+                  }}
                 />
-              ))}
-            </div>
+              )}
+            />
           </Section>
         ) : null}
       </PageContent>

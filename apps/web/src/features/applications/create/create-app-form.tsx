@@ -10,6 +10,7 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Visible } from '@/components/ui/visible'
 import { AppIconField } from '@/features/applications/components/app-icon-field'
+import { AppIdentitySection } from '@/features/applications/components/app-identity-section'
 import { AppLifecycleFields } from '@/features/applications/components/app-lifecycle-fields'
 import { AppNetworkPolicyEditorSection } from '@/features/applications/components/app-network-policy-editor-section'
 import { parseOutboundDestinations } from '@/features/applications/components/outbound-destinations'
@@ -41,7 +42,6 @@ import {
   getInitialCreateAppFormValues,
   validateCreateAppDraft
 } from './create-app-form-model'
-import { AppFormGeneralSection } from './create-app-general-section'
 import { CreateAppGooglePlayGuidance } from './create-app-google-play-guidance'
 import { CreateAppLayout } from './create-app-layout'
 import { useCreateAppMediaDraft } from './hooks/use-create-app-media-draft'
@@ -360,10 +360,11 @@ export const CreateAppForm = ({
               </div>
             ) : null}
             <div>
-              <AppFormGeneralSection
+              <AppIdentitySection
                 {...apk}
-                values={formValues}
-                onChange={updateFormValues}
+                uploadedApkLabel={uploadedApk?.originalName}
+                valuesName={formValues.name}
+                onNameChange={name => updateFormValues({ name })}
                 disabled={loading || isCreating}
                 nameError={nameEdited || formValues.name || fieldErrors.name ? fieldError('name') : undefined}
                 nameInputRef={nameInput}

@@ -22,17 +22,12 @@ type AppIdentitySectionProps = {
   onClearApk?: () => void
   uploadDisabled?: boolean
   iconSlot?: React.ReactNode
-  nameDescription?: string
-  nameRequired?: boolean
-  nameLabel?: string
-  nameMinLength?: number
   nameModified?: boolean
   nameError?: string
   nameInputRef?: Ref<HTMLInputElement>
   apkError?: string
   apkDescription?: ReactNode
   disabled?: boolean
-  surface?: 'plain' | 'band' | 'panel'
 }
 
 export const AppIdentitySection = ({
@@ -47,17 +42,12 @@ export const AppIdentitySection = ({
   onClearApk,
   uploadDisabled = false,
   iconSlot,
-  nameDescription = 'At least 2 characters.',
-  nameRequired = true,
-  nameLabel = 'Name',
-  nameMinLength = 2,
   nameModified,
   nameError,
   nameInputRef,
   apkError,
   apkDescription,
-  disabled = false,
-  surface = 'plain'
+  disabled = false
 }: AppIdentitySectionProps) => {
   const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
     onNameChange(event.target.value)
@@ -71,26 +61,26 @@ export const AppIdentitySection = ({
   return (
     <Section
       title='Application'
-      surface={surface}
+      surface='plain'
       headingSpacing='default'
       contentClassName='gap-4'
     >
       <FormField
-        label={nameLabel}
+        label='Name'
         modified={nameModified}
-        description={nameDescription}
+        description='At least 2 characters.'
         layout='vertical'
         className={verticalSettingClassName}
-        required={nameRequired}
+        required
         error={nameError}
       >
         <Input
           ref={nameInputRef}
           className='aria-invalid:border-danger'
           value={valuesName}
-          required={nameRequired}
-          aria-required={nameRequired ? 'true' : 'false'}
-          minLength={nameMinLength}
+          required
+          aria-required='true'
+          minLength={2}
           onChange={handleNameChange}
         />
       </FormField>

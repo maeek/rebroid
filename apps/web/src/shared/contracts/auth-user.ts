@@ -36,6 +36,12 @@ export interface PublicUser {
   updatedAt: string
 }
 
+export type UserListEntry = Pick<
+  PublicUser,
+  'id' | 'username' | 'name' | 'groupIds' | 'disabled' | 'passwordChangeRequired' | 'mfaEnabled' | 'avatarDataUrl'
+>
+export type UserGroupOption = Pick<UserGroup, 'id' | 'name' | 'description'>
+
 export interface UserEditorInput {
   username?: string
   name?: string

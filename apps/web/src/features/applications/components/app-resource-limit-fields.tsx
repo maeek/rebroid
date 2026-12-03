@@ -40,6 +40,13 @@ export const AppResourceLimitFields = ({
       modified={modified?.memoryLimitMb}
       error={memoryError}
       description='In MB. Blank uses the default.'
+      hint={
+        <HostResourceTotal
+          resource='ram'
+          capacity={resourceLimits}
+        />
+      }
+      hintPending={resourceLimits === null}
       layout='vertical'
       className={lifecycleFieldClassName}
       controlOwnsLoading
@@ -56,12 +63,6 @@ export const AppResourceLimitFields = ({
         inputSuffix='MB'
         suffix=' MB'
         placeholder='Default'
-        inputNote={
-          <HostResourceTotal
-            resource='ram'
-            capacity={resourceLimits}
-          />
-        }
         allowEmpty
         clampOnBlur={false}
         onValueChange={value => onChange({ memoryLimitMb: value })}
@@ -77,6 +78,13 @@ export const AppResourceLimitFields = ({
       modified={modified?.cpuLimitCpus}
       error={cpuError}
       description='Cores can be fractional. Blank for default.'
+      hint={
+        <HostResourceTotal
+          resource='cpu'
+          capacity={resourceLimits}
+        />
+      }
+      hintPending={resourceLimits === null}
       layout='vertical'
       className={lifecycleFieldClassName}
       controlOwnsLoading
@@ -94,12 +102,6 @@ export const AppResourceLimitFields = ({
         inputSuffix='cores'
         suffix=' cores'
         placeholder='Default'
-        inputNote={
-          <HostResourceTotal
-            resource='cpu'
-            capacity={resourceLimits}
-          />
-        }
         allowEmpty
         clampOnBlur={false}
         onValueChange={value => onChange({ cpuLimitCpus: value })}

@@ -5,7 +5,6 @@ import { optimizeIconFile } from '@/shared/model/media/icon-metadata'
 import { apkSizeLabel, isFileWithinApkLimit } from '@/shared/model/settings/use-orchestrator-ui-settings'
 
 export type AppManageIconPanelProps = {
-  appId: string
   appName: string
   icon: string | null
   maxUploadSizeMb: number
@@ -19,7 +18,6 @@ export type AppManageIconPanelProps = {
 }
 
 export const AppManageIconPanel = ({
-  appId,
   appName,
   icon,
   maxUploadSizeMb,
@@ -64,7 +62,6 @@ export const AppManageIconPanel = ({
       disabled={disabled}
       pending={pending}
       error={error ?? saveError}
-      appId={appId}
       appName={appName}
       iconPreview={icon}
       onIconChange={event => void handleIconUpload(event)}

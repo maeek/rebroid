@@ -22,7 +22,7 @@ export const AppLifecycleFields = ({
   modified?: AppRuntimeFields
   disabled?: boolean
 }) => (
-  <div className='@container/lifecycle grid gap-4'>
+  <div className='@container/lifecycle grid divide-y divide-surface-border/60 *:not-first:pt-4 *:not-last:pb-4'>
     {showSession ? (
       <AppInactivityTimeoutField
         modified={modified}

@@ -1,10 +1,11 @@
-import { mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, opendir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import {
   cloneStoredAppIcon,
   getStoredAppIcon,
+  getStoredAppIcons,
   readStoredAppIcon,
   removeStoredAppIcon,
   setInitialStoredAppIcon,
@@ -13,7 +14,7 @@ import {
 
 vi.mock('node:fs/promises', async importOriginal => {
   const fs = await importOriginal<typeof import('node:fs/promises')>()
-  return { ...fs, rename: vi.fn(fs.rename), readFile: vi.fn(fs.readFile) }
+  return { ...fs, opendir: vi.fn(fs.opendir), rename: vi.fn(fs.rename), readFile: vi.fn(fs.readFile) }
 })
 
 let storage: string
@@ -44,6 +45,51 @@ it('reads the published icon after upload and replacement and sees removal', asy
   await expect(getStoredAppIcon(appId)).resolves.toBeNull()
   await expect(readStoredAppIcon(appId)).resolves.toBeNull()
   await expect(readdir(storage)).resolves.toEqual([])
+})
+
+it('probes only published metadata in a sparse gallery and sees writes and removals between reads', async () => {
+  const ids = Array.from({ length: 64 }, (_, i) => 'app-' + i)
+  const [custom, legacy, missingFile, corrupt] = ids
+  const url = await setStoredAppIcon(custom, 'data:image/png;base64,AA==')
+  await writeFile(join(storage, legacy + '.json'), JSON.stringify({ icon: 'data:image/png;base64,AQ==' }))
+  await writeFile(
+    join(storage, missingFile + '.json'),
+    JSON.stringify({
+      icon: '/api/device-icons/' + missingFile,
+      fileName: missingFile + '.png',
+      mimeType: 'image/png'
+    })
+  )
+  await writeFile(join(storage, corrupt + '.json'), 'invalid')
+  vi.mocked(readFile).mockClear()
+  const icons = await getStoredAppIcons(ids)
+  expect(icons.get(custom)).toBe(url)
+  expect(icons.get(legacy)).toMatch(/^\/api\/device-icons\/app-1\?v=/)
+  expect(icons.get(missingFile)).toBeNull()
+  expect(icons.get(corrupt)).toBeNull()
+  expect(
+    vi
+      .mocked(readFile)
+      .mock.calls.every(([path]) =>
+        [custom, legacy, missingFile, corrupt].some(id => path === join(storage, id + '.json'))
+      )
+  ).toBe(true)
+  await removeStoredAppIcon(custom)
+  const added = await setStoredAppIcon(ids[30], 'data:image/png;base64,Ag==')
+  const refreshed = await getStoredAppIcons(ids)
+  expect(refreshed.get(custom) ?? null).toBeNull()
+  expect(refreshed.get(ids[30])).toBe(added)
+})
+
+it('uses direct reads if directory enumeration is denied or exceeds the gallery size', async () => {
+  const ids = Array.from({ length: 32 }, (_, i) => 'app-' + i)
+  const url = await setStoredAppIcon(ids[0], 'data:image/png;base64,AA==')
+  vi.mocked(opendir).mockRejectedValueOnce(Object.assign(new Error('Cannot list'), { code: 'EACCES' }))
+  expect((await getStoredAppIcons(ids)).get(ids[0])).toBe(url)
+  await Promise.all(ids.map(id => writeFile(join(storage, id + '.other'), '')))
+  vi.mocked(readFile).mockClear()
+  expect((await getStoredAppIcons(ids)).get(ids[0])).toBe(url)
+  expect(readFile).toHaveBeenCalledTimes(ids.length)
 })
 
 it('reads a removed icon as absent after a write from another server bundle', async () => {

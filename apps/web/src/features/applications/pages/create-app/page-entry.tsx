@@ -16,7 +16,7 @@ export const CreateAppPageEntry = async ({
 
   return (
     <OrchestratorPageBoundary
-      load={() => getCreateAppPageData(uploadedApkId)}
+      load={() => getCreateAppPageData(user, uploadedApkId)}
       fallback={requestId => (
         <PlatformRouteUnavailable
           requestId={requestId}
@@ -26,7 +26,7 @@ export const CreateAppPageEntry = async ({
         />
       )}
     >
-      {({ images, initialSettings, permissions, canBuildImages, initialUploadedApk }) => (
+      {({ images, initialSettings, initialUploadedApk }) => (
         <EditorPage
           width='full'
           className='gap-2'
@@ -35,8 +35,8 @@ export const CreateAppPageEntry = async ({
             images={images}
             initialContainerImage={initialImage}
             initialSettings={initialSettings}
-            permissions={permissions}
-            canBuildImages={canBuildImages}
+            permissions={user.permissions}
+            canBuildImages={user.isPlatformAdmin}
             initialUploadedApk={initialUploadedApk}
           />
         </EditorPage>

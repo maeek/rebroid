@@ -441,10 +441,10 @@ test('scheduler matches shared panels and keeps task interactions stable', async
       .evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height))
     if (width >= 768) expect(Math.max(...rowHeights) - Math.min(...rowHeights)).toBeLessThanOrEqual(1)
     const before = await table.boundingBox()
-    await page.getByRole('checkbox', { name: 'Select current page' }).check()
+    await page.getByRole('checkbox', { name: 'Select all matching rows' }).check()
     await expect(page.getByText('5 selected', { exact: true })).toBeVisible()
     expect((await table.boundingBox())!.y).toBe(before!.y)
-    await page.getByRole('checkbox', { name: 'Select current page' }).uncheck()
+    await page.getByRole('checkbox', { name: 'Select all matching rows' }).uncheck()
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
         document.documentElement.className = value

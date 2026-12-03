@@ -34,7 +34,7 @@ beforeEach(() => {
   } as Awaited<ReturnType<typeof getCurrentUserContext>>)
   vi.mocked(getStoredAppIcon).mockResolvedValue(null)
   vi.mocked(listDismissedRecentAppIds).mockReturnValue(new Set())
-  vi.mocked(getVisibleOwnerDisplayNames).mockResolvedValue(new Map())
+  vi.mocked(getVisibleOwnerDisplayNames).mockReturnValue(new Map())
   vi.mocked(listStoredRecentApps).mockReturnValue([
     { id: 'older', openedAt: 100 },
     { id: 'inaccessible', openedAt: 400 },
@@ -101,7 +101,7 @@ describe('authorized recent application reads', () => {
       isPlatformAdmin: true,
       permissions: { 'applications:create': true }
     })
-    vi.mocked(getVisibleOwnerDisplayNames).mockResolvedValue(new Map([['another-user', 'Operations']]))
+    vi.mocked(getVisibleOwnerDisplayNames).mockReturnValue(new Map([['another-user', 'Operations']]))
     vi.mocked(orchestratorAppCatalogClient.listApplicationNavigation).mockResolvedValue([
       { ...summary('older'), ownerUserId: 'signed-in-user' },
       { ...summary('newest', 'error'), ownerUserId: 'another-user' },
@@ -165,7 +165,7 @@ describe('authorized recent application reads', () => {
       permissions: { 'applications:start': true, 'applications:stop': true, 'applications:create': true }
     })
     vi.mocked(listDismissedRecentAppIds).mockReturnValue(new Set(['unvisited']))
-    vi.mocked(getVisibleOwnerDisplayNames).mockResolvedValue(new Map([['another-user', 'Operations']]))
+    vi.mocked(getVisibleOwnerDisplayNames).mockReturnValue(new Map([['another-user', 'Operations']]))
     vi.mocked(orchestratorAppCatalogClient.listApplicationNavigation).mockResolvedValue([
       { ...summary('older'), ownerUserId: 'signed-in-user' },
       { ...summary('newest'), ownerUserId: 'another-user' },

@@ -7,6 +7,7 @@ import { useAppsListContext } from './apps-list-context'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 
 export const AppsListItem = ({
+  as,
   app,
   showOwner = false,
   canClone = false,
@@ -15,6 +16,7 @@ export const AppsListItem = ({
   canDelete,
   canViewSnapshot = false
 }: {
+  as?: 'li' | 'div'
   app: AppGalleryItem
   showOwner?: boolean
   canClone?: boolean
@@ -29,6 +31,7 @@ export const AppsListItem = ({
 
   return (
     <AppGalleryCard
+      as={as}
       app={{
         id: app.id,
         name: app.name,

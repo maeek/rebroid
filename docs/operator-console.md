@@ -70,8 +70,9 @@ also opens Casting. **View logs** in Connection opens the sidecar's Docker **Log
 
 ## External ADB
 
-Open **Administration → External ADB** to see broker readiness, USB availability, and external
-device viewer sessions. Platform administrators can choose **Allow network** and enter an IPv4 CIDR.
+Enable **External devices** under **Administration → Feature management** to make the External ADB
+page available. Open **Administration → External ADB** to see broker readiness, USB availability, and
+external device viewer sessions. Platform administrators can choose **Allow network** and enter an IPv4 CIDR.
 One range allows TCP ADB enrollment for multiple devices regardless of port. Registration
 prefills port `5555`. Change it if the device uses a different port. Use **Remove** and confirm
 to disconnect devices that lose access.
@@ -82,6 +83,7 @@ The broker also rejects hosts on its directly attached networks.
 Open **Administration → Feature management** to change a capability and see its effective status.
 The switch updates the saved setting. **Waiting for display service** means the display service
 has yet to acknowledge it. **Unavailable** means the deployment lacks the required support.
+The **Firewall** and **OCR perception** pages are available only while their features are enabled.
 Enable **AI** here before configuring a provider under **Administration → AI**.
 
 ## Runtime images
@@ -346,6 +348,15 @@ caches are kept.
 **Image build history retention** runs daily at 02:45 by default. Edit the task to change its
 30-day retention period. It removes completed build records and their logs based on completion
 time, keeping the latest completed build for each target image. The task leaves built images in Docker.
+
+## Scrolling through inventories
+
+Large lists such as the app gallery, APK library, Docker inventories and device folders render
+rows or cards as you scroll. Search and filters apply to the entire inventory. Large Docker
+tables show the visible row range below the grid. Use the single arrows to move by one screen
+or the double arrows to jump to the beginning or end. In device folders,
+use Home and End on a file entry to reach the first or last result. Workflow and trigger lists,
+run history and audit logs use page controls.
 
 ## Platform overview
 

@@ -56,7 +56,7 @@ const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
   for (const { app } of navigationApps) {
     if (app.ownerUserId && app.ownerUserId !== user.ownerUserId) otherOwnerIds.add(app.ownerUserId)
   }
-  const ownerNames = await getVisibleOwnerDisplayNames(user, [...otherOwnerIds])
+  const ownerNames = getVisibleOwnerDisplayNames(user, [...otherOwnerIds])
 
   const entries = await Promise.all(
     navigationApps.map(async ({ app, openedAt }) => {

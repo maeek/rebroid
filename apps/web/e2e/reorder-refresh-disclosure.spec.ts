@@ -21,7 +21,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     expect(await refresh.boundingBox()).toEqual(bounds)
   })
 
-  test(`reorder follows the item across pages and retains focus (${reducedMotion})`, async ({ page }) => {
+  test(`reorder follows the item and retains focus (${reducedMotion})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion })
     await page.goto('/skeleton-contract-test?editor=reorder-refresh-disclosure')
     const table = page.getByRole('table')
@@ -37,17 +37,16 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     const row = page.locator('[data-reorder-id="Group 1"]')
     await expect(row).not.toHaveCSS('box-shadow', 'none')
     if (reducedMotion === 'reduce') await expect(row).toHaveCSS('animation-name', 'none')
-    const crossPage = page.getByRole('button', { name: 'Move Group 5 later' })
-    await crossPage.focus()
+    const later = page.getByRole('button', { name: 'Move Group 5 later' })
+    await later.focus()
     await page.keyboard.press('Enter')
-    await expect(page.getByText('6–7 of 7')).toBeVisible()
-    await expect(crossPage).toBeFocused()
+    await expect(later).toBeFocused()
     await expect(page.getByRole('status').filter({ hasText: 'Group 5 moved' })).toHaveText(
       'Group 5 moved to position 6.'
     )
     await page.keyboard.press('Enter')
     await expect(page.getByRole('button', { name: 'Move Group 5 earlier' })).toBeFocused()
-    await expect(crossPage).toBeDisabled()
+    await expect(later).toBeDisabled()
   })
 
   test(`disclosures preserve drafts and isolate nested chevrons (${reducedMotion})`, async ({ page }) => {

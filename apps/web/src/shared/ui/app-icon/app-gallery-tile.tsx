@@ -12,7 +12,6 @@ export const AppGalleryTile = ({ app }: { app?: AppGalleryCardData }) => (
   <div className='flex min-h-[4.75rem] min-w-0 items-center gap-3 py-4 pl-4 pr-12 text-left touch:pr-14'>
     {app ? (
       <AppIcon
-        appId={app.id}
         appName={app.name}
         icon={app.icon}
         className='size-10 shrink-0'

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { link, mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
+import { link, mkdir, opendir, readdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import 'server-only'
 import { KeyedSerialQueue } from '@/server/concurrency/keyed-serial-queue'
@@ -81,6 +81,29 @@ export const getStoredAppIcon = async (appId: string) => {
     if (typeof current?.icon !== 'string' || !current.icon.startsWith('data:')) return publishedIconUrl(appId, current)
     return writeStoredAppIcon(appId, parseIconDataUrl(current.icon), current)
   })
+}
+
+// A gallery can contain thousands of defaults. Bound the directory walk by the cost of probing its visible IDs.
+const galleryMetadataCandidates = async (appIds: string[]) => {
+  if (appIds.length < 32) return appIds
+  const names = new Set<string>()
+  try {
+    let scanned = 0
+    for await (const { name } of await opendir(storagePath('.'))) {
+      // Unusual names can alias ASCII on case-insensitive or normalizing file systems.
+      if (++scanned > appIds.length || !/^[a-zA-Z0-9._-]+$/.test(name)) return appIds
+      names.add(name.toLowerCase())
+    }
+  } catch (error) {
+    // A directory may permit opening known files without granting permission to list them.
+    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? [] : appIds
+  }
+  return appIds.filter(id => names.has(`${safeId(id).toLowerCase()}.json`))
+}
+
+export const getStoredAppIcons = async (appIds: string[]) => {
+  const candidates = await galleryMetadataCandidates(appIds)
+  return new Map(await Promise.all(candidates.map(async id => [id, await getStoredAppIcon(id)] as const)))
 }
 
 const writeStoredAppIcon = async (

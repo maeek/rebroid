@@ -70,15 +70,21 @@ test('Configuration adapts the identity, runtime summary and limits to the avail
       const secondBox = (await second.boundingBox())!
       expect(secondBox.y).toBeGreaterThan(firstBox.y + firstBox.height)
     }
-    for (const [input, slider, total] of [
-      [ram, 'Adjust RAM limit', 'Host total 32 GiB'],
-      [cpu, 'Adjust CPU limit', 'Host total 8 logical CPUs']
+    for (const [input, slider, maximum, total] of [
+      [ram, 'Adjust RAM limit', '8,192 MB max', 'Host total 32 GiB'],
+      [cpu, 'Adjust CPU limit', '4 cores max', 'Host total 8 logical CPUs']
     ] as const) {
       await expect(resources.getByRole('slider', { name: slider })).toBeVisible()
+      await expect(input).toHaveAccessibleDescription(new RegExp(total))
       const inputBox = (await input.boundingBox())!
+      const maximumBox = (await resources.getByText(maximum, { exact: true }).boundingBox())!
       const totalBox = (await resources.getByText(total, { exact: true }).boundingBox())!
-      expect(totalBox.x).toBeGreaterThan(inputBox.x + inputBox.width)
-      expect(totalBox.y).toBeLessThan(inputBox.y + inputBox.height)
+      expect(totalBox.x).toBe(inputBox.x)
+      expect(totalBox.y).toBeGreaterThan(inputBox.y + inputBox.height)
+      expect(totalBox.y).toBeGreaterThan(maximumBox.y + maximumBox.height)
+      if (width <= 390) {
+        expect(maximumBox.y).toBeGreaterThan(inputBox.y + inputBox.height)
+      }
     }
 
     await runtime.getByText('Container arguments', { exact: true }).click()

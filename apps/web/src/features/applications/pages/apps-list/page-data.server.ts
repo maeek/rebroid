@@ -1,5 +1,5 @@
-import { withStoredAppIcons } from '@/features/applications/icons/enrich'
 import { toActionError } from '@/server/actions/safe-action'
+import { getStoredAppIcons } from '@/server/app-icons/store'
 import { getRequestId } from '@/server/observability/request-id'
 import { listApplicationGallery } from '@/server/orchestrator/applications/application-gallery-query'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
@@ -10,13 +10,22 @@ import { hasPermission } from '@/shared/permissions/permissions'
 export const getAppsListPageData = async () => {
   const initialSettingsPromise = getServerOrchestratorUiSettings()
   const user = await getCurrentUserContext()
-  let orchestratorError: string | null = null
   const appsPromise = listApplicationGallery(user)
-    .then(async rows => ({ apps: await withStoredAppIcons(rows.map(toAppGalleryItem)), appsLoadedAt: Date.now() }))
+    .then(async rows => {
+      const icons = await getStoredAppIcons(rows.map(row => row.id))
+      return {
+        apps: rows.map(row => ({ ...toAppGalleryItem(row), icon: icons.get(row.id) ?? null })),
+        appsLoadedAt: Date.now(),
+        orchestratorError: null
+      }
+    })
     .catch(async error => {
       const failure = toActionError(error, await getRequestId(), 'Could not load applications.')
-      orchestratorError = `${failure.message} Reference: ${failure.requestId}`
-      return { apps: [], appsLoadedAt: undefined }
+      return {
+        apps: [],
+        appsLoadedAt: undefined,
+        orchestratorError: `${failure.message} Reference: ${failure.requestId}`
+      }
     })
   const [initialSettings, gallery] = await Promise.all([initialSettingsPromise, appsPromise])
 
@@ -29,7 +38,6 @@ export const getAppsListPageData = async () => {
     canViewSnapshots: hasPermission(user.permissions, 'applications:capture-screenshot'),
     canFilterByOwner: user.isPlatformAdmin,
     currentOwnerUserId: user.ownerUserId,
-    initialSettings,
-    orchestratorError
+    initialSettings
   }
 }

@@ -7,12 +7,7 @@ import { AppIconSkeleton } from '@/shared/ui/app-icon/app-icon-skeleton'
 
 describe('AppIconSkeleton', () => {
   it('uses the same squircle mask as the ready app icon', () => {
-    render(
-      <AppIcon
-        appId='app-1'
-        appName='Maps'
-      />
-    )
+    render(<AppIcon appName='Maps' />)
     const appIconSkeleton = AppIconSkeleton({}) as ReactElement<{ style: CSSProperties }>
 
     expect(screen.getByText('MAP').style.maskImage).toBe(appIconSquircleStyle.maskImage)

@@ -8,12 +8,10 @@ import { appIconSquircleStyle } from '@/shared/ui/app-icon/app-icon-shape'
 import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/utils/hsl-from-text'
 
 export const AppIcon = ({
-  appId: _appId,
   appName,
   icon,
   className
 }: {
-  appId: string
   appName: string
   icon?: string | null
   className?: string

@@ -20,7 +20,7 @@ type AppManageGeneralSettingsProps = {
   name: string
   nameModified?: boolean
   initialSettings: OrchestratorUiSettings
-  iconEditor: Omit<AppManageIconPanelProps, 'appId' | 'appName' | 'maxUploadSizeMb'>
+  iconEditor: Omit<AppManageIconPanelProps, 'appName' | 'maxUploadSizeMb'>
   nameError?: string
   nameInputRef?: Ref<HTMLInputElement>
   onAppNameChange: (value: string) => void
@@ -79,7 +79,6 @@ export const AppManageGeneralSettings = ({
   return (
     <AppIdentitySection
       valuesName={name}
-      nameLabel='Name'
       nameModified={nameModified}
       nameError={nameError}
       nameInputRef={nameInputRef}
@@ -98,7 +97,6 @@ export const AppManageGeneralSettings = ({
       iconSlot={
         <AppManageIconPanel
           {...iconEditor}
-          appId={appId}
           appName={name}
           maxUploadSizeMb={settings.maxApkUploadSizeMb}
         />

@@ -11,7 +11,7 @@ vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
   orchestratorAppCatalogClient: { listApplicationGallery: vi.fn() }
 }))
 vi.mock('@/server/orchestrator/get-server-ui-settings', () => ({ getServerOrchestratorUiSettings: vi.fn() }))
-vi.mock('@/server/app-icons/store', () => ({ getStoredAppIcon: vi.fn() }))
+vi.mock('@/server/app-icons/store', () => ({ getStoredAppIcons: () => Promise.resolve(new Map()) }))
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('gallery-test') }))
 vi.mock('@/server/users/owner-display-names', async importOriginal => ({
   ...(await importOriginal<typeof import('@/server/users/owner-display-names')>()),
@@ -41,7 +41,7 @@ const row = {
 describe('application gallery reads', () => {
   beforeEach(() => {
     vi.mocked(getCurrentUserContext).mockResolvedValue(owner)
-    vi.mocked(getVisibleOwnerDisplayNames).mockResolvedValue(new Map([['another-owner', 'Operations']]))
+    vi.mocked(getVisibleOwnerDisplayNames).mockReturnValue(new Map([['another-owner', 'Operations']]))
     const full = { ...row, containerId: 'private-container', apkFilePath: '/private/test.apk' }
     vi.mocked(orchestratorAppCatalogClient.listApplicationGallery).mockResolvedValue([
       full,

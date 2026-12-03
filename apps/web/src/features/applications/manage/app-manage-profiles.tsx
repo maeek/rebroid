@@ -18,6 +18,7 @@ import { hasPermission } from '@/shared/permissions/permissions'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
+import { VirtualCardGrid } from '@/shared/ui/virtual-card-grid'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
 export const AppManageProfiles = () => {
@@ -108,53 +109,57 @@ export const AppProfilesSection = ({
         title='No saved persistent profiles are available yet.'
       />
     </Visible>
-    {(loading
-      ? Array.from({ length: 3 }, (_, index) => ({ name: String(index), mode: 'persistent' as const }))
-      : profiles
-    ).map(profile => {
-      const isActive = activeProfileName === profile.name
-      const canRemove = !loading && canDeleteProfiles && !isActive
+    <VirtualCardGrid
+      label='Saved profiles'
+      items={(loading
+        ? Array.from({ length: 3 }, (_, index) => ({ name: String(index), mode: 'persistent' as const }))
+        : profiles
+      ).map(profile => ({ ...profile, id: profile.name }))}
+      rowClassName='gap-3'
+      rowGapClassName='pb-3'
+      estimatedRowHeight={72}
+      renderItem={profile => {
+        const isActive = activeProfileName === profile.name
+        const canRemove = !loading && canDeleteProfiles && !isActive
 
-      return (
-        <div
-          key={profile.name}
-          className='flex min-w-0 flex-wrap items-center gap-3 rounded-control bg-surface-band/30 p-3'
-        >
-          <span className='grid size-9 shrink-0 place-items-center rounded-control bg-surface-band text-foreground-muted'>
-            <IconDatabase className='size-4' />
-          </span>
-          <div className='min-w-0 flex-1 basis-40'>
-            <div className='flex flex-wrap items-center gap-2'>
-              <p className='text-sm font-medium [overflow-wrap:anywhere]'>
-                {loading ? (
-                  <Skeleton
-                    as='span'
-                    className='my-0.5 block h-4 w-32'
-                  />
-                ) : (
-                  profile.name
-                )}
+        return (
+          <div className='flex min-w-0 flex-wrap items-center gap-3 rounded-control bg-surface-band/30 p-3'>
+            <span className='grid size-9 shrink-0 place-items-center rounded-control bg-surface-band text-foreground-muted'>
+              <IconDatabase className='size-4' />
+            </span>
+            <div className='min-w-0 flex-1 basis-40'>
+              <div className='flex flex-wrap items-center gap-2'>
+                <p className='text-sm font-medium [overflow-wrap:anywhere]'>
+                  {loading ? (
+                    <Skeleton
+                      as='span'
+                      className='my-0.5 block h-4 w-32'
+                    />
+                  ) : (
+                    profile.name
+                  )}
+                </p>
+                <Visible when={isActive}>
+                  <Badge variant='outline'>Active</Badge>
+                </Visible>
+              </div>
+              <p className='text-xs text-foreground-muted'>
+                Persistent runtime data volume for this application profile.
               </p>
-              <Visible when={isActive}>
-                <Badge variant='outline'>Active</Badge>
-              </Visible>
             </div>
-            <p className='text-xs text-foreground-muted'>
-              Persistent runtime data volume for this application profile.
-            </p>
+            <Button
+              type='button'
+              variant='danger'
+              size='sm'
+              disabled={!canRemove}
+              onClick={() => onRemove(profile.name)}
+            >
+              <IconTrash className='size-4' />
+              Remove
+            </Button>
           </div>
-          <Button
-            type='button'
-            variant='danger'
-            size='sm'
-            disabled={!canRemove}
-            onClick={() => onRemove(profile.name)}
-          >
-            <IconTrash className='size-4' />
-            Remove
-          </Button>
-        </div>
-      )
-    })}
+        )
+      }}
+    />
   </Section>
 )
