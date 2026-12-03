@@ -144,8 +144,8 @@ export const listPermittedDefaultAiCapabilities = async (user: CurrentAutomation
     )
   )
 
-export const assertTargetApplication = async (targetDeviceId?: string | null) => {
-  if (!targetDeviceId) return
+export const assertTargetApplication = async (targetDeviceId: string) => {
+  if (!targetDeviceId) throw new PublicActionError('Choose a target device.', { code: 'validation', status: 400 })
   try {
     await requireOwnedRuntimeContext(targetDeviceId, ownedRuntimeControlMessage)
   } catch (error) {
@@ -156,7 +156,7 @@ export const assertTargetApplication = async (targetDeviceId?: string | null) =>
       userId: user.ownerUserId,
       administrator: user.isPlatformAdmin
     })
-    if (device.ownerUserId !== user.ownerUserId) {
+    if (device.ownerUserId !== user.ownerUserId || (device.transport === 'usb' && !user.isPlatformAdmin)) {
       throw new PublicActionError('Target device was not found.', { code: 'not_found', status: 404 })
     }
     return device
@@ -181,23 +181,34 @@ export const assertRunProfilePermission = (
 export const requireRunnableWorkflow = async (
   user: CurrentAutomationUser & { ownerUserId: string },
   automationId: string,
-  target: RunAutomationInput
+  target: RunAutomationInput,
+  options?: { manualRun: true }
 ) => {
+  if (options?.manualRun && target.startPolicy === 'start-if-needed') {
+    assertAutomationPermission(user, 'applications:start')
+  }
+  assertRunProfilePermission(user, target)
   const external = await assertTargetApplication(target.targetDeviceId)
+  if (options?.manualRun) assertCurrentExternalAttachment(external, target.attachmentId)
   if (external && (target.startPolicy === 'start-if-needed' || target.profileMode || target.profileName)) {
     throw new PublicActionError('External devices use their verified connection without startup or profiles.', {
       code: 'validation'
     })
   }
-  assertRunProfilePermission(user, target)
   const workflow = await orchestratorAutomationsClient.get(user.ownerUserId, automationId)
   await assertDefinitionPermissions(user, workflow.definition, Boolean(external))
   return workflow
 }
 
-export const assertCurrentExternalAttachment = async (deviceId: string, attachmentId?: string) => {
-  const external = await assertTargetApplication(deviceId)
-  if (external && (!attachmentId || attachmentId !== external.connection.attachmentId)) {
+export const assertCurrentExternalAttachment = (
+  external: Awaited<ReturnType<typeof assertTargetApplication>>,
+  attachmentId?: string
+) => {
+  if (
+    external
+      ? !attachmentId || external.connection.state !== 'ready' || attachmentId !== external.connection.attachmentId
+      : attachmentId !== undefined
+  ) {
     throw new PublicActionError('The verified attachment changed. Open the device viewer again.', {
       code: 'conflict',
       status: 409

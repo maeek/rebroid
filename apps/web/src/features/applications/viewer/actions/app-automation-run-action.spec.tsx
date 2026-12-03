@@ -7,8 +7,10 @@ import { fullPermissions } from '@/shared/permissions/permissions'
 import { previewWorkflow } from '@/shared/testing/automation-preview'
 import { AppAutomationRunAction } from './app-automation-run-action'
 
+let permissions = fullPermissions
+
 vi.mock('@/features/applications/detail/application-viewer-context', () => ({
-  useApplicationViewerContext: () => ({ app: previewApp, permissions: fullPermissions, setApp: vi.fn() })
+  useApplicationViewerContext: () => ({ app: previewApp, permissions, setApp: vi.fn() })
 }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
@@ -19,10 +21,27 @@ vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
 
 beforeEach(() => {
+  permissions = fullPermissions
   vi.resetAllMocks()
 })
 
 describe('App run workflow dialog', () => {
+  it('uses the running app and current profile for accounts without startup or switching permission', async () => {
+    permissions = { ...fullPermissions, 'applications:start': false, 'applications:switch-profile': false }
+    vi.mocked(getBff).mockResolvedValue([previewWorkflow])
+    render(<AppAutomationRunAction />)
+    fireEvent.click(screen.getByRole('button', { name: 'Run workflow' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Run workflow' })
+    await waitFor(() => expect(within(dialog).getByRole('combobox', { name: 'Workflow' })).toBeEnabled())
+    expect(within(dialog).getByRole('combobox', { name: 'Profile' })).toBeDisabled()
+    expect(within(dialog).getByRole('switch', { name: 'Start app if needed' })).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Run workflow' }))
+    expect(runAutomationAction).toHaveBeenCalledExactlyOnceWith(previewWorkflow.id, {
+      targetDeviceId: previewApp.id,
+      startPolicy: 'require-running',
+      useCurrentProfile: true
+    })
+  })
   it('uses the same profile and start controls as triggers and preserves the execution payload', async () => {
     vi.mocked(getBff).mockResolvedValue([previewWorkflow])
     let fail!: (error: Error) => void

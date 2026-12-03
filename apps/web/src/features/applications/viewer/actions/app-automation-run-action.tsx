@@ -89,9 +89,10 @@ export const AppAutomationRunAction = ({
     try {
       const result = await runAutomationAction(selectedWorkflow.id, {
         targetDeviceId: app.id,
-        profileMode,
-        profileName: profileName.trim() || 'default',
-        startPolicy: startIfNeeded ? 'start-if-needed' : 'require-running'
+        ...(canPinProfile
+          ? { profileMode, profileName: profileName.trim() || 'default' }
+          : { useCurrentProfile: true }),
+        startPolicy: startIfNeeded && canStart ? 'start-if-needed' : 'require-running'
       })
       toast({
         title: 'Workflow queued',
@@ -179,7 +180,7 @@ export const AppAutomationRunAction = ({
               name={profileName}
               savedProfiles={app.savedProfiles ?? []}
               selectedProfile={{ mode: app.profileMode, name: app.profileName ?? 'default' }}
-              disabled={running}
+              disabled={running || !canPinProfile}
               canDeleteProfiles={canDeleteProfiles}
               onDeleteProfile={deleteProfile}
               onModeChange={setProfileMode}
@@ -191,8 +192,8 @@ export const AppAutomationRunAction = ({
               layout='vertical'
             >
               <Switch
-                checked={startIfNeeded}
-                disabled={running}
+                checked={startIfNeeded && canStart}
+                disabled={running || !canStart}
                 onCheckedChange={setStartIfNeeded}
               />
             </FormField>

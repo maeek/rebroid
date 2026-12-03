@@ -137,6 +137,12 @@ its runtime before and after the viewer grant. External viewing uses the verifie
 captured by the run. [Shortcut actions](../apps/web/src/server/shortcuts/actions.ts) ·
 [Viewer grant checks](../apps/web/src/server/orchestrator/applications/viewer-grant-access.ts)
 
+Manual workflow launches on external devices require the attachment shown in the viewer. The
+web action checks the caller and attachment, and the orchestrator checks them again before queuing.
+Requesting managed startup in a manual run requires Start applications. Operators with workflow run
+access can use an already running device and its current profile. Drafting a workflow from an AI
+conversation requires workflow management, workflow run, and AI run permissions.
+
 Resource quotas apply to effective create defaults and reject unlimited update values under finite
 quotas. The orchestrator authorizes the resolved image for create and clone, including the deployment
 default and registry. The official Docker Hub `redroid/redroid` repository qualifies for Redroid-only

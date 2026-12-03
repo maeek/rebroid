@@ -25,8 +25,7 @@ export const runAutomationAction = async (id: string, input: RunAutomationInput)
   if ('shortcutInvocation' in input) {
     throw new PublicActionError('Run a saved shortcut from its shortcuts list.', { code: 'validation' })
   }
-  const automation = await requireRunnableWorkflow(user, id, input)
-  if (input.attachmentId) await assertCurrentExternalAttachment(input.targetDeviceId, input.attachmentId)
+  const automation = await requireRunnableWorkflow(user, id, input, { manualRun: true })
   const run = await orchestratorAutomationsClient.run(user.ownerUserId, id, input)
   revalidatePath('/automations')
   revalidatePath(`/automations/${id}`)
@@ -42,15 +41,16 @@ export const runAutomationAction = async (id: string, input: RunAutomationInput)
 export const runAdHocAiAutomationAction = async (input: RunAdHocAiAutomationInput) => {
   const user = await requireAutomationUser('automations:run')
   assertAutomationPermission(user, 'automations:run-ai')
+  if (input.startPolicy === 'start-if-needed') {
+    assertAutomationPermission(user, 'applications:start')
+    assertRunProfilePermission(user, input)
+  }
+  const rawShellRequested = input.rawShellPolicy === 'allowlisted'
+  if (rawShellRequested) assertAutomationPermission(user, 'automations:run-adb-shell')
   const external = await assertTargetApplication(input.targetDeviceId)
+  assertCurrentExternalAttachment(external, input.attachmentId)
   if (external) {
     assertExternalCommandPermission(user, 'ai.run')
-    if (!input.attachmentId || input.attachmentId !== external.connection.attachmentId) {
-      throw new PublicActionError('The verified attachment changed. Open the device viewer again.', {
-        code: 'conflict',
-        status: 409
-      })
-    }
     if (
       input.startPolicy === 'start-if-needed' ||
       input.profileMode ||
@@ -62,9 +62,6 @@ export const runAdHocAiAutomationAction = async (input: RunAdHocAiAutomationInpu
       })
     }
   }
-  if (input.startPolicy === 'start-if-needed') assertRunProfilePermission(user, input)
-  const rawShellRequested = input.rawShellPolicy === 'allowlisted'
-  if (rawShellRequested) assertAutomationPermission(user, 'automations:run-adb-shell')
   const capabilities = external
     ? await listPermittedDefaultAiCapabilities(user, true)
     : await listPermittedDefaultAiCapabilities(user)
@@ -86,11 +83,9 @@ export const suggestAdHocAiPromptsAction = async (input: SuggestAdHocAiPromptsIn
   const user = await requireAutomationUser('automations:run')
   assertAutomationPermission(user, 'automations:run-ai')
   const external = await assertTargetApplication(input.targetDeviceId)
+  assertCurrentExternalAttachment(external, input.attachmentId)
   if (external) {
     assertExternalCommandPermission(user, 'ai.run')
-    if (!input.attachmentId || input.attachmentId !== external.connection.attachmentId) {
-      throw new PublicActionError('The device attachment changed.', { code: 'conflict', status: 409 })
-    }
   }
   return orchestratorAutomationsClient.suggestAdHocAiPrompts(user.ownerUserId, {
     ...input,
@@ -116,8 +111,7 @@ export const listAdHocAiAutomationRunHistoryAction = async (
   const user = await requireAutomationUser('automations:run')
   assertAutomationPermission(user, 'automations:run-ai')
   const external = await assertTargetApplication(targetDeviceId)
-  if (external && (!attachmentId || attachmentId !== external.connection.attachmentId))
-    throw new PublicActionError('The device attachment changed.', { code: 'conflict', status: 409 })
+  assertCurrentExternalAttachment(external, attachmentId)
   return attachmentId
     ? orchestratorAutomationsClient.listAdHocAiRunHistory(user.ownerUserId, targetDeviceId, limit, attachmentId)
     : orchestratorAutomationsClient.listAdHocAiRunHistory(user.ownerUserId, targetDeviceId, limit)
@@ -127,8 +121,7 @@ export const clearAdHocAiAutomationRunsAction = async (targetDeviceId: string, a
   const user = await requireAutomationUser('automations:run')
   assertAutomationPermission(user, 'automations:run-ai')
   const external = await assertTargetApplication(targetDeviceId)
-  if (external && (!attachmentId || attachmentId !== external.connection.attachmentId))
-    throw new PublicActionError('The device attachment changed.', { code: 'conflict', status: 409 })
+  assertCurrentExternalAttachment(external, attachmentId)
   return attachmentId
     ? orchestratorAutomationsClient.clearAdHocAiRuns(user.ownerUserId, targetDeviceId, attachmentId)
     : orchestratorAutomationsClient.clearAdHocAiRuns(user.ownerUserId, targetDeviceId)

@@ -109,6 +109,7 @@ export const draftWorkflowFromAdHocRunAction = async ({
   visionModelId?: string
 }) => {
   const user = await requireAutomationUser('automations:manage')
+  assertAutomationPermission(user, 'automations:run')
   assertAutomationPermission(user, 'automations:run-ai')
   const run = await orchestratorAutomationsClient.getRun(user.ownerUserId, runId)
   const external = run.targetKind === 'external'

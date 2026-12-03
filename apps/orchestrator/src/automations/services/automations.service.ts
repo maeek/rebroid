@@ -303,8 +303,9 @@ export class AutomationsService {
       );
     }
     if (
-      dto.attachmentId &&
-      (device?.kind !== 'external' || dto.attachmentId !== device.attachmentId)
+      device?.kind === 'external'
+        ? !dto.attachmentId || dto.attachmentId !== device.attachmentId
+        : dto.attachmentId !== undefined
     ) {
       throw new ConflictException(
         'The verified device attachment has changed.',

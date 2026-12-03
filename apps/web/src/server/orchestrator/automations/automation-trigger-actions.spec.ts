@@ -39,7 +39,7 @@ it('checks the saved profile for omitted fields in a trigger patch', async () =>
   await expect(
     updateAutomationTriggerAction('trigger', { enabled: true, profileName: undefined, profileMode: undefined })
   ).resolves.toMatchObject({ ok: false, error: { code: 'forbidden' } })
-  expect(orchestratorAppCatalogClient.getViewerRuntime).toHaveBeenCalledWith('app')
+  expect(orchestratorAppCatalogClient.getViewerRuntime).not.toHaveBeenCalled()
   expect(orchestratorAutomationsClient.updateTrigger).not.toHaveBeenCalled()
 })
 

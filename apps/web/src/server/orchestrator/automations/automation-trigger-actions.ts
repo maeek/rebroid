@@ -2,7 +2,12 @@
 
 import { revalidatePath } from 'next/cache'
 import { runSafeAction } from '@/server/actions/safe-action'
-import { requireRunnableWorkflow, recordAutomationAudit, requireAutomationUser } from './action-helpers'
+import {
+  assertAutomationPermission,
+  requireRunnableWorkflow,
+  recordAutomationAudit,
+  requireAutomationUser
+} from './action-helpers'
 import { orchestratorAutomationsClient } from './client'
 import type { SaveAutomationTriggerInput } from '@/shared/contracts/automation'
 
@@ -57,6 +62,8 @@ export const runAutomationTriggerAction = async (id: string) =>
     async () => {
       const user = await requireAutomationUser('automations:run')
       const trigger = await orchestratorAutomationsClient.getTrigger(user.ownerUserId, id)
+      if (trigger.triggerConfig.startPolicy !== 'require-running')
+        assertAutomationPermission(user, 'applications:start')
       await requireRunnableWorkflow(user, trigger.automationId, trigger)
       const run = await orchestratorAutomationsClient.runTrigger(user.ownerUserId, id)
       revalidatePath('/automations/triggers')
