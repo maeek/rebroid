@@ -1,4 +1,4 @@
-import { firstSearchParamValue, paginationFromSearchParams } from '@/shared/model/search-params'
+import { firstSearchParamValue } from '@/shared/model/search-params'
 import type {
   PlatformContainersGridQuery,
   PlatformImagesGridQuery,
@@ -15,7 +15,6 @@ export const platformGridQueryFromSearchParams = (searchParams: PlatformGridSear
   const trait = firstSearchParamValue(searchParams.trait)
   const attachment = firstSearchParamValue(searchParams.attachment)
   return {
-    ...paginationFromSearchParams(searchParams),
     q: firstSearchParamValue(searchParams.q)?.trim() || undefined,
     ownership: ownership === 'all' ? 'all' : 'managed',
     state: firstSearchParamValue(searchParams.state)?.trim() || undefined,

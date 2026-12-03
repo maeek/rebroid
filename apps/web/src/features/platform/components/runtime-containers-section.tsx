@@ -11,7 +11,6 @@ import { Visible } from '@/components/ui/visible'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { useRuntimeContainerActions } from '../hooks/use-runtime-container-actions'
@@ -22,13 +21,14 @@ import {
 } from './runtime-containers-section-model'
 import { createContainerColumns } from './runtime-containers-table-parts'
 import { RuntimeContainerFilters } from './runtime-grid-filter-controls'
-import type { PlatformContainersGridPage, PlatformContainersGridQuery } from '@/shared/contracts/platform'
+import { createInventoryFilters } from './runtime-grid-query-utils'
+import type { PlatformContainersGridResult, PlatformContainersGridQuery } from '@/shared/contracts/platform'
 
 export const RuntimeContainersSection = ({
-  containersPage,
+  containersGrid,
   gridQuery
 }: {
-  containersPage: PlatformContainersGridPage
+  containersGrid: PlatformContainersGridResult
   gridQuery: PlatformContainersGridQuery
 }) => {
   const {
@@ -43,14 +43,11 @@ export const RuntimeContainersSection = ({
     pushGridParams,
     onSearch,
     onSortingChange,
-    onPageIndexChange,
-    onPageSizeChange,
     deselectItems,
     refresh
   } = useResourceGridController({
-    items: containersPage.items,
+    items: containersGrid.items,
     gridQuery,
-    pageSize: containersPage.pageSize,
     parseSort: sort => parsePlatformInventorySort('containers', sort),
     buildHref: buildContainersGridHref
   })
@@ -65,72 +62,23 @@ export const RuntimeContainersSection = ({
   } = useRuntimeContainerActions({ selectedContainers, deselectItems, refresh })
 
   const selectVisibleOrphaned = () => {
-    setSelectedIds(selectVisibleOrphanedContainerIds(containersPage.items, selectedIds))
+    setSelectedIds(selectVisibleOrphanedContainerIds(containersGrid.items, selectedIds))
   }
 
   const columns = useMemo(() => createContainerColumns(), [])
-  const activeFilters = [
-    ...(gridQuery.ownership === 'all'
-      ? [
-          {
-            id: 'ownership',
-            label: 'Ownership',
-            value: 'All Docker',
-            onRemove: () => pushGridParams({ ownership: 'managed', page: 1 })
-          }
-        ]
-      : []),
-    ...(gridQuery.state
-      ? [
-          {
-            id: 'state',
-            label: 'State',
-            value: gridQuery.state,
-            onRemove: () => pushGridParams({ state: undefined, page: 1 })
-          }
-        ]
-      : []),
-    ...(gridQuery.application
-      ? [
-          {
-            id: 'application',
-            label: 'Application',
-            value: containersPage.facets.applicationNames?.[gridQuery.application] ?? gridQuery.application,
-            onRemove: () => pushGridParams({ application: undefined, page: 1 })
-          }
-        ]
-      : []),
-    ...(gridQuery.image
-      ? [
-          {
-            id: 'image',
-            label: 'Image',
-            value: gridQuery.image,
-            onRemove: () => pushGridParams({ image: undefined, page: 1 })
-          }
-        ]
-      : []),
-    ...(gridQuery.network
-      ? [
-          {
-            id: 'network',
-            label: 'Network',
-            value: gridQuery.network,
-            onRemove: () => pushGridParams({ network: undefined, page: 1 })
-          }
-        ]
-      : [])
-  ]
-
-  const resetFilters = () =>
-    pushGridParams({
-      ownership: 'managed',
-      state: undefined,
-      application: undefined,
-      image: undefined,
-      network: undefined,
-      page: 1
-    })
+  const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformContainersGridQuery>(pushGridParams)
+  add('ownership', 'Ownership', gridQuery.ownership === 'all' ? 'All Docker' : undefined, 'managed')
+  add('state', 'State', gridQuery.state || undefined, undefined)
+  add(
+    'application',
+    'Application',
+    gridQuery.application
+      ? (containersGrid.facets.applicationNames?.[gridQuery.application] ?? gridQuery.application)
+      : undefined,
+    undefined
+  )
+  add('image', 'Image', gridQuery.image || undefined, undefined)
+  add('network', 'Network', gridQuery.network || undefined, undefined)
 
   return (
     <>
@@ -138,11 +86,11 @@ export const RuntimeContainersSection = ({
         surface='plain'
         contentClassName='gap-4'
       >
-        <Visible when={containersPage.orphanedCount > 0}>
+        <Visible when={containersGrid.orphanedCount > 0}>
           <div className='flex flex-wrap items-center justify-between gap-3 rounded-control border border-danger/(--feedback-border-opacity) bg-danger/10 p-3 text-sm'>
             <span className='text-danger'>
-              {containersPage.orphanedCount} managed Rebroid container
-              {containersPage.orphanedCount === 1 ? '' : 's'} no longer have an app record.
+              {containersGrid.orphanedCount} managed Rebroid container
+              {containersGrid.orphanedCount === 1 ? '' : 's'} no longer have an app record.
             </span>
             <Button
               type='button'
@@ -165,7 +113,7 @@ export const RuntimeContainersSection = ({
           onSearch={onSearch}
           filters={
             <RuntimeContainerFilters
-              page={containersPage}
+              page={containersGrid}
               query={query}
               onUpdate={pushGridParams}
             />
@@ -198,14 +146,13 @@ export const RuntimeContainersSection = ({
         >
           <DataGrid
             columns={columns}
-            data={containersPage.items}
-            totalItems={containersPage.total}
-            pageIndex={containersPage.page - 1}
-            pageSize={containersPage.pageSize}
+            data={containersGrid.items}
+            virtualized={{ fillPage: true, label: 'Docker containers', resetKey: JSON.stringify(gridQuery) }}
             getRowId={container => container.id}
             sorting={sorting}
             onSortingChange={onSortingChange}
             selection={{
+              selectAllLimit: 100,
               selectedIds,
               onSelectedIdsChange: setSelectedIds
             }}
@@ -271,14 +218,6 @@ export const RuntimeContainersSection = ({
                 </>
               )
             }}
-          />
-
-          <DataGridPagination
-            totalItems={containersPage.total}
-            pageIndex={containersPage.page - 1}
-            pageSize={containersPage.pageSize}
-            onPageIndexChange={onPageIndexChange}
-            onPageSizeChange={onPageSizeChange}
           />
         </DataGridWorkspace>
       </Section>

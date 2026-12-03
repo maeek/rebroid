@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import {
-  clampFirewallPageIndex,
   firewallAllowlistDisplay,
   firewallPolicyEnforcement,
-  firewallReconcileActionState,
   firewallAccessLabel,
   filterFirewallApplications,
   mergeFirewallApplications,
-  paginateFirewallApplications,
   selectedFirewallApplicationsFromIds,
   sortFirewallApplications
 } from './firewall-settings-model'
@@ -84,14 +81,6 @@ describe('firewall settings model', () => {
     expect(sortFirewallApplications(applications, []).map(item => item.id)).toEqual(['b', 'a'])
   })
 
-  it('paginates and clamps page indexes', () => {
-    const applications = [app('a'), app('b'), app('c')]
-
-    expect(paginateFirewallApplications(applications, 1, 2)).toEqual([applications[2]])
-    expect(clampFirewallPageIndex(3, 2, 4)).toBe(1)
-    expect(clampFirewallPageIndex(0, 20, 4)).toBe(0)
-  })
-
   it('retains and derives visible selection', () => {
     const applications = [app('a'), app('c')]
     const selectedIds = new Set(['a', 'b', 'c'])
@@ -134,23 +123,5 @@ describe('firewall settings model', () => {
     ).toMatchObject({ label: 'On next start', tone: 'neutral' })
     expect(firewallAccessLabel(app('restricted', { restricted: true }))).toBe('Approved destinations only')
     expect(firewallAccessLabel(app('open', { restricted: false }))).toBe('Unrestricted')
-  })
-
-  it('derives reconcile action state', () => {
-    expect(firewallReconcileActionState({ busy: null, applicationCount: 0, selectedCount: 0 })).toEqual({
-      disabled: true,
-      label: 'Sync all rules',
-      busy: false
-    })
-    expect(firewallReconcileActionState({ busy: 'reconcile', applicationCount: 2, selectedCount: 1 })).toEqual({
-      disabled: true,
-      label: 'Sync 1 selected',
-      busy: true
-    })
-    expect(firewallReconcileActionState({ busy: null, applicationCount: 2, selectedCount: 0 })).toEqual({
-      disabled: false,
-      label: 'Sync all rules',
-      busy: false
-    })
   })
 })

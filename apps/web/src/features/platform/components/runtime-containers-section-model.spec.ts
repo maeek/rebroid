@@ -30,11 +30,10 @@ describe('orchestrator containers section model', () => {
   it('builds compact container grid hrefs', () => {
     expect(
       buildContainersGridHref({
-        gridQuery: { q: 'app', ownership: 'managed', sort: 'name:asc', page: 3, pageSize: 25 },
-        pageSize: 25,
-        patch: { ownership: 'all', page: 1 }
+        gridQuery: { q: 'app', ownership: 'managed', sort: 'name:asc' },
+        patch: { ownership: 'all' }
       })
-    ).toBe('/runtime/containers?q=app&ownership=all&sort=name%3Aasc&page=1&pageSize=25')
+    ).toBe('/runtime/containers?q=app&ownership=all&sort=name%3Aasc')
   })
 
   it('allows bulk actions only with at least one selected container', () => {

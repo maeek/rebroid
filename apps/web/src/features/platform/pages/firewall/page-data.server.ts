@@ -1,4 +1,4 @@
-import { userService } from '@/server/auth/user'
+import { listUsernamesById } from '@/server/auth/user-queries'
 import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
 import { getRequiredServerOrchestratorUiSettings } from '@/server/orchestrator/get-server-ui-settings'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
@@ -14,12 +14,14 @@ const loadFirewallPolicies = async (): Promise<FirewallPolicyApplication[] | und
   )
   if (!enabled) return undefined
 
-  const [applications, users] = await Promise.all([listVisibleApplications(), userService.listUsers()])
-  const usernames = new Map(users.map(user => [user.id, user.username]))
-
-  return applications.map(application => ({
-    ...application,
-    ownerUsername: application.ownerUserId ? usernames.get(application.ownerUserId) : undefined
+  const [applications, usernames] = await Promise.all([listVisibleApplications(), listUsernamesById()])
+  return applications.map(({ id, name, ownerUserId, status, network }) => ({
+    id,
+    name,
+    ownerUserId,
+    ownerUsername: ownerUserId ? usernames.get(ownerUserId) : undefined,
+    status: { currentStatus: status.currentStatus },
+    network: { policy: network.policy }
   }))
 }
 

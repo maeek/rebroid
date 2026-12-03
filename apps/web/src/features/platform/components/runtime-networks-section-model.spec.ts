@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { summarizePlatformBulkRemoveResults } from './runtime-grid-query-utils'
 import {
   buildNetworksGridHref,
   canRemoveSelectedNetworks,
-  networkHasAttachedContainers,
-  summarizeNetworkRemoveResults
+  networkHasAttachedContainers
 } from './runtime-networks-section-model'
 import type { PlatformNetwork } from '@/shared/contracts/platform'
 
@@ -26,21 +26,19 @@ describe('orchestrator networks section model', () => {
   it('builds compact hrefs from existing grid query plus patch values', () => {
     expect(
       buildNetworksGridHref({
-        gridQuery: { q: 'redroid', ownership: 'managed', sort: 'name:asc', page: 3, pageSize: 25 },
-        pageSize: 25,
-        patch: { q: 'infra', page: 1 }
+        gridQuery: { q: 'redroid', ownership: 'managed', sort: 'name:asc' },
+        patch: { q: 'infra' }
       })
-    ).toBe('/runtime/networks?q=infra&sort=name%3Aasc&page=1&pageSize=25')
+    ).toBe('/runtime/networks?q=infra&sort=name%3Aasc')
   })
 
   it('omits default managed ownership and empty query values', () => {
     expect(
       buildNetworksGridHref({
         gridQuery: { ownership: 'managed' },
-        pageSize: 50,
-        patch: { q: undefined, page: 1 }
+        patch: { q: undefined }
       })
-    ).toBe('/runtime/networks?page=1&pageSize=50')
+    ).toBe('/runtime/networks')
   })
 
   it('detects attached containers before danger network removal', () => {
@@ -55,14 +53,17 @@ describe('orchestrator networks section model', () => {
   })
 
   it('summarizes bulk remove results for toast feedback', () => {
-    expect(summarizeNetworkRemoveResults([{ status: 'fulfilled', value: undefined }])).toEqual({
+    expect(summarizePlatformBulkRemoveResults([{ status: 'fulfilled', value: undefined }], 'network')).toEqual({
       title: 'Selected networks removed'
     })
     expect(
-      summarizeNetworkRemoveResults([
-        { status: 'rejected', reason: new Error('failed') },
-        { status: 'rejected', reason: new Error('failed again') }
-      ])
+      summarizePlatformBulkRemoveResults(
+        [
+          { status: 'rejected', reason: new Error('failed') },
+          { status: 'rejected', reason: new Error('failed again') }
+        ],
+        'network'
+      )
     ).toEqual({
       title: 'Some networks could not be removed',
       description: '0 succeeded, 2 failed. failed',

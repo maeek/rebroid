@@ -1,29 +1,27 @@
-import { normalizePagination } from '@/shared/model/pagination'
 import { parsePlatformInventorySort, type PlatformInventoryResource } from '@/shared/model/platform-inventory-sort'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { resolvePlatformImageRuntimeMetadata } from '@/shared/model/runtime-image/runtime-image-metadata'
 import type {
   PlatformContainer,
-  PlatformContainersGridPage,
+  PlatformContainersGridResult,
   PlatformContainersGridQuery,
   PlatformImage,
-  PlatformImagesGridPage,
+  PlatformImagesGridResult,
   PlatformImagesGridQuery,
   PlatformNetwork,
-  PlatformNetworksGridPage,
+  PlatformNetworksGridResult,
   PlatformNetworksGridQuery
 } from '@/shared/contracts/platform'
 
-const inventoryPage = <T extends { id: string }>(
+const sortInventory = <T extends { id: string }>(
   items: T[],
-  query: { page?: number; pageSize?: number; sort?: string },
+  sort: string | undefined,
   resource: PlatformInventoryResource,
   compareField: (field: string, left: T, right: T) => number,
   priority?: (left: T, right: T) => number
 ) => {
-  const { page, pageSize } = normalizePagination(query)
-  const sorting = parsePlatformInventorySort(resource, query.sort)
-  const sorted = items.toSorted((left, right) => {
+  const sorting = parsePlatformInventorySort(resource, sort)
+  return items.toSorted((left, right) => {
     const rank = priority?.(left, right)
     if (rank) return rank
     for (const { id, desc } of sorting) {
@@ -32,14 +30,12 @@ const inventoryPage = <T extends { id: string }>(
     }
     return left.id.localeCompare(right.id)
   })
-  const offset = (page - 1) * pageSize
-  return { items: sorted.slice(offset, offset + pageSize), total: sorted.length, page, pageSize }
 }
 
+const numericCollator = new Intl.Collator(undefined, { numeric: true })
+
 const uniqueValues = (values: Array<string | null | undefined>) =>
-  Array.from(new Set(values.filter((value): value is string => Boolean(value)))).toSorted((left, right) =>
-    left.localeCompare(right, undefined, { numeric: true })
-  )
+  Array.from(new Set(values.filter((value): value is string => Boolean(value)))).toSorted(numericCollator.compare)
 
 const containerName = (container: PlatformContainer) => container.names[0] ?? container.shortId
 
@@ -58,44 +54,40 @@ const compareContainers = (field: string, left: PlatformContainer, right: Platfo
 const containerPriority = (left: PlatformContainer, right: PlatformContainer) =>
   Number(right.orphaned) - Number(left.orphaned) || Number(right.managed) - Number(left.managed)
 
-export const platformContainersGridPage = (
+export const platformContainersGridResult = (
   containers: PlatformContainer[],
   query: PlatformContainersGridQuery = {}
-): PlatformContainersGridPage => {
+): PlatformContainersGridResult => {
   const search = query.q?.trim().toLowerCase()
   const orphanedCount = containers.filter(container => container.orphaned).length
-  const scoped = query.ownership === 'all' ? containers : containers.filter(container => container.managed)
-  const structured = scoped.filter(container => {
+  const filtered = containers.filter(container => {
+    if (query.ownership !== 'all' && !container.managed) return false
     if (query.state && container.state !== query.state) return false
     if (query.application && container.applicationId !== query.application) return false
     if (query.image && container.image !== query.image) return false
     if (query.network && !container.networks.includes(query.network)) return false
-    return true
+    if (!search) return true
+    return [
+      container.id,
+      container.shortId,
+      ...container.names,
+      container.image,
+      container.imageId,
+      container.command,
+      container.state,
+      container.status,
+      container.orphaned ? 'orphaned' : '',
+      container.applicationId ?? '',
+      container.applicationName ?? '',
+      container.component ?? '',
+      ...container.networks
+    ]
+      .join(' ')
+      .toLowerCase()
+      .includes(search)
   })
-  const filtered = search
-    ? structured.filter(container =>
-        [
-          container.id,
-          container.shortId,
-          ...container.names,
-          container.image,
-          container.imageId,
-          container.command,
-          container.state,
-          container.status,
-          container.orphaned ? 'orphaned' : '',
-          container.applicationId ?? '',
-          container.applicationName ?? '',
-          container.component ?? '',
-          ...container.networks
-        ]
-          .join(' ')
-          .toLowerCase()
-          .includes(search)
-      )
-    : structured
   return {
-    ...inventoryPage(filtered, query, 'containers', compareContainers, containerPriority),
+    items: sortInventory(filtered, query.sort, 'containers', compareContainers, containerPriority),
     orphanedCount,
     facets: {
       states: uniqueValues(containers.map(container => container.state)),
@@ -120,10 +112,10 @@ const compareImages = (field: string, left: PlatformImage, right: PlatformImage)
   return field === 'containers' ? left.containers - right.containers : 0
 }
 
-export const platformImagesGridPage = (
+export const platformImagesGridResult = (
   images: PlatformImage[],
   query: PlatformImagesGridQuery = {}
-): PlatformImagesGridPage => {
+): PlatformImagesGridResult => {
   const search = query.q?.trim().toLowerCase()
   const imageDetails = images.map(image => ({ image, metadata: resolvePlatformImageRuntimeMetadata(image).metadata }))
   const scoped = query.ownership === 'all' ? imageDetails : imageDetails.filter(({ image }) => image.managed)
@@ -156,7 +148,7 @@ export const platformImagesGridPage = (
       )
     : structured
   return {
-    ...inventoryPage(filtered, query, 'images', compareImages),
+    items: sortInventory(filtered, query.sort, 'images', compareImages),
     facets: {
       androidVersions: uniqueValues(imageDetails.map(({ metadata }) => metadata.androidVersion)),
       architectures: uniqueValues(imageDetails.map(({ metadata }) => metadata.architecture))
@@ -169,10 +161,10 @@ const compareNetworks = (field: string, left: PlatformNetwork, right: PlatformNe
   return field === 'containers' ? left.containers.length - right.containers.length : 0
 }
 
-export const platformNetworksGridPage = (
+export const platformNetworksGridResult = (
   networks: PlatformNetwork[],
   query: PlatformNetworksGridQuery = {}
-): PlatformNetworksGridPage => {
+): PlatformNetworksGridResult => {
   const search = query.q?.trim().toLowerCase()
   const scoped = query.ownership === 'all' ? networks : networks.filter(network => network.managed)
   const structured = scoped.filter(network => {
@@ -203,9 +195,9 @@ export const platformNetworksGridPage = (
       )
     : structured
   return {
-    ...inventoryPage(
+    items: sortInventory(
       filtered,
-      query,
+      query.sort,
       'networks',
       compareNetworks,
       (left, right) => Number(right.managed) - Number(left.managed)

@@ -34,8 +34,6 @@ export type PlatformUsageFilter = 'all' | 'in-use' | 'unused' | 'unknown'
 export type PlatformAttachmentFilter = 'all' | 'attached' | 'unattached'
 
 interface PlatformGridQuery {
-  page?: number
-  pageSize?: number
   q?: string
   ownership?: PlatformResourceOwnership
   sort?: string
@@ -49,11 +47,8 @@ export interface PlatformImagesGridQuery extends PlatformGridQuery {
   gmsMode?: 'all' | 'none' | 'microg' | 'gapps'
 }
 
-export interface PlatformImagesGridPage {
+export interface PlatformImagesGridResult {
   items: PlatformImage[]
-  total: number
-  page: number
-  pageSize: number
   facets: {
     androidVersions: string[]
     architectures: string[]
@@ -67,11 +62,8 @@ export interface PlatformContainersGridQuery extends PlatformGridQuery {
   network?: string
 }
 
-export interface PlatformContainersGridPage {
+export interface PlatformContainersGridResult {
   items: PlatformContainer[]
-  total: number
-  page: number
-  pageSize: number
   orphanedCount: number
   facets: {
     states: string[]
@@ -89,11 +81,8 @@ export interface PlatformNetworksGridQuery extends PlatformGridQuery {
   attachment?: PlatformAttachmentFilter
 }
 
-export interface PlatformNetworksGridPage {
+export interface PlatformNetworksGridResult {
   items: PlatformNetwork[]
-  total: number
-  page: number
-  pageSize: number
   facets: {
     drivers: string[]
     scopes: string[]

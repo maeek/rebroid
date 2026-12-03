@@ -5,16 +5,16 @@ import { RuntimeInventoryLoadingSection } from './runtime-inventory-loading-sect
 import { RuntimeInventoryPage, useInventoryRefresh } from './runtime-inventory-page'
 import { RuntimeNetworksSection } from './runtime-networks-section'
 import { createNetworkColumns } from './runtime-networks-table-parts'
-import type { PlatformNetworksGridPage, PlatformNetworksGridQuery } from '@/shared/contracts/platform'
+import type { PlatformNetworksGridResult, PlatformNetworksGridQuery } from '@/shared/contracts/platform'
 
 export const RuntimeNetworksPageClient = ({
-  networksPage,
+  networksGrid,
   gridQuery
 }: {
-  networksPage: PlatformNetworksGridPage
+  networksGrid: PlatformNetworksGridResult
   gridQuery: PlatformNetworksGridQuery
 }) => {
-  const refresh = useInventoryRefresh(networksPage)
+  const refresh = useInventoryRefresh(networksGrid)
 
   return (
     <RuntimeInventoryPage
@@ -22,7 +22,7 @@ export const RuntimeNetworksPageClient = ({
       refresh={refresh}
     >
       <RuntimeNetworksSection
-        networksPage={networksPage}
+        networksGrid={networksGrid}
         gridQuery={gridQuery}
       />
     </RuntimeInventoryPage>

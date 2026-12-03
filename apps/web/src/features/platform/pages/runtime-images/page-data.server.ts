@@ -3,5 +3,5 @@ import { platformGridQueryFromSearchParams, type PlatformGridSearchParams } from
 
 export const loadRuntimeImagesPageData = async (searchParams: PlatformGridSearchParams) => {
   const gridQuery = platformGridQueryFromSearchParams(searchParams)
-  return { gridQuery, imagesPage: await listPlatformImagesGridAction(gridQuery) }
+  return { gridQuery, imagesGrid: await listPlatformImagesGridAction(gridQuery) }
 }

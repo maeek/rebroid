@@ -5,16 +5,16 @@ import { RuntimeContainersSection } from './runtime-containers-section'
 import { createContainerColumns } from './runtime-containers-table-parts'
 import { RuntimeInventoryLoadingSection } from './runtime-inventory-loading-section'
 import { RuntimeInventoryPage, useInventoryRefresh } from './runtime-inventory-page'
-import type { PlatformContainersGridPage, PlatformContainersGridQuery } from '@/shared/contracts/platform'
+import type { PlatformContainersGridResult, PlatformContainersGridQuery } from '@/shared/contracts/platform'
 
 export const RuntimeContainersPageClient = ({
-  containersPage,
+  containersGrid,
   gridQuery
 }: {
-  containersPage: PlatformContainersGridPage
+  containersGrid: PlatformContainersGridResult
   gridQuery: PlatformContainersGridQuery
 }) => {
-  const refresh = useInventoryRefresh(containersPage)
+  const refresh = useInventoryRefresh(containersGrid)
 
   return (
     <RuntimeInventoryPage
@@ -22,7 +22,7 @@ export const RuntimeContainersPageClient = ({
       refresh={refresh}
     >
       <RuntimeContainersSection
-        containersPage={containersPage}
+        containersGrid={containersGrid}
         gridQuery={gridQuery}
       />
     </RuntimeInventoryPage>

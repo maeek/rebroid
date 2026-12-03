@@ -26,11 +26,10 @@ describe('orchestrator images section model', () => {
   it('builds compact image grid hrefs', () => {
     expect(
       buildImagesGridHref({
-        gridQuery: { q: 'redroid', ownership: 'managed', sort: 'createdAt:desc', page: 3, pageSize: 25 },
-        pageSize: 25,
-        patch: { q: 'base', page: 1 }
+        gridQuery: { q: 'redroid', ownership: 'managed', sort: 'createdAt:desc' },
+        patch: { q: 'base' }
       })
-    ).toBe('/runtime/images?q=base&sort=createdAt%3Adesc&page=1&pageSize=25')
+    ).toBe('/runtime/images?q=base&sort=createdAt%3Adesc')
   })
 
   it('allows bulk image removal only when at least one image is selected', () => {

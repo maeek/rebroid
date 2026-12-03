@@ -5,15 +5,15 @@ import { requireAdmin } from '@/server/auth/authorization'
 import { orchestratorPlatformClient } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
 import { runAuditedPlatformAction } from './platform-audit'
-import { platformContainersGridPage } from './platform-grid-utils'
-import type { PlatformContainersGridPage, PlatformContainersGridQuery } from '@/shared/contracts/platform'
+import { platformContainersGridResult } from './platform-grid-utils'
+import type { PlatformContainersGridResult, PlatformContainersGridQuery } from '@/shared/contracts/platform'
 
 export const listPlatformContainersGridAction = async (
   query: PlatformContainersGridQuery = {}
-): Promise<PlatformContainersGridPage> => {
+): Promise<PlatformContainersGridResult> => {
   await requireAdmin()
   const containers = await resolveContainerApplicationNames(await orchestratorPlatformClient.listPlatformContainers())
-  return platformContainersGridPage(containers, query)
+  return platformContainersGridResult(containers, query)
 }
 
 export const getPlatformContainerAction = async (id: string) => {

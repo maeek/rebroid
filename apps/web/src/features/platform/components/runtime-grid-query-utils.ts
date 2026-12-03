@@ -1,9 +1,8 @@
 import { type ActionResult } from '@/shared/actions/action-result'
 import { summarizeBulkResults } from '@/shared/actions/bulk-action-results'
+import type { DataGridFilterEntry } from '@/shared/ui/data-grid/data-grid-workspace'
 
 type PlatformGridQuery = {
-  page?: number
-  pageSize?: number
   q?: string
   ownership?: string
   sort?: string
@@ -12,7 +11,6 @@ type PlatformGridQuery = {
 type PlatformGridHrefInput<TQuery extends PlatformGridQuery> = {
   basePath: string
   gridQuery: TQuery
-  pageSize: number
   patch: Partial<TQuery>
 }
 
@@ -37,15 +35,12 @@ export const compactPlatformGridParams = (values: Record<string, string | number
 export const buildPlatformGridHref = <TQuery extends PlatformGridQuery>({
   basePath,
   gridQuery,
-  pageSize,
   patch
 }: PlatformGridHrefInput<TQuery>) => {
   const query = { ...gridQuery, ...patch }
   const params = compactPlatformGridParams({
     ...query,
-    ownership: query.ownership ?? 'managed',
-    page: query.page ?? 1,
-    pageSize: query.pageSize ?? pageSize
+    ownership: query.ownership ?? 'managed'
   })
 
   return `${basePath}${params.size ? `?${params.toString()}` : ''}`
@@ -56,3 +51,19 @@ export const summarizePlatformBulkRemoveResults = (
   resourceLabel: string
 ): PlatformBulkRemoveToast =>
   summarizeBulkResults(results, `Selected ${resourceLabel}s removed`, `Some ${resourceLabel}s could not be removed`)
+
+export function createInventoryFilters<Q extends object>(push: (patch: Partial<Q>) => void) {
+  const activeFilters: DataGridFilterEntry[] = []
+  const defaults: Partial<Q> = {}
+  function add<K extends Extract<keyof Q, string>>(id: K, label: string, value: string | undefined, reset: Q[K]) {
+    defaults[id] = reset
+    if (value === undefined) return
+    const onRemove = () => {
+      const patch: Partial<Q> = {}
+      patch[id] = reset
+      push(patch)
+    }
+    activeFilters.push({ id, label, value, onRemove })
+  }
+  return { add, activeFilters, resetFilters: () => push(defaults) }
+}

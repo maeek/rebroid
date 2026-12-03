@@ -22,6 +22,11 @@ beforeEach(() => {
 })
 
 describe('Network policies workflow', () => {
+  it('disables Sync all rules for an empty inventory', () => {
+    render(<FirewallSettings initialApplications={[]} />)
+    expect(screen.getByRole('button', { name: 'Sync all rules' })).toBeDisabled()
+  })
+
   it('offers Sync all rules without selection and prevents repeated submission', async () => {
     let finish!: () => void
     vi.mocked(reconcileNetworkPoliciesAction).mockImplementation(
@@ -57,7 +62,7 @@ describe('Network policies workflow', () => {
     render(
       <FirewallSettings initialApplications={[{ ...applicationPreview, ownerUsername: 'alice' }, applications[1]]} />
     )
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Select current page' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all matching rows' }))
     fireEvent.click(screen.getByRole('button', { name: 'Sync 2 selected' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Sync 1 selected' })).toBeEnabled())
     expect(screen.getByRole('link', { name: 'Inventory worker · alice' })).toBeVisible()
@@ -100,7 +105,7 @@ describe('Network policies workflow', () => {
     fireEvent.keyDown(drawer, { key: 'Escape' })
     await waitFor(() => expect(drawer).not.toBeVisible())
     expect(screen.queryByRole('link', { name: 'Reports worker' })).toBeNull()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Select current page' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all matching rows' }))
     fireEvent.click(screen.getByRole('button', { name: 'Sync 1 selected' }))
 
     expect(await screen.findByText('Needs attention')).toBeVisible()

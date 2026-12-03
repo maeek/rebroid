@@ -17,23 +17,19 @@ import { approvedDestinationsLabel, unrestrictedAccessLabel } from '@/shared/mod
 import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import {
-  clampFirewallPageIndex,
-  firewallReconcileActionState,
   firewallPolicyEnforcement,
   filterFirewallApplications,
   mergeFirewallApplications,
-  paginateFirewallApplications,
   selectedFirewallApplicationsFromIds,
   sortFirewallApplications
 } from '../model/firewall-settings-model'
 import { firewallPolicyColumns } from '../ui/firewall-policy-columns'
-import type { AndroidApplication, FirewallPolicyApplication } from '@/shared/contracts/application'
+import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { SortingState } from '@tanstack/react-table'
 
-const matchesAccess = (application: AndroidApplication, filter: string) =>
+const matchesAccess = (application: FirewallPolicyApplication, filter: string) =>
   filter === 'all' || application.network.policy.enabled === (filter === 'restricted')
 
 export const FirewallSettings = ({
@@ -49,8 +45,8 @@ export const FirewallSettings = ({
   const [snapshot, setSnapshot] = useState(initialApplications)
   const [applications, setApplications] = useState(initialApplications)
   const [reconciling, setReconciling] = useState(false)
-  const refreshStatus = refreshing ? 'refresh' : null
-  const busy = reconciling ? 'reconcile' : refreshStatus
+  const busy = reconciling || refreshing
+  const syncDisabled = busy || applications.length === 0
   const [search, setSearch] = useState('')
   const [submittedSearch, setSubmittedSearch] = useState('')
   const [accessFilter, setAccessFilter] = useState('all')
@@ -58,8 +54,6 @@ export const FirewallSettings = ({
   const [enforcementFilter, setEnforcementFilter] = useState('all')
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
-  const [pageIndex, setPageIndex] = useState(0)
-  const [pageSize, setPageSize] = useState(20)
   if (snapshot !== initialApplications) {
     setSnapshot(initialApplications)
     setApplications(initialApplications)
@@ -80,22 +74,8 @@ export const FirewallSettings = ({
     () => sortFirewallApplications(filteredApplications, sorting),
     [filteredApplications, sorting]
   )
-  const paginatedApplications = useMemo(
-    () => paginateFirewallApplications(sortedApplications, pageIndex, pageSize),
-    [pageIndex, pageSize, sortedApplications]
-  )
   const selectedApplications = selectedFirewallApplicationsFromIds(sortedApplications, selectedIds)
-  const reconcileAction = firewallReconcileActionState({
-    applicationCount: applications.length,
-    busy,
-    selectedCount: selectedApplications.length
-  })
 
-  useEffect(() => setPageIndex(0), [submittedSearch])
-  useEffect(() => {
-    const nextPageIndex = clampFirewallPageIndex(sortedApplications.length, pageSize, pageIndex)
-    if (pageIndex !== nextPageIndex) setPageIndex(nextPageIndex)
-  }, [pageIndex, pageSize, sortedApplications.length])
   useEffect(() => {
     setSelectedIds(current => retainVisibleSelectedIds(sortedApplications, current))
   }, [sortedApplications])
@@ -187,7 +167,7 @@ export const FirewallSettings = ({
       contentClassName='gap-4'
     >
       <DataGridWorkspace
-        disabled={busy !== null}
+        disabled={busy}
         search={search}
         searchPlaceholder='Search policies'
         onSearchChange={setSearch}
@@ -299,44 +279,43 @@ export const FirewallSettings = ({
           <MutationButton
             type='button'
             variant='ghost'
-            disabled={loading || reconcileAction.disabled}
-            pending={reconcileAction.busy}
+            disabled={loading || syncDisabled}
+            pending={reconciling}
             pendingLabel='Syncing…'
             onClick={() => void reconcileSelected()}
           >
             <IconShieldCheck className='size-4' />
-            {selectedApplications.length === 0 ? reconcileAction.label : 'Sync all rules'}
+            Sync all rules
           </MutationButton>
         }
         bulkActions={
           <MutationButton
             type='button'
             variant='ghost'
-            disabled={reconcileAction.disabled}
-            pending={reconcileAction.busy}
+            disabled={syncDisabled}
+            pending={reconciling}
             pendingLabel='Syncing…'
             onClick={() => void reconcileSelected()}
           >
             <IconShieldCheck className='size-4' />
-            {reconcileAction.label}
+            {selectedApplications.length ? `Sync ${selectedApplications.length} selected` : 'Sync all rules'}
           </MutationButton>
         }
       >
         <DataGrid
           columns={firewallPolicyColumns}
           loading={loading ? { rowCount: 4, selectable: true, rowMenu: false } : false}
-          data={paginatedApplications}
-          totalItems={sortedApplications.length}
-          pageIndex={pageIndex}
-          pageSize={pageSize}
+          data={sortedApplications}
+          virtualized={{
+            label: 'Firewall applications',
+            resetKey: JSON.stringify([submittedSearch, accessFilter, runtimeFilter, enforcementFilter])
+          }}
           getRowId={application => application.id}
           sorting={sorting}
-          onSortingChange={updater => {
-            setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
-            setPageIndex(0)
-          }}
+          onSortingChange={setSorting}
           selection={{
-            disabled: busy !== null,
+            disabled: busy,
+            selectAllLimit: 100,
             selectedIds,
             onSelectedIdsChange: setSelectedIds
           }}
@@ -348,17 +327,6 @@ export const FirewallSettings = ({
               description='Network policies will appear here when application containers are configured.'
             />
           }
-        />
-        <DataGridPagination
-          loading={loading}
-          totalItems={sortedApplications.length}
-          pageIndex={pageIndex}
-          pageSize={pageSize}
-          onPageIndexChange={setPageIndex}
-          onPageSizeChange={size => {
-            setPageSize(size)
-            setPageIndex(0)
-          }}
         />
       </DataGridWorkspace>
     </Section>

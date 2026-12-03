@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { requireAdmin } from '@/server/auth/authorization'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
 import { resolveContainerApplicationNames } from './container-application-names'
-import { platformContainersGridPage } from './platform-grid-utils'
+import { platformContainersGridResult } from './platform-grid-utils'
 import type { PlatformContainer } from '@/shared/contracts/platform'
 
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
@@ -51,8 +51,32 @@ describe('container application names', () => {
     expect(result[0]).toMatchObject({ applicationId: 'app-id', applicationName: 'Inventory worker' })
     expect(result[1]).toMatchObject({ applicationId: 'deleted', applicationName: null })
     expect(orchestratorAppCatalogClient.listApplicationSummaries).toHaveBeenCalledOnce()
-    expect(platformContainersGridPage(result, { q: 'Inventory worker' }).items).toHaveLength(1)
-    expect(platformContainersGridPage(result).facets.applicationNames).toEqual({ 'app-id': 'Inventory worker' })
+    expect(platformContainersGridResult(result, { q: 'Inventory worker' }).items).toHaveLength(1)
+    expect(platformContainersGridResult(result).facets.applicationNames).toEqual({ 'app-id': 'Inventory worker' })
+  })
+
+  it('retains the complete naturally ordered filters when ownership, relationship and text searches narrow the rows', () => {
+    const networks = ['net10', 'net02', 'net2', 'Nét1', 'Ne\u0301t1', '', 'net10']
+    const rows = networks.map((network, index) => ({
+      ...container,
+      id: String(index),
+      managed: index < 3,
+      orphaned: index === 4,
+      applicationName: 'Inventory worker',
+      networks: [network]
+    }))
+    const result = platformContainersGridResult(rows, {
+      network: 'net10',
+      state: 'running',
+      application: 'app-id',
+      image: 'runtime',
+      q: '  INVENTORY worker  '
+    })
+    expect(result.items.map(item => item.id)).toEqual(['0'])
+    expect(result.orphanedCount).toBe(1)
+    expect(result.facets.networks).toEqual(
+      [...new Set(networks.filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    )
   })
 
   it('preserves inventory when names are unavailable and skips lookup for unmanaged containers', async () => {

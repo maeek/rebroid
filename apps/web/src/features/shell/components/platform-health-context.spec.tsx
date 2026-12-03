@@ -112,17 +112,19 @@ describe('platform health navigation', () => {
     expect(screen.getByRole('link', { name: 'All apps' })).not.toHaveAttribute('aria-current')
   })
 
-  it('removes the entire Devices section for an administrator when the feature turns off', () => {
+  it('removes Devices and External ADB for an administrator when the feature turns off', () => {
     mockPoll()
     navigation.pathname = '/devices'
     const { rerender } = render(sidebar(true, true, true))
     expect(screen.getByRole('link', { name: 'All devices' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Register device' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'External ADB' })).toHaveAttribute('href', '/platform/external-adb')
 
     rerender(sidebar(true, true, false))
     expect(screen.queryByText('Devices', { exact: true })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'All devices' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Register device' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'External ADB' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'All apps' })).toBeVisible()
   })
 

@@ -8,11 +8,11 @@ import { orchestratorPlatformClient } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
 import { resolveManualImageReference } from './manual-image-reference'
 import { runAuditedPlatformAction } from './platform-audit'
-import { platformImagesGridPage } from './platform-grid-utils'
+import { platformImagesGridResult } from './platform-grid-utils'
 import type {
   ContainerImageBuildKind,
   ContainerImageRecipeInput,
-  PlatformImagesGridPage,
+  PlatformImagesGridResult,
   PlatformImagesGridQuery,
   StartContainerImageBuildInput
 } from '@/shared/contracts/platform'
@@ -24,9 +24,9 @@ export const listPlatformImagesAction = async () => {
 
 export const listPlatformImagesGridAction = async (
   query: PlatformImagesGridQuery = {}
-): Promise<PlatformImagesGridPage> => {
+): Promise<PlatformImagesGridResult> => {
   await requireAdmin()
-  return platformImagesGridPage(await orchestratorPlatformClient.listPlatformImages(), query)
+  return platformImagesGridResult(await orchestratorPlatformClient.listPlatformImages(), query)
 }
 
 export const getPlatformImageAction = async (id: string) => {

@@ -7,23 +7,24 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
+import { removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
-import { useRuntimeImageActions } from '../hooks/use-runtime-image-actions'
+import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
 import { RuntimeImageFilters } from './runtime-grid-filter-controls'
+import { createInventoryFilters } from './runtime-grid-query-utils'
 import { buildImagesGridHref, canRemoveSelectedImages, getImageRemoveDialogLabel } from './runtime-images-section-model'
 import { createImageColumns } from './runtime-images-table-parts'
-import type { PlatformImagesGridPage, PlatformImagesGridQuery } from '@/shared/contracts/platform'
+import type { PlatformImage, PlatformImagesGridResult, PlatformImagesGridQuery } from '@/shared/contracts/platform'
 
 export const RuntimeImagesSection = ({
-  imagesPage,
+  imagesGrid,
   gridQuery
 }: {
-  imagesPage: PlatformImagesGridPage
+  imagesGrid: PlatformImagesGridResult
   gridQuery: PlatformImagesGridQuery
 }) => {
   const {
@@ -38,85 +39,29 @@ export const RuntimeImagesSection = ({
     pushGridParams,
     onSearch,
     onSortingChange,
-    onPageIndexChange,
-    onPageSizeChange,
     deselectItems,
     refresh
   } = useResourceGridController({
-    items: imagesPage.items,
+    items: imagesGrid.items,
     gridQuery,
-    pageSize: imagesPage.pageSize,
     parseSort: sort => parsePlatformInventorySort('images', sort),
     buildHref: buildImagesGridHref
   })
-  const { pendingRemove, setPendingRemove, busyId, removeImages } = useRuntimeImageActions({
+  const { pendingRemove, setPendingRemove, busyId, confirmRemoval } = useRuntimeRemoval<PlatformImage>({
+    resource: 'image',
+    remove: removePlatformImageAction,
     deselectItems,
     refresh
   })
 
   const columns = useMemo(() => createImageColumns(), [])
-  const activeFilters = [
-    ...(gridQuery.ownership === 'all'
-      ? [
-          {
-            id: 'ownership',
-            label: 'Ownership',
-            value: 'All Docker',
-            onRemove: () => pushGridParams({ ownership: 'managed', page: 1 })
-          }
-        ]
-      : []),
-    ...(gridQuery.usage && gridQuery.usage !== 'all'
-      ? [
-          {
-            id: 'usage',
-            label: 'Usage',
-            value: gridQuery.usage,
-            onRemove: () => pushGridParams({ usage: 'all', page: 1 })
-          }
-        ]
-      : []),
-    ...(gridQuery.runtimeKind && gridQuery.runtimeKind !== 'all'
-      ? [
-          {
-            id: 'runtimeKind',
-            label: 'Runtime',
-            value: gridQuery.runtimeKind,
-            onRemove: () => pushGridParams({ runtimeKind: 'all', page: 1 })
-          }
-        ]
-      : []),
-    ...(gridQuery.androidVersion
-      ? [
-          {
-            id: 'androidVersion',
-            label: 'Android',
-            value: gridQuery.androidVersion,
-            onRemove: () => pushGridParams({ androidVersion: undefined, page: 1 })
-          }
-        ]
-      : []),
-    ...(gridQuery.architecture
-      ? [
-          {
-            id: 'architecture',
-            label: 'Architecture',
-            value: gridQuery.architecture,
-            onRemove: () => pushGridParams({ architecture: undefined, page: 1 })
-          }
-        ]
-      : []),
-    ...(gridQuery.gmsMode && gridQuery.gmsMode !== 'all'
-      ? [
-          {
-            id: 'gmsMode',
-            label: 'Google services',
-            value: gridQuery.gmsMode,
-            onRemove: () => pushGridParams({ gmsMode: 'all', page: 1 })
-          }
-        ]
-      : [])
-  ]
+  const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformImagesGridQuery>(pushGridParams)
+  add('ownership', 'Ownership', gridQuery.ownership === 'all' ? 'All Docker' : undefined, 'managed')
+  add('usage', 'Usage', gridQuery.usage === 'all' ? undefined : gridQuery.usage, 'all')
+  add('runtimeKind', 'Runtime', gridQuery.runtimeKind === 'all' ? undefined : gridQuery.runtimeKind, 'all')
+  add('androidVersion', 'Android', gridQuery.androidVersion || undefined, undefined)
+  add('architecture', 'Architecture', gridQuery.architecture || undefined, undefined)
+  add('gmsMode', 'Google services', gridQuery.gmsMode === 'all' ? undefined : gridQuery.gmsMode, 'all')
 
   return (
     <>
@@ -134,7 +79,7 @@ export const RuntimeImagesSection = ({
           onSearch={onSearch}
           filters={
             <RuntimeImageFilters
-              page={imagesPage}
+              page={imagesGrid}
               query={query}
               onUpdate={pushGridParams}
             />
@@ -142,17 +87,7 @@ export const RuntimeImagesSection = ({
           filterTitle='Filter images'
           filterDescription='Find images by ownership, usage, and Android runtime compatibility.'
           activeFilters={activeFilters}
-          onResetFilters={() =>
-            pushGridParams({
-              ownership: 'managed',
-              usage: 'all',
-              runtimeKind: 'all',
-              androidVersion: undefined,
-              architecture: undefined,
-              gmsMode: 'all',
-              page: 1
-            })
-          }
+          onResetFilters={resetFilters}
           selectedCount={selectedImages.length}
           bulkActions={
             <Button
@@ -167,14 +102,13 @@ export const RuntimeImagesSection = ({
         >
           <DataGrid
             columns={columns}
-            data={imagesPage.items}
-            totalItems={imagesPage.total}
-            pageIndex={imagesPage.page - 1}
-            pageSize={imagesPage.pageSize}
+            data={imagesGrid.items}
+            virtualized={{ fillPage: true, label: 'Docker images', resetKey: JSON.stringify(gridQuery) }}
             getRowId={image => image.id}
             sorting={sorting}
             onSortingChange={onSortingChange}
             selection={{
+              selectAllLimit: 100,
               selectedIds,
               onSelectedIdsChange: setSelectedIds
             }}
@@ -217,13 +151,6 @@ export const RuntimeImagesSection = ({
               )
             }}
           />
-          <DataGridPagination
-            totalItems={imagesPage.total}
-            pageIndex={imagesPage.page - 1}
-            pageSize={imagesPage.pageSize}
-            onPageIndexChange={onPageIndexChange}
-            onPageSizeChange={onPageSizeChange}
-          />
         </DataGridWorkspace>
       </Section>
 
@@ -241,7 +168,7 @@ export const RuntimeImagesSection = ({
         onOpenChange={open => {
           if (!open) setPendingRemove(null)
         }}
-        onConfirm={() => void removeImages()}
+        onConfirm={() => void confirmRemoval()}
       />
     </>
   )

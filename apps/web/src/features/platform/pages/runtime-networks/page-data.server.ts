@@ -3,5 +3,5 @@ import { platformGridQueryFromSearchParams, type PlatformGridSearchParams } from
 
 export const loadRuntimeNetworksPageData = async (searchParams: PlatformGridSearchParams) => {
   const gridQuery = platformGridQueryFromSearchParams(searchParams)
-  return { gridQuery, networksPage: await listPlatformNetworksGridAction(gridQuery) }
+  return { gridQuery, networksGrid: await listPlatformNetworksGridAction(gridQuery) }
 }

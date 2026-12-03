@@ -10,22 +10,22 @@ import { RuntimeImagesSection } from './runtime-images-section'
 import { createImageColumns } from './runtime-images-table-parts'
 import { RuntimeInventoryLoadingSection } from './runtime-inventory-loading-section'
 import { RuntimeInventoryPage, useInventoryRefresh } from './runtime-inventory-page'
-import type { PlatformImagesGridPage, PlatformImagesGridQuery } from '@/shared/contracts/platform'
+import type { PlatformImagesGridResult, PlatformImagesGridQuery } from '@/shared/contracts/platform'
 
 export const RuntimeImagesPageClient = ({
-  imagesPage,
+  imagesGrid,
   gridQuery
 }: {
-  imagesPage: PlatformImagesGridPage
+  imagesGrid: PlatformImagesGridResult
   gridQuery: PlatformImagesGridQuery
 }) => {
-  const refresh = useInventoryRefresh(imagesPage)
+  const refresh = useInventoryRefresh(imagesGrid)
 
   return (
     <RuntimeImagesPage refresh={refresh}>
       <RuntimeImagePullForm onPulled={refresh.onRefresh} />
       <RuntimeImagesSection
-        imagesPage={imagesPage}
+        imagesGrid={imagesGrid}
         gridQuery={gridQuery}
       />
     </RuntimeImagesPage>

@@ -9,7 +9,7 @@ const expectLoadingGrid = (expectedWidth: string, headings: string[]) => {
   const table = screen.getByRole('table')
   expect(table.style.width).toBe(expectedWidth)
   expect(table.style.minWidth).toBe('100%')
-  expect(screen.getAllByTestId('data-grid-skeleton-row')).toHaveLength(20)
+  expect(screen.getAllByTestId('data-grid-skeleton-row')).toHaveLength(6)
   for (const heading of headings) {
     expect(screen.getByRole('columnheader', { name: heading })).toBeTruthy()
   }

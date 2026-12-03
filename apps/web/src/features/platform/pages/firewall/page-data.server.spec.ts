@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { userService } from '@/server/auth/user'
+import { listUsernamesById } from '@/server/auth/user-queries'
 import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
 import { getRequiredServerOrchestratorUiSettings } from '@/server/orchestrator/get-server-ui-settings'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
@@ -7,12 +7,14 @@ import { orchestratorSettingsClient } from '@/server/orchestrator/settings/clien
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { loadFirewallPageData } from './page-data.server'
-import type { PublicUser } from '@/shared/contracts/auth-user'
 import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn() }))
-vi.mock('@/server/auth/user', () => ({ userService: { listUsers: vi.fn() } }))
+vi.mock(import('@/server/auth/user-queries'), async importOriginal => ({
+  ...(await importOriginal()),
+  listUsernamesById: vi.fn()
+}))
 vi.mock('@/server/orchestrator/applications/application-list-query', () => ({
   listVisibleApplications: vi.fn()
 }))
@@ -30,15 +32,23 @@ describe('Firewall page data', () => {
     vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValue({ revision: 1, features: [feature] })
     vi.mocked(getRequiredServerOrchestratorUiSettings).mockResolvedValue(defaultOrchestratorUiSettings)
     vi.mocked(listVisibleApplications).mockResolvedValue([applicationPreview])
-    vi.mocked(userService.listUsers).mockResolvedValue([
-      { id: 'preview-owner', username: 'operator', name: 'Platform Operator' } as PublicUser
-    ])
+    vi.mocked(listUsernamesById).mockResolvedValue(new Map([['preview-owner', 'operator']]))
 
-    await expect(loadFirewallPageData(health)).resolves.toMatchObject({
+    const data = await loadFirewallPageData(health)
+    expect(data).toMatchObject({
       initialHealth: firewall,
-      initialSettings: defaultOrchestratorUiSettings.services.firewall,
-      initialApplications: [{ ...applicationPreview, ownerUsername: 'operator' }]
+      initialSettings: defaultOrchestratorUiSettings.services.firewall
     })
+    expect(data.initialApplications).toEqual([
+      {
+        id: applicationPreview.id,
+        name: applicationPreview.name,
+        ownerUserId: applicationPreview.ownerUserId,
+        ownerUsername: 'operator',
+        status: { currentStatus: applicationPreview.status.currentStatus },
+        network: { policy: applicationPreview.network.policy }
+      }
+    ])
   })
 
   it('skips the policy inventory when the feature is disabled', async () => {
@@ -51,7 +61,7 @@ describe('Firewall page data', () => {
     const data = await loadFirewallPageData(health)
 
     expect(listVisibleApplications).not.toHaveBeenCalled()
-    expect(userService.listUsers).not.toHaveBeenCalled()
+    expect(listUsernamesById).not.toHaveBeenCalled()
     expect(data.initialApplications).toBeUndefined()
     expect(data.initialSettings).toEqual(defaultOrchestratorUiSettings.services.firewall)
   })
@@ -60,7 +70,7 @@ describe('Firewall page data', () => {
     vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValue({ revision: 1, features: [feature] })
     vi.mocked(getRequiredServerOrchestratorUiSettings).mockResolvedValue(defaultOrchestratorUiSettings)
     vi.mocked(listVisibleApplications).mockRejectedValue(new OrchestratorRequestError('offline', 503, 'policies-ref'))
-    vi.mocked(userService.listUsers).mockResolvedValue([])
+    vi.mocked(listUsernamesById).mockResolvedValue(new Map())
 
     await expect(loadFirewallPageData(health)).resolves.toMatchObject({
       initialSettings: defaultOrchestratorUiSettings.services.firewall,

@@ -5,14 +5,14 @@ import { requireAdmin } from '@/server/auth/authorization'
 import { orchestratorPlatformClient } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
 import { runAuditedPlatformAction } from './platform-audit'
-import { platformNetworksGridPage } from './platform-grid-utils'
-import type { PlatformNetworksGridPage, PlatformNetworksGridQuery } from '@/shared/contracts/platform'
+import { platformNetworksGridResult } from './platform-grid-utils'
+import type { PlatformNetworksGridResult, PlatformNetworksGridQuery } from '@/shared/contracts/platform'
 
 export const listPlatformNetworksGridAction = async (
   query: PlatformNetworksGridQuery = {}
-): Promise<PlatformNetworksGridPage> => {
+): Promise<PlatformNetworksGridResult> => {
   await requireAdmin()
-  return platformNetworksGridPage(await orchestratorPlatformClient.listPlatformNetworks(), query)
+  return platformNetworksGridResult(await orchestratorPlatformClient.listPlatformNetworks(), query)
 }
 
 export const getPlatformNetworkAction = async (id: string) => {

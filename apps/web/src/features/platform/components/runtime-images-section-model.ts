@@ -4,17 +4,15 @@ import type { PlatformImage, PlatformImagesGridQuery } from '@/shared/contracts/
 
 type ImagesGridHrefInput = {
   gridQuery: PlatformImagesGridQuery
-  pageSize: number
   patch: Partial<PlatformImagesGridQuery>
 }
 
 const byteUnits = ['B', 'KB', 'MB', 'GB', 'TB'] as const
 
-export const buildImagesGridHref = ({ gridQuery, pageSize, patch }: ImagesGridHrefInput) =>
+export const buildImagesGridHref = ({ gridQuery, patch }: ImagesGridHrefInput) =>
   buildPlatformGridHref({
     basePath: '/runtime/images',
     gridQuery,
-    pageSize,
     patch
   })
 

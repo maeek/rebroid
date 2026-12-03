@@ -3,42 +3,44 @@
 import { useState } from 'react'
 import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
-import { removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
+import { type ActionResult, unwrapActionResult } from '@/shared/actions/action-result'
 import { successfulBulkIds } from '@/shared/actions/bulk-action-results'
 import { summarizePlatformBulkRemoveResults } from '../components/runtime-grid-query-utils'
-import type { PlatformImage } from '@/shared/contracts/platform'
 
-export const useRuntimeImageActions = ({
+export const useRuntimeRemoval = <T extends { id: string }>({
+  resource,
+  remove,
   deselectItems,
   refresh
 }: {
+  resource: 'image' | 'network'
+  remove: (id: string) => Promise<ActionResult<unknown>>
   deselectItems: (ids: ReadonlySet<string>) => void
   refresh: () => void
 }) => {
-  const [pendingRemove, setPendingRemove] = useState<PlatformImage[] | null>(null)
+  const [pendingRemove, setPendingRemove] = useState<T[] | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
 
-  const removeImages = async () => {
+  const confirmRemoval = async () => {
     if (busyId || !pendingRemove?.length) return
 
     setBusyId(pendingRemove.length === 1 ? pendingRemove[0].id : 'bulk')
     try {
-      const results = await Promise.allSettled(pendingRemove.map(image => removePlatformImageAction(image.id)))
+      const results = await Promise.allSettled(pendingRemove.map(item => remove(item.id)))
       if (pendingRemove.length === 1) {
         const result = results[0]
         if (result.status === 'rejected') throw result.reason
         unwrapActionResult(result.value)
-        toast({ title: 'Image removed', variant: 'success' })
+        toast({ title: resource === 'image' ? 'Image removed' : 'Network removed', variant: 'success' })
       } else {
-        toast(summarizePlatformBulkRemoveResults(results, 'image'))
+        toast(summarizePlatformBulkRemoveResults(results, resource))
       }
       deselectItems(successfulBulkIds(pendingRemove, results))
       setPendingRemove(null)
       refresh()
     } catch (caughtError) {
       toast({
-        title: 'Could not remove image',
+        title: `Could not remove ${resource}`,
         description: getDisplayErrorMessage(caughtError),
         variant: 'danger'
       })
@@ -47,5 +49,5 @@ export const useRuntimeImageActions = ({
     }
   }
 
-  return { pendingRemove, setPendingRemove, busyId, removeImages }
+  return { pendingRemove, setPendingRemove, busyId, confirmRemoval }
 }

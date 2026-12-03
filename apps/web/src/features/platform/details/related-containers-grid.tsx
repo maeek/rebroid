@@ -119,9 +119,7 @@ export const RelatedContainersGrid = ({
         loading={loading}
         columns={columns}
         data={visibleContainers}
-        totalItems={visibleContainers.length}
-        pageIndex={0}
-        pageSize={Math.max(visibleContainers.length, 1)}
+        virtualized={{ label: 'Related containers', resetKey: search }}
         getRowId={container => container.id}
         minWidth='48rem'
         emptyState={

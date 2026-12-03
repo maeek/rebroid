@@ -13,12 +13,43 @@ const parseSort = (sort: string | undefined) => [
   { id: sort?.split(':')[0] ?? 'name', desc: sort?.endsWith(':desc') ?? false }
 ]
 type GridQuery = { q?: string; state?: string; page?: number; pageSize?: number; sort?: string; ownership?: string }
-const buildHref = (input: { gridQuery: GridQuery; patch: Partial<GridQuery>; pageSize: number }) =>
-  buildPlatformGridHref({ basePath: '/runtime/items', ...input })
+const buildHref = ({
+  gridQuery,
+  patch,
+  pageSize
+}: {
+  gridQuery: GridQuery
+  patch: Partial<GridQuery>
+  pageSize: number
+}) => {
+  const query = { ...gridQuery, ...patch }
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    if (value && value !== 'managed') params.set(key, String(value))
+  }
+  params.set('page', String(query.page ?? 1))
+  params.set('pageSize', String(query.pageSize ?? pageSize))
+  return `/runtime/items?${params}`
+}
 const requestedParams = () => new URL(replace.mock.lastCall![0], 'https://example.test').searchParams
 
 describe('useResourceGridController', () => {
   beforeEach(() => replace.mockClear())
+
+  it('updates snapshot filters and sort without adding pagination parameters', () => {
+    const { result } = renderHook(() =>
+      useResourceGridController({
+        items: [],
+        gridQuery: { sort: 'name:asc' },
+        parseSort,
+        buildHref: input => buildPlatformGridHref({ basePath: '/runtime/items', ...input })
+      })
+    )
+
+    act(() => result.current.onSearch('redroid'))
+    act(() => result.current.onSortingChange([{ id: 'state', desc: true }]))
+    expect(Object.fromEntries(requestedParams())).toEqual({ q: 'redroid', sort: 'state:desc' })
+  })
 
   it('updates search, sorting, and pagination through one href builder', () => {
     const { result } = renderHook(() =>

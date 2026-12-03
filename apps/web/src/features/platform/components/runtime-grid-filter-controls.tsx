@@ -4,11 +4,11 @@ import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import type {
-  PlatformContainersGridPage,
+  PlatformContainersGridResult,
   PlatformContainersGridQuery,
-  PlatformImagesGridPage,
+  PlatformImagesGridResult,
   PlatformImagesGridQuery,
-  PlatformNetworksGridPage,
+  PlatformNetworksGridResult,
   PlatformNetworksGridQuery
 } from '@/shared/contracts/platform'
 
@@ -98,21 +98,21 @@ export const RuntimeContainerFilters = ({
   query,
   onUpdate
 }: {
-  page: PlatformContainersGridPage
+  page: PlatformContainersGridResult
   query: PlatformContainersGridQuery
   onUpdate: (patch: Partial<PlatformContainersGridQuery>) => void
 }) => (
   <>
     <OwnershipFilter
       value={query.ownership}
-      onValueChange={ownership => onUpdate({ ownership, page: 1 })}
+      onValueChange={ownership => onUpdate({ ownership })}
     />
     <FilterSelect
       label='State'
       value={query.state}
       options={page.facets.states.map(value => ({ value }))}
       allLabel='Any state'
-      onValueChange={state => onUpdate({ state, page: 1 })}
+      onValueChange={state => onUpdate({ state })}
     />
     <FilterSelect
       label='Application'
@@ -123,7 +123,7 @@ export const RuntimeContainerFilters = ({
         label: page.facets.applicationNames?.[value] ?? value
       }))}
       allLabel='Any application'
-      onValueChange={application => onUpdate({ application, page: 1 })}
+      onValueChange={application => onUpdate({ application })}
     />
     <FilterSelect
       label='Image'
@@ -131,7 +131,7 @@ export const RuntimeContainerFilters = ({
       value={query.image}
       options={page.facets.images.map(value => ({ value }))}
       allLabel='Any image'
-      onValueChange={image => onUpdate({ image, page: 1 })}
+      onValueChange={image => onUpdate({ image })}
     />
     <FilterSelect
       label='Network'
@@ -139,7 +139,7 @@ export const RuntimeContainerFilters = ({
       value={query.network}
       options={page.facets.networks.map(value => ({ value }))}
       allLabel='Any network'
-      onValueChange={network => onUpdate({ network, page: 1 })}
+      onValueChange={network => onUpdate({ network })}
     />
   </>
 )
@@ -149,14 +149,14 @@ export const RuntimeImageFilters = ({
   query,
   onUpdate
 }: {
-  page: PlatformImagesGridPage
+  page: PlatformImagesGridResult
   query: PlatformImagesGridQuery
   onUpdate: (patch: Partial<PlatformImagesGridQuery>) => void
 }) => (
   <>
     <OwnershipFilter
       value={query.ownership}
-      onValueChange={ownership => onUpdate({ ownership, page: 1 })}
+      onValueChange={ownership => onUpdate({ ownership })}
     />
     <FilterSelect
       label='Usage'
@@ -167,7 +167,7 @@ export const RuntimeImageFilters = ({
         { value: 'unknown', label: 'Unknown' }
       ]}
       allLabel='Any usage'
-      onValueChange={usage => onUpdate({ usage: (usage as PlatformImagesGridQuery['usage']) ?? 'all', page: 1 })}
+      onValueChange={usage => onUpdate({ usage: (usage as PlatformImagesGridQuery['usage']) ?? 'all' })}
     />
     <FilterSelect
       label='Runtime kind'
@@ -178,7 +178,7 @@ export const RuntimeImageFilters = ({
       ]}
       allLabel='Any runtime'
       onValueChange={runtimeKind =>
-        onUpdate({ runtimeKind: (runtimeKind as PlatformImagesGridQuery['runtimeKind']) ?? 'all', page: 1 })
+        onUpdate({ runtimeKind: (runtimeKind as PlatformImagesGridQuery['runtimeKind']) ?? 'all' })
       }
     />
     <FilterSelect
@@ -186,14 +186,14 @@ export const RuntimeImageFilters = ({
       value={query.androidVersion}
       options={page.facets.androidVersions.map(value => ({ value }))}
       allLabel='Any version'
-      onValueChange={androidVersion => onUpdate({ androidVersion, page: 1 })}
+      onValueChange={androidVersion => onUpdate({ androidVersion })}
     />
     <FilterSelect
       label='Architecture'
       value={query.architecture}
       options={page.facets.architectures.map(value => ({ value }))}
       allLabel='Any architecture'
-      onValueChange={architecture => onUpdate({ architecture, page: 1 })}
+      onValueChange={architecture => onUpdate({ architecture })}
     />
     <FilterSelect
       label='Google services'
@@ -204,9 +204,7 @@ export const RuntimeImageFilters = ({
         { value: 'gapps', label: 'Google Play' }
       ]}
       allLabel='Any mode'
-      onValueChange={gmsMode =>
-        onUpdate({ gmsMode: (gmsMode as PlatformImagesGridQuery['gmsMode']) ?? 'all', page: 1 })
-      }
+      onValueChange={gmsMode => onUpdate({ gmsMode: (gmsMode as PlatformImagesGridQuery['gmsMode']) ?? 'all' })}
     />
   </>
 )
@@ -216,28 +214,28 @@ export const RuntimeNetworkFilters = ({
   query,
   onUpdate
 }: {
-  page: PlatformNetworksGridPage
+  page: PlatformNetworksGridResult
   query: PlatformNetworksGridQuery
   onUpdate: (patch: Partial<PlatformNetworksGridQuery>) => void
 }) => (
   <>
     <OwnershipFilter
       value={query.ownership}
-      onValueChange={ownership => onUpdate({ ownership, page: 1 })}
+      onValueChange={ownership => onUpdate({ ownership })}
     />
     <FilterSelect
       label='Driver'
       value={query.driver}
       options={page.facets.drivers.map(value => ({ value }))}
       allLabel='Any driver'
-      onValueChange={driver => onUpdate({ driver, page: 1 })}
+      onValueChange={driver => onUpdate({ driver })}
     />
     <FilterSelect
       label='Docker scope'
       value={query.dockerScope}
       options={page.facets.scopes.map(value => ({ value }))}
       allLabel='Any scope'
-      onValueChange={dockerScope => onUpdate({ dockerScope, page: 1 })}
+      onValueChange={dockerScope => onUpdate({ dockerScope })}
     />
     <FilterSelect
       label='Characteristic'
@@ -248,7 +246,7 @@ export const RuntimeNetworkFilters = ({
         { value: 'ingress', label: 'Ingress' }
       ]}
       allLabel='Any characteristic'
-      onValueChange={trait => onUpdate({ trait: (trait as PlatformNetworksGridQuery['trait']) ?? 'all', page: 1 })}
+      onValueChange={trait => onUpdate({ trait: (trait as PlatformNetworksGridQuery['trait']) ?? 'all' })}
     />
     <FilterSelect
       label='Containers'
@@ -259,7 +257,7 @@ export const RuntimeNetworkFilters = ({
       ]}
       allLabel='Any attachment state'
       onValueChange={attachment =>
-        onUpdate({ attachment: (attachment as PlatformNetworksGridQuery['attachment']) ?? 'all', page: 1 })
+        onUpdate({ attachment: (attachment as PlatformNetworksGridQuery['attachment']) ?? 'all' })
       }
     />
   </>

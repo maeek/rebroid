@@ -5,17 +5,15 @@ import type { PlatformContainer, PlatformContainersGridQuery } from '@/shared/co
 
 type ContainersGridHrefInput = {
   gridQuery: PlatformContainersGridQuery
-  pageSize: number
   patch: Partial<PlatformContainersGridQuery>
 }
 
 export type ContainerBulkActionType = 'stop' | 'remove'
 
-export const buildContainersGridHref = ({ gridQuery, pageSize, patch }: ContainersGridHrefInput) =>
+export const buildContainersGridHref = ({ gridQuery, patch }: ContainersGridHrefInput) =>
   buildPlatformGridHref({
     basePath: '/runtime/containers',
     gridQuery,
-    pageSize,
     patch
   })
 

@@ -25,7 +25,7 @@ const RuntimeContainersPageContent = async ({ searchParams }: { searchParams?: P
 
   return (
     <RuntimeContainersPageClient
-      containersPage={result.data.containersPage}
+      containersGrid={result.data.containersGrid}
       gridQuery={result.data.gridQuery}
     />
   )

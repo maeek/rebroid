@@ -22,7 +22,7 @@ const RuntimeImagesPageContent = async ({ searchParams }: { searchParams?: Promi
 
   return (
     <RuntimeImagesPageClient
-      imagesPage={result.data.imagesPage}
+      imagesGrid={result.data.imagesGrid}
       gridQuery={result.data.gridQuery}
     />
   )

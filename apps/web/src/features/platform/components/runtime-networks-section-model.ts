@@ -1,18 +1,15 @@
-import { buildPlatformGridHref, summarizePlatformBulkRemoveResults } from './runtime-grid-query-utils'
-import type { ActionResult } from '@/shared/actions/action-result'
+import { buildPlatformGridHref } from './runtime-grid-query-utils'
 import type { PlatformNetwork, PlatformNetworksGridQuery } from '@/shared/contracts/platform'
 
 type NetworksGridHrefInput = {
   gridQuery: PlatformNetworksGridQuery
-  pageSize: number
   patch: Partial<PlatformNetworksGridQuery>
 }
 
-export const buildNetworksGridHref = ({ gridQuery, pageSize, patch }: NetworksGridHrefInput) =>
+export const buildNetworksGridHref = ({ gridQuery, patch }: NetworksGridHrefInput) =>
   buildPlatformGridHref({
     basePath: '/runtime/networks',
     gridQuery,
-    pageSize,
     patch
   })
 
@@ -20,6 +17,3 @@ export const networkHasAttachedContainers = (network: PlatformNetwork) => networ
 
 export const canRemoveSelectedNetworks = (networks: PlatformNetwork[]) =>
   networks.length > 0 && networks.every(network => !networkHasAttachedContainers(network))
-
-export const summarizeNetworkRemoveResults = (results: Array<PromiseSettledResult<unknown> | ActionResult<unknown>>) =>
-  summarizePlatformBulkRemoveResults(results, 'network')

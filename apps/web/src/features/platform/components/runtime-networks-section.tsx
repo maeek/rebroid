@@ -7,27 +7,32 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
+import { removePlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
-import { useRuntimeNetworkActions } from '../hooks/use-runtime-network-actions'
+import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
 import { RuntimeNetworkFilters } from './runtime-grid-filter-controls'
+import { createInventoryFilters } from './runtime-grid-query-utils'
 import {
   buildNetworksGridHref,
   canRemoveSelectedNetworks,
   networkHasAttachedContainers
 } from './runtime-networks-section-model'
 import { createNetworkColumns } from './runtime-networks-table-parts'
-import type { PlatformNetworksGridPage, PlatformNetworksGridQuery } from '@/shared/contracts/platform'
+import type {
+  PlatformNetwork,
+  PlatformNetworksGridResult,
+  PlatformNetworksGridQuery
+} from '@/shared/contracts/platform'
 
 export const RuntimeNetworksSection = ({
-  networksPage,
+  networksGrid,
   gridQuery
 }: {
-  networksPage: PlatformNetworksGridPage
+  networksGrid: PlatformNetworksGridResult
   gridQuery: PlatformNetworksGridQuery
 }) => {
   const {
@@ -42,75 +47,28 @@ export const RuntimeNetworksSection = ({
     pushGridParams,
     onSearch,
     onSortingChange,
-    onPageIndexChange,
-    onPageSizeChange,
     deselectItems,
     refresh
   } = useResourceGridController({
-    items: networksPage.items,
+    items: networksGrid.items,
     gridQuery,
-    pageSize: networksPage.pageSize,
     parseSort: sort => parsePlatformInventorySort('networks', sort),
     buildHref: buildNetworksGridHref
   })
-  const { pendingRemove, setPendingRemove, busyId, removeNetworks } = useRuntimeNetworkActions({
+  const { pendingRemove, setPendingRemove, busyId, confirmRemoval } = useRuntimeRemoval<PlatformNetwork>({
+    resource: 'network',
+    remove: removePlatformNetworkAction,
     deselectItems,
     refresh
   })
 
   const columns = useMemo(() => createNetworkColumns(), [])
-  const activeFilters = [
-    ...(gridQuery.ownership === 'all'
-      ? [
-          {
-            id: 'ownership',
-            label: 'Ownership',
-            value: 'All Docker',
-            onRemove: () => pushGridParams({ ownership: 'managed', page: 1 })
-          }
-        ]
-      : []),
-    ...(gridQuery.driver
-      ? [
-          {
-            id: 'driver',
-            label: 'Driver',
-            value: gridQuery.driver,
-            onRemove: () => pushGridParams({ driver: undefined, page: 1 })
-          }
-        ]
-      : []),
-    ...(gridQuery.dockerScope
-      ? [
-          {
-            id: 'dockerScope',
-            label: 'Scope',
-            value: gridQuery.dockerScope,
-            onRemove: () => pushGridParams({ dockerScope: undefined, page: 1 })
-          }
-        ]
-      : []),
-    ...(gridQuery.trait && gridQuery.trait !== 'all'
-      ? [
-          {
-            id: 'trait',
-            label: 'Characteristic',
-            value: gridQuery.trait,
-            onRemove: () => pushGridParams({ trait: 'all', page: 1 })
-          }
-        ]
-      : []),
-    ...(gridQuery.attachment && gridQuery.attachment !== 'all'
-      ? [
-          {
-            id: 'attachment',
-            label: 'Containers',
-            value: gridQuery.attachment,
-            onRemove: () => pushGridParams({ attachment: 'all', page: 1 })
-          }
-        ]
-      : [])
-  ]
+  const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformNetworksGridQuery>(pushGridParams)
+  add('ownership', 'Ownership', gridQuery.ownership === 'all' ? 'All Docker' : undefined, 'managed')
+  add('driver', 'Driver', gridQuery.driver || undefined, undefined)
+  add('dockerScope', 'Scope', gridQuery.dockerScope || undefined, undefined)
+  add('trait', 'Characteristic', gridQuery.trait === 'all' ? undefined : gridQuery.trait, 'all')
+  add('attachment', 'Containers', gridQuery.attachment === 'all' ? undefined : gridQuery.attachment, 'all')
 
   return (
     <>
@@ -128,7 +86,7 @@ export const RuntimeNetworksSection = ({
           onSearch={onSearch}
           filters={
             <RuntimeNetworkFilters
-              page={networksPage}
+              page={networksGrid}
               query={query}
               onUpdate={pushGridParams}
             />
@@ -136,16 +94,7 @@ export const RuntimeNetworksSection = ({
           filterTitle='Filter networks'
           filterDescription='Narrow networks by Docker properties and attached resources.'
           activeFilters={activeFilters}
-          onResetFilters={() =>
-            pushGridParams({
-              ownership: 'managed',
-              driver: undefined,
-              dockerScope: undefined,
-              trait: 'all',
-              attachment: 'all',
-              page: 1
-            })
-          }
+          onResetFilters={resetFilters}
           selectedCount={selectedNetworks.length}
           bulkActions={
             <Button
@@ -160,14 +109,13 @@ export const RuntimeNetworksSection = ({
         >
           <DataGrid
             columns={columns}
-            data={networksPage.items}
-            totalItems={networksPage.total}
-            pageIndex={networksPage.page - 1}
-            pageSize={networksPage.pageSize}
+            data={networksGrid.items}
+            virtualized={{ fillPage: true, label: 'Docker networks', resetKey: JSON.stringify(gridQuery) }}
             getRowId={network => network.id}
             sorting={sorting}
             onSortingChange={onSortingChange}
             selection={{
+              selectAllLimit: 100,
               selectedIds,
               onSelectedIdsChange: setSelectedIds
             }}
@@ -211,14 +159,6 @@ export const RuntimeNetworksSection = ({
               )
             }}
           />
-
-          <DataGridPagination
-            totalItems={networksPage.total}
-            pageIndex={networksPage.page - 1}
-            pageSize={networksPage.pageSize}
-            onPageIndexChange={onPageIndexChange}
-            onPageSizeChange={onPageSizeChange}
-          />
         </DataGridWorkspace>
       </Section>
 
@@ -236,7 +176,7 @@ export const RuntimeNetworksSection = ({
         onOpenChange={open => {
           if (!open) setPendingRemove(null)
         }}
-        onConfirm={() => void removeNetworks()}
+        onConfirm={() => void confirmRemoval()}
       />
     </>
   )

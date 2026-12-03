@@ -22,7 +22,7 @@ const RuntimeNetworksPageContent = async ({ searchParams }: { searchParams?: Pro
 
   return (
     <RuntimeNetworksPageClient
-      networksPage={result.data.networksPage}
+      networksGrid={result.data.networksGrid}
       gridQuery={result.data.gridQuery}
     />
   )

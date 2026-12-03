@@ -3,5 +3,5 @@ import { platformGridQueryFromSearchParams, type PlatformGridSearchParams } from
 
 export const loadRuntimeContainersPageData = async (searchParams: PlatformGridSearchParams) => {
   const gridQuery = platformGridQueryFromSearchParams(searchParams)
-  return { gridQuery, containersPage: await listPlatformContainersGridAction(gridQuery) }
+  return { gridQuery, containersGrid: await listPlatformContainersGridAction(gridQuery) }
 }
