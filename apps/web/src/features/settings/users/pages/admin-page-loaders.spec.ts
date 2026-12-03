@@ -3,6 +3,7 @@ import { isCurrentAccountSession } from '@/server/auth/account-sessions'
 import { getServerAuthSession } from '@/server/auth/auth'
 import { userService } from '@/server/auth/user'
 import { readUsersFile } from '@/server/auth/user-store'
+import { readGroupById } from '@/server/persistence/users-repository'
 import { getWebSettings } from '@/server/web-settings/store'
 import { unlimitedQuota } from '@/shared/permissions/permissions'
 import { getGroupDetailPageData } from './group-detail/page-data.server'
@@ -16,6 +17,7 @@ vi.mock('@/server/auth/user', () => ({
   userService: { getUserById: vi.fn(), listGroups: vi.fn() }
 }))
 vi.mock('@/server/auth/user-store', () => ({ readUsersFile: vi.fn() }))
+vi.mock('@/server/persistence/users-repository', () => ({ readGroupById: vi.fn() }))
 vi.mock('@/server/web-settings/store', () => ({ getWebSettings: vi.fn() }))
 
 const timestamp = '2026-01-01T00:00:00Z'
@@ -94,6 +96,7 @@ describe.each(loaders)('administrative %s loader', (_name, load, expected) => {
       groups: [group]
     })
     vi.mocked(userService.listGroups).mockResolvedValue([group])
+    vi.mocked(readGroupById).mockImplementation(id => (id === group.id ? group : undefined))
     vi.mocked(getWebSettings).mockResolvedValue({
       passwordMinimumLength: 12
     } as Awaited<ReturnType<typeof getWebSettings>>)
@@ -108,6 +111,7 @@ describe.each(loaders)('administrative %s loader', (_name, load, expected) => {
     await expect(load()).rejects.toHaveProperty('digest', expect.stringContaining(`;${path};`))
     expect(readUsersFile).not.toHaveBeenCalled()
     expect(userService.listGroups).not.toHaveBeenCalled()
+    expect(readGroupById).not.toHaveBeenCalled()
     expect(getWebSettings).not.toHaveBeenCalled()
   })
 

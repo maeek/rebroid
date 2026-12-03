@@ -25,6 +25,7 @@ import {
   listRecentApplications,
   rememberRecentApplication
 } from './recent-applications-repository'
+import { readGroupById } from './users-repository'
 
 vi.mock('@/server/users/revoke-viewer-sessions', () => ({
   revokeViewerSessionsForUsers: vi.fn().mockResolvedValue(undefined)
@@ -113,6 +114,17 @@ describe('fresh web database', () => {
       defaultViewerBitrateMbps: 8,
       aiContextualSuggestionsEnabled: false
     })
+  })
+
+  it('validates just the requested group policy and returns a miss for a removed group', async () => {
+    const groups = await userService.listGroups()
+    const target = groups.find(group => group.id === 'users')!
+    const db = getDatabase()
+    db.prepare("UPDATE groups SET permissions_json = 'invalid' WHERE id = 'admins'").run()
+    expect(readGroupById(target.id)).toEqual(target)
+    expect(() => readGroupById('admins')).toThrow()
+    db.prepare('DELETE FROM groups WHERE id = ?').run(target.id)
+    expect(readGroupById(target.id)).toBeUndefined()
   })
 
   it('keeps five recent applications per user', () => {

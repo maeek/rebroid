@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET, POST } from '@/app/api/bff/preferences/ui-settings/route'
-import { getCurrentUser } from '@/server/auth/authorization'
+import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getRequiredServerOrchestratorUiSettings } from '@/server/orchestrator/get-server-ui-settings'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
@@ -25,7 +25,7 @@ vi.mock('next/server', async importOriginal => ({
   ...(await importOriginal<typeof import('next/server')>()),
   connection: vi.fn()
 }))
-vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn() }))
+vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn(), requireAdmin: vi.fn() }))
 vi.mock('@/server/orchestrator/config', () => ({ getOrchestratorBaseUrl: () => 'http://orchestrator:4100' }))
 vi.mock('@/server/orchestrator/settings/client', () => ({
   orchestratorSettingsClient: { getSettings: vi.fn() }
@@ -113,13 +113,15 @@ describe('Browser settings reads', () => {
 })
 
 describe('Runtime settings BFF validation', () => {
-  it('checks authentication before consuming the body', async () => {
-    vi.mocked(getCurrentUser).mockRejectedValueOnce(
-      new PublicActionError('Sign in to continue.', { code: 'unauthenticated', status: 401 })
-    )
+  it.each([
+    [401, 'unauthenticated'],
+    [403, 'forbidden']
+  ] as const)('returns %i before consuming the settings update', async (status, code) => {
+    vi.mocked(requireAdmin).mockRejectedValueOnce(new PublicActionError('Access denied.', { code, status }))
     const update = request({ maxApkUploadSizeMb: 128 })
     const response = await POST(update)
-    expect(response.status).toBe(401)
+    expect(requireAdmin).toHaveBeenCalledWith('api')
+    expect(response.status).toBe(status)
     expect(update.bodyUsed).toBe(false)
     expect(saveRuntimeUiSettings).not.toHaveBeenCalled()
   })

@@ -1,11 +1,7 @@
 import { requireAdmin } from '@/server/auth/authorization'
-import { userService } from '@/server/auth/user'
+import { readGroupById } from '@/server/persistence/users-repository'
 
 export const getGroupDetailPageData = async (id: string) => {
   await requireAdmin()
-  const groups = await userService.listGroups()
-
-  return {
-    group: groups.find(item => item.id === id)
-  }
+  return { group: readGroupById(id) }
 }

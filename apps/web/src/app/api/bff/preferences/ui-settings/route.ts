@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { getCurrentUser } from '@/server/auth/authorization'
+import { requireAdmin } from '@/server/auth/authorization'
 import { runRouteHandler } from '@/server/http/route-handler'
 import { parseRouteInput, readRouteJson } from '@/server/http/route-input'
 import { getServerOrchestratorUiSettings } from '@/server/orchestrator/get-server-ui-settings'
@@ -58,7 +58,7 @@ export const GET = () => runRouteHandler(() => getServerOrchestratorUiSettings('
 
 export const POST = (request: Request) =>
   runRouteHandler(async () => {
-    await getCurrentUser('api')
+    await requireAdmin('api')
     const input = parseRouteInput(
       updateSchema,
       await readRouteJson(request),

@@ -53,6 +53,11 @@ const decodeGroup = (row: GroupRow): UserGroup => ({
   updatedAt: row.updated_at
 })
 
+export const readGroupById = (id: string) => {
+  const row = getDatabase().prepare<[string], GroupRow>('SELECT * FROM groups WHERE id = ?').get(id)
+  return row && decodeGroup(row)
+}
+
 const stringList = z.array(z.string())
 const usersWithMemberships = `
   SELECT users.*, (
