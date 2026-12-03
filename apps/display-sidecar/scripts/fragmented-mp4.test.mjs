@@ -5,7 +5,7 @@ import {
   annexBToAvcSample,
   codecConfiguration,
 } from "../dist/modules/display/viewer/assets/h264.js";
-import { inspectScrcpyH264Configuration } from "../dist/modules/scrcpy/scrcpy-h264-profile.js";
+import { codecConfiguration as serverConfiguration } from "../dist/modules/display/viewer/src/h264.js";
 
 const annexB = (...nals) =>
   Uint8Array.from(nals.flatMap((nal) => [0, 0, 0, 1, ...nal]));
@@ -71,9 +71,7 @@ test("the browser and server builds agree on portrait SPS dimensions and level",
   assert.equal(configuration.profileLevelId, "42c033");
   assert.equal(configuration.width, 1080);
   assert.equal(configuration.height, 2340);
-  const bootstrap = inspectScrcpyH264Configuration({
-    data: Buffer.from(nativePortraitConfiguration),
-  });
+  const bootstrap = serverConfiguration(nativePortraitConfiguration);
   assert.equal(bootstrap.profileLevelId, configuration.profileLevelId);
   assert.equal(bootstrap.width, configuration.width);
   assert.equal(bootstrap.height, configuration.height);
@@ -97,9 +95,7 @@ test("mixed Annex-B start codes omit empty NAL units and keep configuration inde
 test("a truncated SPS preserves the codec level without fabricating dimensions", () => {
   const truncated = annexB([0x67, 0x42, 0xc0, 0x33]);
   const browser = codecConfiguration(truncated);
-  const server = inspectScrcpyH264Configuration({
-    data: Buffer.from(truncated),
-  });
+  const server = serverConfiguration(truncated);
   assert.equal(browser.profileLevelId, "42c033");
   assert.equal(server.profileLevelId, browser.profileLevelId);
   for (const configuration of [browser, server]) {

@@ -75,7 +75,6 @@ type ControlReply =
       executed: boolean;
       payload: Record<string, unknown>;
     }
-  | { kind: "codec-changed" }
   | { kind: "video-reset"; remainingMs: number }
   | { kind: "status"; payload: JsonRecord };
 
@@ -98,16 +97,6 @@ export function decodeControlReply(data: unknown): ControlReply | undefined {
       executed: reply.ok && reply.executed !== false,
       payload: reply,
     };
-  }
-  if (reply.type === "webrtc-codec-changed") {
-    if (
-      data.length <= 256 &&
-      typeof reply.consumerAttemptId === "string" &&
-      reply.consumerAttemptId.length > 0 &&
-      reply.consumerAttemptId.length <= 128
-    )
-      return { kind: "codec-changed" };
-    return;
   }
   if (reply.type === "webrtc-video-reset") {
     if (

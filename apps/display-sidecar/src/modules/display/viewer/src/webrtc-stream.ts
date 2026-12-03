@@ -18,13 +18,13 @@ import { DisplaySizePresentationTracker } from "./display-size-presentation.js";
 import {
   AdaptiveJitterBufferController,
   startWebrtcMetricsMonitor,
-  videoFrameCallbackApi,
 } from "./webrtc-metrics-monitor.js";
 import type { ViewerPresentation } from "./viewer-presentation.js";
 import {
   emitViewerSessionExpired,
   emitViewerSessionReady,
   emitViewerStreamStatus,
+  emitViewerSize,
 } from "./stream-status.js";
 
 type WebrtcStreamOptions = {
@@ -178,7 +178,6 @@ export function createWebrtcStream({
     (byte) => byte.toString(16).padStart(2, "0"),
   ).join("");
   const displaySizePresentation = new DisplaySizePresentationTracker();
-  let stopSizeObservation: (() => void) | null = null;
   let peer: RTCPeerConnection | null = null;
   let terminalFailure = false;
   let stopMetricsMonitor: (() => void) | null = null;
@@ -212,8 +211,6 @@ export function createWebrtcStream({
   const retireAttempt = () => {
     attemptAbort?.abort();
     attemptAbort = null;
-    stopSizeObservation?.();
-    stopSizeObservation = null;
     stopMetricsMonitor?.();
     stopMetricsMonitor = null;
     stopConnectionMonitor?.();
@@ -221,42 +218,6 @@ export function createWebrtcStream({
     const retiringPeer = peer;
     peer = null;
     return retiringPeer;
-  };
-
-  const observeDisplaySize = (
-    connection: RTCPeerConnection,
-    generation: number,
-    trackReady: Promise<void>,
-  ) => {
-    const { request, cancel } = videoFrameCallbackApi(video);
-    if (!request) return;
-    let handle: number | undefined;
-    let active = true;
-    const isCurrent = () =>
-      active &&
-      peer === connection &&
-      peerGeneration === generation &&
-      lifecycle.hasDemand() &&
-      !lifecycle.isClosing();
-    stopSizeObservation = () => {
-      active = false;
-      if (handle !== undefined) cancel?.(handle);
-    };
-    const observe = () => {
-      if (!isCurrent()) return;
-      handle = request((at, metadata) => {
-        if (!isCurrent()) return;
-        const accepted = displaySizePresentation.present(
-          {
-            width: metadata.width ?? video.videoWidth,
-            height: metadata.height ?? video.videoHeight,
-          },
-          at,
-        );
-        if (!accepted) observe();
-      });
-    };
-    void trackReady.then(observe, () => undefined);
   };
 
   video.addEventListener(
@@ -488,17 +449,6 @@ export function createWebrtcStream({
       await connection.setLocalDescription(offer);
       await waitForIceGathering(connection, signal);
       signal.throwIfAborted();
-      const trackReady = waitForTrack(
-        connection,
-        video,
-        isAudioAudible,
-        jitterController,
-        signal,
-      );
-      // Signaling can fail before the track wait is consumed.
-      void trackReady.catch(() => undefined);
-      observeDisplaySize(connection, currentGeneration, trackReady);
-
       const offerAt = performance.timeOrigin + performance.now();
       const answer = await requestWebrtcAnswer(
         config.sessionId,
@@ -522,12 +472,43 @@ export function createWebrtcStream({
       controlChannel.useDataChannels(
         reliableChannel,
         movementChannel,
-        () => recoverCurrent("WebRTC video codec configuration changed."),
         (remainingMs) => {
           videoResetDeadline = performance.now() + Math.min(remainingMs, 3_000);
         },
         answer.canControl,
       );
+      const trackReady = waitForTrack(
+        connection,
+        video,
+        isAudioAudible,
+        jitterController,
+        signal,
+      ).then(() => {
+        if (!isCurrent()) return;
+        const reportSize = () =>
+          emitViewerSize(video.videoWidth, video.videoHeight);
+        video.addEventListener("resize", reportSize, { signal });
+        reportSize();
+        stopMetricsMonitor = startWebrtcMetricsMonitor({
+          peer: connection,
+          video,
+          effectiveProfile: configuredStreamProfile(config, "webrtc"),
+          getRelayMetrics,
+          consumerGeneration: currentGeneration,
+          getReconnectCount: () => reconnectCount,
+          jitterController,
+          negotiatedProfileLevelId: answer.profileLevelId,
+          onStall: () => {
+            if (failureStage === "playback")
+              recoverCurrent("WebRTC video stopped presenting frames.");
+          },
+          waitingForVideoReset: () => performance.now() < videoResetDeadline,
+          reliableChannel,
+          displaySizePresentation,
+        });
+      });
+      // The remote description can fail before the track wait is consumed.
+      void trackReady.catch(() => undefined);
       failureStage = "connection";
       await connection.setRemoteDescription({
         type: "answer",
@@ -553,24 +534,6 @@ export function createWebrtcStream({
       ui.showVideo();
       emitViewerSessionReady("webrtc", config.sessionId, offerAt);
       retriesUsed = 0;
-      stopSizeObservation?.();
-      stopSizeObservation = null;
-      stopMetricsMonitor?.();
-      stopMetricsMonitor = startWebrtcMetricsMonitor({
-        peer: connection,
-        video,
-        effectiveProfile: configuredStreamProfile(config, "webrtc"),
-        getRelayMetrics,
-        consumerGeneration: currentGeneration,
-        getReconnectCount: () => reconnectCount,
-        jitterController,
-        negotiatedProfileLevelId: answer.profileLevelId,
-        onStall: () =>
-          recoverCurrent("WebRTC video stopped presenting frames."),
-        waitingForVideoReset: () => performance.now() < videoResetDeadline,
-        reliableChannel,
-        displaySizePresentation,
-      });
     } catch (error) {
       if (isCurrent()) {
         const reason =

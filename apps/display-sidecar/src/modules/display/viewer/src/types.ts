@@ -44,7 +44,6 @@ export type ControlChannel = {
   useDataChannels: (
     reliable: RTCDataChannel,
     movement?: RTCDataChannel,
-    onCodecChanged?: () => void,
     onVideoReset?: (remainingMs: number) => void,
     canControl?: boolean,
   ) => void;

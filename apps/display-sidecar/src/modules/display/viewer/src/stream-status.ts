@@ -101,6 +101,15 @@ export function emitViewerSessionReady(
   });
 }
 
+export function emitViewerSize(width: number, height: number): void {
+  if (width > 0 && height > 0) {
+    window.parent.postMessage(
+      { type: "rebroid-viewer-size", width, height },
+      window.location.origin,
+    );
+  }
+}
+
 export function emitViewerStreamMetrics(metrics: ViewerStreamMetricsV4): void {
   window.parent.postMessage(
     {

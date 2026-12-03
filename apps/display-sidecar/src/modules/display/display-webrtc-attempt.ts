@@ -27,7 +27,6 @@ import { WebrtcCommandQueueFullError } from "./display-webrtc-command-relay";
 import { findCompatibleH264Offer } from "./display-webrtc-codec";
 
 const connectTimeoutMs = 15_000;
-const codecChangeDeliveryMs = 500;
 
 type WebrtcTerminationReason =
   | "access_revoked"
@@ -102,7 +101,6 @@ export class DisplayWebrtcAttempt {
   private readonly controller = new AbortController();
   private readonly attemptId = randomUUID();
   private failureStage: WebrtcTerminationReason = "source_bootstrap_failed";
-  private firstTerminationReason?: WebrtcTerminationReason;
   private sourceAttemptId?: string;
 
   constructor(private readonly options: WebrtcAttemptOptions) {}
@@ -188,13 +186,11 @@ export class DisplayWebrtcAttempt {
     code: WebrtcTerminationReason = "offer_cancelled",
   ) {
     if (this.controller.signal.aborted) return;
-    // A media sink can initiate shutdown before the closing IPC socket reports it.
-    const first = this.firstTerminationReason ?? code;
     const source = this.sourceAttemptId
       ? ` sourceAttemptId=${this.sourceAttemptId}`
       : "";
     this.logger.debug(
-      `[webrtc:${this.options.sessionId}:${this.attemptId}] attempt ended reason=${first}${source}`,
+      `[webrtc:${this.options.sessionId}:${this.attemptId}] attempt ended reason=${code}${source}`,
     );
     this.options.onFinish();
     this.controller.abort(reason);
@@ -215,7 +211,6 @@ export class DisplayWebrtcAttempt {
       bridge.close();
       signal.throwIfAborted();
     }
-    let codecChangeTimer: NodeJS.Timeout | undefined;
     let audioDisabled = !audio;
     const disableAudio = (message = "Audio relay stopped.") => {
       if (audioDisabled || signal.aborted) return;
@@ -229,7 +224,7 @@ export class DisplayWebrtcAttempt {
       onClose: (listener) => bridge.onClose(listener),
       writeStatus: (payload) => bridge.sendDataChannel(JSON.parse(payload)),
       onVideoReset: (deadlineMs) => {
-        if (signal.aborted || codecChangeTimer) return;
+        if (signal.aborted) return;
         bridge.sendDataChannel({
           type: "webrtc-video-reset",
           deadlineMs,
@@ -245,30 +240,7 @@ export class DisplayWebrtcAttempt {
         }
       },
       close: (code, reason) => {
-        if (!signal.aborted) {
-          this.firstTerminationReason ??= mediaTerminationReason(code, reason);
-        }
-        if (
-          code === scrcpyVideoConfigurationChangedCloseCode &&
-          !signal.aborted
-        ) {
-          // The old media sink is already closed. Give its reliable channel
-          // time to deliver the notice before closing the peer as a fallback.
-          codecChangeTimer = setTimeout(
-            () => bridge.close(),
-            codecChangeDeliveryMs,
-          );
-          codecChangeTimer.unref();
-          try {
-            bridge.sendDataChannel({
-              type: "webrtc-codec-changed",
-              consumerAttemptId: this.attemptId,
-            });
-          } catch {
-            bridge.close();
-          }
-          return;
-        }
+        this.stop(undefined, mediaTerminationReason(code, reason));
         bridge.close();
       },
     });
@@ -292,10 +264,8 @@ export class DisplayWebrtcAttempt {
       () => {
         clearInterval(queueMetricsTimer);
         clearTimeout(connectTimer);
-        clearTimeout(codecChangeTimer);
         attachment?.detach("WebRTC consumer closed");
         sink.close();
-        if (codecChangeTimer && bridge.isOpen()) bridge.close();
       },
       { once: true },
     );
@@ -335,7 +305,7 @@ export class DisplayWebrtcAttempt {
           declaredLevelSupportsRequestedRate,
         });
         void attachment.closed.then(() => {
-          if (!codecChangeTimer) this.stop(undefined, "media_consumer_closed");
+          this.stop(undefined, "media_consumer_closed");
         });
       } catch (error) {
         this.stop(error, "source_attach_failed");
@@ -375,10 +345,6 @@ export class DisplayWebrtcAttempt {
             ),
           onMessage: (message) => {
             if (signal.aborted) return;
-            if (codecChangeTimer) {
-              // The peer remains open briefly for the outbound notice alone.
-              return;
-            }
             switch (message.type) {
               case "answer":
                 resolve(message.sdp);

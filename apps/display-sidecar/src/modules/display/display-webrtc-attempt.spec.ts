@@ -17,7 +17,7 @@ import type {
   WebrtcBridgeMessage,
 } from "./display-webrtc-bridge";
 
-test("codec change notifies the current peer before bounded shutdown and fences retired controls", async (t) => {
+test("incompatible codec closes the peer and fences retired controls", async (t) => {
   const debug = t.mock.method(Logger.prototype, "debug", () => undefined);
   let onMessage: (message: WebrtcBridgeMessage) => void = () => {
     throw new Error("Bridge is not listening");
@@ -45,10 +45,6 @@ test("codec change notifies the current peer before bounded shutdown and fences 
     finishMedia = resolve;
   });
   const bridgeCloseListeners: Array<() => void> = [];
-  let finishBridge!: () => void;
-  const bridgeClosed = new Promise<void>((resolve) => {
-    finishBridge = resolve;
-  });
   const stream: ScrcpyStreamAttachment = {
     sourceAttemptId: "source",
     consumerId: "bootstrap",
@@ -102,7 +98,6 @@ test("codec change notifies the current peer before bounded shutdown and fences 
     close: () => {
       closed += 1;
       bridgeCloseListeners.forEach((listener) => listener());
-      finishBridge();
     },
   };
   const attempt = new DisplayWebrtcAttempt({
@@ -160,22 +155,6 @@ test("codec change notifies the current peer before bounded shutdown and fences 
     );
     finishMedia();
     await Promise.resolve();
-    assert.equal(closed, 0, "allow time to deliver the notice over SCTP");
-    assert.deepEqual(replies.at(-1), {
-      type: "webrtc-codec-changed",
-      consumerAttemptId: profile.consumerAttemptId,
-    });
-    onMessage({ type: "control", payload: { id: "stale", type: "keyboard" } });
-    onMessage({ type: "video-resync-request" });
-    assert.equal(dispatchedControls, 1);
-    assert.equal(resetRequests, 0);
-    // No browser response. The sidecar must still retire the peer promptly.
-    const deadline = setTimeout(() => {}, 1_000);
-    try {
-      await bridgeClosed;
-    } finally {
-      clearTimeout(deadline);
-    }
     onMessage({ type: "state", state: "connected" });
     onMessage({ type: "video-resync-request" });
     onMessage({ type: "control", payload: { id: "late", type: "keyboard" } });

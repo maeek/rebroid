@@ -16,18 +16,6 @@ const minimumJitterBufferTargetMs = 20;
 const maximumJitterBufferTargetMs = 40;
 const jitterBufferTargetStepMs = 10;
 
-export function videoFrameCallbackApi(video: HTMLVideoElement) {
-  const request =
-    typeof video.requestVideoFrameCallback === "function"
-      ? video.requestVideoFrameCallback.bind(video)
-      : null;
-  const cancel =
-    typeof video.cancelVideoFrameCallback === "function"
-      ? video.cancelVideoFrameCallback.bind(video)
-      : null;
-  return { request, cancel };
-}
-
 export class AdaptiveJitterBufferController {
   private readonly receivers = new Set<
     RTCRtpReceiver & { jitterBufferTarget?: number }
@@ -192,7 +180,8 @@ export function startWebrtcMetricsMonitor({
   reliableChannel,
   displaySizePresentation,
 }: WebrtcMetricsMonitorOptions): () => void {
-  const frameCallback = videoFrameCallbackApi(video);
+  const hasFrameCallback =
+    typeof video.requestVideoFrameCallback === "function";
   let stopped = false;
   let frameCallbackHandle: number | null = null;
   let presentedFrames = 0;
@@ -230,10 +219,10 @@ export function startWebrtcMetricsMonitor({
   }
 
   const requestNextFrame = () => {
-    if (stopped || !frameCallback.request) {
+    if (stopped || !hasFrameCallback) {
       return;
     }
-    frameCallbackHandle = frameCallback.request((at, metadata) => {
+    frameCallbackHandle = video.requestVideoFrameCallback((at, metadata) => {
       if (stopped) return;
       displaySizePresentation.present(
         {
@@ -273,12 +262,10 @@ export function startWebrtcMetricsMonitor({
       const { framesReceived: receivedFrames, framesDecoded: decodedFrames } =
         receiver;
       const relayMetrics = getRelayMetrics();
-      const quality = frameCallback.request
+      const quality = hasFrameCallback
         ? undefined
         : video.getVideoPlaybackQuality?.();
-      let presentedFrameCount = frameCallback.request
-        ? presentedFrames
-        : undefined;
+      let presentedFrameCount = hasFrameCallback ? presentedFrames : undefined;
       if (quality) {
         presentedFrameCount =
           quality.totalVideoFrames - quality.droppedVideoFrames;
@@ -320,7 +307,7 @@ export function startWebrtcMetricsMonitor({
           relayMetrics,
           effectiveProfile,
           presentedFrames: presentedFrameCount,
-          frameAcknowledgement: frameCallback.request
+          frameAcknowledgement: hasFrameCallback
             ? frameAcknowledgement.status
             : "callback-unavailable",
           frameAcknowledgementsSent: frameAcknowledgement.sentCount,
@@ -344,8 +331,8 @@ export function startWebrtcMetricsMonitor({
   return () => {
     stopped = true;
     window.clearInterval(timer);
-    if (frameCallbackHandle !== null && frameCallback.cancel) {
-      frameCallback.cancel(frameCallbackHandle);
+    if (frameCallbackHandle !== null) {
+      video.cancelVideoFrameCallback?.(frameCallbackHandle);
     }
     longTaskObserver?.disconnect();
     for (const track of tracks) track.removeEventListener("ended", onStall);

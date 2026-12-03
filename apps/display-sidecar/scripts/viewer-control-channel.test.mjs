@@ -387,7 +387,7 @@ test("both transports carry scroll and two contacts stay on their original live 
   const rtc = new FakeWebSocket();
   const movement = new FakeWebSocket();
   rtc.readyState = movement.readyState = "open";
-  channel.useDataChannels(rtc, movement, undefined, undefined, true);
+  channel.useDataChannels(rtc, movement, undefined, true);
   channel.sendScroll({ horizontal: 1, vertical: -2 });
   assert.equal(rtc.messages.at(-1).type, "scroll");
 
@@ -599,17 +599,13 @@ test("retired transports cannot publish diagnostics but can acknowledge dispatch
 
   const oldData = new FakeWebSocket();
   oldData.readyState = "open";
-  channel.useDataChannels(oldData, undefined, undefined, (ms) =>
-    resetWindows.push(ms),
-  );
+  channel.useDataChannels(oldData, undefined, (ms) => resetWindows.push(ms));
   const pending = channel.send({ type: "action", command: "home" }, "actions");
   await Promise.resolve();
   assert.equal(oldData.messages.length, 1);
   const data = new FakeWebSocket();
   data.readyState = "open";
-  channel.useDataChannels(data, undefined, undefined, (ms) =>
-    resetWindows.push(ms),
-  );
+  channel.useDataChannels(data, undefined, (ms) => resetWindows.push(ms));
   oldData.reply({ type: "ready", sourceAttemptId: "retired-data" });
   data.reply({ type: "ready", sourceAttemptId: "current-data" });
   oldData.reply({ type: "webrtc-video-reset", remainingMs: 3_000 });
@@ -624,7 +620,7 @@ test("retired transports cannot publish diagnostics but can acknowledge dispatch
   assert.deepEqual(resetWindows, [2_850]);
 });
 
-test("rotation notices and reliable close recover only the active WebRTC peer", async (t) => {
+test("live resize keeps the WebRTC peer and reliable close recovers only the active peer", async (t) => {
   const callbacks = [];
   const retries = new Map();
   const status = [];
@@ -792,15 +788,17 @@ test("rotation notices and reliable close recover only the active WebRTC peer", 
   ]);
 
   const [old] = peers[0].channels;
-  const change = {
-    type: "webrtc-codec-changed",
-    consumerAttemptId: "portrait",
-  };
-  old.reply({ ...change, consumerAttemptId: "" });
-  old.reply({ ...change, filler: " ".repeat(256) });
+  present(2340, 1080);
+  video.dispatchEvent(new Event("resize"));
+  assert.deepEqual(status.at(-1), {
+    type: "rebroid-viewer-size",
+    width: 2340,
+    height: 1080,
+  });
+  assert.equal(peers.length, 1);
   assert.equal(retries.size, 0);
-  old.reply(change);
-  old.reply(change);
+  assert.equal(surfaces.at(-1), "video");
+  old.close();
   assert.deepEqual(surfaces, [
     "Connecting to live display",
     "Waiting for the first frame",
@@ -817,7 +815,7 @@ test("rotation notices and reliable close recover only the active WebRTC peer", 
   reconnect();
   await turn();
   assert.equal(peers.length, 2);
-  old.reply(change);
+  old.close();
   assert.equal(retries.size, 0);
   assert.equal(surfaces.at(-1), "held");
 

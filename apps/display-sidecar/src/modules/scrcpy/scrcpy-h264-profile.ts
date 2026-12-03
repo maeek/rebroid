@@ -1,14 +1,3 @@
-import { splitAnnexBPacket } from "../display/viewer/src/bytes";
-import { h264DimensionsFromSps } from "../display/viewer/src/h264-sps";
-import type { ScrcpyPacket } from "./scrcpy-packet-parser";
-
-interface ScrcpyH264Configuration {
-  profileLevelId: string;
-  sdpFmtpLine: string;
-  width?: number;
-  height?: number;
-}
-
 const h264MaximumMacroblocksPerSecond = new Map<number, number>([
   [10, 1_485],
   [11, 3_000],
@@ -30,25 +19,6 @@ const h264MaximumMacroblocksPerSecond = new Map<number, number>([
   [61, 8_355_840],
   [62, 16_711_680],
 ]);
-
-export function inspectScrcpyH264Configuration(
-  packet: Pick<ScrcpyPacket, "data">,
-): ScrcpyH264Configuration {
-  const sps = splitAnnexBPacket(packet.data).find(
-    (nal) => (nal[0]! & 0x1f) === 7,
-  );
-  if (!sps || sps.byteLength < 4) {
-    throw new Error("H.264 bootstrap configuration is missing SPS");
-  }
-  const profileLevelId = Buffer.from(sps.subarray(1, 4))
-    .toString("hex")
-    .toLowerCase();
-  return {
-    profileLevelId,
-    sdpFmtpLine: `level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=${profileLevelId}`,
-    ...h264DimensionsFromSps(sps),
-  };
-}
 
 export function supportsH264PixelRate(
   profileLevelId: string,

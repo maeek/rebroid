@@ -94,9 +94,12 @@ Sessions deliver live media. Adding persistent recordings requires a storage lim
 - WebRTC negotiates from a configuration and IDR from the same source generation. If the source
   changes generation during signaling, the offer fails with a retryable response. Media attaches
   after the peer connects and checks that generation again before sending the first frame.
-  A later configuration change detaches only the negotiated consumer. The retiring peer
-  signals the format change on its reliable channel before closing. The viewer keeps the
-  last picture during recovery and also watches for channel closure if the notice is lost.
+  During playback a rotation can change the H.264 parameter sets in-band. The bridge sends the
+  new configuration with its IDR on the existing track when the profile and constraints match
+  and the level fits the negotiation. An incompatible change closes only that peer. The viewer
+  preserves the last picture and retries when its reliable channel closes.
+  The viewer frame reports intrinsic video resizes and WebCodecs canvas size changes directly
+  to its host so the layout follows the picture independently of the metrics interval.
   The bridge derives RTP timing from source timestamps and continuously drains sender RTCP.
 - The Go bridge owns shutdown of its peer and media workers. A track-local audio error closes
   that input and leaves video active. A shared timestamp regression ends the peer attempt.
@@ -295,8 +298,8 @@ Capture these fields alongside a motion/idle/rotation reproduction on each trans
 A **First frame at new size** observation records the previous and presented dimensions.
 The WebSocket interval starts when the worker receives the changed H.264 configuration.
 WebCodecs measures through the canvas draw. WebRTC and MediaSource measure through a video frame callback.
-The WebRTC interval starts when the browser sees the format-change notice or begins
-recovery if the notice is unavailable. Measure rotation command to browser presentation
+WebRTC records both sizes for an in-place change. If peer recovery was needed,
+its interval starts when the browser begins recovery. Measure rotation command to browser presentation
 separately when comparing the complete interaction on a host.
 A successful bridge write does not establish browser presentation. Repeated PLI
 alone does not distinguish loss from decoder failure, and a closed reliable control
@@ -372,7 +375,7 @@ scrcpy version, requested/effective profiles, relevant logs, and observed result
 
 On each transport, rotate the physical display from portrait to landscape and back. Record the
 time from the rotation command to the first browser frame at the new dimensions, and verify touch
-mapping after each change. For WebRTC, record any new offer and the bridge's media close reason.
+mapping after each change. For a compatible WebRTC rotation, verify the peer and control channel stay open and no new offer is sent. If recovery occurs, record the bridge's media close reason.
 Compare the time from the old peer closing to the replacement offer with the time from the
 offer to the first new-size browser frame. Confirm the scrcpy source attempt stays the same
 and count any encoder resets requested while the replacement peer attaches.

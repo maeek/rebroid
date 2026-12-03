@@ -388,17 +388,23 @@ test("a cached IDR answers a replacement offer while an oversized GOP needs a fr
   );
 });
 
-test("a negotiated consumer stays attached across repeated configuration and detaches on a codec change", async () => {
+test("rotation carries new parameter sets and IDRs on the negotiated peer until the codec is incompatible", async () => {
   const source = new ScrcpySourceStream(
     () => undefined,
     () => undefined,
     () => true,
   );
-  const config = (level: string) =>
-    Buffer.from(`000000016742e0${level}0000000168ce06e2`, "hex");
+  const portrait = Buffer.from(
+    "000000016742c033d900440127e59f0110000003001000000780f18324800000000168cb83cb20",
+    "hex",
+  );
+  const landscape = Buffer.from(
+    "000000016742c032d90024c089e7970110000003001000000303c0f18324800000000168cb83cb20",
+    "hex",
+  );
   const bootstrapConsumer = fakeSink();
   const attachment = source.attach(bootstrapConsumer.sink);
-  source.writeVideo(packet(10n, { config: true, data: config("1f") }));
+  source.writeVideo(packet(10n, { config: true, data: portrait }));
   source.writeVideo(packet(20n, { keyFrame: true }));
   const bootstrap = await attachment.awaitVideoBootstrap();
 
@@ -412,7 +418,7 @@ test("a negotiated consumer stays attached across repeated configuration and det
     [10n, 20n],
   );
 
-  source.writeVideo(packet(30n, { config: true, data: config("1f") }));
+  source.writeVideo(packet(30n, { config: true, data: portrait }));
   assert.equal(bootstrap.isCurrent(), true);
   const betweenConfigAndIdr = fakeSink();
   assert.ok(bootstrap.attachMedia(betweenConfigAndIdr.sink));
@@ -423,11 +429,28 @@ test("a negotiated consumer stays attached across repeated configuration and det
   );
   source.writeVideo(packet(40n, { keyFrame: true }));
   assert.equal(peer.sink.isOpen(), true);
-  source.writeVideo(packet(50n, { config: true, data: config("20") }));
-  assert.equal(peer.sink.isOpen(), false);
+  for (const [timestamp, configuration] of [
+    [50n, landscape],
+    [70n, portrait],
+  ] as const) {
+    source.writeVideo(packet(timestamp, { config: true, data: configuration }));
+    source.writeVideo(packet(timestamp + 1n, { keyFrame: true }));
+    assert.equal(peer.sink.isOpen(), true);
+    assert.deepEqual(peer.video.at(-2)?.data, configuration);
+    assert.equal(peer.video.at(-1)?.keyFrame, true);
+    assert.equal(
+      bootstrap.isCurrent(),
+      false,
+      "pending offers remain generation-fenced",
+    );
+  }
+  const higherLevel = Buffer.from(portrait);
+  higherLevel[7] = 0x34;
+  source.writeVideo(packet(90n, { config: true, data: higherLevel }));
   await media.closed;
-  assert.equal(peer.video.at(-1)?.timestampUs, 40n);
-  assert.equal(other.video.at(-1)?.timestampUs, 50n);
+  assert.equal(peer.sink.isOpen(), false);
+  assert.equal(peer.video.at(-1)?.timestampUs, 71n);
+  assert.equal(other.video.at(-1)?.timestampUs, 90n);
   assert.equal(source.isOpen(), true);
 });
 

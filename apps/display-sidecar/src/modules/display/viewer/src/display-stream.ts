@@ -8,6 +8,7 @@ import {
   emitViewerSessionExpired,
   emitViewerSessionReady,
   emitViewerStreamMetrics,
+  emitViewerSize,
   emitViewerStreamStatus,
   statusFromCompatibility,
 } from "./stream-status.js";
@@ -164,6 +165,7 @@ export function createDisplayStream({
       return;
     }
     if (message.type === "resolution") {
+      emitViewerSize(message.width, message.height);
       return;
     }
     if (message.type === "status") {
@@ -298,6 +300,7 @@ export function createDisplayStream({
         emitViewerSessionReady("websocket", config.sessionId, connectAt);
         hasVisibleFrame = true;
         ui.showVideo();
+        emitViewerSize(frame.width, frame.height);
         worker?.postMessage({ type: "mse-presented", epoch, ...frame });
       },
       (reason, epoch) => {

@@ -64,7 +64,6 @@ export function createControlChannel({
     data: unknown,
     onReady?: (canControl: boolean) => void,
     acceptStatus = true,
-    onCodecChanged?: () => void,
     onVideoReset?: (remainingMs: number) => void,
   ) => {
     const reply = decodeControlReply(data);
@@ -78,9 +77,6 @@ export function createControlChannel({
           pending.get(reply.id)?.(
             reply.executed ? undefined : controlFailure(reply.payload),
           );
-          break;
-        case "codec-changed":
-          if (acceptStatus) onCodecChanged?.();
           break;
         case "video-reset":
           if (acceptStatus) onVideoReset?.(reply.remainingMs);
@@ -402,7 +398,6 @@ export function createControlChannel({
     useDataChannels(
       reliable,
       movement,
-      onCodecChanged,
       onVideoReset,
       canControl = true,
     ) {
@@ -414,7 +409,6 @@ export function createControlChannel({
           event.data,
           undefined,
           reliableDataChannel === reliable,
-          onCodecChanged,
           onVideoReset,
         );
       reliable.onclose = () => {

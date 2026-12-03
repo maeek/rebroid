@@ -9,7 +9,7 @@ import type {
   ScrcpyVideoBootstrap,
   ScrcpyVideoReset,
 } from "./scrcpy.types";
-import { inspectScrcpyH264Configuration } from "./scrcpy-h264-profile";
+import { codecConfiguration } from "../display/viewer/src/h264";
 import { canReplayVideoGop } from "./scrcpy-media-queue";
 
 const MAX_CACHED_GOP_SPAN_US = 2_000_000n;
@@ -17,13 +17,13 @@ const MAX_CACHED_GOP_BYTES = 16 * 1024 * 1024;
 
 type AttachmentOptions = {
   mode?: "bootstrap" | "media";
-  negotiatedConfig?: Buffer;
+  negotiatedProfile?: string;
 };
 
 interface Consumer {
   id: string;
   sink: ScrcpyMediaSink;
-  negotiatedConfig?: Buffer;
+  negotiatedProfile?: string;
   resolveClosed: () => void;
   detached: boolean;
 }
@@ -56,7 +56,9 @@ export class ScrcpySourceStream implements ScrcpyMediaSink {
   private readonly closeListeners = new Set<
     (code?: number, reason?: Buffer) => void
   >();
-  private cachedConfig: ScrcpyPacket | null = null;
+  private cachedConfig:
+    (ScrcpyPacket & { format: ReturnType<typeof codecConfiguration> }) | null =
+    null;
   private cachedGop: ScrcpyPacket[] = [];
   private cachedGopBytes = 0;
   private codecGeneration = 0;
@@ -75,7 +77,7 @@ export class ScrcpySourceStream implements ScrcpyMediaSink {
 
   attach(
     sink: ScrcpyMediaSink,
-    { mode = "media", negotiatedConfig }: AttachmentOptions = {},
+    { mode = "media", negotiatedProfile }: AttachmentOptions = {},
   ): ScrcpyStreamAttachment {
     if (this.closed) {
       throw new Error("scrcpy source is closed");
@@ -88,7 +90,7 @@ export class ScrcpySourceStream implements ScrcpyMediaSink {
     const consumer: Consumer = {
       id: consumerId,
       sink,
-      negotiatedConfig,
+      negotiatedProfile,
       resolveClosed,
       detached: false,
     };
@@ -127,8 +129,7 @@ export class ScrcpySourceStream implements ScrcpyMediaSink {
   }
 
   getVideoSize() {
-    if (!this.cachedConfig) return undefined;
-    const { width, height } = inspectScrcpyH264Configuration(this.cachedConfig);
+    const { width, height } = this.cachedConfig?.format ?? {};
     return width && height ? { width, height } : undefined;
   }
 
@@ -171,17 +172,22 @@ export class ScrcpySourceStream implements ScrcpyMediaSink {
   }
 
   writeVideo(packet: ScrcpyPacket, completion?: (error?: Error) => void): void {
+    const previousGeneration = this.codecGeneration;
     this.cacheVideoPacket(packet);
     this.resolveBootstrapWaiters();
     if (!packet.config) {
       this.sourceVideoFrames += 1;
     }
     for (const consumer of this.openConsumers()) {
-      if (consumer.negotiatedConfig) {
+      if (consumer.negotiatedProfile) {
         if (!this.cachedConfig) {
           continue;
         }
-        if (packet.config && !consumer.negotiatedConfig.equals(packet.data)) {
+        if (
+          packet.config &&
+          previousGeneration !== this.codecGeneration &&
+          !this.acceptsVideoFormat(consumer.negotiatedProfile)
+        ) {
           this.detachConsumer(
             consumer.id,
             true,
@@ -305,17 +311,33 @@ export class ScrcpySourceStream implements ScrcpyMediaSink {
     }
   }
 
+  private acceptsVideoFormat(negotiated: string): boolean {
+    const format = this.cachedConfig?.format;
+    if (!format?.pps || (format.width ?? 0) <= 0 || (format.height ?? 0) <= 0)
+      return false;
+    const current = format.profileLevelId;
+    // The bridge sends new parameter sets with the next IDR on the same RTP track.
+    // Profile and constraints stay fixed. A lower level fits the original negotiation.
+    return (
+      current.slice(0, 4) === negotiated.slice(0, 4) && current <= negotiated
+    );
+  }
+
   private cacheVideoPacket(packet: ScrcpyPacket): void {
     if (packet.config) {
-      if (!this.cachedConfig?.data.equals(packet.data)) {
-        this.invalidateVideoBootstrap();
+      if (this.cachedConfig?.data.equals(packet.data)) {
+        this.cachedConfig.timestampUs = packet.timestampUs;
       } else {
-        // A reset can repeat the same SPS/PPS before its new IDR. The older
-        // GOP cannot prime a consumer past this configuration boundary.
-        this.cachedGop = [];
-        this.cachedGopBytes = 0;
+        this.codecGeneration++;
+        this.cachedConfig = {
+          ...packet,
+          data: Buffer.from(packet.data),
+          format: codecConfiguration(packet.data),
+        };
       }
-      this.cachedConfig = { ...packet, data: Buffer.from(packet.data) };
+      // Even repeated parameter sets start a new GOP and must wait for its IDR.
+      this.cachedGop = [];
+      this.cachedGopBytes = 0;
       return;
     }
     if (!this.cachedConfig) {
@@ -380,21 +402,27 @@ export class ScrcpySourceStream implements ScrcpyMediaSink {
     }
     const generation = this.codecGeneration;
     const isCurrent = () => !this.closed && this.codecGeneration === generation;
-    const inspected = inspectScrcpyH264Configuration(config);
+    const inspected = config.format;
+    if (!inspected.sps || inspected.sps.length < 4)
+      throw new Error("H.264 bootstrap configuration is missing SPS");
+    const { width, height, profileLevelId } = inspected;
     return {
       isCurrent,
       attachMedia: (sink) => {
         if (!isCurrent()) {
           return null;
         }
-        return this.attach(sink, { negotiatedConfig: config.data });
+        return this.attach(sink, { negotiatedProfile: profileLevelId });
       },
       configuration: Buffer.from(config.data),
       keyFrame: Buffer.from(keyFrame.data),
       configurationTimestampUs: config.timestampUs,
       keyFrameTimestampUs: keyFrame.timestampUs,
       actualEncoder: this.actualEncoder,
-      ...inspected,
+      width,
+      height,
+      profileLevelId,
+      sdpFmtpLine: `level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=${profileLevelId}`,
     };
   }
 

@@ -485,12 +485,12 @@ function drawPendingFrame(): void {
   }
   const frameWidth = pending.frame.displayWidth || pending.frame.codedWidth;
   const frameHeight = pending.frame.displayHeight || pending.frame.codedHeight;
+  renderer.draw(pending.frame, frameWidth, frameHeight);
   if (width !== frameWidth || height !== frameHeight) {
     width = frameWidth;
     height = frameHeight;
     postMessage({ type: "resolution", width, height });
   }
-  renderer.draw(pending.frame, frameWidth, frameHeight);
   const drawnAt = performance.now();
   displaySizePresentation.present(
     { width: frameWidth, height: frameHeight },
