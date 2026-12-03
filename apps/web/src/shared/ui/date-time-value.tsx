@@ -8,6 +8,40 @@ const subscribe = () => () => undefined
 const clientSnapshot = () => true
 const serverSnapshot = () => false
 
+function createFormatters() {
+  const clock = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const
+  return {
+    day: new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+    minutes: new Intl.DateTimeFormat('en-GB', clock),
+    seconds: new Intl.DateTimeFormat('en-GB', { ...clock, second: '2-digit' }),
+    full: new Intl.DateTimeFormat(undefined, {
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+      timeZoneName: 'long'
+    })
+  }
+}
+
+// Grid cells share the browser's locale formatters after hydration.
+let formatters: ReturnType<typeof createFormatters>
+function formatTimestamp(value: string, showSeconds: boolean) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    const invalid = date.toString()
+    return { day: invalid, time: invalid, full: invalid }
+  }
+  formatters ??= createFormatters()
+  return {
+    day: formatters.day.format(date),
+    time: (showSeconds ? formatters.seconds : formatters.minutes).format(date),
+    full: formatters.full.format(date)
+  }
+}
+
 export const DateTimeValue = ({
   value,
   className,
@@ -32,15 +66,7 @@ export const DateTimeValue = ({
       </span>
     )
   if (!hydrated) return <Skeleton className='h-4 w-28' />
-  const date = new Date(value)
-  const day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-  const time = date.toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: showSeconds ? '2-digit' : undefined,
-    hourCycle: 'h23'
-  })
-  const full = date.toLocaleString(undefined, { timeZoneName: 'long' })
+  const { day, time, full } = formatTimestamp(value, showSeconds)
   return (
     <time
       dateTime={value}
