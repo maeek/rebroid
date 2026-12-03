@@ -1,5 +1,6 @@
+import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest } from '../request'
-import { applicationPath, encodeApplicationPathSegment } from './application-path'
+import { applicationPath } from './application-path'
 import type {
   ApplicationViewerControlCommand,
   ApplicationViewerControlResponse,
@@ -44,7 +45,7 @@ export const orchestratorAppViewerClient = {
 
   releaseVirtualDisplay(id: string, surfaceId: string) {
     return emptyRequest<NonNullable<ScrcpySession['displaySession']>>(
-      `${applicationPath(id)}/viewer/displays/${encodeApplicationPathSegment(surfaceId)}/release`,
+      `${applicationPath(id)}/viewer/displays/${encodePathSegment(surfaceId)}/release`,
       {
         method: 'POST'
       }
