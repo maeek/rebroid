@@ -217,6 +217,8 @@ For recurring runs, open **Triggers → New trigger** and choose a workflow, tar
 schedule. Managed targets offer a profile and **Start app if needed**. External targets require a
 verified connection when the run is queued. Reconnecting creates a new attachment, so a run queued
 for the old attachment fails. Using **Run now** links to the accepted run.
+Switching a schedule to another workflow clears its saved secret overrides. API clients must
+supply the schedule's current `inputRevision` when switching a schedule that has saved secrets.
 
 Workflow exports use `rebroid.io/automation/v2`. To update a v1 YAML export, change its version,
 replace `targetApplicationId` with `targetDeviceId`, and rename run-context keys such as
@@ -225,6 +227,28 @@ replace `targetApplicationId` with `targetDeviceId`, and rename run-context keys
 Schedules saved with an advanced cron expression show that expression in workflow trigger and
 maintenance task editors. Edits to other fields preserve it. Use **Replace schedule** to choose
 a new schedule with the standard controls.
+
+## Trigger a workflow from another service
+
+Open **Automations → Webhooks**, create an endpoint and copy its URL into your sender. The default is POST with no expiration. In the editor’s **Webhook details**, select the allowed HTTP methods and optionally enter an expiration in your local time, then choose **Save changes**. Use **Clear expiration** to remove a deadline. Enabling GET means opening the URL can trigger the workflows. An expired endpoint stops accepting deliveries. Set a future expiration or clear the date to use it again.
+
+Add a listener for each workflow and choose its target, startup policy and inputs. The sender can use an empty body or send a JSON object with a method that supports a body. For example, map `/release/tag` to a declared text input named `releaseName` to consume `{"release":{"tag":"v2.4.0"}}`. Each listener resolves its own inputs and can use a different target. The delivery history links to admitted runs and shows the reason for each skipped listener. After changing a subscribed definition, review and save its listener to approve the change. If the workflow changes while the listener editor is open, reload it and review the current inputs. API clients supply the reviewed workflow’s `inputRevision` as `workflowRevision` when creating or updating a listener. Updates also require the listener’s own `revision`.
+
+Use an `Idempotency-Key` header for retries. Repeating the same allowed method, request bytes and key within 24 hours returns the original delivery ID. Changing the method or body under that key returns HTTP 409 if the webhook accepts the new method. A new request without a key is a new delivery.
+
+The Webhooks table shows each endpoint’s status, listener count and last accepted delivery. Right-click a row or use its three-dot menu to copy the current link, rename, rotate, enable, disable or delete the endpoint. In the editor, click the webhook name to rename it. **Webhook details** contains the masked URL, **Copy link** and the three-dot menu for rotation, enabling, disabling or deletion. The tables below show listeners and recent deliveries. Renaming and copying preserve the sender’s URL. Rotation replaces it for every listener.
+
+For an integration that queries or changes Rebroid resources, grant **Use personal API tokens** in the account's permissions. In **Account → Security**, create a named token, select its scopes and expiry, and copy it to the external service. Send `Authorization: Bearer <token>` on requests under `/api/public/v1`. Revoke the token from the same screen when retiring the integration. **API reference** in the account menu opens the Swagger playground. Choose a resource or search for a path, enter a token under **Authorize**, then use **Try it out** to call this installation. The page also offers the public OpenAPI document for download. Starting a workflow returns HTTP 202 and a Location header for its status.
+
+### Workflow inputs
+
+In the visual editor, use **Add input** above **Step sequence**. For example, create a text input named `releaseName` and give it a default such as `staging`. On a **Write to run log** step, choose **Use variable** beside **Message** and select `releaseName`. The input supplies the entire message when the step runs. The picker also offers compatible outputs from earlier steps. Save the workflow to keep the declaration and its binding.
+
+A manual or API run can supply values by name. When supplying values through the API, read the declarations and `inputRevision` from `GET /api/public/v1/workflows` and send that revision with the values. If the run returns HTTP 409 for a changed revision, review the new input types before submitting again. A schedule or webhook listener can save its own overrides. A listener can also map a JSON Pointer from the incoming event to a declared input. In YAML the same binding is `{ $input: releaseName }`. A mapped secret uses the same restricted destinations as a saved secret.
+
+If the run form reports that workflow inputs changed, review the refreshed fields and enter the values again. If a scheduled input was renamed, removed or changed to a secret, open **Edit trigger**. Choose **Remove obsolete overrides**, enter any replacement values and select **Save changes**. For an obsolete secret, choose **Remove obsolete secrets**, confirm the listed keys and save the trigger. The editor lists obsolete keys without displaying their old values.
+
+Secret defaults and trigger overrides have a separate, write-only editor. Leaving a saved value alone preserves it. In the workflow editor, **Undo** reverses both the declaration edit and any secret replacement or removal applied with it. Removing an input that has a saved secret asks for confirmation because saving the workflow also deletes that value. Secret inputs are supported in the `text` field of `assert.textExists` and `assert.textMissing`, which compare on the runner. The write API accepts a replacement string or an explicit null in `secretChanges`; omit a key to preserve it. Supply the revision from the current resource when editing saved secrets.
 
 ## Workflow device steps
 

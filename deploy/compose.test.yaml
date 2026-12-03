@@ -7,6 +7,7 @@ services:
       MAX_APK_UPLOAD_SIZE_MB: ${MAX_APK_UPLOAD_SIZE_MB:-512}
     volumes:
       - orchestrator-test-data:/app/data
+      - orchestrator-test-keys:/app/workflow-secrets
       - orchestrator-test-uploads:/app/uploads
       - shared-test-secrets:/app/secrets
       - firewall-agent-test-run:/run/rebroid-firewall
@@ -69,6 +70,7 @@ services:
 
 volumes:
   orchestrator-test-data:
+  orchestrator-test-keys:
   orchestrator-test-uploads:
   firewall-agent-test-run:
   shared-test-secrets:

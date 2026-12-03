@@ -141,6 +141,9 @@ keep their original names and contents.
 ## Stored state
 
 Web and orchestrator initialize fresh databases at startup. Prerelease schemas have no in-place upgrade path.
+The webhook and API token release changes both initial schemas. Installations that predate this release must back up their state and follow the [full reset](#full-reset) before upgrading.
+For installations that already have webhooks, the orchestrator adds the last-triggered timestamp on startup using retained delivery receipts. When the old receipts have expired, the table shows **No recorded delivery** until the next accepted event.
+Existing endpoints keep POST and have no expiration. A webhook originally stored with only a URL digest continues to work with its existing URL. To enable **Copy link** for that endpoint, explicitly rotate the URL once and update the sender.
 Personal workflow shortcut settings live in the web database. The orchestrator stores their
 accepted runs, invocation keys and events. Back up both databases together when preserving shortcuts and their history.
 When resetting an existing installation, stop writes and take a restorable backup. Preview the
@@ -164,6 +167,12 @@ The test overlay uses different state volume names. To discard its Compose volum
 `docker compose -f deploy/compose.yaml -f deploy/compose.test.yaml down --volumes` with the same
 project name used to start it. This deletes the test stack's accounts, databases, and generated
 credentials. Managed Android containers, networks, and profile volumes are separate engine resources.
+
+### Workflow secret keys
+
+The Compose orchestrator stores the workflow encryption keyring in the `orchestrator-keys` volume at `/app/workflow-secrets/input-keys`. In development the orchestrator uses `apps/orchestrator/data/workflow-secrets/input-keys`. On first use the orchestrator generates a key if the database has no encrypted values. If an installation with encrypted values loses its keyring, restore the original keyring from backup. Both deployments support `WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE`. Back up the keyring securely alongside the orchestrator database and restore both to recover webhook URLs and saved workflow, schedule and webhook input secrets. For an independent orchestrator process, provide `WORKFLOW_INPUT_ENCRYPTION_KEYS` as a comma-separated list of 64-digit hexadecimal keys.
+
+To rotate, prepend a new random 32-byte key to the keyring, retain the previous keys and restart the orchestrator. New secret writes use the first key. Keep old keys available until all affected secrets have been replaced and any backups that rely on them have expired. [Orchestrator entrypoint](../apps/orchestrator/docker-entrypoint.sh) · [Secret envelope implementation](../apps/orchestrator/src/automations/definition/secret-envelope.ts)
 
 ### Orchestrator reset
 

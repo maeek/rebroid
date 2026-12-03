@@ -146,7 +146,9 @@ A queued run reserves its target before preparation. The runner owns enqueue, ca
 and abort controllers. The execution service prepares the target, runs steps, records metrics,
 conditionally finalizes the run, and cleans up.
 Target preparation authorizes either attaching or starting, then verifies the requested profile on the
-ready runtime. For a managed target, the workflow captures Docker's start timestamp. Android checks it,
+ready runtime. After managed startup, the runner reauthorizes attachment with the current account
+permissions and API token or webhook grant before dispatching steps. For a managed target, the
+workflow captures Docker's start timestamp. Android checks it,
 the container ID and the stored profile before each device command or AI capture. External runs
 are bound to the verified attachment recorded at enqueue.
 For a saved shortcut, the run captures its workflow at enqueue. Current-profile startup checks the

@@ -61,6 +61,7 @@ issuing CA.
 
 The orchestrator dev launcher defaults firewall bootstrap to off. API/UI development can run
 without the firewall agent. Testing enforcement requires the agent on a supported Linux host.
+In development the orchestrator provisions a persistent local encryption key for webhook URLs and saved workflow inputs. [Workflow secret keys](docs/operations.md#workflow-secret-keys)
 OCR development is described in its [workspace README](apps/ocr-sidecar/README.md).
 For running the full container stack, use the [deployment guide](docs/deployment.md).
 

@@ -18,6 +18,7 @@ const localStatePaths = [
 
 const composeVolumeNames = [
   "orchestrator-data",
+  "orchestrator-keys",
   "orchestrator-uploads",
   "web-data",
   "shared-secrets",

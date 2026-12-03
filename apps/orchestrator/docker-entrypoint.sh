@@ -40,6 +40,8 @@ if [ -z "${ORCHESTRATOR_SHARED_SECRET:-}" ]; then
 fi
 export FIREWALL_AGENT_SHARED_SECRET="${FIREWALL_AGENT_SHARED_SECRET:-$ORCHESTRATOR_SHARED_SECRET}"
 
+export WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE="${WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE:-/app/workflow-secrets/input-keys}"
+
 export EXTERNAL_ADB_BROKER_URL="${EXTERNAL_ADB_BROKER_URL:-http://external-adb:8000}"
 # The broker mounts only this subdirectory and runs with GID 1000.
 broker_secret_file="${EXTERNAL_ADB_BROKER_SECRET_FILE:-/app/secrets/external-adb/broker-secret}"

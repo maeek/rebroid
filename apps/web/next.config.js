@@ -12,7 +12,7 @@ const nextConfig = {
   poweredByHeader: false,
   devIndicators: { position: 'bottom-right' },
   // Server Function traces include raw arguments such as login passwords.
-  logging: { serverFunctions: false },
+  logging: { serverFunctions: false, incomingRequests: { ignore: [/^\/hooks\//] } },
   allowedDevOrigins,
   output: 'standalone',
   // The display sidecar serves the viewer directly. Keep slash normalization

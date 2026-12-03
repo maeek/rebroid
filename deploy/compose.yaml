@@ -15,6 +15,7 @@ services:
     volumes:
       - ${CONTAINER_ENGINE_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
       - orchestrator-data:/app/data
+      - orchestrator-keys:/app/workflow-secrets
       - orchestrator-uploads:/app/uploads
       - shared-secrets:/app/secrets
       - firewall-agent-run:/run/rebroid-firewall
@@ -134,6 +135,7 @@ services:
 
 volumes:
   orchestrator-data:
+  orchestrator-keys:
   firewall-agent-run:
   orchestrator-uploads:
   shared-secrets:

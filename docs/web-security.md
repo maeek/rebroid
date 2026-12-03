@@ -90,7 +90,19 @@ Audit details redact credential-like keys. Retention runs automatically from web
 and CSV exports neutralize spreadsheet formulas. Persistence changes use the
 [documented reset procedures](operations.md#stored-state).
 
+## Machine access
+
+Personal API tokens authenticate requests to the versioned public API. The web service stores a SHA-256 digest of a random 256-bit bearer credential. Lookup checks expiry, account state, issuance privilege and operation scope, then the operation enforces its regular domain permissions and ownership checks. Token creation and personal revocation use a live browser session. Directory mutations verify administrator status again in the mutation queue. Audit records refer to the token ID. [Token authentication](../apps/web/src/server/auth/api-tokens.ts) · [Public route dispatcher](../apps/web/src/server/public-api/dispatch.ts)
+
+Directory provisioning uses `users:write`. A token also needs `users:manage-admins` to grant or remove Administrators membership, reset an administrator’s password, or enable, disable or delete an administrator. A platform administrator can select both scopes when issuing a token in Account security. Existing tokens retain their original scopes. [Account mutations](../apps/web/src/server/auth/user-account-service.ts)
+
+Each webhook URL carries a random 256-bit capability for one configured endpoint. Treat the full URL as a credential. The shipped proxies redact webhook paths and the edge forwards the capability separately from the internal request path. Apply equivalent settings to any additional reverse proxy, access logger or tracing service. Disable request-body and Authorization-header capture. Webhook delivery may use the sender's JSON only through each listener's configured mappings. Endpoint rotation, disabling and listener revision changes invalidate the corresponding queued grant at preparation. [Edge configuration](../deploy/edge/nginx.conf.template) · [Example reverse proxy](../deploy/examples/nginx-reverse-proxy.conf)
+
+The orchestrator uses a digest for delivery lookup and stores an encrypted copy of each newly issued capability for the owner's **Copy link** action. Inventory and detail reads omit the capability. Copying requires workflow-management permission and records the endpoint ID in the audit log. Each delivery checks the endpoint's expiration and allowed methods before admission. [Webhook management](../apps/web/src/server/orchestrator/automations/webhook-actions.ts) · [Webhook persistence](../apps/orchestrator/src/automations/persistence/workflow-webhooks.repository.ts)
+
 ## Runtime authorization and revocation
+
+Device viewers and public API clients submit workflow input values with the revision that defined their types. API clients read `inputRevision` from `GET /api/public/v1/workflows` and send it when starting the run. A new run with input values receives HTTP 409 if the revision is missing or stale. Review the current declarations before supplying values again. A retry of an already accepted idempotent request returns its original receipt. [Run admission](../apps/orchestrator/src/automations/services/automations.service.ts) · [Public workflow API](../apps/web/src/server/public-api/workflows.ts) · [Viewer input handling](../apps/web/src/shared/ui/automation/use-manual-run-inputs.ts)
 
 The orchestrator reauthorizes every automation during target preparation through
 `POST /api/internal/automations/authorize` on the web service. The orchestrator dev script

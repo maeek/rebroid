@@ -91,6 +91,10 @@ describes provider selection and the authorization required for a one-run shell 
 
 The [orchestrator guide](orchestrator-architecture.md) covers lifecycle and automation coordination.
 
+### External integrations
+
+The web app owns the versioned business API, bearer credentials in web SQLite, and the in-app reference generated from its operation registry. Public requests run the same account and resource checks used by the console. The orchestrator owns webhook capabilities, listeners, input resolution, delivery history and run admission in its database. It commits webhook outcomes and eligible run reservations in one transaction, then dispatches runs. Preparation rechecks the grant and current execution privileges. Direct API run admission records an optional retry receipt in the same transaction as the first event. [Public operations](../apps/web/src/server/public-api/registry.ts) · [Webhook repository](../apps/orchestrator/src/automations/persistence/workflow-webhooks.repository.ts)
+
 ## State and recovery
 
 | State                                                        | Owner and storage                                    |
