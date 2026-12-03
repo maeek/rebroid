@@ -26,6 +26,27 @@ afterEach(() => {
 })
 
 describe('safe server actions', () => {
+  it('tells the operator to review the workflow when a stale listener write is rejected', async () => {
+    const { toActionError } = await import('./safe-action')
+    const failure = new OrchestratorRequestError('private diagnostic', 409, 'request-1', {
+      code: 'webhook_workflow_changed'
+    })
+    expect(toActionError(failure, 'request-1')).toMatchObject({
+      code: 'conflict',
+      status: 409,
+      message: 'Workflow changed. Reload and review its inputs before saving the listener.'
+    })
+  })
+
+  it('distinguishes a webhook keyring failure from an unreachable orchestrator', async () => {
+    const { toActionError } = await import('./safe-action')
+    const failure = new OrchestratorRequestError('private diagnostic', 503, 'request-1', {
+      code: 'webhook_key_unavailable'
+    })
+    expect(toActionError(failure, 'request-1').message).toBe(
+      'The webhook encryption key is unavailable. Check the orchestrator workflow keyring and try again.'
+    )
+  })
   it('returns successful action data', async () => {
     const { runSafeAction } = await import('./safe-action')
 
