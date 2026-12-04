@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { IconLoader2, IconSearch, IconX } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
+import { feedbackIconClassName } from '@/components/ui/feedback-motion'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
@@ -74,7 +75,11 @@ export const SearchField = ({
     startSearch(() => onSearch?.(nextValue))
   }
 
-  const SearchIcon = busy && showPending ? IconLoader2 : IconSearch
+  const showSpinner = busy && showPending
+  const iconClassName = cn(
+    'pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-foreground-muted',
+    feedbackIconClassName
+  )
 
   return (
     <div
@@ -91,13 +96,17 @@ export const SearchField = ({
       onPointerLeave={() => setPointerHover(false)}
       onPointerCancel={() => setPointerHover(false)}
     >
-      <SearchIcon
+      <IconSearch
         aria-hidden='true'
         data-testid='search-field-icon'
-        className={cn(
-          'pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-foreground-muted',
-          busy && showPending && 'motion-safe:animate-spin'
-        )}
+        data-visible={!showSpinner}
+        className={iconClassName}
+      />
+      <IconLoader2
+        aria-hidden='true'
+        data-testid='search-field-spinner'
+        data-visible={showSpinner}
+        className={cn(iconClassName, showSpinner && 'motion-safe:animate-spin')}
       />
       <Input
         ref={inputRef}

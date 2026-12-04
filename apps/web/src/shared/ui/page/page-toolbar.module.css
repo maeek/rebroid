@@ -84,6 +84,19 @@
   --breadcrumb-refresh-space: calc(var(--page-header-control-size) + 0.5rem);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .toolbar[data-mode-changed] > :not([inert], .persistentAction) {
+    animation: toolbar-reveal 140ms ease-out;
+  }
+}
+
+@keyframes toolbar-reveal {
+  from {
+    opacity: 0.4;
+    filter: blur(var(--feedback-blur));
+  }
+}
+
 @container page-toolbar (min-width: 52rem) {
   .page:has(.toolbar) > header .breadcrumbRow > nav {
     max-inline-size: calc(100% - var(--page-toolbar-width, 60%) - var(--breadcrumb-refresh-space) - 0.5rem);

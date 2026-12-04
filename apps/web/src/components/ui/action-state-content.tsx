@@ -3,10 +3,12 @@ import styles from './action-motion.module.css'
 
 export const ActionStateContent = ({
   state,
-  states
+  states,
+  reserveWidth = false
 }: {
   state: string
   states: ReadonlyArray<{ key: string; content: ReactNode }>
+  reserveWidth?: boolean
 }) => (
   <span
     data-slot='action-state-content'
@@ -17,6 +19,7 @@ export const ActionStateContent = ({
         key={item.key}
         className={styles.layer}
         data-active={item.key === state}
+        data-sizes-control={reserveWidth || item.key === state || undefined}
         aria-hidden={item.key !== state || undefined}
         inert={item.key !== state || undefined}
       >

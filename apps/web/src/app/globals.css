@@ -15,6 +15,7 @@
   --console-content-height: calc(100dvh - var(--console-top-inset) - var(--console-bottom-inset));
   --touch-target-size: 44px;
   --feedback-border-opacity: 12%;
+  --feedback-blur: 2px;
   --page-inline-gutter: 1.5rem;
   --page-header-top-inset: 0.25rem;
   --page-header-control-size: 2.25rem;

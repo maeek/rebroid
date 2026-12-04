@@ -352,9 +352,9 @@ test('a stationary pointer does not expand search on reload or navigation', asyn
   await expect.poll(async () => (await search.boundingBox())!.width).toBeGreaterThan(180)
 
   const assertStationarySearch = async () => {
-    await expect(page.locator('[data-slot="search-field"]:hover')).toBeVisible()
     // A pointer event at the existing coordinates must not open a newly mounted search.
     await page.mouse.move(pointer.x, pointer.y)
+    await expect(page.locator('[data-slot="search-field"]:hover')).toBeVisible()
     await search.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
     await expect(page.locator('html')).not.toHaveAttribute('data-search-width-transition-started')
     await expect(search).toHaveCSS('width', '36px')
@@ -405,6 +405,33 @@ test('wide page search expands from the breadcrumb row and keeps an active query
   await expect(search).toHaveCSS('width', collapsedWidth)
   await expect(page.getByRole('link', { name: 'Orchestrator', exact: true })).toBeVisible()
 })
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`inventory toolbar reveals only on selection mode changes (${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion })
+    await page.goto('/skeleton-contract-test?editor=scheduler')
+    const toolbar = page.locator('[data-slot="data-grid-toolbar"]')
+    const active = toolbar.locator(':scope > div').filter({ has: page.getByRole('searchbox') })
+    await expect(active).toHaveCSS('animation-name', 'none')
+    const rows = page.getByRole('table').locator('tbody').getByRole('checkbox')
+    const first = rows.nth(0)
+    const second = rows.nth(1)
+    await first.check()
+    const bulk = toolbar.locator(':scope > div').filter({ hasText: /\d+ selected/ })
+    await expect(bulk).toContainText('1 selected')
+    await expect(bulk).toHaveCSS('animation-duration', reducedMotion === 'reduce' ? '0s' : '0.14s')
+    await expect(toolbar.getByRole('searchbox')).toHaveCount(0)
+    await bulk.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)))
+    await second.check()
+    await expect(bulk).toContainText('2 selected')
+    expect(await bulk.evaluate(node => node.getAnimations().length)).toBe(0)
+    await first.uncheck()
+    await second.uncheck()
+    await expect(active).toHaveCSS('animation-duration', reducedMotion === 'reduce' ? '0s' : '0.14s')
+    await expect(second).toBeFocused()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+  })
+}
 
 test('filters and selection share the wide breadcrumb row while narrow search stays by the grid', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })

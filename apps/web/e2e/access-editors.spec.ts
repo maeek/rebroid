@@ -91,6 +91,28 @@ for (const editor of ['user', 'group']) {
   }
 }
 
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`settings tab reveal preserves keyboard focus and drafts (${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion })
+    await page.goto('/skeleton-contract-test?editor=group')
+    const panel = page.getByRole('tabpanel')
+    const details = page.getByRole('tab', { name: 'Details' })
+    const name = panel.getByRole('textbox', { name: /^Name/ })
+    await expect(panel).toHaveCSS('animation-name', 'none')
+    await name.fill('Draft group')
+    await details.focus()
+    await details.press('ArrowRight')
+    await expect(page.getByRole('tab', { name: 'Permissions' })).toBeFocused()
+    await expect(panel).toHaveAccessibleName('Permissions')
+    await expect(panel).toHaveCSS('animation-duration', reducedMotion === 'reduce' ? '0s' : '0.12s')
+    await page.keyboard.press('End')
+    await expect(panel).toHaveAccessibleName('Quotas')
+    await page.keyboard.press('Home')
+    await expect(details).toBeFocused()
+    await expect(name).toHaveValue('Draft group')
+  })
+}
+
 test('profile photo supports native upload, inline errors, and removal', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=user')
   const picker = page.getByRole('button', { name: 'Choose photo', exact: true })

@@ -64,7 +64,8 @@ requested page. Apply search, filters and stable ordering before requesting that
 
 The shared grid owns the unboxed toolbar, quiet header, transparent body and row separators.
 Selection swaps the toolbar in place. Keep inactive controls inert. Bulk actions apply to selected
-visible rows. Keep failed rows selected after a partial success. Use container width to stack
+visible rows. Reveal the incoming controls once when entering or leaving selection mode. Further
+selections update the count in place. Keep failed rows selected after a partial success. Use container width to stack
 records on narrow screens or retain horizontal scrolling when comparing columns is the task.
 [Grid workspace](../apps/web/src/shared/ui/data-grid/data-grid-workspace.tsx)
 
@@ -82,6 +83,18 @@ plain-text input mounted, and offer the advanced editor once it is ready. Carry 
 selection into Monaco on an explicit switch. Keep the document editable in plain text if loading fails.
 
 ## Surfaces and feedback
+
+When an action label changes from **Saving…** to **Saved**, keep the control in place and let the
+label sharpen as the previous state fades. The same small blur marks a search or switch icon swap,
+an observed status change, and an anchored popup opening or closing. Keep input text and surrounding
+content sharp. Apply the semantic state immediately, including focus, accessible names and disabled
+controls. Reduced motion shows the settled state immediately.
+[Action feedback](../apps/web/src/components/ui/action-motion.module.css) · [Popup and icon transitions](../apps/web/src/components/ui/feedback-motion.ts)
+
+Pending-only buttons size themselves for both labels so a longer pending label has room beside other
+actions. In the user and group settings editors, fade in the selected tab panel and keep its fields
+mounted to retain drafts. Keyboard focus moves to the selected tab immediately.
+[Mutation button](../apps/web/src/components/ui/mutation-button.tsx) · [Settings tabs](../apps/web/src/features/settings/users/components/access-editor-layout.tsx)
 
 Use `StatusBadge` for a compact status, `Notice` for contextual feedback, `StateView` for a missing
 or unavailable section or page, and `DataGridEmptyState` for empty results. Distinguish an empty

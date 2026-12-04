@@ -2,6 +2,18 @@
   position: relative;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .revealPanel > [role='tabpanel']:not([hidden]) {
+    animation: panel-reveal 120ms ease-out;
+  }
+}
+
+@keyframes panel-reveal {
+  from {
+    opacity: 0.65;
+  }
+}
+
 .indicator {
   position: absolute;
   top: 0;

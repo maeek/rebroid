@@ -97,6 +97,8 @@ export const DataGridWorkspace = ({
   const filterCount = activeFilters.length
   const hasActiveFilters = filterCount > 0
   const hasSelection = selectionMode || selectedCount > 0
+  const [toolbarMode, setToolbarMode] = useState({ selected: hasSelection, changed: false })
+  if (toolbarMode.selected !== hasSelection) setToolbarMode({ selected: hasSelection, changed: true })
   const compact = toolbarLayout === 'compact'
 
   return (
@@ -116,6 +118,7 @@ export const DataGridWorkspace = ({
           <div
             ref={reservePageToolbarSpace}
             data-slot='data-grid-toolbar'
+            data-mode-changed={toolbarMode.changed || undefined}
             className={cn(
               'grid min-w-0 items-center [&_button]:transition-none',
               styles.toolbar,

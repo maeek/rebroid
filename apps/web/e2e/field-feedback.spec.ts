@@ -52,7 +52,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       buffer: Buffer.from('apk')
     })
     await expect(button).toHaveAccessibleName('Uploading…')
-    await expect(button).toHaveText('Choose file')
+    await expect(button.locator('[data-active="true"]')).toHaveText('Choose file')
     expect(await button.boundingBox()).toEqual(buttonBounds)
     expect(await picker.boundingBox()).toEqual(original)
     await page.getByRole('button', { name: 'Finish upload' }).click()

@@ -23,7 +23,7 @@ export const MutationButton = ({
   pendingLabel,
   success,
   successLabel = 'Saved',
-  animate = success !== undefined,
+  animate = true,
   ...props
 }: MutationButtonProps) => {
   let state = 'idle'
@@ -67,6 +67,7 @@ export const MutationButton = ({
         <ActionStateContent
           state={state}
           states={states}
+          reserveWidth={success === undefined}
         />
       ) : (
         <>{states.find(item => item.key === state)?.content}</>

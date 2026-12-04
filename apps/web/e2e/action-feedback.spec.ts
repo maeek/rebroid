@@ -4,28 +4,47 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`action feedback keeps compact controls and respects ${reducedMotion} motion`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion })
     await page.goto('/skeleton-contract-test?editor=action-feedback')
-    for (const size of ['sm', 'md', 'lg', 'icon-sm', 'icon-md', 'text']) {
+    for (const size of ['sm', 'md', 'lg', 'icon-sm', 'icon-md']) {
       const buttons = page.getByTestId(`button-sizing-${size}`).getByRole('button')
       const reference = await buttons.first().boundingBox()
       const animated = await buttons.last().boundingBox()
       expect(animated!.width).toBe(reference!.width)
       expect(animated!.height).toBe(reference!.height)
-      if (size !== 'text') {
-        const referenceIcon = await buttons.first().locator('svg').boundingBox()
-        const animatedIcon = await buttons.last().locator('[data-active="true"] svg').boundingBox()
-        expect(animatedIcon!.x - animated!.x).toBe(referenceIcon!.x - reference!.x)
-      }
+      const referenceIcon = await buttons.first().locator('svg').boundingBox()
+      const animatedIcon = await buttons.last().locator('[data-active="true"] svg').boundingBox()
+      expect(animatedIcon!.x - animated!.x).toBe(referenceIcon!.x - reference!.x)
     }
+    const cancel = page.getByRole('button', { name: 'Cancel build', exact: true })
+    const reset = page.getByRole('button', { name: 'Reset action' })
+    await cancel.scrollIntoViewIfNeeded()
+    const cancelBounds = await cancel.boundingBox()
+    const resetBounds = await reset.boundingBox()
+    await cancel.click()
+    const cancelling = page.getByRole('button', { name: 'Cancelling…', exact: true })
+    await expect(cancelling).toBeDisabled()
+    await expect(cancelling).toHaveAttribute('aria-busy', 'true')
+    await expect(cancelling.locator('[data-active="false"]')).toHaveCSS(
+      'filter',
+      reducedMotion === 'reduce' ? 'none' : 'blur(2px)'
+    )
+    expect(await cancelling.boundingBox()).toEqual(cancelBounds)
+    expect(await reset.boundingBox()).toEqual(resetBounds)
+    await reset.click()
+    await expect(cancel).toBeEnabled()
+    expect(await reset.boundingBox()).toEqual(resetBounds)
     const save = page.getByRole('button', { name: 'Save', exact: true })
     const initial = await save.boundingBox()
     await save.click()
     const pending = page.getByRole('button', { name: 'Saving…', exact: true })
     await expect(pending).toBeDisabled()
+    const idleLayer = pending.locator('[data-active="false"]').filter({ hasText: /^\s*Save\s*$/ })
+    await expect(idleLayer).toHaveCSS('filter', reducedMotion === 'reduce' ? 'none' : 'blur(2px)')
     expect((await pending.boundingBox())!.width).toBeGreaterThan(initial!.width)
     expect((await pending.boundingBox())!.height).toBe(initial!.height)
     await page.getByRole('button', { name: 'Confirm save' }).click()
     const saved = page.getByRole('button', { name: 'Saved', exact: true })
     await expect(saved).toBeVisible()
+    await expect(saved.locator('[data-active="true"]')).toHaveCSS('filter', 'none')
     expect((await saved.boundingBox())!.height).toBe(initial!.height)
     expect(
       await saved.locator('[data-active="true"]').evaluate(element => getComputedStyle(element).transitionDuration)

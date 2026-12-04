@@ -20,16 +20,27 @@
   gap: inherit;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 160ms ease-out;
 }
 
-.layer[data-active='false'] {
+.layer:not([data-sizes-control]) {
   position: absolute;
   inset: 0;
 }
 
 .layer[data-active='true'] {
   opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .layer {
+    transition-property: opacity, filter;
+    transition-duration: 160ms;
+    transition-timing-function: ease-out;
+  }
+
+  .layer[data-active='false'] {
+    filter: blur(var(--feedback-blur));
+  }
 }
 
 .enter {
@@ -44,17 +55,16 @@
 @keyframes action-enter {
   from {
     opacity: 0.35;
-    transform: translateY(2px);
+    filter: blur(var(--feedback-blur));
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    filter: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .control,
-  .layer,
   .progress {
     transition: none;
   }

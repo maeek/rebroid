@@ -5,6 +5,8 @@ import { IconGauge, IconInfoCircle, IconShieldCheck, IconUser, IconUsers } from 
 import { DraftFieldLabel } from '@/components/ui/modified-indicator'
 import { Section } from '@/components/ui/section'
 import { TabsRoot, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/tabs'
+import { cn } from '@/lib/utils'
+import motion from '@/shared/ui/resource-navigation-motion.module.css'
 
 export const AccessEditorLayout = ({
   identity,
@@ -21,13 +23,16 @@ export const AccessEditorLayout = ({
   quotasDescription?: string
   loading?: boolean
 }) => {
-  const [tab, setTab] = useState('account')
+  const [selectedTab, setSelectedTab] = useState<string>()
+  const tab = selectedTab ?? 'account'
   const IdentityIcon = access ? IconUser : IconInfoCircle
   return (
     <TabsRoot
       value={tab}
-      onValueChange={setTab}
-      className='grid min-w-0 gap-6'
+      onValueChange={next => {
+        if (next !== tab) setSelectedTab(next)
+      }}
+      className={cn('grid min-w-0 gap-6', selectedTab && motion.revealPanel)}
     >
       <TabsList
         ariaLabel={access ? 'User settings' : 'Group settings'}

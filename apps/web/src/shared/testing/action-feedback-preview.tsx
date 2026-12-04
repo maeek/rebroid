@@ -17,6 +17,7 @@ import type { AutomationRunStatus } from '@/shared/contracts/automation'
 export const ActionFeedbackPreview = () => {
   const [draft, setDraft] = useState('My app')
   const [pending, setPending] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   const feedback = useSaveFeedback(draft)
   const [runStatus, setRunStatus] = useState<AutomationRunStatus>('queued')
   const [progress, setProgress] = useState(20)
@@ -93,7 +94,7 @@ export const ActionFeedbackPreview = () => {
                 aria-label='Animated start'
                 pending={false}
                 pendingLabel='Recreating…'
-                animate
+                success={false}
               >
                 <IconPlayerPlayFilled className='size-4' />
                 {!size.startsWith('icon') && 'Start'}
@@ -105,14 +106,14 @@ export const ActionFeedbackPreview = () => {
             data-testid='button-sizing-text'
             className='flex items-center gap-3'
           >
-            <Button>Cancel build</Button>
             <MutationButton
-              pending={false}
+              pending={cancelling}
               pendingLabel='Cancelling…'
-              animate
+              onClick={() => setCancelling(true)}
             >
               Cancel build
             </MutationButton>
+            <Button onClick={() => setCancelling(false)}>Reset action</Button>
           </div>
         </Section>
         <Section
