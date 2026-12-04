@@ -185,7 +185,7 @@ test('create app aligns with the Apps action on mobile in ready and loading stat
       await expect(heading).toHaveCount(1)
       expect((await heading.boundingBox())!.width).toBeLessThanOrEqual(1)
 
-      const submit = page.getByRole('button', { name: 'Create device', exact: true })
+      const submit = page.getByRole('button', { name: 'Create app', exact: true })
       const action = (await submit.boundingBox())!
       const nav = (await breadcrumb.boundingBox())!
       const header = (await submit.locator('xpath=ancestor::header').boundingBox())!
@@ -198,12 +198,8 @@ test('create app aligns with the Apps action on mobile in ready and loading stat
       expect(action.width).toBe(appsActionBox.width)
       expect(action.height).toBe(44)
       expect(action.height).toBe(appsActionBox.height)
-      for (const [property, value] of [
-        ['border-block-start-width', '2px'],
-        ['border-block-end-width', '2px'],
-        ['background-clip', 'padding-box']
-      ])
-        await expect(submit).toHaveCSS(property, value)
+      await expect(submit).toHaveCSS('border-block-start-width', '1px')
+      await expect(submit).toHaveCSS('border-block-end-width', '1px')
       expect(await submit.evaluate(button => (button as HTMLButtonElement).form instanceof HTMLFormElement)).toBe(true)
       if (loading) {
         await expect(submit).toBeDisabled()

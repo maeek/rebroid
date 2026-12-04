@@ -5,11 +5,13 @@ import { SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger }
 import { cn } from '@/lib/utils'
 
 export const DataGridFilterTrigger = ({
+  label = 'Filters',
   filterCount,
   compact,
   disabled,
   triggerRef
 }: {
+  label?: string
   filterCount: number
   compact: boolean
   disabled: boolean
@@ -23,7 +25,7 @@ export const DataGridFilterTrigger = ({
         <Button
           ref={triggerRef}
           type='button'
-          aria-label={hasActiveFilters ? `Filters (${filterCount})` : 'Filters'}
+          aria-label={hasActiveFilters ? `${label} (${filterCount})` : label}
           variant='ghost'
           className={cn(
             'px-3 data-[popup-open]:bg-accent data-[popup-open]:text-accent-foreground',
@@ -49,7 +51,7 @@ export const DataGridFilterTrigger = ({
           </span>
         ) : null}
       </span>
-      <span className={compact ? 'max-sm:sr-only' : undefined}>Filters</span>
+      <span className={compact ? 'max-sm:sr-only' : undefined}>{label}</span>
       {compact && hasActiveFilters ? (
         <span
           aria-hidden

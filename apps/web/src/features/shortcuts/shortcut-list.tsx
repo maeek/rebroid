@@ -84,13 +84,12 @@ export function ShortcutList({
       title='My shortcuts'
       contentClassName='max-w-[48.75rem]'
       headingSpacing={items.length || error ? 'compact' : 'none'}
-      titleClassName='items-center'
+      titleClassName={scope === 'all' ? 'items-center gap-3' : 'flex-wrap items-center justify-start gap-x-3 gap-y-2'}
       actions={
         <Button
           ref={addButton}
-          size='sm'
-          variant='link'
-          className='min-h-11 has-[>svg]:pe-0'
+          variant='outline'
+          className='h-(--page-header-control-size)'
           disabled={!!error}
           onClick={event => setEditing({ trigger: event.currentTarget })}
         >

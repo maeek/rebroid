@@ -102,8 +102,8 @@ with no registry tag or digest cannot be pulled again.
 ## App lifecycle
 
 - **Apps** (`/apps`) lists managed Android container apps and their lifecycle status.
-  Choose **Create app** to provision a managed app. The gallery supports search, filters, and app
-  bulk actions.
+  Choose **Create app** to provision a managed app. Choose **Filter & sort** to narrow the gallery or change its order.
+  Use **Select** for bulk actions. On phones, choose **Select app** from an app’s action menu.
 - **Devices** (`/devices`) lists external USB phones and TCP VMs. Choose **Register device** to
   enroll a device owned by your account. The page distinguishes missing broker configuration, a
   disabled feature flag, and a failed broker readiness check. Administrators can grant

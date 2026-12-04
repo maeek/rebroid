@@ -1,5 +1,11 @@
 @reference 'tailwindcss';
 
+.headingActions > [data-slot='button'],
+.compactPageAction {
+  min-block-size: var(--page-header-control-size);
+  block-size: var(--page-header-control-size);
+}
+
 @media (width < 40rem) {
   .compactHeader .headerLayout {
     display: flex;
@@ -35,14 +41,6 @@
 
   .compactHeader .headingActions > :is(button, a) {
     min-block-size: var(--page-header-control-size);
-  }
-
-  .compactPageAction,
-  .inlineHeaderActions .headingActions > :is(a, button):last-child {
-    min-block-size: var(--page-header-control-size);
-    /* Inset the fill while retaining the full button's touch target. */
-    border-block: 2px solid transparent;
-    background-clip: padding-box;
   }
 
   .compactHeader :is(.headerDescription, .headerMeta) {

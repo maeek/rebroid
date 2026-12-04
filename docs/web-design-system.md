@@ -36,6 +36,9 @@ Use `FormField` for label, description and error association. Use `Select` for a
 `SingleSelectCombobox` for a searchable catalog and `MultiSelectCombobox` for multiple relationships.
 Retain removable selections, option descriptions, empty states and keyboard access. Give file drops a
 keyboard-accessible picker. Page actions belong in the header and dialog actions in the footer.
+Group inventory section actions with their heading. On Overview, align section actions to the end of
+their column. Use the shared page-header control height for page and
+section actions, with a primary fill for the main task and an outline for secondary actions.
 
 Keep drafts through failed saves and refreshes. Show field corrections beside the input, reveal errors
 inside collapsed groups and show the request reference for a server failure. Save only the fields the

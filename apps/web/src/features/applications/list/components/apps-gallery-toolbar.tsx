@@ -5,7 +5,6 @@ import { IconCheck, IconListCheck, IconPlayerStopFilled, IconTrash } from '@tabl
 import { Button } from '@/components/ui/button'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { AppsGallerySortMenu } from './apps-gallery-sort-menu'
 import { useAppsListContext } from './apps-list-context'
 import type { AppsGalleryOwnership } from '../model/apps-gallery-filter'
 import type { AppsGalleryStatus } from '@/shared/model/applications/app-gallery-status'
@@ -23,6 +22,12 @@ const ownershipLabels: Record<AppsGalleryOwnership, string> = {
   all: 'All owners',
   mine: 'Owned by me',
   others: 'Owned by others'
+}
+
+const sortLabels: Record<AppsListSortMode, string> = {
+  'name-asc': 'Name A–Z',
+  'name-desc': 'Name Z–A',
+  'running-name': 'Running first'
 }
 
 const GalleryChoices = <Value extends string>({
@@ -247,17 +252,9 @@ export const AppsGalleryWorkspace = ({
     }
     selectionMode={selectionMode}
     toolbarAction={manageActions === undefined ? <SelectAppsButton disabled /> : manageActions}
-    searchActions={
-      <AppsGallerySortMenu
-        mode={sortMode}
-        onChange={onSortChange}
-        disabled={loading}
-      />
-    }
-    filterTitle='Filter apps'
-    filterDescription={
-      ownership === undefined ? 'Narrow the gallery by device status.' : 'Filter by status or ownership.'
-    }
+    filterButtonLabel='Filter & sort'
+    filterTitle='Filter and sort apps'
+    filterDescription='Changes apply immediately.'
     onResetFilters={() => {
       onStatusChange('all')
       onOwnershipChange('all')
@@ -295,6 +292,13 @@ export const AppsGalleryWorkspace = ({
             disabled={loading}
           />
         ) : null}
+        <GalleryChoices
+          label='Sort by'
+          choices={sortLabels}
+          value={sortMode}
+          onChange={onSortChange}
+          disabled={loading}
+        />
       </>
     }
   >
