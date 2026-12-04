@@ -122,7 +122,11 @@ export function ShortcutList({
         </Notice>
       ) : null}
       {items.length > 0 ? (
-        <ul className='divide-y divide-surface-border/60'>
+        <ul
+          className={
+            scope === 'all' ? 'grid max-w-[48.75rem] gap-x-4 md:grid-cols-2' : 'divide-y divide-surface-border/60'
+          }
+        >
           {(expanded ? items : items.slice(0, limit)).map(shortcut => (
             <ShortcutRow
               key={shortcut.id}
