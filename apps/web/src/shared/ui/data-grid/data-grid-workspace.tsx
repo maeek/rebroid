@@ -25,7 +25,7 @@ type DataGridWorkspaceProps = {
   onSearchChange: (value: string) => void
   onSearch: (value: string) => void | Promise<void>
   filters?: ReactNode
-  filterButtonLabel?: string
+  filterButton?: { label: string; showLabelOnMobile?: boolean }
   filterTitle?: string
   filterDescription?: string
   activeFilters?: DataGridFilterEntry[]
@@ -71,7 +71,7 @@ export const DataGridWorkspace = ({
   onSearchChange,
   onSearch,
   filters,
-  filterButtonLabel,
+  filterButton,
   filterTitle = 'Filters',
   filterDescription,
   activeFilters = [],
@@ -142,9 +142,9 @@ export const DataGridWorkspace = ({
                 filterControl={
                   hasFilters ? (
                     <DataGridFilterTrigger
-                      label={filterButtonLabel}
+                      label={filterButton?.label}
                       filterCount={filterCount}
-                      compact={compact && !filterButtonLabel}
+                      compact={compact && !filterButton?.showLabelOnMobile}
                       disabled={disabled}
                       triggerRef={filterTriggerRef}
                     />

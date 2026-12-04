@@ -29,10 +29,10 @@ export const AppsListPageEntry = () => (
       <Header />
     </Suspense>
     <PageContent>
-      <WorkflowShortcuts scope='managed' />
       <Suspense fallback={<AppsInventorySkeleton />}>
         <AppsPageContent />
       </Suspense>
+      <WorkflowShortcuts scope='managed' />
     </PageContent>
   </StandardPage>
 )

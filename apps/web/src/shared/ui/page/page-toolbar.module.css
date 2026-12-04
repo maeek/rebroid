@@ -1,5 +1,8 @@
 @reference 'tailwindcss';
 
+.toolbar .persistentAction > [data-slot='button'],
+.toolbar .searchControls > [data-slot='button'],
+.toolbar [data-slot='search-field'] input,
 .headingActions > [data-slot='button'],
 .compactPageAction {
   min-block-size: var(--page-header-control-size);

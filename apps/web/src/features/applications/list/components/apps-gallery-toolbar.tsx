@@ -252,7 +252,7 @@ export const AppsGalleryWorkspace = ({
     }
     selectionMode={selectionMode}
     toolbarAction={manageActions === undefined ? <SelectAppsButton disabled /> : manageActions}
-    filterButtonLabel='Filter & sort'
+    filterButton={{ label: 'Filter & sort', showLabelOnMobile: true }}
     filterTitle='Filter and sort apps'
     filterDescription='Changes apply immediately.'
     onResetFilters={() => {

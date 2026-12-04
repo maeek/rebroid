@@ -69,6 +69,38 @@ test('gallery hover previews show full portrait and landscape screenshots', asyn
   }
 })
 
+test('shortcut panels sit below the inventory and fit desktop and phone layouts', async ({ page }) => {
+  for (const width of [320, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const state of ['empty', 'saved']) {
+      await page.goto(`/skeleton-contract-test?editor=apps-shortcuts-${state}`)
+      const gallery = page.getByRole('list', { name: 'Apps', exact: true })
+      const panel = page.getByRole('region', { name: 'My shortcuts' })
+      const inventory = (await gallery.boundingBox())!
+      const box = (await panel.boundingBox())!
+      expect(box.x).toBe(inventory.x)
+      expect(box.y).toBeGreaterThanOrEqual(inventory.y + inventory.height)
+      expect(box.width).toBeLessThanOrEqual(512)
+      expect(box.width).toBeLessThanOrEqual(inventory.width)
+      const create = page.getByRole('link', { name: 'Create app', exact: true })
+      const add = panel.getByRole('button', { name: 'New shortcut' })
+      const height = (await create.boundingBox())!.height
+      expect((await add.boundingBox())!.height).toBe(height)
+      expect((await page.getByRole('searchbox').boundingBox())!.height).toBe(height)
+      expect((await page.getByRole('button', { name: 'Filter & sort', exact: true }).boundingBox())!.height).toBe(
+        height
+      )
+      if (state === 'saved') {
+        await expect(panel.getByRole('button', { name: /^Run Morning stock check/ })).toBeVisible()
+        await expect(panel.getByRole('button', { name: 'Edit Morning stock check' })).toBeVisible()
+      } else {
+        await expect(panel.getByText('Save a workflow with its target app to run it here.')).toBeVisible()
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+    }
+  }
+})
+
 test('phone gallery controls share gutters in ready and loading states', async ({ page }) => {
   for (const width of [320, 384, 430]) {
     await page.setViewportSize({ width, height: 800 })

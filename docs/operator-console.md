@@ -18,7 +18,7 @@ page. This action requires ownership of the app and permission to stop apps.
 
 ## Personal workflow shortcuts
 
-Choose **New shortcut** under **My shortcuts**. Give the action a name such as **Show shop card**,
+On Apps and Devices, **My shortcuts** appears below the inventory. Choose **New shortcut** there. Give the action a name such as **Show shop card**,
 select a saved workflow and choose the app or device it should operate. A shortcut belongs to
 your account. You can also choose **Save as shortcut** from a device's **Run workflow** form
 to reuse your selection. Apps shows managed-app shortcuts, Devices shows external-device shortcuts, and
@@ -103,7 +103,7 @@ with no registry tag or digest cannot be pulled again.
 
 - **Apps** (`/apps`) lists managed Android container apps and their lifecycle status.
   Choose **Create app** to provision a managed app. Choose **Filter & sort** to narrow the gallery or change its order.
-  Use **Select** for bulk actions. On phones, choose **Select app** from an app’s action menu.
+  Use **Select** for bulk actions. On touchscreens, choose **Select app** from an app’s action menu.
 - **Devices** (`/devices`) lists external USB phones and TCP VMs. Choose **Register device** to
   enroll a device owned by your account. The page distinguishes missing broker configuration, a
   disabled feature flag, and a failed broker readiness check. Administrators can grant

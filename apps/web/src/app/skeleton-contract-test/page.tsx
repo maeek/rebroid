@@ -194,6 +194,8 @@ export default async function SkeletonContractPage({
     )
   if (editor === 'startup-timings') return <StartupTimingsPreview />
   if (editor === 'apps-gallery') return <AppsGalleryPreview />
+  if (editor === 'apps-shortcuts-empty' || editor === 'apps-shortcuts-saved')
+    return <AppsGalleryPreview shortcuts={editor === 'apps-shortcuts-empty' ? 'empty' : 'saved'} />
   if (editor === 'apps-gallery-large') return <AppsGalleryPreview large />
   if (editor === 'containers-large') {
     const items = Array.from({ length: 240 }, (_, index) => {

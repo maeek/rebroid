@@ -93,7 +93,6 @@ export function ExternalDevicesPage({
         }
       />
       <PageContent>
-        {enabled && canConnect ? shortcuts : null}
         {loading ? (
           <Notice
             loading
@@ -168,6 +167,7 @@ export function ExternalDevicesPage({
             />
           </Section>
         ) : null}
+        {enabled && canConnect ? shortcuts : null}
       </PageContent>
       {canRegister ? (
         <ExternalDeviceRegistrationDialog

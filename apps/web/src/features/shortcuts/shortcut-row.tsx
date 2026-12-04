@@ -191,10 +191,11 @@ export function ShortcutRow({
     }
   }
   const summary = [
-    shortcut.targetName,
-    shortcut.workflowName !== shortcut.name ? shortcut.workflowName : '',
+    shortcut.workflowName === shortcut.name
+      ? `On ${shortcut.targetName}`
+      : `${shortcut.workflowName} on ${shortcut.targetName}`,
     shortcut.target.kind === 'managed' && shortcut.target.startPolicy === 'start-if-needed' ? 'Starts app' : '',
-    shortcut.presentation === 'open-viewer-on-success' ? 'Opens viewer' : 'Runs silently'
+    shortcut.presentation === 'open-viewer-on-success' ? 'Opens viewer' : 'Stays on this page'
   ]
     .filter(Boolean)
     .join(' · ')
@@ -202,22 +203,24 @@ export function ShortcutRow({
   const targetHref = shortcut.target.kind === 'managed' ? appResourceHref : externalDeviceHref
   const historyHref = targetHref(shortcut.target.targetDeviceId, 'workflows')
   return (
-    <li className='min-w-0 md:rounded-panel md:border md:border-surface-border/50 md:bg-surface-editor'>
-      <div className='flex items-center px-1'>
+    <li className='min-w-0 py-1'>
+      <div className='flex items-center gap-1'>
         <button
           type='button'
           className={cn(
             focusRingClassName,
-            'group flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-control px-3 py-2 text-start hover:bg-control-hover disabled:cursor-default'
+            'group flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-control px-1.5 py-2 text-start hover:bg-control-hover disabled:cursor-default'
           )}
           onClick={() => void run()}
           disabled={pending || active || revoked}
           aria-label={`Run ${shortcut.name}. ${summary}`}
         >
-          <IconPlayerPlayFilled
-            aria-hidden
-            className='size-4 shrink-0 text-foreground-muted group-hover:text-foreground'
-          />
+          <span className='grid size-8 shrink-0 place-items-center rounded-control bg-accent text-accent-foreground'>
+            <IconPlayerPlayFilled
+              aria-hidden
+              className='size-4'
+            />
+          </span>
           <span className='grid min-w-0 gap-0.5'>
             <span className='text-sm font-medium leading-5 [overflow-wrap:anywhere]'>{shortcut.name}</span>
             <span className='text-xs leading-4 text-foreground-muted [overflow-wrap:anywhere]'>{summary}</span>

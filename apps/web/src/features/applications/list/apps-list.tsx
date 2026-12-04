@@ -1,4 +1,5 @@
 'use client'
+import type { ReactNode } from 'react'
 import { AppGalleryGrid } from '@/shared/ui/app-icon/app-gallery-grid'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
@@ -28,11 +29,12 @@ type AppsListProps = {
   orchestratorError?: string | null
 }
 
-export const AppsList = (props: AppsListProps) => (
+export const AppsList = ({ shortcuts, ...props }: AppsListProps & { shortcuts?: ReactNode }) => (
   <>
     <AppsListHeader canCreate={props.canCreate && !props.orchestratorError} />
     <PageContent>
       <AppsInventory {...props} />
+      {shortcuts}
     </PageContent>
   </>
 )

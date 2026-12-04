@@ -13,6 +13,12 @@ import { ShortcutRow } from './shortcut-row'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { ShortcutScope, WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
 
+const emptyDescription: Record<ShortcutScope, string> = {
+  managed: 'Save a workflow with its target app to run it here.',
+  external: 'Save a workflow with its target device to run it here.',
+  all: 'Save a workflow with its target app or device to run it here.'
+}
+
 const deniedCodes = ['unauthenticated', 'forbidden', 'not_found']
 const ShortcutEditor = dynamic(() => import('./shortcut-editor').then(module => module.ShortcutEditor))
 export function ShortcutList({
@@ -80,11 +86,11 @@ export function ShortcutList({
   if (denied) return null
   return (
     <Section
-      surface='plain'
+      surface={scope === 'all' ? 'plain' : 'panel'}
       title='My shortcuts'
-      contentClassName='max-w-[48.75rem]'
+      className={scope === 'all' ? undefined : 'max-w-lg self-start p-5'}
       headingSpacing={items.length || error ? 'compact' : 'none'}
-      titleClassName={scope === 'all' ? 'items-center gap-3' : 'flex-wrap items-center justify-start gap-x-3 gap-y-2'}
+      titleClassName='items-center gap-3'
       actions={
         <Button
           ref={addButton}
@@ -98,6 +104,7 @@ export function ShortcutList({
         </Button>
       }
     >
+      {!items.length && !error ? <p className='mt-1 text-sm text-foreground-muted'>{emptyDescription[scope]}</p> : null}
       {error ? (
         <Notice
           tone='warning'
@@ -115,7 +122,7 @@ export function ShortcutList({
         </Notice>
       ) : null}
       {items.length > 0 ? (
-        <ul className='divide-y divide-surface-border/55 rounded-panel border border-surface-border/50 bg-surface-editor md:grid md:grid-cols-2 md:items-start md:gap-2 md:divide-y-0 md:border-0 md:bg-transparent'>
+        <ul className='divide-y divide-surface-border/60'>
           {(expanded ? items : items.slice(0, limit)).map(shortcut => (
             <ShortcutRow
               key={shortcut.id}
