@@ -1070,6 +1070,46 @@
         ]
       }
     },
+    "/api/v1/apk-uploads/library/upload": {
+      "post": {
+        "operationId": "ApkController_uploadShared",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "apk"
+                ],
+                "properties": {
+                  "apk": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedApkResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "apk-uploads"
+        ]
+      }
+    },
     "/api/v1/apk-uploads/choices": {
       "get": {
         "operationId": "ApkController_choices",
@@ -11620,6 +11660,9 @@
               "type": "string"
             }
           },
+          "isShared": {
+            "type": "boolean"
+          },
           "uploads": {
             "type": "number"
           },
@@ -11654,6 +11697,7 @@
           "packageName",
           "sizeBytes",
           "ownerUserIds",
+          "isShared",
           "uploads",
           "apps",
           "googlePlayServices",
@@ -11787,6 +11831,9 @@
             "type": "string",
             "nullable": true
           },
+          "isShared": {
+            "type": "boolean"
+          },
           "originalName": {
             "type": "string"
           },
@@ -11823,6 +11870,7 @@
         "required": [
           "id",
           "ownerUserId",
+          "isShared",
           "originalName",
           "sha256",
           "sizeBytes",
@@ -11839,6 +11887,9 @@
         "properties": {
           "id": {
             "type": "string"
+          },
+          "isShared": {
+            "type": "boolean"
           },
           "originalName": {
             "type": "string"
@@ -11857,6 +11908,7 @@
         },
         "required": [
           "id",
+          "isShared",
           "originalName",
           "sizeBytes",
           "displayName",

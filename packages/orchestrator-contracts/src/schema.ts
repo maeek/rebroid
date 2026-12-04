@@ -442,6 +442,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/apk-uploads/library/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApkController_uploadShared"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/apk-uploads/choices": {
         parameters: {
             query?: never;
@@ -3159,6 +3175,7 @@ export interface components {
             packageName: string | null;
             sizeBytes: number | null;
             ownerUserIds: string[];
+            isShared: boolean;
             uploads: number;
             apps: components["schemas"]["ApkLibraryAppDto"][];
             googlePlayServices: string | null;
@@ -3192,6 +3209,7 @@ export interface components {
         UploadedApkResponseDto: {
             id: string;
             ownerUserId: string | null;
+            isShared: boolean;
             originalName: string;
             sha256: string;
             sizeBytes: number;
@@ -3206,6 +3224,7 @@ export interface components {
         };
         UploadedApkChoiceDto: {
             id: string;
+            isShared: boolean;
             originalName: string;
             sizeBytes: number;
             displayName: string | null;
@@ -5677,6 +5696,32 @@ export interface operations {
             query?: {
                 ownerUserId?: string;
             };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    apk: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadedApkResponseDto"];
+                };
+            };
+        };
+    };
+    ApkController_uploadShared: {
+        parameters: {
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;

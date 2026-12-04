@@ -63,6 +63,36 @@ describe('APK owner authorization', () => {
     ).rejects.toThrow('owner');
     expect(applyUploadedApk).not.toHaveBeenCalled();
   });
+
+  it('lets an application use an APK published to the shared library', async () => {
+    const shared = { id: 'shared', ownerUserId: null, isShared: true };
+    const app = { id: 'app', ownerUserId: 'owner', status: 'stopped' };
+    const applyUploadedApk = jest.fn();
+    Object.assign(service, {
+      reconciler: { reconcileById: jest.fn().mockResolvedValue(app) },
+      apks: {
+        withReference: (_id: string, use: (apk: typeof shared) => unknown) =>
+          use(shared),
+      },
+      applicationFactory: { applyUploadedApk },
+      backgroundJobs: { hasWork: () => false },
+      transitions: {
+        updateConfiguration: (
+          _id: string,
+          write: (stored: typeof app) => void,
+        ) => {
+          write(app);
+          return app;
+        },
+      },
+      queries: { decorate: (stored: typeof app) => stored },
+    });
+
+    await expect(
+      service.updateApk('app', { uploadedApkId: shared.id }),
+    ).resolves.toBe(app);
+    expect(applyUploadedApk).toHaveBeenCalledWith(app, shared);
+  });
 });
 
 describe('resolved application image authorization', () => {

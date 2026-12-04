@@ -2,7 +2,7 @@ import { externalDeviceVerificationProofs } from '@rebroid/android-application-c
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { orchestratorApkUploadsClient } from '@/server/orchestrator/applications/apk-client'
-import { loadApkLibrary, mutateApkLibrary, readOwnedApks } from '@/server/orchestrator/applications/apk-library'
+import { loadApkLibrary, mutateApkLibrary, readSelectableApks } from '@/server/orchestrator/applications/apk-library'
 import {
   loadExternalDeviceInventory,
   registerExternalDevice,
@@ -51,7 +51,8 @@ const apkChoice = z.object({
   originalName: z.string(),
   displayName: z.string().nullable(),
   packageName: z.string().nullable(),
-  sizeBytes: z.number()
+  sizeBytes: z.number(),
+  isShared: z.boolean()
 })
 const devices = resource('devices:read', 'devices:write')
 const apks = resource('apks:read', 'apks:write')
@@ -113,8 +114,8 @@ export const deviceOperations = [
       return orchestratorApkUploadsClient.uploadApk(upload.body, actor.ownerUserId, upload.contentType, request.signal)
     }
   ),
-  apks.get('/apks', 'List owned APKs for installation', { response: z.array(apkChoice) }, async () =>
-    readOwnedApks(null)
+  apks.get('/apks', 'List personal and shared APKs for installation', { response: z.array(apkChoice) }, async () =>
+    readSelectableApks(null)
   ),
   apks.get(
     '/apk-library',

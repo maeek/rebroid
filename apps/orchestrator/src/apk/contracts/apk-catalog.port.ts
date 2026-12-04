@@ -3,9 +3,15 @@ export const APK_CATALOG = Symbol('APK_CATALOG');
 export interface UploadedApkReference {
   id: string;
   ownerUserId: string | null;
+  isShared: boolean;
   filePath: string;
   originalName: string;
 }
+
+export const availableToApkOwner = (
+  apk: Pick<UploadedApkReference, 'ownerUserId' | 'isShared'>,
+  ownerUserId: string | null,
+) => apk.isShared || apk.ownerUserId === ownerUserId;
 
 export interface ApkCatalogPort {
   get(id: string): Promise<UploadedApkReference>;

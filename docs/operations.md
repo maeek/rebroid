@@ -142,6 +142,8 @@ keep their original names and contents.
 
 Web and orchestrator initialize fresh databases at startup. Prerelease schemas have no in-place upgrade path.
 The webhook and API token release changes both initial schemas. Installations that predate this release must back up their state and follow the [full reset](#full-reset) before upgrading.
+Shared APK publication adds a column to the [initial orchestrator schema](../apps/orchestrator/src/database/migrations/1800000009000-initialize-sqlite-schema.ts).
+For an existing prerelease database without that column, see the [orchestrator reset](#orchestrator-reset).
 For installations that already have webhooks, the orchestrator adds the last-triggered timestamp on startup using retained delivery receipts. When the old receipts have expired, the table shows **No recorded delivery** until the next accepted event.
 Existing endpoints keep POST and have no expiration. A webhook originally stored with only a URL digest continues to work with its existing URL. To enable **Copy link** for that endpoint, explicitly rotate the URL once and update the sender.
 Personal workflow shortcut settings live in the web database. The orchestrator stores their
@@ -287,7 +289,12 @@ Record image IDs, payload validation, duration, disk usage, and peak memory.
 
 ## APK library
 
-Create app and App Configuration let users choose an available APK from their own uploads.
+Create app and App Configuration let users choose an available APK from their own uploads or
+the shared library. In **Administration → APK library**, an administrator can drop several APKs
+anywhere on the page or use **Upload APKs**. Each file is inspected and published separately.
+Review or retry failures in the upload queue. Published APKs appear under **Saved APKs** for users
+who can create an app or change its APK. [APK library page](../apps/web/src/features/applications/apks/pages/library/page-client.tsx)
+
 When the operator selects a local APK within the [browser's lookup size limit](../apps/web/src/features/applications/apks/upload.ts),
 the console can reuse an available, byte-identical APK already saved to their account. The browser
 sends the SHA-256 hash for the lookup and streams the file if the lookup finds no usable match
@@ -295,7 +302,7 @@ within its deadline.
 Published uploads remain available even when no app uses them. The **Clean orphaned APK files**
 maintenance task removes abandoned transfers and unrecorded files after an hour.
 
-In **Administration → APK library**, a reviewer can search and filter distinct APK files and
+In the APK library, a reviewer can search and filter distinct APK files and
 inspect which apps reference them. Grant **Review APK library** to see the inventory, **Delete
 APK files** to remove unused uploads, and **Manage APK blocks** to change platform-wide rules.
 Reviewers can open an app's APK directly from the filename in its Overview.

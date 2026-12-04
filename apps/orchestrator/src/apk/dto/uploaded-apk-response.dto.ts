@@ -26,6 +26,9 @@ export class UploadedApkResponseDto {
   ownerUserId!: string | null;
 
   @ApiProperty()
+  isShared!: boolean;
+
+  @ApiProperty()
   originalName!: string;
 
   @ApiProperty()
@@ -56,6 +59,7 @@ export class UploadedApkResponseDto {
     return {
       id: entity.id,
       ownerUserId: entity.ownerUserId,
+      isShared: entity.isShared,
       originalName: entity.originalName,
       sha256: entity.sha256,
       sizeBytes: entity.sizeBytes,
@@ -81,4 +85,5 @@ export class UploadedApkChoiceDto extends PickType(UploadedApkResponseDto, [
   'originalName',
   'packageName',
   'sizeBytes',
+  'isShared',
 ] as const) {}

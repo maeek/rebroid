@@ -64,6 +64,7 @@ export class ApkLibraryService {
           packageName:
             records.find((record) => record.packageName)?.packageName ?? null,
           sizeBytes: upload.sizeBytes,
+          isShared: records.some((record) => record.isShared),
           ownerUserIds: [
             ...new Set(
               records.flatMap((record) =>
@@ -111,6 +112,7 @@ export class ApkLibraryService {
           sha256: rule.scope === 'sha256' ? rule.value : null,
           packageName: rule.packageName,
           sizeBytes: null,
+          isShared: false,
           ownerUserIds: [],
           uploads: 0,
           apps: [],

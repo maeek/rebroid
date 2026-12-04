@@ -151,6 +151,7 @@ export class InitializeSqliteSchema1800000009000 implements MigrationInterface {
         columns: [
           idColumn,
           { name: 'ownerUserId', type: 'text', isNullable: true },
+          { name: 'isShared', type: 'boolean', default: '0' },
           { name: 'originalName', type: 'varchar' },
           { name: 'sha256', type: 'varchar' },
           { name: 'sizeBytes', type: 'integer' },
@@ -394,6 +395,14 @@ export class InitializeSqliteSchema1800000009000 implements MigrationInterface {
         new TableIndex({
           name: 'uploaded_apks_owner_created_idx',
           columnNames: ['ownerUserId', 'createdAt'],
+        }),
+      ],
+      [
+        'uploaded_apks',
+        new TableIndex({
+          name: 'uploaded_apks_shared_created_idx',
+          columnNames: ['isShared', 'createdAt'],
+          where: '"isShared" = 1',
         }),
       ],
       [

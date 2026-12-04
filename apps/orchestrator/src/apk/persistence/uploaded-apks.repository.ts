@@ -11,6 +11,7 @@ const choiceColumns = [
   'sizeBytes',
   'sha256',
   'filePath',
+  'isShared',
 ] as const;
 type ChoiceCandidate = Pick<UploadedApk, (typeof choiceColumns)[number]> & {
   packageBlocked: number;
@@ -45,14 +46,19 @@ export class UploadedApksRepository {
     return this.uploadedApks.findOneBy({
       sha256,
       ownerUserId: owner ?? IsNull(),
+      isShared: false,
     });
+  }
+
+  findSharedBySha256(sha256: string) {
+    return this.uploadedApks.findOneBy({ sha256, isShared: true });
   }
 
   list(ownerUserId?: string | null) {
     const owner = ownerUserId?.trim();
     return this.uploadedApks.find({
       where: owner ? { ownerUserId: owner } : {},
-      order: { createdAt: 'DESC' },
+      order: { createdAt: 'DESC', id: 'ASC' },
     });
   }
 
@@ -68,11 +74,14 @@ export class UploadedApksRepository {
         "EXISTS (SELECT 1 FROM apk_block_rules WHERE scope = 'package')",
         'hasPackageRules',
       )
-      .where('upload.ownerUserId = :owner', { owner: ownerUserId.trim() })
+      .where('(upload.ownerUserId = :owner OR upload.isShared = 1)', {
+        owner: ownerUserId.trim(),
+      })
       .andWhere(
         "NOT EXISTS (SELECT 1 FROM apk_block_rules WHERE scope = 'sha256' AND value = upload.sha256)",
       )
       .orderBy('upload.createdAt', 'DESC')
+      .addOrderBy('upload.id', 'ASC')
       .getRawMany<ChoiceCandidate>();
   }
 
@@ -88,6 +97,7 @@ export class UploadedApksRepository {
       select: {
         id: true,
         ownerUserId: true,
+        isShared: true,
         sha256: true,
         originalName: true,
         displayName: true,

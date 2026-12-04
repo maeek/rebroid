@@ -1,10 +1,10 @@
 import { NextRequest } from 'next/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { recordAuditEvent } from '@/server/audit/events'
 import { POST } from './route'
 
-vi.mock('../apk-route-auth', () => ({
-  getApkRouteUser: () => Promise.resolve({ user: { ownerUserId: 'owner' }, response: null })
-}))
+const { account } = vi.hoisted(() => ({ account: { ownerUserId: 'owner', isPlatformAdmin: false } }))
+vi.mock('../apk-route-auth', () => ({ getApkRouteUser: () => Promise.resolve({ user: account, response: null }) }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn() } }))
 
@@ -14,7 +14,7 @@ const multipartStart = encoder.encode(
 )
 const multipartEnd = encoder.encode('\r\n--fixture--\r\n')
 
-const startUpload = (processing: Promise<void> = Promise.resolve()) => {
+const startUpload = (processing: Promise<void> = Promise.resolve(), path = '/api/apks/upload') => {
   const forwarded = Promise.withResolvers<Request>()
   const uploaded = { id: 'apk-1', originalName: 'fixture.apk' }
   vi.stubGlobal(
@@ -34,7 +34,7 @@ const startUpload = (processing: Promise<void> = Promise.resolve()) => {
 
   const body = new TransformStream<Uint8Array, Uint8Array>()
   const writer = body.writable.getWriter()
-  const request = new NextRequest('https://rebroid.example/api/apks/upload', {
+  const request = new NextRequest(`https://rebroid.example${path}`, {
     method: 'POST',
     body: body.readable,
     headers: {
@@ -48,12 +48,40 @@ const startUpload = (processing: Promise<void> = Promise.resolve()) => {
 }
 
 beforeEach(() => {
+  account.isPlatformAdmin = false
   vi.useFakeTimers()
   vi.spyOn(AbortSignal, 'timeout').mockImplementation(ms => {
     const deadline = new AbortController()
     setTimeout(() => deadline.abort(new DOMException('Private timeout diagnostic', 'TimeoutError')), ms)
     return deadline.signal
   })
+})
+
+it('rejects shared publication by non-administrators before reading the body', async () => {
+  const request = new NextRequest('https://rebroid.example/api/apks/upload?destination=library', {
+    method: 'POST',
+    headers: { origin: 'https://rebroid.example' },
+    body: 'fixture'
+  })
+
+  expect((await POST(request)).status).toBe(403)
+  expect(request.bodyUsed).toBe(false)
+})
+
+it('forwards administrator uploads to the shared catalog and audits the actor', async () => {
+  account.isPlatformAdmin = true
+  const { response, forwarded, writer } = startUpload(undefined, '/api/apks/upload?destination=library')
+  const upstream = await forwarded
+  expect(new URL(upstream.url).pathname).toBe('/api/v1/apk-uploads/library/upload')
+  expect(new URL(upstream.url).search).toBe('')
+  await writer.write(multipartStart)
+  await writer.write(multipartEnd)
+  await writer.close()
+
+  expect((await response).status).toBe(200)
+  expect(recordAuditEvent).toHaveBeenCalledWith(
+    expect.objectContaining({ action: 'apk.publish', actorUserId: 'owner', resourceId: 'apk-1' })
+  )
 })
 
 it('distinguishes a timeout after forwarding the full APK', async () => {

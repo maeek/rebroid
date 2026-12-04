@@ -159,8 +159,11 @@ Resource quotas apply to effective create defaults and reject unlimited update v
 quotas. The orchestrator authorizes the resolved image for create and clone, including the deployment
 default and registry. The official Docker Hub `redroid/redroid` repository qualifies for Redroid-only
 access. Third-party images require custom-image permission, and only administrators can provision
-or clone them when privileged runtime mode is enabled. Uploaded APK assignment requires the
-application's owner to own the upload.
+or clone them when privileged runtime mode is enabled. An app can use an APK owned by the app's
+owner or published to the shared library. Only platform administrators can publish shared APKs.
+The [upload route](../apps/web/src/app/api/apks/upload/route.ts) checks administrator access on
+every file. The [APK catalog](../apps/orchestrator/src/apk/services/apk-catalog.service.ts) applies
+block rules to publication, selection, and installation.
 
 Unrestricted egress and allowlists covering at least 65,536 distinct IPv4 addresses outside
 RFC 1918 private ranges require internet egress permission for manual and workflow updates.

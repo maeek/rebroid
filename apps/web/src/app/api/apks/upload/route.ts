@@ -17,8 +17,14 @@ export const POST = async (request: NextRequest) => {
   const { user, response } = await getApkRouteUser()
   if (response) return response
 
+  const shared = request.nextUrl.searchParams.get('destination') === 'library'
+  if (shared && !user.isPlatformAdmin) {
+    return NextResponse.json({ message: 'Administrator access is required to share APKs.' }, { status: 403 })
+  }
+
   const clientAddress = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
-  if (!consumeRateLimit(`apk-upload:${user.ownerUserId}:${clientAddress}`, 20, 15 * 60 * 1000)) {
+  const rateKey = shared ? `apk-library-upload:${user.ownerUserId}` : `apk-upload:${user.ownerUserId}:${clientAddress}`
+  if (!consumeRateLimit(rateKey, shared ? 100 : 20, 15 * 60 * 1000)) {
     return NextResponse.json({ message: 'Too many APK uploads. Try again later.' }, { status: 429 })
   }
 
@@ -42,17 +48,14 @@ export const POST = async (request: NextRequest) => {
       }
     })
 
-    const uploaded = await orchestratorApkUploadsClient.uploadApk(
-      upload.body,
-      user.ownerUserId,
-      upload.contentType,
-      request.signal
-    )
+    const uploaded = shared
+      ? await orchestratorApkUploadsClient.uploadSharedApk(upload.body, upload.contentType, request.signal)
+      : await orchestratorApkUploadsClient.uploadApk(upload.body, user.ownerUserId, upload.contentType, request.signal)
     recordAuditEvent({
       actorUserId: user.ownerUserId,
       actorLabel: user.ownerUserId,
       category: 'apk',
-      action: 'apk.upload',
+      action: shared ? 'apk.publish' : 'apk.upload',
       resourceType: 'apk',
       resourceId: uploaded.id,
       resourceLabel: uploaded.originalName,

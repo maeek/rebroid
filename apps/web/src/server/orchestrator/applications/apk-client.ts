@@ -19,6 +19,13 @@ export const orchestratorApkUploadsClient = {
     })
   },
 
+  uploadSharedApk(input: ReadableStream<Uint8Array>, contentType: string, signal?: AbortSignal) {
+    return streamRequest<UploadedApk>('/apk-uploads/library/upload', 'POST', input, contentType, {
+      signal,
+      timeoutMs: apkUploadTimeoutMs
+    })
+  },
+
   listUploadedApks(ownerUserId?: string) {
     const query = ownerUserId ? `?${new URLSearchParams({ ownerUserId }).toString()}` : ''
     return emptyRequest<UploadedApk[]>(`/apk-uploads${query}`)

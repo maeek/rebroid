@@ -13,9 +13,10 @@ import {
   consumeSingleFileUpload,
 } from '../../common/http-upload';
 import { SettingsService } from '../../settings/settings.service';
-import type {
-  ApkCatalogPort,
-  UploadedApkReference,
+import {
+  availableToApkOwner,
+  type ApkCatalogPort,
+  type UploadedApkReference,
 } from '../contracts/apk-catalog.port';
 import type { UploadedApk } from '../entities/uploaded-apk.entity';
 import { UploadedApksRepository } from '../persistence/uploaded-apks.repository';
@@ -30,6 +31,7 @@ import {
 } from './apk-block-policy.service';
 
 type PolicyInput = Pick<UploadedApk, 'filePath' | 'sha256' | 'packageName'>;
+type UploadDestination = { ownerUserId: string | null; isShared: boolean };
 
 @Injectable()
 export class ApkCatalogService implements ApkCatalogPort {
@@ -44,7 +46,21 @@ export class ApkCatalogService implements ApkCatalogPort {
     private readonly policy: ApkBlockPolicyService,
   ) {}
 
-  async upload(request: MultipartUploadRequest, ownerUserId?: string | null) {
+  upload(request: MultipartUploadRequest, ownerUserId?: string | null) {
+    return this.receiveUpload(request, {
+      ownerUserId: ownerUserId?.trim() || null,
+      isShared: false,
+    });
+  }
+
+  uploadShared(request: MultipartUploadRequest) {
+    return this.receiveUpload(request, { ownerUserId: null, isShared: true });
+  }
+
+  private async receiveUpload(
+    request: MultipartUploadRequest,
+    destination: UploadDestination,
+  ) {
     const maxBytes = await this.settings.getMaxApkUploadBytes();
     return consumeSingleFileUpload({
       request,
@@ -67,7 +83,7 @@ export class ApkCatalogService implements ApkCatalogPort {
           return this.saveUploadedApk(
             stored,
             originalName || `${stored.sha256}.apk`,
-            ownerUserId,
+            destination,
           ).catch(async (error) => {
             await this.storage.removeSharedFileIfUnreferenced(stored);
             throw error;
@@ -83,22 +99,29 @@ export class ApkCatalogService implements ApkCatalogPort {
   private async saveUploadedApk(
     stored: { filePath: string; sha256: string; sizeBytes: number },
     originalName: string,
-    ownerUserId?: string | null,
+    destination: UploadDestination,
   ) {
     const { filePath, sha256, sizeBytes } = stored;
     await this.policy.assertFileAllowed(sha256);
-    const owner = ownerUserId?.trim() || null;
     const [metadata, googlePlayServices] = await Promise.all([
       this.iconExtractor.extractMetadataFromFile(filePath),
       this.googlePlayServicesAnalyzer.analyze(filePath),
     ]);
+    if (destination.isShared && !isAndroidPackageName(metadata.packageName)) {
+      throw new ConflictException({
+        code: 'apk_package_unavailable',
+        message: 'A shared APK must have an identifiable Android package.',
+      });
+    }
     await this.policy.assertAllowed(sha256, metadata.packageName, () =>
       this.iconExtractor.extractPackageNameFromFile(filePath),
     );
-    const existing = await this.uploadedApks.findBySha256ForOwner(
-      sha256,
-      owner,
-    );
+    const existing = destination.isShared
+      ? await this.uploadedApks.findSharedBySha256(sha256)
+      : await this.uploadedApks.findBySha256ForOwner(
+          sha256,
+          destination.ownerUserId,
+        );
     if (existing) {
       if (
         (metadata.extractedIconDataUrl &&
@@ -129,7 +152,7 @@ export class ApkCatalogService implements ApkCatalogPort {
     }
 
     const uploaded = this.uploadedApks.create({
-      ownerUserId: owner,
+      ...destination,
       originalName,
       sha256,
       sizeBytes,
@@ -208,8 +231,22 @@ export class ApkCatalogService implements ApkCatalogPort {
             return null;
           }
         }
-        const { id, displayName, originalName, packageName, sizeBytes } = row;
-        return { id, displayName, originalName, packageName, sizeBytes };
+        const {
+          id,
+          displayName,
+          originalName,
+          packageName,
+          sizeBytes,
+          isShared,
+        } = row;
+        return {
+          id,
+          displayName,
+          originalName,
+          packageName,
+          sizeBytes,
+          isShared: Boolean(isShared),
+        };
       }),
     );
     return available.filter((choice) => choice !== null);
@@ -226,7 +263,7 @@ export class ApkCatalogService implements ApkCatalogPort {
 
   async getForOwner(id: string, ownerUserId?: string) {
     const upload = await this.find(id);
-    if (!ownerUserId || upload.ownerUserId !== ownerUserId) {
+    if (!ownerUserId || !availableToApkOwner(upload, ownerUserId)) {
       throw new ConflictException('This APK is unavailable.');
     }
     await this.assertAllowed(upload);
@@ -272,6 +309,7 @@ export class ApkCatalogService implements ApkCatalogPort {
 
   private async cloneStoredForOwner(id: string, ownerUserId?: string | null) {
     const source = await this.get(id);
+    if (source.isShared) return source;
     const owner = ownerUserId?.trim() || null;
     const existing = await this.uploadedApks.findBySha256ForOwner(
       source.sha256,

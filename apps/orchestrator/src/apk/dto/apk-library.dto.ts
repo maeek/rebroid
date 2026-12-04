@@ -81,6 +81,9 @@ export class ApkLibraryEntryDto {
   ownerUserIds!: string[];
 
   @ApiProperty()
+  isShared!: boolean;
+
+  @ApiProperty()
   uploads!: number;
 
   @ApiProperty({ type: [ApkLibraryAppDto] })

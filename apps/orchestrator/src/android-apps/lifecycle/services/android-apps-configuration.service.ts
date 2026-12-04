@@ -12,6 +12,7 @@ import { RedroidRuntimeConfigService } from '../../../config/redroid-runtime-con
 import { applyRedroidDefaultContainerArgs } from '@rebroid/android-application-core/redroid-runtime';
 import {
   APK_CATALOG,
+  availableToApkOwner,
   type ApkCatalogPort,
   type UploadedApkReference,
 } from '../../../apk/contracts/apk-catalog.port';
@@ -111,7 +112,7 @@ export class AndroidAppsConfigurationService {
       let admitted = false;
       try {
         return await this.apks.withReference(dto.uploadedApkId, (apk) => {
-          if (apk.ownerUserId !== ownerUserId) throw unavailableApk();
+          if (!availableToApkOwner(apk, ownerUserId)) throw unavailableApk();
           admitted = true;
           return provision(apk);
         });
@@ -296,7 +297,7 @@ export class AndroidAppsConfigurationService {
     const app = await this.apks.withReference(
       dto.uploadedApkId,
       async (uploadedApk) => {
-        if (uploadedApk.ownerUserId !== current.ownerUserId) {
+        if (!availableToApkOwner(uploadedApk, current.ownerUserId)) {
           throw new ConflictException(
             'Uploaded APK does not belong to this application owner.',
           );

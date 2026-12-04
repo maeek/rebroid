@@ -104,12 +104,20 @@ describe('APK library', () => {
     );
     async function compare() {
       const expected = (await catalog.list(owner)).map(
-        ({ id, displayName, originalName, packageName, sizeBytes }) => ({
+        ({
           id,
           displayName,
           originalName,
           packageName,
           sizeBytes,
+          isShared,
+        }) => ({
+          id,
+          displayName,
+          originalName,
+          packageName,
+          sizeBytes,
+          isShared,
         }),
       );
       const choices = await catalog.listChoices(owner);
@@ -151,6 +159,79 @@ describe('APK library', () => {
       'blocked',
     );
     await expect(catalog.listChoices('missing')).resolves.toEqual([]);
+  });
+
+  it('keeps private and unowned uploads private while sharing only published APKs', async () => {
+    const catalog = new ApkCatalogService(
+      uploads,
+      {} as never,
+      { getMaxApkUploadBytes: async () => 1024 } as never,
+      storage,
+      {
+        extractMetadataFromFile: async () => ({
+          packageName: 'com.example.stockroom',
+        }),
+      } as never,
+      {
+        analyze: async () => ({
+          verdict: 'not_detected',
+          evidence: [],
+          analysisVersion: 1,
+        }),
+      } as never,
+      policy,
+    );
+    const request = () =>
+      Object.assign(
+        Readable.from([
+          '--fixture\r\nContent-Disposition: form-data; name="apk"; filename="stockroom.apk"\r\n\r\nAPK bytes\r\n--fixture--\r\n',
+        ]),
+        {
+          headers: { 'content-type': 'multipart/form-data; boundary=fixture' },
+        },
+      );
+    const owned = await catalog.upload(request(), 'administrator');
+    const unowned = await catalog.upload(request());
+    const shared = await catalog.uploadShared(request());
+    expect(await catalog.uploadShared(request())).toMatchObject({
+      id: shared.id,
+    });
+    expect(new Set([owned.id, unowned.id, shared.id]).size).toBe(3);
+    expect(await catalog.listChoices('operator')).toMatchObject([
+      { id: shared.id, isShared: true },
+    ]);
+    expect(await catalog.listChoices('administrator')).toHaveLength(2);
+    await expect(
+      catalog.getForOwner(shared.id, 'operator'),
+    ).resolves.toMatchObject({ isShared: true });
+    await expect(catalog.getForOwner(owned.id, 'operator')).rejects.toThrow(
+      'unavailable',
+    );
+    await expect(catalog.getForOwner(unowned.id, 'operator')).rejects.toThrow(
+      'unavailable',
+    );
+    await expect(
+      catalog.cloneForOwner(shared.id, 'operator'),
+    ).resolves.toMatchObject({ id: shared.id });
+
+    const id = `sha256:${shared.sha256}`;
+    attachedId = shared.id;
+    expect(await library.list()).toMatchObject([
+      { id, isShared: true, uploads: 3 },
+    ]);
+    expect(await library.mutate({ action: 'delete', ids: [id] })).toMatchObject(
+      { changed: [], bytesFreed: 0 },
+    );
+    await library.mutate({
+      action: 'block',
+      scope: 'sha256',
+      ids: [id],
+      reason: 'Withdrawn',
+    });
+    await expect(catalog.listChoices('operator')).resolves.toEqual([]);
+    await expect(catalog.getForOwner(shared.id, 'operator')).rejects.toThrow(
+      'blocked',
+    );
   });
 
   it('reads distinct inspection evidence from older upload records', async () => {

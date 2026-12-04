@@ -18,6 +18,9 @@ export class UploadedApk {
   @Column({ type: 'text', nullable: true })
   ownerUserId!: string | null;
 
+  @Column({ type: 'boolean', default: false })
+  isShared!: boolean;
+
   @ApiProperty({ example: 'Signal.apk' })
   @Column()
   originalName!: string;

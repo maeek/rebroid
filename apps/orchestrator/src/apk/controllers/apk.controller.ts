@@ -33,6 +33,16 @@ import {
 import { ApkCatalogService } from '../services/apk-catalog.service';
 import { ApkLibraryService } from '../services/apk-library.service';
 
+const apkUploadBody = {
+  schema: {
+    type: 'object',
+    required: ['apk'],
+    properties: {
+      apk: { type: 'string', format: 'binary' },
+    },
+  },
+};
+
 @ApiTags('apk-uploads')
 @Controller('apk-uploads')
 export class ApkController {
@@ -56,18 +66,20 @@ export class ApkController {
   @Post()
   @ApiConsumes('multipart/form-data')
   @ApiCreatedResponse({ type: UploadedApkResponseDto })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['apk'],
-      properties: {
-        apk: { type: 'string', format: 'binary' },
-      },
-    },
-  })
+  @ApiBody(apkUploadBody)
   async upload(@Req() request: FastifyRequest, @Query() dto: ApkOwnerQueryDto) {
     return UploadedApkResponseDto.fromEntity(
       await this.apk.upload(request.raw, dto.ownerUserId),
+    );
+  }
+
+  @Post('library/upload')
+  @ApiConsumes('multipart/form-data')
+  @ApiCreatedResponse({ type: UploadedApkResponseDto })
+  @ApiBody(apkUploadBody)
+  async uploadShared(@Req() request: FastifyRequest) {
+    return UploadedApkResponseDto.fromEntity(
+      await this.apk.uploadShared(request.raw),
     );
   }
 

@@ -44,7 +44,8 @@ through the BFF. Container Logs and Terminal use the
 [container summary](../apps/orchestrator/src/docker-maintenance/containers/controllers/docker-maintenance-containers.controller.ts).
 Overview loads Docker relationships and owns the live resource poll.
 
-The saved APK picker requests owner-scoped choices from the [APK controller](../apps/orchestrator/src/apk/controllers/apk.controller.ts). Selecting a choice checks ownership and block rules again before returning the full upload.
+The saved APK picker requests personal and shared choices from the [APK controller](../apps/orchestrator/src/apk/controllers/apk.controller.ts).
+Selecting a choice checks its visibility and block rules again before returning the full upload.
 
 Browser-facing settings use the same audience projection for BFF responses and initial page props.
 Loaders can require live settings or accept defaults during an outage.

@@ -11,6 +11,7 @@ import {
 } from '../../../apk/contracts/apk-package-inspection.port';
 import {
   APK_CATALOG,
+  availableToApkOwner,
   type ApkCatalogPort,
 } from '../../../apk/contracts/apk-catalog.port';
 import { getErrorMessage } from '../../../common/error-message';
@@ -51,7 +52,7 @@ export class AndroidAppsProvisioningApkService {
       throw new ConflictException('Choose an available APK before installing.');
     return this.apks.withReference(app.uploadedApkId, (apk) => {
       if (
-        apk.ownerUserId !== app.ownerUserId ||
+        !availableToApkOwner(apk, app.ownerUserId) ||
         apk.filePath !== app.apkFilePath
       ) {
         throw new ConflictException(

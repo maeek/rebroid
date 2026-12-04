@@ -21,12 +21,13 @@ const forbidden = () =>
   })
 
 export const loadApkLibrary = async () => {
-  const { permissions } = await getCurrentUserContext()
+  const { isPlatformAdmin, permissions } = await getCurrentUserContext()
   if (!hasPermission(permissions, 'apks:review')) throw forbidden()
   return {
     entries: await orchestratorApkUploadsClient.listLibrary(),
     canDelete: hasPermission(permissions, 'apks:delete'),
-    canBlock: hasPermission(permissions, 'apks:block')
+    canBlock: hasPermission(permissions, 'apks:block'),
+    canPublish: isPlatformAdmin
   }
 }
 
@@ -58,7 +59,7 @@ export const mutateApkLibrary = async (readInput: () => Promise<unknown>) => {
   return result
 }
 
-export const readOwnedApks = async (selectedId: string | null) => {
+export const readSelectableApks = async (selectedId: string | null) => {
   const user = await getCurrentUserContext()
   const allowed: PermissionId[] = ['applications:create', 'applications:update-apk']
   if (!allowed.some(permission => hasPermission(user.permissions, permission))) throw forbidden()
