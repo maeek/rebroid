@@ -6,9 +6,9 @@ import { authorizeApkLibraryPage, loadApkLibraryPage } from './page-data.server'
 import { ApkLibraryPageLoading } from './page-skeleton'
 
 export async function ApkLibraryPageEntry() {
-  await authorizeApkLibraryPage()
+  const canPublish = await authorizeApkLibraryPage()
   return (
-    <Suspense fallback={<ApkLibraryPageLoading />}>
+    <Suspense fallback={<ApkLibraryPageLoading canPublish={canPublish} />}>
       <OrchestratorPageBoundary
         load={loadApkLibraryPage}
         fallback={requestId => (

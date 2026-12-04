@@ -8,6 +8,8 @@ const apkLookupTimeoutMs = 500
 type UploadApkOptions = {
   file: File
   onProgress?: (progress: number) => void
+  signal?: AbortSignal
+  destination?: 'library'
 }
 
 const requestSavedApk = async (file: File, signal: AbortSignal): Promise<UploadedApk | null> => {
@@ -37,11 +39,13 @@ const findSavedApk = async (file: File): Promise<UploadedApk | null> => {
   }
 }
 
-export const uploadApkWithProgress = async ({ file, onProgress }: UploadApkOptions) => {
-  const saved = await findSavedApk(file)
-  if (saved) {
-    onProgress?.(100)
-    return saved
+export const uploadApkWithProgress = async ({ file, onProgress, signal, destination }: UploadApkOptions) => {
+  if (!destination) {
+    const saved = await findSavedApk(file)
+    if (saved) {
+      onProgress?.(100)
+      return saved
+    }
   }
 
   const body = new FormData()
@@ -51,6 +55,7 @@ export const uploadApkWithProgress = async ({ file, onProgress }: UploadApkOptio
     body,
     failureMessage: 'APK upload failed.',
     onProgress,
-    url: '/api/apks/upload'
+    signal,
+    url: destination === 'library' ? '/api/apks/upload?destination=library' : '/api/apks/upload'
   })
 }

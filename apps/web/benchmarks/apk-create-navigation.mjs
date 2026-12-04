@@ -200,7 +200,7 @@ try {
               )
             )
             await open.click()
-            const input = page.getByPlaceholder('Search your APKs')
+            const input = page.getByPlaceholder('Search APKs')
             await input.fill('app-1.apk')
             const listRead = read
             const option = page.getByRole('option', { name: /Benchmark app 1 app-1/ })

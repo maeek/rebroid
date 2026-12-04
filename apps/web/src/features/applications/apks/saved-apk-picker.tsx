@@ -91,7 +91,7 @@ export const SavedApkPicker = ({
       >
         <DialogHeader>
           <DialogTitle>Choose a saved APK</DialogTitle>
-          <DialogDescription>Search by app name, filename, or package name.</DialogDescription>
+          <DialogDescription>Choose from your uploads or the shared library.</DialogDescription>
         </DialogHeader>
         <div className='scrollbar-thin grid min-h-0 content-start gap-3 overflow-y-auto transform-gpu overscroll-contain p-1 -m-1'>
           {error ? <Notice tone='danger'>{error}</Notice> : null}
@@ -107,7 +107,7 @@ export const SavedApkPicker = ({
             </p>
           ) : null}
           {!loading && choices?.length === 0 && !loadError ? (
-            <p className='text-sm text-foreground-muted'>You have no saved APKs available.</p>
+            <p className='text-sm text-foreground-muted'>No saved APKs are available.</p>
           ) : null}
           {choices?.length ? (
             <FormField
@@ -124,7 +124,8 @@ export const SavedApkPicker = ({
                     description: [
                       apk.originalName !== label ? apk.originalName : null,
                       apk.packageName,
-                      formatBytes(apk.sizeBytes)
+                      formatBytes(apk.sizeBytes),
+                      apk.isShared ? 'Shared library' : null
                     ]
                       .filter(Boolean)
                       .join(' · ')
@@ -133,7 +134,7 @@ export const SavedApkPicker = ({
                 value={selected}
                 onValueChange={setSelected}
                 disabled={pending}
-                placeholder='Search your APKs'
+                placeholder='Search APKs'
               />
             </FormField>
           ) : null}

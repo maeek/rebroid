@@ -26,8 +26,10 @@ import {
 import { ApkLibraryActionDialog, type PendingLibraryAction } from './ui/library-action-dialog'
 import { ApkLibraryBulkActions } from './ui/library-bulk-actions'
 import { apkLibraryColumns } from './ui/library-columns'
+import { ApkLibraryDropOverlay } from './ui/library-drop-overlay'
 import { ApkLibraryFilter } from './ui/library-filter'
 import { ApkLibraryInspector } from './ui/library-inspector'
+import { ApkLibraryUploadButton, ApkLibraryUploadQueue, useLibraryUploads } from './ui/library-upload-queue'
 import type {
   ApkBlockScope,
   ApkLibraryAction,
@@ -75,7 +77,6 @@ export const ApkLibraryPageClient = ({
   const filtered = filterLibraryEntries(data.entries, query, status, usage)
   const selected = filtered.filter(entry => selectedIds.has(entry.id))
   const canManage = data.canBlock || data.canDelete
-  const busy = loading || working || refreshing
   const inspectedEntry = data.entries.find(entry => {
     if (inspectedId) return entry.id === inspectedId
     return hasLinkedApp && entry.apps.some(app => app.id === linkedAppId)
@@ -105,6 +106,10 @@ export const ApkLibraryPageClient = ({
       setRefreshing(false)
     }
   }
+
+  const uploads = useLibraryUploads(refresh)
+  const busy = loading || working || refreshing || uploads.pending
+  const uploadDisabled = busy || Boolean(action || inspectedEntry)
 
   const closeInspector = () => {
     const updated = new URLSearchParams(window.location.search)
@@ -178,11 +183,27 @@ export const ApkLibraryPageClient = ({
   }
 
   return (
-    <ApkLibraryPageLayout>
+    <ApkLibraryPageLayout
+      actions={
+        data.canPublish ? (
+          <ApkLibraryUploadButton
+            disabled={uploadDisabled}
+            onFiles={uploads.addFiles}
+          />
+        ) : null
+      }
+    >
+      {data.canPublish ? (
+        <ApkLibraryDropOverlay
+          disabled={uploadDisabled}
+          onFiles={uploads.addFiles}
+        />
+      ) : null}
       <Section
         surface='plain'
         contentClassName='gap-4'
       >
+        {data.canPublish ? <ApkLibraryUploadQueue {...uploads} /> : null}
         <DataGridWorkspace
           disabled={busy}
           search={search}
@@ -193,7 +214,7 @@ export const ApkLibraryPageClient = ({
           refresh={
             <PlatformPageRefreshButton
               label='Refresh APK library'
-              disabled={loading || working}
+              disabled={loading || working || uploads.pending}
               isRefreshing={refreshing}
               refreshResult={{ version: data, succeeded: !readError }}
               onRefresh={() => void refresh()}

@@ -5,9 +5,9 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { hasPermission } from '@/shared/permissions/permissions'
 
 export const authorizeApkLibraryPage = async () => {
-  const { permissions } = await getCurrentUserContext()
+  const { isPlatformAdmin, permissions } = await getCurrentUserContext()
   if (!hasPermission(permissions, 'apks:review')) redirect('/apps')
-  return permissions
+  return isPlatformAdmin
 }
 
 export const loadApkLibraryPage = loadApkLibrary

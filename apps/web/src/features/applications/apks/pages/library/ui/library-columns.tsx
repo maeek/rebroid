@@ -15,12 +15,22 @@ export const apkLibraryColumns: ColumnDef<ApkLibraryEntry>[] = [
     meta: { compactSlot: 'title', label: 'APK', skeleton: { kind: 'stacked' } },
     cell: ({ row: { original: entry } }) => (
       <div className={`grid min-w-0 gap-1 ${styles.settingsStack}`}>
-        <span
-          translate='no'
-          className='truncate font-medium text-primary'
-        >
-          {entryLabel(entry)}
-        </span>
+        <div className='flex min-w-0 items-center gap-2'>
+          <span
+            translate='no'
+            className='truncate font-medium text-primary'
+          >
+            {entryLabel(entry)}
+          </span>
+          {entry.isShared ? (
+            <StatusBadge
+              tone='info'
+              className='shrink-0'
+            >
+              Shared
+            </StatusBadge>
+          ) : null}
+        </div>
         {entry.packageName && entry.sha256 ? (
           <span
             translate='no'

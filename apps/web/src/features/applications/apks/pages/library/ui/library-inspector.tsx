@@ -98,6 +98,7 @@ export const ApkLibraryInspector = ({
                       ]
                     : []),
                   ...(displayed.uploads ? [{ label: 'Upload records', value: displayed.uploads }] : []),
+                  ...(displayed.isShared ? [{ label: 'Availability', value: 'Shared library' }] : []),
                   ...(displayed.ownerUserIds.length
                     ? [{ label: 'Uploader account IDs', value: displayed.ownerUserIds.join(', '), fullWidth: true }]
                     : [])

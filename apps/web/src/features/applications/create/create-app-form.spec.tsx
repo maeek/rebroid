@@ -124,6 +124,7 @@ describe('Create app failure feedback', () => {
       initialUploadedApk: {
         id: 'apk-1',
         ownerUserId: null,
+        isShared: false,
         originalName: 'app.apk',
         sha256: '',
         sizeBytes: 10,
@@ -154,6 +155,7 @@ describe('Create app failure feedback', () => {
       .mockResolvedValueOnce({
         id: 'apk-1',
         ownerUserId: null,
+        isShared: false,
         originalName: 'original.apk',
         sha256: '',
         sizeBytes: 10,
@@ -317,6 +319,7 @@ describe('Create app failure feedback', () => {
     const savedApk: UploadedApk = {
       id: 'saved',
       ownerUserId: null,
+      isShared: true,
       originalName: 'stockroom.apk',
       displayName: 'Stockroom',
       packageName: 'com.example.stockroom',
