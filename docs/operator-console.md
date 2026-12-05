@@ -10,7 +10,7 @@ desktop sidebar and mobile drawer.
 Use the desktop sidebar toggle beside the Rebroid wordmark to reclaim the navigation width. The
 browser remembers the choice. The Images shortcut opens the builder when the feature is available.
 Administrator shortcuts beside Users and Groups open the corresponding creation dialogs.
-On mobile, the bottom bar links to Apps and, when enabled, Workflows. Tap **More** for the full navigation list.
+On mobile, the bottom bar opens Apps, Devices, Workflows and Shortcuts as available. Tap **More** for the full navigation list.
 Swipe down from the grip or tap **Close navigation** to dismiss the drawer.
 The recent app list refreshes while the desktop sidebar or mobile drawer is visible.
 Right-click or long-press a running app shortcut and choose **Stop app…** to stop it from the current
@@ -18,18 +18,31 @@ page. This action requires ownership of the app and permission to stop apps.
 
 ## Personal workflow shortcuts
 
-On Apps and Devices, **My shortcuts** appears below the inventory. Choose **New shortcut** there. Give the action a name such as **Show shop card**,
-select a saved workflow and choose the app or device it should operate. A shortcut belongs to
-your account. You can also choose **Save as shortcut** from a device's **Run workflow** form
-to reuse your selection. Apps shows managed-app shortcuts, Devices shows external-device shortcuts, and
-desktop Overview shows both. The pencil opens the saved settings.
+**My shortcuts** holds your saved workflows for managed apps and external devices across the console.
+On desktop it sits at the right edge. **Hide shortcuts** gives the page more room, and **Show shortcuts**
+reopens the panel. The browser remembers your choice. On phones, tap **Shortcuts** in the bottom navigation.
+
+Choose **New shortcut** (+) in the panel header, give it a name such as **Show shop card**, then choose a workflow and its target.
+You can also choose **Save as shortcut** from a device's **Run workflow** form. Creating your first
+shortcut requires a runnable workflow and an available target.
+
+Hover over a shortcut or Tab to it to reveal its three-dot actions button. Click the button,
+or Tab to it and press Enter or Space. Right-clicking the shortcut opens the same actions. On a phone,
+press and hold a shortcut to select it, then tap other shortcuts to add or remove them from
+the selection. Choose **Edit shortcut** for one item or **Remove selected shortcuts** to
+remove the selection after confirmation. **Clear selection** returns to tapping shortcuts to run them.
+
+Review the workflow inputs before saving a shortcut. You can save text overrides or use the
+workflow defaults. One-run secrets must be entered again at launch. If a required value is
+missing or the workflow’s input definition has changed, opening the shortcut shows the inputs
+for review before starting a run.
 
 For a managed app, choose whether it must already be running or can **start if needed**. Keep
 the current Android profile or pin the profile the workflow needs. For an external device,
 verify its connection before running the shortcut. Each launch checks access to the target,
 workflow commands and requested options.
 
-Tap the shortcut to run it. **Stay here** keeps the inventory or Overview open. **Open device
+Tap the shortcut to run it. **Stay here** keeps your current page open. **Open device
 viewer** opens the target after a successful run. Removing a shortcut preserves the workflow
 and its run history. The [shortcut settings contract](../apps/web/src/shared/contracts/workflow-shortcut.ts)
 defines the stored options.
@@ -39,12 +52,15 @@ defines the stored options.
 Open a user or group under **Users & groups**, then choose **Permissions** to browse by category. Use
 **Permission category** to narrow the list or **Search permissions** to find a specific capability.
 The group editor lets you set each permission individually. The user editor shows the effective
-permission and the group that supplies it.
+permission and the group that supplies it. Choose **Edit group membership** to change the groups
+assigned to this account. Changing a group's permissions affects every member of that group.
 
 ## Preferences and platform settings
 
 Open **Preferences** from the account menu to manage settings for your own account and browser.
 Open **Security** from the same menu to manage sign-in settings.
+Both destinations are available to signed-in users. If a shared console link asks you to sign in
+or change your password, completing the prompt returns you to the linked page with its filters.
 
 - **General** (`/preferences/general`): theme, accent color, viewer layout, and profile photo.
 - **Security** (`/preferences/security`): change your password, manage multi-factor authentication and
@@ -62,11 +78,17 @@ and select **Save**. Manual stops and inactivity timeouts then remove the app’
 and its anonymous volumes. The next Start creates a new runtime. Temporary profile data is lost, and
 persistent profiles reuse their saved volumes. The setting is off by default.
 
+To enable MFA, open **Security → Set up MFA** and connect an authenticator app. After verification,
+Rebroid revokes the old session and shows the one-time recovery codes. Copy or save them before
+choosing **I saved my codes. Sign in again**. Keep the completion page open until you have saved them.
+
 ## Casting
 
 Open **Administration → Casting** (`/platform/casting`) to check display service health, view logs,
 restart the display sidecar, or manage app viewer sessions. The Display service row in **System → Services**
 also opens Casting. **View logs** in Connection opens the sidecar's Docker **Logs** tab.
+**Restart display service** interrupts active viewers. Casting asks for confirmation when sessions
+are active or the current session count is unavailable.
 
 ## External ADB
 
@@ -76,7 +98,7 @@ external device viewer sessions. Platform administrators can choose **Allow netw
 One range allows TCP ADB enrollment for multiple devices regardless of port. Registration
 prefills port `5555`. Change it if the device uses a different port. Use **Remove** and confirm
 to disconnect devices that lose access.
-The broker also rejects hosts on its directly attached networks.
+The broker protects its own addresses and internal networks. A configured device-facing interface can reach approved phones on its LAN.
 
 ## Feature management
 
@@ -85,6 +107,9 @@ The switch updates the saved setting. **Waiting for display service** means the 
 has yet to acknowledge it. **Unavailable** means the deployment lacks the required support.
 The **Firewall** and **OCR perception** pages are available only while their features are enabled.
 Enable **AI** here before configuring a provider under **Administration → AI**.
+
+Docker Containers, Images, and Networks open with the **Rebroid managed** scope. Choose
+**All Docker resources** to include unmanaged resources on the host.
 
 ## Runtime images
 
@@ -133,8 +158,12 @@ with no registry tag or digest cannot be pulled again.
 - Files opens in Downloads. Use the location shortcuts or breadcrumbs to change folders. Uploads,
   including drag-and-drop, go into the current folder.
 
-After creating an app, follow provisioning in the resource overview. On narrow screens, open
-**Device** once Android is ready to use the live display.
+In the APK library, select a ready package available to your account and choose **Create app with this APK**.
+The creation form opens with that package selected. After creating the app, follow provisioning in
+its overview. When the APK needs Google Play services, the form shows whether the selected runtime
+image provides them and who can help if a compatible image is needed.
+When you can switch profiles, **Start** in either the header or the viewer lets you choose which profile to open.
+On a phone, choose **Open live screen** when the viewer is ready.
 Saved runtime changes are distinguished from the currently active runtime; recreation is reported
 as pending until the next start. Lifecycle commands keep their existing server-side authorization.
 
@@ -143,6 +172,23 @@ Rebroid replaces the app container and its network and starts it with the active
 profiles and app settings are kept. Changes stored only in the old container are lost.
 Recreate requires ownership and permission to start and stop the app.
 
+### Typing and clipboard in the viewer
+
+Enable **Keyboard capture** to type using your computer’s keyboard layout. Managed ReDroid
+supports all nine Polish letters, including uppercase, with Option or AltGr. Keyboard capture
+preserves the Android clipboard and only requires device control permission. After updating
+Rebroid, stop and start an existing managed device once to load the new key map.
+External devices use their installed Android virtual keyboard map.
+
+With capture and clipboard permission enabled, press **⌘V** or **Ctrl+V** to paste local text into the focused Android field. Select text on Android and press **⌘C** or **Ctrl+C** to copy it to your browser clipboard.
+
+Open **Device clipboard** from the viewer toolbar, including on mobile and in fullscreen.
+**Read from device** loads Android clipboard text into the editor. **Copy text** copies the editor
+contents to your computer or phone. To transfer text the other way, paste it into the editor and
+choose **Send to device**, then paste in the Android app. The viewer confirms a send by reading
+the text back. In fullscreen, expand **Controls** for navigation and device actions, or drag
+the toolbar by its handle to move it away from the app.
+
 ## External Android devices
 
 Open **Devices → All devices**, then choose **Register device**. Accounts with
@@ -150,18 +196,24 @@ Open **Devices → All devices**, then choose **Register device**. Accounts with
 administrators can enroll USB phones. Select **Find USB devices** to choose a phone connected
 to an approved port on the Rebroid host. USB access belongs to the administrator who enrolled it.
 After registration, select **Connect** from the device’s **Connection** view. Connecting and
-using the device require **Use external devices** permission.
+using the device require **Use external devices** permission. If you have enrollment access only, the Connection view identifies the permission to request from your administrator.
 
-TCP enrollment requires an existing ADB listener at an approved address and port. Android wireless
-pairing codes are unsupported. Use **Check connection** to test reachability, then verify the device
-after registration.
+Registration opens with a QR code for Android 11 or later. On the phone, open **Developer options → Wireless debugging → Pair device with QR code** and scan the code. If multicast discovery is unavailable, choose **Pairing code** in Rebroid, open **Pair device with pairing code** on the phone and enter the temporary address, port and six digits. Keep that window open until pairing succeeds.
+
+If Rebroid reports a discovery request error, choose **Retry discovery** to check the same QR code while it is valid. When the running services lack the wireless-pairing endpoint, both QR and six-digit pairing require matching broker and orchestrator builds.
+
+Rebroid fills in the connection endpoint when the broker discovers it. Otherwise copy the port from the main **Wireless debugging** screen after pairing. For legacy TCP devices, select **Enter TCP address manually** and enter the listening address and port directly. **Check connection** tests TCP reachability. If approval is needed, administrators can choose **Allow this network** in the dialog. This adds the single phone address as a /32 so its changing ports are covered, then retries.
+
+The Connection tab highlights the current step in **Connect**, **Verify**, and **Open viewer**. Completed steps have a check mark. At the verification step, enter the six digits from the Shell notification titled **Rebroid device verification** and choose **Verify phone**. If you need the notification, choose **Send code to phone**. You have two minutes from the first code request to enter it. If delivery is unconfirmed, enter the code that arrived or choose **Send code again**. A resend keeps the same code and deadline. If the attempt expires, choose **Connect** and request a fresh code. The field is also available when you return to an existing attempt. After verification, choose **Open viewer** to see the screen. If Android changes the Wi-Fi address or connection port, disconnect, open **Connection → Use a new address or port**, and reconnect the same registration.
 
 For USB, approve debugging on the handset. If it already trusts the broker, unplug it and use
 **Check connection** before plugging it back into the same port. Check again and confirm the
 phone. For a preconfigured TCP phone, compare the broker fingerprint with a fresh Android
-approval prompt. For a VM or an already trusted TCP target, use **Verification details** and
+approval prompt. For a VM, open **Other verification methods**, select **Show VM or Android prompt instructions**, and
 place the one-time code in the indicated file from the guest console. **Check connection**
 refreshes the current state. An interrupted attachment requires a new attempt and verification.
+
+The **Devices** gallery lines up screens from the left, with each device’s name underneath. Each screen fits within the available pane, including landscape tablets. When the row fills up, scroll sideways or use Tab to reach the next device. Select a screen to open **Connection**, where you can connect, verify or forget that device. The frame uses its last verified dimensions, or a modern phone ratio until dimensions are available. Visible devices you own can show a still preview when their connection is verified and you have screenshot permission.
 
 After verification, the owner can select **Open viewer**. Opening the viewer leaves screen power
 and clipboard synchronization under the device owner's control. Use the viewer controls to send
@@ -209,12 +261,18 @@ controls or drag to reorder steps. Switch to **YAML** to edit the same draft as 
 broken references before saving or exporting from Visual. You can open YAML to repair broken
 references. In YAML, wait for validation before saving, exporting, or applying edited text to Visual.
 
-For a managed device, open **Workflows** on that device and select **Run workflow**. The accepted run
+From a saved workflow, its catalog row, or its run history, choose **Run on device…**.
+The catalog's **Scheduled targets** column lists the managed apps and external devices selected
+by workflow schedules. Open a target there to see its device page.
+Select the target and choose **Review run**. Review inputs and startup options on the device before submitting.
+You can also open **Workflows** on a managed device and choose **Run workflow**. The accepted run
 opens immediately with a summary and event timeline. For a USB phone or TCP VM, open its verified
 viewer and select a workflow in **Run workflow**.
 
 For recurring runs, open **Triggers → New trigger** and choose a workflow, target device, and
-schedule. Managed targets offer a profile and **Start app if needed**. External targets require a
+schedule. When several workflows or targets are available, select one explicitly. New managed
+schedules enable **Start app if needed** by default. Turn it off to require an already-running app. Trigger and
+maintenance editors show the scheduler’s time zone and preview the next occurrence in your local time. External targets require a
 verified connection when the run is queued. Reconnecting creates a new attachment, so a run queued
 for the old attachment fails. Using **Run now** links to the accepted run.
 Switching a schedule to another workflow clears its saved secret overrides. API clients must
@@ -232,7 +290,7 @@ a new schedule with the standard controls.
 
 Open **Automations → Webhooks**, create an endpoint and copy its URL into your sender. The default is POST with no expiration. In the editor’s **Webhook details**, select the allowed HTTP methods and optionally enter an expiration in your local time, then choose **Save changes**. Use **Clear expiration** to remove a deadline. Enabling GET means opening the URL can trigger the workflows. An expired endpoint stops accepting deliveries. Set a future expiration or clear the date to use it again.
 
-Add a listener for each workflow and choose its target, startup policy and inputs. The sender can use an empty body or send a JSON object with a method that supports a body. For example, map `/release/tag` to a declared text input named `releaseName` to consume `{"release":{"tag":"v2.4.0"}}`. Each listener resolves its own inputs and can use a different target. The delivery history links to admitted runs and shows the reason for each skipped listener. After changing a subscribed definition, review and save its listener to approve the change. If the workflow changes while the listener editor is open, reload it and review the current inputs. API clients supply the reviewed workflow’s `inputRevision` as `workflowRevision` when creating or updating a listener. Updates also require the listener’s own `revision`.
+Add a listener for each workflow and choose its target, startup policy and inputs. The sender can use an empty body or send a JSON object with a method that supports a body. For example, map `/release/tag` to a declared text input named `releaseName` to consume `{"release":{"tag":"v2.4.0"}}`. Each listener resolves its own inputs and can use a different target. The delivery history links to admitted runs and shows the reason for each skipped listener. On a skipped **Workflow changed** delivery, choose **Review workflow changes** to open the affected listener. Review and save its bindings to approve the change. If the workflow changes while the listener editor is open, reload it and review the current inputs. API clients supply the reviewed workflow’s `inputRevision` as `workflowRevision` when creating or updating a listener. Updates also require the listener’s own `revision`.
 
 Use an `Idempotency-Key` header for retries. Repeating the same allowed method, request bytes and key within 24 hours returns the original delivery ID. Changing the method or body under that key returns HTTP 409 if the webhook accepts the new method. A new request without a key is a new delivery.
 
@@ -326,9 +384,10 @@ when the command reports an outcome for the workflow to handle.
 
 ## Automation investigation
 
-Workflow Run history opens the existing traces URL. Activate a row to inspect its persisted failure,
-step results, target, profile, and recorded events. `?run=[id]` provides a shareable selection; an older
-run is loaded independently of the latest 50 only after checking ownership and workflow membership.
+A workflow’s **Run history** searches all its retained runs by ID, target, or error. Narrow the
+results by status, source, or device and use the page controls to browse older runs. Open a row to
+inspect its failure, step results, target, profile, and recorded events. A `?run=[id]` link opens
+a specific run after checking ownership and workflow membership.
 The inspector does not retry or cancel a run. Existing live-run controls retain their own authorization.
 Historical replay cannot regress a known terminal status to running.
 Cancel stops dispatching new commands. If a command has already reached Android, cancellation can take
@@ -384,9 +443,10 @@ run history and audit logs use page controls.
 
 ## Platform overview
 
-After sign-in, narrow screens open **Apps** and desktop screens open **Overview**.
-Overview brings together personal app and device shortcuts. Administrators also see
-recently opened apps, operations, and capacity.
+When signing in without a destination, narrow screens open **Apps** and desktop screens open **Overview**.
+Use **Create app** or **Register device** in the header when your account has access.
+**Recently opened** returns you to a device. **All apps** opens the inventory. Administrators see failures and active work first,
+with container capacity beside recently opened devices on wide screens and below them on phones.
 
 **App operations** opens the filtered inventory. **Active workflow runs** lists the current
 account’s queued and running executions and links to their traces. Authorized operators can
@@ -399,7 +459,7 @@ the first sample or a counter reset.
 
 ## App diagnostics
 
-On a narrow screen, select **Device** to see the display and select the section name to return.
+On a narrow screen, select **Open live screen** for a ready viewer or **Device** to inspect its current status. Use the back control to return to the app section.
 Open **Streaming settings** in the device pane for transport, audio and per-display metrics.
 [Display diagnostics](display-streaming.md#diagnostics)
 

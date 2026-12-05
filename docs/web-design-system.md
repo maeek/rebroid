@@ -36,8 +36,11 @@ Use `FormField` for label, description and error association. Use `Select` for a
 `SingleSelectCombobox` for a searchable catalog and `MultiSelectCombobox` for multiple relationships.
 Retain removable selections, option descriptions, empty states and keyboard access. Give file drops a
 keyboard-accessible picker. Page actions belong in the header and dialog actions in the footer.
-Keep personal workflow shortcuts below the primary inventory. Align their section action to the end
-of the list. Use the shared page-header control height for page and section actions, with a primary fill for the main task and an outline for secondary actions.
+Personal workflow shortcuts belong to the console shell. Align the right panel with the left navigation’s
+top and bottom insets, give the page the space between them, and keep the shortcuts independently scrollable.
+On phones, open shortcuts in a drawer from the bottom navigation. Put the add control in the panel
+header. During selection, use that space for the count and actions so the row under the finger stays in place.
+Use the shared page-header control height for page and section actions, with a primary fill for the main task and an outline for secondary actions.
 
 Keep drafts through failed saves and refreshes. Show field corrections beside the input, reveal errors
 inside collapsed groups and show the request reference for a server failure. Save only the fields the

@@ -16,7 +16,9 @@ be reported through the [security policy](../SECURITY.md).
 - Session lists record browser and operating system labels, sign-in time, and last activity. The
   activity timestamp is updated at most every five minutes per session.
 - The bootstrap admin replaces its initial password before normal access. Password replacement
-  invalidates the old session and requires a fresh login.
+  invalidates the old session and requires a fresh login. Sign-in and required password changes
+  preserve the original console page and query. The [return-path validator](../apps/web/src/shared/model/auth-return-path.ts)
+  limits destinations to local console routes.
 - New password hashes use Argon2id. Existing bcrypt hashes upgrade after successful login.
 - Administrators can change the minimum password length under **Users & groups → Users → Password policy**.
   The default is 8 characters. Set it to 0 to allow passwords from 1 to 128 characters.
@@ -73,8 +75,8 @@ enrollment require the enrollment privilege, and viewing or automation requires 
 use privilege and a current verified attachment. The public edge exposes the external viewer
 paths. Broker readiness responses exclude keys, paths, endpoints, and device serials.
 Only platform administrators can read or change the external TCP allowlist. The broker accepts
-policy revisions over its authenticated internal API and continues to reject addresses on its own
-directly attached networks. CIDR entries permit all valid ports in the range and remain subject
+policy revisions over its authenticated internal API and protects directly attached networks except a deployment-designated device interface.
+The broker’s own addresses remain protected. Pairing and connection each check the destination against the policy. Android pairing establishes host trust. A fresh attachment also needs device verification, such as a code sent to the phone in a notification. CIDR entries permit all valid ports in the range and remain subject
 to the broker's network restrictions. After synchronization, attachments retire when their
 endpoints are no longer covered by any entry.
 
