@@ -9,7 +9,15 @@ import { PlatformOverviewLayout } from './platform-overview-layout'
 import { PlatformQuickGlanceSection } from './platform-quick-glance-section'
 import { PlatformRecentApps, recentlyOpenedAppsQueryKey } from './platform-recent-apps'
 
-export const PlatformOverviewPageClient = ({ shortcuts }: { shortcuts?: ReactNode }) => {
+export const PlatformOverviewPageClient = ({
+  creationActions,
+  administrator,
+  ownerId
+}: {
+  creationActions?: ReactNode
+  ownerId: string
+  administrator: boolean
+}) => {
   const router = useRouter()
   const queryClient = useQueryClient()
   const [refreshKey, setRefreshKey] = useState(0)
@@ -29,9 +37,10 @@ export const PlatformOverviewPageClient = ({ shortcuts }: { shortcuts?: ReactNod
 
   const refresh = () => {
     router.refresh()
-    batch.current = { pending: 3, succeeded: true }
-    setPendingRefreshes(3)
-    void queryClient.invalidateQueries({ queryKey: recentlyOpenedAppsQueryKey }, { throwOnError: true }).then(
+    const pending = administrator ? 3 : 1
+    batch.current = { pending, succeeded: true }
+    setPendingRefreshes(pending)
+    void queryClient.invalidateQueries({ queryKey: recentlyOpenedAppsQueryKey(ownerId) }, { throwOnError: true }).then(
       () => completeRefresh(true),
       () => completeRefresh(false)
     )
@@ -40,26 +49,32 @@ export const PlatformOverviewPageClient = ({ shortcuts }: { shortcuts?: ReactNod
 
   return (
     <PlatformOverviewLayout
-      shortcuts={shortcuts}
       actions={
-        <PlatformPageRefreshButton
-          refreshResult={refreshResult}
-          isRefreshing={pendingRefreshes > 0}
-          onRefresh={refresh}
-        />
+        <>
+          {creationActions}
+          <PlatformPageRefreshButton
+            refreshResult={refreshResult}
+            isRefreshing={pendingRefreshes > 0}
+            onRefresh={refresh}
+          />
+        </>
       }
-      recentApps={<PlatformRecentApps />}
+      recentApps={<PlatformRecentApps ownerId={ownerId} />}
       operations={
-        <PlatformOperationsSection
-          refreshKey={refreshKey}
-          onRefreshComplete={completeRefresh}
-        />
+        administrator && (
+          <PlatformOperationsSection
+            refreshKey={refreshKey}
+            onRefreshComplete={completeRefresh}
+          />
+        )
       }
       capacity={
-        <PlatformQuickGlanceSection
-          refreshKey={refreshKey}
-          onRefreshComplete={completeRefresh}
-        />
+        administrator && (
+          <PlatformQuickGlanceSection
+            refreshKey={refreshKey}
+            onRefreshComplete={completeRefresh}
+          />
+        )
       }
     />
   )

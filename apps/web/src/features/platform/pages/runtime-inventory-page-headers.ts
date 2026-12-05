@@ -1,7 +1,7 @@
 export const runtimeInventoryPageHeaders = {
   containers: {
     title: 'Containers',
-    description: 'Docker containers visible to the platform. Managed application containers are shown first.'
+    description: 'View Rebroid-managed containers or switch to all Docker resources on this host.'
   },
   networks: {
     title: 'Networks',

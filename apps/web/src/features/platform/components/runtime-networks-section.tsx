@@ -10,10 +10,10 @@ import { Section } from '@/components/ui/section'
 import { removePlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
+import { RuntimeInventoryEmptyState, PlatformResourceScopeFilter } from './platform-resource-scope-filter'
 import { RuntimeNetworkFilters } from './runtime-grid-filter-controls'
 import { createInventoryFilters } from './runtime-grid-query-utils'
 import {
@@ -64,7 +64,6 @@ export const RuntimeNetworksSection = ({
 
   const columns = useMemo(() => createNetworkColumns(), [])
   const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformNetworksGridQuery>(pushGridParams)
-  add('ownership', 'Ownership', gridQuery.ownership === 'all' ? 'All Docker' : undefined, 'managed')
   add('driver', 'Driver', gridQuery.driver || undefined, undefined)
   add('dockerScope', 'Scope', gridQuery.dockerScope || undefined, undefined)
   add('trait', 'Characteristic', gridQuery.trait === 'all' ? undefined : gridQuery.trait, 'all')
@@ -79,6 +78,12 @@ export const RuntimeNetworksSection = ({
         <DataGridWorkspace
           updating={isNavigating}
           columnsInToolbar
+          actions={
+            <PlatformResourceScopeFilter
+              value={query.ownership ?? 'managed'}
+              onValueChange={ownership => pushGridParams({ ownership })}
+            />
+          }
           search={search}
           appliedSearch={gridQuery.q ?? ''}
           searchPlaceholder='Search networks'
@@ -120,11 +125,10 @@ export const RuntimeNetworksSection = ({
               onSelectedIdsChange: setSelectedIds
             }}
             emptyState={
-              <DataGridEmptyState
-                artwork='network'
-                artworkSize='page'
-                title='No networks'
-                description='No networks are available in the current Docker inventory.'
+              <RuntimeInventoryEmptyState
+                resource='networks'
+                ownership={gridQuery.ownership}
+                onShowAll={() => pushGridParams({ ownership: 'all' })}
               />
             }
             rowContextMenu={row => {

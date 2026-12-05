@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { IconBox, IconCpu, IconDeviceSdCard } from '@tabler/icons-react'
 import { Notice } from '@/components/ui/notice'
+import { Skeleton } from '@/components/ui/skeleton'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatDateLocale } from '@/lib/format'
 import { managedContainerStats } from '@/shared/model/platform/managed-container-stats'
 import { useSystemResources } from '@/shared/model/platform/use-system-resources'
-import { QuickGlanceCard } from '@/shared/ui/settings/quick-glance-card'
 
 export const PlatformQuickGlanceSection = ({
   refreshKey = 0,
@@ -59,6 +60,9 @@ export const PlatformCapacityContent = ({
 
   const stats = managedContainerStats(resources)
 
+  let samplingNote = 'Container stats refresh on demand and may reuse a recent sample.'
+  if (resources?.containersRunning === 0) samplingNote = 'No managed containers are running.'
+  if (stats.coverage) samplingNote = `${stats.coverage}.`
   return (
     <>
       {error ? (
@@ -70,31 +74,35 @@ export const PlatformCapacityContent = ({
           <p>Showing the last collected values. Refresh Overview to try again.</p>
         </Notice>
       ) : null}
-      <div className='grid grid-cols-3 gap-3 max-xl:grid-cols-2 max-sm:grid-cols-1'>
-        <QuickGlanceCard
-          loading={loading}
-          label='Managed container CPU'
-          value={stats.cpu}
-          hint={stats.cpuHint}
-          tone='primary'
-        />
-        <QuickGlanceCard
-          loading={loading}
-          label='Managed container memory'
-          value={stats.memory}
-          hint={stats.memoryHint}
-          tone='primary'
-        />
-        <QuickGlanceCard
-          loading={loading}
-          label='Containers'
-          value={resources ? `${resources.containersRunning}/${resources.containersTotal}` : 'Loading...'}
-          hint='Running / Total'
-          tone='primary'
-        />
-      </div>
+      <dl className='divide-y divide-surface-border/65 border-y border-surface-border/65'>
+        {[
+          {
+            label: 'Running containers',
+            icon: IconBox,
+            value: resources ? `${resources.containersRunning}/${resources.containersTotal}` : ''
+          },
+          { label: 'Managed container CPU', icon: IconCpu, value: stats.cpu },
+          { label: 'Managed container memory', icon: IconDeviceSdCard, value: stats.memory }
+        ].map(({ label, icon: Icon, value }) => (
+          <div
+            key={label}
+            className='grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-3'
+          >
+            <dt className='flex min-w-0 items-center gap-2 text-sm'>
+              <Icon
+                aria-hidden
+                className='size-4 shrink-0 text-foreground-muted'
+              />
+              {label}
+            </dt>
+            <dd className='text-right text-base font-medium tabular-nums'>
+              {loading ? <Skeleton className='h-5 w-12' /> : value}
+            </dd>
+          </div>
+        ))}
+      </dl>
       <div className='text-xs text-foreground-muted'>
-        {stats.coverage ? `${stats.coverage}.` : 'Container stats refresh on demand and may reuse a recent sample.'}
+        {loading ? <Skeleton className='h-4 w-44' /> : samplingNote}
         {resources?.containerStatsCollectedAt
           ? ` Last sample: ${formatDateLocale(resources.containerStatsCollectedAt)}`
           : ''}

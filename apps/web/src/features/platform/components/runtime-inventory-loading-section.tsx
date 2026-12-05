@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
+import { Skeleton } from '@/components/ui/skeleton'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { PlatformResourceScopeFilter } from './platform-resource-scope-filter'
@@ -17,7 +18,8 @@ export const RuntimeInventoryLoadingSection = <TData,>({
   columns: ColumnDef<TData>[]
   searchPlaceholder: string
 }) => {
-  const search = useSearchParams()?.get('q')?.trim() ?? ''
+  const params = useSearchParams()
+  const search = params?.get('q')?.trim() ?? ''
 
   return (
     <Section
@@ -32,9 +34,11 @@ export const RuntimeInventoryLoadingSection = <TData,>({
         searchPlaceholder={searchPlaceholder}
         onSearchChange={() => undefined}
         onSearch={() => undefined}
-        filters={
+        filters={<Skeleton className='h-9 w-full' />}
+        actions={
           <PlatformResourceScopeFilter
-            value='managed'
+            disabled
+            value={params?.get('ownership') === 'all' ? 'all' : 'managed'}
             onValueChange={() => undefined}
           />
         }

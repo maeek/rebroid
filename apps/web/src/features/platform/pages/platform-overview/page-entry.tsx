@@ -1,13 +1,20 @@
 import type { ReactNode } from 'react'
-import { PlatformOverviewLayout } from '@/features/platform/components/platform-overview-layout'
 import { PlatformOverviewPageClient } from '@/features/platform/components/platform-overview-page-client'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 
-export const PlatformOverviewPageEntry = async ({ shortcuts }: { shortcuts: ReactNode }) => {
+export const PlatformOverviewPageEntry = async ({ creationActions }: { creationActions?: ReactNode }) => {
   const user = await getCurrentUser()
-  if (!user.isPlatformAdmin) return <PlatformOverviewLayout shortcuts={shortcuts} />
+  const overview = (
+    <PlatformOverviewPageClient
+      ownerId={user.id}
+      administrator={user.isPlatformAdmin}
+
+      creationActions={creationActions}
+    />
+  )
+  if (!user.isPlatformAdmin) return overview
 
   return (
     <OrchestratorPageBoundary
@@ -21,7 +28,7 @@ export const PlatformOverviewPageEntry = async ({ shortcuts }: { shortcuts: Reac
         />
       )}
     >
-      {() => <PlatformOverviewPageClient shortcuts={shortcuts} />}
+      {() => overview}
     </OrchestratorPageBoundary>
   )
 }

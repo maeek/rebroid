@@ -1,6 +1,6 @@
+import { OverviewCreationActions } from '@/features/platform/pages/platform-overview/creation-actions'
 import { PlatformOverviewPageEntry } from '@/features/platform/pages/platform-overview/page-entry'
-import { WorkflowShortcuts } from '@/features/shortcuts/workflow-shortcuts'
 
 export default function OverviewPage() {
-  return <PlatformOverviewPageEntry shortcuts={<WorkflowShortcuts scope='all' />} />
+  return <PlatformOverviewPageEntry creationActions={<OverviewCreationActions />} />
 }

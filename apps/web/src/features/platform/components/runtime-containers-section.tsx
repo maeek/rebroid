@@ -10,10 +10,10 @@ import { Section } from '@/components/ui/section'
 import { Visible } from '@/components/ui/visible'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { useRuntimeContainerActions } from '../hooks/use-runtime-container-actions'
+import { RuntimeInventoryEmptyState, PlatformResourceScopeFilter } from './platform-resource-scope-filter'
 import {
   buildContainersGridHref,
   canRunBulkContainerAction,
@@ -67,7 +67,6 @@ export const RuntimeContainersSection = ({
 
   const columns = useMemo(() => createContainerColumns(), [])
   const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformContainersGridQuery>(pushGridParams)
-  add('ownership', 'Ownership', gridQuery.ownership === 'all' ? 'All Docker' : undefined, 'managed')
   add('state', 'State', gridQuery.state || undefined, undefined)
   add(
     'application',
@@ -106,6 +105,12 @@ export const RuntimeContainersSection = ({
         <DataGridWorkspace
           updating={isNavigating}
           columnsInToolbar
+          actions={
+            <PlatformResourceScopeFilter
+              value={query.ownership ?? 'managed'}
+              onValueChange={ownership => pushGridParams({ ownership })}
+            />
+          }
           search={search}
           appliedSearch={gridQuery.q ?? ''}
           searchPlaceholder='Search containers'
@@ -157,11 +162,10 @@ export const RuntimeContainersSection = ({
               onSelectedIdsChange: setSelectedIds
             }}
             emptyState={
-              <DataGridEmptyState
-                artwork='inventory'
-                artworkSize='page'
-                title='No containers'
-                description='No containers are available in the current Docker inventory.'
+              <RuntimeInventoryEmptyState
+                resource='containers'
+                ownership={gridQuery.ownership}
+                onShowAll={() => pushGridParams({ ownership: 'all' })}
               />
             }
             rowContextMenu={row => {

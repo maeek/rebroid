@@ -1,64 +1,66 @@
-import type { ReactNode } from 'react'
-import { IconArrowUpRight } from '@tabler/icons-react'
+import { IconAlertTriangle, IconArrowRight, IconCircleCheck, IconActivity, IconRoute } from '@tabler/icons-react'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Surface } from '@/components/ui/surface'
 import { activeWorkflowRunsHref } from '@/shared/model/active-workflow-runs-href'
 import { appsInProgressHref, appsNeedingAttentionHref } from '@/shared/model/applications/app-gallery-status'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformOperationItem, PlatformOperationsSnapshot } from '@/shared/contracts/platform-operations'
 
-const OperationsGroup = ({
+function ActivityRow({
   title,
   total,
   empty,
   href,
   linkLabel,
-  items = [],
-  attention = false
+  items,
+  icon: Icon
 }: {
   title: string
   total?: number
-  empty?: string
+  empty: string
   href: string
   linkLabel: string
   items?: PlatformOperationItem[]
-  attention?: boolean
-}) => {
-  let count: ReactNode = <Skeleton className='h-5 w-8' />
-  if (total !== undefined)
-    count = (
-      <span
-        className={`text-sm font-medium tabular-nums ${attention && total > 0 ? 'text-danger' : 'text-foreground-muted'}`}
-      >
-        {total}
-      </span>
-    )
-  let content: ReactNode
-  if (total === undefined)
-    content = (
-      <div
-        role='status'
-        aria-label={`Loading ${title.toLowerCase()}`}
-      >
-        <Skeleton className='h-5 w-36' />
-      </div>
-    )
-  else if (total === 0 && empty) content = <p className='text-sm text-foreground-muted'>{empty}</p>
-  else
-    content = (
-      <>
-        {items.length > 0 ? (
-          <ul className='divide-y divide-surface-border/60'>
+  icon: typeof IconRoute
+}) {
+  return (
+    <section
+      aria-label={title}
+      className='grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 px-5 py-4 sm:px-6'
+    >
+      <Icon
+        aria-hidden
+        className='mt-0.5 size-5 text-foreground-muted'
+      />
+      <div className='min-w-0'>
+        <h3 className='font-medium'>{title}</h3>
+        {total === undefined && <Skeleton className='mt-2 h-4 w-28' />}
+        {total === 0 && <p className='mt-1 text-sm text-foreground-muted'>{empty}</p>}
+        {total !== undefined && total > 0 && (
+          <ResourceLink
+            href={href}
+            className='inline-flex min-h-11 items-center gap-1 text-sm'
+          >
+            {linkLabel}
+            <IconArrowRight
+              aria-hidden
+              className='size-4'
+            />
+          </ResourceLink>
+        )}
+        {items?.length ? (
+          <ul>
             {items.map(item => (
               <li
                 key={item.id}
-                className='grid min-w-0 gap-0.5 py-2 first:pt-0'
+                className='flex min-w-0 flex-wrap items-baseline gap-x-2'
               >
                 <ResourceLink
                   href={item.href}
-                  className='w-fit text-sm font-medium wrap-anywhere'
+                  className='inline-flex min-h-11 items-center text-sm wrap-anywhere'
                 >
                   {item.name}
                 </ResourceLink>
@@ -67,29 +69,13 @@ const OperationsGroup = ({
             ))}
           </ul>
         ) : null}
-        <ResourceLink
-          href={href}
-          className='inline-flex w-fit items-center gap-1 text-xs font-medium'
-        >
-          {linkLabel}
-          <IconArrowUpRight
-            className='size-3.5'
-            aria-hidden='true'
-          />
-        </ResourceLink>
-      </>
-    )
-  return (
-    <Section
-      surface='panel'
-      title={title}
-      headingLevel={3}
-      headingSpacing='compact'
-      contentClassName='gap-3'
-      actions={count}
-    >
-      {content}
-    </Section>
+      </div>
+      {total === undefined ? (
+        <Skeleton className='h-6 w-6' />
+      ) : (
+        <span className='text-xl leading-6 font-medium tabular-nums'>{total}</span>
+      )}
+    </section>
   )
 }
 
@@ -108,32 +94,21 @@ export const PlatformOperationsContent = ({
       title='Operations'
       contentClassName='gap-4'
       actions={
-        <div className='flex flex-wrap justify-end gap-x-4 gap-y-2 text-sm'>
+        snapshot?.workflowCatalogAvailable ? (
           <ResourceLink
-            href='/apps'
-            className='inline-flex items-center gap-1 whitespace-nowrap font-medium'
+            href='/automations'
+            className='inline-flex min-h-11 items-center gap-1 text-sm'
           >
-            All apps{' '}
-            <IconArrowUpRight
+            All workflows{' '}
+            <IconArrowRight
+              aria-hidden
               className='size-4'
-              aria-hidden='true'
             />
           </ResourceLink>
-          {snapshot?.workflowCatalogAvailable ? (
-            <ResourceLink
-              href='/automations'
-              className='inline-flex items-center gap-1 whitespace-nowrap font-medium'
-            >
-              All workflows{' '}
-              <IconArrowUpRight
-                className='size-4'
-                aria-hidden='true'
-              />
-            </ResourceLink>
-          ) : null}
-        </div>
+        ) : undefined
       }
-      titleClassName='flex-wrap'
+      titleClassName='items-center'
+      headingSpacing='compact'
     >
       {error ? (
         <Notice
@@ -150,38 +125,83 @@ export const PlatformOperationsContent = ({
       ) : null}
       {snapshot || !error ? (
         <>
-          <div
-            className={
-              snapshot?.activeRunCount === null
-                ? 'grid min-w-0 items-stretch gap-4 lg:grid-cols-2'
-                : 'grid min-w-0 items-stretch gap-4 lg:grid-cols-3'
-            }
+          <Surface
+            level='panel'
+            className='grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]'
           >
-            <OperationsGroup
-              title='Apps needing attention'
-              total={snapshot?.failedCount}
-              href={appsNeedingAttentionHref}
-              linkLabel='View affected apps'
-              attention
-            />
-            <OperationsGroup
-              title='App operations'
-              total={snapshot?.pendingCount}
-              empty='No app operations in progress.'
-              href={appsInProgressHref}
-              linkLabel='View apps in progress'
-            />
-            {snapshot?.activeRunCount !== null ? (
-              <OperationsGroup
-                title='Active workflow runs'
-                total={snapshot?.activeRunCount ?? undefined}
-                empty='No active workflow runs.'
-                href={activeWorkflowRunsHref}
-                linkLabel='View active runs'
-                items={snapshot?.activeRuns}
+            <section
+              aria-label='Apps needing attention'
+              className='flex min-w-0 flex-col items-start justify-center gap-3 p-5 sm:p-6'
+            >
+              {snapshot ? (
+                <>
+                  {snapshot.failedCount > 0 ? (
+                    <IconAlertTriangle
+                      aria-hidden
+                      className='size-6 text-danger'
+                    />
+                  ) : (
+                    <IconCircleCheck
+                      aria-hidden
+                      className='size-6 text-success'
+                    />
+                  )}
+                  <h3 className='text-2xl font-medium tracking-tight sm:text-3xl'>
+                    {snapshot.failedCount > 0 ? (
+                      <>
+                        <span className='tabular-nums'>{snapshot.failedCount}</span>{' '}
+                        {snapshot.failedCount === 1 ? 'app needs' : 'apps need'} attention
+                      </>
+                    ) : (
+                      'No apps need attention'
+                    )}
+                  </h3>
+                  {snapshot.failedCount > 0 ? (
+                    <ResourceLink
+                      href={appsNeedingAttentionHref}
+                      className='inline-flex min-h-11 items-center gap-2 text-sm font-medium'
+                    >
+                      View affected apps{' '}
+                      <IconArrowRight
+                        aria-hidden
+                        className='size-4'
+                      />
+                    </ResourceLink>
+                  ) : null}
+                </>
+              ) : (
+                <div
+                  role='status'
+                  aria-label='Loading app health'
+                  className='grid gap-3'
+                >
+                  <Skeleton className='size-6' />
+                  <Skeleton className='h-8 w-48' />
+                </div>
+              )}
+            </section>
+            <div className='grid content-center'>
+              <ActivityRow
+                title='App operations'
+                icon={IconActivity}
+                total={snapshot?.pendingCount}
+                empty='No app operations in progress.'
+                href={appsInProgressHref}
+                linkLabel='View apps in progress'
               />
-            ) : null}
-          </div>
+              {snapshot?.activeRunCount !== null ? (
+                <ActivityRow
+                  title='Active workflow runs'
+                  icon={IconRoute}
+                  total={snapshot?.activeRunCount}
+                  empty='No active workflow runs.'
+                  href={activeWorkflowRunsHref}
+                  linkLabel='View active runs'
+                  items={snapshot?.activeRuns}
+                />
+              ) : null}
+            </div>
+          </Surface>
           {snapshot?.collectedAt ? (
             <p className='flex flex-wrap items-center gap-x-1 text-xs text-foreground-muted'>
               Snapshot taken{' '}

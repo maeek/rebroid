@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { RuntimeInventoryEmptyState } from './platform-resource-scope-filter'
 import { RuntimeContainersPageLoading } from './runtime-containers-page-client'
 import { RuntimeImagesPageLoading } from './runtime-images-page-client'
 import { RuntimeNetworksPageLoading } from './runtime-networks-page-client'
@@ -16,6 +17,29 @@ const expectLoadingGrid = (expectedWidth: string, headings: string[]) => {
 }
 
 describe('runtime inventory loading geometry', () => {
+  it('explains an empty managed inventory and offers the complete host scope', () => {
+    const onShowAll = vi.fn()
+    const { rerender } = render(
+      <RuntimeInventoryEmptyState
+        resource='containers'
+        ownership='managed'
+        onShowAll={onShowAll}
+      />
+    )
+    expect(screen.getByRole('heading', { name: 'No Rebroid-managed containers' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Show all Docker resources' }))
+    expect(onShowAll).toHaveBeenCalledOnce()
+    rerender(
+      <RuntimeInventoryEmptyState
+        resource='containers'
+        ownership='all'
+        onShowAll={onShowAll}
+      />
+    )
+    expect(screen.getByRole('heading', { name: 'No Docker containers' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Show all Docker resources' })).toBeNull()
+  })
+
   it('uses the real image columns without a duplicate actions column', () => {
     render(
       <FeatureFlagsProvider manifest={null}>

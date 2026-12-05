@@ -23,7 +23,7 @@ describe('overview capacity failures', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Reference: capacity-request')
     expect(screen.queryByText('Managed container CPU')).toBeNull()
     expect(screen.queryByText('Managed container memory')).toBeNull()
-    expect(screen.queryByText('Containers')).toBeNull()
+    expect(screen.queryByText('Running containers')).toBeNull()
     expect(screen.queryByText(/Container stats are sampled/)).toBeNull()
   })
 

@@ -66,33 +66,6 @@ const FilterSelect = ({
   </FormField>
 )
 
-const OwnershipFilter = ({
-  value,
-  onValueChange
-}: {
-  value?: 'managed' | 'all'
-  onValueChange: (value: 'managed' | 'all') => void
-}) => (
-  <FormField
-    label='Ownership'
-    description='Choose Rebroid-managed resources or the complete Docker inventory.'
-    layout='vertical'
-  >
-    <Select
-      value={value ?? 'managed'}
-      onValueChange={onValueChange}
-    >
-      <SelectTrigger className='w-full'>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value='managed'>Rebroid managed</SelectItem>
-        <SelectItem value='all'>All Docker resources</SelectItem>
-      </SelectContent>
-    </Select>
-  </FormField>
-)
-
 export const RuntimeContainerFilters = ({
   page,
   query,
@@ -103,10 +76,6 @@ export const RuntimeContainerFilters = ({
   onUpdate: (patch: Partial<PlatformContainersGridQuery>) => void
 }) => (
   <>
-    <OwnershipFilter
-      value={query.ownership}
-      onValueChange={ownership => onUpdate({ ownership })}
-    />
     <FilterSelect
       label='State'
       value={query.state}
@@ -154,10 +123,6 @@ export const RuntimeImageFilters = ({
   onUpdate: (patch: Partial<PlatformImagesGridQuery>) => void
 }) => (
   <>
-    <OwnershipFilter
-      value={query.ownership}
-      onValueChange={ownership => onUpdate({ ownership })}
-    />
     <FilterSelect
       label='Usage'
       value={query.usage === 'all' ? undefined : query.usage}
@@ -219,10 +184,6 @@ export const RuntimeNetworkFilters = ({
   onUpdate: (patch: Partial<PlatformNetworksGridQuery>) => void
 }) => (
   <>
-    <OwnershipFilter
-      value={query.ownership}
-      onValueChange={ownership => onUpdate({ ownership })}
-    />
     <FilterSelect
       label='Driver'
       value={query.driver}

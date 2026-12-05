@@ -108,7 +108,7 @@ test('overview hides unavailable cards, recovers, and retains data on subsequent
   for (const [path, data] of [
     ['platform/operations', { failedCount: 0, pendingCount: 0, activeRunCount: 0 }],
     ['platform/resources', resources],
-    ['applications/recent', []]
+    ['devices/recent', []]
   ] as const) {
     await page.route(`**/api/bff/${path}`, route =>
       route.fulfill({
@@ -128,7 +128,7 @@ test('overview hides unavailable cards, recovers, and retains data on subsequent
   await page.getByRole('button', { name: 'Refresh', exact: true }).click()
   await expect(page.getByText('12.0%')).toBeVisible()
   await expect(
-    page.getByRole('region', { name: 'Apps needing attention' }).getByText('0', { exact: true })
+    page.getByRole('region', { name: 'Apps needing attention' }).getByText('No apps need attention', { exact: true })
   ).toBeVisible()
   await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled()
   unavailable = true
@@ -137,7 +137,7 @@ test('overview hides unavailable cards, recovers, and retains data on subsequent
   await expect(page.getByText('Capacity could not be refreshed')).toBeVisible({ timeout: 15000 })
   await expect(page.getByText('12.0%')).toBeVisible()
   await expect(
-    page.getByRole('region', { name: 'Apps needing attention' }).getByText('0', { exact: true })
+    page.getByRole('region', { name: 'Apps needing attention' }).getByText('No apps need attention', { exact: true })
   ).toBeVisible()
   await expect(page.getByText(/Showing the last loaded snapshot/)).toBeVisible()
 })

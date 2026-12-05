@@ -1,23 +1,23 @@
 'use client'
 
 import { useEffect, type ReactNode } from 'react'
-import { IconArrowUpRight } from '@tabler/icons-react'
+import { IconArrowRight } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { getBff } from '@/lib/http/bff'
 import { recentAppsUpdatedEvent } from '@/shared/model/recent-apps/recent-apps'
 import { AppGalleryCard } from '@/shared/ui/app-icon/app-gallery-card'
-import { AppGalleryGrid } from '@/shared/ui/app-icon/app-gallery-grid'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 
-export const recentlyOpenedAppsQueryKey = ['applications', 'recently-opened'] as const
+export const recentlyOpenedAppsQueryKey = (ownerId: string) => ['applications', 'recently-opened', ownerId] as const
 
-export const PlatformRecentApps = () => {
+export const PlatformRecentApps = ({ ownerId }: { ownerId: string }) => {
   const queryClient = useQueryClient()
   const { data, isPending, isError } = useQuery({
-    queryKey: recentlyOpenedAppsQueryKey,
+    queryKey: recentlyOpenedAppsQueryKey(ownerId),
     queryFn: ({ signal }) => getBff<RecentApp[]>('/api/bff/devices/recent', signal),
     refetchInterval: query => {
       const apps = query.state.data
@@ -26,10 +26,10 @@ export const PlatformRecentApps = () => {
     }
   })
   useEffect(() => {
-    const refresh = () => void queryClient.invalidateQueries({ queryKey: recentlyOpenedAppsQueryKey })
+    const refresh = () => void queryClient.invalidateQueries({ queryKey: recentlyOpenedAppsQueryKey(ownerId) })
     window.addEventListener(recentAppsUpdatedEvent, refresh)
     return () => window.removeEventListener(recentAppsUpdatedEvent, refresh)
-  }, [queryClient])
+  }, [queryClient, ownerId])
   return (
     <PlatformRecentAppsContent
       apps={data}
@@ -61,44 +61,59 @@ export const PlatformRecentAppsContent = ({
         role='status'
         aria-label='Loading recently opened devices'
       >
-        <AppGalleryGrid label='Recently opened devices'>
+        <ul
+          aria-label='Recently opened devices'
+          className='grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3'
+        >
           {Array.from({ length: 5 }, (_, index) => (
             <AppGalleryCard key={index} />
           ))}
-        </AppGalleryGrid>
+        </ul>
       </div>
     )
   } else if (apps?.length) {
     content = (
-      <AppGalleryGrid label='Recently opened devices'>
+      <ul
+        aria-label='Recently opened devices'
+        className='grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3'
+      >
         {apps.map(app => (
           <AppGalleryCard
             key={app.id}
             app={app}
           />
         ))}
-      </AppGalleryGrid>
+      </ul>
     )
   }
 
   return (
     <Section
       surface='plain'
+      contentClassName='gap-3'
       title='Recently opened'
-      headingSpacing='default'
+      headingSpacing='compact'
+      titleClassName='items-center'
       actions={
         <ResourceLink
           href='/apps'
-          className='inline-flex items-center gap-1 whitespace-nowrap text-sm font-medium'
+          className='inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-sm font-medium'
         >
           All apps{' '}
-          <IconArrowUpRight
+          <IconArrowRight
             className='size-4'
             aria-hidden='true'
           />
         </ResourceLink>
       }
     >
+      {error && apps?.length ? (
+        <Notice
+          tone='warning'
+          title='Recently opened devices could not be refreshed'
+          description='Showing the last loaded devices. Refresh Overview to try again.'
+        />
+      ) : null}
       {content}
     </Section>
   )

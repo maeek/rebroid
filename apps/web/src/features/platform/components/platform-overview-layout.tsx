@@ -1,56 +1,59 @@
 import type { ReactNode } from 'react'
-import { IconArrowUpRight } from '@tabler/icons-react'
+import { IconArrowRight } from '@tabler/icons-react'
 import { Section } from '@/components/ui/section'
 import { PageHeader } from '@/shared/ui/page/page-header'
-import { StandardPage } from '@/shared/ui/page/page-layout'
+import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
 
 export const PlatformOverviewLayout = ({
-  shortcuts,
   actions,
   operations,
   capacity,
   recentApps
 }: {
-  shortcuts?: ReactNode
   actions?: ReactNode
   operations?: ReactNode
   capacity?: ReactNode
   recentApps?: ReactNode
 }) => (
-  <StandardPage className='gap-2'>
+  <StandardPage className='gap-3 [&_:focus-visible]:outline-2 [&_:focus-visible]:-outline-offset-2 [&_:focus-visible]:outline-solid [&_:focus-visible]:outline-ring'>
     <PageHeader
       title='Overview'
-      description={operations ? 'App failures, active operations, and platform capacity.' : undefined}
       actions={actions}
     />
-    <section className='flex w-full flex-col gap-6 px-6 pb-4 max-sm:px-4'>
-      {shortcuts}
-      {recentApps}
+    <PageContent className='gap-8'>
       {operations}
-      {capacity ? (
-        <Section
-          surface='plain'
-          title='Capacity'
-          headingSpacing='compact'
-          contentClassName='gap-4'
-          actions={
-            <ResourceLink
-              href='/runtime/docker'
-              className='inline-flex items-center gap-1 whitespace-nowrap text-sm font-medium'
-            >
-              Infrastructure diagnostics
-              <IconArrowUpRight
-                className='size-4'
-                aria-hidden='true'
-              />
-            </ResourceLink>
-          }
-          titleClassName='flex-wrap'
-        >
-          {capacity}
-        </Section>
-      ) : null}
-    </section>
+      <div
+        className={
+          capacity ? 'grid min-w-0 items-start gap-8 xl:grid-cols-[minmax(0,1.8fr)_minmax(18rem,1fr)]' : 'min-w-0'
+        }
+      >
+        <div className='min-w-0'>{recentApps}</div>
+        {capacity ? (
+          <Section
+            surface='panel'
+            title='Capacity'
+            className='min-w-0'
+            contentClassName='gap-4'
+            actions={
+              <ResourceLink
+                href='/runtime/docker'
+                className='inline-flex min-h-11 items-center gap-1 text-sm'
+              >
+                Diagnostics{' '}
+                <IconArrowRight
+                  aria-hidden
+                  className='size-4'
+                />
+              </ResourceLink>
+            }
+            titleClassName='items-center'
+            headingSpacing='compact'
+          >
+            {capacity}
+          </Section>
+        ) : null}
+      </div>
+    </PageContent>
   </StandardPage>
 )

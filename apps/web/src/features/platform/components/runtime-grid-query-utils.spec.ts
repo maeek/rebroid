@@ -7,24 +7,19 @@ import {
 } from './runtime-grid-query-utils'
 
 describe('orchestrator grid query utils', () => {
-  it('resets registered filters while preserving independent search and sort edits', () => {
+  it('clears filters while preserving the chosen inventory scope, search and sort', () => {
     type Query = { q?: string; sort?: string; ownership?: string; application?: string }
     for (const ownership of [undefined, 'managed', 'all']) {
       for (const application of [undefined, '', 'app/1']) {
         for (const name of ['', 'Device', undefined]) {
           const patches: Partial<Query>[] = []
           const filters = createInventoryFilters<Query>(patch => patches.push(patch))
-          filters.add('ownership', 'Ownership', ownership === 'all' ? 'All Docker' : undefined, 'managed')
           filters.add('application', 'Application', application ? (name ?? application) : undefined, undefined)
           expect(filters.activeFilters.map(filter => filter.value)).toEqual([
-            ...(ownership === 'all' ? ['All Docker'] : []),
             ...(application ? [name ?? application] : [])
           ])
           for (const chip of filters.activeFilters) chip.onRemove()
-          expect(patches).toEqual([
-            ...(ownership === 'all' ? [{ ownership: 'managed' }] : []),
-            ...(application ? [{ application: undefined }] : [])
-          ])
+          expect(patches).toEqual([...(application ? [{ application: undefined }] : [])])
           filters.resetFilters()
           expect(
             buildPlatformGridHref({
@@ -32,7 +27,11 @@ describe('orchestrator grid query utils', () => {
               gridQuery: { ownership, application, q: 'new search', sort: 'name:desc' },
               patch: patches[patches.length - 1]
             })
-          ).toBe('/runtime/containers?q=new+search&sort=name%3Adesc')
+          ).toBe(
+            ownership === 'all'
+              ? '/runtime/containers?ownership=all&q=new+search&sort=name%3Adesc'
+              : '/runtime/containers?q=new+search&sort=name%3Adesc'
+          )
         }
       }
     }

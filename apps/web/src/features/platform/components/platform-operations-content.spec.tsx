@@ -25,7 +25,7 @@ describe('platform operations presentation', () => {
       'href',
       '/apps?status=error'
     )
-    expect(screen.getByRole('link', { name: 'All apps' })).toHaveAttribute('href', '/apps')
+    expect(screen.queryByRole('link', { name: 'All apps' })).toBeNull()
     expect(screen.getByRole('link', { name: 'All workflows' })).toHaveAttribute('href', '/automations')
   })
   it('shows counts and filtered destinations for both active groups', () => {
@@ -59,11 +59,11 @@ describe('platform operations presentation', () => {
     expect(screen.queryByRole('region', { name: 'Active workflow runs' })).toBeNull()
     expect(screen.queryByText('No active workflow runs.')).toBeNull()
   })
-  it('keeps the affected apps link at zero and omits the count when no snapshot is available', () => {
+  it('shows an all-clear at zero and omits the count when no snapshot is available', () => {
     const { rerender } = render(<PlatformOperationsContent snapshot={{ ...snapshot, failedCount: 0 }} />)
     const attention = within(screen.getByRole('region', { name: 'Apps needing attention' }))
-    expect(attention.getByText('0', { exact: true })).toBeVisible()
-    expect(attention.getByRole('link', { name: 'View affected apps' })).toHaveAttribute('href', '/apps?status=error')
+    expect(attention.getByText('No apps need attention')).toBeVisible()
+    expect(attention.queryByRole('link')).toBeNull()
     rerender(
       <PlatformOperationsContent
         snapshot={null}
