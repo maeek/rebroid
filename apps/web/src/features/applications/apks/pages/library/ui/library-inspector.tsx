@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useDialogPayload } from '@/hooks/use-dialog-payload'
@@ -148,8 +149,15 @@ export const ApkLibraryInspector = ({
                 />
               ) : null}
             </div>
-            {showBlock || showUnblock || showDelete ? (
+            {displayed.selectableUploadId || showBlock || showUnblock || showDelete ? (
               <div className='flex flex-wrap gap-x-2 gap-y-1 border-t border-surface-border/50 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6'>
+                {displayed.selectableUploadId ? (
+                  <Button asChild>
+                    <Link href={`/apps/new?${new URLSearchParams({ apk: displayed.selectableUploadId })}`}>
+                      Create app with this APK
+                    </Link>
+                  </Button>
+                ) : null}
                 {showBlock ? (
                   <Button
                     variant='danger-ghost'

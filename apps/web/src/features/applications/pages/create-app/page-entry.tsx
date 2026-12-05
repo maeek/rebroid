@@ -26,18 +26,20 @@ export const CreateAppPageEntry = async ({
         />
       )}
     >
-      {({ images, initialSettings, initialUploadedApk }) => (
+      {({ images, initialSettings, initialUploadedApk, defaultImagePlayServices }) => (
         <EditorPage
           width='full'
           className='gap-2'
         >
           <CreateAppForm
             images={images}
+            defaultImagePlayServices={defaultImagePlayServices}
             initialContainerImage={initialImage}
             initialSettings={initialSettings}
             permissions={user.permissions}
             canBuildImages={user.isPlatformAdmin}
             initialUploadedApk={initialUploadedApk}
+            apkSelectionUnavailable={Boolean(uploadedApkId && !initialUploadedApk)}
           />
         </EditorPage>
       )}

@@ -42,6 +42,7 @@ describe('CreateAppGooglePlayGuidance', () => {
         uploadedApk={uploadedApk}
         images={[image('base', 'none')]}
         selectedImage='local/base:14'
+        imageIncludesGooglePlay={false}
         canChangeImage={false}
         canBuildImages={false}
         onUseImage={vi.fn()}
@@ -60,6 +61,7 @@ describe('CreateAppGooglePlayGuidance', () => {
         uploadedApk={uploadedApk}
         images={[image('base', 'none'), image('gapps', 'gapps')]}
         selectedImage='local/base:14'
+        imageIncludesGooglePlay={false}
         canChangeImage
         canBuildImages
         onUseImage={onUseImage}

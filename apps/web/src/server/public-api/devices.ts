@@ -131,7 +131,7 @@ export const deviceOperations = [
         })
       )
     },
-    async () => (await loadApkLibrary()).entries
+    async () => (await loadApkLibrary({ includeCreateLinks: false })).entries
   ),
   apks.post(
     '/apk-library/operations',

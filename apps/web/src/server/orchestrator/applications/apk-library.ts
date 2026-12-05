@@ -20,11 +20,22 @@ const forbidden = () =>
     status: 403
   })
 
-export const loadApkLibrary = async () => {
-  const { isPlatformAdmin, permissions } = await getCurrentUserContext()
+export const loadApkLibrary = async ({ includeCreateLinks = true } = {}) => {
+  const { ownerUserId, isPlatformAdmin, permissions } = await getCurrentUserContext()
   if (!hasPermission(permissions, 'apks:review')) throw forbidden()
+  const [library, choices] = await Promise.all([
+    orchestratorApkUploadsClient.listLibrary(),
+    includeCreateLinks && hasPermission(permissions, 'applications:create')
+      ? orchestratorApkUploadsClient.listChoices(ownerUserId)
+      : []
+  ])
+  const uploadByHash = new Map(choices.map(choice => [choice.sha256, choice.id]))
   return {
-    entries: await orchestratorApkUploadsClient.listLibrary(),
+    entries: library.map(entry => ({
+      ...entry,
+      selectableUploadId:
+        entry.sha256 && entry.sizeBytes !== null && !entry.rules.length ? uploadByHash.get(entry.sha256) : undefined
+    })),
     canDelete: hasPermission(permissions, 'apks:delete'),
     canBlock: hasPermission(permissions, 'apks:block'),
     canPublish: isPlatformAdmin

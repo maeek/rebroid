@@ -109,6 +109,7 @@ describe('APK library', () => {
           displayName,
           originalName,
           packageName,
+          sha256,
           sizeBytes,
           isShared,
         }) => ({
@@ -116,6 +117,7 @@ describe('APK library', () => {
           displayName,
           originalName,
           packageName,
+          sha256,
           sizeBytes,
           isShared,
         }),

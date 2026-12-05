@@ -1,6 +1,6 @@
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
-export type ApkLibraryEntry = OrchestratorApiSchemas['ApkLibraryEntryDto']
+export type ApkLibraryEntry = OrchestratorApiSchemas['ApkLibraryEntryDto'] & { selectableUploadId?: string }
 export type ApkLibraryMutation = OrchestratorApiSchemas['ApkLibraryMutationDto']
 export type ApkLibraryMutationResult = OrchestratorApiSchemas['ApkLibraryMutationResultDto']
 export type ApkBlockScope = NonNullable<ApkLibraryMutation['scope']>

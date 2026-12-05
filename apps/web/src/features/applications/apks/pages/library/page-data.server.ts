@@ -10,4 +10,4 @@ export const authorizeApkLibraryPage = async () => {
   return isPlatformAdmin
 }
 
-export const loadApkLibraryPage = loadApkLibrary
+export const loadApkLibraryPage = () => loadApkLibrary()

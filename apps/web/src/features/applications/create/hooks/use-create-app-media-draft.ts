@@ -7,6 +7,7 @@ import type { UploadedApk } from '@/shared/contracts/application'
 
 export function useCreateAppMediaDraft({
   initialUploadedApk,
+  apkSelectionUnavailable,
   maxApkUploadSizeMb,
   disabled,
   canUploadApk,
@@ -14,6 +15,7 @@ export function useCreateAppMediaDraft({
   onApkApplied
 }: {
   initialUploadedApk?: UploadedApk | null
+  apkSelectionUnavailable: boolean
   maxApkUploadSizeMb: number
   disabled: boolean
   canUploadApk: boolean
@@ -23,7 +25,9 @@ export function useCreateAppMediaDraft({
   const [uploadedApk, setUploadedApk] = useState<UploadedApk | null>(initialUploadedApk ?? null)
   const [pendingApkName, setPendingApkName] = useState<string | null>(null)
   const [apkUploadProgress, setApkUploadProgress] = useState<number | null>(null)
-  const [apkError, setApkError] = useState<string>()
+  const [apkError, setApkError] = useState<string | undefined>(
+    apkSelectionUnavailable ? 'The selected APK is unavailable. Choose another APK or continue without one.' : undefined
+  )
   const [manualIconPreview, setManualIconPreview] = useState<string | null>(null)
   const [isPreparingIcon, setIsPreparingIcon] = useState(false)
   const [iconError, setIconError] = useState<string>()

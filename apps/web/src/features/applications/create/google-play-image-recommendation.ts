@@ -7,7 +7,9 @@ import type { PlatformImage } from '@/shared/contracts/platform'
 export const recommendGooglePlayImage = (images: PlatformImage[], selectedReference: string) => {
   const selected = findPlatformImageByReference(images, selectedReference)
   const selectedMetadata = selected ? resolvePlatformImageRuntimeMetadata(selected).metadata : null
-  const candidates = images.filter(image => resolvePlatformImageRuntimeMetadata(image).metadata.gmsMode === 'gapps')
+  const candidates = images.filter(
+    image => image !== selected && resolvePlatformImageRuntimeMetadata(image).metadata.gmsMode === 'gapps'
+  )
 
   candidates.sort((left, right) => {
     const leftRank = recommendationRank(left, selectedMetadata?.androidVersion ?? null)

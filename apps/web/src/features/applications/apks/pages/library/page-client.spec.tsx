@@ -50,7 +50,13 @@ describe('APK library app links', () => {
     const id = '6d8b5e09-e4bf-4568-9aa9-0572237c04d3'
     window.history.replaceState(null, '', `/platform/apks?status=ready&app=${id}`)
     const data: ApkLibraryData = {
-      entries: [entry('Stockroom beta', []), entry('Stockroom', [{ id, name: 'Warehouse QA' }])],
+      entries: [
+        entry('Stockroom beta', []),
+        {
+          ...entry('Stockroom', [{ id, name: 'Warehouse QA' }]),
+          selectableUploadId: '4a9f1104-5278-4496-a856-c28a0f1f402b'
+        }
+      ],
       canDelete: false,
       canBlock: false,
       canPublish: false
@@ -58,6 +64,10 @@ describe('APK library app links', () => {
     render(<ApkLibraryPageClient initialData={data} />)
     const inspector = screen.getByRole('dialog', { name: /^Stockroom$/ })
     expect(within(inspector).getByText('Warehouse QA')).toBeVisible()
+    expect(within(inspector).getByRole('link', { name: 'Create app with this APK' })).toHaveAttribute(
+      'href',
+      '/apps/new?apk=4a9f1104-5278-4496-a856-c28a0f1f402b'
+    )
     fireEvent.click(within(inspector).getByRole('button', { name: 'Close' }))
     expect(window.location.search).toBe('?status=ready')
   })

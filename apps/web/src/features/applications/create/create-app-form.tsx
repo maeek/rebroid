@@ -1,6 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { imageIncludesGooglePlayServices } from '@rebroid/android-application-core/redroid-runtime'
 import { IconPlus } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTopLoader } from 'nextjs-toploader'
@@ -49,33 +50,40 @@ import type { CreateAppFormValues } from './create-app-form.types'
 import type { UploadedApk } from '@/shared/contracts/application'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export const CreateAppForm = ({
   images,
   initialContainerImage,
+  defaultImagePlayServices,
   initialSettings,
   permissions,
   initialUploadedApk,
   canBuildImages,
+  apkSelectionUnavailable = false,
   loading = false
 }: {
   loading?: boolean
   images: PlatformImage[]
   initialContainerImage?: string
+  defaultImagePlayServices?: OrchestratorApiSchemas['DefaultImagePlayServicesDto'] | null
   initialSettings: OrchestratorUiSettings
   permissions: PermissionMap
   initialUploadedApk?: UploadedApk | null
   canBuildImages: boolean
+  apkSelectionUnavailable?: boolean
 }) => {
   const topLoader = useTopLoader()
   const createFormId = useId()
   const settings = useOrchestratorUiSettings(initialSettings)
+  const canChangeBaseImage = hasPermission(permissions, 'applications:change-base-image')
+  const initialImage = (canChangeBaseImage && initialContainerImage?.trim()) || settings.defaultContainerImage
   const [formValues, setFormValues] = useState<CreateAppFormValues>(() => {
     const initial = getInitialCreateAppFormValues(settings)
     return {
       ...initial,
       name: initialUploadedApk ? appNameFromApk(initialUploadedApk.originalName, initialUploadedApk) : initial.name,
-      containerImage: initialContainerImage?.trim() || settings.defaultContainerImage
+      containerImage: initialImage
     }
   })
   const [creationPhase, setCreationPhase] = useState<'idle' | 'creating' | 'opening'>('idle')
@@ -94,7 +102,6 @@ export const CreateAppForm = ({
   const failureSummary = useRef<HTMLDivElement>(null)
   const nameInput = useRef<HTMLInputElement>(null)
   const router = useRouter()
-  const canChangeBaseImage = hasPermission(permissions, 'applications:change-base-image')
   const canChangeSessionLimit = hasPermission(permissions, 'applications:change-session-limit')
   const canChangeResources = hasPermission(permissions, 'applications:change-resources')
   const canChangeContainerArgs = hasPermission(permissions, 'applications:change-container-args')
@@ -103,11 +110,22 @@ export const CreateAppForm = ({
     isFeatureEnabled('feature.firewall') && hasPermission(permissions, 'applications:configure-egress')
   const canUseInternet = hasPermission(permissions, 'applications:use-internet')
   const selectedImage = findPlatformImageByReference(images, formValues.containerImage)
-  const selectedImageMetadata = selectedImage ? resolvePlatformImageRuntimeMetadata(selectedImage).metadata : null
+  const selectedImageMetadata = selectedImage ? resolvePlatformImageRuntimeMetadata(selectedImage) : null
   const runtimeKind =
-    selectedImageMetadata?.runtimeKind ?? runtimeKindForImageReference(images, formValues.containerImage)
+    selectedImageMetadata?.metadata.runtimeKind ?? runtimeKindForImageReference(images, formValues.containerImage)
   const isRedroidRuntime = runtimeKind === 'redroid'
-  const imageIncludesGooglePlay = selectedImageMetadata?.gmsMode === 'gapps'
+  let imageIncludesGooglePlay: boolean | null = null
+  if (
+    formValues.containerImage === settings.defaultContainerImage &&
+    defaultImagePlayServices?.image === settings.defaultContainerImage
+  ) {
+    imageIncludesGooglePlay = defaultImagePlayServices.includesGooglePlay
+  } else if (selectedImage && selectedImageMetadata && formValues.containerImage !== settings.defaultContainerImage) {
+    imageIncludesGooglePlay = imageIncludesGooglePlayServices(
+      { ...selectedImageMetadata, source: selectedImage.runtimeMetadataSource ?? selectedImageMetadata.source },
+      selectedImage.labels
+    )
+  }
   const showDeviceSection = canChangeBaseImage || canChangeContainerArgs
   const showSessionSection = canChangeSessionLimit
   const showResourcesSection = canChangeResources
@@ -131,12 +149,12 @@ export const CreateAppForm = ({
   useEffect(() => {
     setFormValues(current => ({
       ...current,
-      containerImage: initialContainerImage?.trim() || settings.defaultContainerImage,
+      containerImage: initialImage,
       inactivityTimeoutSeconds: String(settings.defaultInactivityTimeoutSeconds),
       redroidExtraArgs: '',
       customContainerArgs: ''
     }))
-  }, [initialContainerImage, settings.defaultInactivityTimeoutSeconds, settings.defaultContainerImage])
+  }, [initialImage, settings.defaultInactivityTimeoutSeconds])
 
   useEffect(() => {
     if (failure?.focusName) nameInput.current?.focus()
@@ -173,6 +191,7 @@ export const CreateAppForm = ({
 
   const { apk, icon } = useCreateAppMediaDraft({
     initialUploadedApk,
+    apkSelectionUnavailable,
     maxApkUploadSizeMb: settings.maxApkUploadSizeMb,
     disabled: loading || isCreating,
     canUploadApk: hasPermission(permissions, 'applications:upload-apk'),
@@ -185,7 +204,11 @@ export const CreateAppForm = ({
   })
   const { uploadedApk } = apk
   const { iconPreview } = icon
-  const showGooglePlayGuidance = uploadedApk !== null && !imageIncludesGooglePlay
+  const showGooglePlayGuidance =
+    uploadedApk !== null &&
+    (!imageIncludesGooglePlay ||
+      (!canChangeBaseImage &&
+        (uploadedApk.googlePlayServices.verdict === 'required' || uploadedApk.googlePlayServices.verdict === 'likely')))
   const showRuntimeSection = showDeviceSection || showGooglePlayGuidance
   const trimmedName = formValues.name.trim()
   const isBusy = isCreating || apk.isUploadingApk || icon.pending
@@ -389,7 +412,7 @@ export const CreateAppForm = ({
                     canChangeBaseImage={canChangeBaseImage}
                     canChangeContainerArgs={canChangeContainerArgs}
                     isRedroidRuntime={isRedroidRuntime}
-                    imageIncludesGooglePlay={!loading && imageIncludesGooglePlay}
+                    imageIncludesGooglePlay={!loading && !showGooglePlayGuidance && imageIncludesGooglePlay === true}
                     imageError={fieldError('containerImage')}
                     argumentsError={fieldError('containerArgs')}
                     displayFieldErrors={visibleErrors}
@@ -401,6 +424,7 @@ export const CreateAppForm = ({
                       uploadedApk={uploadedApk}
                       images={images}
                       selectedImage={formValues.containerImage}
+                      imageIncludesGooglePlay={imageIncludesGooglePlay}
                       canChangeImage={canChangeBaseImage}
                       canBuildImages={canBuildImages}
                       onUseImage={image => updateFormValues({ containerImage: image })}

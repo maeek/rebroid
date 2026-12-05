@@ -34,6 +34,7 @@ export const CreateAppGooglePlayGuidance = ({
   uploadedApk,
   images,
   selectedImage,
+  imageIncludesGooglePlay,
   canChangeImage,
   canBuildImages,
   onUseImage
@@ -41,6 +42,7 @@ export const CreateAppGooglePlayGuidance = ({
   uploadedApk: UploadedApk
   images: PlatformImage[]
   selectedImage: string
+  imageIncludesGooglePlay: boolean | null
   canChangeImage: boolean
   canBuildImages: boolean
   onUseImage: (image: string) => void
@@ -48,6 +50,16 @@ export const CreateAppGooglePlayGuidance = ({
   const analysis = uploadedApk.googlePlayServices
   const copy = verdictCopy[analysis.verdict]
   const needsGapps = analysis.verdict === 'required' || analysis.verdict === 'likely'
+
+  if (needsGapps && imageIncludesGooglePlay) {
+    return (
+      <Notice
+        tone='success'
+        title='Google Play services included'
+        description='The selected runtime image includes Google Play services. You can create this app.'
+      />
+    )
+  }
 
   const recommendation = needsGapps ? recommendGooglePlayImage(images, selectedImage) : null
   let action: ReactNode = null
@@ -76,11 +88,23 @@ export const CreateAppGooglePlayGuidance = ({
     )
   }
 
+  let description: string = copy.description
+  if (needsGapps) {
+    const capability =
+      imageIncludesGooglePlay === false
+        ? 'This runtime image does not include Google Play services.'
+        : 'Rebroid could not confirm whether this runtime image includes Google Play services.'
+    const next =
+      imageIncludesGooglePlay === false
+        ? 'Ask an administrator for a compatible runtime image.'
+        : 'Ask an administrator to check this image.'
+    description = `${copy.description} ${capability}${action ? '' : ' ' + next}`
+  }
   return (
     <Notice
       tone={needsGapps ? 'warning' : 'info'}
       title={copy.title}
-      description={copy.description}
+      description={description}
       icon={'icon' in copy ? copy.icon : undefined}
       actions={action}
     />

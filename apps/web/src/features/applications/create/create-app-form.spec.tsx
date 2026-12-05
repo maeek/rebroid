@@ -42,6 +42,21 @@ vi.mock('@/shared/model/settings/use-resource-limit-bounds', () => ({
   })
 }))
 
+const playDependentApk: UploadedApk = {
+  id: 'apk-1',
+  ownerUserId: null,
+  isShared: false,
+  originalName: 'app.apk',
+  sha256: '',
+  sizeBytes: 10,
+  extractedIconDataUrl: null,
+  displayName: 'Android app',
+  packageName: null,
+  googlePlayServices: { verdict: 'required', evidence: ['manifest_gms_version'], analysisVersion: 1 },
+  createdAt: '',
+  updatedAt: ''
+}
+
 const renderForm = (firewallEnabled = false, formProps: Partial<ComponentProps<typeof CreateAppForm>> = {}) =>
   render(
     <FeatureFlagsProvider
@@ -95,6 +110,31 @@ describe('Create app failure feedback', () => {
     expect(screen.getByText('Network access')).toBeVisible()
   })
 
+  it.each([
+    { capability: true, expected: /The selected runtime image includes Google Play services/ },
+    {
+      capability: false,
+      expected: /does not include Google Play services.*Ask an administrator for a compatible runtime image/
+    },
+    { capability: null, expected: /could not confirm whether this runtime image includes Google Play services/ }
+  ])(
+    'shows confirmed or unknown compatibility for the actual default to a restricted creator ($capability)',
+    ({ capability, expected }) => {
+      renderForm(false, {
+        initialContainerImage: 'ignored/override:latest',
+        defaultImagePlayServices: {
+          image: defaultOrchestratorUiSettings.defaultContainerImage,
+          includesGooglePlay: capability
+        },
+        permissions: {},
+        initialUploadedApk: playDependentApk
+      })
+      expect(screen.getByText(expected)).toBeVisible()
+      expect(screen.queryByRole('combobox', { name: 'Runtime image' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Use recommended image' })).not.toBeInTheDocument()
+    }
+  )
+
   it('shows Google Play support beneath the picker after choosing the recommended image', () => {
     const images = (['none', 'gapps'] as const).map((gmsMode): PlatformImage => ({
       id: gmsMode,
@@ -121,20 +161,7 @@ describe('Create app failure feedback', () => {
       images,
       initialContainerImage: 'local/none:14',
       permissions: { 'applications:change-base-image': true },
-      initialUploadedApk: {
-        id: 'apk-1',
-        ownerUserId: null,
-        isShared: false,
-        originalName: 'app.apk',
-        sha256: '',
-        sizeBytes: 10,
-        extractedIconDataUrl: null,
-        displayName: 'Android app',
-        packageName: null,
-        googlePlayServices: { verdict: 'required', evidence: ['manifest_gms_version'], analysisVersion: 1 },
-        createdAt: '',
-        updatedAt: ''
-      }
+      initialUploadedApk: playDependentApk
     })
     const picker = screen.getByRole('combobox', { name: 'Runtime image' })
     expect(screen.getByText('Google Play services required')).toBeVisible()
@@ -146,6 +173,13 @@ describe('Create app failure feedback', () => {
     expect(picker).toHaveAccessibleDescription(/Google Play services included/)
     expect(screen.getByText('Google Play services included')).toBeVisible()
     expect(screen.queryByText('Google Play services required')).not.toBeInTheDocument()
+  })
+
+  it('explains when a preselected APK is no longer available', () => {
+    renderForm(false, { apkSelectionUnavailable: true })
+    expect(
+      screen.getByText('The selected APK is unavailable. Choose another APK or continue without one.')
+    ).toBeVisible()
   })
 
   it('keeps the selected APK and icon when a dropped replacement fails', async () => {

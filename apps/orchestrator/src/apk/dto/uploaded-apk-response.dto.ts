@@ -84,6 +84,7 @@ export class UploadedApkChoiceDto extends PickType(UploadedApkResponseDto, [
   'displayName',
   'originalName',
   'packageName',
+  'sha256',
   'sizeBytes',
   'isShared',
 ] as const) {}

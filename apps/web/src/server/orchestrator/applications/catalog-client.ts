@@ -46,6 +46,10 @@ export const orchestratorAppCatalogClient = {
     ).catch(throwAppCreateError)
   },
 
+  defaultImagePlayServices() {
+    return emptyRequest<OrchestratorApiSchemas['DefaultImagePlayServicesDto']>('/devices/default-image/play-services')
+  },
+
   listApplications(ownerUserId?: string) {
     const query = new URLSearchParams()
     if (ownerUserId) query.set('ownerUserId', ownerUserId)

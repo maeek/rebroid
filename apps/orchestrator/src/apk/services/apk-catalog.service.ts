@@ -236,6 +236,7 @@ export class ApkCatalogService implements ApkCatalogPort {
           displayName,
           originalName,
           packageName,
+          sha256,
           sizeBytes,
           isShared,
         } = row;
@@ -244,6 +245,7 @@ export class ApkCatalogService implements ApkCatalogPort {
           displayName,
           originalName,
           packageName,
+          sha256,
           sizeBytes,
           isShared: Boolean(isShared),
         };
