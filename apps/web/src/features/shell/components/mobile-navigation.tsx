@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { IconArrowLeft, IconChevronRight, IconDots, IconLoader2, IconX } from '@tabler/icons-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -39,11 +39,13 @@ const destinationIconClassName = cn(
 export const MobileNavigation = ({
   user,
   isDesktop,
+  shortcuts,
   pollNavigation,
   recentAppsQuery
 }: {
   user: ShellUser
   isDesktop: boolean
+  shortcuts?: ReactNode
   pollNavigation: boolean
   recentAppsQuery: RecentAppsQuery
 }) => {
@@ -128,6 +130,7 @@ export const MobileNavigation = ({
           </Link>
         )
       })}
+      {shortcuts}
       <Drawer
         open={open}
         onOpenChange={(nextOpen, event) => {

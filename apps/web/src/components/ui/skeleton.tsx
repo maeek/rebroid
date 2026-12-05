@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import styles from './skeleton.module.css'
 
 function Skeleton({
   as: Component = 'div',
@@ -9,7 +10,7 @@ function Skeleton({
   return (
     <Component
       aria-hidden='true'
-      className={cn('rounded-control bg-control/60 motion-safe:animate-pulse', className)}
+      className={cn('rounded-control bg-control/60', styles.skeleton, className)}
       {...props}
     />
   )

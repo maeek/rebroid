@@ -383,25 +383,19 @@ test('operations stays bounded and readable with many failing apps', async ({ pa
       'href',
       '/automations/runs/active'
     )
-    await expect(page.getByRole('link', { name: 'All apps', exact: true })).toHaveAttribute('href', '/apps')
+    await expect(page.getByRole('link', { name: 'All apps', exact: true })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'All workflows', exact: true })).toHaveAttribute('href', '/automations')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-    if (width >= 1024) {
-      const cards = [
-        failures,
-        page.getByRole('region', { name: 'App operations', exact: true }),
-        page.getByRole('region', { name: 'Active workflow runs', exact: true })
-      ]
-      const bounds = await Promise.all(cards.map(card => card.boundingBox()))
-      for (const box of bounds) {
-        expect(box?.y).toBe(bounds[0]?.y)
-        expect(box?.height).toBe(bounds[0]?.height)
-      }
-    }
+    const attention = (await failures.boundingBox())!
+    const activity = (await appOperations.boundingBox())!
+    if (width >= 768) expect(attention.x + attention.width).toBeLessThanOrEqual(activity.x + 1)
+    else expect(attention.y + attention.height).toBeLessThanOrEqual(activity.y + 1)
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
         document.documentElement.className = value
       }, theme)
+      const panel = page.getByRole('region', { name: 'Operations', exact: true }).locator('[data-level="panel"]')
+      await expect(panel).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
       await page.screenshot({
         path: `/tmp/rebroid-operations-${width}-${theme}-${test.info().project.name}.png`,
         fullPage: true
@@ -734,7 +728,7 @@ test('Casting shows connection details and links to the Docker Logs tab', async 
     await expect(page.getByText('Display sidecar API is responding.')).toHaveCount(0)
     const container = connection.getByRole('link', { name: 'rebroid-display-sidecar' })
     const logs = connection.getByRole('link', { name: 'View logs' })
-    const restart = connection.getByRole('button', { name: 'Restart sidecar' })
+    const restart = connection.getByRole('button', { name: 'Restart display service' })
     await expect(container).toHaveAttribute('href', '/runtime/containers/preview-display-container')
     await expect(connection.getByRole('link', { name: 'Open Docker container' })).toHaveCount(0)
     await expect(logs).toHaveAttribute('href', '/runtime/containers/preview-display-container?view=logs')
@@ -750,6 +744,18 @@ test('Casting shows connection details and links to the Docker Logs tab', async 
     expect((await connection.boundingBox())!.y).toBeLessThan((await sessions.boundingBox())!.y)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
   }
+})
+
+test('Casting lets operators cancel recovery when the active viewer count is unavailable', async ({ page }) => {
+  await page.goto('/skeleton-contract-test?editor=display-offline')
+  const restart = page.getByRole('button', { name: 'Restart display service' })
+  await restart.click()
+  const dialog = page.getByRole('dialog', { name: 'Restart display service?' })
+  await expect(dialog).toContainText('The active viewer count is unavailable')
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(restart).toBeFocused()
 })
 
 test('Casting truncates long published ports and shows the full value in a tooltip', async ({ page }) => {

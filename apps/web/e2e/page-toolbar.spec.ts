@@ -285,7 +285,7 @@ test('app Home and the device and workflow back arrows align with the mobile bre
     const appHome = page.getByRole('link', { name: 'Home' })
     const back = page.getByRole('button', { name: 'Back to Overview' })
     for (const control of [appHome, back]) {
-      if (control === back) await page.getByRole('button', { name: 'Device', exact: true }).click()
+      if (control === back) await page.getByRole('button', { name: 'Open live screen', exact: true }).click()
       const arrow = (await control.locator('svg').boundingBox())!
       expect(arrow.x).toBeCloseTo(x)
       expect(arrow.y + arrow.height / 2).toBeCloseTo(breadcrumbCenter)

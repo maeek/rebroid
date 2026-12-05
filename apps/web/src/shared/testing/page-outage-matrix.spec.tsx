@@ -1,4 +1,5 @@
 import { isValidElement, Suspense, type ReactNode } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { CreateAppPageEntry } from '@/features/applications/pages/create-app/page-entry'
@@ -18,7 +19,7 @@ import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-cont
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 
 const { health, load, currentUser } = vi.hoisted(() => ({
-  currentUser: vi.fn(() => Promise.resolve({ isPlatformAdmin: true })),
+  currentUser: vi.fn(() => Promise.resolve({ id: 'preview-admin', isPlatformAdmin: true })),
   health: vi.fn(() => Promise.resolve({ services: { orchestrator: { ok: false } } })),
   load: vi.fn()
 }))
@@ -80,7 +81,7 @@ const resolveBoundary = async (entry: ReactNode | Promise<ReactNode>) => {
 
 describe('runtime page outage matrix', () => {
   it.each([
-    ['Overview', () => PlatformOverviewPageEntry({ shortcuts: null })],
+    ['Overview', () => PlatformOverviewPageEntry({})],
     ['Create app', () => CreateAppPageEntry()],
     ['Build Google Play image', () => RuntimeImageBuilderPageEntry()],
     ['Build custom image', () => CustomRuntimeImageBuilderPageEntry()],
@@ -97,11 +98,15 @@ describe('runtime page outage matrix', () => {
     expect(load).not.toHaveBeenCalled()
   })
 
-  it('shows personal shortcuts without requesting platform health for a regular account', async () => {
-    currentUser.mockResolvedValueOnce({ isPlatformAdmin: false })
-    render(await PlatformOverviewPageEntry({ shortcuts: <button>Show shop card</button> }))
+  it('shows permitted Overview actions without requesting platform health for a regular account', async () => {
+    currentUser.mockResolvedValueOnce({ id: 'preview-operator', isPlatformAdmin: false })
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        {await PlatformOverviewPageEntry({ creationActions: <button>Create app</button> })}
+      </QueryClientProvider>
+    )
     expect(screen.getByRole('heading', { name: 'Overview' })).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Show shop card' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Create app' })).toBeVisible()
     expect(screen.queryByText('Capacity')).toBeNull()
     expect(health).not.toHaveBeenCalled()
   })

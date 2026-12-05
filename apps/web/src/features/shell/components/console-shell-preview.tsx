@@ -23,17 +23,21 @@ const defaultManifest: FeatureFlagManifest = { revision: 1, features: [] }
 
 export const ConsoleShellPreview = ({
   initialSidebarCollapsed,
+  enableQueries = false,
   manifest = defaultManifest,
   recentApps,
-  children
+  children,
+  shortcuts
 }: {
+  enableQueries?: boolean
   initialSidebarCollapsed?: boolean
   manifest?: FeatureFlagManifest
   recentApps?: RecentApp[]
+  shortcuts?: ReactNode
   children?: ReactNode
 }) => {
   const [client] = useState(() => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false } } })
+    const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: enableQueries } } })
     if (recentApps) queryClient.setQueryData(pollingQueryKey('navigation:recent-apps'), recentApps)
     return queryClient
   })
@@ -42,6 +46,7 @@ export const ConsoleShellPreview = ({
       <FeatureFlagsProvider manifest={manifest}>
         <ProtectedShell
           user={user}
+          shortcuts={shortcuts}
           initialSidebarCollapsed={initialSidebarCollapsed}
           pollNavigation={false}
         >

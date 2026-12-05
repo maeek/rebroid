@@ -6,7 +6,7 @@ import { AppLoadingDisplayContext } from '@/features/applications/detail/app-loa
 import { AppPageSkeleton, AppProfilesPageSkeleton } from '@/features/applications/detail/app-page-skeleton'
 import { AppResourcePreview } from '@/features/applications/detail/app-resource-preview'
 import { appResourcePreviewFeatures } from '@/features/applications/detail/app-resource-preview-data'
-import { AppsGalleryPreview } from '@/features/applications/list/apps-gallery-preview'
+import { AppsGalleryPreview, GalleryShortcutsPreview } from '@/features/applications/list/apps-gallery-preview'
 import { AppsPageSkeleton } from '@/features/applications/list/apps-page-skeleton'
 import { StartupTimingsPreview } from '@/features/applications/viewer/diagnostics/startup-timings-preview'
 import { PinnedViewerProvider } from '@/features/applications/viewer/mini-player/pinned-viewer-provider'
@@ -23,6 +23,7 @@ import { AutomationRunPreview } from '@/features/automations/automations-page/tr
 import { AutomationTracesPage } from '@/features/automations/automations-page/traces/automation-traces-page'
 import { AutomationTriggersPreview } from '@/features/automations/automations-page/triggers/automation-triggers-preview'
 import { ActiveWorkflowRunsPage } from '@/features/automations/pages/active-workflow-runs/active-workflow-runs-page'
+import { historyQueryFromSearchParams } from '@/features/automations/pages/workflow-grid-query'
 import { PlatformOperationsPreview } from '@/features/platform/components/platform-operations-preview'
 import { PlatformOverviewPageClient } from '@/features/platform/components/platform-overview-page-client'
 import { PlatformOverviewPageSkeleton } from '@/features/platform/components/platform-overview-page-skeleton'
@@ -35,6 +36,7 @@ import { RuntimeContainersPageClient } from '@/features/platform/components/runt
 import { SkeletonContractFixture } from '@/features/platform/components/skeleton-contract-fixture'
 import { FirewallPageClient } from '@/features/platform/pages/firewall/page-client'
 import { FirewallPageLoading } from '@/features/platform/pages/firewall/page-loading'
+import { OverviewCreationButtons } from '@/features/platform/pages/platform-overview/creation-buttons'
 import { ImageBuilderPreview } from '@/features/platform/pages/runtime-image-builder/image-builder-preview'
 import {
   FeaturesPreview,
@@ -68,11 +70,16 @@ import {
   GroupEditPageSkeleton
 } from '@/features/settings/users/user-page-skeletons'
 import { ConsoleShellPreview } from '@/features/shell/components/console-shell-preview'
+import { ShortcutSidebar } from '@/features/shortcuts/shortcut-sidebar'
 import { actionOk } from '@/shared/actions/action-result'
 import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/scheduled-task'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
-import { parseSidebarCollapsed, sidebarCollapsedCookie } from '@/shared/model/settings/sidebar-preference'
+import {
+  parseSidebarCollapsed,
+  shortcutsCollapsedCookie,
+  sidebarCollapsedCookie
+} from '@/shared/model/settings/sidebar-preference'
 import { ActionFeedbackPreview } from '@/shared/testing/action-feedback-preview'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { previewWorkflow, previewWorkflowGridRow } from '@/shared/testing/automation-preview'
@@ -109,7 +116,8 @@ export default async function SkeletonContractPage({
 }) {
   if (process.env.ENABLE_SKELETON_CONTRACT_ROUTE !== '1') notFound()
 
-  const { editor, workflows, recentApps, display, workflowName } = await searchParams
+  const params = await searchParams
+  const { editor, workflows, recentApps, display, workflowName } = params
   if (editor === 'action-feedback') return <ActionFeedbackPreview />
   if (editor === 'resource-navigation') return <ResourceNavigationPreview />
   if (editor === 'search-menu-log') return <SearchMenuLogPreview />
@@ -194,8 +202,31 @@ export default async function SkeletonContractPage({
     )
   if (editor === 'startup-timings') return <StartupTimingsPreview />
   if (editor === 'apps-gallery') return <AppsGalleryPreview />
-  if (editor === 'apps-shortcuts-empty' || editor === 'apps-shortcuts-saved')
-    return <AppsGalleryPreview shortcuts={editor === 'apps-shortcuts-empty' ? 'empty' : 'saved'} />
+  const previewShortcuts = async (empty = false, large = false) => (
+    <ShortcutSidebar initialCollapsed={parseSidebarCollapsed((await cookies()).get(shortcutsCollapsedCookie)?.value)}>
+      <GalleryShortcutsPreview
+        empty={empty}
+        large={large}
+      />
+    </ShortcutSidebar>
+  )
+  if (editor === 'apps-shortcuts-empty' || editor === 'apps-shortcuts-saved' || editor === 'apps-shortcuts-large') {
+    const large = editor === 'apps-shortcuts-large'
+    return (
+      <ConsoleShellPreview shortcuts={await previewShortcuts(editor === 'apps-shortcuts-empty', large)}>
+        <AppsGalleryPreview
+          large={large}
+          sparse={!large}
+        />
+      </ConsoleShellPreview>
+    )
+  }
+  if (editor === 'apps-gallery-shell')
+    return (
+      <ConsoleShellPreview shortcuts={await previewShortcuts()}>
+        <AppsGalleryPreview />
+      </ConsoleShellPreview>
+    )
   if (editor === 'apps-gallery-large') return <AppsGalleryPreview large />
   if (editor === 'containers-large') {
     const items = Array.from({ length: 240 }, (_, index) => {
@@ -234,7 +265,24 @@ export default async function SkeletonContractPage({
   }
   if (editor === 'apps-gallery-snapshot') return <AppsGalleryPreview withSnapshot />
   if (editor === 'apps-gallery-loading') return <AppsPageSkeleton />
-  if (editor === 'overview') return <PlatformOverviewPageClient />
+  if (editor === 'overview')
+    return (
+      <ConsoleShellPreview
+        enableQueries
+        shortcuts={await previewShortcuts()}
+      >
+        <PlatformOverviewPageClient
+          ownerId='preview'
+          administrator
+          creationActions={
+            <OverviewCreationButtons
+              canCreate
+              canEnroll
+            />
+          }
+        />
+      </ConsoleShellPreview>
+    )
   if (editor === 'active-workflow-runs')
     return (
       <ActiveWorkflowRunsPage
@@ -262,7 +310,10 @@ export default async function SkeletonContractPage({
   if (editor === 'workflow') return <WorkflowEditorPreview />
   if (editor === 'workflow-shell')
     return (
-      <ConsoleShellPreview manifest={appResourcePreviewFeatures}>
+      <ConsoleShellPreview
+        manifest={appResourcePreviewFeatures}
+        shortcuts={await previewShortcuts()}
+      >
         <WorkflowEditorPreview canDraftFromPrompt />
       </ConsoleShellPreview>
     )
@@ -275,13 +326,16 @@ export default async function SkeletonContractPage({
   if (editor === 'workflows')
     return (
       <AutomationsListPage
-        initialApplications={[applicationPreview]}
+        initialApplications={[
+          { id: applicationPreview.id, name: applicationPreview.name, kind: 'managed' },
+          { id: 'preview-phone', name: 'External lab phone', kind: 'external' }
+        ]}
         workflowHistoryRetention={actionOk({ retentionDays: defaultWorkflowHistoryRetentionDays, enabled: true })}
         automationsPage={{
           items: [
             {
               ...previewWorkflowGridRow,
-              targetDeviceIds: [applicationPreview.id],
+              targetDeviceIds: [applicationPreview.id, 'preview-phone'],
               tags: [{ name: 'Inventory', color: '#2563eb' }],
               lastStatus: 'failed',
               lastRunAt: '2026-11-07T10:00:00Z',
@@ -301,6 +355,7 @@ export default async function SkeletonContractPage({
       <AutomationTracesPage
         applications={[applicationPreview]}
         automation={workflowName ? { ...previewWorkflow, name: workflowName } : previewWorkflow}
+        gridQuery={historyQueryFromSearchParams(params)}
         runs={[]}
       />
     )
@@ -356,6 +411,7 @@ export default async function SkeletonContractPage({
     return (
       <PinnedViewerProvider>
         <ConsoleShellPreview
+          shortcuts={await previewShortcuts()}
           initialSidebarCollapsed={parseSidebarCollapsed(requestCookies.get(sidebarCollapsedCookie)?.value)}
         >
           <AppResourcePreview docked />
