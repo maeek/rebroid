@@ -87,8 +87,8 @@ COPY --from=builder /workspace/apps/display-sidecar/dist ./dist
 COPY --from=builder /out/node_modules ./node_modules
 COPY --from=builder /out/package.json ./package.json
 COPY --from=android-input /src/dist/android-input/focused-text-input.jar ./dist/android-input/focused-text-input.jar
-# Only the Android server is used. The desktop client and its VA-API decoder
-# are not part of this relay; the viewer's browser decodes the video.
+# The external broker uses the bundled SDK Platform Tools for wireless pairing.
+COPY --from=scrcpy-server /tmp/scrcpy/adb ./platform-tools/adb
 COPY --from=scrcpy-server /tmp/scrcpy/scrcpy-server ./scrcpy-server
 COPY --from=webrtc-bridge /out/rebroid-webrtc-bridge ./rebroid-webrtc-bridge
 

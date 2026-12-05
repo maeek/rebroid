@@ -49,6 +49,54 @@ export const externalAdbTcpCheckStatuses = [
 export type ExternalAdbTcpCheckStatus =
   (typeof externalAdbTcpCheckStatuses)[number];
 
+export type ExternalWirelessPairing =
+  | { method: "code"; endpoint: string; password: string }
+  | { method: "qr"; service: string; password: string };
+
+export const externalWirelessPairingStatuses = [
+  "waiting",
+  "paired",
+  "not_allowed",
+  "network_blocked",
+  "failed",
+  "busy",
+  "discovery_unavailable",
+] as const;
+
+export interface ExternalWirelessPairingResult {
+  status: (typeof externalWirelessPairingStatuses)[number];
+  pairingEndpoint?: string;
+  connectionEndpoint?: string;
+}
+
+export function isExternalWirelessPairing(
+  value: unknown,
+): value is ExternalWirelessPairing {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Object.keys(value).length !== 3 ||
+    !("password" in value) ||
+    typeof value.password !== "string" ||
+    !("method" in value)
+  )
+    return false;
+  if (value.method === "code")
+    return (
+      "endpoint" in value &&
+      typeof value.endpoint === "string" &&
+      isExternalAdbTcpEndpoint(value.endpoint) &&
+      /^[0-9]{6}$/.test(value.password)
+    );
+  return (
+    value.method === "qr" &&
+    "service" in value &&
+    typeof value.service === "string" &&
+    /^studio-[0-9a-f]{24}$/.test(value.service) &&
+    /^[0-9a-f]{32}$/.test(value.password)
+  );
+}
+
 export const maxExternalAdbTcpEndpoints = 128;
 export interface ExternalAdbTcpPolicy {
   revision: number;
@@ -56,6 +104,7 @@ export interface ExternalAdbTcpPolicy {
 }
 
 export interface ExternalDeviceConnection {
+  displaySize?: { width: number; height: number };
   state: ExternalDeviceState;
   failure: ExternalDeviceFailure | null;
   attemptId: string | null;
@@ -70,6 +119,7 @@ export const externalDeviceVerificationProofs = [
   "physical",
   "challenge",
   "android_prompt",
+  "phone_code",
 ] as const;
 export type ExternalDeviceVerificationProof =
   (typeof externalDeviceVerificationProofs)[number];

@@ -13,7 +13,11 @@ import type {
   ExternalViewerSession,
   ExternalViewerTarget
 } from '@/shared/contracts/external-device'
-import type { ExternalDeviceVerificationProof } from '@rebroid/android-application-core/android-device'
+import type {
+  ExternalWirelessPairing,
+  ExternalWirelessPairingResult,
+  ExternalDeviceVerificationProof
+} from '@rebroid/android-application-core/android-device'
 
 interface Actor {
   userId: string
@@ -48,6 +52,8 @@ export const externalDeviceClient = {
     emptyRequest<ExternalDevice>(path(id), { headers: headersFor(actor), signal }),
   candidates: (actor: Actor) =>
     emptyRequest<ExternalUsbCandidate[]>(`${base}/usb-candidates`, { headers: headersFor(actor) }),
+  pairWireless: (input: ExternalWirelessPairing, actor: Actor) =>
+    jsonRequest<ExternalWirelessPairingResult>(`${base}/wireless-pair`, 'POST', input, { headers: headersFor(actor) }),
   checkTcp: (endpoint: string, actor: Actor) =>
     jsonRequest<ExternalTcpCheck>(`${base}/tcp-check`, 'POST', { endpoint }, { headers: headersFor(actor) }),
   register: (input: unknown, actor: Actor) =>
@@ -56,10 +62,10 @@ export const externalDeviceClient = {
     id: string,
     action: 'connect' | 'refresh' | 'disconnect',
     actor: Actor,
-    quotas?: { maxOpenApps: number | null; maxSessionSeconds: number | null }
+    quotas?: { maxOpenApps: number | null; maxSessionSeconds: number | null },
+    endpoint?: string
   ) =>
-    emptyRequest<ExternalDevice>(`${path(id)}/${action}`, {
-      method: 'POST',
+    jsonRequest<ExternalDevice>(`${path(id)}/${action}`, 'POST', endpoint ? { endpoint } : {}, {
       headers: {
         ...headersFor(actor),
         ...openAppQuotaHeaders(quotas?.maxOpenApps),
@@ -74,8 +80,13 @@ export const externalDeviceClient = {
     emptyRequest<ExternalVerificationInstructions>(`${path(id)}/verification?${new URLSearchParams({ attemptId })}`, {
       headers: headersFor(actor)
     }),
-  verify: (id: string, attemptId: string, proof: ExternalDeviceVerificationProof, actor: Actor) =>
-    jsonRequest<ExternalDevice>(`${path(id)}/verify`, 'POST', { attemptId, proof }, { headers: headersFor(actor) }),
+  verify: (id: string, attemptId: string, proof: ExternalDeviceVerificationProof, actor: Actor, code?: string) =>
+    jsonRequest<ExternalDevice>(
+      `${path(id)}/verify`,
+      'POST',
+      { attemptId, proof, code },
+      { headers: headersFor(actor) }
+    ),
   forget: (id: string, actor: Actor) =>
     emptyRequest<{ id: string }>(path(id), { method: 'DELETE', headers: headersFor(actor) }),
   attachment: (id: string, attachmentId: string, owner: Owner, signal?: AbortSignal) =>

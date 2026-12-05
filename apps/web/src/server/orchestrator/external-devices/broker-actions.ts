@@ -2,6 +2,7 @@
 
 import {
   isExternalAdbTcpAllowlistEntry,
+  isExternalAdbTcpEndpoint,
   maxExternalAdbTcpEndpoints
 } from '@rebroid/android-application-core/android-device'
 import { z } from 'zod'
@@ -36,26 +37,49 @@ export const updateExternalTcpPolicyAction = async (input: unknown) =>
           code: 'validation',
           status: 400
         })
-      try {
-        const saved = await externalDeviceClient.updateTcpPolicy(parsed.data, admin.id)
-        recordAuditEvent({
-          actorUserId: admin.id,
-          actorLabel: admin.name || admin.username || admin.id,
-          category: 'settings',
-          action: 'settings.external_adb.tcp_policy.update',
-          resourceType: 'external_adb_policy',
-          details: { revision: saved.revision, endpointCount: saved.endpoints.length }
-        })
-        return saved
-      } catch (error) {
-        if (error instanceof OrchestratorRequestError && error.status === 409) {
-          throw new PublicActionError('The allowed endpoints changed. Reload before saving.', {
-            code: 'conflict',
-            status: 409
-          })
-        }
-        throw error
-      }
+      return saveTcpPolicy(parsed.data, admin)
     },
     { fallbackMessage: 'Could not save allowed TCP endpoints.', logLabel: 'External ADB TCP policy' }
+  )
+
+async function saveTcpPolicy(policy: z.infer<typeof tcpPolicy>, admin: Awaited<ReturnType<typeof requireAdmin>>) {
+  try {
+    const saved = await externalDeviceClient.updateTcpPolicy(policy, admin.id)
+    recordAuditEvent({
+      actorUserId: admin.id,
+      actorLabel: admin.name || admin.username || admin.id,
+      category: 'settings',
+      action: 'settings.external_adb.tcp_policy.update',
+      resourceType: 'external_adb_policy',
+      details: { revision: saved.revision, endpointCount: saved.endpoints.length }
+    })
+    return saved
+  } catch (error) {
+    if (error instanceof OrchestratorRequestError && error.status === 409) {
+      throw new PublicActionError('The allowed endpoints changed. Try saving again.', {
+        code: 'conflict',
+        status: 409
+      })
+    }
+    throw error
+  }
+}
+
+export const allowExternalDeviceAddressAction = async (endpoint: string) =>
+  runSafeAction(
+    async () => {
+      const admin = await requireAdmin('api')
+      if (typeof endpoint !== 'string' || !isExternalAdbTcpEndpoint(endpoint))
+        throw new PublicActionError('Enter a valid device address and port.', { code: 'validation', status: 400 })
+      const policy = await externalDeviceClient.tcpPolicy(admin.id)
+      const network = endpoint.split(':')[0] + '/32'
+      if (policy.endpoints.includes(network)) return
+      if (policy.endpoints.length >= maxExternalAdbTcpEndpoints)
+        throw new PublicActionError('The TCP allowlist is full. Remove an unused entry in External ADB.', {
+          code: 'validation',
+          status: 400
+        })
+      await saveTcpPolicy({ ...policy, endpoints: [...policy.endpoints, network] }, admin)
+    },
+    { fallbackMessage: 'Could not allow the device address.', logLabel: 'External ADB TCP approval' }
   )

@@ -37,7 +37,10 @@ import {
 } from '../dto/android-app-runtime-reconciliation.dto';
 import { AndroidApplicationSummaryResponseDto } from '../dto/android-application-summary-response.dto';
 import { CloneAndroidApplicationDto } from '../dto/clone-android-application.dto';
-import { CreateManagedAndroidDeviceDto } from '../dto/create-android-application.dto';
+import {
+  CreateManagedAndroidDeviceDto,
+  DefaultImagePlayServicesDto,
+} from '../dto/create-android-application.dto';
 import { DeleteAndroidApplicationResponseDto } from '../dto/delete-android-application-response.dto';
 import { ListAndroidApplicationSummariesDto } from '../dto/list-android-application-summaries.dto';
 import { ListAndroidApplicationsDto } from '../dto/list-android-applications.dto';
@@ -58,6 +61,15 @@ export class AndroidAppsController {
     private readonly queries: AndroidAppsQueryService,
     private readonly reconciler: AndroidAppsRuntimeStateReconciler,
   ) {}
+
+  @Get('default-image/play-services')
+  @ApiOperation({
+    summary: 'Check Google Play services on the configured default app image.',
+  })
+  @ApiOkResponse({ type: DefaultImagePlayServicesDto })
+  defaultImagePlayServices(): Promise<DefaultImagePlayServicesDto> {
+    return this.lifecycle.defaultImagePlayServices();
+  }
 
   @Post()
   @ApiOpenAppQuota()

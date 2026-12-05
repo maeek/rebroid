@@ -42,6 +42,7 @@ describe('external device enrollment', () => {
     detach: jest.fn(),
     checkReadiness: jest.fn(),
     checkTcpEndpoint: jest.fn(),
+    pairWireless: jest.fn(),
     synchronizeViewerFeatures: jest.fn(),
     listViewers: jest.fn(),
   };
@@ -99,6 +100,65 @@ describe('external device enrollment', () => {
         ownerEnroller,
       ),
     ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('requires both enrollment and use to submit wireless pairing details', async () => {
+    const input = { method: 'code', endpoint, password: '012345' } as const;
+    await expect(service.pairWireless(input, owner)).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(
+      service.pairWireless(input, { ...ownerEnroller, canUse: false }),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(broker.pairWireless).not.toHaveBeenCalled();
+    broker.pairWireless.mockResolvedValue({ status: 'paired' });
+    await expect(service.pairWireless(input, ownerEnroller)).resolves.toEqual({
+      status: 'paired',
+    });
+    expect(broker.pairWireless).toHaveBeenCalledWith(input);
+  });
+
+  it('updates a rotated connection port only in an authorized reservation', async () => {
+    config.set('app.externalAdb.tcpEndpoints', ['192.168.1.20/32']);
+    const device = await service.register(makeInput(), ownerEnroller);
+    const changed = '192.168.1.20:38115';
+    await expect(
+      service.connect(device.id, owner, 1, undefined, changed),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      service.connect(
+        device.id,
+        ownerEnroller,
+        1,
+        undefined,
+        '192.168.1.21:38115',
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      service.connect(device.id, ownerEnroller, 0, undefined, changed),
+    ).rejects.toMatchObject({ status: 409 });
+    expect((await service.get(device.id, owner)).selector).toEqual(endpoint);
+    broker.connect.mockImplementation(
+      async (_id: string, attemptId: string) => ({
+        state: 'awaiting_verification',
+        attemptId,
+        attachmentId: null,
+        observedAt: null,
+        failure: null,
+      }),
+    );
+    const connected = await service.connect(
+      device.id,
+      ownerEnroller,
+      1,
+      undefined,
+      changed,
+    );
+    expect(connected.selector).toEqual(changed);
+    await expect(
+      service.connect(device.id, ownerEnroller, 1, undefined, endpoint),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(broker.connect).toHaveBeenCalledTimes(1);
   });
 
   it('checks only approved endpoints for enrollers without registering an attachment', async () => {
@@ -340,6 +400,42 @@ describe('external device enrollment', () => {
       (await service.list(owner)).length +
         (await service.list(outsider)).length,
     ).toBe(1);
+  });
+
+  it('keeps verified screen dimensions through restart, disconnect, and reconnect with a legacy broker', async () => {
+    const device = await service.register(makeInput(), ownerEnroller);
+    broker.connect.mockImplementation(
+      async (_id: string, attemptId: string) => ({
+        state: 'awaiting_verification',
+        attemptId,
+        attachmentId: null,
+        failure: null,
+        observedAt: null,
+      }),
+    );
+    const connection = (await service.connect(device.id, owner)).connection;
+    const displaySize = { width: 2400, height: 1080 };
+    broker.verify.mockResolvedValue({
+      ...connection,
+      state: 'ready',
+      attachmentId: randomUUID(),
+      displaySize,
+    });
+    await service.verify(device.id, connection.attemptId!, 'challenge', admin);
+    expect(
+      (await service.get(device.id, owner)).connection.displaySize,
+    ).toEqual(displaySize);
+    await service.onModuleInit();
+    expect(
+      (await service.get(device.id, owner)).connection.displaySize,
+    ).toEqual(displaySize);
+    await service.disconnect(device.id, owner);
+    expect(
+      (await service.get(device.id, owner)).connection.displaySize,
+    ).toEqual(displaySize);
+    expect(
+      (await service.connect(device.id, owner)).connection.displaySize,
+    ).toEqual(displaySize);
   });
 
   it('binds verification to the current attempt and forgets only after detach', async () => {

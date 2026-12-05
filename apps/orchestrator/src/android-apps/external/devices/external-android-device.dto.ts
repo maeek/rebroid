@@ -1,5 +1,7 @@
 import {
   externalAdbTcpCheckStatuses,
+  externalWirelessPairingStatuses,
+  type ExternalWirelessPairingResult,
   type ExternalAdbTcpCheckStatus,
   externalDeviceFailures,
   externalDeviceStates,
@@ -35,7 +37,16 @@ export class ExternalTcpPolicyDto {
   endpoints!: string[];
 }
 
+class ExternalDisplaySizeDto {
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 65535 })
+  width!: number;
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 65535 })
+  height!: number;
+}
+
 class ExternalDeviceConnectionDto implements ExternalDeviceConnection {
+  @ApiPropertyOptional({ type: ExternalDisplaySizeDto })
+  displaySize?: ExternalDisplaySizeDto;
   @ApiProperty({ enum: externalDeviceStates })
   state!: ExternalDeviceState;
   @ApiProperty({ enum: externalDeviceFailures, nullable: true })
@@ -98,6 +109,8 @@ export class VerifyExternalAndroidDeviceDto {
   attemptId!: string;
   @ApiProperty({ enum: externalDeviceVerificationProofs })
   proof!: ExternalDeviceVerificationProof;
+  @ApiPropertyOptional({ writeOnly: true, pattern: '^[0-9]{6}$' })
+  code?: string;
 }
 
 export const externalDeviceAvailabilityStates = [
@@ -139,4 +152,28 @@ export class ExternalDeviceVerificationInstructionsDto {
 export class ForgottenExternalDeviceDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
+}
+
+export class WirelessPairingDto {
+  @ApiProperty({ enum: ['qr', 'code'] })
+  method!: 'qr' | 'code';
+  @ApiProperty({ writeOnly: true })
+  password!: string;
+  @ApiPropertyOptional({
+    description: 'Pairing IP address and port for code pairing.',
+  })
+  endpoint?: string;
+  @ApiPropertyOptional({
+    description: 'Random service instance in the QR code.',
+  })
+  service?: string;
+}
+
+export class WirelessPairingResultDto implements ExternalWirelessPairingResult {
+  @ApiProperty({ enum: externalWirelessPairingStatuses })
+  status!: ExternalWirelessPairingResult['status'];
+  @ApiPropertyOptional()
+  pairingEndpoint?: string;
+  @ApiPropertyOptional()
+  connectionEndpoint?: string;
 }

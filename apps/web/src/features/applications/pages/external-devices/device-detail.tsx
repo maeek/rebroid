@@ -1,12 +1,9 @@
 import type { ReactNode } from 'react'
-import { IconActivity, IconHome, IconPlugConnected, IconRobot, IconSparkles, IconTerminal2 } from '@tabler/icons-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { Section } from '@/components/ui/section'
-import { Skeleton } from '@/components/ui/skeleton'
 import { ExternalWorkflowRun } from '@/features/applications/pages/external-viewer/external-workflow-run'
 import { AppWorkflowsSection } from '@/features/applications/viewer/tools/runtime-tools-panel/workflows/app-workflows-section'
 import { loadApplicationActivity } from '@/server/audit/application-activity-query'
@@ -16,19 +13,10 @@ import { externalDeviceClient } from '@/server/orchestrator/external-devices/cli
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { getWebSettings } from '@/server/web-settings/store'
-import {
-  externalDeviceHref,
-  externalDeviceStatusLabel,
-  externalDeviceViewerHref,
-  externalDeviceViews
-} from '@/shared/model/applications/external-device-links'
+import { externalDeviceHref, externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
 import { hasPermission } from '@/shared/permissions/permissions'
-import { DateTimeValue } from '@/shared/ui/date-time-value'
-import { DetailFields } from '@/shared/ui/detail-fields'
-import { PageHeader } from '@/shared/ui/page/page-header'
-import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { AvailabilityNotice } from './availability-notice'
+import { DeviceDetails, DeviceDetailShell } from './device-detail-layout'
 import {
   ExternalDetailConnection,
   ExternalDeviceAgent,
@@ -36,129 +24,8 @@ import {
   RememberExternalDevice
 } from './device-detail-tools'
 import type { AuditSearchParams } from '@/shared/contracts/audit'
-import type { ExternalDevice } from '@/shared/contracts/external-device'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { ExternalDeviceView } from '@/shared/model/applications/external-device-links'
-
-const icons = {
-  overview: IconHome,
-  connection: IconPlugConnected,
-  activity: IconActivity,
-  diagnostics: IconTerminal2,
-  workflows: IconRobot,
-  'ai-agent': IconSparkles
-}
-
-function DeviceDetails({ device }: { device?: ExternalDevice }) {
-  return (
-    <Section
-      surface='panel'
-      title='Device details'
-    >
-      <DetailFields
-        loading={!device}
-        fields={[
-          { label: 'Connection type', value: device?.transport === 'usb' ? 'USB' : 'ADB over TCP' },
-          { label: 'Connection status', value: device && externalDeviceStatusLabel[device.connection.state] },
-          {
-            label: 'Last checked',
-            value: device?.connection.observedAt ? (
-              <DateTimeValue value={device.connection.observedAt} />
-            ) : (
-              'Awaiting first connection'
-            )
-          },
-          { label: 'Registered', value: device && <DateTimeValue value={device.createdAt} /> }
-        ]}
-      />
-    </Section>
-  )
-}
-
-function DeviceDetailShell({
-  id,
-  title,
-  views,
-  view,
-  children,
-  description,
-  actions,
-  loading = false
-}: {
-  id?: string
-  title: string
-  views: ExternalDeviceView[]
-  view?: ExternalDeviceView
-  children: ReactNode
-  description?: string
-  actions?: ReactNode
-  loading?: boolean
-}) {
-  return (
-    <StandardPage>
-      <PageHeader
-        title={title}
-        section={{ label: 'Devices', href: '/devices' }}
-        description={description}
-        actions={actions}
-      />
-      <PageContent>
-        <ResourceNavigation
-          label='Device sections'
-          items={views.map(item => {
-            const Icon = icons[item]
-            return {
-              id: item,
-              label: externalDeviceViews[item],
-              href: id && !loading ? externalDeviceHref(id, item) : undefined,
-              current: view === item,
-              icon: <Icon className='size-4' />
-            }
-          })}
-        />
-        {children}
-      </PageContent>
-    </StandardPage>
-  )
-}
-
-const loadingPanelTitles = {
-  connection: 'ADB connection',
-  activity: 'Activity',
-  diagnostics: 'Android logs',
-  workflows: 'Workflows',
-  'ai-agent': 'AI device agent'
-} as const
-
-export function ExternalDeviceDetailLoading({ search }: { search?: AuditSearchParams } = {}) {
-  const requested = Array.isArray(search?.view) ? search.view[0] : search?.view
-  const view =
-    requested && Object.hasOwn(externalDeviceViews, requested) ? (requested as ExternalDeviceView) : undefined
-  const views: ExternalDeviceView[] = ['overview', 'connection']
-  if (view && !views.includes(view)) views.push(view)
-  return (
-    <DeviceDetailShell
-      title='External device'
-      views={views}
-      view={view}
-      loading
-    >
-      {view === 'overview' ? (
-        <DeviceDetails />
-      ) : (
-        <Section
-          surface='panel'
-          title={view ? loadingPanelTitles[view] : undefined}
-        >
-          <Skeleton className='h-4 w-full max-w-sm' />
-          <Skeleton className='h-9 w-36' />
-        </Section>
-      )}
-    </DeviceDetailShell>
-  )
-}
-
-export const ExternalDeviceDetailRouteLoading = () => <ExternalDeviceDetailLoading />
 
 export async function ExternalDeviceDetail({
   id,
@@ -205,7 +72,14 @@ export async function ExternalDeviceDetail({
   const view = views.find(candidate => candidate === requested) ?? 'overview'
   const attachment =
     enabled('feature.external-devices') && device.connection.state === 'ready' ? device.connection.attachmentId : null
-  const connectionHref = externalDeviceHref(id, 'connection')
+  const launchWorkflow =
+    views.includes('workflows') &&
+    typeof search.launchWorkflow === 'string' &&
+    /^[a-zA-Z0-9_-]{1,128}$/.test(search.launchWorkflow)
+      ? search.launchWorkflow
+      : undefined
+  const launchQuery = launchWorkflow ? '&' + new URLSearchParams({ launchWorkflow }).toString() : ''
+  const connectionHref = externalDeviceHref(id, 'connection') + launchQuery
   const requiresConnection = (
     <Notice
       title='Verified connection required'
@@ -237,9 +111,11 @@ export async function ExternalDeviceDetail({
         )}
         <ExternalDetailConnection
           initial={device}
+          resumeWorkflowHref={launchWorkflow ? externalDeviceHref(id, 'workflows') + launchQuery : undefined}
           enabled={availability.enabled}
           canEnroll={canEnroll}
           canUse={canUse}
+          owned={owned}
         />
       </>
     )
@@ -272,6 +148,7 @@ export async function ExternalDeviceDetail({
               deviceId={id}
               attachmentId={attachment}
               workflows={workflows}
+              initialWorkflowId={launchWorkflow}
             />
           ) : (
             <Notice>Create a saved workflow to run it on this device.</Notice>

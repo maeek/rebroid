@@ -1,4 +1,3 @@
-import { WorkflowShortcuts } from '@/features/shortcuts/workflow-shortcuts'
 import { loadExternalDeviceInventory } from '@/server/orchestrator/external-devices/operations'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
@@ -18,7 +17,6 @@ export async function renderExternalDevicesPage(openRegistration = false) {
   const { devices, ...access } = result.data
   return (
     <ExternalDevicesPage
-      shortcuts={<WorkflowShortcuts scope='external' />}
       initialDevices={devices}
       openRegistration={openRegistration}
       {...access}

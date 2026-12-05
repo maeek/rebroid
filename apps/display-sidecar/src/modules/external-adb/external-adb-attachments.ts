@@ -7,22 +7,26 @@ import {
 } from "@nestjs/common";
 import {
   externalDeviceChallengePath,
+  type ExternalWirelessPairing,
+  type ExternalWirelessPairingResult,
   isExternalAdbTcpEndpoint,
   type ExternalDeviceConnection,
   type ExternalDeviceFailure,
   type ExternalDeviceTransport,
   type ExternalAdbTcpCheckStatus,
 } from "@rebroid/android-application-core/android-device";
-import { createHmac, randomBytes, randomUUID } from "node:crypto";
-import { BlockList } from "node:net";
+import { createHmac, randomBytes, randomInt, randomUUID } from "node:crypto";
+import { isProtectedBrokerAddress } from "./broker-network";
 import { networkInterfaces } from "node:os";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
 import { SidecarFeatureService } from "../shared/sidecar-feature.service";
 import { parseAdbInventory, type AdbTransport } from "./adb-inventory";
+import { parsePrimaryDisplaySize } from "./display-size";
 import { requestAdb } from "./adb-server-socket";
 import { openAttachmentAdbClient } from "./attachment-adb-client";
 import { ExternalAdbDaemon, type AdbDaemon } from "./external-adb-daemon";
 import { openTcpAttachmentRelay } from "./tcp-attachment-relay";
+import { pairWirelessDevice } from "./wireless-pairing";
 import { checkTcpPort } from "./tcp-port-check";
 
 const verificationWindowMs = 120_000;
@@ -51,6 +55,7 @@ interface Attempt {
   connection: ExternalDeviceConnection;
   challenge: string;
   sawUnauthorized: boolean;
+  phoneProof?: { code: string; remaining: number };
   usbReplug?: { port: string; transportId: string; unplugged: boolean };
   sawUsbReplug?: boolean;
   daemon?: AdbDaemon;
@@ -74,6 +79,7 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
     Promise<ExternalAdbTcpCheckStatus>
   >();
   private readonly retirementListeners = new Set<(id: string) => void>();
+  private pairing = false;
   private observing = false;
   private readonly timer = setInterval(() => {
     if (!this.observing && this.attempts.size) void this.observe();
@@ -122,6 +128,29 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
     if (!candidate || candidate.expires <= Date.now())
       throw new ConflictException("USB selection expired.");
     return { selector: candidate.selector };
+  }
+
+  async pairWireless(
+    input: ExternalWirelessPairing,
+  ): Promise<ExternalWirelessPairingResult> {
+    this.assertEnabled();
+    if (this.pairing) return { status: "busy" };
+    this.pairing = true;
+    try {
+      const daemon = await this.daemon.open();
+      return await pairWirelessDevice(
+        input,
+        (endpoint) => {
+          this.assertEnabled();
+          return this.tcpBlockReason(endpoint);
+        },
+        () => requestAdb(daemon.socket, ["host:mdns:services"], "length"),
+        (endpoint, password, authorize) =>
+          this.daemon.pair(endpoint, password, authorize),
+      );
+    } finally {
+      this.pairing = false;
+    }
   }
 
   async checkTcpEndpoint(
@@ -277,7 +306,8 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
   async verify(
     deviceId: string,
     attemptId: string,
-    proof: "physical" | "challenge" | "android_prompt",
+    proof: "physical" | "challenge" | "android_prompt" | "phone_code",
+    code?: string,
   ) {
     this.assertEnabled();
     const row = this.requireAttempt(deviceId, attemptId);
@@ -293,6 +323,42 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
       (row.sawUnauthorized || row.sawUsbReplug === true);
     if (row.transport === "tcp" && proof === "android_prompt")
       verified = row.sawUnauthorized;
+    if (row.transport === "tcp" && proof === "phone_code") {
+      if (!code) {
+        // Delivery and its acknowledgement can arrive independently. Keep the
+        // same attempt-bound proof and guess budget across notification retries.
+        if (!row.phoneProof) {
+          row.phoneProof = {
+            code: randomInt(1_000_000).toString().padStart(6, "0"),
+            remaining: 5,
+          };
+          // Give the operator the full entry window from the first notification request.
+          row.expires = Date.now() + verificationWindowMs;
+        }
+        const output = await requestAdb(
+          row.daemon.socket,
+          [
+            `host:transport-id:${row.transportId}`,
+            `shell:cmd notification post -t 'Rebroid device verification' rebroid-verify 'Enter ${row.phoneProof.code} in Rebroid' && echo REBROID_NOTIFICATION_SENT`,
+          ],
+          "stream",
+        ).catch(() => "");
+        if (
+          !output.trimEnd().endsWith("REBROID_NOTIFICATION_SENT") ||
+          !this.current(row)
+        )
+          throw new ConflictException(
+            "Could not confirm verification notification delivery.",
+          );
+        return row.connection;
+      }
+      if (row.phoneProof && row.phoneProof.remaining > 0) {
+        row.phoneProof.remaining -= 1;
+        verified = row.phoneProof.code === code;
+        if (!verified && !row.phoneProof.remaining)
+          this.lose(row, "verification_required");
+      }
+    }
     if (row.transport === "tcp" && proof === "challenge") {
       const value = await requestAdb(
         row.daemon.socket,
@@ -306,6 +372,14 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
     }
     if (!verified || !this.current(row) || !row.daemon.alive)
       throw new ConflictException("Device verification did not match.");
+    const displaySize = await requestAdb(
+      row.daemon.socket,
+      [
+        `host:transport-id:${row.transportId}`,
+        "shell:cmd display get-displays | grep -m 1 'Display id 0:'; wm size",
+      ],
+      "stream",
+    ).then(parsePrimaryDisplaySize, () => undefined);
     this.applyInventory(row, await this.inventory(row.daemon));
     if (
       !this.current(row) ||
@@ -332,6 +406,7 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
       ...row.connection,
       state: "ready",
       attachmentId: randomUUID(),
+      ...(displaySize && { displaySize }),
     };
     this.verified.set(row.connection.attachmentId!, row);
     return row.connection;
@@ -589,10 +664,7 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
   }
 
   private isAttemptApproved(row: Attempt) {
-    return (
-      row.transport !== "tcp" ||
-      this.features.isExternalTcpApproved(row.selector)
-    );
+    return row.transport !== "tcp" || !this.tcpBlockReason(row.selector);
   }
 
   private tcpBlockReason(selector: string) {
@@ -602,16 +674,13 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
     )
       return "not_allowed";
 
-    // The broker's directly attached network contains internal services.
-    const internal = new BlockList();
-    for (const group of Object.values(networkInterfaces())) {
-      for (const address of group ?? []) {
-        if (address.family !== "IPv4" || !address.cidr) continue;
-        const prefix = Number(address.cidr.split("/")[1]);
-        internal.addSubnet(address.address, prefix, "ipv4");
-      }
-    }
-    if (internal.check(selector.split(":")[0], "ipv4"))
+    if (
+      isProtectedBrokerAddress(
+        selector.split(":")[0],
+        networkInterfaces(),
+        this.config.externalAdbDeviceInterface,
+      )
+    )
       return "network_blocked";
   }
 

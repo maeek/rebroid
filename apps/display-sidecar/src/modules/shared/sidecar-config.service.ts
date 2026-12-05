@@ -36,6 +36,7 @@ const environmentSchema = z.object({
   EXTERNAL_ADB_ENABLED: z.enum(["true", "false"]).optional(),
   EXTERNAL_ADB_KEYS_DIRECTORY: z.string().trim().min(1).optional(),
   EXTERNAL_ADB_TCP_ENDPOINTS: z.string().optional(),
+  EXTERNAL_ADB_DEVICE_INTERFACE: z.string().trim().optional(),
   EXTERNAL_ADB_USB_PORTS: z.string().optional(),
   ADB_TEXT_OUTPUT_MAX_BYTES: optionalInteger(1_024, 64 * 1024 * 1024),
   ADB_BINARY_OUTPUT_MAX_BYTES: optionalInteger(1_024, 512 * 1024 * 1024),
@@ -103,6 +104,8 @@ export class SidecarConfigService {
       .map((item) => item.trim())
       .filter(Boolean),
   );
+  readonly externalAdbDeviceInterface =
+    environment.EXTERNAL_ADB_DEVICE_INTERFACE;
   readonly externalAdbUsbPorts = new Set(
     environment.EXTERNAL_ADB_USB_PORTS?.split(",")
       .map((item) => item.trim())

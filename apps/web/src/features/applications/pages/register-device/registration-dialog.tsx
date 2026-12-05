@@ -1,9 +1,8 @@
 'use client'
 
-import { useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { isExternalAdbTcpEndpoint } from '@rebroid/android-application-core/android-device'
-import { IconDeviceMobile, IconNetwork, IconRefresh } from '@tabler/icons-react'
-import Link from 'next/link'
+import { IconRefresh } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -18,19 +17,16 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice, type NoticeTone } from '@/components/ui/notice'
-import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { getBff, sendBff } from '@/lib/http/bff'
+import { allowExternalDeviceAddressAction } from '@/server/orchestrator/external-devices/broker-actions'
+import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
 import { isApplicationId } from '@/shared/model/application-id'
+import { WirelessPairingPanel } from './wireless-pairing-panel'
 import type { ExternalDevice, ExternalTcpCheck, ExternalUsbCandidate } from '@/shared/contracts/external-device'
 
 const defaultTcpPort = '5555'
-
-const connectionTypes = [
-  { value: 'usb', label: 'USB', description: 'Phone plugged into the host', Icon: IconDeviceMobile },
-  { value: 'tcp', label: 'ADB over TCP', description: 'Device on the network', Icon: IconNetwork }
-] as const
 
 const tcpCheckNotices = {
   reachable: {
@@ -46,7 +42,8 @@ const tcpCheckNotices = {
   network_blocked: {
     tone: 'warning',
     title: 'Broker network is protected',
-    description: 'Use an address on a device network outside the broker’s own network.'
+    description:
+      'Use the phone’s Wi-Fi address. If it shares a LAN with the broker, configure that LAN as the broker’s device interface.'
   },
   refused: {
     tone: 'warning',
@@ -70,17 +67,19 @@ export function ExternalDeviceRegistrationDialog({
   onClose,
   onRegistered,
   canEnrollUsb,
+  canConnect,
   canManageBroker = false
 }: {
   open: boolean
   onClose: () => void
   onRegistered: (device: ExternalDevice) => void
   canEnrollUsb: boolean
+  canConnect: boolean
   canManageBroker?: boolean
 }) {
-  const formId = useId()
-  const [selection, setTransport] = useState<'usb' | 'tcp'>('tcp')
-  const transport = canEnrollUsb ? selection : 'tcp'
+  const [selection, setTransport] = useState<'usb' | 'tcp' | 'wireless'>(canConnect ? 'wireless' : 'tcp')
+  const transport = selection === 'usb' && canEnrollUsb ? 'usb' : 'tcp'
+  const wirelessOpen = selection === 'wireless' && canConnect
   const [address, setAddress] = useState('')
   const [port, setPort] = useState(defaultTcpPort)
   const endpoint = `${address.trim()}:${port.trim()}`
@@ -88,7 +87,9 @@ export function ExternalDeviceRegistrationDialog({
   const addressInput = useRef<HTMLInputElement>(null)
   const [candidates, setCandidates] = useState<ExternalUsbCandidate[]>()
   const [candidateId, setCandidateId] = useState('')
-  const [pending, setPending] = useState<'scan' | 'check' | 'register'>()
+  const [pending, setPending] = useState<'scan' | 'check' | 'allow' | 'register'>()
+  const [pairingFeedback, setPairingFeedback] = useState('')
+  const [showPairedSummary, setShowPairedSummary] = useState(false)
   const [scanError, setScanError] = useState('')
   const [tcpCheck, setTcpCheck] = useState<ExternalTcpCheck['status']>()
   const [tcpCheckError, setTcpCheckError] = useState('')
@@ -101,12 +102,13 @@ export function ExternalDeviceRegistrationDialog({
     return false
   }
 
-  const checkTcp = async () => {
+  const checkTcp = async (allow = false) => {
     if (pending || !validateTcpEndpoint()) return
-    setPending('check')
-    setTcpCheck(undefined)
+    setPending(allow ? 'allow' : 'check')
+    if (!allow) setTcpCheck(undefined)
     setTcpCheckError('')
     try {
+      if (allow) unwrapActionResult(await allowExternalDeviceAddressAction(endpoint))
       const result = await sendBff<ExternalTcpCheck>(`${externalDeviceBffPath}/tcp-check`, { endpoint })
       setTcpCheck(result.status)
     } catch (cause) {
@@ -132,7 +134,7 @@ export function ExternalDeviceRegistrationDialog({
   }
 
   const register = async (form: HTMLFormElement) => {
-    if (pending || (transport === 'usb' && !candidateId)) return
+    if (pending || wirelessOpen || (transport === 'usb' && !candidateId)) return
     if (transport === 'tcp' && !validateTcpEndpoint()) return
     setPending('register')
     setError('')
@@ -150,7 +152,10 @@ export function ExternalDeviceRegistrationDialog({
       setCandidateId('')
       setCandidates(undefined)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not register the device.')
+      if (cause instanceof ActionResultError && cause.failure.code === 'external_endpoint_not_allowed') {
+        setShowPairedSummary(false)
+        setTcpCheck('not_allowed')
+      } else setError(cause instanceof Error ? cause.message : 'Could not register the device.')
     } finally {
       setPending(undefined)
     }
@@ -169,7 +174,9 @@ export function ExternalDeviceRegistrationDialog({
       }}
       onOpenChangeComplete={nextOpen => {
         if (nextOpen) return
-        setTransport('tcp')
+        setPairingFeedback('')
+        setShowPairedSummary(false)
+        setTransport(canConnect ? 'wireless' : 'tcp')
         setAddress('')
         setPort(defaultTcpPort)
         setAddressError('')
@@ -187,7 +194,13 @@ export function ExternalDeviceRegistrationDialog({
       >
         <DialogHeader>
           <DialogTitle>Register device</DialogTitle>
-          <DialogDescription>After registration, verify the device from its Connection page.</DialogDescription>
+          <DialogDescription>
+            {pairingFeedback
+              ? 'Give your paired device a name and register it. Next, connect and verify it to open the viewer.'
+              : canConnect
+                ? 'Pair an Android phone over Wi-Fi or register an existing ADB connection.'
+                : 'You can register this device now. Ask an administrator for Use external devices permission to connect it.'}
+          </DialogDescription>
         </DialogHeader>
         <form
           className='grid min-w-0 gap-4'
@@ -196,129 +209,145 @@ export function ExternalDeviceRegistrationDialog({
             void register(event.currentTarget)
           }}
         >
-          {canEnrollUsb ? (
-            <FormField
-              label='Connection type'
-              layout='vertical'
-            >
-              <RadioGroup
-                aria-label='Connection type'
-                value={transport}
-                onValueChange={value => {
-                  setTransport(value)
-                  setError('')
-                }}
-                disabled={Boolean(pending)}
-                className='grid w-full gap-2 sm:grid-cols-2'
-              >
-                {connectionTypes.map(({ value, label, description, Icon }) => (
-                  <RadioOption
-                    key={value}
-                    value={value}
-                    aria-label={label}
-                    aria-describedby={`${formId}-${value}-description`}
-                    className='min-h-16 border border-control-border-strong/45 px-3 py-2.5 data-[checked]:border-primary/50 touch:min-h-16'
-                  >
-                    <span className='grid min-w-0 flex-1 gap-0.5 text-left'>
-                      <span className='font-medium'>{label}</span>
-                      <span
-                        id={`${formId}-${value}-description`}
-                        className='text-xs leading-4 text-foreground-muted'
-                      >
-                        {description}
-                      </span>
-                    </span>
-                    <Icon
-                      aria-hidden
-                      className='size-5 shrink-0 text-foreground-muted group-data-[checked]:text-primary'
-                    />
-                  </RadioOption>
-                ))}
-              </RadioGroup>
-            </FormField>
-          ) : null}
           {transport === 'tcp' ? (
             <div className='grid gap-3'>
-              <div className='grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
-                <FormField
-                  label='IP address'
-                  layout='vertical'
-                  required
-                  error={addressError || undefined}
-                >
-                  <Input
-                    ref={addressInput}
-                    name='address'
-                    required
-                    autoComplete='off'
-                    spellCheck={false}
-                    placeholder='192.168.1.20…'
-                    value={address}
-                    readOnly={pending === 'check'}
-                    onChange={event => {
-                      setAddress(event.target.value)
-                      setAddressError('')
-                      setTcpCheck(undefined)
-                      setTcpCheckError('')
-                    }}
-                  />
-                </FormField>
-                <FormField
-                  label='TCP port'
-                  layout='vertical'
-                  required
-                >
-                  <Input
-                    name='port'
-                    type='number'
-                    required
-                    min={1}
-                    max={65535}
-                    autoComplete='off'
-                    value={port}
-                    readOnly={pending === 'check'}
-                    onChange={event => {
-                      setPort(event.target.value)
-                      setAddressError('')
-                      setTcpCheck(undefined)
-                      setTcpCheckError('')
-                    }}
-                  />
-                </FormField>
-              </div>
-              <MutationButton
-                type='button'
-                variant='secondary'
-                className='w-fit'
-                pending={pending === 'check'}
-                disabled={Boolean(pending) || !address.trim() || !port.trim()}
-                pendingLabel='Checking…'
-                onClick={() => void checkTcp()}
-              >
-                Check connection
-              </MutationButton>
-              {tcpCheck ? (
+              {open && wirelessOpen && canConnect ? (
+                <WirelessPairingPanel
+                  canManageBroker={canManageBroker}
+                  initialAddress={address}
+                  onPaired={(host, connectionPort) => {
+                    setAddress(host)
+                    setPort(connectionPort ?? '')
+                    setAddressError('')
+                    setTcpCheck(undefined)
+                    setTcpCheckError('')
+                    setError('')
+                    setTransport('tcp')
+                    setShowPairedSummary(Boolean(connectionPort))
+                    setPairingFeedback(
+                      connectionPort
+                        ? `Paired with ${host}:${connectionPort}.`
+                        : 'Paired. Enter the connection port on the main Wireless debugging screen.'
+                    )
+                  }}
+                />
+              ) : null}
+              {pairingFeedback && !wirelessOpen ? (
                 <Notice
-                  {...tcpCheckNotices[tcpCheck]}
+                  tone='success'
+                  description={pairingFeedback}
                   actions={
-                    tcpCheck === 'not_allowed' && canManageBroker ? (
+                    showPairedSummary ? (
                       <Button
-                        asChild
-                        variant='secondary'
+                        type='button'
+                        size='sm'
+                        variant='ghost'
+                        onClick={() => {
+                          setShowPairedSummary(false)
+                          setPairingFeedback('')
+                        }}
                       >
-                        <Link href='/platform/external-adb#allowed-endpoints'>TCP allowlist</Link>
+                        Edit address
                       </Button>
                     ) : undefined
                   }
                 />
               ) : null}
-              {tcpCheckError ? (
-                <Notice
-                  tone='danger'
-                  title='Connection check unavailable'
-                  description={tcpCheckError}
-                />
-              ) : null}
+              <fieldset
+                disabled={wirelessOpen}
+                hidden={wirelessOpen || showPairedSummary}
+                className={wirelessOpen || showPairedSummary ? 'hidden' : 'grid gap-3'}
+              >
+                <div className='grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
+                  <FormField
+                    label='IP address'
+                    layout='vertical'
+                    required
+                    error={addressError || undefined}
+                  >
+                    <Input
+                      ref={addressInput}
+                      name='address'
+                      required
+                      autoComplete='off'
+                      spellCheck={false}
+                      placeholder='192.168.1.20…'
+                      value={address}
+                      readOnly={Boolean(pending)}
+                      onChange={event => {
+                        setAddress(event.target.value)
+                        setAddressError('')
+                        setTcpCheck(undefined)
+                        setTcpCheckError('')
+                      }}
+                    />
+                  </FormField>
+                  <FormField
+                    label='TCP port'
+                    layout='vertical'
+                    required
+                  >
+                    <Input
+                      name='port'
+                      type='number'
+                      required
+                      min={1}
+                      max={65535}
+                      autoComplete='off'
+                      value={port}
+                      readOnly={Boolean(pending)}
+                      onChange={event => {
+                        setPort(event.target.value)
+                        setAddressError('')
+                        setTcpCheck(undefined)
+                        setTcpCheckError('')
+                      }}
+                    />
+                  </FormField>
+                </div>
+                <MutationButton
+                  type='button'
+                  variant='secondary'
+                  className='w-fit'
+                  pending={pending === 'check'}
+                  disabled={Boolean(pending) || !address.trim() || !port.trim()}
+                  pendingLabel='Checking…'
+                  onClick={() => void checkTcp()}
+                >
+                  Check connection
+                </MutationButton>
+                {tcpCheck ? (
+                  <Notice
+                    {...tcpCheckNotices[tcpCheck]}
+                    description={
+                      tcpCheck === 'not_allowed' && canManageBroker
+                        ? `Allow TCP ports for this device address (${address.trim()}/32).`
+                        : tcpCheckNotices[tcpCheck].description
+                    }
+                    actions={
+                      tcpCheck === 'not_allowed' && canManageBroker ? (
+                        <MutationButton
+                          type='button'
+                          variant='secondary'
+                          pending={pending === 'allow'}
+                          pendingLabel='Allowing…'
+                          disabled={Boolean(pending)}
+                          onClick={() => void checkTcp(true)}
+                        >
+                          Allow this network
+                        </MutationButton>
+                      ) : undefined
+                    }
+                  />
+                ) : null}
+                {tcpCheckError ? (
+                  <Notice
+                    tone='danger'
+                    title='Connection check unavailable'
+                    description={tcpCheckError}
+                  />
+                ) : null}
+              </fieldset>
             </div>
           ) : (
             <div className='grid gap-3'>
@@ -380,21 +409,72 @@ export function ExternalDeviceRegistrationDialog({
               {scanError ? <Notice tone='danger'>{scanError}</Notice> : null}
             </div>
           )}
-          <FormField
-            label='Name'
-            layout='vertical'
-          >
-            <Input
-              name='name'
-              autoComplete='off'
-              placeholder={transport === 'usb' ? 'Lab phone…' : 'Android test VM…'}
-              required
-              minLength={2}
-              maxLength={100}
-            />
-          </FormField>
+          <div hidden={wirelessOpen}>
+            <FormField
+              label='Name'
+              layout='vertical'
+            >
+              <Input
+                name='name'
+                autoComplete='off'
+                placeholder={transport === 'usb' || pairingFeedback ? 'Lab phone…' : 'Android test VM…'}
+                required={!wirelessOpen}
+                minLength={2}
+                maxLength={100}
+              />
+            </FormField>
+          </div>
           {error ? <Notice tone='danger'>{error}</Notice> : null}
-          <DialogFooter>
+          <DialogFooter className='border-t border-surface-border pt-3'>
+            {(canConnect || canEnrollUsb) && (
+              <div className='mr-auto flex flex-wrap gap-1'>
+                {canConnect && !wirelessOpen ? (
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='sm'
+                    disabled={Boolean(pending)}
+                    onClick={() => {
+                      setTransport('wireless')
+                      setPairingFeedback('')
+                      setError('')
+                    }}
+                  >
+                    Pair over Wi-Fi
+                  </Button>
+                ) : null}
+                {selection !== 'tcp' ? (
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='sm'
+                    disabled={Boolean(pending)}
+                    onClick={() => {
+                      setTransport('tcp')
+                      setShowPairedSummary(false)
+                      setPairingFeedback('')
+                      setError('')
+                    }}
+                  >
+                    Enter TCP address manually
+                  </Button>
+                ) : null}
+                {canEnrollUsb && selection !== 'usb' ? (
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='sm'
+                    disabled={Boolean(pending)}
+                    onClick={() => {
+                      setTransport('usb')
+                      setError('')
+                    }}
+                  >
+                    Use USB
+                  </Button>
+                ) : null}
+              </div>
+            )}
             <DialogClose asChild>
               <Button
                 type='button'
@@ -404,14 +484,21 @@ export function ExternalDeviceRegistrationDialog({
                 Cancel
               </Button>
             </DialogClose>
-            <MutationButton
-              type='submit'
-              pending={pending === 'register'}
-              disabled={Boolean(pending) || (transport === 'usb' && !candidateId)}
-              pendingLabel='Registering…'
-            >
-              Register device
-            </MutationButton>
+            {!wirelessOpen && (
+              <MutationButton
+                type='submit'
+                pending={pending === 'register'}
+                disabled={
+                  Boolean(pending) ||
+                  (transport === 'tcp' &&
+                    (wirelessOpen || tcpCheck === 'not_allowed' || tcpCheck === 'network_blocked')) ||
+                  (transport === 'usb' && !candidateId)
+                }
+                pendingLabel='Registering…'
+              >
+                Register device
+              </MutationButton>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

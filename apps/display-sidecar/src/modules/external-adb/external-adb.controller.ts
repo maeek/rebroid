@@ -11,10 +11,13 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiBody, ApiOkResponse, ApiSecurity, ApiTags } from "@nestjs/swagger";
+import { isExternalWirelessPairing } from "@rebroid/android-application-core/android-device";
 import { z } from "zod";
 import { SidecarAuthGuard } from "../shared/sidecar-auth.guard";
 import { ExternalAdbAttachments } from "./external-adb-attachments";
 import {
+  WirelessPairingDto,
+  WirelessPairingResultDto,
   ExternalAdbCandidateDto,
   ExternalAdbConnectionDto,
   ExternalAdbDetachedDto,
@@ -30,7 +33,12 @@ const connectSchema = z.discriminatedUnion("transport", [
   }),
   z.strictObject({ transport: z.literal("tcp"), selector: z.string().max(21) }),
 ]);
-const proofs = ["physical", "challenge", "android_prompt"] as const;
+const proofs = [
+  "physical",
+  "challenge",
+  "android_prompt",
+  "phone_code",
+] as const;
 const tcpCheckSchema = z.strictObject({ endpoint: z.string().max(21) });
 
 @ApiTags("external-adb")
@@ -50,6 +58,16 @@ export class ExternalAdbController {
   @ApiOkResponse({ type: ExternalAdbSelectorDto })
   candidate(@Param("id", ParseUUIDPipe) id: string) {
     return this.attachments.resolveCandidate(id);
+  }
+
+  @Post("wireless-pair")
+  @HttpCode(200)
+  @ApiBody({ type: WirelessPairingDto })
+  @ApiOkResponse({ type: WirelessPairingResultDto })
+  pairWireless(@Body() body: unknown) {
+    if (!isExternalWirelessPairing(body))
+      throw new BadRequestException("Invalid wireless pairing request.");
+    return this.attachments.pairWireless(body);
   }
 
   @Post("tcp-check")
@@ -122,7 +140,10 @@ export class ExternalAdbController {
     schema: {
       type: "object",
       required: ["proof"],
-      properties: { proof: { type: "string", enum: [...proofs] } },
+      properties: {
+        proof: { type: "string", enum: [...proofs] },
+        code: { type: "string", pattern: "^[0-9]{6}$", writeOnly: true },
+      },
     },
   })
   @ApiOkResponse({ type: ExternalAdbConnectionDto })
@@ -131,10 +152,23 @@ export class ExternalAdbController {
     @Param("attemptId", ParseUUIDPipe) attemptId: string,
     @Body() body: unknown,
   ) {
-    const input = z.strictObject({ proof: z.enum(proofs) }).safeParse(body);
+    const input = z
+      .strictObject({
+        proof: z.enum(proofs),
+        code: z
+          .string()
+          .regex(/^[0-9]{6}$/)
+          .optional(),
+      })
+      .safeParse(body);
     if (!input.success)
       throw new BadRequestException("Invalid verification proof.");
-    return this.attachments.verify(id, attemptId, input.data.proof);
+    return this.attachments.verify(
+      id,
+      attemptId,
+      input.data.proof,
+      input.data.code,
+    );
   }
 
   @Delete("devices/:id/attempts/:attemptId")

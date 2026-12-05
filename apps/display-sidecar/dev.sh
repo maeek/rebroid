@@ -43,6 +43,20 @@ start_broker() {
   export DISPLAY_SIDECAR_SHARED_SECRET="$broker_secret"
   export EXTERNAL_ADB_TCP_ENDPOINTS="${EXTERNAL_ADB_TCP_ENDPOINTS:-$(read_external_config endpoints)}"
   export EXTERNAL_ADB_KEYS_DIRECTORY="${EXTERNAL_ADB_KEYS_DIRECTORY:-./data/external-adb-keys}"
+  # A native development broker shares the Wi-Fi LAN with the phone.
+  if [ -z "${EXTERNAL_ADB_DEVICE_INTERFACE+x}" ]; then
+    if command -v networksetup >/dev/null 2>&1; then
+      EXTERNAL_ADB_DEVICE_INTERFACE="$(networksetup -listallhardwareports | awk '/^Hardware Port: (Wi-Fi|AirPort)$/ {getline; print $2; exit}')"
+    else
+      for radio in /sys/class/net/*/wireless; do
+        [ -d "$radio" ] || continue
+        iface="${radio%/wireless}"
+        EXTERNAL_ADB_DEVICE_INTERFACE="${iface##*/}"
+        break
+      done
+    fi
+    export EXTERNAL_ADB_DEVICE_INTERFACE
+  fi
   exec node dist/main.js
 }
 

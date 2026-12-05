@@ -443,8 +443,14 @@
                     "enum": [
                       "physical",
                       "challenge",
-                      "android_prompt"
+                      "android_prompt",
+                      "phone_code"
                     ]
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[0-9]{6}$",
+                    "writeOnly": true
                   }
                 }
               }
@@ -2354,6 +2360,42 @@
           "adb"
         ]
       }
+    },
+    "/rebroid/external-adb/wireless-pair": {
+      "post": {
+        "operationId": "ExternalAdbController_pairWireless",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WirelessPairingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WirelessPairingResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sidecar-secret": []
+          }
+        ],
+        "tags": [
+          "external-adb"
+        ]
+      }
     }
   },
   "info": {
@@ -2551,9 +2593,31 @@
           "status"
         ]
       },
+      "ExternalDisplaySizeDto": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          }
+        },
+        "required": [
+          "width",
+          "height"
+        ]
+      },
       "ExternalAdbConnectionDto": {
         "type": "object",
         "properties": {
+          "displaySize": {
+            "$ref": "#/components/schemas/ExternalDisplaySizeDto"
+          },
           "state": {
             "type": "string",
             "enum": [
@@ -4010,6 +4074,60 @@
         },
         "required": [
           "files"
+        ]
+      },
+      "WirelessPairingDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "qr",
+              "code"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "endpoint": {
+            "type": "string",
+            "description": "Pairing IP address and port for code pairing."
+          },
+          "service": {
+            "type": "string",
+            "description": "Random service instance in the QR code."
+          }
+        },
+        "required": [
+          "method",
+          "password"
+        ]
+      },
+      "WirelessPairingResultDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "paired",
+              "not_allowed",
+              "network_blocked",
+              "failed",
+              "busy",
+              "discovery_unavailable"
+            ]
+          },
+          "pairingEndpoint": {
+            "type": "string"
+          },
+          "connectionEndpoint": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
         ]
       }
     }

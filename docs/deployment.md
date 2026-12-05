@@ -112,8 +112,9 @@ persists the saved list and synchronizes it to the broker. Removing an entry ret
 whose endpoints are no longer covered once the broker receives the change. Deployments can
 supply the environment list to both services until an administrator saves a list in the console.
 
-The broker rejects TCP targets on its directly attached networks, including targets listed in
-the console. Use a routed device network or an authenticated tunnel for legacy TCP ADB.
+The broker protects directly attached service networks. For phones on a directly attached device LAN, set `EXTERNAL_ADB_DEVICE_INTERFACE` to the name of the dedicated device interface **inside the broker**. Keep the private Compose service bridge protected. The broker still requires an allowlisted address and rejects its own addresses. The native development launcher selects the host Wi-Fi interface when available. Set the variable explicitly for a wired device LAN.
+
+Wireless pairing uses Android SDK Platform Tools in the external broker. Code pairing works across routed networks with both Android ports reachable. QR pairing additionally requires the phone’s multicast DNS announcements to reach the broker. The default Compose bridge typically isolates LAN multicast. Use code pairing there, or configure a multicast DNS reflector for the phone’s pairing and connection services between the device LAN and the broker bridge.
 
 For host USB on native Linux, add `deploy/compose.usb.yaml`. Set `EXTERNAL_ADB_USB_PORTS`
 to the approved port paths reported by native ADB. Set `EXTERNAL_ADB_USB_GID` to the numeric

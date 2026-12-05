@@ -1,61 +1,47 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { IconPlus } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Notice } from '@/components/ui/notice'
-import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
-import { VirtualCardGrid } from '@/shared/ui/virtual-card-grid'
 import { ExternalDeviceRegistrationDialog } from '../register-device/registration-dialog'
 import { AvailabilityNotice } from './availability-notice'
-import { ExternalDeviceConnection, type ExternalDeviceInteraction } from './device-connection'
+import { DeviceGallery } from './device-gallery'
+import styles from './device-gallery.module.css'
 import type { ExternalDevice, ExternalDeviceAvailability } from '@/shared/contracts/external-device'
 
 export function ExternalDevicesPage({
-  shortcuts,
   initialDevices,
   availability,
   administrator,
   canEnroll,
   canConnect,
+  canPreview = false,
   userId,
   openRegistration = false,
   loading = false
 }: {
-  shortcuts?: ReactNode
   initialDevices: ExternalDevice[]
   availability?: ExternalDeviceAvailability
   administrator: boolean
   canEnroll: boolean
   canConnect: boolean
+  canPreview?: boolean
   userId: string
   openRegistration?: boolean
   loading?: boolean
 }) {
   const router = useRouter()
   const [devices, setDevices] = useState(initialDevices)
-  const [interactions, setInteractions] = useState(() => new Map<string, ExternalDeviceInteraction>())
-  const updateInteraction = (id: string, patch: ExternalDeviceInteraction) => {
-    setInteractions(current => {
-      const state = { ...current.get(id), ...patch }
-      const next = new Map(current)
-      if (state.pending || state.error || state.forgetting || state.verification) next.set(id, state)
-      else next.delete(id)
-      return next
-    })
-  }
-  const keepMountedIds = new Set(
-    Array.from(interactions).flatMap(([id, state]) => (state.forgetting || state.pending ? [id] : []))
-  )
   const [registrationOpen, setRegistrationOpen] = useState(openRegistration)
   const enabled = availability?.enabled === true
   const status = availability?.status
+  const showGallery = loading || devices.length > 0
   const canRegister = !loading && canEnroll && enabled
   const showRegistration = () => setRegistrationOpen(true)
   const closeRegistration = () => {
@@ -71,42 +57,43 @@ export function ExternalDevicesPage({
   }
   const canEnrollUsb = administrator && availability?.usb === 'configured'
   const description = canEnrollUsb
-    ? 'Connect Android devices over USB or ADB over TCP.'
-    : 'Connect Android devices using an approved ADB address and port.'
+    ? 'Pair an Android phone over Wi-Fi, connect over USB, or enter an ADB address.'
+    : 'Pair an Android phone over Wi-Fi or register an existing ADB connection.'
+  let emptyDescription = 'Ask an administrator for the Enroll external devices privilege to add your own devices.'
+  if (canEnroll) {
+    emptyDescription = canConnect
+      ? 'Register a device, then verify its ADB connection to open the viewer.'
+      : 'You can register a device. Ask an administrator for Use external devices permission to connect it.'
+  }
+  let headerAction
+  if (loading) headerAction = <Skeleton className='h-(--page-header-control-size) w-36' />
+  else if (canRegister)
+    headerAction = (
+      <Button onClick={showRegistration}>
+        <IconPlus
+          aria-hidden
+          className='size-4'
+        />{' '}
+        Register device
+      </Button>
+    )
   return (
-    <StandardPage>
+    <StandardPage className={showGallery ? styles.page : undefined}>
       <PageHeader
         title='Devices'
         section={{ label: 'Devices' }}
         breadcrumbLabel='All devices'
-        description={loading ? 'Connect an Android device over ADB.' : description}
-        actions={
-          canRegister ? (
-            <Button onClick={showRegistration}>
-              <IconPlus
-                aria-hidden
-                className='size-4'
-              />{' '}
-              Register device
-            </Button>
-          ) : undefined
-        }
+        description={description}
+        actions={headerAction}
       />
-      <PageContent>
-        {loading ? (
-          <Notice
-            loading
-            title={<Skeleton className='h-4 w-48' />}
-            description={<Skeleton className='h-4 w-full max-w-md' />}
-          />
-        ) : null}
+      <PageContent className={showGallery ? styles.content : undefined}>
         {!loading && status && status !== 'available' ? (
           <AvailabilityNotice
             status={status}
             administrator={administrator}
           />
         ) : null}
-        {enabled && devices.length === 0 ? (
+        {!showGallery && enabled ? (
           <StateView
             kind='empty'
             headingLevel={2}
@@ -114,65 +101,25 @@ export function ExternalDevicesPage({
             artwork='external-devices'
             artworkSize='page'
             title='No external devices yet'
-            description={
-              canEnroll
-                ? 'Register a device, then verify its ADB connection to open the viewer.'
-                : 'Ask an administrator for the Enroll external devices privilege to add your own devices.'
-            }
+            description={emptyDescription}
             actions={
               canRegister ? [{ label: 'Register device', onClick: showRegistration, variant: 'primary' }] : undefined
             }
           />
         ) : null}
-        {devices.length > 0 ? (
-          <Section
-            surface='plain'
-            title='Registered devices'
-          >
-            <VirtualCardGrid
-              label='Registered devices'
-              items={devices}
-              keepMountedIds={keepMountedIds}
-              className='[--grid-columns:1] lg:[--grid-columns:2] 2xl:[--grid-columns:3]'
-              rowClassName='items-start gap-4'
-              rowGapClassName='pb-4'
-              estimatedRowHeight={224}
-              renderItem={device => (
-                <ExternalDeviceConnection
-                  key={device.id}
-                  device={device}
-                  linkToDetails
-                  enabled={enabled}
-                  canEnroll={canEnroll}
-                  canConnect={canConnect}
-                  ownedByCurrentUser={device.ownerUserId === userId}
-                  interaction={{
-                    state: interactions.get(device.id),
-                    update: patch => updateInteraction(device.id, patch)
-                  }}
-                  onChange={changed =>
-                    setDevices(current => current.map(row => (row.id === changed.id ? changed : row)))
-                  }
-                  onForget={() => {
-                    setDevices(current => current.filter(row => row.id !== device.id))
-                    updateInteraction(device.id, {
-                      pending: undefined,
-                      error: undefined,
-                      forgetting: false,
-                      verification: undefined
-                    })
-                  }}
-                />
-              )}
-            />
-          </Section>
+        {showGallery ? (
+          <DeviceGallery
+            loading={loading}
+            devices={devices}
+            canPreview={device => enabled && canConnect && canPreview && device.ownerUserId === userId}
+          />
         ) : null}
-        {enabled && canConnect ? shortcuts : null}
       </PageContent>
       {canRegister ? (
         <ExternalDeviceRegistrationDialog
           open={registrationOpen}
           canEnrollUsb={canEnrollUsb}
+          canConnect={canConnect}
           canManageBroker={administrator}
           onClose={closeRegistration}
           onRegistered={openRegisteredDevice}

@@ -8,11 +8,29 @@ import { join } from "node:path";
 import test from "node:test";
 import type { SidecarConfigService } from "../shared/sidecar-config.service";
 import { SidecarFeatureService } from "../shared/sidecar-feature.service";
+import { parsePrimaryDisplaySize } from "./display-size";
 import { ExternalAdbAttachments } from "./external-adb-attachments";
 import { attachmentAdbHost } from "./attachment-adb-client";
 import type { AdbDaemon, ExternalAdbDaemon } from "./external-adb-daemon";
 import { openTcpAttachmentRelay } from "./tcp-attachment-relay";
 import { checkTcpPort } from "./tcp-port-check";
+
+test("falls back to the primary override or physical dimensions on older Android versions", () => {
+  const physical = "Physical size: 1080x2400";
+  const external = "Display id 2: DisplayInfo{real 1920 x 1080}";
+  assert.deepEqual(
+    parsePrimaryDisplaySize(
+      [external, physical, "Override size: 720x1600"].join("\n"),
+    ),
+    { width: 720, height: 1600 },
+  );
+  assert.deepEqual(parsePrimaryDisplaySize(physical), {
+    width: 1080,
+    height: 2400,
+  });
+  assert.equal(parsePrimaryDisplaySize(external), undefined);
+  assert.equal(parsePrimaryDisplaySize("Physical size: 0x2400"), undefined);
+});
 
 test("TCP reachability checks close the socket without sending ADB data", async () => {
   let bytesRead: number | undefined;
@@ -45,7 +63,21 @@ test("USB admission retires the selected transport after replacement or daemon l
     "phone-1\tunauthorized usb:1-2 transport_id:7\nother\tdevice usb:1-3 transport_id:8\n";
   const server = createServer((socket) => {
     socket.once("data", (chunk) => {
-      assert.equal(chunk.toString().slice(4), "host:devices-l");
+      const service = chunk.toString().slice(4);
+      if (service.startsWith("host:transport-id:")) {
+        socket.write("OKAY");
+        socket.once("data", (shell) => {
+          assert.match(
+            shell.toString().slice(4),
+            /^shell:cmd display get-displays/,
+          );
+          socket.end(
+            "OKAYDisplay id 0: DisplayInfo{real 2400 x 1080}\nPhysical size: 1080x2400\n",
+          );
+        });
+        return;
+      }
+      assert.equal(service, "host:devices-l");
       socket.end(
         `OKAY${Buffer.byteLength(inventory).toString(16).padStart(4, "0")}${inventory}`,
       );
@@ -100,6 +132,7 @@ test("USB admission retires the selected transport after replacement or daemon l
     inventory = inventory.replace("unauthorized", "device");
     const ready = await attachments.verify(id, attempt, "physical");
     assert.equal(ready.state, "ready");
+    assert.deepEqual(ready.displaySize, { width: 2400, height: 1080 });
     assert.ok(ready.attachmentId);
     const target = attachments.requireVerified(ready.attachmentId, id);
     assert.equal(target.transportId, "7");
@@ -194,5 +227,134 @@ test("a stale TCP reconnect cannot create a second upstream connection", async (
   } finally {
     relay.close();
     await new Promise<void>((resolve) => peer.close(() => resolve()));
+  }
+});
+
+test("TCP phones require the notification code from the current transport before viewer admission", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date() });
+  const directory = await mkdtemp(join(tmpdir(), "rebroid-phone-test-"));
+  const path = join(directory, "adb");
+  let serial = "";
+  let pin = "";
+  let deliveries = 0;
+  let transportId = "10";
+  const server = createServer((socket) => {
+    socket.on("data", (chunk) => {
+      const command = chunk.toString().slice(4);
+      const reply = (value: string) =>
+        socket.end(
+          "OKAY" +
+            Buffer.byteLength(value).toString(16).padStart(4, "0") +
+            value,
+        );
+      if (command.startsWith("host:connect:")) {
+        serial = command.slice("host:connect:".length);
+        reply("connected");
+      } else if (command.startsWith("host:disconnect:")) reply("disconnected");
+      else if (command === "host:devices-l")
+        reply(serial + " device transport_id:" + transportId + "\n");
+      else if (command === "host:transport-id:" + transportId)
+        socket.write("OKAY");
+      else if (command.startsWith("shell:cmd notification post ")) {
+        pin = command.match(/Enter ([0-9]{6}) in Rebroid/)![1];
+        assert.ok(command.endsWith("&& echo REBROID_NOTIFICATION_SENT"));
+        deliveries++;
+        socket.end(
+          deliveries === 2 ? "OKAYREBROID_NOTIFICATION_SENT\n" : "FAIL",
+        );
+      } else socket.end("FAIL");
+    });
+  }).listen(path);
+  await once(server, "listening");
+  const daemon = {
+    socket: path,
+    alive: true,
+    relayPorts: new Set(),
+  } as AdbDaemon;
+  const endpoint = "192.0.2.31:41234";
+  const config = {
+    hasSharedSecret: true,
+    externalAdbEnabled: true,
+    externalAdbTcpEndpoints: new Set([endpoint]),
+  } as unknown as SidecarConfigService;
+  const features = new SidecarFeatureService(config);
+  features.apply({
+    revision: 1,
+    features: [
+      { key: "feature.display-virtual", effective: false },
+      { key: "feature.display-webrtc", effective: false },
+      { key: "feature.external-devices", effective: true },
+    ],
+  });
+  const attachments = new ExternalAdbAttachments(
+    config,
+    { open: async () => daemon } as ExternalAdbDaemon,
+    features,
+  );
+  const id = randomUUID();
+  const attempt = randomUUID();
+  const next = randomUUID();
+  try {
+    await attachments.connect(id, attempt, "tcp", endpoint);
+    const snapshot = features.state();
+    const advanceObserved = async (ms: number, currentAttempt = attempt) => {
+      t.mock.timers.tick(ms);
+      features.apply(snapshot);
+      return attachments.inspect(id, currentAttempt);
+    };
+    // Keep observing the same phone while the operator finds the notification action.
+    await advanceObserved(50_000);
+    await advanceObserved(50_000);
+    await assert.rejects(attachments.verify(id, attempt, "phone_code"));
+    const deliveredPin = pin;
+    assert.equal(
+      (await advanceObserved(30_000)).state,
+      "awaiting_verification",
+    );
+    const sent = await attachments.verify(id, attempt, "phone_code");
+    assert.equal(pin, deliveredPin);
+    assert.equal(sent.state, "awaiting_verification");
+    assert.equal(sent.attachmentId, null);
+    assert.match(pin, /^[0-9]{6}$/);
+    await assert.rejects(
+      attachments.verify(
+        id,
+        attempt,
+        "phone_code",
+        pin === "000000" ? "000001" : "000000",
+      ),
+    );
+    const firstPin = pin;
+    await assert.rejects(attachments.verify(id, attempt, "phone_code"));
+    assert.equal(pin, firstPin);
+    const ready = await attachments.verify(id, attempt, "phone_code", pin);
+    assert.equal(ready.state, "ready");
+    assert.equal(
+      attachments.requireVerified(ready.attachmentId!, id).transportId,
+      transportId,
+    );
+    transportId = "11";
+    assert.equal((await attachments.inspect(id, attempt)).state, "offline");
+    assert.throws(() => attachments.requireVerified(ready.attachmentId!, id));
+    await assert.rejects(attachments.verify(id, attempt, "phone_code", pin));
+
+    // A resend must not renew the original code deadline.
+    await attachments.detach(id, attempt);
+    await attachments.connect(id, next, "tcp", endpoint);
+    await assert.rejects(attachments.verify(id, next, "phone_code"));
+    await advanceObserved(50_000, next);
+    await advanceObserved(50_000, next);
+    await assert.rejects(attachments.verify(id, next, "phone_code"));
+    assert.equal(
+      (await advanceObserved(21_000, next)).failure,
+      "attempt_expired",
+    );
+    await assert.rejects(attachments.verify(id, next, "phone_code", pin));
+  } finally {
+    await attachments.detach(id, attempt);
+    await attachments.detach(id, next);
+    attachments.onModuleDestroy();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await rm(directory, { force: true, recursive: true });
   }
 });

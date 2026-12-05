@@ -15,6 +15,7 @@ import {
   createExternalAdbTcpAllowlist,
   isExternalAdbTcpAllowlistEntry,
   type ExternalDeviceConnection,
+  type ExternalWirelessPairing,
   type ExternalDeviceVerificationProof,
 } from '@rebroid/android-application-core/android-device';
 import { randomUUID } from 'node:crypto';
@@ -43,7 +44,10 @@ type RegisterExternalDevice = { name: string } & (
   | { transport: 'usb'; candidateId: string }
 );
 
-const disconnected = (): ExternalDeviceConnection => ({
+const disconnected = (
+  previous?: ExternalDeviceConnection,
+): ExternalDeviceConnection => ({
+  ...(previous?.displaySize && { displaySize: previous.displaySize }),
   attemptId: null,
   attachmentId: null,
   state: 'disconnected',
@@ -68,17 +72,19 @@ export class ExternalAndroidDevicesService
   ) {}
 
   async onModuleInit() {
-    await this.devices.update(
-      { attemptId: Not(IsNull()) },
-      {
-        connection: {
-          ...disconnected(),
-          state: 'offline',
-          failure: 'verification_required',
-          observedAt: new Date().toISOString(),
+    for (const device of await this.activeDevices()) {
+      await this.devices.update(
+        { id: device.id, attemptId: device.attemptId! },
+        {
+          connection: {
+            ...disconnected(device.connection),
+            state: 'offline',
+            failure: 'verification_required',
+            observedAt: new Date().toISOString(),
+          },
         },
-      },
-    );
+      );
+    }
   }
 
   @Cron('*/5 * * * * *', {
@@ -233,6 +239,17 @@ export class ExternalAndroidDevicesService
     return this.broker.listCandidates();
   }
 
+  async pairWireless(
+    input: ExternalWirelessPairing,
+    actor: ExternalDeviceActor,
+  ) {
+    this.requireEnrollment(actor);
+    this.requireUse(actor);
+    this.assertEnabled();
+    await this.broker.synchronizeViewerFeatures();
+    return this.broker.pairWireless(input);
+  }
+
   async checkTcpEndpoint(
     endpoint: string,
     actor: ExternalDeviceActor,
@@ -337,17 +354,30 @@ export class ExternalAndroidDevicesService
     actor: ExternalDeviceActor,
     maxOpenDevices?: number,
     maxSessionSeconds?: number,
+    endpoint?: string,
   ) {
     return this.exclusive(id, async () => {
       this.requireUse(actor);
       const device = await this.getForConnection(id, actor);
       this.assertEnabled();
+      if (endpoint !== undefined) {
+        this.requireEnrollment(actor);
+        if (device.transport !== 'tcp' || actor.userId !== device.ownerUserId)
+          throw new ForbiddenException(
+            'Only the owner can change a TCP address.',
+          );
+        if (device.attemptId && device.connection.state !== 'offline')
+          throw new ConflictException(
+            'Disconnect before changing the address.',
+          );
+      }
+      const selector = endpoint ?? device.selector;
       await this.broker.synchronizeViewerFeatures();
       if (device.attemptId && device.connection.state !== 'offline')
         return this.observe(device);
       if (
         device.transport === 'tcp' &&
-        !(await this.isApprovedTcpEndpoint(device.selector))
+        !(await this.isApprovedTcpEndpoint(selector))
       ) {
         throw new BadRequestException({
           code: 'external_adb_endpoint_forbidden',
@@ -357,34 +387,48 @@ export class ExternalAndroidDevicesService
       if (device.attemptId) await this.detach(device);
       const attemptId = randomUUID();
       const connection: ExternalDeviceConnection = {
-        ...disconnected(),
+        ...disconnected(device.connection),
         attemptId,
         state: 'connecting',
         observedAt: new Date().toISOString(),
       };
-      await this.devices.manager.transaction(async (manager) => {
-        if (this.features?.isEnabled('feature.resource-quota')) {
-          await assertOpenDeviceSlot(
-            manager,
-            device.ownerUserId,
-            maxOpenDevices,
-          );
-        }
-        const admitted = await manager
-          .getRepository(ExternalAndroidDevice)
-          .update(
-            { id, attemptId: IsNull() },
-            {
-              attemptId,
-              connection,
-              lastActivityAt: null,
-              maxSessionSeconds: maxSessionSeconds ?? null,
-            },
-          );
-        if (admitted.affected !== 1)
-          throw new ConflictException('Device connection changed.');
-      });
-      Object.assign(device, { attemptId, connection });
+      await this.devices.manager
+        .transaction(async (manager) => {
+          if (this.features?.isEnabled('feature.resource-quota')) {
+            await assertOpenDeviceSlot(
+              manager,
+              device.ownerUserId,
+              maxOpenDevices,
+            );
+          }
+          const admitted = await manager
+            .getRepository(ExternalAndroidDevice)
+            .update(
+              { id, attemptId: IsNull() },
+              {
+                selector,
+                attemptId,
+                connection,
+                lastActivityAt: null,
+                maxSessionSeconds: maxSessionSeconds ?? null,
+              },
+            );
+          if (admitted.affected !== 1)
+            throw new ConflictException('Device connection changed.');
+        })
+        .catch((error: unknown) => {
+          if (
+            error instanceof Error &&
+            'code' in error &&
+            error.code === 'SQLITE_CONSTRAINT_UNIQUE'
+          )
+            throw new ConflictException({
+              code: 'external_adb_already_registered',
+              message: 'This device is already registered.',
+            });
+          throw error;
+        });
+      Object.assign(device, { attemptId, connection, selector });
       const measure = this.metrics?.beginExternalAttachmentOperation(
         device.transport,
         'connect',
@@ -441,6 +485,7 @@ export class ExternalAndroidDevicesService
     attemptId: string,
     proof: ExternalDeviceVerificationProof,
     actor: ExternalDeviceActor,
+    code?: string,
   ) {
     this.requireEnrollment(actor);
     return this.exclusive(id, async () => {
@@ -454,7 +499,7 @@ export class ExternalAndroidDevicesService
       try {
         const recorded = await this.record(
           device,
-          await this.broker.verify(id, attemptId, proof),
+          await this.broker.verify(id, attemptId, proof, code),
         );
         measure?.(recorded.connection.failure ?? recorded.connection.state);
         return recorded;
@@ -470,7 +515,7 @@ export class ExternalAndroidDevicesService
       const device = await this.get(id, actor);
       if (device.attemptId) await this.detach(device);
       const connection = {
-        ...disconnected(),
+        ...disconnected(device.connection),
         observedAt: new Date().toISOString(),
       };
       await this.devices.update({ id, attemptId: IsNull() }, { connection });
@@ -536,6 +581,10 @@ export class ExternalAndroidDevicesService
         connection.failure ?? 'transport_unavailable',
       );
     }
+    const displaySize =
+      (connection.state === 'ready' && connection.displaySize) ||
+      device.connection.displaySize;
+    connection = { ...connection, displaySize };
     const changed = await this.devices.update(
       { id: device.id, attemptId },
       {
@@ -557,7 +606,7 @@ export class ExternalAndroidDevicesService
   ) {
     if (!device.attemptId) return device;
     const connection: ExternalDeviceConnection = {
-      ...disconnected(),
+      ...disconnected(device.connection),
       state: 'offline',
       failure,
       observedAt: new Date().toISOString(),
@@ -579,7 +628,7 @@ export class ExternalAndroidDevicesService
     const attemptId = device.attemptId;
     if (!attemptId) return;
     const connection: ExternalDeviceConnection = {
-      ...disconnected(),
+      ...disconnected(device.connection),
       state: 'offline',
       failure: device.connection.failure ?? 'verification_required',
       observedAt: new Date().toISOString(),

@@ -1,6 +1,8 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import {
   externalAdbTcpCheckStatuses,
+  externalWirelessPairingStatuses,
+  type ExternalWirelessPairingResult,
   type ExternalAdbTcpCheckStatus,
   externalDeviceFailures,
   externalDeviceStates,
@@ -14,7 +16,16 @@ export class ExternalAdbTcpCheckDto {
   status!: ExternalAdbTcpCheckStatus;
 }
 
+class ExternalDisplaySizeDto {
+  @ApiProperty({ type: "integer", minimum: 1, maximum: 65535 })
+  width!: number;
+  @ApiProperty({ type: "integer", minimum: 1, maximum: 65535 })
+  height!: number;
+}
+
 export class ExternalAdbConnectionDto implements ExternalDeviceConnection {
+  @ApiPropertyOptional({ type: ExternalDisplaySizeDto })
+  displaySize?: ExternalDisplaySizeDto;
   @ApiProperty({ enum: externalDeviceStates })
   state!: ExternalDeviceState;
   @ApiProperty({ enum: externalDeviceFailures, nullable: true })
@@ -53,4 +64,28 @@ export class ExternalAdbInstructionsDto {
 export class ExternalAdbDetachedDto {
   @ApiProperty()
   detached!: boolean;
+}
+
+export class WirelessPairingDto {
+  @ApiProperty({ enum: ["qr", "code"] })
+  method!: "qr" | "code";
+  @ApiProperty({ writeOnly: true })
+  password!: string;
+  @ApiPropertyOptional({
+    description: "Pairing IP address and port for code pairing.",
+  })
+  endpoint?: string;
+  @ApiPropertyOptional({
+    description: "Random service instance in the QR code.",
+  })
+  service?: string;
+}
+
+export class WirelessPairingResultDto implements ExternalWirelessPairingResult {
+  @ApiProperty({ enum: externalWirelessPairingStatuses })
+  status!: ExternalWirelessPairingResult["status"];
+  @ApiPropertyOptional()
+  pairingEndpoint?: string;
+  @ApiPropertyOptional()
+  connectionEndpoint?: string;
 }

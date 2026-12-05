@@ -17,6 +17,8 @@ import {
 import { ApiBody, ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   externalDeviceVerificationProofs,
+  isExternalWirelessPairing,
+  isExternalAdbTcpEndpoint,
   isExternalAdbTcpAllowlistEntry,
   maxExternalAdbTcpEndpoints,
 } from '@rebroid/android-application-core/android-device';
@@ -32,6 +34,8 @@ import {
   ExternalDeviceTcpCheckDto,
   ExternalDeviceVerificationInstructionsDto,
   ExternalTcpEndpointDto,
+  WirelessPairingDto,
+  WirelessPairingResultDto,
   ExternalTcpPolicyDto,
   ForgottenExternalDeviceDto,
   RegisterExternalAndroidDeviceDto,
@@ -60,6 +64,10 @@ const registration = z.discriminatedUnion('transport', [
 const verification = z.strictObject({
   attemptId: z.uuid(),
   proof: z.enum(externalDeviceVerificationProofs),
+  code: z
+    .string()
+    .regex(/^[0-9]{6}$/)
+    .optional(),
 });
 const tcpCheck = z.strictObject({ endpoint: z.string().max(21) });
 const tcpPolicy = z.strictObject({
@@ -118,6 +126,16 @@ export class ExternalAndroidDevicesController {
   @ApiOkResponse({ type: ExternalDeviceCandidateDto, isArray: true })
   candidates(@Headers() headers: ActorHeaders) {
     return this.devices.candidates(actorFrom(headers));
+  }
+
+  @Post('wireless-pair')
+  @HttpCode(200)
+  @ApiBody({ type: WirelessPairingDto })
+  @ApiOkResponse({ type: WirelessPairingResultDto })
+  pairWireless(@Body() body: unknown, @Headers() headers: ActorHeaders) {
+    if (!isExternalWirelessPairing(body))
+      throw new BadRequestException('Invalid wireless pairing request.');
+    return this.devices.pairWireless(body, actorFrom(headers));
   }
 
   @Post('tcp-check')
@@ -181,15 +199,35 @@ export class ExternalAndroidDevicesController {
 
   @Post(':id/connect')
   @HttpCode(200)
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: {
+        endpoint: {
+          type: 'string',
+          description: 'Updated TCP connection address when reconnecting.',
+        },
+      },
+    },
+  })
   @ApiOpenAppQuota()
   @ApiHeader({ name: 'x-rebroid-max-session-seconds', required: false })
   @ApiOkResponse({ type: ExternalAndroidDeviceDto })
   async connect(
     @Param('id', ParseUUIDPipe) id: string,
     @Headers() headers: ActorHeaders,
+    @Body() body: unknown,
     @OpenAppQuota() maxOpenDevices?: number,
     @Headers('x-rebroid-max-session-seconds') maxSessionSeconds?: string,
   ) {
+    const input = z
+      .strictObject({
+        endpoint: z.string().refine(isExternalAdbTcpEndpoint).optional(),
+      })
+      .safeParse(body ?? {});
+    if (!input.success)
+      throw new BadRequestException('Invalid TCP connection address.');
     const timeout = z.coerce
       .number()
       .int()
@@ -205,6 +243,7 @@ export class ExternalAndroidDevicesController {
         actorFrom(headers),
         maxOpenDevices,
         timeout.data,
+        input.data.endpoint,
       ),
     );
   }
@@ -249,6 +288,7 @@ export class ExternalAndroidDevicesController {
         input.data.attemptId,
         input.data.proof,
         actorFrom(headers),
+        input.data.code,
       ),
     );
   }

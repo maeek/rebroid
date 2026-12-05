@@ -81,7 +81,7 @@ with its own ADB server and keys.
    Open **Devices → All devices** in the sidebar. The authenticated broker check works without an
    attached Android device.
 
-Use this setup for console and API development on macOS, including the broker availability check.
+For a local phone, use Android SDK Platform Tools 37 or later for wireless pairing. The development broker uses the host Wi-Fi interface for approved devices. To select a different device LAN, set `EXTERNAL_ADB_DEVICE_INTERFACE` in `apps/display-sidecar/.env`.
 Use the [main Compose stack on Linux](docs/deployment.md#external-android-devices) for live Android
 connections and viewer testing. For broker-only debugging, run `pnpm dev:external-adb`.
 

@@ -768,6 +768,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rebroid/external-adb/wireless-pair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ExternalAdbController_pairWireless"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -820,7 +836,12 @@ export interface components {
             /** @enum {string} */
             status: "reachable" | "not_allowed" | "network_blocked" | "refused" | "timed_out" | "unreachable";
         };
+        ExternalDisplaySizeDto: {
+            width: number;
+            height: number;
+        };
         ExternalAdbConnectionDto: {
+            displaySize?: components["schemas"]["ExternalDisplaySizeDto"];
             /** @enum {string} */
             state: "disconnected" | "connecting" | "awaiting_android_approval" | "awaiting_usb_replug" | "awaiting_verification" | "ready" | "offline";
             /** @enum {string|null} */
@@ -1414,6 +1435,21 @@ export interface components {
         AdbListFilesResultDto: {
             files: string[];
         };
+        WirelessPairingDto: {
+            /** @enum {string} */
+            method: "qr" | "code";
+            password: string;
+            /** @description Pairing IP address and port for code pairing. */
+            endpoint?: string;
+            /** @description Random service instance in the QR code. */
+            service?: string;
+        };
+        WirelessPairingResultDto: {
+            /** @enum {string} */
+            status: "waiting" | "paired" | "not_allowed" | "network_blocked" | "failed" | "busy" | "discovery_unavailable";
+            pairingEndpoint?: string;
+            connectionEndpoint?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1686,7 +1722,8 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    proof: "physical" | "challenge" | "android_prompt";
+                    proof: "physical" | "challenge" | "android_prompt" | "phone_code";
+                    code?: string;
                 };
             };
         };
@@ -2805,6 +2842,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdbListFilesResultDto"];
+                };
+            };
+        };
+    };
+    ExternalAdbController_pairWireless: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WirelessPairingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WirelessPairingResultDto"];
                 };
             };
         };

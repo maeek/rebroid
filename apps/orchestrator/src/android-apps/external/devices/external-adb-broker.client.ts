@@ -10,6 +10,9 @@ import { SettingsService } from '../../../settings/settings.service';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import {
   externalAdbTcpCheckStatuses,
+  externalWirelessPairingStatuses,
+  type ExternalWirelessPairing,
+  isExternalAdbTcpEndpoint,
   externalDeviceFailures,
   externalDeviceStates,
   type ExternalAutomationOperation,
@@ -22,6 +25,12 @@ const connection = z.object({
   attemptId: z.uuid().nullable(),
   attachmentId: z.uuid().nullable(),
   observedAt: z.iso.datetime().nullable(),
+  displaySize: z
+    .object({
+      width: z.number().int().min(1).max(65535),
+      height: z.number().int().min(1).max(65535),
+    })
+    .optional(),
 });
 const candidates = z
   .array(
@@ -108,6 +117,20 @@ export class ExternalAdbBrokerClient {
     );
   }
 
+  pairWireless(input: ExternalWirelessPairing) {
+    const endpoint = z.string().refine(isExternalAdbTcpEndpoint).optional();
+    return this.request(
+      '/wireless-pair',
+      z.object({
+        status: z.enum(externalWirelessPairingStatuses),
+        pairingEndpoint: endpoint,
+        connectionEndpoint: endpoint,
+      }),
+      'POST',
+      input,
+    );
+  }
+
   checkTcpEndpoint(endpoint: string, signal: AbortSignal) {
     return this.request(
       '/tcp-check',
@@ -150,12 +173,12 @@ export class ExternalAdbBrokerClient {
     );
   }
 
-  verify(id: string, attemptId: string, proof: string) {
+  verify(id: string, attemptId: string, proof: string, code?: string) {
     return this.request(
       `${this.attemptPath(id, attemptId)}/verify`,
       connection,
       'POST',
-      { proof },
+      { proof, code },
     );
   }
 

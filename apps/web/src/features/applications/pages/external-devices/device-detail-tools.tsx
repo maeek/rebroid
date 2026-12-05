@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
@@ -29,25 +31,40 @@ export function ExternalDetailConnection({
   initial,
   enabled,
   canEnroll,
-  canUse
+  canUse,
+  owned,
+  resumeWorkflowHref
 }: {
   initial: ExternalDevice
   enabled: boolean
   canEnroll: boolean
   canUse: boolean
+  owned: boolean
+  resumeWorkflowHref?: string
 }) {
   const router = useRouter()
   const [device, setDevice] = useState(initial)
   return (
-    <ExternalDeviceConnection
-      device={device}
-      enabled={enabled}
-      canEnroll={canEnroll}
-      canConnect={canUse}
-      ownedByCurrentUser={canUse}
-      onChange={setDevice}
-      onForget={() => router.replace('/devices')}
-    />
+    <>
+      <ExternalDeviceConnection
+        key={device.connection.attemptId ?? device.id}
+        device={device}
+        enabled={enabled}
+        canEnroll={canEnroll}
+        canConnect={canUse}
+        ownedByCurrentUser={owned}
+        onChange={setDevice}
+        onForget={() => router.replace('/devices')}
+      />
+      {resumeWorkflowHref && enabled && canUse && device.connection.state === 'ready' ? (
+        <Button
+          asChild
+          className='w-fit'
+        >
+          <Link href={resumeWorkflowHref}>Review workflow run</Link>
+        </Button>
+      ) : null}
+    </>
   )
 }
 

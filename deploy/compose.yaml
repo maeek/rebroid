@@ -115,6 +115,8 @@ services:
         condition: service_healthy
     environment:
       EXTERNAL_ADB_ENABLED: "true"
+      EXTERNAL_ADB_DEVICE_INTERFACE: ${EXTERNAL_ADB_DEVICE_INTERFACE:-}
+      ADB_PATH: /opt/rebroid-display-sidecar/platform-tools/adb
       DISPLAY_WEBRTC_UDP_PORT: ${EXTERNAL_DISPLAY_WEBRTC_UDP_PORT:-40002}
       DISPLAY_WEBRTC_ICE_HOST: ${DISPLAY_WEBRTC_ICE_HOST:-}
     ports:

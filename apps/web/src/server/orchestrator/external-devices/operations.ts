@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import {
   externalDeviceVerificationProofs,
+  isExternalWirelessPairing,
   isExternalAdbTcpEndpoint
 } from '@rebroid/android-application-core/android-device'
 import 'server-only'
@@ -24,8 +25,17 @@ const registration = z.discriminatedUnion('transport', [
   z.strictObject({ ...base, transport: z.literal('tcp'), endpoint: tcpEndpoint })
 ])
 const command = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.enum(['connect', 'refresh', 'disconnect', 'forget']) }),
-  z.strictObject({ action: z.literal('verify'), attemptId: z.uuid(), proof: z.enum(externalDeviceVerificationProofs) }),
+  z.strictObject({ action: z.enum(['refresh', 'disconnect', 'forget']) }),
+  z.strictObject({ action: z.literal('connect'), endpoint: tcpEndpoint.optional() }),
+  z.strictObject({
+    action: z.literal('verify'),
+    attemptId: z.uuid(),
+    proof: z.enum(externalDeviceVerificationProofs),
+    code: z
+      .string()
+      .regex(/^[0-9]{6}$/)
+      .optional()
+  }),
   z.strictObject({ action: z.literal('instructions'), attemptId: z.uuid() }),
   z.strictObject({ action: z.enum(['screenshot', 'logcat']), attachmentId: z.uuid() })
 ])
@@ -36,6 +46,7 @@ const invalid = (message: string) => new PublicActionError(message, { code: 'val
 const context = async (response?: 'api') => {
   const user = await getCurrentUserContext(response)
   return {
+    canPreview: hasPermission(user.permissions, 'applications:capture-screenshot'),
     actor: {
       userId: user.ownerUserId,
       administrator: user.isPlatformAdmin,
@@ -46,7 +57,7 @@ const context = async (response?: 'api') => {
 }
 
 export const loadExternalDeviceInventory = async (response?: 'api') => {
-  const { actor } = await context(response)
+  const { actor, canPreview } = await context(response)
   if (response === 'api') await requireFeature('feature.external-devices', response)
   const devices = await externalDeviceClient.list(actor)
   if (!actor.canEnroll && !actor.canUse && devices.length === 0) throw forbidden()
@@ -54,6 +65,7 @@ export const loadExternalDeviceInventory = async (response?: 'api') => {
   return {
     devices,
     availability,
+    canPreview,
     canEnroll: actor.canEnroll,
     canConnect: actor.canUse,
     administrator: actor.administrator,
@@ -65,6 +77,24 @@ export const listExternalUsbCandidates = async () => {
   const { actor } = await context('api')
   if (!actor.canEnroll || !actor.administrator) throw forbidden()
   return externalDeviceClient.candidates(actor).catch(translateBrokerFailure)
+}
+
+export const pairExternalWirelessDevice = async (readInput: () => Promise<unknown>) => {
+  const { actor } = await context('api')
+  if (!actor.canEnroll || !actor.canUse) throw forbidden()
+  const input = await readInput()
+  if (!isExternalWirelessPairing(input)) throw invalid('Check the Android pairing details.')
+  return externalDeviceClient.pairWireless(input, actor).catch((error: unknown) => {
+    if (error instanceof OrchestratorRequestError && error.status === 404)
+      throw new PublicActionError(
+        'The running services do not support wireless pairing. Check that the External ADB broker and orchestrator are running matching builds.',
+        {
+          code: 'upstream_unavailable',
+          status: 503
+        }
+      )
+    return translateBrokerFailure(error)
+  })
 }
 
 export const checkExternalTcpEndpoint = async (readInput: () => Promise<unknown>) => {
@@ -100,7 +130,7 @@ export const operateExternalDevice = async (id: string, readInput: () => Promise
       return externalDeviceClient.instructions(id, input.data.attemptId, actor).catch(translateBrokerFailure)
     }
     const device = await externalDeviceClient
-      .verify(id, input.data.attemptId, input.data.proof, actor)
+      .verify(id, input.data.attemptId, input.data.proof, actor, input.data.code)
       .catch(translateBrokerFailure)
     recordApplicationAudit(actor.userId, 'application.external.verify', device)
     return device
@@ -129,7 +159,7 @@ export const operateExternalDevice = async (id: string, readInput: () => Promise
   let quotas
   if (action === 'refresh' && !actor.canEnroll && !actor.canUse) throw forbidden()
   if (action === 'connect') {
-    if (!actor.canUse) throw forbidden()
+    if (!actor.canUse || (input.data.endpoint && !actor.canEnroll)) throw forbidden()
     const registeredDevice = await externalDeviceClient.get(id, actor).catch(translateBrokerFailure)
     const owner = await userService.getUserById(registeredDevice.ownerUserId)
     if (
@@ -141,7 +171,9 @@ export const operateExternalDevice = async (id: string, readInput: () => Promise
       throw forbidden()
     quotas = owner.effectiveQuotas
   }
-  const device = await externalDeviceClient.command(id, action, actor, quotas).catch(translateBrokerFailure)
+  const device = await externalDeviceClient
+    .command(id, action, actor, quotas, input.data.action === 'connect' ? input.data.endpoint : undefined)
+    .catch(translateBrokerFailure)
   if (action !== 'refresh') recordApplicationAudit(actor.userId, `application.external.${action}`, device)
   return device
 }
@@ -171,7 +203,10 @@ function translateBrokerFailure(error: unknown): never {
       status: 503
     })
   if (error.details?.code === 'external_adb_endpoint_forbidden')
-    throw invalid('An administrator must allow this address in External ADB.')
+    throw new PublicActionError('An administrator must allow this address in External ADB.', {
+      code: 'external_endpoint_not_allowed',
+      status: 400
+    })
   if (error.details?.code === 'external_adb_already_registered')
     throw new PublicActionError('This device is already registered.', {
       code: 'conflict',

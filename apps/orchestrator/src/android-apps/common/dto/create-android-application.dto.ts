@@ -77,3 +77,11 @@ export class CreateManagedAndroidDeviceDto extends CreateAndroidApplicationDto {
   @Equals(managedAndroidDeviceKind)
   kind!: ManagedAndroidDeviceKind;
 }
+
+export class DefaultImagePlayServicesDto {
+  @ApiProperty()
+  image!: string;
+
+  @ApiProperty({ type: Boolean, nullable: true })
+  includesGooglePlay!: boolean | null;
+}

@@ -32,6 +32,7 @@ export interface AdbDaemon {
 export class ExternalAdbDaemon implements OnModuleDestroy {
   private pending?: Promise<AdbDaemon>;
   private current?: AdbDaemon;
+  private pairing?: AdbDaemon;
   private stopping = false;
 
   constructor(private readonly config: SidecarConfigService) {}
@@ -95,7 +96,32 @@ export class ExternalAdbDaemon implements OnModuleDestroy {
     return keys;
   }
 
-  private async start() {
+  async pair(endpoint: string, password: string, authorize: () => void) {
+    // adb pair immediately auto-connects to the returned GUID when discovery is active.
+    // Isolate this exchange so only the reserved relay can connect to a device.
+    const daemon = await this.start(true);
+    try {
+      const discovery = await requestAdb(
+        daemon.socket,
+        ["host:mdns:check"],
+        "length",
+      );
+      if (!discovery.includes("mdns discovery disabled"))
+        throw new Error(
+          "Pairing needs SDK Platform Tools with mDNS isolation.",
+        );
+      authorize();
+      return await requestAdb(
+        daemon.socket,
+        [`host:pair:${password}:${endpoint}`],
+        "length",
+      );
+    } finally {
+      daemon.child.kill();
+    }
+  }
+
+  private async start(pairing = false) {
     const keys = await this.prepareKeys();
     const directory = await mkdtemp(join(tmpdir(), "rebroid-ext-adb-"));
     const socket = join(directory, "server");
@@ -113,6 +139,7 @@ export class ExternalAdbDaemon implements OnModuleDestroy {
           ADB_LIBUSB: "0",
           ADB_LOCAL_TRANSPORT_MAX_PORT: "0",
           ADB_MDNS_AUTO_CONNECT: "0",
+          ...(pairing && { ADB_MDNS: "0", ADB_USB: "0" }),
         },
       },
     );
@@ -124,6 +151,7 @@ export class ExternalAdbDaemon implements OnModuleDestroy {
     };
     const retire = () => {
       daemon.alive = false;
+      if (daemon === this.pairing) this.pairing = undefined;
       if (daemon === this.current) this.current = undefined;
       void rm(directory, { force: true, recursive: true }).catch(() => {});
     };
@@ -138,7 +166,8 @@ export class ExternalAdbDaemon implements OnModuleDestroy {
         if ((await stat(socket).catch(() => null))?.isSocket()) {
           await requestAdb(socket, ["host:version"], "length");
           if (!daemon.alive || this.stopping) break;
-          this.current = daemon;
+          if (pairing) this.pairing = daemon;
+          else this.current = daemon;
           return daemon;
         }
         await delay(50);
@@ -154,5 +183,6 @@ export class ExternalAdbDaemon implements OnModuleDestroy {
   onModuleDestroy() {
     this.stopping = true;
     this.current?.child.kill();
+    this.pairing?.child.kill();
   }
 }
