@@ -33,42 +33,54 @@ const savedShortcut: WorkflowShortcut = {
   updatedAt: ''
 }
 
+export function GalleryShortcutsPreview({ empty = false, large = false }: { empty?: boolean; large?: boolean }) {
+  const savedShortcuts = [savedShortcut]
+  if (large) {
+    savedShortcuts.push({
+      ...savedShortcut,
+      id: 'preview-evening-shortcut',
+      name: 'Check remaining stock across the warehouse before the evening shift'
+    })
+  }
+  return (
+    <ShortcutList
+      scope='all'
+      ownerId='preview-owner'
+      initial={actionOk(empty ? [] : savedShortcuts)}
+      canStart
+      canPinProfile
+    />
+  )
+}
+
 export const AppsGalleryPreview = ({
   withSnapshot = false,
   large = false,
-  shortcuts
+  sparse = false
 }: {
   withSnapshot?: boolean
   large?: boolean
-  shortcuts?: 'empty' | 'saved'
-}) => (
-  <StandardPage gridToolbar>
-    <AppsList
-      canCreate
-      canStart
-      canStop
-      canDelete
-      canFilterByOwner
-      canViewSnapshots={withSnapshot}
-      yourApps={(large ? largeGallery : galleryPreviewApplications).map(app => ({
-        ...toAppGalleryItem(app),
-        ...(withSnapshot && app.id === 'gallery-app-1'
-          ? { status: 'running' as const, lifecycleStage: 'ready' as const, running: true }
-          : {})
-      }))}
-      currentOwnerUserId='preview-owner'
-      initialSettings={defaultOrchestratorUiSettings}
-      shortcuts={
-        shortcuts && (
-          <ShortcutList
-            scope='managed'
-            ownerId='preview-owner'
-            initial={actionOk(shortcuts === 'saved' ? [savedShortcut] : [])}
-            canStart
-            canPinProfile
-          />
-        )
-      }
-    />
-  </StandardPage>
-)
+  sparse?: boolean
+}) => {
+  const apps = large ? largeGallery : galleryPreviewApplications
+  return (
+    <StandardPage gridToolbar>
+      <AppsList
+        canCreate
+        canStart
+        canStop
+        canDelete
+        canFilterByOwner
+        canViewSnapshots={withSnapshot}
+        yourApps={(sparse ? apps.slice(0, 1) : apps).map(app => ({
+          ...toAppGalleryItem(app),
+          ...(withSnapshot && app.id === 'gallery-app-1'
+            ? { status: 'running' as const, lifecycleStage: 'ready' as const, running: true }
+            : {})
+        }))}
+        currentOwnerUserId='preview-owner'
+        initialSettings={defaultOrchestratorUiSettings}
+      />
+    </StandardPage>
+  )
+}

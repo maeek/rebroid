@@ -302,6 +302,6 @@ export const AppsGalleryWorkspace = ({
       </>
     }
   >
-    {children}
+    <div className='@container/gallery min-w-0'>{children}</div>
   </DataGridWorkspace>
 )

@@ -1,6 +1,5 @@
 'use client'
-import type { ReactNode } from 'react'
-import { AppGalleryGrid } from '@/shared/ui/app-icon/app-gallery-grid'
+import { appGalleryColumns, AppGalleryGrid } from '@/shared/ui/app-icon/app-gallery-grid'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { StateView } from '@/shared/ui/state-view'
@@ -29,12 +28,11 @@ type AppsListProps = {
   orchestratorError?: string | null
 }
 
-export const AppsList = ({ shortcuts, ...props }: AppsListProps & { shortcuts?: ReactNode }) => (
+export const AppsList = (props: AppsListProps) => (
   <>
     <AppsListHeader canCreate={props.canCreate && !props.orchestratorError} />
     <PageContent>
       <AppsInventory {...props} />
-      {shortcuts}
     </PageContent>
   </>
 )
@@ -115,7 +113,7 @@ const AppsListContent = ({
             renderItem={app => renderApp(app, 'div')}
             label='Apps'
             resetKey={JSON.stringify([search, statusFilter, ownershipFilter])}
-            className='[--grid-columns:1] sm:[--grid-columns:2] xl:[--grid-columns:3] 2xl:[--grid-columns:5]'
+            className={appGalleryColumns}
             rowClassName='gap-3'
             rowGapClassName='pb-3'
             estimatedRowHeight={120}

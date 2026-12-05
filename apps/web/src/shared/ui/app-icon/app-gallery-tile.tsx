@@ -29,9 +29,7 @@ export const AppGalleryTile = ({ app }: { app?: AppGalleryCardData }) => (
             {app.name}
           </span>
           {app.kindLabel ? (
-            <span className='shrink-0 border-r border-surface-border pr-2 text-xs text-foreground-muted'>
-              {app.kindLabel}
-            </span>
+            <span className='shrink-0 text-xs text-foreground-muted'>{app.kindLabel}</span>
           ) : app.ownerDisplayName ? (
             <span
               className='max-w-[50%] shrink-0 truncate text-xs text-foreground-muted'

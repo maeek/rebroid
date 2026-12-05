@@ -9,5 +9,5 @@ export const getHslColorFromCharCode = (text: string, saturation = '100%', light
 }
 
 export const getHslColorFromCharCodeForeground = (text: string) => {
-  return getHslColorFromCharCode(text, '100%', '25%')
+  return getHslColorFromCharCode(text, '100%', '21%')
 }
