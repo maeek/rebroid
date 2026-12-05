@@ -48,6 +48,43 @@ test('declares a workflow input at a step field and reuses it by name', async ({
   await page.screenshot({ path: testInfo.outputPath('workflow-inputs.png'), animations: 'disabled' })
 })
 
+test('chooses a device for a saved workflow before visiting its run form', async ({ page, isMobile }, testInfo) => {
+  await page.setViewportSize({ width: isMobile ? 320 : 1440, height: isMobile ? 720 : 900 })
+  await page.route('**/api/bff/shortcuts/options?scope=all', route =>
+    route.fulfill({
+      json: {
+        ok: true,
+        requestId: 'preview',
+        data: {
+          workflows: [{ id: 'preview-workflow', name: 'Daily inventory check' }],
+          targets: [{ kind: 'external', id: 'preview-device', name: 'Shop phone' }]
+        }
+      }
+    })
+  )
+  await page.goto('/skeleton-contract-test?editor=workflow')
+  const launch = page.getByRole('button', { name: 'Run on device…' })
+  await expect(launch).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(isMobile ? 320 : 1440)
+  await launch.click()
+  const dialog = page.getByRole('dialog', { name: 'Run on device' })
+  await expect(dialog.getByRole('button', { name: 'Review run' })).toBeDisabled()
+  await dialog.getByRole('combobox', { name: /App or device/ }).click()
+  await page.getByRole('option', { name: 'Shop phone' }).click()
+  await expect(dialog.getByRole('button', { name: 'Review run' })).toBeEnabled()
+  await dialog.screenshot({ path: testInfo.outputPath('run-on-device.png') })
+  const request = page.waitForRequest(req => {
+    const url = new URL(req.url())
+    return (
+      url.pathname === '/devices/external/preview-device' &&
+      url.searchParams.get('view') === 'workflows' &&
+      url.searchParams.get('launchWorkflow') === 'preview-workflow'
+    )
+  })
+  await dialog.getByRole('button', { name: 'Review run' }).click()
+  await request
+})
+
 test('workflow workspace remains readable across widths and themes', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
@@ -344,6 +381,17 @@ test('workflow details opens from the keyboard and closes back to the menu butto
   await page.keyboard.press('Escape')
   await expect(details).not.toBeVisible()
   await expect(actions).toBeFocused()
+})
+
+test('scheduled targets link to the corresponding managed app or external device', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/skeleton-contract-test?editor=workflows')
+  await expect(page.getByRole('columnheader', { name: 'Scheduled targets' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'External lab phone' })).toHaveAttribute(
+    'href',
+    '/devices/external/preview-phone'
+  )
+  await expect(page.locator('tbody a[href="/apps/preview-app"]')).toHaveCount(1)
 })
 
 test('run history uses breadcrumbs and keeps filter chips compact and aligned', async ({ page }) => {
@@ -678,6 +726,15 @@ test('reorders workflow steps with the keyboard and cancels with Escape', async 
 })
 
 test('trigger setup groups searchable targets and schedule without nested cards', async ({ page }) => {
+  await page.route('**/api/bff/schedules/preview?**', route =>
+    route.fulfill({
+      json: {
+        ok: true,
+        requestId: 'schedule-preview',
+        data: { timeZone: 'Europe/Warsaw', nextRunAt: '2026-12-13T02:00:00.000Z' }
+      }
+    })
+  )
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 1000 })
     await page.goto('/skeleton-contract-test?editor=triggers')
@@ -687,6 +744,8 @@ test('trigger setup groups searchable targets and schedule without nested cards'
     await app.fill('Reports')
     await page.getByRole('option', { name: /Reports worker/ }).click()
     await expect(app).toHaveValue('Reports worker')
+    await expect(dialog.getByText('Schedule time zone: Europe/Warsaw')).toBeVisible()
+    await expect(dialog.getByRole('time')).toHaveAttribute('datetime', '2026-12-13T02:00:00.000Z')
     await expect(dialog.getByRole('combobox', { name: 'Profile', exact: true })).toBeVisible()
     await dialog.getByRole('combobox', { name: 'Frequency', exact: true }).click()
     await page.getByRole('option', { name: 'Every week', exact: true }).click()

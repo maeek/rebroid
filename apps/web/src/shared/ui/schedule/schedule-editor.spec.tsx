@@ -1,11 +1,28 @@
 import { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { getBff } from '@/lib/http/bff'
 import { cronToSchedule, defaultSchedule, scheduleToCron } from '@/shared/model/automation-schedule'
 import { ScheduleEditor } from './schedule-editor'
 import type { ScheduleDraft } from '@/shared/model/automation-schedule'
 
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
+
 describe('ScheduleEditor', () => {
+  it('previews the selected cron expression in the scheduler zone and the browser zone', async () => {
+    const nextRunAt = '2026-12-10T02:00:00.000Z'
+    vi.mocked(getBff).mockResolvedValue({ nextRunAt, timeZone: 'Europe/Warsaw' })
+    render(
+      <ScheduleEditor
+        schedule={defaultSchedule}
+        onScheduleChange={vi.fn()}
+      />
+    )
+    expect(await screen.findByText('Schedule time zone: Europe/Warsaw')).toBeVisible()
+    expect(screen.getByRole('time')).toHaveAttribute('dateTime', nextRunAt)
+    expect(getBff).toHaveBeenCalledWith('/api/bff/schedules/preview?cronExpression=0+3+*+*+*', expect.any(AbortSignal))
+  })
+
   it('labels every frequency-specific control and keeps interval bounds', () => {
     const onChange = vi.fn()
     render(
