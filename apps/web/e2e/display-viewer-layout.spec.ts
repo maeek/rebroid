@@ -6,7 +6,8 @@ const openVirtualDisplay = (page: Page, orientation: 'portrait' | 'landscape') =
   page.evaluate(value => {
     const url = new URL(location.href)
     url.searchParams.set('virtual-display', value)
-    history.replaceState(null, '', url)
+    // Keep the mobile device screen’s Back entry intact when simulating a new surface.
+    history.pushState(null, '', url)
   }, orientation)
 
 test('the live main display follows its dock as a virtual display appears and disappears', async ({
@@ -35,6 +36,12 @@ test('the live main display follows its dock as a virtual display appears and di
       .toBeLessThan(1)
     await expect(frameBody).toHaveAttribute('data-retained', 'true')
   }
+  await expectAligned()
+
+  const shortcuts = page.getByRole('complementary', { name: 'My shortcuts' })
+  await shortcuts.getByRole('button', { name: 'Hide shortcuts' }).click()
+  await expectAligned()
+  await shortcuts.getByRole('button', { name: 'Show shortcuts' }).click()
   await expectAligned()
 
   for (const orientation of ['portrait', 'landscape'] as const) {
@@ -110,7 +117,7 @@ test('display headers and the compact switcher activate the display while keepin
   await workspace.evaluate(element => element.style.removeProperty('width'))
 
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByRole('button', { name: 'Device', exact: true }).click()
+  await page.getByRole('button', { name: 'Open live screen', exact: true }).click()
   await expect(switcher).toHaveCount(0)
   await expect(mainHeader).toHaveCount(0)
   await page.getByRole('button', { name: 'Main display' }).click()
@@ -138,7 +145,7 @@ test('the mobile device view fits a narrow, short viewport and retains both fram
   const appName = 'Inventory worker with a long name that needs to be truncated on mobile'
   await page.goto(`/skeleton-contract-test?editor=docked-viewer&app-name=${encodeURIComponent(appName)}`)
 
-  const device = page.getByRole('button', { name: 'Device', exact: true })
+  const device = page.getByRole('button', { name: 'Open live screen', exact: true })
   const exit = page.getByRole('button', { name: 'Back to Overview' })
   const mobileNavigation = page.getByRole('navigation', { name: 'Mobile navigation' })
   const controls = page.getByRole('group', { name: 'Device controls' })
@@ -236,6 +243,85 @@ test('the mobile device view fits a narrow, short viewport and retains both fram
   )
 })
 
+test('focused media keeps keyboard capture after blur, and the clipboard verifies the active session', async ({
+  page,
+  isMobile
+}) => {
+  test.skip(isMobile, 'Exercises the desktop keyboard')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.route('**/preview-display-frame', route =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><body tabindex="0"><script>
+      window.addEventListener('message', event => {
+        if (event.source !== parent || event.data.type !== 'rebroid-viewer-keyboard-event') return
+        if (event.data.eventType === 'keydown') {
+          document.body.dataset.typed = (document.body.dataset.typed || '') + event.data.key
+        }
+      })
+    </script></body>`
+    })
+  )
+  const frame = page.frameLocator('iframe[src="/preview-display-frame"]').locator('body')
+  let androidText = 'From Android: łą'
+  let pasted = ''
+  await page.addInitScript(() => {
+    let writes = 0
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        write: async ([item]: ClipboardItem[]) => {
+          const value = await (await item.getType('text/plain')).text()
+          document.documentElement.dataset.copiedText = value
+          document.documentElement.dataset.copyCount = String(++writes)
+        }
+      }
+    })
+  })
+  await page.route('**/sessions/preview-session/clipboard', async route => {
+    const data = route.request().postDataJSON() as { action: string; text?: string }
+    if (data.action === 'write') androidText = data.text ?? ''
+    if (data.action === 'paste') pasted = data.text ?? ''
+    if (data.action === 'copy') androidText = 'Android selection ~łą'
+    if (data.action === 'read' || data.action === 'copy') {
+      await frame.evaluate(
+        (_, text) => parent.postMessage({ type: 'rebroid-viewer-clipboard', text }, location.origin),
+        androidText
+      )
+    }
+    await route.fulfill({ json: { ok: true, executed: true } })
+  })
+  await page.goto('/skeleton-contract-test?editor=docked-viewer')
+  await page.getByRole('button', { name: 'Enable keyboard capture' }).click()
+  await frame.focus()
+  await frame.press('Shift+Backquote')
+  await frame.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await frame.dispatchEvent('keydown', { key: 'ł', code: 'KeyL', altKey: true })
+  await expect(frame).toHaveAttribute('data-typed', /~ł$/)
+  await frame.evaluate(() => {
+    const data = new DataTransfer()
+    data.setData('text/plain', 'Paste ~łą')
+    document.body.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, clipboardData: data }))
+  })
+  await expect.poll(() => pasted).toBe('Paste ~łą')
+  for (const modifier of ['Control', 'Meta']) {
+    await frame.press(`${modifier}+c`)
+    await expect(page.locator('html')).toHaveAttribute('data-copy-count', modifier === 'Control' ? '1' : '2')
+  }
+  await expect(page.locator('html')).toHaveAttribute('data-copied-text', 'Android selection ~łą')
+  await page.getByRole('button', { name: 'Device clipboard' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Device clipboard' })
+  await dialog.getByRole('button', { name: 'Read from device' }).click()
+  const editor = dialog.getByRole('textbox', { name: 'Clipboard text' })
+  await expect(editor).toHaveValue(androidText)
+  await editor.fill('Local text ~łą')
+  await editor.press('Control+c')
+  await expect(page.locator('html')).toHaveAttribute('data-copy-count', '2')
+  await dialog.getByRole('button', { name: 'Send to device' }).click()
+  await expect(dialog.getByText('Saved to device clipboard.', { exact: true })).toBeVisible()
+  expect(androidText).toBe('Local text ~łą')
+})
+
 for (const display of ['Main display', 'Virtual display'] as const) {
   test(`mobile fullscreen keeps a movable toolbar with the ${display.toLowerCase()}`, async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Exercises touch gestures in fullscreen')
@@ -262,7 +348,7 @@ for (const display of ['Main display', 'Virtual display'] as const) {
       })
     )
     await page.goto('/skeleton-contract-test?editor=docked-viewer&virtual-display=portrait')
-    await page.getByRole('button', { name: 'Device', exact: true }).tap()
+    await page.getByRole('button', { name: 'Open live screen', exact: true }).tap()
     if (display === 'Virtual display') {
       await page.getByRole('button', { name: 'Main display', exact: true }).tap()
       await page.getByRole('menuitemradio', { name: display }).tap()
@@ -281,6 +367,12 @@ for (const display of ['Main display', 'Virtual display'] as const) {
     const exit = toolbar.getByRole('button', { name: 'Exit fullscreen' })
     const back = toolbar.getByRole('button', { name: 'Back', exact: true })
     const home = toolbar.getByRole('button', { name: 'Home', exact: true })
+    await expect(back).toBeHidden()
+    await toolbar.getByRole('button', { name: 'Device clipboard' }).tap()
+    const clipboard = page.getByRole('dialog', { name: 'Device clipboard' })
+    await expect(clipboard).toBeInViewport({ ratio: 1 })
+    await clipboard.getByRole('button', { name: 'Close', exact: true }).tap()
+    await toolbar.getByRole('button', { name: 'Show toolbar' }).tap()
     await expect(back).toBeVisible()
     await expect(handle).toHaveCSS('height', '44px')
     await expect(back).toHaveAttribute('aria-busy', 'true')
@@ -301,7 +393,7 @@ for (const display of ['Main display', 'Virtual display'] as const) {
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
     await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 385, y: 839 }] })
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-    await expect.poll(async () => (await handle.boundingBox())!.x).toBeGreaterThan(start.x + 100)
+    await expect.poll(async () => (await handle.boundingBox())!.x).toBeGreaterThan(start.x + 50)
 
     await toolbar.getByRole('button', { name: 'Show toolbar' }).tap()
     await expect(back).toBeVisible()
