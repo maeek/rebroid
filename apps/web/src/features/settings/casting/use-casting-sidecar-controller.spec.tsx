@@ -57,7 +57,28 @@ describe('useCastingSidecarController', () => {
 
     await waitFor(() => expect(result.current.sessions[0]?.id).toBe('fresh'))
     expect(result.current.busy).toBeNull()
+    expect(result.current.sessionsKnown).toBe(true)
     expect(onRefreshComplete).toHaveBeenCalledWith(true)
+  })
+
+  it('counts only managed sessions that a restart would interrupt, regardless of table filters', () => {
+    const { result } = renderHook(() =>
+      useCastingSidecarController({
+        initialHealth: healthy,
+        initialSessions: [
+          session('active'),
+          session('new', 'created'),
+          session('ended', 'released'),
+          session('expired', 'expired'),
+          { ...session('external'), provider: 'external' }
+        ],
+        applications: [],
+        refreshKey: 0
+      })
+    )
+    act(() => result.current.setStatusFilter('released'))
+    expect(result.current.sortedSessions.map(row => row.id)).toEqual(['ended'])
+    expect(result.current.activeManagedSessions).toBe(2)
   })
 
   it('uses the restart response for health and refreshes sessions', async () => {
@@ -70,7 +91,7 @@ describe('useCastingSidecarController', () => {
     expect(repairDisplaySidecarAction).toHaveBeenCalled()
     expect(getDisplaySidecarHealthAction).not.toHaveBeenCalled()
     expect(result.current.sessions[0]?.id).toBe('after-restart')
-    expect(toast).toHaveBeenCalledWith({ title: 'Casting sidecar restarted', variant: 'success' })
+    expect(toast).toHaveBeenCalledWith({ title: 'Display service is ready', variant: 'success' })
   })
 
   it('refreshes sidecar health when a restart times out and reports the outcome as unconfirmed', async () => {
@@ -87,9 +108,9 @@ describe('useCastingSidecarController', () => {
     expect(repairDisplaySidecarAction).toHaveBeenCalledOnce()
     expect(result.current.health).toEqual(recovered)
     expect(toast).toHaveBeenCalledExactlyOnceWith({
-      title: 'Casting sidecar restart unconfirmed',
+      title: 'Display service recovery unconfirmed',
       description:
-        'The restart may still be in progress. Check the sidecar status before retrying. Request ID restart-request.',
+        'Recovery may still be in progress. Check the display service status before retrying. Request ID restart-request.',
       variant: 'warning'
     })
   })
@@ -102,7 +123,7 @@ describe('useCastingSidecarController', () => {
     await act(() => result.current.restartSidecar())
 
     expect(result.current.health.ok).toBe(true)
-    expect(toast).toHaveBeenNthCalledWith(1, { title: 'Casting sidecar restarted', variant: 'success' })
+    expect(toast).toHaveBeenNthCalledWith(1, { title: 'Display service is ready', variant: 'success' })
     expect(toast).toHaveBeenNthCalledWith(2, expect.objectContaining({ title: 'Could not load casting sessions' }))
   })
 
@@ -135,6 +156,7 @@ describe('useCastingSidecarController', () => {
     )
     expect(result.current.sessions[0]?.id).toBe('initial')
     expect(onRefreshComplete).toHaveBeenCalledWith(false)
+    expect(result.current.sessionsKnown).toBe(false)
   })
 
   it('retains previous sessions without querying or mutating an offline display service', async () => {
@@ -148,6 +170,7 @@ describe('useCastingSidecarController', () => {
     rerender({ key: 1 })
     await waitFor(() => expect(result.current.health.ok).toBe(false))
     expect(result.current.sessions[0]?.id).toBe('initial')
+    expect(result.current.sessionsKnown).toBe(false)
     expect(listDisplaySidecarSessionsAction).not.toHaveBeenCalled()
     await act(() => result.current.endSessions())
     expect(releaseDisplaySidecarSessionAction).not.toHaveBeenCalled()

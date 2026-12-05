@@ -1,9 +1,6 @@
 import { requireAdmin } from '@/server/auth/authorization'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
-import {
-  getDisplaySidecarHealthAction,
-  listDisplaySidecarSessionsAction
-} from '@/server/orchestrator/diagnostics/actions'
+import { orchestratorDiagnosticsClient } from '@/server/orchestrator/diagnostics/client'
 import { loadServiceContainers } from '@/server/orchestrator/platform/service-containers'
 import { listOwnerLabels } from '@/server/users/owner-display-names'
 import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
@@ -11,12 +8,12 @@ import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 export const loadCastingPageData = async (health: OrchestratorHealth) => {
   await requireAdmin()
   const [sidecarHealth, applications, owners] = await Promise.all([
-    getDisplaySidecarHealthAction(),
+    orchestratorDiagnosticsClient.displaySidecarHealth(),
     orchestratorAppCatalogClient.listApplicationGallery(),
     listOwnerLabels()
   ])
   const [sessions, containers] = await Promise.all([
-    sidecarHealth.ok ? listDisplaySidecarSessionsAction() : [],
+    sidecarHealth.ok ? orchestratorDiagnosticsClient.listDisplaySidecarSessions().catch(() => null) : null,
     loadServiceContainers(health, { displayHealth: sidecarHealth })
   ])
 

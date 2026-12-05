@@ -2,6 +2,7 @@
 
 import { useCallback, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { Notice } from '@/components/ui/notice'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { ServiceDetailLayout } from '@/shared/ui/platform/service-detail-layout'
 import { CastingSessionsSection } from './casting-sessions-section'
@@ -21,7 +22,7 @@ export const CastingSettingsPageClient = ({
   loading?: boolean
   initialHealth: ServiceHealth
   containerId?: string
-  initialSessions: DisplaySidecarSession[]
+  initialSessions: DisplaySidecarSession[] | null
   applications: CastingApplication[]
   owners: Array<{ id: string; name: string }>
 }) => {
@@ -70,9 +71,17 @@ export const CastingSettingsPageClient = ({
         health={controller.health}
         containerId={isRefreshingPage || controller.busy === 'restart' ? undefined : containerId}
         busy={controller.busy}
-        onRestart={() => void controller.restartSidecar().then(refreshPage)}
+        activeSessionCount={controller.activeManagedSessions}
+        onRestart={() => controller.restartSidecar().then(refreshPage)}
       />
-      {loading || controller.health.ok || controller.sessions.length > 0 ? (
+      {!loading && !controller.sessionsKnown && (controller.health.ok || controller.sessions.length > 0) && (
+        <Notice
+          tone='warning'
+          title={controller.sessions.length ? 'Showing previously reported sessions' : 'Viewer sessions unavailable'}
+          description='Refresh Casting to check which viewers are still connected.'
+        />
+      )}
+      {loading || (controller.health.ok && controller.sessionsKnown) || controller.sessions.length > 0 ? (
         <CastingSessionsSection
           loading={loading}
           controller={controller}

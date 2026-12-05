@@ -163,7 +163,7 @@ describe('Runtime defaults workflow', () => {
     fireEvent.click(save)
     const dialog = await screen.findByRole('dialog', { name: 'Save Android rendering changes?' })
     expect(dialog).toHaveAccessibleDescription(/Stop and start affected Redroid apps.*clear temporary data/)
-    const recovery = within(dialog).getByText(/Restart sidecar/)
+    const recovery = within(dialog).getByText(/Restart display service/)
     expect(recovery).not.toBeVisible()
     fireEvent.click(within(dialog).getByText('ADB recovery steps'))
     expect(recovery).toBeVisible()

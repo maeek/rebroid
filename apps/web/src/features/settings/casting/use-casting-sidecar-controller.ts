@@ -25,7 +25,7 @@ export const useCastingSidecarController = ({
   onRefreshComplete
 }: {
   initialHealth: ServiceHealth
-  initialSessions: DisplaySidecarSession[]
+  initialSessions: DisplaySidecarSession[] | null
   provider?: 'managed' | 'external'
   readHealth?: () => Promise<ServiceHealth>
   applications: CastingApplication[]
@@ -34,7 +34,8 @@ export const useCastingSidecarController = ({
 }) => {
   const [health, setHealth] = useState(initialHealth)
   const lastRefreshKey = useRef(0)
-  const [sessions, setSessions] = useState(initialSessions)
+  const [sessions, setSessions] = useState(initialSessions ?? [])
+  const [sessionsKnown, setSessionsKnown] = useState(initialSessions !== null)
   const [busy, setBusy] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [submittedSearch, setSubmittedSearch] = useState('')
@@ -65,12 +66,14 @@ export const useCastingSidecarController = ({
   const updateDisplayState = useCallback(
     async (nextHealth: ServiceHealth) => {
       setHealth(nextHealth)
+      setSessionsKnown(false)
       if (nextHealth.ok || provider === 'external') {
         setSessions(
           await (provider === 'external'
             ? listDisplaySidecarSessionsAction(provider)
             : listDisplaySidecarSessionsAction())
         )
+        setSessionsKnown(true)
       }
     },
     [provider]
@@ -78,6 +81,7 @@ export const useCastingSidecarController = ({
 
   const refresh = useCallback(async () => {
     setBusy('refresh')
+    setSessionsKnown(false)
     let succeeded = false
     try {
       await updateDisplayState(await readHealth())
@@ -103,12 +107,13 @@ export const useCastingSidecarController = ({
 
   const restartSidecar = async () => {
     setBusy('restart')
+    setSessionsKnown(false)
     try {
       const result = await repairDisplaySidecarAction().catch(() => null)
       if (!result || (!result.ok && result.error.code === 'upstream_unavailable')) {
         toast({
-          title: 'Casting sidecar restart unconfirmed',
-          description: `The restart may still be in progress. Check the sidecar status before retrying.${
+          title: 'Display service recovery unconfirmed',
+          description: `Recovery may still be in progress. Check the display service status before retrying.${
             result ? ` Request ID ${result.requestId}.` : ''
           }`,
           variant: 'warning'
@@ -119,17 +124,17 @@ export const useCastingSidecarController = ({
       }
       if (!result.ok) {
         toast({
-          title: 'Could not restart casting sidecar',
+          title: 'Could not recover the display service',
           description: `${result.error.message} Request ID ${result.requestId}.`,
           variant: 'danger'
         })
         return
       }
       if (result.data.ok) {
-        toast({ title: 'Casting sidecar restarted', variant: 'success' })
+        toast({ title: 'Display service is ready', variant: 'success' })
       } else {
         toast({
-          title: 'Casting sidecar is unavailable after restart',
+          title: 'Display service is still unavailable',
           description: result.data.message,
           variant: 'warning'
         })
@@ -178,6 +183,11 @@ export const useCastingSidecarController = ({
     busy,
     restartSidecar,
     sessions,
+    sessionsKnown,
+    activeManagedSessions:
+      health.ok && sessionsKnown
+        ? sessions.filter(session => session.provider !== 'external' && activeStatuses.has(session.status)).length
+        : null,
     search,
     setSearch,
     submittedSearch,

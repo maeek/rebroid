@@ -172,7 +172,7 @@ export const PlatformRuntimeForm = ({
         details={{
           label: 'ADB recovery steps',
           content:
-            'If an app cannot connect to ADB after starting, use Restart sidecar in Administration → Casting, then retry the app. Restarting the sidecar interrupts active display sessions.'
+            'If an app cannot connect to ADB after starting, use Restart display service in Administration → Casting, then retry the app. Restarting the sidecar interrupts active display sessions.'
         }}
         confirmLabel='Save changes'
         confirmDisabled={isBusy || !patch.androidRendering || !renderingValid}
