@@ -93,14 +93,19 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  portalContainer,
   'data-editor-dialog': editorDialog,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Popup> & {
+  portalContainer?: HTMLElement
   showCloseButton?: boolean
   'data-editor-dialog'?: string
 }) {
   return (
-    <DialogPortal data-slot='dialog-portal'>
+    <DialogPortal
+      data-slot='dialog-portal'
+      container={portalContainer}
+    >
       <DialogOverlay />
       <DialogPrimitive.Viewport className='scrollbar-thin pointer-events-none fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden overflow-y-auto p-4'>
         <DialogPrimitive.Popup
