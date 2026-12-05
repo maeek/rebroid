@@ -3,6 +3,7 @@ packages:
   - packages/*
 
 catalog:
+  qrcode.react: 4.2.0
   "@tanstack/react-virtual": ^3.14.31
   "@types/node": ^24.19.4
   "@types/swagger-ui-react": 5.18.0
