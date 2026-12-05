@@ -17,6 +17,7 @@ import {
 } from '../../../docker/contracts/docker-image-runtime.port';
 import {
   resolveRuntimeImageMetadata,
+  imageIncludesGooglePlayServices,
   type RuntimeImageKind,
 } from '@rebroid/android-application-core/redroid-runtime';
 
@@ -40,6 +41,17 @@ export class AndroidRuntimeImageResolverService {
     @Inject(DOCKER_IMAGE_RUNTIME_METADATA)
     private readonly metadata: DockerImageRuntimeMetadataPort,
   ) {}
+
+  async includesGooglePlay(image: string): Promise<boolean | null> {
+    const inspect = await this.inspectImage(image);
+    if (!inspect) return null;
+    const labels = inspect.Config?.Labels;
+    const resolved = await this.metadata.resolveForReference(image, {
+      imageId: inspect.Id,
+      labels,
+    });
+    return imageIncludesGooglePlayServices(resolved, labels);
+  }
 
   async resolveKind(image: string): Promise<RuntimeImageKind> {
     const inspect = await this.inspectImage(image);

@@ -133,7 +133,7 @@ export const DisplayViewerEmbed = ({
   onStreamIssue,
   onFirstFrame,
   streamingSettings,
-  clipboard
+  canClipboard = false
 }: {
   app: AppDefinition
   viewerSettings: ViewerSettings
@@ -142,7 +142,7 @@ export const DisplayViewerEmbed = ({
   canCaptureScreenshot: boolean
   onViewerSettingsChange?: (settings: ViewerSettings) => void
   streamingSettings?: ReactNode
-  clipboard?: ReactNode
+  canClipboard?: boolean
   onStreamMetrics?: (surface: DisplayViewerSurface, metrics: ViewerStreamMetricsV4) => void
   onStreamIssue?: (surfaceId: string, status: ViewerStreamStatus) => void
   onFirstFrame?: (observation?: ViewerFrameObservation, requestAt?: number) => void
@@ -359,7 +359,7 @@ export const DisplayViewerEmbed = ({
           controlsEnabled: true,
           canControl,
           dockedSession,
-          canClipboard: Boolean(clipboard) && session.displaySession.capabilities.includes('clipboard'),
+          canClipboard: canClipboard && session.displaySession.capabilities.includes('clipboard'),
           canCaptureScreenshot: canCaptureScreenshot && session.displaySession.capabilities.includes('screenshot'),
           onSurfacesChanged: reloadSession,
           onKeyboardCaptureChange: enabled => {
@@ -389,7 +389,6 @@ export const DisplayViewerEmbed = ({
               {pinButton}
             </>
           }
-          clipboard={clipboard}
           miniPlayerEnabled={!pinnedViewer}
         />
       </DisplayViewerProvider>

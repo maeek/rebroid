@@ -15,6 +15,7 @@ import { DisplayViewerVisibility } from '@/features/applications/viewer/display/
 import { ViewerControlBar } from '@/features/applications/viewer/display/viewer-control-bar/viewer-control-bar'
 import { cn } from '@/lib/utils'
 import { StateView } from '@/shared/ui/state-view'
+import { ViewerClipboard } from './viewer-clipboard'
 import type { DisplayViewerSurface } from '@/features/applications/viewer/display/display-viewer-surfaces'
 
 export const SurfacePanel = ({
@@ -45,7 +46,6 @@ export const SurfacePanel = ({
     frameGeneration,
     retryError,
     keyboardCaptureEnabled,
-    mediaSize,
     onClose,
     onOpenPopout,
     onRetry,
@@ -72,7 +72,6 @@ export const SurfacePanel = ({
       : null
   const miniPlayer = !fullscreenSurface && onDockMiniPlayer
   const aspectRatio = viewportSize.width / Math.max(viewportSize.height, 1)
-  const frameStyle = mediaSize ? { width: mediaSize.width, height: mediaSize.height } : undefined
   const DisplayIcon = surface.kind === 'main' ? IconDeviceMobile : IconDeviceDesktop
 
   return (
@@ -118,16 +117,13 @@ export const SurfacePanel = ({
         ) : null}
         <div
           ref={attachViewport}
-          className={cn(
-            'relative overflow-hidden bg-black',
-            fullscreenSurface ? 'flex h-screen w-screen items-center justify-center' : 'rounded-overlay'
-          )}
+          className={cn('relative overflow-hidden bg-black', fullscreenSurface ? 'h-full w-full' : 'rounded-overlay')}
           style={fullscreenSurface ? undefined : { height: viewportSize.height }}
         >
           {/* Keep the frame in place in the DOM so floating it retains the live stream. */}
           <div
             className={cn(
-              fullscreenSurface ? 'shrink-0 overflow-hidden bg-black' : 'h-full w-full',
+              'h-full w-full',
               miniPlayer &&
                 'fixed right-6 bottom-6 z-30 overflow-hidden rounded-panel border border-surface-border bg-black shadow-floating'
             )}
@@ -138,7 +134,7 @@ export const SurfacePanel = ({
                     height: 'auto',
                     aspectRatio: `${Math.max(viewportSize.width, 1)} / ${Math.max(viewportSize.height, 1)}`
                   }
-                : frameStyle
+                : undefined
             }
           >
             <div
@@ -171,6 +167,7 @@ export const SurfacePanel = ({
                     }
                     isActive={!miniPlayer && !streamStatus?.blocking && active}
                     onActivate={compact || miniPlayer || streamStatus?.blocking ? undefined : onSelect}
+                    clipboardSessionId={viewer.canClipboard && active ? surface.sessionId : undefined}
                     onDisplaySize={onDisplaySize}
                     onStreamMetrics={onStreamMetrics}
                     onStreamStatus={onStreamStatus}
@@ -230,7 +227,24 @@ export const SurfacePanel = ({
           {isActive && !isFloating ? <ViewerControlBar /> : null}
         </div>
       ) : null}
-      {fullscreenHost && createPortal(<ViewerControlBar mode='floating' />, fullscreenHost)}
+      {fullscreenHost &&
+        createPortal(
+          <ViewerControlBar
+            mode='floating'
+            clipboard={
+              viewer.canClipboard &&
+              fullscreenHost instanceof HTMLElement && (
+                <ViewerClipboard
+                  key={surface.sessionId}
+                  sessionId={surface.sessionId}
+                  portalContainer={fullscreenHost}
+                  className='size-(--viewer-chrome-height)'
+                />
+              )
+            }
+          />,
+          fullscreenHost
+        )}
     </section>
   )
 }

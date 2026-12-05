@@ -27,30 +27,23 @@ const getViewerFrameSize = (app: AppDefinition | undefined, orientation: ViewerO
   }
 }
 
-const getFullscreenHeight = (isWide: boolean, maxHeight: string, maxWidth: string, aspectRatioValue: number) =>
-  isWide ? `min(${maxHeight}, calc(${maxWidth} / ${aspectRatioValue}))` : maxHeight
-
-const getFullscreenWidth = (isWide: boolean, maxHeight: string, maxWidth: string, aspectRatioValue: number) =>
-  isWide ? maxWidth : `min(${maxWidth}, calc(${maxHeight} * ${aspectRatioValue}))`
-
 export const getViewerFrameLayout = (
   app: AppDefinition | undefined,
   orientation: ViewerOrientation
 ): ViewerFrameLayout => {
   const { width, height } = getViewerFrameSize(app, orientation)
   const aspectRatioValue = width / height
-  const isWide = width > height
   const nonFullscreenMaxHeight = 'var(--app-viewer-height)'
   const nonFullscreenMaxWidth = '100%'
-  const fullscreenMaxHeight = '100svh'
+  const fullscreenMaxHeight = '100dvh'
   const fullscreenMaxWidth = '100dvw'
 
   return {
     aspectRatio: `${width} / ${height}`,
-    fullscreenHeight: getFullscreenHeight(isWide, fullscreenMaxHeight, fullscreenMaxWidth, aspectRatioValue),
+    fullscreenHeight: `min(${fullscreenMaxHeight}, calc(${fullscreenMaxWidth} / ${aspectRatioValue}))`,
     fullscreenMaxHeight,
     fullscreenMaxWidth,
-    fullscreenWidth: getFullscreenWidth(isWide, fullscreenMaxHeight, fullscreenMaxWidth, aspectRatioValue),
+    fullscreenWidth: `min(${fullscreenMaxWidth}, calc(${fullscreenMaxHeight} * ${aspectRatioValue}))`,
     nonFullscreenMaxHeight,
     nonFullscreenMaxWidth,
     nonFullscreenWidth: `min(100%, ${nonFullscreenMaxWidth}, calc(${nonFullscreenMaxHeight} * ${aspectRatioValue}))`

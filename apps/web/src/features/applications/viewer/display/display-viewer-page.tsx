@@ -62,7 +62,7 @@ export async function DisplayViewerPage({
   })
 
   return (
-    <main className='relative min-h-screen overflow-hidden bg-background'>
+    <main className='relative h-dvh overflow-hidden bg-background'>
       <ViewerActivityKeepalive
         applicationId={session.applicationId}
         runtimeKey={session.activityRuntimeKey}
@@ -78,6 +78,7 @@ export async function DisplayViewerPage({
           surfaces,
           initialKeyboardCaptureEnabled: viewerSettings.keyboardCaptureEnabled,
           controlsEnabled,
+          canClipboard: displaySession.capabilities.includes('clipboard'),
           canControl: displaySession.capabilities.includes('control'),
           canCaptureScreenshot: displaySession.capabilities.includes('screenshot')
         }}

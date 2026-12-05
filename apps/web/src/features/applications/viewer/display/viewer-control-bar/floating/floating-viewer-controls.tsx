@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { IconChevronDown, IconChevronUp, IconGripVertical } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Surface } from '@/components/ui/surface'
@@ -12,9 +12,9 @@ import { useFloatingToolbarDrag } from './use-floating-toolbar-drag'
 
 const toolbarButtonClassName = 'size-(--viewer-chrome-height)'
 
-export const FloatingViewerControls = () => {
+export const FloatingViewerControls = ({ clipboard }: { clipboard?: ReactNode }) => {
   const { fullscreen, onToggleFullscreen } = useViewerControlContext()
-  const [expanded, setExpanded] = useState(true)
+  const [expanded, setExpanded] = useState(false)
   const { boundsRef, toolbarRef, position, dragHandle } = useFloatingToolbarDrag()
   const ToggleIcon = expanded ? IconChevronUp : IconChevronDown
   const toggleLabel = expanded ? 'Hide toolbar' : 'Show toolbar'
@@ -50,16 +50,18 @@ export const FloatingViewerControls = () => {
           <IconButtonTooltip label={toggleLabel}>
             <Button
               type='button'
-              size='icon-md'
+              size='md'
               variant='ghost'
               aria-label={toggleLabel}
               aria-expanded={expanded}
-              className={toolbarButtonClassName}
+              className='h-(--viewer-chrome-height) gap-1 px-2'
               onClick={() => setExpanded(current => !current)}
             >
+              Controls
               <ToggleIcon aria-hidden />
             </Button>
           </IconButtonTooltip>
+          {clipboard}
           <FullscreenButton
             className={toolbarButtonClassName}
             fullscreen={fullscreen}

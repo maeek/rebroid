@@ -127,9 +127,6 @@ export function createDisplayStream({
         { type: "rebroid-viewer-clipboard", text: payload.text },
         window.location.origin,
       );
-      if (displayRequestPath("/") === "/" && navigator.clipboard && document.visibilityState === "visible") {
-        void navigator.clipboard.writeText(payload.text).catch(() => undefined);
-      }
       return;
     }
     if (payload.type === "audio-disabled") {

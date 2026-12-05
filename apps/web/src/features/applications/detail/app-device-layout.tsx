@@ -18,6 +18,7 @@ type MobilePane = 'device' | 'section'
 export const AppDeviceLayout = ({
   breadcrumbs,
   appName,
+  liveScreenAvailable = false,
   children,
   viewer,
   view,
@@ -26,6 +27,7 @@ export const AppDeviceLayout = ({
 }: {
   breadcrumbs: ReactNode
   appName?: string
+  liveScreenAvailable?: boolean
   children: ReactNode
   viewer: ReactNode
   view: AppResourceView
@@ -100,14 +102,14 @@ export const AppDeviceLayout = ({
           ref={deviceButton}
           type='button'
           size='sm'
-          variant='ghost'
+          variant={liveScreenAvailable ? 'primary' : 'ghost'}
           className='min-h-11 lg:hidden'
           aria-controls={`${panelId}-device`}
           disabled={loading}
           onClick={() => selectPane('device')}
         >
           <IconDeviceMobile aria-hidden />
-          Device
+          {liveScreenAvailable ? 'Open live screen' : 'Device'}
         </Button>
       </PageBreadcrumbRow>
       {pane === 'device' ? (

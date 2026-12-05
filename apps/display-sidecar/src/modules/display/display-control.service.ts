@@ -44,10 +44,11 @@ export class DisplayControlService {
     };
   }
 
-  async requestClipboard(sessionId: string) {
+  async requestClipboard(sessionId: string, copySelection = false) {
     const session = this.sessions.get(sessionId);
     this.sessions.assertCapability(session, "clipboard");
-    if (!(await this.scrcpy.requestClipboard(sessionId))) {
+    if (copySelection) this.sessions.assertCapability(session, "control");
+    if (!(await this.scrcpy.requestClipboard(sessionId, copySelection))) {
       throw new ConflictException(
         "The live clipboard connection is unavailable.",
       );
@@ -179,10 +180,28 @@ export class DisplayControlService {
     if (request.type !== "clipboard") {
       throw new BadRequestException("Invalid viewer control type.");
     }
+    if (request.paste) {
+      this.sessions.assertCapability(session, "control");
+      if (
+        !(await this.scrcpy.sendClipboard(sessionId, request.text ?? "", true))
+      ) {
+        throw new ConflictException(
+          "The live paste connection is unavailable.",
+        );
+      }
+      return {
+        command: undefined,
+        executed: true as const,
+        transport: "stream-control" as const,
+      };
+    }
     return this.withFallback(
       session,
       this.scrcpy.sendClipboard(sessionId, request.text ?? ""),
-      () => this.adb.setClipboard(udid, request.text ?? ""),
+      async () => {
+        if (!(await this.adb.setClipboard(udid, request.text ?? "")).supported)
+          throw new ConflictException("The device clipboard is unavailable.");
+      },
     );
   }
 

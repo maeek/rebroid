@@ -33,7 +33,12 @@ const service = (
   activeControl = true,
 ) => {
   const sessions = {
-    get: () => ({ id: "session", udid: "127.0.0.1:5555", surfaceKind }),
+    get: () => ({
+      id: "session",
+      udid: "127.0.0.1:5555",
+      capabilities: ["control", "clipboard"],
+      surfaceKind,
+    }),
     assertCapability: () => undefined,
     touch: () => undefined,
   } as unknown as DisplaySessionService;
@@ -41,7 +46,7 @@ const service = (
     viewerAction: async () => ({}),
     keyboardEvent: async () => ({}),
     touchEvent: async () => ({}),
-    setClipboard: async () => ({}),
+    setClipboard: async () => ({ supported: true }),
   } as unknown as AdbService;
   const scrcpy = {
     sendViewerAction: () => handledByStream,
@@ -108,6 +113,40 @@ test("a video-only display grant denies device controls and clipboard", async ()
     await assert.rejects(controls.execute(grant.id, request), {
       message: `Display session does not allow ${capability}.`,
     });
+  }
+});
+
+test("pasting needs clipboard and control grants even when sent on the control channel", async () => {
+  const sessions = new DisplaySessionService(
+    {
+      sessionTtlSeconds: 900,
+      sessionMaxLifetimeSeconds: 3600,
+      sessionMaxActive: 8,
+    } as never,
+    {} as never,
+  );
+  const controls = new DisplayControlService(
+    sessions,
+    {} as never,
+    {} as never,
+  );
+  for (const granted of ["clipboard", "control"]) {
+    const session = sessions.create({
+      udid: "device",
+      capabilities: ["video", granted],
+    });
+    const missing = granted === "control" ? "clipboard" : "control";
+    await assert.rejects(controls.requestClipboard(session.id, true), {
+      message: `Display session does not allow ${missing}.`,
+    });
+    await assert.rejects(
+      controls.execute(session.id, {
+        type: "clipboard",
+        text: "test",
+        paste: true,
+      }),
+      { message: `Display session does not allow ${missing}.` },
+    );
   }
 });
 

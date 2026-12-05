@@ -5,6 +5,7 @@ import { AppPageFailure } from '@/features/applications/components/app-page-fail
 import { AppDefinition } from '@/features/applications/domain/app-definition'
 import { AppManage } from '@/features/applications/manage/app-manage'
 import { AppManageProfiles } from '@/features/applications/manage/app-manage-profiles'
+import { AppViewerPowerProvider } from '@/features/applications/viewer/actions/app-viewer-power-action/app-viewer-power-action'
 import { resolveAppResourceView } from '@/shared/model/applications/app-resource-links'
 import { StandardPageSplit } from '@/shared/ui/page/page-layout'
 import { ResourceNavigationMotionScope } from '@/shared/ui/resource-navigation-motion-scope'
@@ -48,11 +49,13 @@ export const AppViewerPage = ({
       permissions={permissions}
     >
       <ResourceNavigationMotionScope key={app?.id}>
-        <AppViewerPageContent
-          viewMode={viewMode}
-          activity={activity}
-          inspectedCommand={inspectedCommand}
-        />
+        <AppViewerPowerProvider>
+          <AppViewerPageContent
+            viewMode={viewMode}
+            activity={activity}
+            inspectedCommand={inspectedCommand}
+          />
+        </AppViewerPowerProvider>
       </ResourceNavigationMotionScope>
     </ApplicationViewerProvider>
   )
@@ -67,7 +70,7 @@ const AppViewerPageContent = ({
   activity?: ReactNode
   inspectedCommand?: InspectedContainerCommand | null
 }) => {
-  const { app } = useApplicationViewerContext()
+  const { app, canAttach } = useApplicationViewerContext()
   const search = useSearchParams()
   const view = resolveAppResourceView(search.get('view'))
   const isDetailsView = viewMode === 'details'
@@ -81,6 +84,7 @@ const AppViewerPageContent = ({
       <AppDeviceLayout
         view={view}
         appName={app.name}
+        liveScreenAvailable={canAttach && app.status === 'running'}
         breadcrumbs={<AppResourceBreadcrumbs appName={app.name} />}
         viewer={<AppViewerPane placement='top' />}
         contained={view === 'ai-agent'}

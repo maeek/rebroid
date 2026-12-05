@@ -13,6 +13,10 @@ test("keyboard command construction handles special, text, and ignored events", 
     "text",
     "'a'",
   ]);
+  assert.deepEqual(
+    keyboardCommand({ eventType: "keydown", key: "ł", altKey: true }),
+    ["input", "text", "'ł'"],
+  );
   assert.equal(keyboardCommand({ eventType: "keyup", key: "a" }), null);
   assert.equal(
     keyboardCommand({ eventType: "keydown", key: "a", ctrlKey: true }),

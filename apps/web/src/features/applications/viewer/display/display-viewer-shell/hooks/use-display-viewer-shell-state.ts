@@ -79,7 +79,6 @@ export const useDisplayViewerShellState = ({
     headerSpace: 40,
     gap: 0
   })
-  const [windowSize, setWindowSize] = useState({ width: 0, height: 0 })
   const [fullscreenSurfaceId, setFullscreenSurfaceId] = useState<string | null>(null)
   const { fullscreen, fullscreenElement, toggleFullscreen } = useFullscreenState()
   const orderedSurfaces = useMemo(
@@ -213,24 +212,6 @@ export const useDisplayViewerShellState = ({
 
     return () => {
       observer.disconnect()
-    }
-  }, [])
-
-  useEffect(() => {
-    const updateWindowSize = () => {
-      setWindowSize({
-        width: window.innerWidth,
-        height: window.innerHeight
-      })
-    }
-
-    updateWindowSize()
-    window.addEventListener('resize', updateWindowSize)
-    window.visualViewport?.addEventListener('resize', updateWindowSize)
-
-    return () => {
-      window.removeEventListener('resize', updateWindowSize)
-      window.visualViewport?.removeEventListener('resize', updateWindowSize)
     }
   }, [])
 
@@ -373,7 +354,6 @@ export const useDisplayViewerShellState = ({
     streamStatuses,
     viewerActions,
     viewerRetry,
-    windowSize,
     workspaceSize,
     handleWorkspaceScroll,
     setActiveSurfaceId,

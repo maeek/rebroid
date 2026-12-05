@@ -3,6 +3,7 @@
 import { createContext, useContext, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useApplicationViewerContext } from '@/features/applications/detail/application-viewer-context'
+import { applyApplicationPowerAcknowledgement } from '@/features/applications/domain/app-mapper'
 import { useRemoveApplicationProfile } from '@/features/applications/manage/use-remove-application-profile'
 import { usePowerActionProfileState } from '@/features/applications/viewer/actions/app-viewer-power-action/profile/profile-state'
 import { usePowerActionRuntimeHandlers } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime/runtime-actions'
@@ -53,10 +54,10 @@ type RuntimePowerActionContextValue = {
 const RuntimePowerActionContext = createContext<RuntimePowerActionContextValue | null>(null)
 
 export const RuntimePowerActionProvider = ({ children }: { children: ReactNode }) => {
-  const { app, permissions } = useApplicationViewerContext()
+  const { app, setApp, permissions, canAttach } = useApplicationViewerContext()
   const removeProfile = useRemoveApplicationProfile()
-  const canStart = hasPermission(permissions, 'applications:start')
-  const canStop = hasPermission(permissions, 'applications:stop')
+  const canStart = canAttach && hasPermission(permissions, 'applications:start')
+  const canStop = canAttach && hasPermission(permissions, 'applications:stop')
   const canSwitchProfile = hasPermission(permissions, 'applications:switch-profile')
   const canDeleteProfiles = hasPermission(permissions, 'applications:delete')
   const { isRunningAction, runAction } = useApplicationActionRunner()
@@ -73,7 +74,14 @@ export const RuntimePowerActionProvider = ({ children }: { children: ReactNode }
     runAction,
     setRestartDialogOpen,
     setStartDialogOpen,
-    setStopDialogOpen
+    setStopDialogOpen,
+    onStarted(command) {
+      if (!app) return
+      setApp(current => {
+        if (current?.id !== app.id || current.updatedAt.getTime() > app.updatedAt.getTime()) return current
+        return applyApplicationPowerAcknowledgement(current, command)
+      })
+    }
   })
   const menuActions = createRuntimeMenuActions({
     app,
@@ -120,15 +128,15 @@ export const RuntimePowerActionProvider = ({ children }: { children: ReactNode }
         isStoppingAction: runtimeHandlers.actionPhase === 'stopping',
         menuActions,
         menuDisabled: viewState.menuDisabled,
-        open: startDialogOpen,
+        open: startDialogOpen && canStart && canSwitchProfile && !app?.running,
         primaryLabel: viewState.primaryLabel,
         primaryVariant: viewState.primaryVariant,
         profileMode,
         profileName,
-        recreateDialogOpen: runtimeHandlers.recreateDialogOpen,
-        restartDialogOpen,
+        recreateDialogOpen: canStart && canStop && runtimeHandlers.recreateDialogOpen,
+        restartDialogOpen: canStart && canStop && restartDialogOpen,
         savedProfiles,
-        stopDialogOpen,
+        stopDialogOpen: canStop && stopDialogOpen,
         onModeChange: handleProfileModeChange,
         onNameChange: setProfileName,
         onOpenChange: setStartDialogOpen,

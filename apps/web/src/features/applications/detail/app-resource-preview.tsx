@@ -4,9 +4,9 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
 import { AppManage } from '@/features/applications/manage/app-manage'
+import { AppViewerPowerProvider } from '@/features/applications/viewer/actions/app-viewer-power-action/app-viewer-power-action'
 import { DisplayViewerProvider } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-context'
 import { DisplayViewerShell } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-shell'
-import { ViewerClipboard } from '@/features/applications/viewer/display/display-viewer-shell/surface/viewer-clipboard'
 import { viewerSettingsFromDefaults } from '@/features/applications/viewer/settings/viewer-settings'
 import { AiAgentPreview } from '@/features/applications/viewer/tools/runtime-tools-panel/ai-agent/ai-agent-preview'
 import { DownloadsToolsSection } from '@/features/applications/viewer/tools/runtime-tools-panel/files/downloads-tools-section'
@@ -28,6 +28,7 @@ import type { AppDefinition } from '@/features/applications/domain/app-definitio
 import type { DisplayViewerProviderValue } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-context'
 
 const previewDisplay: DisplayViewerProviderValue = {
+  canClipboard: true,
   applicationId: previewApp.id,
   canCaptureScreenshot: false,
   canControl: false,
@@ -161,58 +162,60 @@ const AppResourcePreviewContent = ({ activity, agent = false, docked = false }: 
           setViewerSettings
         }}
       >
-        <Container
-          tabIndex={docked ? undefined : -1}
-          className={docked ? undefined : mainClassName}
-        >
-          <AppDeviceLayout
-            view={layoutView}
-            appName={app?.name}
-            breadcrumbs={<AppResourceBreadcrumbs appName={app?.name} />}
-            viewer={
-              previewLiveViewer ? (
-                <DisplayViewerProvider value={viewer}>
-                  <DisplayViewerShell
-                    className='h-[var(--app-viewer-height)]'
-                    clipboard={<ViewerClipboard appId={previewApp.id} />}
-                    miniPlayerEnabled={!docked}
-                  />
-                </DisplayViewerProvider>
-              ) : (
-                <AppViewerPane placement='top' />
-              )
-            }
-            contained={showAgent}
+        <AppViewerPowerProvider>
+          <Container
+            tabIndex={docked ? undefined : -1}
+            className={docked ? undefined : mainClassName}
           >
-            {showAgent ? (
-              <AppWorkspaceLayout toolId='ai-agent'>
-                <RuntimeToolPanelLayout toolId='ai-agent'>
-                  <AiAgentPreview />
-                </RuntimeToolPanelLayout>
-              </AppWorkspaceLayout>
-            ) : selected === 'configuration' ? (
-              <AppManage />
-            ) : selected === 'network' ? (
-              <AppNetworkPage />
-            ) : selected === 'workflows' ? (
-              <AppWorkspaceContent toolId='workflows' />
-            ) : selected === 'files' ? (
-              <AppWorkspaceLayout toolId='files'>
-                <RuntimeToolPanelLayout toolId='files'>
-                  <DownloadsToolsSection
-                    app={{ ...previewApp, status: 'running', running: true }}
-                    permissions={fullPermissions}
-                  />
-                </RuntimeToolPanelLayout>
-              </AppWorkspaceLayout>
-            ) : (
-              <AppResourceHome
-                view={view}
-                activity={activity}
-              />
-            )}
-          </AppDeviceLayout>
-        </Container>
+            <AppDeviceLayout
+              view={layoutView}
+              appName={app?.name}
+              liveScreenAvailable={previewLiveViewer || app?.status === 'running'}
+              breadcrumbs={<AppResourceBreadcrumbs appName={app?.name} />}
+              viewer={
+                previewLiveViewer ? (
+                  <DisplayViewerProvider value={viewer}>
+                    <DisplayViewerShell
+                      className='h-[var(--app-viewer-height)]'
+                      miniPlayerEnabled={!docked}
+                    />
+                  </DisplayViewerProvider>
+                ) : (
+                  <AppViewerPane placement='top' />
+                )
+              }
+              contained={showAgent}
+            >
+              {showAgent ? (
+                <AppWorkspaceLayout toolId='ai-agent'>
+                  <RuntimeToolPanelLayout toolId='ai-agent'>
+                    <AiAgentPreview />
+                  </RuntimeToolPanelLayout>
+                </AppWorkspaceLayout>
+              ) : selected === 'configuration' ? (
+                <AppManage />
+              ) : selected === 'network' ? (
+                <AppNetworkPage />
+              ) : selected === 'workflows' ? (
+                <AppWorkspaceContent toolId='workflows' />
+              ) : selected === 'files' ? (
+                <AppWorkspaceLayout toolId='files'>
+                  <RuntimeToolPanelLayout toolId='files'>
+                    <DownloadsToolsSection
+                      app={{ ...previewApp, status: 'running', running: true }}
+                      permissions={fullPermissions}
+                    />
+                  </RuntimeToolPanelLayout>
+                </AppWorkspaceLayout>
+              ) : (
+                <AppResourceHome
+                  view={view}
+                  activity={activity}
+                />
+              )}
+            </AppDeviceLayout>
+          </Container>
+        </AppViewerPowerProvider>
       </ApplicationViewerContext.Provider>
     </QueryClientProvider>
   )

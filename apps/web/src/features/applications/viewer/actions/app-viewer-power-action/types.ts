@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
-import type { ApplicationProfileMode } from '@/shared/contracts/application'
+import type { ApplicationProfileMode, ApplicationPowerAcknowledgement } from '@/shared/contracts/application'
 
 export type RuntimeActionPhase = 'starting' | 'stopping' | 'restarting' | 'recreating' | null
 
@@ -17,6 +17,7 @@ type RuntimeActionRunner = (action: () => Promise<unknown>, title: string) => Pr
 export type PowerActionRuntimeHandlersOptions = {
   app?: AppDefinition
   canSwitchProfile: boolean
+  onStarted: (command: ApplicationPowerAcknowledgement) => void
   profileMode: ApplicationProfileMode
   profileName: string
   runAction: RuntimeActionRunner

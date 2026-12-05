@@ -34,6 +34,8 @@ import { AndroidAppsRuntimeNetworkService } from '../../network/services/android
 import { AndroidAppsProvisioningAndroidService } from './android-apps-provisioning-android.service';
 import { AndroidAppsRuntimeConfigurationService } from './android-apps-runtime-configuration.service';
 
+import { AndroidKeyboardLayoutService } from './android-keyboard-layout.service';
+
 type ActivationSource = 'provision' | 'start';
 type RuntimeConfiguration = Awaited<
   ReturnType<AndroidAppsRuntimeConfigurationService['resolve']>
@@ -61,6 +63,7 @@ export class AndroidAppsRuntimeActivationService {
     private readonly tracker: AndroidAppsProvisioningTrackerService,
     private readonly logs: AndroidAppsLogService,
     private readonly configurations: AndroidAppsRuntimeConfigurationService,
+    private readonly keyboardLayout: AndroidKeyboardLayoutService,
   ) {}
 
   async activate(
@@ -281,6 +284,10 @@ export class AndroidAppsRuntimeActivationService {
       statusMessage: 'Starting application container.',
     });
     const containerId = app.containerId;
+    if (this.android.shouldPrepareRemoteAccess(app)) {
+      await this.keyboardLayout.prepare(containerId);
+      this.tracker.ensureActive(app.id);
+    }
     await this.network.startWithPolicy(
       app,
       () => {

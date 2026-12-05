@@ -87,4 +87,4 @@ export type DisplayControlRequest =
   | ({ id?: string; type: "keyboard" } & KeyboardControlPayload)
   | ({ id?: string; type: "touch" } & TouchControlPayload)
   | ({ id?: string; type: "scroll" } & ScrollControlPayload)
-  | { id?: string; type: "clipboard"; text?: string };
+  | { id?: string; type: "clipboard"; text?: string; paste?: boolean };

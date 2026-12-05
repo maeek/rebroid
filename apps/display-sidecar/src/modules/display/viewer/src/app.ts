@@ -1,9 +1,5 @@
 import { applyVideoRecoveryStatus } from "./video-recovery-metrics.js";
-import {
-  displayRequestPath,
-  getViewerElements,
-  readViewerConfig,
-} from "./config.js";
+import { getViewerElements, readViewerConfig } from "./config.js";
 import { createControlChannel } from "./control-channel.js";
 import { createDisplayStream } from "./display-stream.js";
 import { createPageLifecycle } from "./page-lifecycle.js";
@@ -40,7 +36,7 @@ const emitAudioDisabled = (
 };
 const handleSidecarMessage = (message: Record<string, unknown>) => {
   if (
-    displayRequestPath("/") !== "/" &&
+    !presentation.isCompact() &&
     message.type === "clipboard" &&
     typeof message.text === "string"
   ) {

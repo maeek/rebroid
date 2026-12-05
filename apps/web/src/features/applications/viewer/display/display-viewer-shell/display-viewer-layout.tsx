@@ -24,7 +24,7 @@ export const DisplayViewerLayout = ({
   scrollRef?: Ref<HTMLDivElement>
   onScroll?: UIEventHandler<HTMLDivElement>
 }) => (
-  <div className={cn('relative flex h-svh w-full flex-col overflow-hidden bg-background', className)}>
+  <div className={cn('relative flex h-dvh w-full flex-col overflow-hidden bg-background', className)}>
     {toolbar}
     <div className='relative min-h-0 flex-1'>
       {switcher ? <div className='absolute inset-x-2 top-2 z-10'>{switcher}</div> : null}

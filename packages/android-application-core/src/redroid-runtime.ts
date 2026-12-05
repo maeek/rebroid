@@ -322,6 +322,19 @@ export const resolveRuntimeImageMetadata = ({
   return { metadata: runtimeImageMetadataFromName(image), source: "name" };
 };
 
+export const imageIncludesGooglePlayServices = (
+  { source, metadata }: RuntimeImageResolution,
+  labels?: Record<string, string | undefined> | null,
+): boolean | null => {
+  if (source === "name") return null;
+  if (
+    source === "labels" &&
+    !enumValue(labels?.[runtimeImageLabelKeys.gmsMode], runtimeImageGmsModes)
+  )
+    return null;
+  return metadata.gmsMode === "gapps";
+};
+
 export const resolveRuntimeImageKind = (
   input:
     | string

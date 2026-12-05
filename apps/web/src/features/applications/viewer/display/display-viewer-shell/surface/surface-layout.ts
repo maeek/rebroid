@@ -51,6 +51,5 @@ export const getDisplayViewportSize = ({
           (workspaceSize.headerSpace ?? 0)
       )
     : fallbackDisplayViewportHeight
-  const fitted = fitAspectRatio(ratio, availableWidth, availableHeight)
-  return { ...fitted, width: Math.min(availableWidth, Math.max(120, fitted.width)) }
+  return fitAspectRatio(ratio, availableWidth, availableHeight)
 }

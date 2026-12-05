@@ -1,18 +1,13 @@
 'use client'
 
-import { useEffect, useState, useTransition, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/android-application-core/redroid-runtime'
 import { IconShieldLock } from '@tabler/icons-react'
 import { Visible } from '@/components/ui/visible'
-import { applyApplicationPowerAcknowledgement } from '@/features/applications/domain/app-mapper'
+import { useRuntimePowerActionContext } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime-power-action-context'
 import { DisplayViewerEmbed } from '@/features/applications/viewer/display/display-viewer-embed'
-import { ViewerClipboard } from '@/features/applications/viewer/display/display-viewer-shell/surface/viewer-clipboard'
 import { AppViewer } from '@/features/applications/viewer/player/android-viewer'
-import { getToastErrorDescription } from '@/features/applications/viewer/utils/viewer-error-utils'
-import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
-import { requestApplicationStartAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { StateView } from '@/shared/ui/state-view'
 import { AppViewerStreamingSettings } from './app-viewer-streaming-settings'
@@ -30,7 +25,6 @@ export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'to
     canStartCurrentApp,
     isForeignOwnedApp,
     permissions,
-    setApp,
     recordStartupFirstFrame,
     setViewerSettings,
     viewerSettingsHydrated,
@@ -44,7 +38,7 @@ export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'to
   const [streamIssue, setStreamIssue] = useState<ObservedStreamIssue & { appId: string; runtimeId: string | null }>()
   const currentIssue =
     streamIssue?.appId === app.id && streamIssue.runtimeId === app.containerId ? streamIssue : undefined
-  const [isStarting, startTransition] = useTransition()
+  const { onPrimaryAction, isRunningAction, isBusy } = useRuntimePowerActionContext()
   const runtimeAvailable = app.status === 'running'
   const useDisplayWorkspace = canAttach && runtimeAvailable
   const canCopyApp = isForeignOwnedApp && hasPermission(permissions, 'applications:create')
@@ -55,28 +49,6 @@ export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'to
     const display = getRedroidDisplayDimensionsFromArgs(app.containerArgs)
     setOrientation(display.width >= display.height ? 'landscape' : 'portrait')
   }, [app.containerArgs, app.id])
-
-  const handleStart = () => {
-    if (!canStartCurrentApp || !canAttach) {
-      return
-    }
-
-    startTransition(async () => {
-      try {
-        const command = unwrapActionResult(await requestApplicationStartAction(app.id))
-        setApp(current => {
-          if (current?.id !== app.id || current.updatedAt.getTime() > app.updatedAt.getTime()) return current
-          return applyApplicationPowerAcknowledgement(current, command)
-        })
-      } catch (error) {
-        toast({
-          title: 'Could not start app',
-          description: getToastErrorDescription(error),
-          variant: 'danger'
-        })
-      }
-    })
-  }
 
   return (
     <AppViewerPaneLayout
@@ -96,11 +68,7 @@ export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'to
                 streamMetrics={streamMetrics}
               />
             }
-            clipboard={
-              !isForeignOwnedApp && hasPermission(permissions, 'applications:sync-clipboard') ? (
-                <ViewerClipboard appId={app.id} />
-              ) : null
-            }
+            canClipboard={!isForeignOwnedApp && hasPermission(permissions, 'applications:sync-clipboard')}
             canControlViewer={canControlViewer}
             canCaptureScreenshot={canCaptureScreenshot}
             onViewerSettingsChange={setViewerSettings}
@@ -137,8 +105,8 @@ export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'to
               )
             }
             canStart={canAttach && canStartCurrentApp}
-            isStarting={isStarting}
-            onStart={handleStart}
+            isStarting={isRunningAction || isBusy}
+            onStart={onPrimaryAction}
           />
         </Visible>
       </div>

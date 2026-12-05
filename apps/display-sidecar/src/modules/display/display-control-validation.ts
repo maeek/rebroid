@@ -68,6 +68,7 @@ const controlSchema = z.discriminatedUnion("type", [
   z.object({
     ...identity,
     type: z.literal("clipboard"),
+    paste: z.boolean().optional(),
     text: z
       .string()
       .max(64 * 1024)

@@ -40,7 +40,8 @@ export function buildScrcpyServerOptions(
     `audio=${options.audio ? "true" : "false"}`,
     "audio_codec=opus",
     `control=${controlEnabled ? "true" : "false"}`,
-    `clipboard_autosync=${!passive}`,
+    // GET_CLIPBOARD only returns the current text when autosync is disabled.
+    "clipboard_autosync=false",
     "cleanup=false",
     `keep_active=${!passive}`,
     `power_on=${!passive}`,

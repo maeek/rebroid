@@ -123,7 +123,14 @@ export const MiniPlayerDisplay = ({
       onExpandedChange={onExpandedChange}
       onElement={setHostElement}
       inlineStyle={floating ? undefined : inlineStyle}
-      expandedActions={viewer.canClipboard && <ViewerClipboard appId={viewer.appId} />}
+      expandedActions={
+        viewer.canClipboard && (
+          <ViewerClipboard
+            key={viewer.surface.sessionId}
+            sessionId={viewer.surface.sessionId}
+          />
+        )
+      }
       expandedToolbar={
         <MiniPlayerToolbar
           appId={viewer.appId}
@@ -154,6 +161,11 @@ export const MiniPlayerDisplay = ({
           keyboardCaptureEnabled={!floating && viewer.canControl && viewer.keyboardCaptureEnabled}
           onMinimizeShortcut={canMinimize ? onMinimize : undefined}
           onStreamStatus={onStatus}
+          clipboardSessionId={
+            viewer.canClipboard && !blocked && !hidden && (floating ? expanded : viewer.isActive)
+              ? viewer.surface.sessionId
+              : undefined
+          }
           onDisplaySize={onDisplaySize}
           onStreamMetrics={metrics => viewer.element.isConnected && viewer.onStreamMetrics(metrics)}
         />

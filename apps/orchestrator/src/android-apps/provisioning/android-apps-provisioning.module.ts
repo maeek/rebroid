@@ -1,3 +1,4 @@
+import { AndroidKeyboardLayoutService } from './services/android-keyboard-layout.service';
 import { Module } from '@nestjs/common';
 import { ApkModule } from '../../apk/apk.module';
 import { AppConfigModule } from '../../config/app-config.module';
@@ -26,6 +27,7 @@ import { AndroidAppsRuntimeActivationService } from './services/android-apps-run
     AndroidAppsViewerModule,
   ],
   providers: [
+    AndroidKeyboardLayoutService,
     AndroidAppsProvisioningAndroidService,
     AndroidAppsApkInstallLifecycleService,
     AndroidAppsProvisioningApkService,

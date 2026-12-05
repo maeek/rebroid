@@ -17,16 +17,15 @@ import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { DisplayViewerLayout } from './display-viewer-layout'
 import { useViewerMiniPlayer } from './hooks/use-viewer-mini-player'
 import { MobileViewerHeaderSlot } from './mobile-viewer-header-slot'
+import { ViewerClipboard } from './surface/viewer-clipboard'
 
 export const DisplayViewerShell = ({
   className,
   streamingSettings,
-  clipboard,
   miniPlayerEnabled = false
 }: {
   className?: string
   streamingSettings?: ReactNode
-  clipboard?: ReactNode
   miniPlayerEnabled?: boolean
 }) => {
   const { isFeatureEnabled } = useFeatureFlags()
@@ -35,6 +34,7 @@ export const DisplayViewerShell = ({
     activeSurface,
     applicationId,
     canControl,
+    canClipboard,
     compact,
     compactSwitcher,
     controlsEnabled,
@@ -71,12 +71,16 @@ export const DisplayViewerShell = ({
               onFullscreen={() =>
                 activeSurface.kind === 'main' && (pinnedViewer?.requestFullscreen(applicationId) ?? false)
               }
-              actions={
-                <>
-                  {clipboard}
-                  {streamingSettings}
-                </>
+              clipboard={
+                canClipboard && (
+                  <ViewerClipboard
+                    key={activeSurface.sessionId}
+                    sessionId={activeSurface.sessionId}
+                    className='size-11'
+                  />
+                )
               }
+              actions={streamingSettings}
             />
           )
         }
@@ -116,7 +120,12 @@ export const DisplayViewerShell = ({
             showName={!multipleDisplays && surface.kind === 'virtual'}
             chromeActions={
               <>
-                {surface.id === activeSurface?.id ? clipboard : null}
+                {canClipboard && surface.id === activeSurface?.id && (
+                  <ViewerClipboard
+                    key={surface.sessionId}
+                    sessionId={surface.sessionId}
+                  />
+                )}
                 {surface.kind === 'main' ? streamingSettings : null}
               </>
             }

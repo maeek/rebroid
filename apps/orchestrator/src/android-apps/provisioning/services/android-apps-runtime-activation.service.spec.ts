@@ -57,6 +57,7 @@ describe('AndroidAppsRuntimeActivationService', () => {
         (_app: AndroidApplication, start: () => Promise<void>) => start(),
       ),
     };
+    const keyboardLayout = { prepare: jest.fn() };
     const service = new AndroidAppsRuntimeActivationService(
       config,
       lifecycle as never,
@@ -77,6 +78,7 @@ describe('AndroidAppsRuntimeActivationService', () => {
         lifecycle as never,
         { remove: jest.fn() } as never,
       ),
+      keyboardLayout as never,
     );
     const app: AndroidApplication = Object.assign(new AndroidApplication(), {
       id: 'app',
@@ -99,6 +101,7 @@ describe('AndroidAppsRuntimeActivationService', () => {
       updateProgress,
       lifecycle,
       readAndroidRendering,
+      keyboardLayout,
     };
   };
 
@@ -169,10 +172,15 @@ describe('AndroidAppsRuntimeActivationService', () => {
   });
 
   it('admits Android preparation only after guarded startup', async () => {
-    const { app, service, android, network, updateProgress } = setup(
-      true,
-      false,
-    );
+    const {
+      app,
+      service,
+      android,
+      network,
+      updateProgress,
+      keyboardLayout,
+      startContainer,
+    } = setup(true, false);
     const policy = deferred();
     android.shouldPrepareRemoteAccess.mockReturnValue(true);
     network.startWithPolicy.mockImplementation(async (_app, start) => {
@@ -184,6 +192,10 @@ describe('AndroidAppsRuntimeActivationService', () => {
     expect(android.prepareRuntime).not.toHaveBeenCalled();
     policy.resolve();
     await activation;
+    expect(keyboardLayout.prepare).toHaveBeenCalledWith('old');
+    expect(keyboardLayout.prepare.mock.invocationCallOrder[0]).toBeLessThan(
+      startContainer.mock.invocationCallOrder[0]!,
+    );
     expect(android.prepareRuntime).toHaveBeenCalledWith(
       app,
       reservation.id,

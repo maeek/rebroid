@@ -17,6 +17,36 @@ describe('AndroidRuntimeImageResolverService', () => {
   );
   const image = 'redroid/redroid:14.0.0-latest';
 
+  it.each([
+    ['name', 'none', {}, null],
+    ['labels', 'none', {}, null],
+    ['labels', 'gapps', { 'com.rebroid.gms.mode': 'gapps' }, true],
+    ['stored', 'microg', {}, false],
+    ['stored', 'gapps', {}, true],
+  ])(
+    'checks explicit Play metadata for one image with source %s and mode %s',
+    async (source, gmsMode, labels, expected) => {
+      inspectImage.mockResolvedValueOnce({
+        Id: 'image-id',
+        Config: { Labels: labels },
+      });
+      resolveForReference.mockResolvedValueOnce({
+        source,
+        metadata: { gmsMode },
+      });
+      await expect(resolver.includesGooglePlay(image)).resolves.toBe(expected);
+      expect(resolveForReference).toHaveBeenLastCalledWith(image, {
+        imageId: 'image-id',
+        labels,
+      });
+    },
+  );
+
+  it('returns unknown Play capability for a default image that is not local', async () => {
+    inspectImage.mockRejectedValueOnce({ statusCode: 404 });
+    await expect(resolver.includesGooglePlay(image)).resolves.toBeNull();
+  });
+
   it('reports a missing engine socket as a service outage without exposing the socket path', async () => {
     const error = Object.assign(
       new Error('connect ENOENT /private/engine.sock'),

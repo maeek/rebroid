@@ -1,12 +1,12 @@
 'use client'
 
-import { RuntimePowerControls } from '@/features/applications/viewer/actions/app-viewer-power-action/controls/runtime-power-controls'
-import { RuntimePowerDialogs } from '@/features/applications/viewer/actions/app-viewer-power-action/dialogs/runtime-power-dialogs'
-import { RuntimePowerActionProvider } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime-power-action-context'
+import type { ReactNode } from 'react'
+import { RuntimePowerDialogs } from './dialogs/runtime-power-dialogs'
+import { RuntimePowerActionProvider } from './runtime-power-action-context'
 
-export const AppViewerPowerAction = () => (
+export const AppViewerPowerProvider = ({ children }: { children: ReactNode }) => (
   <RuntimePowerActionProvider>
-    <RuntimePowerControls />
+    {children}
     <RuntimePowerDialogs />
   </RuntimePowerActionProvider>
 )

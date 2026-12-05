@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { AppViewerDeleteAction } from './app-viewer-delete-action'
 import { AppViewerOpenAsMeAction } from './app-viewer-open-as-me-action'
-import { AppViewerPowerAction } from './app-viewer-power-action/app-viewer-power-action'
+import { RuntimePowerControls } from './app-viewer-power-action/controls/runtime-power-controls'
 
 export const AppViewerActions = ({
   className,
@@ -45,7 +45,7 @@ export const AppViewerActions = ({
         <AppViewerOpenAsMeAction app={app} />
       </Visible>
       <Visible when={canUseRuntime && (app?.running ? canStop : canStart)}>
-        <AppViewerPowerAction />
+        <RuntimePowerControls />
       </Visible>
       <Visible when={canDelete}>
         <AppViewerDeleteAction

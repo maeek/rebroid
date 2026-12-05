@@ -27,10 +27,12 @@ import { MobileViewerActionRows, mobileViewerActionRowClassName } from './mobile
 export const MobileViewerControls = ({
   controlsEnabled,
   actions,
+  clipboard,
   onFullscreen
 }: {
   controlsEnabled: boolean
   actions?: ReactNode
+  clipboard?: ReactNode
   onFullscreen?: () => boolean
 }) => {
   const { canControl, commandDisabled, isCommandPending, controlIcon, fullscreen, onToggleFullscreen, sendControl } =
@@ -53,6 +55,7 @@ export const MobileViewerControls = ({
           sendControl={sendControl}
         />
       ) : null}
+      {clipboard}
       <IconButtonTooltip label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}>
         <Button
           type='button'
@@ -157,6 +160,7 @@ const MobileControlDrawer = ({ controlsEnabled, children }: { controlsEnabled: b
               type='button'
               variant='ghost'
               className={mobileViewerActionRowClassName}
+              animate={false}
               pending={isCapturing}
               pendingLabel='Capturing screenshot…'
               onClick={onCaptureScreenshot}

@@ -136,6 +136,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
           removeIfConfigurationChanged: async () => false,
           explainDeviceError: (error: unknown) => error,
         } as never,
+        { prepare: jest.fn() } as never,
       );
       const apk = { launchInstalledApk: jest.fn() };
       const startWorker = new AndroidAppsStartLifecycleService(

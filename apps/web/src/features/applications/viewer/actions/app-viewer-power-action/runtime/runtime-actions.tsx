@@ -23,6 +23,7 @@ const stopRuntime = async (appId: string) => {
 export const usePowerActionRuntimeHandlers = ({
   app,
   canSwitchProfile,
+  onStarted,
   profileMode,
   profileName,
   runAction,
@@ -52,13 +53,15 @@ export const usePowerActionRuntimeHandlers = ({
   }
 
   const startWithDefaults = () =>
-    run('starting', 'Could not start app', async id => unwrapActionResult(await requestApplicationStartAction(id)))
+    run('starting', 'Could not start app', async id =>
+      onStarted(unwrapActionResult(await requestApplicationStartAction(id)))
+    )
 
   const handleProfileStart = async () => {
     if (!app) return
     const name = getNormalizedProfileName(profileMode, profileName)
     const started = await run('starting', 'Could not start app', async id =>
-      unwrapActionResult(await requestApplicationStartAction(id, { profileMode, profileName: name }))
+      onStarted(unwrapActionResult(await requestApplicationStartAction(id, { profileMode, profileName: name })))
     )
     if (started) {
       rememberApplicationProfile(app.id, { mode: profileMode, name })

@@ -38,6 +38,29 @@ it.each(['removing', 'removed'])(
   },
 );
 
+it('checks Play support for the same registry-qualified image used during creation', async () => {
+  const service = Object.create(
+    AndroidAppsConfigurationService.prototype,
+  ) as AndroidAppsConfigurationService;
+  const includesGooglePlay = jest.fn().mockResolvedValue(true);
+  Object.assign(service, {
+    settings: {
+      getSettings: async () => ({
+        defaultContainerImage: 'redroid/android:14',
+        dockerImageRegistry: 'registry.example.com',
+      }),
+    },
+    runtimeImages: { includesGooglePlay },
+  });
+  await expect(service.defaultImagePlayServices()).resolves.toEqual({
+    image: 'redroid/android:14',
+    includesGooglePlay: true,
+  });
+  expect(includesGooglePlay).toHaveBeenCalledWith(
+    'registry.example.com/redroid/android:14',
+  );
+});
+
 describe('APK owner authorization', () => {
   const service = Object.create(
     AndroidAppsConfigurationService.prototype,

@@ -16,6 +16,7 @@ afterEach(() => vi.restoreAllMocks())
 const options = (runAction: PowerActionRuntimeHandlersOptions['runAction']): PowerActionRuntimeHandlersOptions => ({
   app: previewApp,
   canSwitchProfile: true,
+  onStarted: vi.fn(),
   profileMode: 'persistent',
   profileName: ' Work ',
   runAction,

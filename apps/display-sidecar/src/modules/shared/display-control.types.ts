@@ -9,6 +9,20 @@ export interface KeyboardControlPayload {
   shiftKey?: boolean;
 }
 
+export function printableKeyboardText(event: KeyboardControlPayload) {
+  const key = event.key ?? "";
+  if (
+    event.eventType === "keydown" &&
+    Array.from(key).length === 1 &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    (!event.altKey || !/^[a-z0-9]$/i.test(key))
+  ) {
+    return key;
+  }
+  return null;
+}
+
 export interface TouchControlPayload {
   action?: "tap" | "swipe" | "pointer";
   eventType?: "down" | "move" | "up" | "cancel";

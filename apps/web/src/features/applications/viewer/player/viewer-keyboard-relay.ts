@@ -13,13 +13,22 @@ export type ViewerControlCommandEventDetail = {
 type ViewerKeyboardRelayOptions = {
   getTargetOrigin: () => string
   getTargetWindow: () => Window | null | undefined
+  frame?: HTMLIFrameElement | null
+  onPasteText?: (text: string) => void
+  onCopySelection?: () => void
   isEnabled: () => boolean
 }
 
-const editableKeyboardTargetTags = new Set(['INPUT', 'SELECT', 'TEXTAREA'])
-
-const isEditableKeyboardTarget = (target: EventTarget | null) =>
-  target instanceof HTMLElement && (editableKeyboardTargetTags.has(target.tagName) || target.isContentEditable)
+const isLocalControl = (target: EventTarget | null, key: string) => {
+  const element = target as Element | null
+  if (typeof element?.closest !== 'function') return false
+  if (element.closest('input, select, textarea, [contenteditable=true], [role=textbox], [role=dialog], [role=menu]'))
+    return true
+  return Boolean(
+    element.closest('button, a[href]') &&
+    ['Enter', ' ', 'Tab', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)
+  )
+}
 
 const viewerKeyboardEventMessage = (event: KeyboardEvent) => ({
   type: keyboardEventMessageType,
@@ -28,8 +37,8 @@ const viewerKeyboardEventMessage = (event: KeyboardEvent) => ({
   code: event.code,
   location: event.location,
   repeat: event.repeat,
-  altKey: event.altKey,
-  ctrlKey: event.ctrlKey,
+  altKey: event.altKey && !event.getModifierState('AltGraph'),
+  ctrlKey: event.ctrlKey && !event.getModifierState('AltGraph'),
   metaKey: event.metaKey,
   shiftKey: event.shiftKey,
   capsLock: event.getModifierState('CapsLock'),
@@ -37,7 +46,14 @@ const viewerKeyboardEventMessage = (event: KeyboardEvent) => ({
   scrollLock: event.getModifierState('ScrollLock')
 })
 
-export const addViewerKeyboardRelay = ({ getTargetOrigin, getTargetWindow, isEnabled }: ViewerKeyboardRelayOptions) => {
+export const addViewerKeyboardRelay = ({
+  getTargetOrigin,
+  getTargetWindow,
+  isEnabled,
+  frame,
+  onPasteText,
+  onCopySelection
+}: ViewerKeyboardRelayOptions) => {
   const pressed = new Map<
     string,
     { target: Window; origin: string; message: ReturnType<typeof viewerKeyboardEventMessage> }
@@ -50,7 +66,27 @@ export const addViewerKeyboardRelay = ({ getTargetOrigin, getTargetWindow, isEna
       pressed.delete(key)
       if (held.target === getTargetWindow()) held.target.postMessage(viewerKeyboardEventMessage(event), held.origin)
     } else {
-      if (!isEnabled() || isEditableKeyboardTarget(event.target)) return
+      if (
+        !isEnabled() ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.key === 'Dead' ||
+        (onPasteText && (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'v') ||
+        isLocalControl(event.target, event.key)
+      )
+        return
+      if (
+        onCopySelection &&
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === 'c'
+      ) {
+        event.preventDefault()
+        event.stopPropagation()
+        if (!event.repeat) onCopySelection()
+        return
+      }
       const target = getTargetWindow()
       if (!target) return
       const origin = getTargetOrigin()
@@ -59,22 +95,51 @@ export const addViewerKeyboardRelay = ({ getTargetOrigin, getTargetWindow, isEna
       target.postMessage(message, origin)
     }
 
-    if (!isEditableKeyboardTarget(event.target)) {
+    if (!isLocalControl(event.target, event.key)) {
       event.preventDefault()
       event.stopPropagation()
     }
   }
 
-  window.addEventListener('keydown', relayKeyboardEvent, true)
-  window.addEventListener('keyup', relayKeyboardEvent, true)
-
-  return () => {
-    window.removeEventListener('keydown', relayKeyboardEvent, true)
-    window.removeEventListener('keyup', relayKeyboardEvent, true)
+  const release = () => {
     const mountedTarget = getTargetWindow()
     for (const { target, origin, message } of pressed.values()) {
       if (target === mountedTarget) target.postMessage({ ...message, eventType: 'keyup', repeat: false }, origin)
     }
     pressed.clear()
+  }
+  const paste = (event: ClipboardEvent) => {
+    if (!onPasteText || !isEnabled() || event.defaultPrevented || isLocalControl(event.target, 'Paste')) return
+    const text = event.clipboardData?.getData('text/plain')
+    if (!text) return
+    event.preventDefault()
+    onPasteText(text)
+  }
+  const listen = (source: Window) => {
+    source.addEventListener('paste', paste, true)
+    source.addEventListener('keydown', relayKeyboardEvent, true)
+    source.addEventListener('keyup', relayKeyboardEvent, true)
+    source.addEventListener('blur', release)
+    return () => {
+      source.removeEventListener('paste', paste, true)
+      source.removeEventListener('keydown', relayKeyboardEvent, true)
+      source.removeEventListener('keyup', relayKeyboardEvent, true)
+      source.removeEventListener('blur', release)
+    }
+  }
+  const stopParent = listen(window)
+  let stopFrame: (() => void) | undefined
+  const bindFrame = () => {
+    stopFrame?.()
+    // Events in the focused media document do not bubble through the iframe element.
+    if (frame?.contentDocument && frame.contentWindow) stopFrame = listen(frame.contentWindow)
+  }
+  bindFrame()
+  frame?.addEventListener('load', bindFrame)
+  return () => {
+    stopParent()
+    stopFrame?.()
+    frame?.removeEventListener('load', bindFrame)
+    release()
   }
 }

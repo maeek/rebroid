@@ -1092,15 +1092,15 @@ export class ScrcpyService implements OnModuleDestroy {
     return active.pointers.dispatch(event, connection);
   }
 
-  sendClipboard(sessionId: string, text: string) {
+  sendClipboard(sessionId: string, text: string, paste = false) {
     return this.writeControlMessages(sessionId, [
-      this.controlCodec.clipboardPayload(text),
+      this.controlCodec.clipboardPayload(text, paste),
     ]);
   }
 
-  requestClipboard(sessionId: string) {
-    // scrcpy GET_CLIPBOARD, with no copy or cut key injected.
-    return this.writeControlMessages(sessionId, [Buffer.from([8, 0])], false);
+  requestClipboard(sessionId: string, copySelection = false) {
+    // COPY_KEY_COPY waits for Android to finish copying before it reads the clipboard.
+    return this.writeControlMessages(sessionId, [Buffer.from([8, copySelection ? 1 : 0])], false);
   }
 
   private startServer(

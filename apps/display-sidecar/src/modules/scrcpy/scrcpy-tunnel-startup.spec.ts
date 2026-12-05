@@ -36,7 +36,8 @@ test("scrcpy server options preserve reverse and forward tunnel protocol flags",
   assert.ok(reverse.includes("display_id=0"));
   assert.ok(reverse.includes("control=false"));
   assert.ok(!reverse.includes("tunnel_forward=true"));
-  for (const option of ["keep_active", "power_on", "clipboard_autosync"]) {
+  assert.ok(reverse.includes("clipboard_autosync=false"));
+  for (const option of ["keep_active", "power_on"]) {
     assert.ok(reverse.includes(`${option}=true`));
   }
   const passive = buildScrcpyServerOptions(stream, "a1", "forward", {

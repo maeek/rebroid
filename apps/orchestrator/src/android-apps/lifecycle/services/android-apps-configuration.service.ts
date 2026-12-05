@@ -78,6 +78,20 @@ export class AndroidAppsConfigurationService {
     private readonly redroidConfig: RedroidRuntimeConfigService,
   ) {}
 
+  async defaultImagePlayServices() {
+    const { defaultContainerImage, dockerImageRegistry } =
+      await this.settings.getSettings();
+    const reference = resolveContainerImage(
+      defaultContainerImage,
+      dockerImageRegistry,
+    );
+    return {
+      image: defaultContainerImage,
+      includesGooglePlay:
+        await this.runtimeImages.includesGooglePlay(reference),
+    };
+  }
+
   async create(
     dto: CreateAndroidApplicationDto,
     maxOpenApps?: number,

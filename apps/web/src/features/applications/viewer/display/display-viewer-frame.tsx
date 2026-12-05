@@ -14,6 +14,8 @@ import {
   viewerControlMessageType,
   viewerControlResultMessageType
 } from '@/features/applications/viewer/player/viewer-keyboard-relay'
+import { toast } from '@/hooks/use-toast'
+import { copyDeviceSelection, receiveClipboardText, requestClipboard } from './live-clipboard'
 import type { ViewerControlCommandEventDetail } from '@/features/applications/viewer/player/viewer-keyboard-relay'
 import type {
   DisplayFrameSize,
@@ -83,6 +85,7 @@ export const DisplayViewerFrame = ({
   onStreamMetrics,
   onDisplaySize,
   onClipboard,
+  clipboardSessionId,
   surfaceId,
   isActive = true,
   compact = false,
@@ -95,6 +98,7 @@ export const DisplayViewerFrame = ({
   onDisplaySize?: (size: DisplayFrameSize) => void
   onStreamMetrics?: (metrics: ViewerStreamMetricsV4) => void
   onClipboard?: (text: string) => void
+  clipboardSessionId?: string
   surfaceId?: string
   isActive?: boolean
   compact?: boolean
@@ -205,7 +209,7 @@ export const DisplayViewerFrame = ({
       }
       if (
         fromViewer &&
-        isActive &&
+        (clipboardSessionId || (isActive && onClipboard)) &&
         !compact &&
         event.data &&
         typeof event.data === 'object' &&
@@ -215,7 +219,8 @@ export const DisplayViewerFrame = ({
         typeof event.data.text === 'string' &&
         event.data.text.length <= 64 * 1024
       ) {
-        onClipboard?.(event.data.text)
+        if (clipboardSessionId) receiveClipboardText(clipboardSessionId, event.data.text)
+        if (isActive) onClipboard?.(event.data.text)
         return
       }
 
@@ -250,6 +255,7 @@ export const DisplayViewerFrame = ({
     onStreamMetrics,
     onDisplaySize,
     onClipboard,
+    clipboardSessionId,
     onStreamStatus,
     postKeyboardCapturePreference,
     surfaceId
@@ -297,12 +303,43 @@ export const DisplayViewerFrame = ({
 
   useEffect(() => {
     if (!capturesKeyboard) return
-    return addViewerKeyboardRelay({
+    const lifetime = new AbortController()
+    const signal = () => AbortSignal.any([lifetime.signal, AbortSignal.timeout(8000)])
+    const prefix = src.startsWith('/external-display/') ? '/external-display' : ''
+    const stop = addViewerKeyboardRelay({
+      onCopySelection: clipboardSessionId
+        ? () => {
+            void copyDeviceSelection(clipboardSessionId, signal(), prefix).catch(() => {
+              if (!lifetime.signal.aborted)
+                toast({
+                  title: 'Could not copy to this browser.',
+                  description: 'Open Device clipboard and choose Read from device.',
+                  variant: 'danger'
+                })
+            })
+          }
+        : undefined,
+      frame: iframeRef.current,
+      onPasteText: clipboardSessionId
+        ? text => {
+            if (text.length > 64 * 1024) {
+              toast({ title: 'Paste up to 65,536 characters at once.', variant: 'danger' })
+              return
+            }
+            void requestClipboard(clipboardSessionId, { action: 'paste', text }, signal(), prefix).catch(() =>
+              toast({ title: 'Could not confirm paste. Check the device before retrying.', variant: 'danger' })
+            )
+          }
+        : undefined,
       getTargetOrigin: getViewerOrigin,
       getTargetWindow: () => iframeRef.current?.contentWindow,
       isEnabled: () => enabledRef.current
     })
-  }, [capturesKeyboard, getViewerOrigin])
+    return () => {
+      lifetime.abort()
+      stop()
+    }
+  }, [capturesKeyboard, getViewerOrigin, clipboardSessionId, src])
 
   return (
     <iframe

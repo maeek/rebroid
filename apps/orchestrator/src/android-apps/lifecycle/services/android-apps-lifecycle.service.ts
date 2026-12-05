@@ -24,6 +24,10 @@ export class AndroidAppsLifecycleService {
     private readonly runtimeOperations: AndroidAppsRuntimeOperationGate,
   ) {}
 
+  defaultImagePlayServices() {
+    return this.configuration.defaultImagePlayServices();
+  }
+
   create(
     dto: CreateAndroidApplicationDto,
     maxOpenApps?: number,

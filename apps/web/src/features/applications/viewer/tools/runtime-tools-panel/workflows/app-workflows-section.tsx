@@ -30,6 +30,7 @@ export function AppWorkflowsSection({
   const endpoint = `/api/bff/devices/${encodeURIComponent(appId)}/workflow-runs`
   const href = (id: string | null) => {
     const query = new URLSearchParams(search)
+    query.delete('launchWorkflow')
     if (id) query.set('run', id)
     else query.delete('run')
     return query.size ? `${pathname}?${query}` : pathname
@@ -74,6 +75,7 @@ export function AppWorkflowsSection({
           launch={
             launch === undefined ? (
               <AppAutomationRunAction
+                initialWorkflowId={runId ? undefined : (search.get('launchWorkflow') ?? undefined)}
                 onRunStarted={(run, workflowName) => {
                   queryClient.setQueryData<ApplicationWorkflowRun>(['application-workflow-run', endpoint, run.id], {
                     ...run,

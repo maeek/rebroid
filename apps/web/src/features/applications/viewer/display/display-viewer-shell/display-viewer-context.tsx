@@ -4,10 +4,6 @@ import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import { openViewerPopout } from '@/features/applications/viewer/display/display-viewer-shell/actions/viewer-popout'
 import { useDisplayViewerShellState } from '@/features/applications/viewer/display/display-viewer-shell/hooks/use-display-viewer-shell-state'
-import {
-  fitAspectRatio,
-  fallbackDisplayViewportHeight
-} from '@/features/applications/viewer/display/display-viewer-shell/surface/surface-layout'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import type { DisplayViewerSurface } from '@/features/applications/viewer/display/display-viewer-surfaces'
 import type { DockedViewer } from '@/features/applications/viewer/mini-player/pinned-viewer-context'
@@ -127,19 +123,13 @@ export const useDisplayViewerSurface = (surface: DisplayViewerSurface) => {
     toggleKeyboardCapture,
     viewerActions,
     viewerRetry,
-    windowSize,
     workspaceSize,
     viewportSizes,
     streamSizes
   } = useDisplayViewerContext()
   const fullscreenSurface = fullscreenSurfaceId === surface.id
   const displaySize = streamSizes[surface.id] ?? surface.displaySize
-  const ratio = displaySize.width / displaySize.height
   const viewportSize = viewportSizes[surface.id]
-  const mediaSize = fullscreenSurface
-    ? fitAspectRatio(ratio, windowSize.width || viewportSize.width, windowSize.height || fallbackDisplayViewportHeight)
-    : null
-
   const toggleSurfaceFullscreen = () => {
     setActiveSurfaceId(surface.id)
     void toggleFullscreen(surfaceViewportElementsRef.current[surface.id])
@@ -162,7 +152,6 @@ export const useDisplayViewerSurface = (surface: DisplayViewerSurface) => {
     isCapturing: viewerActions.isCapturing,
     isClosing: viewerActions.closingSurfaceId === surface.id,
     keyboardCaptureEnabled,
-    mediaSize,
     displaySize,
     streamStatus: streamStatuses[surface.id],
     frameGeneration: viewerRetry.frameGenerations[surface.id] ?? 0,

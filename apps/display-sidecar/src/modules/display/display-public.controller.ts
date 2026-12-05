@@ -31,9 +31,9 @@ import { DisplayWebrtcService } from "./display-webrtc.service";
 import { z } from "zod";
 
 const clipboardRequest = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("read") }),
+  z.strictObject({ action: z.enum(["read", "copy"]) }),
   z.strictObject({
-    action: z.literal("write"),
+    action: z.enum(["write", "paste"]),
     text: z.string().max(64 * 1024),
   }),
 ]);
@@ -84,8 +84,8 @@ export class DisplayPublicController {
     const input = clipboardRequest.safeParse(body);
     if (!input.success)
       throw new BadRequestException("Invalid clipboard request.");
-    if (input.data.action === "read") {
-      await this.controls.requestClipboard(id);
+    if (!("text" in input.data)) {
+      await this.controls.requestClipboard(id, input.data.action === "copy");
       return { ok: true, executed: true, transport: "stream-control" as const };
     }
     return {
@@ -93,6 +93,7 @@ export class DisplayPublicController {
       ...(await this.controls.execute(id, {
         type: "clipboard",
         text: input.data.text,
+        paste: input.data.action === "paste",
       })),
     };
   }

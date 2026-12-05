@@ -1,6 +1,7 @@
-import type {
-  KeyboardControlPayload,
-  TouchControlPayload,
+import {
+  printableKeyboardText,
+  type KeyboardControlPayload,
+  type TouchControlPayload,
 } from "../shared/display-control.types";
 
 const browserKeyEvents: Record<string, string> = {
@@ -44,6 +45,9 @@ export const clampDuration = (
 };
 
 export const keyboardCommand = (event: KeyboardControlPayload) => {
+  const text = printableKeyboardText(event);
+  if (text)
+    return ["input", "text", quoteAdbShellArgument(text === " " ? "%s" : text)];
   if (
     event.eventType !== "keydown" ||
     event.metaKey ||
@@ -54,9 +58,6 @@ export const keyboardCommand = (event: KeyboardControlPayload) => {
   }
   const specialKey = event.key ? browserKeyEvents[event.key] : undefined;
   if (specialKey) return ["input", "keyevent", specialKey];
-  if (event.key?.length === 1) {
-    return inputTextCommand(event.key);
-  }
   return null;
 };
 

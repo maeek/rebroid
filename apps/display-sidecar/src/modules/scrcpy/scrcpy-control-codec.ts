@@ -2,10 +2,11 @@ import {
   viewerCommands,
   type ViewerCommand,
 } from "@rebroid/android-application-core/viewer-control";
-import type {
-  KeyboardControlPayload,
-  ScrollControlPayload,
-  TouchControlPayload,
+import {
+  printableKeyboardText,
+  type KeyboardControlPayload,
+  type ScrollControlPayload,
+  type TouchControlPayload,
 } from "../shared/display-control.types";
 
 const CONTROL_MESSAGE = {
@@ -105,9 +106,9 @@ export class ScrcpyControlCodec {
   }
 
   keyboardEventPayloads(event: KeyboardControlPayload) {
-    if (event.eventType !== "keydown") {
-      return null;
-    }
+    if (event.eventType !== "keydown") return null;
+    const text = printableKeyboardText(event);
+    if (text) return [this.serializeText(text)];
 
     const metaState = this.androidMetaState(event);
     const keyCode = this.keyCodeForKeyboardEvent(event);
@@ -116,10 +117,6 @@ export class ScrcpyControlCodec {
         this.serializeKeycode(KEY_EVENT_ACTION_DOWN, keyCode, metaState),
         this.serializeKeycode(KEY_EVENT_ACTION_UP, keyCode, metaState),
       ];
-    }
-
-    if (!metaState && event.key && event.key.length === 1) {
-      return [this.serializeText(event.key)];
     }
 
     return null;
@@ -230,8 +227,8 @@ export class ScrcpyControlCodec {
     return payload;
   }
 
-  clipboardPayload(text: string) {
-    return this.serializeClipboard(text);
+  clipboardPayload(text: string, paste = false) {
+    return this.serializeClipboard(text, paste);
   }
 
   private keyCodeForKeyboardEvent(event: KeyboardControlPayload) {
@@ -249,7 +246,9 @@ export class ScrcpyControlCodec {
       }
     }
 
-    return event.code ? this.androidKeyCodeForCode(event.code) : null;
+    return !event.key || event.ctrlKey || event.metaKey
+      ? this.androidKeyCodeForCode(event.code ?? "")
+      : null;
   }
 
   private androidKeyCodeForPrintableKey(key: string) {
@@ -314,12 +313,12 @@ export class ScrcpyControlCodec {
     return payload;
   }
 
-  private serializeClipboard(text: string) {
+  private serializeClipboard(text: string, paste = false) {
     const textBytes = Buffer.from(text, "utf8");
     const payload = Buffer.alloc(14 + textBytes.byteLength);
     payload.writeUInt8(CONTROL_MESSAGE.SET_CLIPBOARD, 0);
     payload.writeBigInt64BE(0n, 1);
-    payload.writeUInt8(0, 9);
+    payload.writeUInt8(paste ? 1 : 0, 9);
     payload.writeUInt32BE(textBytes.byteLength, 10);
     textBytes.copy(payload, 14);
     return payload;

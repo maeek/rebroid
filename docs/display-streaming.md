@@ -38,7 +38,7 @@ Active transports recheck access every 10 seconds and close on denial or authori
 Closing a virtual surface uses an authenticated request scoped to the current application, runtime
 container, and owner. The sidecar selects the surface directly among its active display sessions.
 Revocation commands close affected transports as soon as the sidecar receives them. Audio and
-Android-to-browser clipboard delivery follow the session's capabilities. A source supervisor
+Android-to-browser clipboard delivery follow the session's capabilities. The viewer requests clipboard text explicitly over scrcpy. Both media transports return the text to the requesting UI for a read or write verification. A source supervisor
 owns scrcpy for a session/profile. Matching viewers share the capture. A different profile can
 replace it once its viewers disconnect. Browser, peer, decoder, or bridge failures detach only
 that consumer. Sources can remain alive for 30 seconds without consumers. Release, expiry,
@@ -58,6 +58,11 @@ refreshing; a refresh that does not complete within 30 seconds leaves the failur
 allows another attempt. A denied or unavailable embedded session refresh uses the existing
 viewer error state. Successful presentation clears the failure; transient audio/status updates
 do not dismiss it.
+
+On managed ReDroid, the orchestrator prepares the [virtual keyboard map](../apps/orchestrator/src/android-apps/provisioning/services/android-keyboard-layout.service.ts)
+before starting the container. Android loads it at boot. Both scrcpy text injection and the
+ADB keyboard fallback use this map. The added right-Alt combinations cover the Polish alphabet.
+An image with its own vendor map retains that layout. External devices use their installed map.
 
 ## RBD1 protocol
 
@@ -372,6 +377,12 @@ scrcpy version, requested/effective profiles, relevant logs, and observed result
 | Connections     | Direct, forward, and reverse tunnels, fallback, repeated create/release.   |
 | Recovery        | Disconnect, retry, reconnect, expiry, shutdown, and final cleanup.        |
 | Virtual display | Rejection while disabled; creation/release after synchronized enablement. |
+
+On a managed device, copy a short word in an Android text field, type
+`ąćęłńóśźż ĄĆĘŁŃÓŚŹŻ ~` in the viewer, then use Android’s own **Paste** action.
+Verify the letters and the original word appear at the cursor. Repeat typing with a
+control-only grant. To check a custom image, inspect the virtual keyboard’s
+`KeyCharacterMapFile` in `dumpsys input`.
 
 On each transport, rotate the physical display from portrait to landscape and back. Record the
 time from the rotation command to the first browser frame at the new dimensions, and verify touch

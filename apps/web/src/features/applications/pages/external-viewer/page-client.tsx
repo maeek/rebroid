@@ -157,6 +157,7 @@ export function ExternalViewerPage({ data, loading = false }: { data?: ViewerDat
                 <DisplayViewerFrame
                   src={source}
                   keyboardCaptureEnabled={data.canControl}
+                  clipboardSessionId={data.canClipboard ? data.session.id : undefined}
                   onClipboard={text => {
                     if (data.canClipboard && Date.now() < clipboardRequestedUntil.current) {
                       clipboardRequestedUntil.current = 0
