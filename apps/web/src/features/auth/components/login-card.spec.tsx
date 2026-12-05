@@ -73,4 +73,24 @@ describe('login card', () => {
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/account/required-password-change'))
   })
+
+  it.each([false, true])('preserves the selected run through login (password change required: %s)', async required => {
+    vi.mocked(beginLoginAction).mockResolvedValue(successfulAction(false, required))
+    const navigate = vi.fn()
+    const target = '/automations/inventory/traces?run=one'
+    render(
+      <LoginCard
+        navigate={navigate}
+        returnTo={target}
+      />
+    )
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'operator' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'current-password' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(
+        required ? '/account/required-password-change?' + new URLSearchParams({ returnTo: target }).toString() : target
+      )
+    )
+  })
 })

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { rejectCrossOriginRequest, requestOrigin } from '@/server/http/csrf'
 import { normalizeRequestId } from '@/server/observability/request-id'
+import { requiredPasswordChangePath, safeReturnPath } from '@/shared/model/auth-return-path'
 
 const contentSecurityPolicy = (nonce: string, terminalSource?: string) =>
   [
@@ -30,6 +31,13 @@ export const proxy = (request: NextRequest) => {
       : undefined
   const policy = contentSecurityPolicy(nonce, terminalSource)
   const headers = new Headers(request.headers)
+  const returnTo = safeReturnPath(
+    request.nextUrl.pathname === requiredPasswordChangePath
+      ? request.nextUrl.searchParams.get('returnTo')
+      : request.nextUrl.pathname + request.nextUrl.search
+  )
+  headers.delete('x-console-return-to')
+  if (returnTo) headers.set('x-console-return-to', returnTo)
   headers.set('x-nonce', nonce)
   headers.set('x-request-id', requestId)
   headers.set(

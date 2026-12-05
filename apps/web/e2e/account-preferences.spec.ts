@@ -194,7 +194,7 @@ for (const editor of ['general', 'security']) {
     await expect(page.getByRole('spinbutton', { name: 'List refresh interval' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Save defaults' })).toHaveCount(0)
     if (editor === 'security') {
-      await expect(page.getByRole('button', { name: 'Set up MFA' })).toBeDisabled()
+      await expect(page.getByRole('link', { name: 'Set up MFA' })).toHaveAttribute('href', '/account/mfa-setup')
       await expect(page.getByRole('button', { name: 'Change password' })).toBeDisabled()
       await expect(page.getByRole('combobox', { name: 'Theme' })).toHaveCount(0)
     }

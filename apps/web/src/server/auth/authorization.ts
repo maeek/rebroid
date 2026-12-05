@@ -1,19 +1,23 @@
 import { cache } from 'react'
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { authPageHref, requiredPasswordChangePath } from '@/shared/model/auth-return-path'
 import { isCurrentAccountSession } from './account-sessions'
 import { getServerAuthSession } from './auth'
-import { requiredPasswordChangePath } from './password-change-routing'
 import { readAccountSessionIdentity } from './session-identity'
 import { userService } from './user'
 
 type AuthResponse = 'redirect' | 'api'
 
-const accountUnavailable = (response: AuthResponse, path: string): never => {
+const accountUnavailable = async (
+  response: AuthResponse,
+  path: '/login' | typeof requiredPasswordChangePath
+): Promise<never> => {
   if (response === 'api') {
     throw new PublicActionError('Sign in to continue.', { code: 'unauthenticated', status: 401 })
   }
-  redirect(path)
+  redirect(authPageHref(path, (await headers()).get('x-console-return-to')))
 }
 
 const findAuthenticatedAccount = cache(async () => {
@@ -30,7 +34,7 @@ const getAuthenticatedAccount = async (response: AuthResponse = 'redirect') =>
 
 const getCurrentAccount = cache(async (response: AuthResponse = 'redirect') => {
   const account = await getAuthenticatedAccount(response)
-  if (account.user.passwordChangeRequired) accountUnavailable(response, requiredPasswordChangePath)
+  if (account.user.passwordChangeRequired) return accountUnavailable(response, requiredPasswordChangePath)
   return account
 })
 

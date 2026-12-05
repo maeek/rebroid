@@ -12,13 +12,14 @@ import { getLandingPath } from '@/hooks/use-desktop-viewport'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { beginLoginAction } from '@/server/users/actions/begin-login-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { authPageHref, requiredPasswordChangePath, safeReturnPath } from '@/shared/model/auth-return-path'
 import { AuthPanel } from './auth-panel'
 
-const requiredPasswordChangePath = '/account/required-password-change'
-
 export default function LoginCard({
+  returnTo,
   navigate = path => window.location.assign(path)
 }: {
+  returnTo?: string
   navigate?: (path: string) => void
 }) {
   const [username, setUsername] = useState('')
@@ -44,7 +45,11 @@ export default function LoginCard({
       )
     }
 
-    navigate(passwordChangeRequired ? requiredPasswordChangePath : getLandingPath())
+    navigate(
+      passwordChangeRequired
+        ? authPageHref(requiredPasswordChangePath, returnTo)
+        : (safeReturnPath(returnTo) ?? getLandingPath())
+    )
   }
 
   const submitCredentials = async () => {

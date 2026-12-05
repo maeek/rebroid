@@ -14,7 +14,8 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   const pathname = requestHeaders.get('x-pathname') ?? ''
   const redirectPath = passwordChangeRedirectPath({
     passwordChangeRequired: user.passwordChangeRequired,
-    pathname
+    pathname,
+    returnTo: requestHeaders.get('x-console-return-to')
   })
 
   if (redirectPath) {

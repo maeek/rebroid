@@ -17,9 +17,11 @@ import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { completeRequiredPasswordChangeAction } from '@/server/users/actions/complete-required-password-change-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { authPageHref } from '@/shared/model/auth-return-path'
 
 type RequiredPasswordChangeProps =
-  { loading: true } | { loading?: false; displayName: string; username: string; passwordMinimumLength: number }
+  | { loading: true }
+  | { loading?: false; displayName: string; username: string; passwordMinimumLength: number; returnTo?: string }
 
 export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangeProps) => {
   const router = useRouter()
@@ -53,11 +55,11 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
         redirect: false
       })
       if (!signInResult?.ok) {
-        await signOut({ callbackUrl: '/login', redirect: true })
+        await signOut({ callbackUrl: authPageHref('/login', props.returnTo), redirect: true })
         return
       }
       toast({ title: 'Password updated', variant: 'success' })
-      router.replace(getLandingPath())
+      router.replace(props.returnTo ?? getLandingPath())
       router.refresh()
     } catch (submitError) {
       setError(getDisplayErrorMessage(submitError))

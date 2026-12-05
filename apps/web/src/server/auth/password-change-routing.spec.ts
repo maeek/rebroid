@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { passwordChangeRedirectPath, requiredPasswordChangePath } from './password-change-routing'
+import { requiredPasswordChangePath } from '@/shared/model/auth-return-path'
+import { passwordChangeRedirectPath } from './password-change-routing'
 
 describe('password change route enforcement', () => {
   it('redirects flagged users to the required password-change page', () => {

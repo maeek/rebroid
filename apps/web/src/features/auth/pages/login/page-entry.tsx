@@ -1,8 +1,15 @@
 import { AuthBackdrop } from '@/features/auth/components/auth-backdrop'
 import { AuthPage } from '@/features/auth/components/auth-page'
 import LoginCard from '@/features/auth/components/login-card'
+import { safeReturnPath } from '@/shared/model/auth-return-path'
+import { firstSearchParamValue } from '@/shared/model/search-params'
 
-export default function LoginPageEntry() {
+export default async function LoginPageEntry({
+  searchParams
+}: {
+  searchParams: Promise<{ returnTo?: string | string[] }>
+}) {
+  const returnTo = safeReturnPath(firstSearchParamValue((await searchParams).returnTo))
   return (
     <div className='relative isolate min-h-dvh overflow-hidden bg-background'>
       <AuthBackdrop />
@@ -23,7 +30,7 @@ export default function LoginPageEntry() {
           </div>
         }
       >
-        <LoginCard />
+        <LoginCard returnTo={returnTo} />
       </AuthPage>
     </div>
   )
