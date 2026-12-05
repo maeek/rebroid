@@ -12,6 +12,7 @@ export const AccessEditorLayout = ({
   identity,
   access,
   permissions,
+  permissionsAction,
   quotas,
   quotasDescription = 'Resource limits for applications and sessions. Changes apply when you save.',
   loading = false
@@ -19,6 +20,7 @@ export const AccessEditorLayout = ({
   identity: ReactNode
   access?: ReactNode
   permissions: ReactNode
+  permissionsAction?: ReactNode
   quotas: ReactNode
   quotasDescription?: string
   loading?: boolean
@@ -83,9 +85,10 @@ export const AccessEditorLayout = ({
       <TabsPanel value='permissions'>
         <Section
           aria-label='Permissions'
+          actions={permissionsAction}
           description={
             access
-              ? 'Review effective access and its source. Use an override only when this user needs an exception.'
+              ? 'Group membership determines this user’s permissions. Changing membership affects this account. Editing a group’s permissions affects all its members.'
               : 'Grant or deny permissions for members. Not set leaves a permission to other groups; later groups take precedence.'
           }
           surface='plain'

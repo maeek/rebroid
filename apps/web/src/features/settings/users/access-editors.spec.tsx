@@ -114,6 +114,26 @@ describe('access editors', () => {
     )
   })
 
+  it('edits membership from Permissions and previews effective access before saving the user', async () => {
+    render(
+      <UserEditPage
+        user={user}
+        groups={groups}
+      />
+    )
+    fireEvent.click(screen.getByRole('tab', { name: 'Permissions' }))
+    const edit = screen.getByRole('button', { name: 'Edit group membership' })
+    fireEvent.click(edit)
+    const dialog = within(screen.getByRole('dialog', { name: 'Edit group membership' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Remove Auditors' }))
+    fireEvent.keyDown(dialog.getByRole('combobox'), { key: 'Escape' })
+    fireEvent.click(dialog.getByRole('button', { name: 'Apply membership' }))
+    await waitFor(() => expect(edit).toHaveFocus())
+    const permission = screen.getByRole('row', { name: /Create applications/ })
+    expect(within(permission).getByText('From Operators')).toBeVisible()
+    expect(mocks.updateUser).not.toHaveBeenCalled()
+  })
+
   it('previews ordered group changes and saves the same order', async () => {
     mocks.updateUser.mockResolvedValue({ ok: true, data: user, requestId: 'saved' })
     render(

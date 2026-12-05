@@ -9,7 +9,7 @@ import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { AccountSessionsSection } from '../security/ui/account-sessions-section'
 import { AccessEditorLayout } from './components/access-editor-layout'
-import { GroupMembershipEditor } from './components/group-membership-editor'
+import { GroupMembershipDialog, GroupMembershipEditor } from './components/group-membership-editor'
 import { GroupDetailsSections, UserAccountSections } from './components/identity-fields'
 import { PermissionEditor } from './components/permission-editor'
 import { EffectiveQuotaFields, QuotaFields } from './components/quota-fields'
@@ -105,6 +105,17 @@ const EditBodySkeleton = ({ variant }: { variant: 'user' | 'group' }) => (
             selectedGroupIds={[]}
             onChange={() => undefined}
             loading
+          />
+        ) : undefined
+      }
+      permissionsAction={
+        variant === 'user' ? (
+          <GroupMembershipDialog
+            groups={[]}
+            selectedGroupIds={[]}
+            onChange={() => undefined}
+            disabled
+            label='Edit group membership'
           />
         ) : undefined
       }

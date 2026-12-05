@@ -19,7 +19,7 @@ import { PageContent } from '@/shared/ui/page/page-layout'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/utils/hsl-from-text'
 import { AccessEditorLayout } from './components/access-editor-layout'
-import { GroupMembershipEditor } from './components/group-membership-editor'
+import { GroupMembershipDialog, GroupMembershipEditor } from './components/group-membership-editor'
 import { UserAccountSections } from './components/identity-fields'
 import { PermissionEditor } from './components/permission-editor'
 import { EffectiveQuotaFields } from './components/quota-fields'
@@ -47,6 +47,13 @@ export const UserEditPage = ({
 
   const updateDraft = (patch: Partial<UserDraft>) => {
     setDraft(current => ({ ...current, ...patch }))
+  }
+
+  const membership = {
+    groups,
+    selectedGroupIds: draft.groupIds,
+    disabled: busy,
+    onChange: (groupIds: string[]) => updateDraft({ groupIds })
   }
 
   const saveUser = async () => {
@@ -143,12 +150,11 @@ export const UserEditPage = ({
                   onAvatarPendingChange={setAvatarPending}
                 />
               }
-              access={
-                <GroupMembershipEditor
-                  groups={groups}
-                  selectedGroupIds={draft.groupIds}
-                  disabled={busy}
-                  onChange={groupIds => updateDraft({ groupIds })}
+              access={<GroupMembershipEditor {...membership} />}
+              permissionsAction={
+                <GroupMembershipDialog
+                  {...membership}
+                  label='Edit group membership'
                 />
               }
               permissions={
