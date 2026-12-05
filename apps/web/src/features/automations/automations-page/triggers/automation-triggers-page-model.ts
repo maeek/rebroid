@@ -13,24 +13,33 @@ export const defaultTriggerName = (automation: AutomationOption | undefined, app
   return 'New workflow trigger'
 }
 
+const targetStartPolicy = (
+  app: TriggerApplication | undefined,
+  previous?: TriggerFormState
+): TriggerFormState['startPolicy'] => {
+  if (app && 'transport' in app) return 'require-running'
+  if (previous && !previous.external) return previous.startPolicy
+  return 'start-if-needed'
+}
+
 export const newTriggerFormState = ({
   automation,
   app
 }: {
-  automation: AutomationOption
-  app: TriggerApplication
+  automation: AutomationOption | undefined
+  app: TriggerApplication | undefined
 }): TriggerFormState => ({
   name: defaultTriggerName(automation, app),
   description: '',
-  automationId: automation.id,
-  targetDeviceId: app.id,
-  ...('transport' in app && { external: true }),
+  automationId: automation?.id ?? '',
+  targetDeviceId: app?.id ?? '',
+  ...(app && 'transport' in app && { external: true }),
   profileMode: appProfileMode(app),
   profileName: appProfileName(app),
   enabled: true,
   tags: [],
   schedule: defaultSchedule,
-  startPolicy: 'transport' in app ? 'require-running' : 'start-if-needed'
+  startPolicy: targetStartPolicy(app)
 })
 
 export const editTriggerFormState = ({
@@ -78,7 +87,7 @@ export const applyTriggerTargetApplication = (
       : form.name,
   targetDeviceId,
   external: Boolean(app && 'transport' in app),
-  startPolicy: app && 'transport' in app ? 'require-running' : form.external ? 'start-if-needed' : form.startPolicy,
+  startPolicy: targetStartPolicy(app, form),
   profileMode: appProfileMode(app),
   profileName: appProfileName(app)
 })

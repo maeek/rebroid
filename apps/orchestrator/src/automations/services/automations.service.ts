@@ -1,3 +1,4 @@
+import type { WorkflowRunHistoryQueryDto } from '../dto/automation-run.dto';
 import type { ApiRunRequestDto } from '../dto/api-run.dto';
 import { PriorApiRun, type ApiRunGrant } from '../persistence/api-run-receipt';
 import {
@@ -429,6 +430,17 @@ export class AutomationsService {
     return rows.map(({ run, ...counts }) =>
       this.mapper.runHistoryRow(run, counts),
     );
+  }
+
+  async searchRunHistory(id: string, input: WorkflowRunHistoryQueryDto) {
+    await this.queries.getEntity(input.ownerUserId, id);
+    const page = await this.runs.searchHistory(id, input);
+    return {
+      ...page,
+      items: page.items.map(({ run, ...counts }) =>
+        this.mapper.runHistoryRow(run, counts),
+      ),
+    };
   }
 
   async listActiveRuns(ownerUserId: string): Promise<ActiveAutomationRunDto[]> {

@@ -24,6 +24,7 @@ export const loadWorkflowEditor = (id?: string) =>
       const initialAutomation = id === undefined ? null : await getWorkflow(user.ownerUserId, id)
       return {
         initialAutomation,
+        canRun: hasPermission(user.permissions, 'automations:run'),
         initialCommands: await listPermittedAutomationCommands(user),
         draftOwnerUserId: id === undefined ? user.ownerUserId : undefined,
         canUseAi: hasPermission(user.permissions, 'automations:run-ai'),

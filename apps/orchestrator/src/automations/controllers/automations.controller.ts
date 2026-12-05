@@ -54,6 +54,8 @@ import {
 } from '../dto/automation-run-event.dto';
 import {
   AutomationRunDto,
+  WorkflowRunHistoryPageDto,
+  WorkflowRunHistoryQueryDto,
   AutomationRunHistoryRowDto,
   AutomationAiRunHistoryDto,
   ActiveAutomationRunDto,
@@ -418,6 +420,17 @@ export class AutomationsController {
   @ApiCreatedResponse({ type: AutomationRunDto })
   run(@Param('id') id: string, @Body() dto: RunAutomationDto) {
     return this.automations.run(dto.ownerUserId, id, dto);
+  }
+
+  @RequiresFeature('feature.workflows')
+  @Post(':id/run-history/search')
+  @HttpCode(200)
+  @ApiOkResponse({ type: WorkflowRunHistoryPageDto })
+  searchRunHistory(
+    @Param('id') id: string,
+    @Body() query: WorkflowRunHistoryQueryDto,
+  ) {
+    return this.automations.searchRunHistory(id, query);
   }
 
   @RequiresFeature('feature.workflows')

@@ -1,6 +1,7 @@
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
+import { missingShortcutInputs } from '@/shared/model/shortcut-inputs'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
 import { externalDeviceClient } from '../external-devices/client'
 import { requireFeature } from '../features'
@@ -12,8 +13,12 @@ import {
   type requireAutomationUser
 } from './action-helpers'
 import { orchestratorAutomationsClient } from './client'
-import type { RunAutomationInput } from '@/shared/contracts/automation'
-import type { WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
+import type { RunAutomationInput, RunnableAutomationOption } from '@/shared/contracts/automation'
+import type {
+  ReviewedShortcutInputs,
+  ShortcutRunResult,
+  WorkflowShortcutInput
+} from '@/shared/contracts/workflow-shortcut'
 
 type ShortcutUser = Awaited<ReturnType<typeof requireAutomationUser>>
 type Target = WorkflowShortcutInput['target']
@@ -69,16 +74,55 @@ async function resolveShortcut(user: ShortcutUser, shortcut: WorkflowShortcutInp
 
 export async function validateShortcutExecution(user: ShortcutUser, shortcut: WorkflowShortcutInput) {
   const { workflow, targetName } = await resolveShortcut(user, shortcut, false)
+  const settings = shortcut.inputSettings
+  if (settings) {
+    if (settings.revision !== (workflow.inputRevision ?? 0))
+      throw new PublicActionError('Workflow inputs changed. Reopen this shortcut and review the current fields.', {
+        code: 'conflict',
+        status: 409
+      })
+    const textKeys = new Set(
+      workflow.definition.spec.inputs?.filter(input => input.type === 'text').map(input => input.key)
+    )
+    if (Object.keys(settings.textValues).some(key => !textKeys.has(key))) {
+      throw new PublicActionError('Only declared text inputs can be saved in a shortcut.', { code: 'validation' })
+    }
+  }
   return { targetName, workflowName: workflow.name }
 }
 
 export async function executeShortcut(
   user: ShortcutUser,
   shortcut: WorkflowShortcutInput,
-  shortcutInvocation: Invocation
-) {
+  shortcutInvocation: Invocation,
+  reviewed?: ReviewedShortcutInputs
+): Promise<ShortcutRunResult> {
   const { workflow, input } = await resolveShortcut(user, shortcut, true)
-  const run = await orchestratorAutomationsClient.run(user.ownerUserId, workflow.id, { ...input, shortcutInvocation })
+  const option: RunnableAutomationOption = {
+    id: workflow.id,
+    name: workflow.name,
+    inputs: workflow.definition.spec.inputs,
+    inputRevision: workflow.inputRevision ?? 0,
+    configuredSecrets: workflow.configuredSecrets
+  }
+  const settings = shortcut.inputSettings
+  const staleSettings = settings !== undefined && settings.revision !== option.inputRevision
+  const saved = staleSettings ? {} : (settings?.textValues ?? {})
+  const attachmentId = 'attachmentId' in input ? input.attachmentId : undefined
+  // A changed schema or attachment invalidates the entire reviewed draft, including typed secrets.
+  const needsReview = reviewed
+    ? reviewed.inputRevision !== option.inputRevision || reviewed.attachmentId !== attachmentId
+    : staleSettings || settings?.askBeforeRun || missingShortcutInputs(option, saved).length > 0
+  if (needsReview) return { review: { workflow: option, values: saved, attachmentId } }
+  const values = reviewed?.values ?? saved
+  if (missingShortcutInputs(option, values).length)
+    throw new PublicActionError('Complete the required workflow inputs before running.', { code: 'validation' })
+  const run = await orchestratorAutomationsClient.run(user.ownerUserId, workflow.id, {
+    ...input,
+    shortcutInvocation,
+    ...((option.inputs?.length || reviewed) && { inputRevision: option.inputRevision }),
+    ...(Object.keys(values).length > 0 && { inputs: values })
+  })
   recordAutomationAudit(user.ownerUserId, 'automation.run', workflow.id, workflow.name, {
     runId: run.id,
     targetDeviceId: run.targetDeviceId,

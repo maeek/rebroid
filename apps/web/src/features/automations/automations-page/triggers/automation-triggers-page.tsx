@@ -105,9 +105,9 @@ export function AutomationTriggersPage({
   const canCreate = initialAutomations.length > 0 && targetApps.length > 0
 
   const openCreate = () => {
-    const automation = initialAutomations[0]
-    const app = targetApps[0]
-    if (!automation || !app) return
+    if (!canCreate) return
+    const automation = initialAutomations.length === 1 ? initialAutomations[0] : undefined
+    const app = targetApps.length === 1 ? targetApps[0] : undefined
 
     setForm(newTriggerFormState({ automation, app }))
     setBaselineForm(null)

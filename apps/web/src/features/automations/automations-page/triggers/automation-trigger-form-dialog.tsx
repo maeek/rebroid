@@ -200,48 +200,53 @@ export function AutomationTriggerFormDialog({
                         onValueChange={onUpdateTargetApplication}
                       />
                     </FormField>
-                    {form.external ? (
-                      <p className='text-sm text-foreground-muted'>
-                        The device must have a verified connection when the schedule runs.
-                      </p>
-                    ) : (
-                      <>
-                        <ApplicationProfileSelect
-                          modified={
-                            baseline
-                              ? form.profileMode !== baseline.profileMode ||
-                                (form.profileMode === 'persistent' && form.profileName !== baseline.profileName)
-                              : undefined
-                          }
-                          disabled={saving}
-                          mode={form.profileMode}
-                          name={form.profileName}
-                          savedProfiles={appSavedProfiles(selectedApplication)}
-                          selectedProfile={{
-                            mode: appProfileMode(selectedApplication),
-                            name: appProfileName(selectedApplication)
-                          }}
-                          onModeChange={profileMode => onUpdateForm(current => ({ ...current, profileMode }))}
-                          onNameChange={profileName => onUpdateForm(current => ({ ...current, profileName }))}
-                        />
-                        <FormField
-                          label='Start app if needed'
-                          field='startPolicy'
-                          description='Start a stopped app before running the workflow. Otherwise, the app must already be running.'
-                          layout='horizontal'
-                        >
-                          <Switch
-                            checked={form.startPolicy === 'start-if-needed'}
-                            onCheckedChange={checked =>
-                              onUpdateForm(current => ({
-                                ...current,
-                                startPolicy: checked ? 'start-if-needed' : 'require-running'
-                              }))
+                    {selectedApplication &&
+                      (form.external ? (
+                        <p className='text-sm text-foreground-muted'>
+                          The device must have a verified connection when the schedule runs.
+                        </p>
+                      ) : (
+                        <>
+                          <ApplicationProfileSelect
+                            modified={
+                              baseline
+                                ? form.profileMode !== baseline.profileMode ||
+                                  (form.profileMode === 'persistent' && form.profileName !== baseline.profileName)
+                                : undefined
                             }
+                            disabled={saving}
+                            mode={form.profileMode}
+                            name={form.profileName}
+                            savedProfiles={appSavedProfiles(selectedApplication)}
+                            selectedProfile={{
+                              mode: appProfileMode(selectedApplication),
+                              name: appProfileName(selectedApplication)
+                            }}
+                            onModeChange={profileMode => onUpdateForm(current => ({ ...current, profileMode }))}
+                            onNameChange={profileName => onUpdateForm(current => ({ ...current, profileName }))}
                           />
-                        </FormField>
-                      </>
-                    )}
+                          <FormField
+                            label='Start app if needed'
+                            field='startPolicy'
+                            description={
+                              form.startPolicy === 'start-if-needed'
+                                ? 'Each scheduled run can start this app if it is stopped.'
+                                : 'The app must already be running when the schedule fires.'
+                            }
+                            layout='horizontal'
+                          >
+                            <Switch
+                              checked={form.startPolicy === 'start-if-needed'}
+                              onCheckedChange={checked =>
+                                onUpdateForm(current => ({
+                                  ...current,
+                                  startPolicy: checked ? 'start-if-needed' : 'require-running'
+                                }))
+                              }
+                            />
+                          </FormField>
+                        </>
+                      ))}
                   </fieldset>
                   <div className='grid min-w-0 gap-x-form-column gap-y-4 lg:col-span-2 lg:grid-cols-2 xl:col-span-1 xl:grid-cols-1'>
                     {obsoleteKeys.length > 0 && (
@@ -324,6 +329,7 @@ export function AutomationTriggerFormDialog({
                         />
                       ))}
                     <ScheduleEditor
+                      enabled={form.enabled}
                       schedule={form.schedule}
                       onScheduleChange={patch =>
                         onUpdateForm(current => ({ ...current, schedule: { ...current.schedule, ...patch } }))

@@ -38,6 +38,7 @@ import { compactPageActionClassName } from '@/shared/ui/page/page-header'
 export const AutomationEditorActions = ({
   busy,
   details,
+  runAction,
   saving = false,
   saved = false,
   canSaveOrExport,
@@ -55,6 +56,7 @@ export const AutomationEditorActions = ({
 }: {
   busy: boolean
   details?: ReactNode
+  runAction?: ReactNode
   saving?: boolean
   saved?: boolean
   canSaveOrExport: boolean
@@ -91,6 +93,7 @@ export const AutomationEditorActions = ({
           Draft with AI
         </Button>
       ) : null}
+      {runAction}
       <MutationButton
         data-workflow-save=''
         className={cn('max-lg:h-11', compactPageActionClassName)}

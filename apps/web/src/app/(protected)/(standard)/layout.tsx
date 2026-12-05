@@ -1,9 +1,15 @@
+import { Suspense } from 'react'
 import { cookies } from 'next/headers'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { PinnedViewerProvider } from '@/features/applications/viewer/mini-player/pinned-viewer-provider'
 import { ProtectedShell } from '@/features/shell/components/protected-shell'
+import { ConsoleWorkflowShortcuts } from '@/features/shortcuts/workflow-shortcuts'
 import { getCurrentUser } from '@/server/auth/authorization'
-import { parseSidebarCollapsed, sidebarCollapsedCookie } from '@/shared/model/settings/sidebar-preference'
+import {
+  parseSidebarCollapsed,
+  shortcutsCollapsedCookie,
+  sidebarCollapsedCookie
+} from '@/shared/model/settings/sidebar-preference'
 import { hasPermission } from '@/shared/permissions/permissions'
 
 export default async function FilesLayout({ children }: { children: React.ReactNode }) {
@@ -24,6 +30,15 @@ export default async function FilesLayout({ children }: { children: React.ReactN
             canEnrollExternalDevices: hasPermission(user.effectivePermissions, 'devices:enroll-external'),
             canReviewApks: hasPermission(user.effectivePermissions, 'apks:review')
           }}
+          shortcuts={
+            hasPermission(user.effectivePermissions, 'automations:run') && (
+              <Suspense fallback={null}>
+                <ConsoleWorkflowShortcuts
+                  initialCollapsed={parseSidebarCollapsed(requestCookies.get(shortcutsCollapsedCookie)?.value)}
+                />
+              </Suspense>
+            )
+          }
           initialSidebarCollapsed={initialSidebarCollapsed}
         >
           {children}

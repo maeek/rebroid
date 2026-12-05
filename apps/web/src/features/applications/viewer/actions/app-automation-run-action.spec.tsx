@@ -26,6 +26,55 @@ beforeEach(() => {
 })
 
 describe('App run workflow dialog', () => {
+  it('carries entered text and selected startup into shortcut review while keeping secrets in the launcher', async () => {
+    const option = {
+      ...previewWorkflow,
+      inputs: [
+        { key: 'city', type: 'text' },
+        { key: 'pin', type: 'secret' }
+      ],
+      inputRevision: 1
+    }
+    vi.mocked(getBff)
+      .mockResolvedValueOnce([option])
+      .mockResolvedValueOnce({
+        workflows: [option],
+        targets: [{ kind: 'managed', id: previewApp.id, name: previewApp.name }]
+      })
+    render(<AppAutomationRunAction initialWorkflowId={option.id} />)
+    const launcher = within(await screen.findByRole('dialog', { name: 'Run workflow' }))
+    fireEvent.change(await launcher.findByLabelText('city'), { target: { value: 'Denver' } })
+    fireEvent.change(launcher.getByLabelText('pin'), { target: { value: 'one launch only' } })
+    fireEvent.click(launcher.getByRole('switch', { name: 'Start app if needed' }))
+    fireEvent.click(launcher.getByRole('button', { name: 'Save as shortcut' }))
+    const editor = within(await screen.findByRole('dialog', { name: 'New shortcut' }))
+    expect(await editor.findByLabelText('city')).toHaveValue('Denver')
+    expect(editor.getByRole('switch', { name: 'Start app if stopped' })).not.toBeChecked()
+    expect(editor.getByRole('switch', { name: 'Review inputs before each run' })).toBeChecked()
+    expect(editor.queryByDisplayValue('one launch only')).not.toBeInTheDocument()
+    expect(runAutomationAction).not.toHaveBeenCalled()
+  })
+  it('reviews the requested saved workflow without submitting it or defaulting to the first option', async () => {
+    const requested = { ...previewWorkflow, id: 'selected', name: 'Selected workflow' }
+    vi.mocked(getBff).mockResolvedValue([previewWorkflow, requested])
+    render(<AppAutomationRunAction initialWorkflowId={requested.id} />)
+    const dialog = within(await screen.findByRole('dialog', { name: 'Run workflow' }))
+    await waitFor(() => expect(dialog.getByRole('combobox', { name: 'Workflow' })).toHaveValue('Selected workflow'))
+    expect(runAutomationAction).not.toHaveBeenCalled()
+    fireEvent.click(dialog.getByRole('button', { name: 'Run workflow' }))
+    expect(runAutomationAction).toHaveBeenCalledWith(
+      requested.id,
+      expect.objectContaining({ targetDeviceId: previewApp.id })
+    )
+  })
+  it('requires a new selection when the requested workflow is no longer available', async () => {
+    vi.mocked(getBff).mockResolvedValue([previewWorkflow])
+    render(<AppAutomationRunAction initialWorkflowId='no-longer-runnable' />)
+    const dialog = within(await screen.findByRole('dialog', { name: 'Run workflow' }))
+    expect(await dialog.findByText(/requested workflow is unavailable/)).toBeVisible()
+    expect(dialog.getByRole('button', { name: 'Run workflow' })).toBeDisabled()
+    expect(runAutomationAction).not.toHaveBeenCalled()
+  })
   it('uses the running app and current profile for accounts without startup or switching permission', async () => {
     permissions = { ...fullPermissions, 'applications:start': false, 'applications:switch-profile': false }
     vi.mocked(getBff).mockResolvedValue([previewWorkflow])

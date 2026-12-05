@@ -50,6 +50,7 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
   const status = endpoint && webhookStatus(endpoint, now)
   const workflowNames = new Map(workflows.map(item => [item.id, item.name]))
   const targetNames = new Map(targets.map(item => [item.id, item.name]))
+  const listenersById = new Map(endpoint?.listeners.map(listener => [listener.id, listener]))
   const onRename =
     endpoint && enabled
       ? async (value: string) => {
@@ -173,6 +174,39 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
         >
           <WebhookDeliveriesGrid
             deliveries={deliveries}
+            reviewBindings={outcome => {
+              const listener = listenersById.get(outcome.listenerId)
+              if (!listener || listener.workflowId !== outcome.workflowId) {
+                return <span className='text-xs text-foreground-muted'>Listener removed</span>
+              }
+              if (!endpoint || !enabled)
+                return <span className='text-xs text-foreground-muted'>Workflows are disabled</span>
+              if (!canRun)
+                return (
+                  <span className='text-xs text-foreground-muted'>Run workflows permission required to review</span>
+                )
+              const workflow = workflows.find(item => item.id === listener.workflowId)
+              const target = targets.find(item => item.id === listener.targetDeviceId)
+              if (workflow?.inputRevision === undefined || !target)
+                return <span className='text-xs text-foreground-muted'>Workflow or target unavailable</span>
+              if (
+                (listener.startPolicy === 'start-if-needed' && !canStart) ||
+                (listener.profileMode && !canSwitchProfile)
+              ) {
+                return <span className='text-xs text-foreground-muted'>Device permissions required to review</span>
+              }
+              return (
+                <div className='grid justify-items-end'>
+                  <span className='text-xs text-foreground-muted'>{target.name}</span>
+                  <WebhookListenerDialog
+                    review
+                    endpointId={endpoint.id}
+                    listener={listener}
+                    {...{ workflows, targets, canStart, canSwitchProfile }}
+                  />
+                </div>
+              )
+            }}
             workflowNames={workflowNames}
             loading={!data}
           />

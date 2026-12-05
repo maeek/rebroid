@@ -4,10 +4,11 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { galleryPreviewApplications } from '@/features/applications/list/apps-gallery-preview-data'
 import { AppsInventory } from '@/features/applications/list/apps-list'
 import { getBff } from '@/lib/http/bff'
-import { saveShortcutAction } from '@/server/shortcuts/actions'
+import { deleteShortcutsAction, runShortcutAction, saveShortcutAction } from '@/server/shortcuts/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
 import { ShortcutEditor } from './shortcut-editor'
 import { ShortcutList } from './shortcut-list'
 import type { WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
@@ -21,6 +22,7 @@ vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/shortcuts/actions', () => ({
   saveShortcutAction: vi.fn(),
   deleteShortcutAction: vi.fn(),
+  deleteShortcutsAction: vi.fn(),
   runShortcutAction: vi.fn()
 }))
 
@@ -71,6 +73,38 @@ it('shows two app shortcuts, loads more on demand and applies fresh server state
   )
   expect(screen.getByRole('button', { name: /^Run Renamed shortcut/ })).toBeVisible()
   expect(screen.queryByRole('button', { name: /^Run Check parking/ })).not.toBeInTheDocument()
+})
+
+it('confirms the selected revisions and keeps the selection available after a removal failure', async () => {
+  vi.mocked(deleteShortcutsAction)
+    .mockResolvedValueOnce(actionError({ message: 'Could not remove shortcuts.' }))
+    .mockResolvedValueOnce(actionOk(null))
+  render(
+    <ShortcutList
+      scope='all'
+      ownerId='me'
+      canStart
+      canPinProfile
+      initial={actionOk(records)}
+    />
+  )
+  fireEvent.contextMenu(screen.getByRole('button', { name: /^Run Show shop card/ }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Select' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Select Check parking' }))
+  expect(screen.getByRole('button', { name: 'Select Check parking' })).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(screen.getByRole('button', { name: 'Remove selected shortcuts' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Remove 2 shortcuts?' })
+  expect(deleteShortcutsAction).not.toHaveBeenCalled()
+  const confirm = within(dialog).getByRole('button', { name: 'Remove shortcuts' })
+  fireEvent.click(confirm)
+  expect(await within(dialog).findByText('Could not remove shortcuts.')).toBeVisible()
+  fireEvent.click(confirm)
+  expect(await screen.findByRole('button', { name: /^Run Check order/ })).toBeVisible()
+  expect(deleteShortcutsAction).toHaveBeenLastCalledWith(
+    records.slice(0, 2).map(({ id, revision }) => ({ id, revision }))
+  )
+  expect(screen.queryByRole('button', { name: /^Run Show shop card/ })).not.toBeInTheDocument()
+  expect(runShortcutAction).not.toHaveBeenCalled()
 })
 
 it('preserves an edit on a failed save and submits the owned revision with the selected behavior', async () => {
@@ -170,3 +204,55 @@ it('keeps the shortcut available when app search hides its target', async () => 
   expect(screen.getByRole('button', { name: /^Run Show shop card/ })).toBeEnabled()
   expect(getBff).not.toHaveBeenCalled()
 })
+
+it.each(['managed', 'external'] as const)(
+  'reviews reusable text and discards one-run secrets from a %s launch preset',
+  async scope => {
+    const workflow = {
+      id: 'workflow',
+      name: 'Show card',
+      inputRevision: 3,
+      inputs: [
+        { key: 'city', type: 'text' as const, default: 'Paris' },
+        { key: 'token', type: 'secret' as const }
+      ]
+    }
+    const target = scope === 'managed' ? first.target : { kind: 'external' as const, targetDeviceId: 'phone' }
+    const preset = {
+      ...first,
+      target,
+      inputSettings: shortcutInputsFromRun(workflow, { city: 'Denver', token: 'do-not-save' })
+    }
+    vi.mocked(getBff).mockResolvedValue({
+      workflows: [workflow],
+      targets: [{ kind: scope, id: target.targetDeviceId, name: 'Phone' }]
+    })
+    vi.mocked(saveShortcutAction).mockResolvedValue(actionOk(first))
+    render(
+      <ShortcutEditor
+        scope={scope}
+        prefill={preset}
+        canStart
+        canPinProfile
+        finalFocus={() => null}
+        onClose={() => undefined}
+        onSave={() => undefined}
+      />
+    )
+    expect(await screen.findByLabelText('city')).toHaveValue('Denver')
+    expect(screen.getByText('The workflow default is “Paris”.')).toBeVisible()
+    expect(screen.getByRole('switch', { name: 'Review inputs before each run' })).toBeChecked()
+    expect(screen.queryByDisplayValue('do-not-save')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save shortcut' }))
+    await waitFor(() =>
+      expect(saveShortcutAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          target,
+          inputSettings: { revision: 3, textValues: { city: 'Denver' }, askBeforeRun: true }
+        }),
+        undefined
+      )
+    )
+    expect(JSON.stringify(vi.mocked(saveShortcutAction).mock.calls)).not.toContain('do-not-save')
+  }
+)

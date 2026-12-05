@@ -12,6 +12,8 @@ import type {
   AutomationCommand,
   AutomationRun,
   AutomationRunHistoryRow,
+  WorkflowRunHistoryQuery,
+  WorkflowRunHistoryPage,
   AutomationRunEvent,
   AutomationRunEventPage,
   AutomationRunEventStreamToken,
@@ -94,6 +96,14 @@ export const orchestratorAutomationsClient = {
   listRunHistory(ownerUserId: string, id: string, limit = 50) {
     const query = new URLSearchParams({ ownerUserId, limit: String(limit) })
     return emptyRequest<AutomationRunHistoryRow[]>(`/automations/${encodePathSegment(id)}/run-history?${query}`)
+  },
+
+  searchRunHistory(ownerUserId: string, id: string, input: WorkflowRunHistoryQuery, matchingTargetIds: string[]) {
+    return jsonRequest<WorkflowRunHistoryPage>(`/automations/${encodePathSegment(id)}/run-history/search`, 'POST', {
+      ...input,
+      ownerUserId,
+      matchingTargetIds
+    })
   },
 
   assertShortcutViewerTarget(ownerUserId: string, runId: string, targetDeviceId: string) {

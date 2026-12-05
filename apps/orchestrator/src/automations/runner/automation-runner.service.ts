@@ -142,10 +142,6 @@ export class AutomationRunnerService
     if (trigger !== AutomationRunTrigger.Manual)
       assertUnattendedWorkflow(definition);
     if (definition.spec.inputs?.length || options.inputs !== undefined) {
-      if (options.shortcutInvocation && options.inputs !== undefined)
-        throw new BadRequestException(
-          'Shortcut inputs come from the saved workflow.',
-        );
       const inputs = resolveWorkflowInputs(
         automation,
         definition,

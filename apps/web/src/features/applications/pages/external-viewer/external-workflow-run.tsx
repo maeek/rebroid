@@ -10,6 +10,7 @@ import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { SaveWorkflowShortcut } from '@/features/shortcuts/save-workflow-shortcut'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
 import { staleRunInputsMessage, useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
@@ -19,13 +20,15 @@ import type { AutomationRun, RunnableAutomationOption } from '@/shared/contracts
 export function ExternalWorkflowRun({
   deviceId,
   attachmentId,
-  workflows
+  workflows,
+  initialWorkflowId
 }: {
+  initialWorkflowId?: string
   deviceId: string
   attachmentId: string
   workflows: RunnableAutomationOption[]
 }) {
-  const [workflow, setWorkflow] = useState('')
+  const [workflow, setWorkflow] = useState(initialWorkflowId ?? '')
   const router = useRouter()
   const [run, setRun] = useState<AutomationRun>()
   const [pending, setPending] = useState(false)
@@ -90,6 +93,9 @@ export function ExternalWorkflowRun({
             placeholder='Choose a workflow'
           />
         </FormField>
+        {workflow && !selectedWorkflow ? (
+          <Notice>The requested workflow is unavailable. Choose another workflow.</Notice>
+        ) : null}
         <WorkflowRunInputs
           inputs={selectedWorkflow?.inputs}
           configuredSecrets={selectedWorkflow?.configuredSecrets}
@@ -121,6 +127,7 @@ export function ExternalWorkflowRun({
             prefill={
               selectedWorkflow && {
                 name: selectedWorkflow.name.slice(0, 60),
+                inputSettings: shortcutInputsFromRun(selectedWorkflow, inputs.values),
                 automationId: workflow,
                 presentation: 'stay-here',
                 target: { kind: 'external', targetDeviceId: deviceId }

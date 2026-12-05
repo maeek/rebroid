@@ -32,6 +32,22 @@ const external: WorkflowShortcutInput = {
   target: { kind: 'external', targetDeviceId: 'target' }
 }
 const invocation = { shortcutId: 'shortcut', shortcutRevision: 2, invocationKey: 'invocation' }
+const inputWorkflow = {
+  id: 'workflow',
+  name: 'Show card',
+  inputRevision: 2,
+  configuredSecrets: ['savedKey'],
+  definition: {
+    spec: {
+      steps: [],
+      inputs: [
+        { key: 'city', type: 'text', required: true, default: 'Paris' },
+        { key: 'savedKey', type: 'secret', required: true },
+        { key: 'token', type: 'secret', required: true }
+      ]
+    }
+  }
+}
 const target = { id: 'target', name: 'Selgros', ownerUserId: 'owner', currentStatus: 'stopped' }
 const device = {
   name: 'Phone',
@@ -94,6 +110,73 @@ it('opens a managed viewer through the successful run', async () => {
   await expect(
     executeShortcut(user, { ...managed, presentation: 'open-viewer-on-success' }, invocation)
   ).resolves.toEqual({ runId: 'run', viewerHref: '/viewer/devices/target?run=run' })
+})
+
+it('rejects saved secret, undeclared and stale text fields before persistence', async () => {
+  vi.mocked(workflows.get).mockResolvedValue(inputWorkflow as never)
+  for (const [revision, key] of [
+    [2, 'token'],
+    [2, 'extra'],
+    [1, 'city']
+  ] as const) {
+    await expect(
+      validateShortcutExecution(user, {
+        ...managed,
+        inputSettings: { revision, textValues: { [key]: 'value' }, askBeforeRun: false }
+      })
+    ).rejects.toThrow()
+  }
+})
+
+it('prompts legacy shortcuts for missing values and runs with reviewed values and the original managed target', async () => {
+  vi.mocked(workflows.get).mockResolvedValue(inputWorkflow as never)
+  await expect(executeShortcut(user, managed, invocation)).resolves.toMatchObject({
+    review: { values: {}, workflow: { inputRevision: 2, configuredSecrets: ['savedKey'] } }
+  })
+  expect(workflows.run).not.toHaveBeenCalled()
+  await executeShortcut(user, managed, invocation, { inputRevision: 2, values: { token: 'one run' } })
+  expect(workflows.run).toHaveBeenCalledWith('owner', 'workflow', {
+    targetDeviceId: 'target',
+    startPolicy: 'start-if-needed',
+    useCurrentProfile: true,
+    shortcutInvocation: invocation,
+    inputRevision: 2,
+    inputs: { token: 'one run' }
+  })
+})
+
+it('uses saved text without a prompt when defaults satisfy required inputs', async () => {
+  vi.mocked(workflows.get).mockResolvedValue({ ...inputWorkflow, configuredSecrets: ['token', 'savedKey'] } as never)
+  const shortcut = { ...managed, inputSettings: { revision: 2, textValues: { city: 'Denver' }, askBeforeRun: false } }
+  await validateShortcutExecution(user, shortcut)
+  await executeShortcut(user, shortcut, invocation)
+  expect(workflows.run).toHaveBeenCalledWith(
+    'owner',
+    'workflow',
+    expect.objectContaining({ inputRevision: 2, inputs: { city: 'Denver' } })
+  )
+})
+
+it('discards one-run values and reopens review when workflow declarations or the verified attachment change', async () => {
+  vi.mocked(workflows.get).mockResolvedValue(inputWorkflow as never)
+  vi.mocked(devices.get).mockResolvedValue({
+    ...device,
+    connection: { state: 'ready', attachmentId: 'current' }
+  } as never)
+  const shortcut = { ...external, inputSettings: { revision: 1, textValues: { city: 'old' }, askBeforeRun: true } }
+  for (const [revision, attachmentId] of [
+    [1, 'current'],
+    [2, 'previous']
+  ] as const) {
+    const result = await executeShortcut(user, shortcut, invocation, {
+      inputRevision: revision,
+      attachmentId,
+      values: { token: 'discard' }
+    })
+    expect(result).toMatchObject({ review: { workflow: { inputRevision: 2 }, attachmentId: 'current', values: {} } })
+    expect(JSON.stringify(result)).not.toContain('discard')
+  }
+  expect(workflows.run).not.toHaveBeenCalled()
 })
 
 it('rejects a revoked grant and a foreign target, including for an administrator', async () => {

@@ -2,6 +2,7 @@ import 'server-only'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import { listApplicationNames } from '../applications/application-gallery-query'
 import { externalDeviceClient } from '../external-devices/client'
+import type { WorkflowDeviceName } from '@/shared/contracts/automation'
 
 type WorkflowUser = Parameters<typeof listApplicationNames>[0] & { permissions: PermissionMap }
 
@@ -12,7 +13,10 @@ export const listExternalWorkflowDevices = async (user: WorkflowUser, includeDis
   return devices.filter(device => device.ownerUserId === user.ownerUserId)
 }
 
-export const listWorkflowDeviceNames = async (user: WorkflowUser) => {
+export const listWorkflowDeviceNames = async (user: WorkflowUser): Promise<WorkflowDeviceName[]> => {
   const [managed, external] = await Promise.all([listApplicationNames(user), listExternalWorkflowDevices(user)])
-  return [...managed, ...external.map(({ id, name }) => ({ id, name, kind: 'external' as const }))]
+  return [
+    ...managed.map(app => ({ ...app, kind: 'managed' as const })),
+    ...external.map(({ id, name }) => ({ id, name, kind: 'external' as const }))
+  ]
 }

@@ -22,6 +22,7 @@ import {
 } from '@/shared/model/automation-draft/pending-automation-draft'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { UnsavedChangesDialog } from '@/shared/ui/unsaved-changes-dialog'
+import { RunWorkflowOnDevice } from '../shared/run-workflow-on-device'
 import { AutomationStepsList } from '../steps/list/automation-steps-list'
 import { collectStepReferenceIssues } from '../steps/shared/automation-step-reference-issues'
 import { AutomationDetailsSection } from './automation-details-section'
@@ -52,6 +53,7 @@ export function AutomationEditorPage({
   draftOwnerUserId,
   initialCommands,
   canUseAi,
+  canRun = false,
   canManageAi
 }: AutomationEditorPageProps) {
   const router = useRouter()
@@ -293,6 +295,15 @@ export function AutomationEditorPage({
         onRename={name => updateForm({ name })}
         actions={
           <AutomationEditorActions
+            runAction={
+              canRun && automation ? (
+                <RunWorkflowOnDevice
+                  workflow={automation}
+                  disabled={busy || draft.switchingToVisual}
+                  onNavigate={navigation.requestNavigation}
+                />
+              ) : undefined
+            }
             details={
               <FieldChangesProvider
                 value={form}

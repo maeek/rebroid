@@ -12,6 +12,7 @@ import type { AutomationsListPageProps } from '../editor/types'
 
 export function AutomationsListPage({
   initialApplications,
+  canRun,
   automationsPage,
   gridQuery,
   workflowHistoryRetention,
@@ -57,6 +58,7 @@ export function AutomationsListPage({
 
       <PageContent className='pt-2'>
         <AutomationsTable
+          canRun={canRun}
           loading={loading}
           applications={initialApplications}
           automationsPage={automationsPage}

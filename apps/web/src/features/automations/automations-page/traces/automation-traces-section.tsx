@@ -1,20 +1,30 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
+import { parseAutomationGridSort } from '@rebroid/automation-core/grid-sort'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
 import { FormField } from '@/components/ui/form-field'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
+import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { ApplicationName } from '@/shared/contracts/application'
-import type { AutomationRunHistoryRow, AutomationRunStatus } from '@/shared/contracts/automation'
-import type { ColumnDef, SortingState } from '@tanstack/react-table'
+import type {
+  AutomationRunHistoryRow,
+  AutomationRunStatus,
+  AutomationRunTrigger,
+  WorkflowRunHistoryQuery
+} from '@/shared/contracts/automation'
+import type { ColumnDef } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const statusVariant = (status: AutomationRunStatus) =>
@@ -47,60 +57,55 @@ const stepProgressLabel = (run: AutomationRunHistoryRow) => {
   return `${completed} completed`
 }
 
-const runTime = (run: AutomationRunHistoryRow) => new Date(run.startedAt ?? run.createdAt).getTime()
-
-const sortRuns = (runs: AutomationRunHistoryRow[], sorting: SortingState) => {
-  const activeSorting = sorting.length > 0 ? sorting : [{ id: 'startedAt', desc: true }]
-  return [...runs].sort((left, right) => {
-    for (const item of activeSorting) {
-      const multiplier = item.desc ? -1 : 1
-      let result = 0
-      if (item.id === 'startedAt') result = runTime(left) - runTime(right)
-      else if (item.id === 'trigger') result = triggerLabel(left).localeCompare(triggerLabel(right))
-      else if (item.id === 'target') result = left.targetDeviceId.localeCompare(right.targetDeviceId)
-      else if (item.id === 'steps') result = left.stepCount - right.stepCount
-      else if (item.id === 'duration') result = (durationMs(left) ?? -1) - (durationMs(right) ?? -1)
-      else if (item.id === 'status') result = left.status.localeCompare(right.status)
-      if (result !== 0) return result * multiplier
-    }
-    return left.id.localeCompare(right.id)
-  })
-}
-
 export function AutomationTracesSection({
   applications,
   runs,
   workflowId,
+  total = runs.length,
+  gridQuery = {},
   loading = false
 }: {
   loading?: boolean
   applications: ApplicationName[]
   runs: AutomationRunHistoryRow[]
+  total?: number
+  gridQuery?: WorkflowRunHistoryQuery
   workflowId?: string
 }) {
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'startedAt', desc: true }])
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [sourceFilter, setSourceFilter] = useState('all')
-  const [targetFilter, setTargetFilter] = useState('all')
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const pageSize = gridQuery.pageSize ?? 50
+  const grid = useResourceGridController({
+    items: runs,
+    gridQuery,
+    pageSize,
+    parseSort: value => parseAutomationGridSort(value, 'runs'),
+    buildHref: ({ gridQuery: query }) => {
+      const params = new URLSearchParams(searchParams.toString())
+      for (const key of ['page', 'pageSize', 'q', 'status', 'trigger', 'targetDeviceId', 'sort'] as const) {
+        const value = query[key]
+        if (value === undefined) params.delete(key)
+        else params.set(key, String(value))
+      }
+      return `${pathname}?${params.toString()}`
+    }
+  })
+  const {
+    status: statusFilter = 'all',
+    trigger: sourceFilter = 'all',
+    targetDeviceId: targetFilter = 'all'
+  } = grid.query
+  const applyFilters = (filters: Partial<WorkflowRunHistoryQuery>) =>
+    afterClosingBackEntry(() => grid.pushGridParams({ ...filters, page: 1 }))
+  const setStatusFilter = (value: string) =>
+    applyFilters({ status: value === 'all' ? undefined : (value as AutomationRunStatus) })
+  const setSourceFilter = (value: string) =>
+    applyFilters({ trigger: value === 'all' ? undefined : (value as AutomationRunTrigger) })
+  const setTargetFilter = (value: string) => applyFilters({ targetDeviceId: value === 'all' ? undefined : value })
   const applicationById = useMemo(
     () => new Map(applications.map(application => [application.id, application])),
     [applications]
   )
-  const filteredRuns = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    return runs.filter(run => {
-      const target = applicationById.get(run.targetDeviceId)?.name ?? run.targetDeviceId
-      if (query && !`${run.id} ${target} ${run.error ?? ''}`.toLowerCase().includes(query)) return false
-      if (statusFilter !== 'all' && run.status !== statusFilter) return false
-      if (sourceFilter !== 'all' && run.trigger !== sourceFilter) return false
-      if (targetFilter !== 'all' && run.targetDeviceId !== targetFilter) return false
-      return true
-    })
-  }, [applicationById, runs, search, sourceFilter, statusFilter, targetFilter])
-  const sortedRuns = useMemo(() => sortRuns(filteredRuns, sorting), [filteredRuns, sorting])
-
   const columns = useMemo<ColumnDef<AutomationRunHistoryRow>[]>(
     () => [
       {
@@ -204,14 +209,14 @@ export function AutomationTracesSection({
     <Section
       surface='plain'
       aria-label='Workflow executions'
-      description='Select a run to inspect its steps, errors, and recorded events.'
+      description='Search all retained runs for this workflow. Select a run to inspect its steps and recorded events.'
     >
       <DataGridWorkspace
         disabled={loading}
-        search={searchDraft}
+        search={grid.search}
         searchPlaceholder='Search runs, targets, or errors'
-        onSearchChange={setSearchDraft}
-        onSearch={setSearch}
+        onSearchChange={grid.setSearch}
+        onSearch={grid.onSearch}
         filters={
           <>
             <FormField
@@ -306,34 +311,43 @@ export function AutomationTracesSection({
               ]
             : [])
         ]}
-        onResetFilters={() => {
-          setStatusFilter('all')
-          setSourceFilter('all')
-          setTargetFilter('all')
-        }}
+        onResetFilters={() => applyFilters({ status: undefined, trigger: undefined, targetDeviceId: undefined })}
       >
         <DataGrid
           loading={loading}
           columns={columns}
-          data={sortedRuns}
-          virtualized={{
-            fillPage: true,
-            label: 'Recent workflow runs',
-            resetKey: JSON.stringify([search, statusFilter, sourceFilter, targetFilter])
-          }}
+          data={runs}
+          totalItems={total}
+          pageIndex={(gridQuery.page ?? 1) - 1}
+          pageSize={pageSize}
           getRowId={run => run.id}
-          sorting={sorting}
-          onSortingChange={updater =>
-            setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
-          }
+          sorting={grid.sorting}
+          onSortingChange={grid.onSortingChange}
           minWidth='72rem'
           emptyState={
             <DataGridEmptyState
               artwork='activity'
-              title='No runs yet'
-              description='Run this workflow from an app or trigger to record an execution.'
+              title={
+                gridQuery.q || gridQuery.trigger || gridQuery.targetDeviceId || gridQuery.status
+                  ? 'No matching runs'
+                  : 'No runs yet'
+              }
+              description={
+                gridQuery.q || gridQuery.trigger || gridQuery.targetDeviceId || gridQuery.status
+                  ? 'Change your search or filters to find another run.'
+                  : 'Run this workflow on a device to record its first execution.'
+              }
             />
           }
+        />
+        <DataGridPagination
+          loading={loading}
+          itemLabels={{ singular: 'run', plural: 'runs' }}
+          totalItems={total}
+          pageIndex={(gridQuery.page ?? 1) - 1}
+          pageSize={pageSize}
+          onPageIndexChange={grid.onPageIndexChange}
+          onPageSizeChange={grid.onPageSizeChange}
         />
       </DataGridWorkspace>
     </Section>

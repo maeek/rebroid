@@ -68,7 +68,10 @@ export const WorkflowEditorWorkspace = ({
           styles.toolbar
         )}
       >
-        <div className='flex min-w-0 items-start gap-0.5 lg:flex-[1_1_15rem]'>
+        <div
+          data-workflow-title=''
+          className='flex min-w-0 items-start gap-0.5 lg:flex-[1_1_15rem]'
+        >
           <Button
             asChild
             variant='ghost'

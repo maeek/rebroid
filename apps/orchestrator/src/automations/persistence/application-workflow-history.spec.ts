@@ -1,4 +1,4 @@
-import { DataSource } from 'typeorm';
+import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
 import { Automation } from '../entities/automation.entity';
 import { AutomationRunEvent } from '../entities/automation-run-event.entity';
@@ -9,11 +9,11 @@ import {
 } from '../entities/automation-run.entity';
 import { AutomationRunsRepository } from './automation-runs.repository';
 
-let db: DataSource;
+let db: SerializedSqliteDataSource;
 let runs: AutomationRunsRepository;
 
 beforeEach(async () => {
-  db = await new DataSource({
+  db = await new SerializedSqliteDataSource({
     type: 'better-sqlite3',
     database: ':memory:',
     entities: [Automation, AutomationRun, AutomationRunEvent],
@@ -50,6 +50,56 @@ it('seeks to the requested history without sorting unrelated runs', async () => 
     expect(steps).toContain('<expr>');
     expect(steps).not.toContain('TEMP B-TREE');
   }
+});
+
+it('searches and pages retained workflow history beyond the first fifty runs', async () => {
+  const repository = db.getRepository(AutomationRun);
+  const old = {
+    automationId: 'workflow',
+    ownerUserId: 'owner',
+    targetDeviceId: 'old-device',
+    trigger: AutomationRunTrigger.Manual,
+    status: AutomationRunStatus.Failed,
+    error: 'Ancien échec',
+    createdAt: new Date('2025-01-01'),
+  };
+  const failed = await repository.save({ ...old });
+  await repository.insert([
+    { ...old, ownerUserId: 'another-owner' },
+    { ...old, automationId: 'another-workflow' },
+    ...Array.from({ length: 60 }, () => ({
+      ...old,
+      targetDeviceId: 'other',
+      status: AutomationRunStatus.Success,
+      error: null,
+      createdAt: new Date('2026-01-01'),
+    })),
+  ]);
+  const scope = { ownerUserId: 'owner' };
+  const search = await runs.searchHistory('workflow', {
+    ...scope,
+    q: 'ANCIEN ÉCHEC',
+    status: AutomationRunStatus.Failed,
+  });
+  expect(search).toMatchObject({
+    total: 1,
+    items: [{ run: { id: failed.id } }],
+  });
+  const targets = await runs.searchHistory('workflow', {
+    ...scope,
+    q: 'My phone',
+    matchingTargetIds: ['old-device'],
+    sort: 'steps:desc',
+  });
+  expect(targets.items.map(({ run }) => run.id)).toEqual([failed.id]);
+  const page = await runs.searchHistory('workflow', {
+    ...scope,
+    page: 2,
+    pageSize: 50,
+  });
+  expect(page.total).toBe(61);
+  expect(page.items).toHaveLength(11);
+  expect(page.items.at(-1)?.run.id).toBe(failed.id);
 });
 
 it('pages persisted workflow runs by owner and app, retaining deleted workflow runs and excluding ad hoc AI', async () => {

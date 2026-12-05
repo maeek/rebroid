@@ -82,10 +82,10 @@ export const AutomationGridFilterControls = ({
           onUpdateGrid({ targetDeviceId: nextValue === allFilterValue ? undefined : nextValue, page: 1 })
         }
         options={[
-          { value: allFilterValue, label: 'All apps' },
+          { value: allFilterValue, label: 'All targets' },
           ...applications.map(app => ({ value: app.id, label: app.name, description: app.id }))
         ]}
-        placeholder='Search apps'
+        placeholder='Search targets'
       />
     </FormField>
     {children}

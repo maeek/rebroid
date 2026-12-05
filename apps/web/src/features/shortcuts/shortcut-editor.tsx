@@ -22,6 +22,7 @@ import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { deleteShortcutAction, saveShortcutAction } from '@/server/shortcuts/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { missingShortcutInputs } from '@/shared/model/shortcut-inputs'
 import type {
   ShortcutScope,
   WorkflowShortcut,
@@ -42,6 +43,17 @@ type Props = {
   onRemove?: (id: string) => void
 }
 
+function secretHint(configured: boolean, required: boolean) {
+  if (configured) return 'Uses the workflow’s saved secret unless you enter a value at launch.'
+  if (required) return 'Enter this secret at launch.'
+  return 'Optional secret. Enable input review to supply it at launch.'
+}
+
+function defaultHint(value?: string) {
+  if (value === undefined) return 'No workflow default.'
+  return value ? 'The workflow default is “' + value + '”.' : 'The workflow default is empty.'
+}
+
 export function ShortcutEditor({
   scope,
   shortcut,
@@ -59,6 +71,7 @@ export function ShortcutEditor({
   const pinned = managed?.profile.binding === 'pinned' ? managed.profile : undefined
   const [name, setName] = useState(seed?.name ?? '')
   const [workflow, setWorkflow] = useState(seed?.automationId ?? '')
+  const [settings, setSettings] = useState(seed?.inputSettings)
   const [targetValue, setTargetValue] = useState(seed ? seed.target.kind + ':' + seed.target.targetDeviceId : '')
   const [start, setStart] = useState(managed?.startPolicy === 'start-if-needed')
   const [openViewer, setOpenViewer] = useState(seed?.presentation === 'open-viewer-on-success')
@@ -89,6 +102,10 @@ export function ShortcutEditor({
   const targets = options?.targets ?? []
   const target = targets.find(option => option.kind + ':' + option.id === targetValue)
   const selectedWorkflow = options?.workflows.find(option => option.id === workflow)
+  const revision = selectedWorkflow?.inputRevision ?? 0
+  const currentSettings = settings?.revision === revision ? settings : undefined
+  const textValues = currentSettings?.textValues ?? {}
+  const missing = selectedWorkflow ? missingShortcutInputs(selectedWorkflow, textValues) : []
   const targetLabel = scope === 'all' ? 'App or device' : scope === 'managed' ? 'App' : 'Device'
   const change = <T,>(setValue: (value: T) => void, value: T) => {
     dirty.current = true
@@ -107,6 +124,9 @@ export function ShortcutEditor({
     const input: WorkflowShortcutInput = {
       name: name.trim(),
       automationId: workflow,
+      ...(selectedWorkflow.inputs?.length && {
+        inputSettings: { revision, textValues, askBeforeRun: currentSettings?.askBeforeRun ?? false }
+      }),
       presentation: openViewer ? 'open-viewer-on-success' : 'stay-here',
       target:
         target.kind === 'external'
@@ -233,6 +253,7 @@ export function ShortcutEditor({
                 placeholder='Choose a workflow'
                 onValueChange={id => {
                   change(setWorkflow, id)
+                  if (id !== workflow) setSettings(undefined)
                   if (!name || name === selectedWorkflow?.name)
                     setName(options?.workflows.find(item => item.id === id)?.name.slice(0, 60) ?? '')
                 }}
@@ -275,6 +296,70 @@ export function ShortcutEditor({
                 placeholder='Show shop card'
               />
             </FormField>
+            {selectedWorkflow?.inputs?.length ? (
+              <fieldset
+                className='grid gap-3'
+                disabled={busy}
+              >
+                <legend className='mb-2 text-sm font-medium'>Shortcut inputs</legend>
+                <p className='text-sm text-foreground-muted'>
+                  Saved text is reused on every run. Leave a field empty to use its workflow default. Secrets can be
+                  entered for one run or taken from the workflow.
+                </p>
+                {settings && !currentSettings ? (
+                  <Notice tone='warning'>Workflow inputs changed. Review these fields before saving.</Notice>
+                ) : null}
+                {selectedWorkflow.inputs.map(input =>
+                  input.type === 'text' ? (
+                    <FormField
+                      key={input.key}
+                      label={input.key}
+                      layout='vertical'
+                      hint={defaultHint(input.default)}
+                    >
+                      <Input
+                        value={textValues[input.key] ?? ''}
+                        maxLength={4096}
+                        placeholder={input.default === undefined ? 'Enter reusable text' : 'Use workflow default'}
+                        onChange={event => {
+                          const next = { ...textValues }
+                          if (event.target.value) next[input.key] = event.target.value
+                          else delete next[input.key]
+                          change(setSettings, {
+                            revision,
+                            textValues: next,
+                            askBeforeRun: currentSettings?.askBeforeRun ?? false
+                          })
+                        }}
+                      />
+                    </FormField>
+                  ) : (
+                    <p
+                      key={input.key}
+                      className='text-sm'
+                    >
+                      {input.key} ·{' '}
+                      {secretHint(!!selectedWorkflow.configuredSecrets?.includes(input.key), !!input.required)}
+                    </p>
+                  )
+                )}
+                <FormField
+                  layout='horizontal'
+                  label='Review inputs before each run'
+                  description={
+                    missing.length
+                      ? 'At launch, enter ' + missing.map(input => input.key).join(', ') + '.'
+                      : 'Review or change values for a single run.'
+                  }
+                >
+                  <Switch
+                    checked={!!missing.length || !!currentSettings?.askBeforeRun}
+                    disabled={busy || !!missing.length}
+                    onCheckedChange={askBeforeRun => change(setSettings, { revision, textValues, askBeforeRun })}
+                  />
+                </FormField>
+              </fieldset>
+            ) : null}
             {target?.kind === 'external' ? (
               <p className='text-sm text-foreground-muted'>
                 The device needs a verified connection when you run this shortcut.

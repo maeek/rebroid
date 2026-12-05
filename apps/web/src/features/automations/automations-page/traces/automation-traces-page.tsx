@@ -14,22 +14,34 @@ import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
+import { RunWorkflowOnDevice } from '../shared/run-workflow-on-device'
 import { AutomationRunTrace } from './automation-run-trace'
 import { AutomationTracesSection } from './automation-traces-section'
 import type { ApplicationName } from '@/shared/contracts/application'
-import type { Automation, AutomationRun, AutomationRunHistoryRow } from '@/shared/contracts/automation'
+import type {
+  Automation,
+  AutomationRun,
+  AutomationRunHistoryRow,
+  WorkflowRunHistoryQuery
+} from '@/shared/contracts/automation'
 
 export function AutomationTracesPage({
   applications,
   automation,
   runs,
+  gridQuery,
+  total,
+  canRun = false,
   initialRun,
   selectedRunId,
   loading = false
 }: {
   applications: ApplicationName[]
   automation: Pick<Automation, 'id' | 'name'> | null
+  canRun?: boolean
   loading?: boolean
+  gridQuery?: WorkflowRunHistoryQuery
+  total?: number
   runs: AutomationRunHistoryRow[]
   initialRun?: AutomationRun
   selectedRunId?: string
@@ -140,6 +152,7 @@ export function AutomationTracesPage({
         section={{ label: 'Automations' }}
         trail={trail}
         title={loading ? <Skeleton className='h-9 w-64 max-w-full max-sm:h-7' /> : `${automation?.name} run history`}
+        actions={canRun && automation ? <RunWorkflowOnDevice workflow={automation} /> : undefined}
         breadcrumbLabel='Run history'
       />
       <PageContent className='grid gap-6 pt-2'>
@@ -147,6 +160,8 @@ export function AutomationTracesPage({
           loading={loading}
           applications={applications}
           runs={runs}
+          gridQuery={gridQuery}
+          total={total}
           workflowId={automation?.id}
         />
       </PageContent>

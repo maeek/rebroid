@@ -8,6 +8,12 @@ export type AutomationRunTrigger = 'api' | 'manual' | 'schedule' | 'webhook'
 export type AutomationTriggerType = 'schedule'
 export type AutomationStartPolicy = 'require-running' | 'start-if-needed'
 
+export interface WorkflowDeviceName {
+  id: string
+  name: string
+  kind: 'managed' | 'external'
+}
+
 export interface Automation {
   configuredSecrets?: string[]
   inputRevision?: number
@@ -82,6 +88,12 @@ export interface AutomationStepResult {
 }
 
 export type AutomationRunHistoryRow = OrchestratorApiSchemas['AutomationRunHistoryRowDto']
+
+export type WorkflowRunHistoryQuery = Omit<
+  OrchestratorApiSchemas['WorkflowRunHistoryQueryDto'],
+  'ownerUserId' | 'matchingTargetIds'
+>
+export type WorkflowRunHistoryPage = OrchestratorApiSchemas['WorkflowRunHistoryPageDto']
 
 export interface AutomationRun {
   id: string

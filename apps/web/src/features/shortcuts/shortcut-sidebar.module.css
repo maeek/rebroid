@@ -1,0 +1,54 @@
+.rail {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  :global([data-slot='protected-shell']):has(> .rail) {
+    --shortcuts-width: clamp(17rem, 19vw, 22rem);
+  }
+
+  :global([data-slot='protected-shell']):has(> .rail[data-collapsed='true']) {
+    --shortcuts-width: 3rem;
+  }
+
+  :global([data-slot='protected-shell']):has(> .rail) > main {
+    padding-inline-end: calc(var(--shortcuts-width) + var(--shell-sidebar-inset));
+  }
+
+  .rail {
+    position: fixed;
+    inset-block: var(--shell-sidebar-inset);
+    inset-inline-end: var(--shell-sidebar-inset);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    inline-size: var(--shortcuts-width);
+    border-radius: var(--shape-panel);
+    background-color: hsl(var(--surface-navigation));
+  }
+
+  .header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: 3rem;
+    padding-inline: 1.25rem 0.75rem;
+  }
+
+  .rail[data-collapsed='true'] .header {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .rail[data-collapsed='true'] {
+    inset-block-end: auto;
+  }
+
+  .body {
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.5rem 1rem 1rem;
+  }
+}

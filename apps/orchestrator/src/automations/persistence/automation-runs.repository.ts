@@ -1,7 +1,14 @@
+import { parseAutomationGridSort } from '@rebroid/automation-core/grid-sort';
+import type { WorkflowRunHistoryQueryDto } from '../dto/automation-run.dto';
 import { readApiRunReceipt, type ApiRunGrant } from './api-run-receipt';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { type EntityManager, In, Repository } from 'typeorm';
+import {
+  type EntityManager,
+  In,
+  Repository,
+  type SelectQueryBuilder,
+} from 'typeorm';
 import { adHocAiAutomationIdPrefix } from '../contracts/automation-run-kind';
 import type { WorkflowHistoryMaintenancePort } from '../contracts/workflow-history-maintenance.port';
 import { SerialQueue } from '../../common/serial-queue';
@@ -10,7 +17,6 @@ import { AutomationRunEvent } from '../entities/automation-run-event.entity';
 import {
   AutomationRun,
   AutomationRunStatus,
-  type AutomationRunSummaryFields,
 } from '../entities/automation-run.entity';
 
 const adHocAiPattern = `${adHocAiAutomationIdPrefix}%`;
@@ -84,20 +90,10 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
       .getMany();
   }
 
-  async listHistoryForAutomation(
-    ownerUserId: string,
-    automationId: string,
-    limit = 50,
-  ): Promise<
-    {
-      run: AutomationRunSummaryFields;
-      stepCount: number;
-      completedSteps: number;
-      failedSteps: number;
-    }[]
-  > {
-    const { entities, raw } = await this.runs
+  private historyQuery(ownerUserId: string, automationId: string) {
+    return this.runs
       .createQueryBuilder('run')
+      .where({ ownerUserId, automationId })
       .select([
         'run.id',
         'run.automationId',
@@ -121,12 +117,69 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
         FROM automation_run_step_results result WHERE result.runId = run.id
       )`,
         'stepCounts',
-      )
-      .where({ ownerUserId, automationId })
-      .orderBy('run.createdAt', 'DESC')
-      .addOrderBy('run.rowid', 'DESC')
-      .limit(Math.max(1, Math.min(Math.trunc(limit), 100)))
-      .getRawAndEntities<{ stepCounts: string }>();
+      );
+  }
+
+  listHistoryForAutomation(
+    ownerUserId: string,
+    automationId: string,
+    limit = 50,
+  ) {
+    return this.historyRows(
+      this.historyQuery(ownerUserId, automationId)
+        .orderBy('run.createdAt', 'DESC')
+        .addOrderBy('run.rowid', 'DESC')
+        .limit(Math.max(1, Math.min(Math.trunc(limit), 100))),
+    );
+  }
+
+  async searchHistory(automationId: string, input: WorkflowRunHistoryQueryDto) {
+    const query = this.historyQuery(input.ownerUserId, automationId);
+    if (input.status)
+      query.andWhere('run.status = :status', { status: input.status });
+    if (input.trigger)
+      query.andWhere('run.trigger = :trigger', { trigger: input.trigger });
+    if (input.targetDeviceId)
+      query.andWhere('run.targetDeviceId = :target', {
+        target: input.targetDeviceId,
+      });
+    const search = input.q?.trim().toLowerCase();
+    if (search)
+      query.andWhere(
+        `(instr(rebroid_lower(concat_ws(' ', run.id, run.targetDeviceId, run.error)), :q) > 0
+        OR run.targetDeviceId IN (SELECT value FROM json_each(:matches)))`,
+        { q: search, matches: JSON.stringify(input.matchingTargetIds ?? []) },
+      );
+    const total = await query.getCount();
+    const pageSize = input.pageSize ?? 50;
+    const page = Math.min(
+      input.page ?? 1,
+      Math.max(1, Math.ceil(total / pageSize)),
+    );
+    const columns: Record<string, string> = {
+      startedAt: 'julianday(coalesce(run.startedAt, run.createdAt))',
+      trigger: 'run.trigger',
+      target: 'run.targetDeviceId',
+      status: 'run.status',
+      steps: "json_extract(stepCounts, '$[0]')",
+      duration: 'julianday(run.completedAt) - julianday(run.startedAt)',
+    };
+    for (const { id, desc } of parseAutomationGridSort(input.sort, 'runs')) {
+      query.addOrderBy(columns[id], desc ? 'DESC' : 'ASC');
+    }
+    const items = await this.historyRows(
+      query
+        .addOrderBy('run.rowid', 'DESC')
+        .limit(pageSize)
+        .offset((page - 1) * pageSize),
+    );
+    return { items, total, page, pageSize };
+  }
+
+  private async historyRows(query: SelectQueryBuilder<AutomationRun>) {
+    const { entities, raw } = await query.getRawAndEntities<{
+      stepCounts: string;
+    }>();
     return entities.map((run, index) => {
       const [stepCount, completedSteps, failedSteps] = JSON.parse(
         raw[index].stepCounts,

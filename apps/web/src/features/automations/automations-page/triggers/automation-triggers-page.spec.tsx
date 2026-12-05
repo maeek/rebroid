@@ -32,6 +32,16 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
+const singleTargetPage = (
+  <AutomationTriggersPage
+    initialApplications={[applicationPreview]}
+    targetApps={[applicationPreview]}
+    initialAutomations={[previewWorkflowOption]}
+    gridQuery={{}}
+    triggersPage={{ items: [], total: 0, page: 1, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }}
+  />
+)
+
 describe('Triggers editor workflow', () => {
   it('retains a pending sort when submitting a search before navigation finishes', () => {
     render(<AutomationTriggersPreview />)
@@ -111,7 +121,9 @@ describe('Triggers editor workflow', () => {
     window.history.pushState(null, '', '/automations/triggers?create=1&tag=nightly')
     rerender(<AutomationTriggersPreview />)
     const dialog = await screen.findByRole('dialog', { name: 'New trigger' })
-    expect(within(dialog).getByRole('combobox', { name: /Workflow/ })).toHaveValue('Daily inventory check')
+    expect(within(dialog).getByRole('combobox', { name: /Workflow/ })).toHaveValue('')
+    expect(within(dialog).getByRole('combobox', { name: /Target device/ })).toHaveValue('')
+    expect(within(dialog).getByRole('button', { name: 'Create trigger' })).toBeDisabled()
     expect(window.location.search).toBe('?tag=nightly')
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
@@ -120,7 +132,7 @@ describe('Triggers editor workflow', () => {
 
   it('saves the selected app, profile, schedule, and start policy with the existing contract', async () => {
     vi.mocked(createAutomationTriggerAction).mockResolvedValue(actionOk(previewTrigger))
-    render(<AutomationTriggersPreview />)
+    render(singleTargetPage)
     fireEvent.click(screen.getByRole('button', { name: 'New trigger' }))
     const dialog = await screen.findByRole('dialog', { name: 'New trigger' })
     expect(within(dialog).getByRole('combobox', { name: /Workflow/ })).toHaveValue('Daily inventory check')
@@ -129,7 +141,9 @@ describe('Triggers editor workflow', () => {
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Description' }), {
       target: { value: '  Check stock overnight.  ' }
     })
-    fireEvent.click(within(dialog).getByRole('switch', { name: 'Start app if needed' }))
+    const startup = within(dialog).getByRole('switch', { name: 'Start app if needed' })
+    expect(startup).toBeChecked()
+    fireEvent.click(startup)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create trigger' }))
     await waitFor(() =>
       expect(createAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(
@@ -360,7 +374,7 @@ describe('Triggers editor workflow', () => {
           fail = reject
         })
     )
-    render(<AutomationTriggersPreview />)
+    render(singleTargetPage)
     fireEvent.click(screen.getByRole('button', { name: 'New trigger' }))
     const dialog = await screen.findByRole('dialog', { name: 'New trigger' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create trigger' }))

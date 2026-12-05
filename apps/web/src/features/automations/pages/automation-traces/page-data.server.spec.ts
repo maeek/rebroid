@@ -9,7 +9,7 @@ vi.mock('@/server/orchestrator/applications/application-gallery-query', () => ({
   listApplicationNames: vi.fn()
 }))
 vi.mock('@/server/orchestrator/automations/client', () => ({
-  orchestratorAutomationsClient: { get: vi.fn(), getRun: vi.fn(), listRunHistory: vi.fn() }
+  orchestratorAutomationsClient: { get: vi.fn(), getRun: vi.fn(), searchRunHistory: vi.fn() }
 }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 beforeEach(() => {
@@ -17,7 +17,12 @@ beforeEach(() => {
     ReturnType<typeof orchestratorAutomationsClient.get>
   >)
   vi.mocked(listApplicationNames).mockResolvedValue([])
-  vi.mocked(orchestratorAutomationsClient.listRunHistory).mockResolvedValue([])
+  vi.mocked(orchestratorAutomationsClient.searchRunHistory).mockResolvedValue({
+    items: [],
+    total: 0,
+    page: 1,
+    pageSize: 50
+  })
   vi.mocked(getCurrentUserContext).mockResolvedValue({
     ownerUserId: 'owner',
     permissions: { 'automations:manage': true, 'automations:run': true }
@@ -27,7 +32,7 @@ describe('selected historical automation run', () => {
   it('lists lean run history when no run is selected', async () => {
     const result = await loadAutomationTracesPageData('workflow')
     expect(result.runs).toEqual([])
-    expect(orchestratorAutomationsClient.listRunHistory).toHaveBeenCalledWith('owner', 'workflow', 50)
+    expect(orchestratorAutomationsClient.searchRunHistory).toHaveBeenCalledWith('owner', 'workflow', {}, [])
     expect(orchestratorAutomationsClient.getRun).not.toHaveBeenCalled()
   })
 

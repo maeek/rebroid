@@ -8,16 +8,18 @@ import type {
   AutomationsGridPage,
   AutomationsGridQuery,
   AutomationTriggersGridPage,
-  AutomationTriggersGridQuery
+  AutomationTriggersGridQuery,
+  WorkflowDeviceName
 } from '@/shared/contracts/automation'
 import type { WorkflowHistoryRetention } from '@/shared/contracts/scheduled-task'
 
 export interface AutomationsListPageProps {
   loading?: boolean
-  initialApplications: ApplicationName[]
+  initialApplications: WorkflowDeviceName[]
   automationsPage: AutomationsGridPage
   gridQuery: AutomationsGridQuery
   workflowHistoryRetention?: ActionResult<WorkflowHistoryRetention> | null
+  canRun?: boolean
   canManageHistoryRetention?: boolean
 }
 
@@ -25,6 +27,7 @@ export interface AutomationEditorPageProps {
   initialAutomation?: Automation | null
   draftOwnerUserId?: string
   initialCommands: AutomationCommand[]
+  canRun?: boolean
   canUseAi: boolean
   canManageAi: boolean
 }

@@ -1,7 +1,9 @@
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
+import { firstSearchParamValue } from '@/shared/model/search-params'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { AutomationTracesPage } from '../../automations-page/traces/automation-traces-page'
+import { historyQueryFromSearchParams, type WorkflowGridSearchParams } from '../workflow-grid-query'
 import { loadAutomationTracesPageData } from './page-data.server'
 
 export async function AutomationTracesPageEntry({
@@ -9,14 +11,15 @@ export async function AutomationTracesPageEntry({
   searchParams
 }: {
   params: Promise<{ id: string }>
-  searchParams?: Promise<{ run?: string }>
+  searchParams?: Promise<WorkflowGridSearchParams>
 }) {
   const { id } = await params
   const query = await searchParams
-  const isRunDetail = query?.run !== undefined
+  const run = firstSearchParamValue(query?.run)
+  const isRunDetail = run !== undefined
   return (
     <OrchestratorPageBoundary
-      load={() => loadAutomationTracesPageData(id, query?.run)}
+      load={() => loadAutomationTracesPageData(id, run, historyQueryFromSearchParams(query ?? {}))}
       fallback={requestId => (
         <PlatformRouteUnavailable
           requestId={requestId}
@@ -31,13 +34,16 @@ export async function AutomationTracesPageEntry({
         />
       )}
     >
-      {({ applications, automation, runs, selectedRun }) => (
+      {({ applications, automation, runs, gridQuery, total, selectedRun, canRun }) => (
         <AutomationTracesPage
+          canRun={canRun}
           applications={applications}
           automation={automation}
           runs={runs}
+          gridQuery={gridQuery}
+          total={total}
           initialRun={selectedRun}
-          selectedRunId={query?.run}
+          selectedRunId={run}
         />
       )}
     </OrchestratorPageBoundary>

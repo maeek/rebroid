@@ -41,11 +41,12 @@ const shortcut: WorkflowShortcut = {
   }
 }
 const viewer = '/viewer/devices/selgros'
+const actions = { onEdit: vi.fn(), onRemove: vi.fn(), onToggle: vi.fn(), selected: false, selecting: false }
 const row = (
   <ShortcutRow
     shortcut={shortcut}
     ownerId='me'
-    onEdit={() => undefined}
+    {...actions}
   />
 )
 
@@ -75,7 +76,7 @@ it('allows one activation, follows its terminal outcome and opens the viewer aft
     <ShortcutRow
       shortcut={shortcut}
       ownerId='me'
-      onEdit={() => undefined}
+      {...actions}
     />
   )
   expect(state.push).toHaveBeenCalledExactlyOnceWith(viewer)
@@ -93,7 +94,7 @@ it.each(['silent', 'other interaction', 'failure'])('keeps the user on the curre
     <ShortcutRow
       shortcut={selected}
       ownerId='me'
-      onEdit={() => undefined}
+      {...actions}
     />
   )
   const { rerender } = render(draw())
@@ -120,6 +121,44 @@ it('reuses the invocation key when a launch response is lost, including after re
   fireEvent.click(screen.getByRole('button', { name: /Run Show card/ }))
   await waitFor(() => expect(runShortcutAction).toHaveBeenCalledTimes(2))
   expect(vi.mocked(runShortcutAction).mock.calls[1]).toEqual(vi.mocked(runShortcutAction).mock.calls[0])
+})
+
+it('asks for missing secrets at launch, accepts one-run overrides and keeps secrets out of browser storage', async () => {
+  vi.mocked(runShortcutAction)
+    .mockResolvedValueOnce(
+      actionOk({
+        review: {
+          workflow: {
+            id: 'workflow',
+            name: 'Show card',
+            inputRevision: 1,
+            inputs: [
+              { key: 'city', type: 'text', default: 'Paris' },
+              { key: 'token', type: 'secret', required: true }
+            ]
+          },
+          values: { city: 'Denver' }
+        }
+      })
+    )
+    .mockResolvedValueOnce(actionOk({ runId: 'run', viewerHref: null }))
+  render(row)
+  fireEvent.click(screen.getByRole('button', { name: /Run Show card/ }))
+  const submit = await screen.findByRole('button', { name: 'Run workflow' })
+  expect(submit).toBeDisabled()
+  expect(screen.getByLabelText('city')).toHaveValue('Denver')
+  const secret = screen.getByLabelText(/token/)
+  expect(secret).toHaveAttribute('type', 'password')
+  fireEvent.change(secret, { target: { value: 'runtime-only' } })
+  fireEvent.click(submit)
+  await screen.findByRole('link', { name: 'View run' })
+  expect(vi.mocked(runShortcutAction).mock.calls[1]).toEqual([
+    'shortcut',
+    1,
+    vi.mocked(runShortcutAction).mock.calls[0][2],
+    { inputRevision: 1, values: { city: 'Denver', token: 'runtime-only' }, attachmentId: undefined }
+  ])
+  expect(JSON.stringify(sessionStorage)).not.toContain('runtime-only')
 })
 
 it('uses the single accepted run as a fallback when its event connection is unavailable', async () => {

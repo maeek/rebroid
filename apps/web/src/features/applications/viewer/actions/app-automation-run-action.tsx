@@ -25,6 +25,7 @@ import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
 import { staleRunInputsMessage, useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
@@ -36,15 +37,17 @@ const readRunnableWorkflows = (signal: AbortSignal) =>
   getBff<RunnableAutomationOption[]>('/api/bff/automations/runnable-options', signal)
 
 export const AppAutomationRunAction = ({
-  onRunStarted
+  onRunStarted,
+  initialWorkflowId
 }: {
+  initialWorkflowId?: string
   onRunStarted?: (run: AutomationRun, workflowName: string | null) => void
 }) => {
   const { app, permissions } = useApplicationViewerContext()
   const removeProfile = useRemoveApplicationProfile()
   const mutationPending = useRef(false)
   const cancelButton = useRef<HTMLButtonElement>(null)
-  const [open, setDialogOpen] = useState(false)
+  const [open, setDialogOpen] = useState(Boolean(initialWorkflowId))
   const setOpen = (next: boolean) => {
     if (!next) inputs.setValues({})
     setDialogOpen(next)
@@ -55,7 +58,7 @@ export const AppAutomationRunAction = ({
     error: loadError,
     retry
   } = usePickerOptions(open && !!app?.id, readRunnableWorkflows)
-  const [automationId, setAutomationId] = useState<string>()
+  const [automationId, setAutomationId] = useState<string | undefined>(initialWorkflowId)
   const selectedWorkflow =
     automationId === undefined ? automations?.[0] : automations?.find(workflow => workflow.id === automationId)
   const inputs = useManualRunInputs(selectedWorkflow)
@@ -193,6 +196,9 @@ export const AppAutomationRunAction = ({
                 Loading workflows…
               </p>
             ) : null}
+            {!loading && !loadError && initialWorkflowId && !!automations?.length && !selectedWorkflow ? (
+              <Notice>The requested workflow is unavailable. Choose another workflow.</Notice>
+            ) : null}
             {!loading && !loadError && automations?.length === 0 ? (
               <p className='text-sm text-foreground-muted'>
                 No workflows are available. Create a workflow or ask its owner for access.
@@ -229,6 +235,7 @@ export const AppAutomationRunAction = ({
               prefill={
                 selectedWorkflow && {
                   name: selectedWorkflow.name.slice(0, 60),
+                  inputSettings: shortcutInputsFromRun(selectedWorkflow, inputs.values),
                   automationId: selectedWorkflow.id,
                   presentation: 'stay-here',
                   target: {

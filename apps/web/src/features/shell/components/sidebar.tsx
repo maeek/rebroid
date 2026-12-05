@@ -56,7 +56,7 @@ export default function Sidebar({
     <aside
       id={sidebarId}
       aria-label='Primary navigation'
-      className='group/sidebar fixed inset-y-[var(--shell-sidebar-inset)] left-[var(--shell-sidebar-inset)] z-40 hidden w-(--shell-sidebar-width) flex-col rounded-panel bg-surface-navigation transition-[width] duration-[var(--shell-sidebar-duration)] ease-out lg:flex motion-reduce:transition-none'
+      className='group/sidebar [&_:focus-visible]:outline-solid [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-ring fixed inset-y-[var(--shell-sidebar-inset)] left-[var(--shell-sidebar-inset)] z-40 hidden w-(--shell-sidebar-width) flex-col rounded-panel bg-surface-navigation transition-[width] duration-[var(--shell-sidebar-duration)] ease-out lg:flex motion-reduce:transition-none'
     >
       <div className='relative h-12 shrink-0'>
         <div className={cn('absolute top-1.5 flex items-center', collapsed ? 'left-3.5 touch:left-2' : 'left-[13px]')}>

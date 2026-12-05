@@ -1,25 +1,38 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { IconPencil, IconPlayerPlayFilled } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { focusRingClassName } from '@/components/ui/surface'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+import { MutationButton } from '@/components/ui/mutation-button'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
-import { cn } from '@/lib/utils'
 import { runShortcutAction } from '@/server/shortcuts/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
+import { missingShortcutInputs } from '@/shared/model/shortcut-inputs'
 import { useAutomationRunEvents } from '@/shared/ui/automation/use-automation-run-events'
+import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
+import { ShortcutItemButton, type ShortcutItemActions } from './shortcut-item-button'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
 import type { AutomationRunStatus } from '@/shared/contracts/automation'
-import type { WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
+import type {
+  ReviewedShortcutInputs,
+  ShortcutInputReview,
+  WorkflowShortcut
+} from '@/shared/contracts/workflow-shortcut'
 
 type Invocation = { key: string; runId?: string; viewerHref?: string | null }
 
@@ -66,17 +79,18 @@ export function ShortcutRow({
   shortcut,
   ownerId,
   onStale,
-  onEdit
-}: {
+  ...actions
+}: ShortcutItemActions & {
   shortcut: WorkflowShortcut
   ownerId: string
   onStale?: () => void
-  onEdit: (trigger: HTMLButtonElement) => void
 }) {
   const router = useRouter()
   const storageKey = JSON.stringify(['workflow-shortcut', ownerId, shortcut.id, shortcut.revision])
   const [invocation, setInvocation] = useState<Invocation | null>(null)
   const [pending, setPending] = useState(false)
+  const [review, setReview] = useState<ShortcutInputReview>()
+  const runButton = useRef<HTMLButtonElement>(null)
   const [error, setError] = useState('')
   const [revoked, setRevoked] = useState(false)
   const [needsConnection, setNeedsConnection] = useState(false)
@@ -118,6 +132,7 @@ export function ShortcutRow({
     const stored = readInvocation(storageKey)
     setInvocation(stored)
     setRevoked(false)
+    setReview(undefined)
     setNeedsConnection(false)
     setError(stored && !stored.runId ? 'The last request was interrupted. Tap again to check it.' : '')
     origin.current = null
@@ -157,7 +172,7 @@ export function ShortcutRow({
       router.push(invocation.viewerHref)
     }
   }, [active, feed.status, invocation, router, runId, storageKey])
-  async function run() {
+  async function run(reviewed?: ReviewedShortcutInputs) {
     if (locked.current || active || revoked) return
     locked.current = true
     const request = invocation && !invocation.runId ? invocation : { key: createInvocationKey() }
@@ -168,18 +183,30 @@ export function ShortcutRow({
     setInvocation(request)
     remember(storageKey, request)
     try {
-      const result = await runShortcutAction(shortcut.id, shortcut.revision, request.key)
+      const result = await runShortcutAction(shortcut.id, shortcut.revision, request.key, reviewed)
       if (!result.ok) {
         setError(getDisplayErrorMessage(new ActionResultError(result.error)))
-        if (result.error.fieldErrors?.attachmentId) setNeedsConnection(true)
-        else if (result.error.code === 'conflict') onStale?.()
-        if (result.error.code === 'forbidden' || result.error.code === 'not_found') setRevoked(true)
+        if (result.error.fieldErrors?.attachmentId) {
+          setNeedsConnection(true)
+          setReview(undefined)
+        } else if (result.error.code === 'conflict') onStale?.()
+        if (result.error.code === 'forbidden' || result.error.code === 'not_found') {
+          setRevoked(true)
+          setReview(undefined)
+        }
         if (!['internal', 'upstream_unavailable', 'upstream_error'].includes(result.error.code)) {
           setInvocation(null)
           remember(storageKey, null)
         }
         return
       }
+      if ('review' in result.data) {
+        setReview(result.data.review)
+        if (!invocation || invocation.runId) remember(storageKey, null)
+        if (reviewed) setError('The workflow inputs or device connection changed. Review these fields again.')
+        return
+      }
+      setReview(undefined)
       const accepted = { ...request, ...result.data }
       remember(storageKey, accepted)
       setInvocation(accepted)
@@ -195,6 +222,7 @@ export function ShortcutRow({
       ? `On ${shortcut.targetName}`
       : `${shortcut.workflowName} on ${shortcut.targetName}`,
     shortcut.target.kind === 'managed' && shortcut.target.startPolicy === 'start-if-needed' ? 'Starts app' : '',
+    shortcut.inputSettings?.askBeforeRun ? 'Reviews inputs' : '',
     shortcut.presentation === 'open-viewer-on-success' ? 'Opens viewer' : 'Stays on this page'
   ]
     .filter(Boolean)
@@ -202,42 +230,93 @@ export function ShortcutRow({
   const completed = feed.status === 'success'
   const targetHref = shortcut.target.kind === 'managed' ? appResourceHref : externalDeviceHref
   const historyHref = targetHref(shortcut.target.targetDeviceId, 'workflows')
+  const closeReview = () => {
+    if (pending) return
+    setReview(undefined)
+    if (!error) {
+      setInvocation(null)
+      remember(storageKey, null)
+    }
+  }
   return (
     <li className='min-w-0 py-1'>
-      <div className='flex items-center gap-1'>
-        <button
-          type='button'
-          className={cn(
-            focusRingClassName,
-            'group flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-control px-1.5 py-2 text-start hover:bg-control-hover disabled:cursor-default'
-          )}
-          onClick={() => void run()}
-          disabled={pending || active || revoked}
-          aria-label={`Run ${shortcut.name}. ${summary}`}
+      <ShortcutItemButton
+        {...actions}
+        buttonRef={runButton}
+        name={shortcut.name}
+        summary={summary}
+        busy={pending || active}
+        revoked={revoked}
+        onRun={() => void run()}
+      />
+      {review ? (
+        <Dialog
+          open
+          onOpenChange={open => {
+            if (!open) closeReview()
+          }}
         >
-          <span className='grid size-8 shrink-0 place-items-center rounded-control bg-accent text-accent-foreground'>
-            <IconPlayerPlayFilled
-              aria-hidden
-              className='size-4'
-            />
-          </span>
-          <span className='grid min-w-0 gap-0.5'>
-            <span className='text-sm font-medium leading-5 [overflow-wrap:anywhere]'>{shortcut.name}</span>
-            <span className='text-xs leading-4 text-foreground-muted [overflow-wrap:anywhere]'>{summary}</span>
-          </span>
-        </button>
-        <Button
-          size='icon-md'
-          variant='bare'
-          className='size-11 text-foreground-muted'
-          aria-label={`Edit ${shortcut.name}`}
-          disabled={pending || active}
-          onClick={event => onEdit(event.currentTarget)}
-        >
-          <IconPencil aria-hidden />
-        </Button>
-      </div>
-      {error || pending || runId ? (
+          <DialogContent finalFocus={() => runButton.current}>
+            <DialogHeader>
+              <DialogTitle>Run {shortcut.name}</DialogTitle>
+              <DialogDescription>
+                Review inputs for {review.workflow.name} on {shortcut.targetName}. Changes apply to this run only.
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              className='grid gap-4'
+              onSubmit={event => {
+                event.preventDefault()
+                if (!missingShortcutInputs(review.workflow, review.values).length)
+                  void run({
+                    values: review.values,
+                    inputRevision: review.workflow.inputRevision ?? 0,
+                    attachmentId: review.attachmentId
+                  })
+              }}
+            >
+              <fieldset
+                disabled={pending}
+                className='grid gap-3'
+              >
+                <WorkflowRunInputs
+                  inputs={review.workflow.inputs}
+                  configuredSecrets={review.workflow.configuredSecrets}
+                  values={review.values}
+                  onChange={values => setReview({ ...review, values })}
+                />
+              </fieldset>
+              {error ? (
+                <p
+                  role='alert'
+                  className='text-sm text-danger'
+                >
+                  {error}
+                </p>
+              ) : null}
+              <DialogFooter>
+                <Button
+                  type='button'
+                  variant='outline'
+                  disabled={pending}
+                  onClick={closeReview}
+                >
+                  Cancel
+                </Button>
+                <MutationButton
+                  type='submit'
+                  pending={pending}
+                  pendingLabel='Starting…'
+                  disabled={!!missingShortcutInputs(review.workflow, review.values).length}
+                >
+                  Run workflow
+                </MutationButton>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+      {!review && (error || pending || runId) ? (
         <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2 text-sm'>
           {pending ? <span role='status'>Queuing…</span> : null}
           {error ? (

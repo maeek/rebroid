@@ -2,6 +2,8 @@ import { AutomationRunEventDto } from './automation-run-event.dto';
 import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsArray,
+  IsEnum,
   IsBoolean,
   IsInt,
   IsObject,
@@ -12,6 +14,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { ListAutomationsGridQueryDto } from './automation.dto';
 import { ShortcutInvocationDto } from './shortcut-invocation.dto';
 import {
   AutomationRunStatus,
@@ -220,6 +223,42 @@ export class AutomationRunHistoryRowDto extends PickType(AutomationRunDto, [
 
   @ApiProperty()
   failedSteps!: number;
+}
+
+export class WorkflowRunHistoryQueryDto extends PickType(
+  ListAutomationsGridQueryDto,
+  ['ownerUserId', 'page', 'pageSize', 'q', 'targetDeviceId', 'sort'] as const,
+) {
+  @ApiPropertyOptional({ enum: AutomationRunStatus })
+  @IsOptional()
+  @IsEnum(AutomationRunStatus)
+  status?: AutomationRunStatus;
+
+  @ApiPropertyOptional({ enum: AutomationRunTrigger })
+  @IsOptional()
+  @IsEnum(AutomationRunTrigger)
+  trigger?: AutomationRunTrigger;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Visible devices whose display names match the search.',
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @MaxLength(128, { each: true })
+  matchingTargetIds?: string[];
+}
+
+export class WorkflowRunHistoryPageDto {
+  @ApiProperty({ type: [AutomationRunHistoryRowDto] })
+  items!: AutomationRunHistoryRowDto[];
+  @ApiProperty()
+  total!: number;
+  @ApiProperty()
+  page!: number;
+  @ApiProperty()
+  pageSize!: number;
 }
 
 export class AutomationAiRunHistoryDto {

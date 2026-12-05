@@ -1,4 +1,12 @@
 const sortFields = {
+  runs: new Set([
+    "startedAt",
+    "trigger",
+    "target",
+    "steps",
+    "duration",
+    "status",
+  ]),
   workflows: new Set([
     "name",
     "lastRunAt",
@@ -21,7 +29,7 @@ export function parseAutomationGridSort(
   grid: keyof typeof sortFields,
 ) {
   const fields = sortFields[grid];
-  return (sort || "updatedAt:desc")
+  return (sort || (grid === "runs" ? "startedAt:desc" : "updatedAt:desc"))
     .split(",")
     .flatMap((part) => {
       const [id, direction] = part.split(":");

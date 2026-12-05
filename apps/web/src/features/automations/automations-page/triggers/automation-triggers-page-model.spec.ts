@@ -59,7 +59,7 @@ const trigger = (id = 'trigger-1', overrides: Partial<AutomationTrigger> = {}): 
   }) as unknown as AutomationTrigger
 
 describe('automation triggers page model', () => {
-  it('creates default form state from the first automation and app', () => {
+  it('creates default form state from the selected workflow and device', () => {
     expect(newTriggerFormState({ automation, app: app() })).toMatchObject({
       name: 'Daily smoke test on Pixel 9',
       automationId: 'automation-1',
@@ -72,6 +72,19 @@ describe('automation triggers page model', () => {
       startPolicy: 'start-if-needed'
     })
     expect(defaultTriggerName(undefined, undefined)).toBe('New workflow trigger')
+  })
+
+  it('applies the managed startup default after choosing a device and preserves explicit managed settings', () => {
+    const external = { id: 'phone', name: 'Phone', transport: 'usb' as const, verified: true }
+    const empty = newTriggerFormState({ automation, app: undefined })
+    expect(empty.targetDeviceId).toBe('')
+    const managed = applyTriggerTargetApplication(empty, 'app-1', app())
+    expect(managed.startPolicy).toBe('start-if-needed')
+    const optedOut = { ...managed, startPolicy: 'require-running' as const }
+    expect(applyTriggerTargetApplication(optedOut, 'app-2', app('app-2')).startPolicy).toBe('require-running')
+    const phone = applyTriggerTargetApplication(managed, external.id, external)
+    expect(phone.startPolicy).toBe('require-running')
+    expect(applyTriggerTargetApplication(phone, 'app-1', app()).startPolicy).toBe('start-if-needed')
   })
 
   it('hydrates edit form state from trigger data and app defaults', () => {

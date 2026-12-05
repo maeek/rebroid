@@ -18,6 +18,7 @@ const AutomationsListPageContent = async ({ searchParams }: { searchParams?: Pro
 
   return (
     <AutomationsListPage
+      canRun={result.data.canRun}
       initialApplications={applications}
       automationsPage={automationsPage}
       gridQuery={gridQuery}

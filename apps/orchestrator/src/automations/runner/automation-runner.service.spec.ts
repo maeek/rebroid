@@ -139,10 +139,15 @@ describe('AutomationRunnerService', () => {
     const automation = {
       id: run.automationId,
       ownerUserId: run.ownerUserId,
-      definitionJson: JSON.stringify({ spec: { steps: [] } }),
+      definitionJson: JSON.stringify({
+        spec: {
+          steps: [],
+          inputs: [{ key: 'token', type: 'secret', required: true }],
+        },
+      }),
     } as never;
     const accepted = { ...run, ...shortcutInvocation };
-    const { service, execution } = createService({
+    const { service, execution, events } = createService({
       runs: { findShortcutInvocation: jest.fn().mockResolvedValue(accepted) },
       events: {
         enqueueRun: jest
@@ -154,6 +159,7 @@ describe('AutomationRunnerService', () => {
     const launch = (revision: number) =>
       service.enqueue(automation, AutomationRunTrigger.Manual, {
         targetDeviceId: run.targetDeviceId,
+        inputs: { token: 'only for this launch' },
         shortcutInvocation: {
           ...shortcutInvocation,
           shortcutRevision: revision,
@@ -163,6 +169,9 @@ describe('AutomationRunnerService', () => {
     await expect(launch(3)).resolves.toBe(accepted);
     await expect(launch(4)).rejects.toThrow('different shortcut');
     expect(execution.execute).toHaveBeenCalledTimes(1);
+    expect(
+      JSON.stringify(jest.mocked(events.enqueueRun).mock.calls),
+    ).not.toContain('only for this launch');
   });
   it.each(['android.adbShell', 'android.pullFile'])(
     'rejects a nested external %s before reservation',

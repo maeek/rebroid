@@ -107,9 +107,12 @@ export function saveShortcut(
   return decode(row)
 }
 
-export function deleteShortcut(owner: string, { id, revision }: ShortcutIdentity) {
-  const result = getDatabase()
-    .prepare('DELETE FROM workflow_shortcuts WHERE user_id = ? AND id = ? AND revision = ?')
-    .run(owner, id, revision)
-  if (!result.changes) throw changed()
+export function deleteShortcuts(owner: string, shortcuts: ShortcutIdentity[]) {
+  const db = getDatabase()
+  const remove = db.prepare('DELETE FROM workflow_shortcuts WHERE user_id = ? AND id = ? AND revision = ?')
+  db.transaction(() => {
+    for (const { id, revision } of shortcuts) {
+      if (!remove.run(owner, id, revision).changes) throw changed()
+    }
+  })()
 }

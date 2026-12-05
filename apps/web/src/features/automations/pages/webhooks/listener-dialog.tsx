@@ -45,8 +45,10 @@ export const WebhookListenerDialog = ({
   targets,
   canStart,
   canSwitchProfile,
-  listener
+  listener,
+  review = false
 }: {
+  review?: boolean
   listener?: WebhookListener
   endpointId: string
   workflows: AutomationOption[]
@@ -150,12 +152,12 @@ export const WebhookListenerDialog = ({
           <Button
             type='button'
             variant='ghost'
-            size='icon-md'
+            size={review ? 'sm' : 'icon-md'}
             className='max-sm:size-11'
-            aria-label='Edit bindings'
-            title='Edit bindings'
+            aria-label={review ? undefined : 'Edit bindings'}
+            title={review ? undefined : 'Edit bindings'}
           >
-            <IconPencil aria-hidden='true' />
+            {review ? 'Review bindings' : <IconPencil aria-hidden='true' />}
           </Button>
         ) : (
           <Button
@@ -170,9 +172,14 @@ export const WebhookListenerDialog = ({
         <DialogHeader>
           <DialogTitle>{listener ? 'Edit listener bindings' : 'Add listener'}</DialogTitle>
           <DialogDescription>
-            {listener
-              ? 'Update the inputs this listener supplies to its workflow.'
-              : 'Choose what runs when this endpoint receives an event.'}
+            {listener ? (
+              <>
+                Review the inputs for {workflow?.name ?? listener.workflowId} on{' '}
+                {device?.name ?? listener.targetDeviceId}. Save bindings for future deliveries.
+              </>
+            ) : (
+              'Choose what runs when this endpoint receives an event.'
+            )}
           </DialogDescription>
         </DialogHeader>
         <form

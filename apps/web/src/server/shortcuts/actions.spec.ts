@@ -60,9 +60,14 @@ it('reconstructs the launch from the exact stored revision and the authenticated
   const response = await runShortcutAction(saved.id, 1, saved.id)
   expect(response.ok).toBe(true)
   expect(getShortcut).toHaveBeenCalledWith('owner', { id: saved.id, revision: 1 })
-  expect(executeShortcut).toHaveBeenCalledWith(expect.objectContaining({ ownerUserId: 'owner' }), saved, {
-    shortcutId: saved.id,
-    shortcutRevision: 1,
-    invocationKey: saved.id
-  })
+  expect(executeShortcut).toHaveBeenCalledWith(
+    expect.objectContaining({ ownerUserId: 'owner' }),
+    saved,
+    {
+      shortcutId: saved.id,
+      shortcutRevision: 1,
+      invocationKey: saved.id
+    },
+    undefined
+  )
 })

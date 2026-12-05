@@ -37,6 +37,27 @@
     grid-area: 1 / 2;
   }
 
+  .toolbar:has([data-workflow-run-on-device]) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .toolbar:has([data-workflow-run-on-device]) [data-workflow-title] {
+    grid-column: 1 / 3;
+  }
+
+  .toolbar:has([data-workflow-run-on-device]) [data-workflow-save] {
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  .toolbar [data-workflow-run-on-device] {
+    grid-area: 2 / 2;
+  }
+
+  .toolbar:has([data-workflow-run-on-device]) [data-workflow-more] {
+    grid-column: 3;
+  }
+
   .historyControls {
     grid-area: 2 / 1;
   }

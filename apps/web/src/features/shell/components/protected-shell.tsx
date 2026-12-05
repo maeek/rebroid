@@ -19,11 +19,13 @@ const saveSidebarCollapsed = (collapsed: boolean) => {
 
 export const ProtectedShell = ({
   children,
+  shortcuts,
   user,
   initialSidebarCollapsed = false,
   pollNavigation = true
 }: {
   children: ReactNode
+  shortcuts?: ReactNode
   user: ShellUser
   initialSidebarCollapsed?: boolean
   pollNavigation?: boolean
@@ -61,6 +63,7 @@ export const ProtectedShell = ({
         recentAppsQuery={recentAppsQuery}
       />
       <MobileNavigation
+        shortcuts={isDesktop === false ? shortcuts : undefined}
         user={user}
         isDesktop={isDesktop === true}
         pollNavigation={pollNavigation}
@@ -87,6 +90,7 @@ export const ProtectedShell = ({
       ) : (
         navigation
       )}
+      {isDesktop !== false ? shortcuts : null}
       <main
         id='main-content'
         tabIndex={-1}

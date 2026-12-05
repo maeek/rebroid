@@ -13,7 +13,7 @@ const statusLabels = {
   queued: 'Run queued',
   target_busy: 'Target busy',
   invalid_inputs: 'Invalid inputs',
-  workflow_changed: 'Workflow changed',
+  workflow_changed: 'Skipped because the workflow changed',
   unavailable: 'Unavailable'
 } satisfies Record<WebhookDelivery['outcomes'][number]['status'], string>
 
@@ -103,9 +103,11 @@ export function WebhookListenersGrid({
 export function WebhookDeliveriesGrid({
   deliveries,
   workflowNames,
+  reviewBindings,
   loading
 }: {
   deliveries: WebhookDelivery[]
+  reviewBindings: (outcome: WebhookDelivery['outcomes'][number]) => ReactNode
   workflowNames: ReadonlyMap<string, string>
   loading: boolean
 }) {
@@ -156,6 +158,7 @@ export function WebhookDeliveriesGrid({
                   </span>
                   <span className='text-xs text-foreground-muted'>{statusLabels[outcome.status]}</span>
                 </div>
+                {outcome.status === 'workflow_changed' && reviewBindings(outcome)}
                 {outcome.runId && (
                   <ResourceLink
                     href={workflowTraceHref(outcome.workflowId, outcome.runId)}

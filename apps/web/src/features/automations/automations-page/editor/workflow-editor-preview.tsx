@@ -5,6 +5,7 @@ import { summaryOutput } from '@rebroid/automation-core/command-registry'
 import { useRouter } from 'next/navigation'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { getAutomationActionDefinitions } from '../actions/action-registry'
+import { RunWorkflowOnDevice } from '../shared/run-workflow-on-device'
 import { AutomationStepsList } from '../steps/list/automation-steps-list'
 import { collectStepReferenceIssues } from '../steps/shared/automation-step-reference-issues'
 import { AutomationDetailsSection } from './automation-details-section'
@@ -98,6 +99,7 @@ export const WorkflowEditorPreview = ({
       onRename={name => updateForm({ name })}
       actions={
         <AutomationEditorActions
+          runAction={workflowId ? <RunWorkflowOnDevice workflow={{ id: workflowId, name: form.name }} /> : undefined}
           details={
             <AutomationDetailsSection
               form={form}

@@ -5,8 +5,13 @@ import { listWorkflowDeviceNames } from '@/server/orchestrator/automations/workf
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { hasPermission } from '@/shared/permissions/permissions'
+import type { WorkflowRunHistoryQuery } from '@/shared/contracts/automation'
 
-export const loadAutomationTracesPageData = async (id: string, selectedRunId?: string) => {
+export const loadAutomationTracesPageData = async (
+  id: string,
+  selectedRunId?: string,
+  query: WorkflowRunHistoryQuery = {}
+) => {
   const user = await getCurrentUserContext()
   if (!hasPermission(user.permissions, 'automations:manage')) notFound()
   let catalogDisabled = false
@@ -38,16 +43,24 @@ export const loadAutomationTracesPageData = async (id: string, selectedRunId?: s
     if (!automation) notFound()
     return undefined
   }
-  const [applications, runs, selectedRun] = await Promise.all([
-    listWorkflowDeviceNames(user),
-    selectedRunId === undefined ? orchestratorAutomationsClient.listRunHistory(user.ownerUserId, id, 50) : [],
-    loadSelectedRun()
-  ])
+  const [applications, selectedRun] = await Promise.all([listWorkflowDeviceNames(user), loadSelectedRun()])
+
+  const search = query.q?.toLowerCase()
+  const matchingTargetIds = search
+    ? applications.filter(device => device.name.toLowerCase().includes(search)).map(device => device.id)
+    : []
+  const page =
+    selectedRunId === undefined
+      ? await orchestratorAutomationsClient.searchRunHistory(user.ownerUserId, id, query, matchingTargetIds)
+      : undefined
 
   return {
     applications,
+    canRun: hasPermission(user.permissions, 'automations:run'),
     automation: automation && { id: automation.id, name: automation.name },
-    runs,
+    runs: page?.items ?? [],
+    total: page?.total ?? 0,
+    gridQuery: { ...query, page: page?.page ?? 1, pageSize: page?.pageSize ?? 50 },
     selectedRun
   }
 }

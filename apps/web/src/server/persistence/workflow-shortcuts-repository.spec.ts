@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { workflowShortcutInput, type WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
 import { getDatabase, resetDatabaseForTests } from './database'
-import { deleteShortcut, getShortcut, listShortcuts, saveShortcut } from './workflow-shortcuts-repository'
+import { deleteShortcuts, getShortcut, listShortcuts, saveShortcut } from './workflow-shortcuts-repository'
 
 const settings: WorkflowShortcutInput = {
   name: 'Show shop card',
@@ -45,15 +45,17 @@ it('keeps shortcuts private, durable and ordered within the requested inventory'
   expect(listShortcuts('first', 'all', 1)).toHaveLength(1)
   for (const op of [
     () => getShortcut('second', first),
-    () => deleteShortcut('second', first),
+    () => deleteShortcuts('second', [first]),
     () => saveShortcut('second', settings, labels, first)
   ])
     expect(op).toThrow('changed or was removed')
   const updated = saveShortcut('first', { ...settings, name: 'Checkout' }, labels, first)
   expect(updated).toMatchObject({ id: first.id, createdAt: first.createdAt, revision: 2, name: 'Checkout' })
-  expect(() => deleteShortcut('first', first)).toThrow('changed or was removed')
+  expect(() => deleteShortcuts('first', [phone, first])).toThrow('changed or was removed')
   expect(() => saveShortcut('first', settings, labels, first)).toThrow('changed or was removed')
-  deleteShortcut('first', updated)
+  expect(getShortcut('first', phone)).toEqual(phone)
+  deleteShortcuts('first', [phone, updated])
+  expect(listShortcuts('first', 'all')).toEqual([])
   getDatabase().prepare('DELETE FROM users WHERE id = ?').run('first')
   expect(listShortcuts('first', 'all')).toEqual([])
   expect(listShortcuts('second', 'all')).toHaveLength(1)

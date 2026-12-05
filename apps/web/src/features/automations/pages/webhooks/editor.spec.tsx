@@ -1,13 +1,16 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { renameWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
+import { renameWebhookAction, updateWebhookListenerAction } from '@/server/orchestrator/automations/webhook-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { WebhookEditorPage, WebhookEditorPageSkeleton } from './editor'
 
 const { refresh, toast } = vi.hoisted(() => ({ refresh: vi.fn(), toast: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 vi.mock('@/hooks/use-toast', () => ({ toast }))
-vi.mock('@/server/orchestrator/automations/webhook-actions', () => ({ renameWebhookAction: vi.fn() }))
+vi.mock('@/server/orchestrator/automations/webhook-actions', () => ({
+  renameWebhookAction: vi.fn(),
+  updateWebhookListenerAction: vi.fn()
+}))
 
 it('renames from the page heading and preserves the draft on failure', async () => {
   const endpoint = {
@@ -156,4 +159,82 @@ it('uses the same two table headers during loading and renders compact empty sta
   expect(screen.getByRole('heading', { name: 'No listeners yet' })).toBeVisible()
   expect(screen.getByRole('heading', { name: 'No deliveries yet' })).toBeVisible()
   expect(screen.getByRole('button', { name: 'Refresh deliveries' })).toBeEnabled()
+})
+
+it('reviews the exact skipped listener and requires access to the workflow and target', async () => {
+  const listener = (id: string, device: string) => ({
+    id,
+    workflowId: 'workflow',
+    targetDeviceId: device,
+    startPolicy: 'require-running' as const,
+    revision: 1,
+    mappings: { tag: '/' + id },
+    configuredSecrets: []
+  })
+  const endpoint = {
+    id: 'hook',
+    name: 'Release',
+    enabled: true,
+    expiresAt: null,
+    allowedMethods: ['POST' as const],
+    listeners: [listener('first', 'phone'), listener('second', 'tablet')]
+  }
+  const props = {
+    endpoint,
+    workflows: [
+      {
+        id: 'workflow',
+        name: 'Deploy',
+        tags: [],
+        description: null,
+        topLevelStepCount: 1,
+        inputRevision: 7,
+        inputs: [{ key: 'tag', type: 'text' as const }]
+      }
+    ],
+    targets: [{ id: 'tablet', name: 'Tablet', verified: true, transport: 'usb' as const }],
+    deliveries: [
+      {
+        id: 'delivery',
+        createdAt: '2026-03-19T13:00:00Z',
+        outcomes: [
+          { listenerId: 'second', workflowId: 'workflow', status: 'workflow_changed' as const },
+          { listenerId: 'removed', workflowId: 'workflow', status: 'workflow_changed' as const }
+        ]
+      }
+    ],
+    canRun: true,
+    canStart: false,
+    canSwitchProfile: false,
+    enabled: true
+  }
+  vi.mocked(updateWebhookListenerAction).mockResolvedValue(actionOk(endpoint))
+  const { rerender } = render(<WebhookEditorPage {...props} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Review bindings' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Edit listener bindings' }))
+  expect(dialog.getByText(/Deploy on Tablet/)).toBeVisible()
+  expect(dialog.getByLabelText('tag JSON Pointer')).toHaveValue('/second')
+  fireEvent.click(dialog.getByRole('button', { name: 'Save bindings' }))
+  await waitFor(() =>
+    expect(updateWebhookListenerAction).toHaveBeenCalledWith(
+      'hook',
+      'second',
+      expect.objectContaining({ workflowRevision: 7 })
+    )
+  )
+  expect(screen.getByText('Listener removed')).toBeVisible()
+  rerender(
+    <WebhookEditorPage
+      {...props}
+      canRun={false}
+    />
+  )
+  expect(screen.queryByRole('button', { name: 'Review bindings' })).toBeNull()
+  rerender(
+    <WebhookEditorPage
+      {...props}
+      targets={[]}
+    />
+  )
+  expect(screen.queryByRole('button', { name: 'Review bindings' })).toBeNull()
 })
