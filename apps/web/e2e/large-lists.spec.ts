@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 
 test('Docker inventory fills the available page and navigates the virtual rows', async ({
   page,
@@ -102,7 +103,7 @@ test('virtualizes a folder and reaches unmounted files with the keyboard', async
 
 test('virtualizes the app gallery and can search cards beyond the scroll window', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=apps-gallery-large')
-  const gallery = page.getByRole('region', { name: 'Apps scroll area', exact: true })
+  const gallery = page.getByRole('region', { name: `${inventoryLabels.managed} scroll area`, exact: true })
   const cards = gallery.getByRole('listitem')
   const first = gallery.getByRole('link', { name: 'Open Device 0001', exact: true })
   const last = gallery.getByRole('link', { name: 'Open Device 1000', exact: true })

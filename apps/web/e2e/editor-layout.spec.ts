@@ -1,5 +1,5 @@
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test } from '@playwright/test'
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 
 for (const [kind, titles] of [
   ['user', ['Identity', 'Password', 'Account status', 'Appearance']],
@@ -162,12 +162,13 @@ test('real create form starts with name and uses a normal page header', async ({
     await page.evaluate(value => {
       document.documentElement.className = value
     }, theme)
-    await page.screenshot({ path: `/tmp/rebroid-create-${theme}.png` })
+    await page.screenshot({ path: test.info().outputPath(`rebroid-create-${theme}.png`) })
   }
   await page.getByRole('button', { name: 'Customize' }).click()
+  await page.setViewportSize({ width: 1440, height: 720 })
   await page.evaluate(() => scrollTo(0, 400))
-  expect((await page.getByRole('heading', { name: inventoryLabels.create, exact: true }).boundingBox())?.y).toBeLessThan(0)
-  await page.screenshot({ path: '/tmp/rebroid-create-scrolled.png' })
+  await expect(page.getByRole('heading', { name: inventoryLabels.create, exact: true })).not.toBeInViewport()
+  await page.screenshot({ path: test.info().outputPath('rebroid-create-scrolled.png') })
 })
 
 test('create app aligns with the Apps action on mobile in ready and loading states', async ({ page }) => {
@@ -309,7 +310,7 @@ test('create editor stacks fields inside rounded sections', async ({ page, isMob
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
       expect((await savedApkButton.boundingBox())!.y).toBe((await uploadApk.boundingBox())!.y)
       await page.screenshot({
-        path: `/tmp/rebroid-editor-widths-${width}-${theme}-${test.info().project.name}.png`,
+        path: test.info().outputPath(`rebroid-editor-widths-${width}-${theme}-${test.info().project.name}.png`),
         animations: 'disabled'
       })
     }
@@ -477,7 +478,7 @@ for (const editor of ['app', 'runtime', 'user', 'group']) {
         document.documentElement.className = value
       }, theme)
       await page.screenshot({
-        path: `/tmp/rebroid-section-${editor}-${theme}-${test.info().project.name}.png`,
+        path: test.info().outputPath(`rebroid-section-${editor}-${theme}-${test.info().project.name}.png`),
         animations: 'disabled'
       })
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)

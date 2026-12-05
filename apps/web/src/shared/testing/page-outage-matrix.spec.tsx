@@ -1,4 +1,3 @@
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { isValidElement, Suspense, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
@@ -16,6 +15,7 @@ import { CastingPageEntry } from '@/features/settings/casting/pages/casting/page
 import AiProviderDetailPageEntry from '@/features/settings/orchestrator/pages/ai-provider-detail/page-entry'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 

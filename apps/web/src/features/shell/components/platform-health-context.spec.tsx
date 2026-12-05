@@ -1,8 +1,8 @@
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { PlatformHealthProvider } from './platform-health-context'
 import { ProtectedNavigation } from './protected-navigation'
@@ -109,6 +109,15 @@ describe('platform health navigation', () => {
     mockPoll()
     navigation.pathname = '/devices'
     render(sidebar(false, true, true))
+    if (process.env.NEXT_PUBLIC_DEVICE_NAVIGATION === 'unified') {
+      expect(screen.getAllByRole('heading', { name: 'Devices' })).toHaveLength(1)
+      expect(screen.queryByRole('heading', { name: 'External devices' })).toBeNull()
+      expect(screen.getByRole('link', { name: 'Managed' })).toHaveAttribute('href', '/apps')
+      expect(screen.getByRole('link', { name: 'External' })).toHaveAttribute('href', '/devices')
+    } else {
+      expect(screen.getByRole('heading', { name: 'Managed apps' })).toBeVisible()
+      expect(screen.getByRole('heading', { name: 'External devices' })).toBeVisible()
+    }
     expect(screen.getByRole('link', { name: inventoryLabels.externalLink })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: inventoryLabels.managedLink })).not.toHaveAttribute('aria-current')
   })
@@ -122,7 +131,7 @@ describe('platform health navigation', () => {
     expect(screen.getByRole('link', { name: 'External ADB' })).toHaveAttribute('href', '/platform/external-adb')
 
     rerender(sidebar(true, true, false))
-    expect(screen.queryByRole('heading', { name: inventoryLabels.external, exact: true })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: inventoryLabels.external })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: inventoryLabels.externalLink })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: inventoryLabels.enroll })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'External ADB' })).not.toBeInTheDocument()

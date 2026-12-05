@@ -1,7 +1,7 @@
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { IconDeviceMobilePlus, IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 
 export function OverviewCreationButtons({ canCreate, canEnroll }: { canCreate: boolean; canEnroll: boolean }) {
   return (

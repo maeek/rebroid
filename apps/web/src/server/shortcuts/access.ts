@@ -14,8 +14,10 @@ export async function shortcutUser() {
     })
   if (!manifest.features.some(flag => flag.key === 'feature.workflows' && flag.effective))
     throw new PublicActionError('Workflows are unavailable.', { code: 'not_found', status: 404 })
-  const externalAllowed =
-    hasPermission(user.permissions, 'devices:use-external') &&
-    manifest.features.some(flag => flag.key === 'feature.external-devices' && flag.effective)
-  return { ...user, externalAllowed }
+  const externalEnabled = manifest.features.some(flag => flag.key === 'feature.external-devices' && flag.effective)
+  const externalAllowed = externalEnabled && hasPermission(user.permissions, 'devices:use-external')
+  const canBrowseExternal =
+    externalEnabled &&
+    (user.isPlatformAdmin || externalAllowed || hasPermission(user.permissions, 'devices:enroll-external'))
+  return { ...user, externalAllowed, canBrowseExternal }
 }

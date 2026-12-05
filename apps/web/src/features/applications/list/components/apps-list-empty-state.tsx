@@ -9,7 +9,9 @@ export const AppsListEmptyState = ({ canCreate }: { canCreate: boolean }) => (
     artworkSize='page'
     title={`No ${inventoryLabels.managed.toLowerCase()} yet`}
     description={
-      canCreate ? 'Create a separate Android environment for your work.' : `No ${inventoryLabels.managed.toLowerCase()} are available for your account.`
+      canCreate
+        ? 'Create a separate Android environment for your work.'
+        : `No ${inventoryLabels.managed.toLowerCase()} are available for your account.`
     }
   />
 )

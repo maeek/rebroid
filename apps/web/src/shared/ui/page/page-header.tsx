@@ -79,7 +79,7 @@ export const PageHeader = ({
         showBreadcrumbRow ? 'pt-(--page-header-top-inset)' : 'pt-4',
         showBreadcrumbRow && desktopOnlyBreadcrumbRow && 'max-lg:pt-4',
         showCompactTitle && styles.compactHeader,
-        showCompactTitle && inlineActions && styles.inlineHeaderActions,
+        inlineActions && styles.inlineHeaderActions,
         className
       )}
     >

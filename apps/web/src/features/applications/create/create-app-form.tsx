@@ -1,6 +1,5 @@
 'use client'
 
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { FormEvent, useEffect, useId, useRef, useState } from 'react'
 import {
   getRedroidDisplayProfile,
@@ -19,16 +18,20 @@ import { AppIconField } from '@/features/applications/components/app-icon-field'
 import { AppIdentitySection } from '@/features/applications/components/app-identity-section'
 import { AppLifecycleFields } from '@/features/applications/components/app-lifecycle-fields'
 import { AppNetworkPolicyEditorSection } from '@/features/applications/components/app-network-policy-editor-section'
+import {
+  CreateAppActionLabel,
+  createAppActionClassName
+} from '@/features/applications/components/create-app-action-label'
 import { parseOutboundDestinations } from '@/features/applications/components/outbound-destinations'
 import { useAppRuntimeValidation } from '@/features/applications/hooks/use-app-runtime-validation'
 import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { sendBff } from '@/lib/http/bff'
-import { cn } from '@/lib/utils'
 import { submitCreateApplicationAction } from '@/server/orchestrator/applications/actions/configuration/create-update-actions'
 import { isActionResult } from '@/shared/actions/action-result'
 import { unconfirmedAppCreationMessage } from '@/shared/contracts/application'
 import { isApplicationId } from '@/shared/model/application-id'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import {
   findPlatformImageByReference,
@@ -38,7 +41,7 @@ import {
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
-import { compactPageActionClassName, CompactPageHeader } from '@/shared/ui/page/page-header'
+import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { CreateAppDeviceSection } from './create-app-device-section'
 import {
@@ -326,6 +329,7 @@ export const CreateAppForm = ({
   return (
     <>
       <CompactPageHeader
+        inlineActions
         section={{ label: inventoryLabels.managed, href: '/apps' }}
         title={inventoryLabels.create}
         description='Start a separate Android environment, with or without an APK.'
@@ -334,9 +338,9 @@ export const CreateAppForm = ({
             form={createFormId}
             type='submit'
             pending={isCreating}
-            pendingLabel={creationPhase === 'opening' ? `Opening ${inventoryLabels.managedItem}…` : 'Creating…'}
+            pendingLabel={creationPhase === 'opening' ? 'Opening…' : 'Creating…'}
             disabled={loading || isBusy || isDraftInvalid || needsInternetPermission}
-            className={cn(compactPageActionClassName, 'max-sm:px-3')}
+            className={createAppActionClassName}
           >
             <span className='inline-flex sm:hidden'>
               <IconPlus
@@ -344,7 +348,7 @@ export const CreateAppForm = ({
                 className='size-4'
               />
             </span>
-            {inventoryLabels.create}
+            <CreateAppActionLabel />
           </MutationButton>
         }
       />

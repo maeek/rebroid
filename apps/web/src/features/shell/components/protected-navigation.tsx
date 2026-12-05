@@ -1,10 +1,10 @@
 'use client'
 
-import { inventoryLabels, unifiedDeviceNavigation } from '@/shared/model/applications/inventory-labels'
 import { useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Visible } from '@/components/ui/visible'
+import { inventoryLabels, unifiedDeviceNavigation } from '@/shared/model/applications/inventory-labels'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { navigationAppsLimit } from '@/shared/model/recent-apps/recent-apps'
 import { NavigationRail } from './navigation-rail-group'
@@ -112,7 +112,11 @@ export const ProtectedNavigation = ({
           label={inventoryLabels.managedLink}
           Icon={appsNavigationItem.Icon}
           isActive={pathname === appsNavigationItem.href}
-          shortcut={unifiedDeviceNavigation && initialUser.canCreateApp ? { href: '/apps/new', label: inventoryLabels.create } : undefined}
+          shortcut={
+            unifiedDeviceNavigation && initialUser.canCreateApp
+              ? { href: '/apps/new', label: inventoryLabels.create }
+              : undefined
+          }
           variant={variant}
           onNavigate={onNavigate}
         />
@@ -122,7 +126,9 @@ export const ProtectedNavigation = ({
             label={inventoryLabels.externalLink}
             Icon={externalDevicesNavigationItem.Icon}
             isActive={pathname === externalDevicesNavigationItem.href}
-            shortcut={initialUser.canEnrollExternalDevices ? { href: '/devices/new', label: inventoryLabels.enroll } : undefined}
+            shortcut={
+              initialUser.canEnrollExternalDevices ? { href: '/devices/new', label: inventoryLabels.enroll } : undefined
+            }
             variant={variant}
             onNavigate={onNavigate}
           />

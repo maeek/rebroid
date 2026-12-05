@@ -1,5 +1,5 @@
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test, type Page } from '@playwright/test'
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 
 const openBuilder = async (page: Page, mode: string, width: number, state = 'idle') => {
   await page.goto(`/skeleton-contract-test?editor=builder-${mode}-${state}`)

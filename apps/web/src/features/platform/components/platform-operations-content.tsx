@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Surface } from '@/components/ui/surface'
 import { activeWorkflowRunsHref } from '@/shared/model/active-workflow-runs-href'
 import { appsInProgressHref, appsNeedingAttentionHref } from '@/shared/model/applications/app-gallery-status'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformOperationItem, PlatformOperationsSnapshot } from '@/shared/contracts/platform-operations'
@@ -117,7 +118,7 @@ export const PlatformOperationsContent = ({
           description={
             snapshot
               ? 'Showing the last loaded snapshot. Refresh Overview to try again.'
-              : 'App health and workflow activity could not be loaded. Refresh Overview to try again.'
+              : 'Inventory health and workflow activity could not be loaded. Refresh Overview to try again.'
           }
         >
           {requestId ? <p className='text-xs [overflow-wrap:anywhere]'>Reference: {requestId}</p> : null}
@@ -130,7 +131,7 @@ export const PlatformOperationsContent = ({
             className='grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]'
           >
             <section
-              aria-label='Apps needing attention'
+              aria-label={`${inventoryLabels.managed} needing attention`}
               className='flex min-w-0 flex-col items-start justify-center gap-3 p-5 sm:p-6'
             >
               {snapshot ? (
@@ -150,10 +151,13 @@ export const PlatformOperationsContent = ({
                     {snapshot.failedCount > 0 ? (
                       <>
                         <span className='tabular-nums'>{snapshot.failedCount}</span>{' '}
-                        {snapshot.failedCount === 1 ? 'app needs' : 'apps need'} attention
+                        {snapshot.failedCount === 1
+                          ? `${inventoryLabels.managedItem} needs`
+                          : `${inventoryLabels.managed.toLowerCase()} need`}{' '}
+                        attention
                       </>
                     ) : (
-                      'No apps need attention'
+                      `No ${inventoryLabels.managed.toLowerCase()} need attention`
                     )}
                   </h3>
                   {snapshot.failedCount > 0 ? (
@@ -161,7 +165,7 @@ export const PlatformOperationsContent = ({
                       href={appsNeedingAttentionHref}
                       className='inline-flex min-h-11 items-center gap-2 text-sm font-medium'
                     >
-                      View affected apps{' '}
+                      View affected {inventoryLabels.managed.toLowerCase()}{' '}
                       <IconArrowRight
                         aria-hidden
                         className='size-4'
@@ -172,7 +176,7 @@ export const PlatformOperationsContent = ({
               ) : (
                 <div
                   role='status'
-                  aria-label='Loading app health'
+                  aria-label='Loading inventory health'
                   className='grid gap-3'
                 >
                   <Skeleton className='size-6' />
@@ -182,12 +186,12 @@ export const PlatformOperationsContent = ({
             </section>
             <div className='grid content-center'>
               <ActivityRow
-                title='App operations'
+                title='Inventory operations'
                 icon={IconActivity}
                 total={snapshot?.pendingCount}
-                empty='No app operations in progress.'
+                empty='No inventory operations in progress.'
                 href={appsInProgressHref}
-                linkLabel='View apps in progress'
+                linkLabel={`View ${inventoryLabels.managed.toLowerCase()} in progress`}
               />
               {snapshot?.activeRunCount !== null ? (
                 <ActivityRow

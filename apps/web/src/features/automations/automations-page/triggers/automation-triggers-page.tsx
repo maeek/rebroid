@@ -39,6 +39,16 @@ import type { TriggerFormState } from './automation-trigger-types'
 import type { AutomationTriggersPageProps } from '../editor/types'
 import type { AutomationRun, AutomationTrigger } from '@/shared/contracts/automation'
 
+function scheduleDraftValues(form: TriggerFormState) {
+  return {
+    ...form,
+    external: Boolean(form.external),
+    inputs: form.inputs ?? {},
+    configuredSecrets: form.configuredSecrets ?? [],
+    secretChanges: form.secretChanges ?? {}
+  }
+}
+
 export function AutomationTriggersPage({
   initialApplications,
   initialAutomations,
@@ -107,7 +117,17 @@ export function AutomationTriggersPage({
   const canCreate = initialAutomations.length > 0 && targetApps.length > 0
 
   const openCreate = (workflowId?: string) => {
-    if (!canCreate) return
+    if (!canCreate || (workflowId && !automationById.has(workflowId))) {
+      const missingWorkflow = !initialAutomations.length || (workflowId && !automationById.has(workflowId))
+      toast({
+        title: 'Cannot create schedule',
+        description: missingWorkflow
+          ? 'Choose an available workflow before scheduling it.'
+          : 'Add a target device you own before scheduling this workflow.',
+        variant: 'warning'
+      })
+      return
+    }
     const defaultWorkflowId = initialAutomations.length === 1 ? initialAutomations[0].id : ''
     const automation = automationById.get(workflowId ?? defaultWorkflowId)
     const app = targetApps.length === 1 ? targetApps[0] : undefined
@@ -432,7 +452,13 @@ export function AutomationTriggersPage({
         selectedApplication={selectedApplication}
         onOpenChange={open => {
           if (saving) return
-          if (!open && !fieldValuesEqual(form, baselineForm)) setDiscardOpen(true)
+          if (
+            !open &&
+            form &&
+            baselineForm &&
+            !fieldValuesEqual(scheduleDraftValues(form), scheduleDraftValues(baselineForm))
+          )
+            setDiscardOpen(true)
           else setFormOpen(open)
         }}
         onSave={() => void save()}

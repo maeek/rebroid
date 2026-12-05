@@ -163,12 +163,15 @@ test('full Docker cleanup shows the host scope and data loss in one description'
 
 test('app stop and delete confirmations fit a narrow screen with a long app name', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
+  await page.route('**/api/bff/devices/stop-impact', route =>
+    route.fulfill({ json: { ok: true, requestId: 'stop-impact', data: { 'gallery-app-1': 'temporary-lost' } } })
+  )
   await page.goto('/skeleton-contract-test?editor=apps-gallery-snapshot')
   const appName = 'Warehouse scanner with a very long application name'
   const trigger = page.getByRole('button', { name: `Actions for ${appName}`, exact: false })
 
   for (const [verb, impact] of [
-    ['Stop', /Android stops and active viewers disconnect/],
+    ['Stop', /Stopping deletes the temporary profile/],
     ['Delete', /Permanently delete the app and saved profile data/]
   ] as const) {
     await trigger.press('Enter')

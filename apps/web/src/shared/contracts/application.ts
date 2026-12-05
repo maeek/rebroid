@@ -66,7 +66,7 @@ export interface CreateAndroidApplicationInput {
 
 export type CreateApplicationActionInput = Omit<CreateAndroidApplicationInput, 'ownerUserId'>
 export const unconfirmedAppCreationMessage =
-  `We could not confirm creation. Check ${inventoryLabels.managed} before trying again.`
+  'We could not confirm creation. ' + `Check ${inventoryLabels.managed} before trying again.`
 export type CloneApplicationInput = OrchestratorApiSchemas['CloneAndroidApplicationDto']
 export type UpdateAndroidApplicationInput = OrchestratorApiSchemas['UpdateAndroidApplicationDto']
 export type UpdateNetworkPolicyInput = OrchestratorApiSchemas['UpdateNetworkPolicyDto']

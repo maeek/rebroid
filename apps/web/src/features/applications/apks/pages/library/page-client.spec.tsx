@@ -1,8 +1,8 @@
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { uploadApkWithProgress } from '@/features/applications/apks/upload'
 import { getBff } from '@/lib/http/bff'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { ApkLibraryPageClient } from './page-client'
 import type { ApkLibraryData, ApkLibraryEntry } from '@/shared/contracts/apk-library'
 

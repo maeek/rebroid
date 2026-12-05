@@ -1,4 +1,3 @@
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
@@ -9,6 +8,7 @@ import {
   updateAutomationTriggerAction
 } from '@/server/orchestrator/automations/automation-trigger-actions'
 import { actionOk, actionError } from '@/shared/actions/action-result'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { previewWorkflowOption } from '@/shared/testing/automation-preview'
 import { AutomationTriggersPage } from './automation-triggers-page'
@@ -138,7 +138,7 @@ describe('Triggers editor workflow', () => {
     expect(within(dialog).getByRole('combobox', { name: /Workflow/ })).toHaveValue('Daily inventory check')
     expect(window.location.search).toBe('')
   })
-  
+
   it('saves the selected app, profile, schedule, and start policy with the existing contract', async () => {
     vi.mocked(createAutomationTriggerAction).mockResolvedValue(actionOk(previewTrigger))
     render(singleTargetPage)

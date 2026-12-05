@@ -1,6 +1,6 @@
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { AppsListEmptyState } from './apps-list-empty-state'
 import { AppsListHeader } from './apps-list-header'
 
@@ -29,8 +29,12 @@ describe('app creation affordances', () => {
       </>
     )
     expect(screen.queryByRole('link', { name: inventoryLabels.create })).toBeNull()
-    expect(screen.getByText(`No ${inventoryLabels.managed.toLowerCase()} are available for your account.`)).toBeVisible()
+    expect(
+      screen.getByText(`No ${inventoryLabels.managed.toLowerCase()} are available for your account.`)
+    ).toBeVisible()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(screen.getByRole('heading', { level: 2, name: `No ${inventoryLabels.managed.toLowerCase()} yet` })).toBeVisible()
+    expect(
+      screen.getByRole('heading', { level: 2, name: `No ${inventoryLabels.managed.toLowerCase()} yet` })
+    ).toBeVisible()
   })
 })

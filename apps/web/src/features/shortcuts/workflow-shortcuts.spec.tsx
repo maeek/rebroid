@@ -1,10 +1,10 @@
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { OverviewCreationActions } from '@/features/platform/pages/platform-overview/creation-actions'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { readShortcutOptions, readShortcuts } from '@/server/shortcuts/queries'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { PersonalShortcuts } from './workflow-shortcuts'
 import type { PermissionMap } from '@/shared/permissions/permissions'
 
@@ -33,7 +33,11 @@ function setAccess(permissions: PermissionMap, workflows = true, externalDevices
 beforeEach(() => {
   setAccess({ 'automations:run': true })
   vi.mocked(readShortcuts).mockResolvedValue([])
-  vi.mocked(readShortcutOptions).mockResolvedValue({ targets: [target], workflows: [workflow] })
+  vi.mocked(readShortcutOptions).mockResolvedValue({
+    canBrowseExternal: false,
+    targets: [target],
+    workflows: [workflow]
+  })
 })
 
 it('keeps actionable destinations on Overview when the operator cannot run workflows', async () => {
@@ -66,7 +70,7 @@ it.each([
   { targets: [], workflows: [workflow] },
   { targets: [target], workflows: [] }
 ])('hides the first shortcut until both a workflow and a target are available', async options => {
-  vi.mocked(readShortcutOptions).mockResolvedValue(options)
+  vi.mocked(readShortcutOptions).mockResolvedValue({ ...options, canBrowseExternal: false })
   render(await PersonalShortcuts({ scope: 'all' }))
   expect(screen.queryByRole('heading', { name: 'My shortcuts' })).not.toBeInTheDocument()
 })
@@ -78,7 +82,7 @@ it('offers the first shortcut once the operator has a runnable workflow and a ta
 
 it.each(['managed', 'external'] as const)('hides shortcut setup on the empty %s inventory', async scope => {
   setAccess({ 'automations:run': true, 'devices:use-external': true })
-  vi.mocked(readShortcutOptions).mockResolvedValue({ workflows: [workflow], targets: [] })
+  vi.mocked(readShortcutOptions).mockResolvedValue({ canBrowseExternal: true, workflows: [workflow], targets: [] })
   render(await PersonalShortcuts({ scope }))
   expect(readShortcutOptions).toHaveBeenCalledWith(scope)
   expect(screen.queryByRole('button', { name: 'New shortcut' })).not.toBeInTheDocument()
@@ -88,7 +92,11 @@ it.each(['managed', 'external'] as const)(
   'offers a permitted workflow setup step when the %s inventory has a target',
   async scope => {
     setAccess({ 'automations:run': true, 'automations:manage': true, 'devices:use-external': true })
-    vi.mocked(readShortcutOptions).mockResolvedValue({ workflows: [], targets: [{ ...target, kind: scope }] })
+    vi.mocked(readShortcutOptions).mockResolvedValue({
+      canBrowseExternal: true,
+      workflows: [],
+      targets: [{ ...target, kind: scope }]
+    })
     render(await PersonalShortcuts({ scope }))
     expect(screen.getByRole('link', { name: 'Create workflow' })).toHaveAttribute('href', '/automations/create')
     expect(screen.queryByRole('button', { name: 'New shortcut' })).not.toBeInTheDocument()
@@ -96,7 +104,7 @@ it.each(['managed', 'external'] as const)(
 )
 
 it('explains who can enable workflow creation for a run-only account', async () => {
-  vi.mocked(readShortcutOptions).mockResolvedValue({ workflows: [], targets: [target] })
+  vi.mocked(readShortcutOptions).mockResolvedValue({ canBrowseExternal: false, workflows: [], targets: [target] })
   render(await PersonalShortcuts({ scope: 'managed' }))
   expect(screen.getByText(/Ask an administrator/)).toBeVisible()
   expect(screen.queryByRole('link', { name: 'Create workflow' })).not.toBeInTheDocument()

@@ -421,11 +421,19 @@ it('keeps edits after a failed save and reviews the acknowledged workflow after 
   vi.mocked(getBff).mockResolvedValue({ workflows: [{ ...savedWorkflow, name }], targets: [] })
   vi.mocked(saveAutomationAction)
     .mockResolvedValueOnce(actionError({ message: 'Save unavailable' }))
-    .mockResolvedValueOnce(actionOk({ ...savedWorkflow, name, definition: updated, yaml: buildYaml(definitionToForm(updated)) }))
+    .mockResolvedValueOnce(
+      actionOk({ ...savedWorkflow, name, definition: updated, yaml: buildYaml(definitionToForm(updated)) })
+    )
   render(
     <QueryClientProvider client={new QueryClient()}>
       <FeatureFlagsProvider manifest={null}>
-        <AutomationEditorPage initialAutomation={savedWorkflow} initialCommands={[]} canRun canUseAi={false} canManageAi={false}/>
+        <AutomationEditorPage
+          initialAutomation={savedWorkflow}
+          initialCommands={[]}
+          canRun
+          canUseAi={false}
+          canManageAi={false}
+        />
       </FeatureFlagsProvider>
     </QueryClientProvider>
   )

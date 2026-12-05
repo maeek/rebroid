@@ -13,6 +13,7 @@ import {
 } from '@/features/settings/orchestrator/ai-providers/ai-provider-page-skeletons'
 import { PlatformRuntimePageSkeleton } from '@/features/settings/orchestrator/platform-runtime-page-skeleton'
 import { ScheduledTasksPageSkeleton } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-page-skeleton'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 
 const navigation = vi.hoisted(() => ({ search: '' }))
@@ -55,7 +56,7 @@ describe('platform destination loading states', () => {
     expect(screen.getByText(content, { exact: true })).toBeVisible()
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent(breadcrumb)
     expect(screen.queryByText('Recently opened')).toBeNull()
-    expect(screen.queryByText('Apps needing attention')).toBeNull()
+    expect(screen.queryByText(`${inventoryLabels.managed} needing attention`)).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Capacity' })).toBeNull()
   })
 

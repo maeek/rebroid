@@ -1,4 +1,3 @@
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -8,6 +7,7 @@ import { getBff } from '@/lib/http/bff'
 import { deleteShortcutsAction, runShortcutAction, saveShortcutAction } from '@/server/shortcuts/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
 import { ShortcutEditor } from './shortcut-editor'
@@ -200,7 +200,9 @@ it('keeps the shortcut available when app search hides its target', async () => 
       />
     </QueryClientProvider>
   )
-  fireEvent.change(screen.getByPlaceholderText(`Search ${inventoryLabels.managed.toLowerCase()}`), { target: { value: 'no such app' } })
+  fireEvent.change(screen.getByPlaceholderText(`Search ${inventoryLabels.managed.toLowerCase()}`), {
+    target: { value: 'no such app' }
+  })
   expect(await screen.findByText(`No matching ${inventoryLabels.managed.toLowerCase()}`)).toBeVisible()
   expect(screen.getByRole('button', { name: /^Run Show shop card/ })).toBeEnabled()
   expect(getBff).not.toHaveBeenCalled()

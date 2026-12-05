@@ -1,4 +1,3 @@
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import type { ComponentProps } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +6,7 @@ import { toast } from '@/hooks/use-toast'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { submitCreateApplicationAction } from '@/server/orchestrator/applications/actions/configuration/create-update-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { optimizeIconFile } from '@/shared/model/media/icon-metadata'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -425,7 +425,7 @@ describe('Create app failure feedback', () => {
       expect.objectContaining({ name: 'Tablet landscape', uploadedApkId: savedApk.id })
     )
     expect(sendBff).toHaveBeenCalledExactlyOnceWith(`/api/bff/devices/${appId}/icon`, { icon: customIcon }, 'PATCH')
-    expect(screen.getByRole('button', { name: `Opening ${inventoryLabels.managedItem}…` })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Opening…' })).toBeDisabled()
     expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'App icon saved' }))
 
     iconWrite.resolve(`/api/device-icons/${appId}?v=revision`)

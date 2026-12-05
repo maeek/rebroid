@@ -1,5 +1,5 @@
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test } from '@playwright/test'
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 
 for (const width of [320, 390, 768, 1440]) {
   test(`breadcrumb position is consistent across page headers at ${width}px`, async ({ page }) => {

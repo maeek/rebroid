@@ -1,6 +1,5 @@
 'use client'
 
-import { inventoryLabels, unifiedDeviceNavigation } from '@/shared/model/applications/inventory-labels'
 import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { IconArrowLeft, IconChevronRight, IconDots, IconLoader2, IconX } from '@tabler/icons-react'
 import Link from 'next/link'
@@ -11,6 +10,7 @@ import { focusRingClassName, Surface } from '@/components/ui/surface'
 import { useBackLayer } from '@/hooks/use-back-layer'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { cn } from '@/lib/utils'
+import { inventoryLabels, unifiedDeviceNavigation } from '@/shared/model/applications/inventory-labels'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { AccountAvatar } from './navigation-controls/account-details'
 import { MobileAccount } from './navigation-controls/mobile-account'
@@ -110,7 +110,9 @@ export const MobileNavigation = ({
         </Surface>
       ) : null}
       {destinations.map(({ href, Icon, name }) => {
-        const active = isNavigationDestinationActive(pathname, href) || (unifiedDeviceNavigation && href === '/apps' && isNavigationDestinationActive(pathname, '/devices'))
+        const active =
+          isNavigationDestinationActive(pathname, href) ||
+          (unifiedDeviceNavigation && href === '/apps' && isNavigationDestinationActive(pathname, '/devices'))
         const current = pathname === href ? 'page' : 'location'
 
         return (

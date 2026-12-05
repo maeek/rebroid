@@ -1,4 +1,3 @@
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
@@ -19,6 +18,7 @@ import { OrchestratorServiceSkeleton } from '@/features/platform/services/infras
 import { ActivityPageSkeleton } from '@/features/settings/activity/activity-page-skeleton'
 import { ProviderEditorSkeleton } from '@/features/settings/orchestrator/ai-providers/ai-provider-page-skeletons'
 import { GroupsPageSkeleton, UsersPageSkeleton } from '@/features/settings/users/user-page-skeletons'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 
 vi.mock('next/navigation', () => ({
@@ -43,7 +43,7 @@ describe('feature-owned page loading states', () => {
 
   it.each([
     ['workflows', AutomationsListPageSkeleton, ['Workflow', 'Steps', 'Last run']],
-    ['triggers', AutomationTriggersPageSkeleton, ['Trigger', 'Target']],
+    ['triggers', AutomationTriggersPageSkeleton, ['Name', 'Target']],
     ['users', UsersPageSkeleton, ['User', 'Groups', 'Status']],
     ['groups', GroupsPageSkeleton, ['Group']],
     ['audit log', ActivityPageSkeleton, ['Event', 'Actor', 'Target', 'Outcome', 'Time']]

@@ -1,5 +1,42 @@
 import { expect, test } from '@playwright/test'
 
+test('mobile Back protects a schedule draft and returns to the previous page after dismissal', async ({
+  page,
+  isMobile
+}) => {
+  test.skip(!isMobile, 'Mobile navigation registers dialogs in browser history.')
+  const previous = '/skeleton-contract-test?editor=apps-gallery'
+  const schedules = '/skeleton-contract-test?editor=triggers'
+  await page.goto(previous)
+  await page.goto(schedules)
+  const open = page.getByRole('button', { name: 'New schedule', exact: true })
+  await open.click()
+  const form = page.getByRole('dialog', { name: 'New schedule', exact: true })
+  const description = form.getByRole('textbox', { name: 'Description', exact: true })
+  await description.fill('Keep this draft')
+
+  await page.goBack()
+  const discard = page.getByRole('dialog', { name: 'Discard schedule draft?' })
+  await expect(discard).toBeVisible()
+  await expect(page).toHaveURL(schedules)
+  await page.goBack()
+  await expect(discard).toHaveCount(0)
+  await expect(description).toHaveValue('Keep this draft')
+
+  await page.goBack()
+  await discard.getByRole('button', { name: 'Discard draft' }).click()
+  await expect(form).toHaveCount(0)
+  await expect(discard).toHaveCount(0)
+  await expect(page).toHaveURL(schedules)
+  await open.click()
+  await expect(description).toBeEmpty()
+  await page.goBack()
+  await expect(form).toHaveCount(0)
+  await expect(discard).toHaveCount(0)
+  await page.goBack()
+  await expect(page).toHaveURL(previous)
+})
+
 test('trigger creation supports contextual resource search and reusable tags without overflow', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
@@ -45,7 +82,7 @@ test('trigger creation supports contextual resource search and reusable tags wit
       expect(await dialog.evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
       await page.screenshot({
-        path: `/tmp/rebroid-trigger-create-${width}-${theme}-${test.info().project.name}.png`,
+        path: test.info().outputPath(`rebroid-trigger-create-${width}-${theme}-${test.info().project.name}.png`),
         animations: 'disabled'
       })
       const save = dialog.getByRole('button', { name: 'Create schedule', exact: true })
@@ -53,10 +90,12 @@ test('trigger creation supports contextual resource search and reusable tags wit
       await expect(save).toBeEnabled()
       await expect(save).toBeInViewport()
     }
-    await page.keyboard.press('Escape')
+    await dialog.getByRole('textbox', { name: 'Description', exact: true }).press('Escape')
     const discard = page.getByRole('dialog', { name: 'Discard schedule draft?' })
     await discard.getByRole('button', { name: 'Keep editing' }).click()
-    await expect(dialog.getByRole('textbox', { name: 'Description', exact: true })).toHaveValue('Nightly warehouse reconciliation.')
+    await expect(dialog.getByRole('textbox', { name: 'Description', exact: true })).toHaveValue(
+      'Nightly warehouse reconciliation.'
+    )
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
     await discard.getByRole('button', { name: 'Discard draft' }).click()
     await expect(dialog).toHaveCount(0)

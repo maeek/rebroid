@@ -334,7 +334,14 @@ export function AutomationEditorPage({
             onDelete={() => setDeleteOpen(true)}
             onDraftFromPrompt={() => setAiDraftOpen(true)}
             onExport={exportWorkflow}
-            onSchedule={automation ? () => navigation.requestNavigation('/automations/triggers?' + new URLSearchParams({ create: '1', workflow: automation.id })) : undefined}
+            onSchedule={
+              automation
+                ? () =>
+                    navigation.requestNavigation(
+                      `/automations/triggers?create=1&workflow=${encodeURIComponent(automation.id)}`
+                    )
+                : undefined
+            }
             onRunHistory={workflowId ? () => navigation.requestNavigation(workflowTraceHref(workflowId)) : undefined}
             onImport={importWorkflow}
             onSave={() => void save()}

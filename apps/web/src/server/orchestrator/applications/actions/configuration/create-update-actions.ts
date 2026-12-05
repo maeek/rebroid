@@ -1,6 +1,5 @@
 'use server'
 
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { applyRedroidDefaultContainerArgs } from '@rebroid/android-application-core/redroid-runtime'
 import { allowsBroadInternetAccess } from '@rebroid/firewall-policy-core/policy'
 import { runSafeAction } from '@/server/actions/safe-action'
@@ -12,6 +11,7 @@ import {
   type UpdateAndroidApplicationInput
 } from '@/shared/contracts/application'
 import { isApplicationId } from '@/shared/model/application-id'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../../../current-user'
 import { loadFeatureFlags } from '../../../features'
@@ -204,7 +204,8 @@ export const submitCreateApplicationAction = async (input: CreateApplicationActi
     },
     {
       fallbackMessage:
-        `Check ${inventoryLabels.managed} before retrying. If the item is missing and this keeps happening, share the request ID with a platform administrator.`,
+        `Check ${inventoryLabels.managed} before retrying. ` +
+        'If the item is missing and this keeps happening, share the request ID with a platform administrator.',
       logLabel: 'submitCreateApplicationAction failed'
     }
   )

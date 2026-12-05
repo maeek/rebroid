@@ -1,5 +1,5 @@
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test } from '@playwright/test'
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 
 test('the desktop account menu links directly to Preferences and Security', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })

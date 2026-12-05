@@ -1,10 +1,10 @@
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { allowExternalDeviceAddressAction } from '@/server/orchestrator/external-devices/broker-actions'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { ExternalDeviceRegistrationDialog } from './registration-dialog'
 
 vi.mock('@/server/orchestrator/external-devices/broker-actions', () => ({ allowExternalDeviceAddressAction: vi.fn() }))

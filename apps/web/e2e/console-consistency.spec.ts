@@ -1,5 +1,5 @@
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test } from '@playwright/test'
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 
 const widths = [390, 768, 1440, 2048]
 
@@ -78,7 +78,10 @@ test('the mobile navigation drawer follows a touch drag and dismisses', async ({
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto('/skeleton-contract-test?editor=console-shell&workflows=1')
   const navigation = page.getByRole('navigation', { name: 'Mobile navigation' })
-  await expect(navigation.getByRole('link', { name: inventoryLabels.mobileManaged, exact: true })).toHaveAttribute('href', '/apps')
+  await expect(navigation.getByRole('link', { name: inventoryLabels.mobileManaged, exact: true })).toHaveAttribute(
+    'href',
+    '/apps'
+  )
   await expect(navigation.getByRole('link', { name: 'Workflows', exact: true })).toHaveAttribute('href', '/automations')
   const navBox = (await navigation.boundingBox())!
   expect(navBox.x).toBe(12)
@@ -222,11 +225,13 @@ test('trigger creation uses consistent, searchable and keyboard accessible field
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
       await page.screenshot({
-        path: `/tmp/rebroid-console-trigger-${width}-${theme}-${test.info().project.name}.png`,
+        path: test.info().outputPath(`rebroid-console-trigger-${width}-${theme}-${test.info().project.name}.png`),
         animations: 'disabled'
       })
     }
     await dialog.getByRole('button', { name: 'Cancel' }).click()
+    const discard = page.getByRole('dialog', { name: 'Discard schedule draft?' })
+    await discard.getByRole('button', { name: 'Discard draft' }).click()
     await expect(dialog).not.toBeVisible()
     await expect(page.getByRole('button', { name: 'New schedule' })).toBeFocused()
     await page.getByRole('button', { name: 'Filters', exact: true }).click()
@@ -593,7 +598,10 @@ test('desktop sidebar collapses to a navigable icon rail and persists', async ({
   }
   const apps = sidebar.getByRole('link', { name: inventoryLabels.managedLink, exact: true })
   await expect(apps).toHaveAttribute('href', '/apps')
-  await expect(sidebar.getByRole('link', { name: inventoryLabels.create, exact: true })).toHaveAttribute('href', '/apps/new')
+  await expect(sidebar.getByRole('link', { name: inventoryLabels.create, exact: true })).toHaveAttribute(
+    'href',
+    '/apps/new'
+  )
   if (await page.evaluate(() => matchMedia('(pointer: fine)').matches)) {
     const hint = page.locator('[data-slot="navigation-hint"]').filter({ hasText: inventoryLabels.managedLink })
     await apps.hover()

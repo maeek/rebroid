@@ -1,11 +1,11 @@
 'use client'
 
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useDialogPayload } from '@/hooks/use-dialog-payload'
 import { formatBytes } from '@/lib/format-bytes'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { availableBlockScopes, entryLabel, scopeLabels } from '../model/library-grid'
 import type { ApkLibraryAction, ApkLibraryEntry } from '@/shared/contracts/apk-library'

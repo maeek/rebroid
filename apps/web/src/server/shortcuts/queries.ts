@@ -20,7 +20,7 @@ export async function readShortcutOptions(scope: ShortcutScope): Promise<Shortcu
     scope !== 'managed' && user.externalAllowed ? listExternalWorkflowDevices(user) : []
   ])
   return {
-    canBrowseExternal: user.externalAllowed,
+    canBrowseExternal: user.canBrowseExternal,
     workflows,
     targets: [
       ...managed

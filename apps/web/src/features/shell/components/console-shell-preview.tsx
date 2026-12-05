@@ -24,12 +24,14 @@ const defaultManifest: FeatureFlagManifest = { revision: 1, features: [] }
 export const ConsoleShellPreview = ({
   initialSidebarCollapsed,
   enableQueries = false,
+  canEnrollExternalDevices = false,
   manifest = defaultManifest,
   recentApps,
   children,
   shortcuts
 }: {
   enableQueries?: boolean
+  canEnrollExternalDevices?: boolean
   initialSidebarCollapsed?: boolean
   manifest?: FeatureFlagManifest
   recentApps?: RecentApp[]
@@ -45,7 +47,7 @@ export const ConsoleShellPreview = ({
     <QueryClientProvider client={client}>
       <FeatureFlagsProvider manifest={manifest}>
         <ProtectedShell
-          user={user}
+          user={{ ...user, canEnrollExternalDevices }}
           shortcuts={shortcuts}
           initialSidebarCollapsed={initialSidebarCollapsed}
           pollNavigation={false}

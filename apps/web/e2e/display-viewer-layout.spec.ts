@@ -1,5 +1,5 @@
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test } from '@playwright/test'
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
 import type { Page } from '@playwright/test'
 
@@ -248,8 +248,7 @@ test('focused media keeps keyboard capture after blur, and the clipboard verifie
   page,
   isMobile
 }) => {
-  test.skip(isMobile, 'Exercises the desktop keyboard')
-  await page.setViewportSize({ width: 1440, height: 900 })
+  if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 })
   await page.route('**/preview-display-frame', route =>
     route.fulfill({
       contentType: 'text/html',
@@ -271,6 +270,10 @@ test('focused media keeps keyboard capture after blur, and the clipboard verifie
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: {
+        writeText: (value: string) => {
+          document.documentElement.dataset.localClipboard = value
+          return Promise.resolve()
+        },
         write: async ([item]: ClipboardItem[]) => {
           const value = await (await item.getType('text/plain')).text()
           document.documentElement.dataset.copiedText = value
@@ -293,31 +296,39 @@ test('focused media keeps keyboard capture after blur, and the clipboard verifie
     await route.fulfill({ json: { ok: true, executed: true } })
   })
   await page.goto('/skeleton-contract-test?editor=docked-viewer')
-  await page.getByRole('button', { name: 'Enable keyboard capture' }).click()
-  await frame.focus()
-  await frame.press('Shift+Backquote')
-  await frame.evaluate(() => window.dispatchEvent(new Event('blur')))
-  await frame.dispatchEvent('keydown', { key: 'ł', code: 'KeyL', altKey: true })
-  await expect(frame).toHaveAttribute('data-typed', /~ł$/)
-  await frame.evaluate(() => {
-    const data = new DataTransfer()
-    data.setData('text/plain', 'Paste ~łą')
-    document.body.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, clipboardData: data }))
-  })
-  await expect.poll(() => pasted).toBe('Paste ~łą')
-  for (const modifier of ['Control', 'Meta']) {
-    await frame.press(`${modifier}+c`)
-    await expect(page.locator('html')).toHaveAttribute('data-copy-count', modifier === 'Control' ? '1' : '2')
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Open live screen', exact: true }).tap()
+  } else {
+    await page.getByRole('button', { name: 'Enable keyboard capture' }).click()
+    await frame.focus()
+    await frame.press('Shift+Backquote')
+    await frame.evaluate(() => window.dispatchEvent(new Event('blur')))
+    await frame.dispatchEvent('keydown', { key: 'ł', code: 'KeyL', altKey: true })
+    await expect(frame).toHaveAttribute('data-typed', /~ł$/)
+    await frame.evaluate(() => {
+      const data = new DataTransfer()
+      data.setData('text/plain', 'Paste ~łą')
+      document.body.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, clipboardData: data }))
+    })
+    await expect.poll(() => pasted).toBe('Paste ~łą')
+    for (const modifier of ['Control', 'Meta']) {
+      await frame.press(`${modifier}+c`)
+      await expect(page.locator('html')).toHaveAttribute('data-copy-count', modifier === 'Control' ? '1' : '2')
+    }
+    await expect(page.locator('html')).toHaveAttribute('data-copied-text', 'Android selection ~łą')
   }
-  await expect(page.locator('html')).toHaveAttribute('data-copied-text', 'Android selection ~łą')
   await page.getByRole('button', { name: 'Device clipboard' }).click()
   const dialog = page.getByRole('dialog', { name: 'Device clipboard' })
   await dialog.getByRole('button', { name: 'Read Android clipboard' }).click()
   const editor = dialog.getByRole('textbox', { name: 'Clipboard text' })
   await expect(editor).toHaveValue(androidText)
+  await dialog.getByRole('button', { name: 'Copy to this device' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-local-clipboard', androidText)
   await editor.fill('Local text ~łą')
-  await editor.press('Control+c')
-  await expect(page.locator('html')).toHaveAttribute('data-copy-count', '2')
+  if (!isMobile) {
+    await editor.press('Control+c')
+    await expect(page.locator('html')).toHaveAttribute('data-copy-count', '2')
+  }
   await dialog.getByRole('button', { name: 'Copy to Android clipboard' }).click()
   await expect(dialog.getByText('Copied to Android. Paste in the Android app.', { exact: true })).toBeVisible()
   expect(androidText).toBe('Local text ~łą')

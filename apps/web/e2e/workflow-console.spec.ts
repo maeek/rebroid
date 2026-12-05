@@ -753,8 +753,14 @@ test('trigger setup groups searchable targets and schedule without nested cards'
     await expect(dialog.getByRole('switch', { name: 'Start app if needed', exact: true })).toBeChecked()
     await dialog.getByRole('button', { name: 'Create schedule', exact: true }).scrollIntoViewIfNeeded()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    await page.screenshot({ path: `/tmp/rebroid-trigger-dialog-${width}.png`, animations: 'disabled' })
+    await page.screenshot({
+      path: test.info().outputPath(`rebroid-trigger-dialog-${width}.png`),
+      animations: 'disabled'
+    })
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    const discard = page.getByRole('dialog', { name: 'Discard schedule draft?' })
+    await discard.getByRole('button', { name: 'Discard draft', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
   }
 })
 

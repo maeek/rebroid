@@ -1,5 +1,5 @@
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../../../current-user'
 import { loadFeatureFlags, requireFeature } from '../../../features'

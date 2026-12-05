@@ -1,5 +1,5 @@
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test } from '@playwright/test'
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
 
 test('long app names ellipsize without shifting Start or Save', async ({ page }) => {
@@ -390,22 +390,20 @@ test('operations stays bounded and readable with many failing apps', async ({ pa
   await expect(page.getByRole('navigation', { name: /breadcrumb/i })).toHaveCount(0)
   for (const width of [390, 768, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1000 })
-    const failures = page.getByRole('region', { name: 'Apps needing attention', exact: true })
+    const failures = page.getByRole('region', { name: `${inventoryLabels.managed} needing attention`, exact: true })
     await expect(failures.getByRole('listitem')).toHaveCount(0)
     await expect(failures.getByRole('link')).toHaveCount(1)
     await expect(failures.getByText('128', { exact: true })).toBeVisible()
-    await expect(failures.getByRole('link', { name: 'View affected apps' })).toHaveAttribute(
-      'href',
-      '/apps?status=error'
-    )
-    const appOperations = page.getByRole('region', { name: 'App operations' })
+    await expect(
+      failures.getByRole('link', { name: `View affected ${inventoryLabels.managed.toLowerCase()}` })
+    ).toHaveAttribute('href', '/apps?status=error')
+    const appOperations = page.getByRole('region', { name: 'Inventory operations' })
     const activeRuns = page.getByRole('region', { name: 'Active workflow runs' })
     await expect(appOperations.getByRole('listitem')).toHaveCount(0)
     await expect(appOperations.getByText('2', { exact: true })).toBeVisible()
-    await expect(appOperations.getByRole('link', { name: 'View apps in progress' })).toHaveAttribute(
-      'href',
-      '/apps?status=working'
-    )
+    await expect(
+      appOperations.getByRole('link', { name: `View ${inventoryLabels.managed.toLowerCase()} in progress` })
+    ).toHaveAttribute('href', '/apps?status=working')
     await expect(activeRuns.getByRole('listitem')).toHaveCount(1)
     await expect(activeRuns.getByText('1', { exact: true })).toBeVisible()
     await expect(activeRuns.getByRole('link', { name: 'View active runs' })).toHaveAttribute(

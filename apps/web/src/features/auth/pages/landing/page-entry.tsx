@@ -1,9 +1,9 @@
 'use client'
 
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { getLandingPath } from '@/hooks/use-desktop-viewport'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 
 export default function LandingPageEntry() {
   const router = useRouter()

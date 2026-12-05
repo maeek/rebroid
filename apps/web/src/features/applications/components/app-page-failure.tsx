@@ -1,8 +1,8 @@
 'use client'
 
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { StateView } from '@/shared/ui/state-view'
 
 export type AppPageFailureState = {
@@ -51,7 +51,11 @@ export const AppPageFailure = ({ failure = { kind: 'not-found' } }: { failure?: 
               }
             ]
           : []),
-        { label: `View ${inventoryLabels.managed.toLowerCase()}`, href: '/apps', variant: kind === 'unavailable' ? 'secondary' : 'primary' }
+        {
+          label: `View ${inventoryLabels.managed.toLowerCase()}`,
+          href: '/apps',
+          variant: kind === 'unavailable' ? 'secondary' : 'primary'
+        }
       ]}
     />
   )

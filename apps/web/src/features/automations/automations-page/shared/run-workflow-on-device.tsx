@@ -1,6 +1,5 @@
 'use client'
 
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { useState, type ReactNode } from 'react'
 import { IconPlayerPlay } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
@@ -24,6 +23,7 @@ import { getBff } from '@/lib/http/bff'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import type { ShortcutOptions } from '@/shared/contracts/workflow-shortcut'
 
 export function RunWorkflowOnDevice({
@@ -154,18 +154,22 @@ function WorkflowDeviceChoices({
     field = (
       <Notice
         title='No devices available'
-        description='Choose a managed app or an external device that you own.'
+        description='You need a target you own before starting this workflow.'
       >
         <Button
           type='button'
           variant='outline'
           onClick={() => navigate('/apps')}
         >
-          View managed apps
+          {inventoryLabels.managed}
         </Button>
         {options.data?.canBrowseExternal && (
-          <Button type='button' variant='outline' onClick={() => navigate('/devices')}>
-            View external devices
+          <Button
+            type='button'
+            variant='outline'
+            onClick={() => navigate('/devices')}
+          >
+            {inventoryLabels.external}
           </Button>
         )}
       </Notice>

@@ -27,6 +27,11 @@ const previewFeature = (key: FeatureFlagState['key']): FeatureFlagState => ({
   conflicts: []
 })
 
+export const inventoryPreviewManifest: FeatureFlagManifest = {
+  revision: 1,
+  features: [{ ...previewFeature('feature.external-devices'), owner: 'android-apps' }]
+}
+
 export const servicesPreviewManifest = (all = false): FeatureFlagManifest => ({
   revision: 1,
   features: [

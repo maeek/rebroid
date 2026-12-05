@@ -1,36 +1,40 @@
-import { inventoryLabels, unifiedDeviceNavigation } from '@/shared/model/applications/inventory-labels'
 import { IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { compactPageActionClassName, PageHeader } from '@/shared/ui/page/page-header'
+import {
+  CreateAppActionLabel,
+  createAppActionClassName
+} from '@/features/applications/components/create-app-action-label'
+import { inventoryLabels, unifiedDeviceNavigation } from '@/shared/model/applications/inventory-labels'
+import { PageHeader } from '@/shared/ui/page/page-header'
 
 export const AppsListHeader = ({ canCreate = false, loading = false }: { canCreate?: boolean; loading?: boolean }) => {
   let actions = null
   if (loading) {
     actions = (
       <Button
-        className={compactPageActionClassName}
+        className={createAppActionClassName}
         disabled
       >
         <IconPlus
           aria-hidden
           className='size-4'
         />{' '}
-        {inventoryLabels.create}
+        <CreateAppActionLabel />
       </Button>
     )
   } else if (canCreate) {
     actions = (
       <Button
         asChild
-        className={compactPageActionClassName}
+        className={createAppActionClassName}
       >
         <Link href='/apps/new'>
           <IconPlus
             aria-hidden
             className='size-4'
           />{' '}
-          {inventoryLabels.create}
+          <CreateAppActionLabel />
         </Link>
       </Button>
     )
@@ -41,6 +45,7 @@ export const AppsListHeader = ({ canCreate = false, loading = false }: { canCrea
       breadcrumbLabel={inventoryLabels.managed}
       className='max-sm:pt-(--page-header-top-inset)'
       desktopOnlyBreadcrumbRow
+      inlineActions
       title={inventoryLabels.managed}
       actions={actions}
     />

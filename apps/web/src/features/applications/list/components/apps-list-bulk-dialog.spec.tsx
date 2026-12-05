@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { sendBff } from '@/lib/http/bff'
 import {
   requestApplicationDeletionAction,
   requestApplicationStopAction
@@ -15,6 +16,10 @@ import { useAppsListController } from './use-apps-list-controller'
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
 vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: undefined, isFetched: false }) }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
+vi.mock('@/lib/http/bff', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/http/bff')>()),
+  sendBff: vi.fn()
+}))
 vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions', () => ({
   requestApplicationStartAction: vi.fn(),
   requestApplicationStopAction: vi.fn(),
@@ -62,6 +67,7 @@ it.each([
   ['stop', 'Stop'],
   ['delete', 'Delete']
 ] as const)('keeps confirmed targets and reports each %s request as it settles', async (action, verb) => {
+  vi.mocked(sendBff).mockResolvedValue({ Alpha: 'temporary-lost', Beta: 'persistent-kept', Gamma: 'runtime-kept' })
   const accepted = Promise.withResolvers<void>()
   const failed = Promise.withResolvers<void>()
   const last = Promise.withResolvers<void>()
@@ -82,9 +88,17 @@ it.each([
   fireEvent.click(screen.getByRole('button', { name: 'Select all' }))
   fireEvent.click(screen.getByRole('button', { name: 'Open confirmation' }))
   const dialog = await screen.findByRole('dialog', { name: `${verb} 3 selected apps?` })
-  fireEvent.click(within(dialog).getByRole('button', { name: `${verb} apps` }))
+  const confirm = within(dialog).getByRole('button', { name: `${verb} apps` })
+  await waitFor(() => expect(confirm).toBeEnabled())
+  fireEvent.click(confirm)
   expect(dialog).toHaveAccessibleName(`${verb} 3 selected apps?`)
-  expect(within(dialog).getByText('Alpha, Beta, Gamma')).toBeInTheDocument()
+  if (action === 'stop') {
+    const details = within(dialog).getByText(/Alpha — Stopping deletes the temporary profile/)
+    expect(details).toHaveTextContent('Beta — The persistent profile is kept.')
+    expect(details).toHaveTextContent('Gamma — The current Android profile and runtime data are kept.')
+  } else {
+    expect(within(dialog).getByText('Alpha, Beta, Gamma')).toBeInTheDocument()
+  }
   expect(within(dialog).getByRole('status')).toHaveTextContent('0 accepted · 3 pending · 0 failed')
 
   await act(() => {

@@ -1,4 +1,3 @@
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import type { ElementType } from 'react'
 import {
   IconAdjustments,
@@ -21,6 +20,7 @@ import {
   IconWebhook
 } from '@tabler/icons-react'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import type { NavigationHealthId } from './platform-health-context'
 import type { ShellUser } from './shell-user'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'

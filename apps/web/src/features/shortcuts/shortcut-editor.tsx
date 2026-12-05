@@ -1,6 +1,5 @@
 'use client'
 
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -23,6 +22,7 @@ import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { deleteShortcutAction, saveShortcutAction } from '@/server/shortcuts/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { missingShortcutInputs } from '@/shared/model/shortcut-inputs'
 import type {
   ShortcutScope,

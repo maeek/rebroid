@@ -208,7 +208,7 @@ If Rebroid reports a discovery request error, choose **Retry discovery** to chec
 
 Rebroid fills in the connection endpoint when the broker discovers it. Otherwise copy the port from the main **Wireless debugging** screen after pairing. For legacy TCP devices, select **Enter TCP address manually** and enter the listening address and port directly. **Check connection** tests TCP reachability. If approval is needed, administrators can choose **Allow this device address** in the dialog. This adds the single phone address as a /32 so its changing ports are covered, then retries.
 
-The Connection tab highlights the current step in **Connect**, **Verify**, and **Open viewer**. Completed steps have a check mark. At the verification step, enter the six digits from the Shell notification titled **Rebroid device verification** and choose **Verify phone**. If you need the notification, choose **Send code to phone**. You have two minutes from the first code request to enter it. If delivery is unconfirmed, enter the code that arrived or choose **Send code again**. A resend keeps the same code and deadline. If the attempt expires, choose **Connect** and request a fresh code. The field is also available when you return to an existing attempt. After verification, choose **Open viewer** to see the screen. If Android changes the Wi-Fi address or connection port, disconnect, open **Connection → Use a new address or port**, and reconnect the same registration.
+The Connection tab highlights the current step in **Connect**, **Verify**, and **Open live screen**. Completed steps have a check mark. At the verification step, enter the six digits from the Shell notification titled **Rebroid device verification** and choose **Verify phone**. If you need the notification, choose **Send code to phone**. You have two minutes from the first code request to enter it. If delivery is unconfirmed, enter the code that arrived or choose **Send code again**. A resend keeps the same code and deadline. If the attempt expires, choose **Connect** and request a fresh code. The field is also available when you return to an existing attempt. After verification, choose **Open live screen** to see the screen. If Android changes the Wi-Fi address or connection port, disconnect, open **Connection → Use a new address or port**, and reconnect the same registration.
 
 For USB, approve debugging on the handset. If it already trusts the broker, unplug it and use
 **Check connection** before plugging it back into the same port. Check again and confirm the
@@ -219,7 +219,7 @@ refreshes the current state. An interrupted attachment requires a new attempt an
 
 The **Devices** gallery lines up screens from the left, with each device’s name underneath. Each screen fits within the available pane, including landscape tablets. When the row fills up, scroll sideways or use Tab to reach the next device. Search registered devices by name. Select **Open live screen** on a verified device you own, or **Connection details** to inspect it. **Connect…** opens setup for a disconnected device. If the attachment has changed, return to its current connection before opening the screen. The frame uses its last verified dimensions, or a modern phone ratio until dimensions are available. Visible devices you own can show a still preview when their connection is verified and you have screenshot permission.
 
-After verification, the owner can select **Open viewer**. Opening the viewer leaves screen power
+After verification, the owner can select **Open live screen**. Opening the viewer leaves screen power
 and clipboard synchronization under the device owner's control. Use the viewer controls to send
 input or manually transfer clipboard text. Select **Device audio** to turn on playback when
 the verified attachment supports it. **Capture screenshot** and **Read Android logs**
@@ -274,7 +274,7 @@ opens immediately with a summary and event timeline. For a USB phone or TCP VM, 
 viewer and select a workflow in **Run workflow**.
 
 For recurring runs, open **Schedules → New schedule** and choose a workflow, target and time. From a saved workflow, open **More workflow actions → Schedule workflow…** to preselect it. Dismissing an edited schedule asks whether to keep editing or discard the draft. When several workflows or targets are available, select one explicitly. New managed
-schedules enable **Start app if needed** by default. Turn it off to require an already-running app. Trigger and
+schedules enable **Start app if needed** by default. Turn it off to require an already-running app. Schedule and
 maintenance editors show the scheduler’s time zone and preview the next occurrence in your local time. External targets require a
 verified connection when the run is queued. Reconnecting creates a new attachment, so a run queued
 for the old attachment fails. Using **Run now** links to the accepted run.
@@ -285,7 +285,7 @@ Workflow exports use `rebroid.io/automation/v2`. To update a v1 YAML export, cha
 replace `targetApplicationId` with `targetDeviceId`, and rename run-context keys such as
 `app.id` to `device.id`. Package and profile context is available for managed targets.
 
-Schedules saved with an advanced cron expression show that expression in workflow trigger and
+Schedules saved with an advanced cron expression show that expression in workflow schedule and
 maintenance task editors. Edits to other fields preserve it. Use **Replace schedule** to choose
 a new schedule with the standard controls.
 
@@ -307,9 +307,9 @@ In the visual editor, use **Add input** above **Step sequence**. For example, cr
 
 A manual or API run can supply values by name. When supplying values through the API, read the declarations and `inputRevision` from `GET /api/public/v1/workflows` and send that revision with the values. If the run returns HTTP 409 for a changed revision, review the new input types before submitting again. A schedule or webhook listener can save its own overrides. A listener can also map a JSON Pointer from the incoming event to a declared input. In YAML the same binding is `{ $input: releaseName }`. A mapped secret uses the same restricted destinations as a saved secret.
 
-If the run form reports that workflow inputs changed, review the refreshed fields and enter the values again. If a scheduled input was renamed, removed or changed to a secret, open **Edit trigger**. Choose **Remove obsolete overrides**, enter any replacement values and select **Save changes**. For an obsolete secret, choose **Remove obsolete secrets**, confirm the listed keys and save the trigger. The editor lists obsolete keys without displaying their old values.
+If the run form reports that workflow inputs changed, review the refreshed fields and enter the values again. If a scheduled input was renamed, removed or changed to a secret, open **Edit schedule**. Choose **Remove obsolete overrides**, enter any replacement values and select **Save changes**. For an obsolete secret, choose **Remove obsolete secrets**, confirm the listed keys and save the schedule. The editor lists obsolete keys without displaying their old values.
 
-Secret defaults and trigger overrides have a separate, write-only editor. Leaving a saved value alone preserves it. In the workflow editor, **Undo** reverses both the declaration edit and any secret replacement or removal applied with it. Removing an input that has a saved secret asks for confirmation because saving the workflow also deletes that value. Secret inputs are supported in the `text` field of `assert.textExists` and `assert.textMissing`, which compare on the runner. The write API accepts a replacement string or an explicit null in `secretChanges`; omit a key to preserve it. Supply the revision from the current resource when editing saved secrets.
+Secret defaults and schedule overrides have a separate, write-only editor. Leaving a saved value alone preserves it. In the workflow editor, **Undo** reverses both the declaration edit and any secret replacement or removal applied with it. Removing an input that has a saved secret asks for confirmation because saving the workflow also deletes that value. Secret inputs are supported in the `text` field of `assert.textExists` and `assert.textMissing`, which compare on the runner. The write API accepts a replacement string or an explicit null in `secretChanges`; omit a key to preserve it. Supply the revision from the current resource when editing saved secrets.
 
 ## Workflow device steps
 
@@ -441,12 +441,12 @@ Large lists such as the app gallery, APK library, Docker inventories and device 
 rows or cards as you scroll. Search and filters apply to the entire inventory. Large Docker
 tables show the visible row range below the grid. Use the single arrows to move by one screen
 or the double arrows to jump to the beginning or end. In device folders,
-use Home and End on a file entry to reach the first or last result. Workflow and trigger lists,
+use Home and End on a file entry to reach the first or last result. Workflow and schedule lists,
 run history and audit logs use page controls.
 
 ## Platform overview
 
-When signing in without a destination, narrow screens open **Apps** and desktop screens open **Overview**.
+When signing in without a destination, narrow screens open **Managed apps** and desktop screens open **Overview**.
 Use **Create managed app** or **Register device** in the header when your account has access.
 **Recently opened** returns you to a device. **Managed apps** opens the inventory. Administrators see failures and active work first,
 with container capacity beside recently opened devices on wide screens and below them on phones.

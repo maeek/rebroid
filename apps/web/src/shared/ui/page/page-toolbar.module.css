@@ -27,6 +27,19 @@
     min-inline-size: 6rem;
   }
 
+  .inlineHeaderActions:not(.compactHeader) .headingRow {
+    flex-wrap: nowrap;
+  }
+
+  .inlineHeaderActions:not(.compactHeader) .headingTitle {
+    flex: 1;
+  }
+
+  .inlineHeaderActions:not(.compactHeader) .headingActions {
+    flex: none;
+    margin-inline-start: auto;
+  }
+
   .compactHeader .headerDetails,
   .compactHeader .headingRow {
     display: contents;

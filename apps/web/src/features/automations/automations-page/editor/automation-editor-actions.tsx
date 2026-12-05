@@ -191,7 +191,11 @@ export const AutomationEditorActions = ({
             Workflow details
           </DropdownMenuItem>
           {onSchedule && (
-            <DropdownMenuItem onSelect={() => { pendingMenuAction.current = onSchedule }}>
+            <DropdownMenuItem
+              onSelect={() => {
+                pendingMenuAction.current = onSchedule
+              }}
+            >
               Schedule workflow…
             </DropdownMenuItem>
           )}

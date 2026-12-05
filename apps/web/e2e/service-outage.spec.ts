@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 
 test('remaining inventories show one failure without dependent controls or requests', async ({ page }) => {
   for (const [editor, title] of [
@@ -121,14 +122,16 @@ test('overview hides unavailable cards, recovers, and retains data on subsequent
   await expect(page.getByText('Operations unavailable', { exact: true })).toBeVisible()
   await expect(page.getByText('Capacity unavailable', { exact: true })).toBeVisible({ timeout: 15000 })
   await expect(page.getByText('Managed container CPU', { exact: true })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: 'Apps needing attention' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: `${inventoryLabels.managed} needing attention` })).toHaveCount(0)
   await expect(page.getByText(/Container stats are sampled/)).toHaveCount(0)
   await page.screenshot({ path: `/tmp/rebroid-overview-outage-${test.info().project.name}.png`, fullPage: true })
   unavailable = false
   await page.getByRole('button', { name: 'Refresh', exact: true }).click()
   await expect(page.getByText('12.0%')).toBeVisible()
   await expect(
-    page.getByRole('region', { name: 'Apps needing attention' }).getByText('No apps need attention', { exact: true })
+    page
+      .getByRole('region', { name: `${inventoryLabels.managed} needing attention` })
+      .getByText(`No ${inventoryLabels.managed.toLowerCase()} need attention`, { exact: true })
   ).toBeVisible()
   await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled()
   unavailable = true
@@ -137,7 +140,9 @@ test('overview hides unavailable cards, recovers, and retains data on subsequent
   await expect(page.getByText('Capacity could not be refreshed')).toBeVisible({ timeout: 15000 })
   await expect(page.getByText('12.0%')).toBeVisible()
   await expect(
-    page.getByRole('region', { name: 'Apps needing attention' }).getByText('No apps need attention', { exact: true })
+    page
+      .getByRole('region', { name: `${inventoryLabels.managed} needing attention` })
+      .getByText(`No ${inventoryLabels.managed.toLowerCase()} need attention`, { exact: true })
   ).toBeVisible()
   await expect(page.getByText(/Showing the last loaded snapshot/)).toBeVisible()
 })

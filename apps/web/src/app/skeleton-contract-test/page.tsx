@@ -45,6 +45,7 @@ import {
   ServicesPreview,
   InfrastructureServicePreview,
   servicesPreviewHealth,
+  inventoryPreviewManifest,
   servicesPreviewManifest
 } from '@/features/platform/services/services-preview'
 import { AppActivityLoading, ActivityPageSkeleton } from '@/features/settings/activity/activity-page-skeleton'
@@ -71,9 +72,11 @@ import {
   GroupEditPageSkeleton
 } from '@/features/settings/users/user-page-skeletons'
 import { ConsoleShellPreview } from '@/features/shell/components/console-shell-preview'
+import { InventoryViews } from '@/features/shell/components/inventory-views'
 import { ShortcutSidebar } from '@/features/shortcuts/shortcut-sidebar'
 import { actionOk } from '@/shared/actions/action-result'
 import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/scheduled-task'
+import { unifiedDeviceNavigation } from '@/shared/model/applications/inventory-labels'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import {
@@ -224,7 +227,17 @@ export default async function SkeletonContractPage({
   }
   if (editor === 'external-device-gallery')
     return (
-      <ConsoleShellPreview>
+      <ConsoleShellPreview
+        manifest={inventoryPreviewManifest}
+        canEnrollExternalDevices
+      >
+        {unifiedDeviceNavigation && (
+          <InventoryViews
+            current='external'
+            managedHref='?editor=apps-gallery-shell'
+            externalHref='?editor=external-device-gallery'
+          />
+        )}
         <ExternalDevicesPage
           availability={{ enabled: true, status: 'available' }}
           administrator={false}
@@ -252,7 +265,18 @@ export default async function SkeletonContractPage({
     )
   if (editor === 'apps-gallery-shell')
     return (
-      <ConsoleShellPreview shortcuts={await previewShortcuts()}>
+      <ConsoleShellPreview
+        manifest={inventoryPreviewManifest}
+        canEnrollExternalDevices
+        shortcuts={await previewShortcuts()}
+      >
+        {unifiedDeviceNavigation && (
+          <InventoryViews
+            current='managed'
+            managedHref='?editor=apps-gallery-shell'
+            externalHref='?editor=external-device-gallery'
+          />
+        )}
         <AppsGalleryPreview />
       </ConsoleShellPreview>
     )

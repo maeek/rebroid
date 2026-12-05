@@ -1,7 +1,7 @@
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import type { ReactNode } from 'react'
 import { render as renderWithProviders, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { AppResourceBreadcrumbs } from './app-resource-breadcrumbs'

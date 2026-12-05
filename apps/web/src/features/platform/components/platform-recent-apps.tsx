@@ -1,6 +1,5 @@
 'use client'
 
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { useEffect, type ReactNode } from 'react'
 import { IconArrowRight } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -8,6 +7,7 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { getBff } from '@/lib/http/bff'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { recentAppsUpdatedEvent } from '@/shared/model/recent-apps/recent-apps'
 import { AppGalleryCard } from '@/shared/ui/app-icon/app-gallery-card'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -53,7 +53,7 @@ export const PlatformRecentAppsContent = ({
     <p className={`${panelSurfaceClassName} p-4 text-sm text-foreground-muted`}>
       {error
         ? 'Recently opened devices could not be loaded. Refresh Overview to try again.'
-        : 'Apps and devices you open will appear here for quick access.'}
+        : `Once you open a ${inventoryLabels.managedItem} or external device, you can find it here.`}
     </p>
   )
   if (loading) {

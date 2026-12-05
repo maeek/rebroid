@@ -1,10 +1,10 @@
 'use client'
 
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { useId, type ReactNode } from 'react'
 import { IconCheck, IconListCheck, IconPlayerStopFilled, IconTrash } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useAppsListContext } from './apps-list-context'
 import type { AppsGalleryOwnership } from '../model/apps-gallery-filter'
@@ -86,7 +86,7 @@ const SelectAppsButton = ({
     type='button'
     variant='ghost'
     className={isManaging ? 'ml-2 max-sm:px-2.5' : 'ml-2 hidden sm:inline-flex touch:hidden'}
-    aria-label={isManaging ? 'Done' : 'Select apps'}
+    aria-label={isManaging ? 'Done' : `Select ${inventoryLabels.managed.toLowerCase()}`}
     onClick={onClick}
     disabled={disabled}
   >
@@ -254,7 +254,7 @@ export const AppsGalleryWorkspace = ({
     selectionMode={selectionMode}
     toolbarAction={manageActions === undefined ? <SelectAppsButton disabled /> : manageActions}
     filterButton={{ label: 'Filter & sort', showLabelOnMobile: true }}
-    filterTitle='Filter and sort apps'
+    filterTitle={`Filter and sort ${inventoryLabels.managed.toLowerCase()}`}
     filterDescription='Changes apply immediately.'
     onResetFilters={() => {
       onStatusChange('all')
