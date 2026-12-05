@@ -1,5 +1,6 @@
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
+export type SchedulePreview = OrchestratorApiSchemas['SchedulePreviewDto']
 export type ScheduledTask = OrchestratorApiSchemas['ScheduledTaskDto']
 export type ScheduledTaskAction = OrchestratorApiSchemas['ScheduledTaskActionDto']
 export type ScheduledTaskActionType = ScheduledTask['actionType']

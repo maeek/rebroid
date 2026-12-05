@@ -128,6 +128,7 @@ export const ScheduledTaskFormDialog = () => {
               </div>
             </Section>
             <ScheduleEditor
+              enabled={form.enabled ?? true}
               schedule={form.schedule}
               onScheduleChange={updateSchedule}
             />

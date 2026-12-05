@@ -118,6 +118,22 @@ export class ScheduledTaskDto {
   updatedAt!: string;
 }
 
+export class SchedulePreviewQueryDto {
+  @ApiProperty({ example: '0 3 * * *', minLength: 5, maxLength: 120 })
+  @IsString()
+  @MinLength(5)
+  @MaxLength(120)
+  cronExpression!: string;
+}
+
+export class SchedulePreviewDto {
+  @ApiProperty({ example: 'Europe/Warsaw' })
+  timeZone!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  nextRunAt!: string;
+}
+
 export class ScheduledTaskActionDto {
   @ApiProperty({ enum: ScheduledTaskActionType })
   type!: ScheduledTaskActionType;

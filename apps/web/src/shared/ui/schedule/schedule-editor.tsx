@@ -5,14 +5,17 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Visible } from '@/components/ui/visible'
-import { clampScheduleInteger, defaultSchedule, weekdays } from '@/shared/model/automation-schedule'
+import { clampScheduleInteger, defaultSchedule, scheduleToCron, weekdays } from '@/shared/model/automation-schedule'
+import { SchedulePreviewDescription } from './schedule-preview-description'
 import type { ScheduleDraft } from '@/shared/model/automation-schedule'
 
 export const ScheduleEditor = ({
   schedule,
+  enabled = true,
   onScheduleChange
 }: {
   schedule: ScheduleDraft
+  enabled?: boolean
   onScheduleChange: (patch: Partial<ScheduleDraft>) => void
 }) => {
   const updateSchedule = (patch: Partial<ScheduleDraft>) => onScheduleChange({ ...patch, originalCron: undefined })
@@ -31,6 +34,10 @@ export const ScheduleEditor = ({
             value={schedule.originalCron ?? ''}
           />
         </FormField>
+        <SchedulePreviewDescription
+          expression={scheduleToCron(schedule)}
+          enabled={enabled}
+        />
         <div>
           <Button
             type='button'
@@ -143,6 +150,10 @@ export const ScheduleEditor = ({
           </FormField>
         </Visible>
       </div>
+      <SchedulePreviewDescription
+        expression={scheduleToCron(schedule)}
+        enabled={enabled}
+      />
     </fieldset>
   )
 }

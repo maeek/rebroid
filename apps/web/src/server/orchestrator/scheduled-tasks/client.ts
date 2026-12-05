@@ -1,7 +1,9 @@
+import { z } from 'zod'
 import { encodePathSegment } from '../path-segment'
 import { request } from '../request'
 import type {
   SaveScheduledTaskInput,
+  SchedulePreview,
   ScheduledTask,
   ScheduledTaskAction,
   ScheduledTaskActionType
@@ -10,7 +12,20 @@ import type {
 const actionGuard = (expected?: ScheduledTaskActionType) =>
   expected ? { 'x-expected-action-type': expected } : undefined
 
+const schedulePreviewSchema = z.object({
+  nextRunAt: z.iso.datetime(),
+  timeZone: z.string().min(1)
+})
+
 export const orchestratorScheduledTasksClient = {
+  preview(cronExpression: string, signal?: AbortSignal) {
+    return request<SchedulePreview>(
+      `/scheduled-tasks/preview?${new URLSearchParams({ cronExpression })}`,
+      { signal },
+      schedulePreviewSchema
+    )
+  },
+
   get(id: string) {
     return request<ScheduledTask>(`/scheduled-tasks/${encodePathSegment(id)}`)
   },

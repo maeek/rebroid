@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   ApiConflictResponse,
@@ -17,10 +18,13 @@ import {
 } from '@nestjs/swagger';
 import {
   CreateScheduledTaskDto,
+  SchedulePreviewDto,
+  SchedulePreviewQueryDto,
   ScheduledTaskActionDto,
   ScheduledTaskDto,
   UpdateScheduledTaskDto,
 } from '../dto/scheduled-task.dto';
+import { nextCronRun } from '../../common/cron-schedule';
 import { ScheduledTasksService } from '../services/scheduled-tasks.service';
 
 const expectedActionHeader = 'x-expected-action-type';
@@ -36,6 +40,15 @@ const ApiExpectedAction = () =>
 @Controller('scheduled-tasks')
 export class ScheduledTasksController {
   constructor(private readonly tasks: ScheduledTasksService) {}
+
+  @Get('preview')
+  @ApiOkResponse({ type: SchedulePreviewDto })
+  preview(@Query() query: SchedulePreviewQueryDto): SchedulePreviewDto {
+    return {
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      nextRunAt: nextCronRun(query.cronExpression).toISOString(),
+    };
+  }
 
   @Get('actions')
   @ApiOkResponse({ type: ScheduledTaskActionDto, isArray: true })
