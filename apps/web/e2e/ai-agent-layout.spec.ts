@@ -86,7 +86,7 @@ test('narrow screens open the current section first and switch to a mounted devi
   await expect(layout).toBeHidden()
   await expect(pane).toBeHidden()
   await composer.fill('Open Downloads')
-  const device = switcher.getByRole('button', { name: 'Device' })
+  const device = switcher.getByRole('button', { name: 'Open live screen' })
   const exit = page.getByRole('button', { name: 'Back to AI agent' })
   await device.press('Enter')
   await expect(pane).toBeVisible()
