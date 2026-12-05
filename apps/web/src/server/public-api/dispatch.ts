@@ -16,6 +16,7 @@ const statusByCode = {
   not_found: 404,
   conflict: 409,
   runtime_file_exists: 409,
+  external_endpoint_not_allowed: 400,
   rate_limited: 429,
   upstream_unavailable: 503,
   upstream_error: 502,

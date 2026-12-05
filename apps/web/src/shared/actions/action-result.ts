@@ -1,4 +1,5 @@
 export type OperationErrorCode =
+  | 'external_endpoint_not_allowed'
   | 'validation'
   | 'unauthenticated'
   | 'forbidden'

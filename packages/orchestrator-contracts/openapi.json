@@ -1254,6 +1254,28 @@
         ]
       }
     },
+    "/api/v1/devices/default-image/play-services": {
+      "get": {
+        "operationId": "AndroidAppsController_defaultImagePlayServices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefaultImagePlayServicesDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check Google Play services on the configured default app image.",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
     "/api/v1/devices": {
       "post": {
         "operationId": "AndroidAppsController_create",
@@ -4064,6 +4086,22 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "endpoint": {
+                    "type": "string",
+                    "description": "Updated TCP connection address when reconnecting."
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -10002,6 +10040,143 @@
           "health"
         ]
       }
+    },
+    "/api/v1/scheduled-tasks/preview": {
+      "get": {
+        "operationId": "ScheduledTasksController_preview",
+        "parameters": [
+          {
+            "name": "cronExpression",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minLength": 5,
+              "maxLength": 120,
+              "example": "0 3 * * *",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulePreviewDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "scheduled-tasks"
+        ]
+      }
+    },
+    "/api/v1/automations/{id}/run-history/search": {
+      "post": {
+        "operationId": "AutomationsController_searchRunHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowRunHistoryQueryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRunHistoryPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "automations"
+        ]
+      }
+    },
+    "/api/v1/devices/external/wireless-pair": {
+      "post": {
+        "operationId": "ExternalAndroidDevicesController_pairWireless",
+        "parameters": [
+          {
+            "name": "x-rebroid-device-use",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-enroll",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-admin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-user",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WirelessPairingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WirelessPairingResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "external-devices"
+        ]
+      }
     }
   },
   "info": {
@@ -11894,6 +12069,9 @@
           "originalName": {
             "type": "string"
           },
+          "sha256": {
+            "type": "string"
+          },
           "sizeBytes": {
             "type": "number"
           },
@@ -11910,9 +12088,26 @@
           "id",
           "isShared",
           "originalName",
+          "sha256",
           "sizeBytes",
           "displayName",
           "packageName"
+        ]
+      },
+      "DefaultImagePlayServicesDto": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string"
+          },
+          "includesGooglePlay": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "image",
+          "includesGooglePlay"
         ]
       },
       "CreateManagedAndroidDeviceDto": {
@@ -14034,9 +14229,31 @@
           "status"
         ]
       },
+      "ExternalDisplaySizeDto": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          }
+        },
+        "required": [
+          "width",
+          "height"
+        ]
+      },
       "ExternalDeviceConnectionDto": {
         "type": "object",
         "properties": {
+          "displaySize": {
+            "$ref": "#/components/schemas/ExternalDisplaySizeDto"
+          },
           "state": {
             "type": "string",
             "enum": [
@@ -14256,8 +14473,14 @@
             "enum": [
               "physical",
               "challenge",
-              "android_prompt"
+              "android_prompt",
+              "phone_code"
             ]
+          },
+          "code": {
+            "type": "string",
+            "writeOnly": true,
+            "pattern": "^[0-9]{6}$"
           }
         },
         "required": [
@@ -17994,6 +18217,164 @@
           "firewall",
           "ocr",
           "services"
+        ]
+      },
+      "SchedulePreviewDto": {
+        "type": "object",
+        "properties": {
+          "timeZone": {
+            "type": "string",
+            "example": "Europe/Warsaw"
+          },
+          "nextRunAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "timeZone",
+          "nextRunAt"
+        ]
+      },
+      "WorkflowRunHistoryPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutomationRunHistoryRowDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "WorkflowRunHistoryQueryDto": {
+        "type": "object",
+        "properties": {
+          "ownerUserId": {
+            "type": "string",
+            "example": "user_123"
+          },
+          "page": {
+            "type": "number",
+            "example": 1,
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 20,
+            "minimum": 1,
+            "maximum": 100
+          },
+          "q": {
+            "type": "string",
+            "example": "login smoke"
+          },
+          "targetDeviceId": {
+            "type": "string",
+            "example": "app-123"
+          },
+          "sort": {
+            "type": "string",
+            "example": "updatedAt:desc,name:asc"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "success",
+              "failed",
+              "canceled"
+            ]
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "api",
+              "schedule",
+              "webhook"
+            ]
+          },
+          "matchingTargetIds": {
+            "description": "Visible devices whose display names match the search.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ownerUserId"
+        ]
+      },
+      "WirelessPairingDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "qr",
+              "code"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "endpoint": {
+            "type": "string",
+            "description": "Pairing IP address and port for code pairing."
+          },
+          "service": {
+            "type": "string",
+            "description": "Random service instance in the QR code."
+          }
+        },
+        "required": [
+          "method",
+          "password"
+        ]
+      },
+      "WirelessPairingResultDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "paired",
+              "not_allowed",
+              "network_blocked",
+              "failed",
+              "busy",
+              "discovery_unavailable"
+            ]
+          },
+          "pairingEndpoint": {
+            "type": "string"
+          },
+          "connectionEndpoint": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
         ]
       }
     }

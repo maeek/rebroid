@@ -522,6 +522,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/devices/default-image/play-services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check Google Play services on the configured default app image. */
+        get: operations["AndroidAppsController_defaultImagePlayServices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/devices": {
         parameters: {
             query?: never;
@@ -2686,6 +2703,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scheduled-tasks/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ScheduledTasksController_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automations/{id}/run-history/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AutomationsController_searchRunHistory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/external/wireless-pair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ExternalAndroidDevicesController_pairWireless"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3226,9 +3291,14 @@ export interface components {
             id: string;
             isShared: boolean;
             originalName: string;
+            sha256: string;
             sizeBytes: number;
             displayName: string | null;
             packageName: string | null;
+        };
+        DefaultImagePlayServicesDto: {
+            image: string;
+            includesGooglePlay: boolean | null;
         };
         CreateManagedAndroidDeviceDto: {
             /** @example Signal Android */
@@ -3805,7 +3875,12 @@ export interface components {
             /** @enum {string} */
             usb?: "configured" | "not_configured" | "unavailable";
         };
+        ExternalDisplaySizeDto: {
+            width: number;
+            height: number;
+        };
         ExternalDeviceConnectionDto: {
+            displaySize?: components["schemas"]["ExternalDisplaySizeDto"];
             /** @enum {string} */
             state: "disconnected" | "connecting" | "awaiting_android_approval" | "awaiting_usb_replug" | "awaiting_verification" | "ready" | "offline";
             /** @enum {string|null} */
@@ -3866,7 +3941,8 @@ export interface components {
             /** Format: uuid */
             attemptId: string;
             /** @enum {string} */
-            proof: "physical" | "challenge" | "android_prompt";
+            proof: "physical" | "challenge" | "android_prompt" | "phone_code";
+            code?: string;
         };
         ForgottenExternalDeviceDto: {
             /** Format: uuid */
@@ -4932,6 +5008,53 @@ export interface components {
             ocr: boolean;
             services: components["schemas"]["OrchestratorDiagnosticsServicesDto"];
         };
+        SchedulePreviewDto: {
+            /** @example Europe/Warsaw */
+            timeZone: string;
+            /** Format: date-time */
+            nextRunAt: string;
+        };
+        WorkflowRunHistoryPageDto: {
+            items: components["schemas"]["AutomationRunHistoryRowDto"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        WorkflowRunHistoryQueryDto: {
+            /** @example user_123 */
+            ownerUserId: string;
+            /** @example 1 */
+            page?: number;
+            /** @example 20 */
+            pageSize?: number;
+            /** @example login smoke */
+            q?: string;
+            /** @example app-123 */
+            targetDeviceId?: string;
+            /** @example updatedAt:desc,name:asc */
+            sort?: string;
+            /** @enum {string} */
+            status?: "queued" | "running" | "success" | "failed" | "canceled";
+            /** @enum {string} */
+            trigger?: "manual" | "api" | "schedule" | "webhook";
+            /** @description Visible devices whose display names match the search. */
+            matchingTargetIds?: string[];
+        };
+        WirelessPairingDto: {
+            /** @enum {string} */
+            method: "qr" | "code";
+            password: string;
+            /** @description Pairing IP address and port for code pairing. */
+            endpoint?: string;
+            /** @description Random service instance in the QR code. */
+            service?: string;
+        };
+        WirelessPairingResultDto: {
+            /** @enum {string} */
+            status: "waiting" | "paired" | "not_allowed" | "network_blocked" | "failed" | "busy" | "discovery_unavailable";
+            pairingEndpoint?: string;
+            connectionEndpoint?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -5828,6 +5951,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadedApkResponseDto"];
+                };
+            };
+        };
+    };
+    AndroidAppsController_defaultImagePlayServices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefaultImagePlayServicesDto"];
                 };
             };
         };
@@ -7303,7 +7445,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Updated TCP connection address when reconnecting. */
+                    endpoint?: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -10159,6 +10308,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrchestratorDiagnosticsDto"];
+                };
+            };
+        };
+    };
+    ScheduledTasksController_preview: {
+        parameters: {
+            query: {
+                cronExpression: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchedulePreviewDto"];
+                };
+            };
+        };
+    };
+    AutomationsController_searchRunHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowRunHistoryQueryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunHistoryPageDto"];
+                };
+            };
+        };
+    };
+    ExternalAndroidDevicesController_pairWireless: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-rebroid-device-use"?: string;
+                "x-rebroid-device-enroll"?: string;
+                "x-rebroid-device-admin"?: string;
+                "x-rebroid-device-user": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WirelessPairingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WirelessPairingResultDto"];
                 };
             };
         };
