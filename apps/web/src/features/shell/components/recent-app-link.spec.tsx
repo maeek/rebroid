@@ -3,7 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { getBff } from '@/lib/http/bff'
+import { getBff, sendBff } from '@/lib/http/bff'
 import { requestApplicationStopAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { actionOk } from '@/shared/actions/action-result'
 import * as recentApps from '@/shared/model/recent-apps/recent-apps'
@@ -20,7 +20,7 @@ vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
   requestApplicationStopAction: vi.fn()
 }))
 vi.mock('@/server/recent-apps/actions', () => ({ dismissRecentAppAction: vi.fn() }))
-vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
 
 const appStatuses = [
   ['running', 'Running', true],
@@ -105,6 +105,7 @@ describe('recent app context menu', () => {
   })
 
   it('stops the targeted running app after confirmation and refreshes the sidebar', async () => {
+    vi.mocked(sendBff).mockResolvedValue({ 'app-1': 'temporary-lost' })
     const stopAction = vi.mocked(requestApplicationStopAction)
     stopAction.mockResolvedValue(actionOk({ status: 'stopped', lifecycleStage: 'stopped', message: 'Stopped' }))
     const refresh = vi.spyOn(recentApps, 'notifyRecentAppsUpdated')
@@ -124,6 +125,7 @@ describe('recent app context menu', () => {
     fireEvent.contextMenu(screen.getByRole('link', { name: 'Test' }), { clientX: 10, clientY: 10 })
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Stop app…' }))
     expect(await screen.findByRole('dialog', { name: 'Stop Test?' })).toBeVisible()
+    expect(await screen.findByText(/Stopping deletes the temporary profile/)).toBeVisible()
     expect(stopAction).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Stop app' }))

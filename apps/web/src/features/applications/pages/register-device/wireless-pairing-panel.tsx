@@ -241,7 +241,7 @@ export function WirelessPairingPanel({
               />
             </FormField>
             <FormField
-              label='Six-digit code'
+              label='Android pairing code'
               layout='vertical'
             >
               <Input
@@ -294,7 +294,7 @@ export function WirelessPairingPanel({
                 disabled={busy}
                 onClick={() => void allow(result.pairingEndpoint!)}
               >
-                Allow this network
+                Allow this device address
               </Button>
             ) : undefined
           }

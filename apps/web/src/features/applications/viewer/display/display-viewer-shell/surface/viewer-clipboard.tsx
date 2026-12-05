@@ -41,16 +41,16 @@ export const ViewerClipboard = ({
         if (controller.signal.aborted) return
         if (next === 'read') {
           setText(value)
-          setFeedback(value ? 'Read from device clipboard.' : 'The device clipboard is empty.')
+          setFeedback(value ? 'Android clipboard loaded.' : 'The Android clipboard is empty.')
         } else {
-          setFeedback('Saved to device clipboard.')
+          setFeedback('Copied to Android. Paste in the Android app.')
         }
-      } catch (error) {
+      } catch {
         if (controller.signal.aborted) return
         setFeedback(
-          error instanceof Error && error.name === 'Error'
-            ? error.message
-            : 'No clipboard text received. Copy text on Android and try again.'
+          next === 'read'
+            ? 'Could not read the Android clipboard. Check the viewer connection and try again.'
+            : 'Could not confirm the copy to Android. Check the Android clipboard before retrying.'
         )
       }
     })
@@ -88,7 +88,10 @@ export const ViewerClipboard = ({
             maxLength={64 * 1024}
             placeholder='Paste or type text here'
             disabled={pending}
-            onChange={event => setText(event.target.value)}
+            onChange={event => {
+              setText(event.target.value)
+              setFeedback('')
+            }}
           />
         </FormField>
         {feedback && (
@@ -99,7 +102,7 @@ export const ViewerClipboard = ({
             {feedback}
           </p>
         )}
-        <DialogFooter className='grid grid-cols-2 sm:flex'>
+        <DialogFooter className='grid grid-cols-1 sm:flex sm:flex-wrap'>
           <MutationButton
             variant='secondary'
             disabled={pending}
@@ -107,23 +110,22 @@ export const ViewerClipboard = ({
             pendingLabel='Reading…'
             onClick={() => run('read')}
           >
-            Read from device
+            Read Android clipboard
           </MutationButton>
           <CopyButton
             size='md'
             variant='secondary'
             value={text}
-            label='Copy text'
+            label='Copy to this device'
             disabled={pending || !text}
           />
           <MutationButton
-            className='col-span-2'
             disabled={pending}
             pending={pending && operation === 'send'}
             pendingLabel='Sending…'
             onClick={() => run('send')}
           >
-            Send to device
+            Copy to Android clipboard
           </MutationButton>
         </DialogFooter>
       </DialogContent>

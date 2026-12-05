@@ -1,3 +1,4 @@
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test } from '@playwright/test'
 
 const widths = [390, 768, 1440, 2048]
@@ -51,7 +52,7 @@ test('app shortcuts keep equal row heights with a status symbol or Start action'
   await checkRows()
 
   const drawer = page.getByRole('dialog', { name: 'Navigation' })
-  const allApps = drawer.getByRole('link', { name: 'All apps', exact: true })
+  const allApps = drawer.getByRole('link', { name: inventoryLabels.managedLink, exact: true })
   const recentApp = drawer.getByRole('link', { name: 'Stopped app', exact: true })
   const recentRow = drawer.getByRole('listitem').filter({
     has: page.getByRole('link', { name: 'Stopped app', exact: true })
@@ -77,7 +78,7 @@ test('the mobile navigation drawer follows a touch drag and dismisses', async ({
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto('/skeleton-contract-test?editor=console-shell&workflows=1')
   const navigation = page.getByRole('navigation', { name: 'Mobile navigation' })
-  await expect(navigation.getByRole('link', { name: 'Apps', exact: true })).toHaveAttribute('href', '/apps')
+  await expect(navigation.getByRole('link', { name: inventoryLabels.mobileManaged, exact: true })).toHaveAttribute('href', '/apps')
   await expect(navigation.getByRole('link', { name: 'Workflows', exact: true })).toHaveAttribute('href', '/automations')
   const navBox = (await navigation.boundingBox())!
   expect(navBox.x).toBe(12)
@@ -199,8 +200,8 @@ test('trigger creation uses consistent, searchable and keyboard accessible field
     await page.getByRole('checkbox', { name: 'Select current page' }).check()
     expect((await table.boundingBox())?.y).toBe(before?.y)
     await page.getByRole('checkbox', { name: 'Select current page' }).uncheck()
-    await page.getByRole('button', { name: 'New trigger' }).click()
-    const dialog = page.getByRole('dialog', { name: 'New trigger' })
+    await page.getByRole('button', { name: 'New schedule' }).click()
+    const dialog = page.getByRole('dialog', { name: 'New schedule' })
     const target = dialog.getByRole('combobox', { name: /Target device/ })
     await target.fill('Reports')
     await page.getByRole('option', { name: /Reports worker/ }).click()
@@ -227,7 +228,7 @@ test('trigger creation uses consistent, searchable and keyboard accessible field
     }
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(dialog).not.toBeVisible()
-    await expect(page.getByRole('button', { name: 'New trigger' })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'New schedule' })).toBeFocused()
     await page.getByRole('button', { name: 'Filters', exact: true }).click()
     const filters = page.getByRole('dialog', { name: 'Filters' })
     await expect(filters.getByRole('combobox', { name: 'Target device' })).toBeVisible()
@@ -590,11 +591,11 @@ test('desktop sidebar collapses to a navigable icon rail and persists', async ({
     await page.mouse.move(450, 20)
     await expect(expandToggle).toHaveCSS('opacity', '0')
   }
-  const apps = sidebar.getByRole('link', { name: 'All apps', exact: true })
+  const apps = sidebar.getByRole('link', { name: inventoryLabels.managedLink, exact: true })
   await expect(apps).toHaveAttribute('href', '/apps')
-  await expect(sidebar.getByRole('link', { name: 'Create app', exact: true })).toHaveAttribute('href', '/apps/new')
+  await expect(sidebar.getByRole('link', { name: inventoryLabels.create, exact: true })).toHaveAttribute('href', '/apps/new')
   if (await page.evaluate(() => matchMedia('(pointer: fine)').matches)) {
-    const hint = page.locator('[data-slot="navigation-hint"]').filter({ hasText: 'All apps' })
+    const hint = page.locator('[data-slot="navigation-hint"]').filter({ hasText: inventoryLabels.managedLink })
     await apps.hover()
     await expect(hint).toBeVisible()
     await page.mouse.move(400, 5)
@@ -673,7 +674,7 @@ test('desktop sidebar collapses to a navigable icon rail and persists', async ({
   const drawer = page.getByRole('dialog', { name: 'Navigation', exact: true })
   await expect(drawer.getByText('Rebroid', { exact: true })).toBeVisible()
   await expect(drawer.getByRole('region', { name: 'Account' })).toBeAttached()
-  await expect(drawer.getByRole('link', { name: 'All apps' })).toBeVisible()
+  await expect(drawer.getByRole('link', { name: inventoryLabels.managedLink })).toBeVisible()
   await page.setViewportSize({ width: 1024, height: 900 })
   await expect(drawer).toBeHidden()
   await expect(mobileNavigation).toBeHidden()

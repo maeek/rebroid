@@ -1,3 +1,4 @@
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test } from '@playwright/test'
 import { galleryPreviewApplications } from '../src/features/applications/list/apps-gallery-preview-data'
 import { actionOk } from '../src/shared/actions/action-result'
@@ -74,7 +75,7 @@ test('the shortcuts sidebar spans the console and remembers its visibility acros
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/skeleton-contract-test?editor=apps-shortcuts-saved')
     const panel = page.getByRole('complementary', { name: 'My shortcuts' })
-    const inventory = page.getByRole('list', { name: 'Apps', exact: true })
+    const inventory = page.getByRole('list', { name: inventoryLabels.managed, exact: true })
     const run = panel.getByRole('button', { name: /^Run Morning stock check/ })
     await expect(run).toBeVisible()
     for (const height of [640, 1345]) {
@@ -119,7 +120,7 @@ test('phone shortcuts open from navigation and return focus to the same page', a
   await drawer.getByRole('button', { name: 'Close shortcuts' }).click()
   await expect(drawer).toBeHidden()
   await expect(trigger).toBeFocused()
-  await expect(page.getByRole('list', { name: 'Apps', exact: true })).toBeVisible()
+  await expect(page.getByRole('list', { name: inventoryLabels.managed, exact: true })).toBeVisible()
 })
 
 test('a phone long press selects shortcuts for a single confirmed removal', async ({ page, isMobile }) => {
@@ -227,9 +228,9 @@ test('phone gallery controls share gutters in ready and loading states', async (
     await page.setViewportSize({ width, height: 800 })
     for (const editor of ['apps-gallery', 'apps-gallery-loading']) {
       await page.goto(`/skeleton-contract-test?editor=${editor}`)
-      await expect(page.getByRole('heading', { name: 'Apps', exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: inventoryLabels.managed, exact: true })).toBeVisible()
       await expect(page.getByRole('navigation', { name: 'breadcrumb' })).toBeHidden()
-      await expect(page.getByText('Create app', { exact: true })).toBeVisible()
+      await expect(page.getByText(inventoryLabels.create, { exact: true })).toBeVisible()
       const search = (await page.getByRole('searchbox').boundingBox())!
       const filters = page.getByRole('button', { name: 'Filter & sort', exact: true })
       await expect(filters).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
@@ -246,7 +247,7 @@ test('phone gallery controls share gutters in ready and loading states', async (
 test('gallery search, status, menus and visible selection work together without shifting tiles', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/skeleton-contract-test?editor=apps-gallery')
-  await expect(page.getByRole('navigation', { name: 'breadcrumb' }).getByText('All apps')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'breadcrumb' }).getByText(inventoryLabels.managed)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Sort apps' })).toHaveCount(0)
   const tiles = page.locator('[data-app-tile]')
   await expect(tiles).toHaveCount(8)
@@ -309,7 +310,7 @@ test('gallery search, status, menus and visible selection work together without 
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   await search.fill('does not exist')
-  await expect(page.getByRole('heading', { name: 'No matching apps' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: `No matching ${inventoryLabels.managed.toLowerCase()}` })).toBeVisible()
   await page.getByRole('button', { name: 'Clear search and filters' }).click()
   await expect(tiles).toHaveCount(8)
 })
@@ -366,7 +367,7 @@ test('admin ownership filters scope the same gallery and combine with status', a
   await filters.click()
   await sheet.getByRole('radio', { name: 'Needs attention' }).check()
   await sheet.getByRole('button', { name: 'Done' }).click()
-  await expect(page.getByRole('heading', { name: 'No matching apps' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: `No matching ${inventoryLabels.managed.toLowerCase()}` })).toBeVisible()
   await page.getByRole('button', { name: 'Clear search and filters' }).click()
   await expect(tiles).toHaveCount(8)
 
@@ -461,7 +462,7 @@ test('gallery and its loader fit small and large screens in every theme', async 
   for (const width of [390, 768, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1000 })
     await page.goto('/skeleton-contract-test?editor=apps-gallery-loading')
-    const loadingTile = page.getByRole('list', { name: 'Apps', exact: true }).getByRole('listitem').first()
+    const loadingTile = page.getByRole('list', { name: inventoryLabels.managed, exact: true }).getByRole('listitem').first()
     const loadingBox = await loadingTile.boundingBox()
     await expect(page.getByRole('searchbox')).toBeDisabled()
     await expect(loadingTile).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
@@ -493,8 +494,8 @@ test('Overview and Apps keep the same heading and content edges when switching p
   for (const width of [390, 1440, 2048, 2294]) {
     await page.setViewportSize({ width, height: 1000 })
     await page.goto('/skeleton-contract-test?editor=apps-gallery-shell')
-    const appsTitle = await main.getByRole('heading', { name: 'Apps', exact: true }).boundingBox()
-    const gallery = await main.getByRole('list', { name: 'Apps', exact: true }).boundingBox()
+    const appsTitle = await main.getByRole('heading', { name: inventoryLabels.managed, exact: true }).boundingBox()
+    const gallery = await main.getByRole('list', { name: inventoryLabels.managed, exact: true }).boundingBox()
     await page.goto('/skeleton-contract-test?editor=overview')
     await expect(main.getByRole('heading', { name: '1 app needs attention' })).toBeVisible()
     const overviewTitle = await main.getByRole('heading', { name: 'Overview', exact: true }).boundingBox()
@@ -536,8 +537,8 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   const galleryTile = (await page.locator('[data-app-tile]').first().boundingBox())!
   await page.goto('/skeleton-contract-test?editor=overview')
   const overview = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Overview', exact: true }) })
-  await expect(overview.getByRole('link', { name: 'Create app' })).toHaveAttribute('href', '/apps/new')
-  await expect(overview.getByRole('link', { name: 'Register device' })).toHaveAttribute('href', '/devices/new')
+  await expect(overview.getByRole('link', { name: inventoryLabels.create })).toHaveAttribute('href', '/apps/new')
+  await expect(overview.getByRole('link', { name: inventoryLabels.enroll })).toHaveAttribute('href', '/devices/new')
   await expect(page.getByRole('heading', { name: 'Apps and devices' })).toHaveCount(0)
   const recent = page.getByRole('region', { name: 'Recently opened', exact: true })
   const shortcuts = recent.locator('a[href^="/apps/"]')
@@ -574,5 +575,5 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   unavailable = true
   await page.reload()
   await expect(recent).toContainText('Recently opened devices could not be loaded', { timeout: 15_000 })
-  await expect(recent.getByRole('link', { name: 'All apps' })).toHaveAttribute('href', '/apps')
+  await expect(recent.getByRole('link', { name: inventoryLabels.managed })).toHaveAttribute('href', '/apps')
 })

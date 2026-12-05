@@ -313,7 +313,7 @@ export const DisplayViewerFrame = ({
               if (!lifetime.signal.aborted)
                 toast({
                   title: 'Could not copy to this browser.',
-                  description: 'Open Device clipboard and choose Read from device.',
+                  description: 'Choose Read Android clipboard, then Copy to this device.',
                   variant: 'danger'
                 })
             })

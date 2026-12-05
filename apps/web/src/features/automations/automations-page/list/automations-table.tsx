@@ -372,7 +372,7 @@ export function AutomationsTable({
       <ConfirmMutationDialog
         open={Boolean(pendingDelete)}
         title={`Delete ${pendingDelete?.name ?? 'workflow'}?`}
-        description='Rebroid deletes the workflow and its triggers and keeps past runs.'
+        description='Rebroid deletes the workflow and its schedules and keeps past runs.'
         confirmLabel='Delete workflow'
         pendingLabel='Deleting…'
         pending={busy}
@@ -384,7 +384,7 @@ export function AutomationsTable({
       <ConfirmMutationDialog
         open={bulkDeleteOpen}
         title={`Delete ${selectedAutomations.length} selected workflows?`}
-        description='Rebroid deletes the selected workflows and their triggers and keeps past runs.'
+        description='Rebroid deletes the selected workflows and their schedules and keeps past runs.'
         confirmLabel='Delete workflows'
         pendingLabel='Deleting…'
         pending={busy}

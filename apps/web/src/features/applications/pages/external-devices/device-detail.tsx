@@ -192,7 +192,7 @@ export async function ExternalDeviceDetail({
               prefetch={false}
               href={attachment ? externalDeviceViewerHref(id, attachment) : connectionHref}
             >
-              {attachment ? 'Open viewer' : 'Open Connection'}
+              {attachment ? 'Open live screen' : 'Connection details'}
             </Link>
           </Button>
         ) : undefined

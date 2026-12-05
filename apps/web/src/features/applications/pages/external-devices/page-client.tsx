@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
@@ -37,11 +38,10 @@ export function ExternalDevicesPage({
   loading?: boolean
 }) {
   const router = useRouter()
-  const [devices, setDevices] = useState(initialDevices)
   const [registrationOpen, setRegistrationOpen] = useState(openRegistration)
   const enabled = availability?.enabled === true
   const status = availability?.status
-  const showGallery = loading || devices.length > 0
+  const showGallery = loading || initialDevices.length > 0
   const canRegister = !loading && canEnroll && enabled
   const showRegistration = () => setRegistrationOpen(true)
   const closeRegistration = () => {
@@ -49,7 +49,6 @@ export function ExternalDevicesPage({
     if (openRegistration) router.replace('/devices')
   }
   const openRegisteredDevice = (device: ExternalDevice) => {
-    setDevices(current => [device, ...current.filter(row => row.id !== device.id)])
     setRegistrationOpen(false)
     const href = externalDeviceHref(device.id, 'connection')
     if (openRegistration) router.replace(href)
@@ -74,15 +73,13 @@ export function ExternalDevicesPage({
           aria-hidden
           className='size-4'
         />{' '}
-        Register device
+        {inventoryLabels.enroll}
       </Button>
     )
   return (
     <StandardPage className={showGallery ? styles.page : undefined}>
       <PageHeader
-        title='Devices'
-        section={{ label: 'Devices' }}
-        breadcrumbLabel='All devices'
+        title='External devices'
         description={description}
         actions={headerAction}
       />
@@ -103,15 +100,18 @@ export function ExternalDevicesPage({
             title='No external devices yet'
             description={emptyDescription}
             actions={
-              canRegister ? [{ label: 'Register device', onClick: showRegistration, variant: 'primary' }] : undefined
+              canRegister
+                ? [{ label: inventoryLabels.enroll, onClick: showRegistration, variant: 'primary' }]
+                : undefined
             }
           />
         ) : null}
         {showGallery ? (
           <DeviceGallery
             loading={loading}
-            devices={devices}
-            canPreview={device => enabled && canConnect && canPreview && device.ownerUserId === userId}
+            devices={initialDevices}
+            canUse={device => enabled && canConnect && device.ownerUserId === userId}
+            canPreview={canPreview}
           />
         ) : null}
       </PageContent>

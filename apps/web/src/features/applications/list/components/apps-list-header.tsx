@@ -1,3 +1,4 @@
+import { inventoryLabels, unifiedDeviceNavigation } from '@/shared/model/applications/inventory-labels'
 import { IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -15,7 +16,7 @@ export const AppsListHeader = ({ canCreate = false, loading = false }: { canCrea
           aria-hidden
           className='size-4'
         />{' '}
-        Create app
+        {inventoryLabels.create}
       </Button>
     )
   } else if (canCreate) {
@@ -29,18 +30,18 @@ export const AppsListHeader = ({ canCreate = false, loading = false }: { canCrea
             aria-hidden
             className='size-4'
           />{' '}
-          Create app
+          {inventoryLabels.create}
         </Link>
       </Button>
     )
   }
   return (
     <PageHeader
-      section={{ label: 'Apps' }}
-      breadcrumbLabel='All apps'
+      section={{ label: unifiedDeviceNavigation ? 'Devices' : inventoryLabels.managed }}
+      breadcrumbLabel={inventoryLabels.managed}
       className='max-sm:pt-(--page-header-top-inset)'
       desktopOnlyBreadcrumbRow
-      title='Apps'
+      title={inventoryLabels.managed}
       actions={actions}
     />
   )

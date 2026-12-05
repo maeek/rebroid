@@ -1,5 +1,6 @@
 'use client'
 
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { useId, type ReactNode } from 'react'
 import { IconCheck, IconListCheck, IconPlayerStopFilled, IconTrash } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
@@ -236,7 +237,7 @@ export const AppsGalleryWorkspace = ({
   <DataGridWorkspace
     className='gap-5'
     search={search}
-    searchPlaceholder='Search apps'
+    searchPlaceholder={`Search ${inventoryLabels.managed.toLowerCase()}`}
     onSearchChange={onSearchChange}
     onSearch={onSearchChange}
     disabled={loading}

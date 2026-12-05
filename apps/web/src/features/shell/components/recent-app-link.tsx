@@ -13,6 +13,7 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { RowActions, RowActionButton } from '@/components/ui/row-actions'
 import { Visible } from '@/components/ui/visible'
+import { useStopConfirmation } from '@/features/applications/manage/use-stop-confirmation'
 import { useOpenAppAsMe } from '@/hooks/use-open-app-as-me'
 import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
@@ -53,6 +54,7 @@ export const RecentAppLink = ({
   const rowRef = useRef<HTMLLIElement>(null)
   const [isStarting, setIsStarting] = useState(false)
   const [stopDialogOpen, setStopDialogOpen] = useState(false)
+  const stop = useStopConfirmation(stopDialogOpen ? [app] : [])
   const [isStopping, setIsStopping] = useState(false)
   const [isDismissing, setIsDismissing] = useState(false)
   const { isCloning, openAppAsMe } = useOpenAppAsMe()
@@ -250,10 +252,10 @@ export const RecentAppLink = ({
       <ConfirmMutationDialog
         open={stopDialogOpen}
         title={`Stop ${app.name}?`}
-        description='Android stops and active viewers disconnect.'
+        description={stop.description}
         tone='warning'
         confirmLabel='Stop app'
-        confirmDisabled={!canStop}
+        confirmDisabled={!canStop || stop.checking}
         pendingLabel='Stopping…'
         pending={isStopping}
         finalFocus={linkRef}

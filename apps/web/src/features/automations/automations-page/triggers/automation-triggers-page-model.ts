@@ -10,7 +10,7 @@ export const defaultTriggerName = (automation: AutomationOption | undefined, app
     return `${automation.name} on ${app.name}`.slice(0, 120)
   }
 
-  return 'New workflow trigger'
+  return 'New workflow schedule'
 }
 
 const targetStartPolicy = (

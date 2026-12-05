@@ -71,7 +71,7 @@ describe('automation triggers page model', () => {
       schedule: defaultSchedule,
       startPolicy: 'start-if-needed'
     })
-    expect(defaultTriggerName(undefined, undefined)).toBe('New workflow trigger')
+    expect(defaultTriggerName(undefined, undefined)).toBe('New workflow schedule')
   })
 
   it('applies the managed startup default after choosing a device and preserves explicit managed settings', () => {

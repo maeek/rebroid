@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../../../current-user'
@@ -362,7 +363,7 @@ describe('network policy actions', () => {
       ok: false,
       error: { code: 'upstream_error', requestId: result.requestId }
     })
-    expect(!result.ok && result.error.message).toContain('Check All apps before trying again')
+    expect(!result.ok && result.error.message).toContain(`Check ${inventoryLabels.managed} before trying again`)
   })
 
   it.each([true, undefined])('keeps restricted creation gated (%s)', async networkPolicyEnabled => {

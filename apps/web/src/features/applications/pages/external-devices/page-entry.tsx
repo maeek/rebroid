@@ -8,10 +8,10 @@ export async function renderExternalDevicesPage(openRegistration = false) {
   if (!result.ok)
     return (
       <PlatformRouteUnavailable
-        title='Devices'
+        title='External devices'
         description='Could not load the external device inventory.'
         requestId={result.failure.requestId}
-        section={{ label: 'Devices', href: '/devices' }}
+        section={{ label: 'External devices', href: '/devices' }}
       />
     )
   const { devices, ...access } = result.data

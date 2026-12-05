@@ -44,7 +44,7 @@ export const AutomationTriggersToolbar = ({
   <DataGridWorkspace
     disabled={disabled}
     search={search}
-    searchPlaceholder='Search triggers'
+    searchPlaceholder='Search schedules'
     onSearchChange={onSearchChange}
     onSearch={onSearchSubmit}
     activeFilters={automationGridFilterSummary({ applications, gridQuery, onUpdateGrid })}

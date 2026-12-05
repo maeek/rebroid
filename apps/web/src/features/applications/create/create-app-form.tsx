@@ -1,7 +1,11 @@
 'use client'
 
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { FormEvent, useEffect, useId, useRef, useState } from 'react'
-import { imageIncludesGooglePlayServices } from '@rebroid/android-application-core/redroid-runtime'
+import {
+  getRedroidDisplayProfile,
+  imageIncludesGooglePlayServices
+} from '@rebroid/android-application-core/redroid-runtime'
 import { IconPlus } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTopLoader } from 'nextjs-toploader'
@@ -10,6 +14,7 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Visible } from '@/components/ui/visible'
+import { AppDisplayPreview } from '@/features/applications/components/app-display-preview'
 import { AppIconField } from '@/features/applications/components/app-icon-field'
 import { AppIdentitySection } from '@/features/applications/components/app-identity-section'
 import { AppLifecycleFields } from '@/features/applications/components/app-lifecycle-fields'
@@ -105,7 +110,7 @@ export const CreateAppForm = ({
   const canChangeSessionLimit = hasPermission(permissions, 'applications:change-session-limit')
   const canChangeResources = hasPermission(permissions, 'applications:change-resources')
   const canChangeContainerArgs = hasPermission(permissions, 'applications:change-container-args')
-  const { isFeatureEnabled } = useFeatureFlags()
+  const { isFeatureEnabled, getFeature } = useFeatureFlags()
   const canConfigureEgress =
     isFeatureEnabled('feature.firewall') && hasPermission(permissions, 'applications:configure-egress')
   const canUseInternet = hasPermission(permissions, 'applications:use-internet')
@@ -207,9 +212,18 @@ export const CreateAppForm = ({
   const showGooglePlayGuidance =
     uploadedApk !== null &&
     (!imageIncludesGooglePlay ||
-      (!canChangeBaseImage &&
-        (uploadedApk.googlePlayServices.verdict === 'required' || uploadedApk.googlePlayServices.verdict === 'likely')))
-  const showRuntimeSection = showDeviceSection || showGooglePlayGuidance
+      uploadedApk.googlePlayServices.verdict === 'required' ||
+      uploadedApk.googlePlayServices.verdict === 'likely')
+  const firewall = getFeature('feature.firewall')
+  const firewallUnavailable = firewall !== undefined && (!firewall.enabled || !firewall.supported)
+  const needsInternetPermission = firewallUnavailable && !canUseInternet
+  const restrictedNetwork =
+    !firewallUnavailable && (!canConfigureEgress || !canUseInternet || formValues.networkPolicyEnabled)
+  const displayProfile = getRedroidDisplayProfile(formValues.redroidDisplayProfileId)
+  const customDisplay = formValues.redroidDisplayProfileId === 'custom'
+  const display = customDisplay ? (customDisplayConfig ?? null) : displayProfile
+  const displayLabel = customDisplay ? 'Custom dimensions' : displayProfile.label
+  const networkSummary = restrictedNetwork ? 'Approved destinations only' : 'Unrestricted internet access'
   const trimmedName = formValues.name.trim()
   const isBusy = isCreating || apk.isUploadingApk || icon.pending
   const destinations = parseOutboundDestinations(
@@ -228,7 +242,7 @@ export const CreateAppForm = ({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    if (isBusy || submitting.current || loading) return
+    if (isBusy || submitting.current || loading || needsInternetPermission) return
 
     const runtimeErrors = runtimeValidation.validate()
     setFieldErrors(draftErrors)
@@ -279,7 +293,7 @@ export const CreateAppForm = ({
       setCreationPhase('opening')
       topLoader.setProgress(1)
       toast({
-        title: 'App creation started',
+        title: 'Creation started',
         description: iconPreview ? 'Saving the app icon in the background.' : 'Track provisioning on the app page.',
         variant: 'success'
       })
@@ -312,16 +326,16 @@ export const CreateAppForm = ({
   return (
     <>
       <CompactPageHeader
-        section={{ label: 'Apps', href: '/apps' }}
-        title='Create app'
-        description='Set up an Android app and its runtime.'
+        section={{ label: inventoryLabels.managed, href: '/apps' }}
+        title={inventoryLabels.create}
+        description='Start a separate Android environment, with or without an APK.'
         actions={
           <MutationButton
             form={createFormId}
             type='submit'
             pending={isCreating}
-            pendingLabel={creationPhase === 'opening' ? 'Opening app…' : 'Creating…'}
-            disabled={loading || isBusy || isDraftInvalid}
+            pendingLabel={creationPhase === 'opening' ? `Opening ${inventoryLabels.managedItem}…` : 'Creating…'}
+            disabled={loading || isBusy || isDraftInvalid || needsInternetPermission}
             className={cn(compactPageActionClassName, 'max-sm:px-3')}
           >
             <span className='inline-flex sm:hidden'>
@@ -330,7 +344,7 @@ export const CreateAppForm = ({
                 className='size-4'
               />
             </span>
-            Create app
+            {inventoryLabels.create}
           </MutationButton>
         }
       />
@@ -351,7 +365,7 @@ export const CreateAppForm = ({
               >
                 <Notice
                   tone='danger'
-                  title='Could not create app'
+                  title={`Could not create ${inventoryLabels.managedItem}`}
                   description={
                     failure.hasFieldErrors && !hasFieldErrors
                       ? 'Try creating the app again with your updated settings.'
@@ -402,55 +416,89 @@ export const CreateAppForm = ({
               />
             </div>
 
-            <Visible when={showRuntimeSection}>
-              <div>
-                <Visible when={showDeviceSection}>
-                  <CreateAppDeviceSection
-                    images={images}
-                    values={formValues}
-                    onChange={updateFormValues}
-                    canChangeBaseImage={canChangeBaseImage}
-                    canChangeContainerArgs={canChangeContainerArgs}
-                    isRedroidRuntime={isRedroidRuntime}
-                    imageIncludesGooglePlay={!loading && !showGooglePlayGuidance && imageIncludesGooglePlay === true}
-                    imageError={fieldError('containerImage')}
-                    argumentsError={fieldError('containerArgs')}
-                    displayFieldErrors={visibleErrors}
-                  />
-                </Visible>
-                {showGooglePlayGuidance ? (
-                  <div className={showDeviceSection ? 'mt-6' : undefined}>
-                    <CreateAppGooglePlayGuidance
-                      uploadedApk={uploadedApk}
-                      images={images}
-                      selectedImage={formValues.containerImage}
-                      imageIncludesGooglePlay={imageIncludesGooglePlay}
-                      canChangeImage={canChangeBaseImage}
-                      canBuildImages={canBuildImages}
-                      onUseImage={image => updateFormValues({ containerImage: image })}
-                    />
+            {showGooglePlayGuidance ? (
+              <CreateAppGooglePlayGuidance
+                uploadedApk={uploadedApk}
+                images={images}
+                selectedImage={formValues.containerImage}
+                imageIncludesGooglePlay={imageIncludesGooglePlay}
+                canChangeImage={canChangeBaseImage}
+                canBuildImages={canBuildImages}
+                onUseImage={image => updateFormValues({ containerImage: image })}
+              />
+            ) : null}
+            {needsInternetPermission && (
+              <Notice
+                tone='warning'
+                title='Internet access permission required'
+              >
+                Firewall is unavailable. Ask an administrator to enable it or grant unrestricted internet access before
+                creating this app.
+              </Notice>
+            )}
+            <Section
+              surface='plain'
+              title='Android environment'
+              className='@container/runtime'
+            >
+              <div className='grid items-center gap-4 @min-[42rem]/runtime:grid-cols-2'>
+                <dl className='grid min-w-0 gap-3 text-sm'>
+                  <div>
+                    <dt className='text-foreground-muted'>Android image</dt>
+                    <dd className='font-medium [overflow-wrap:anywhere]'>{formValues.containerImage}</dd>
                   </div>
-                ) : null}
+                  <div>
+                    <dt className='text-foreground-muted'>Display</dt>
+                    <dd>{isRedroidRuntime ? displayLabel : 'Determined by the image'}</dd>
+                  </div>
+                  <div>
+                    <dt className='text-foreground-muted'>Outbound traffic</dt>
+                    <dd>{networkSummary}</dd>
+                  </div>
+                </dl>
+                {isRedroidRuntime && <AppDisplayPreview display={display} />}
               </div>
-            </Visible>
-
-            <Visible when={canConfigureEgress}>
-              <div>
-                <AppNetworkPolicyEditorSection
-                  restricted={formValues.networkPolicyEnabled}
-                  onRestrictedChange={networkPolicyEnabled => updateFormValues({ networkPolicyEnabled })}
-                  destinations={destinationDraft}
-                  onDestinationsChange={text => {
-                    setDestinationDraft(text)
-                    clearFieldErrors('networkPolicyAllowCidrs')
-                  }}
-                  canUseInternet={canUseInternet}
-                  disabled={loading || isCreating}
-                  modeError={fieldError('networkPolicyEnabled')}
-                  destinationsError={fieldError('networkPolicyAllowCidrs')}
-                />
-              </div>
-            </Visible>
+              {(showDeviceSection || canConfigureEgress) && (
+                <Section
+                  surface='plain'
+                  collapsible
+                  title='Customize'
+                  headingLevel={3}
+                >
+                  <Visible when={showDeviceSection}>
+                    <CreateAppDeviceSection
+                      images={images}
+                      values={formValues}
+                      onChange={updateFormValues}
+                      canChangeBaseImage={canChangeBaseImage}
+                      canChangeContainerArgs={canChangeContainerArgs}
+                      isRedroidRuntime={isRedroidRuntime}
+                      imageIncludesGooglePlay={!loading && !showGooglePlayGuidance && imageIncludesGooglePlay === true}
+                      imageError={fieldError('containerImage')}
+                      argumentsError={fieldError('containerArgs')}
+                      displayFieldErrors={visibleErrors}
+                    />
+                  </Visible>
+                  <Visible when={canConfigureEgress}>
+                    <div>
+                      <AppNetworkPolicyEditorSection
+                        restricted={formValues.networkPolicyEnabled}
+                        onRestrictedChange={networkPolicyEnabled => updateFormValues({ networkPolicyEnabled })}
+                        destinations={destinationDraft}
+                        onDestinationsChange={text => {
+                          setDestinationDraft(text)
+                          clearFieldErrors('networkPolicyAllowCidrs')
+                        }}
+                        canUseInternet={canUseInternet}
+                        disabled={loading || isCreating}
+                        modeError={fieldError('networkPolicyEnabled')}
+                        destinationsError={fieldError('networkPolicyAllowCidrs')}
+                      />
+                    </div>
+                  </Visible>
+                </Section>
+              )}
+            </Section>
 
             <Visible when={showAdvancedSection}>
               <Section surface='plain'>

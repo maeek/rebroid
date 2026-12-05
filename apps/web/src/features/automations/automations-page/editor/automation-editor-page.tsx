@@ -90,7 +90,8 @@ export function AutomationEditorPage({
     yamlStepKey
   } = useAutomationEditorSelection(form.steps)
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const [removedSecrets, setRemovedSecrets] = useState<string[]>([])
+  const [removal, setRemoval] = useState<{ keys: string[]; review: boolean } | null>(null)
+  const [reviewRunOpen, setReviewRunOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
   const importInputRef = useRef<HTMLInputElement | null>(null)
@@ -198,7 +199,7 @@ export function AutomationEditorPage({
     updateSteps(form.steps.map((item, itemIndex) => (itemIndex === index ? step : item)))
   }
 
-  const persistAutomation = async (input: { yaml: string }, confirmedRemovals: string[]) => {
+  const persistAutomation = async (input: { yaml: string }, confirmedRemovals: string[], review: boolean) => {
     const wasNew = !automation
     const configuredSecrets = automation?.configuredSecrets ?? []
     let declarations = form.inputs
@@ -210,7 +211,7 @@ export function AutomationEditorPage({
     const secretInputs = (declarations ?? []).filter(({ type }) => type === 'secret')
     const removed = configuredSecrets.filter(key => !secretInputs.some(declaration => declaration.key === key))
     if (removed.some(key => !confirmedRemovals.includes(key))) {
-      setRemovedSecrets(removed)
+      setRemoval({ keys: removed, review })
       return
     }
     const pendingSecrets = secretInputs
@@ -245,19 +246,20 @@ export function AutomationEditorPage({
       yamlDraft: yamlOpen ? saved.yaml : ''
     })
     toast({ title: wasNew ? 'Workflow created' : 'Workflow updated', variant: 'success' })
+    if (review) setReviewRunOpen(true)
     if (wasNew) {
       afterClosingBackEntry(() => router.replace(`/automations/${saved.id}`))
     }
   }
 
-  const save = async (confirmedRemovals: string[] = []) => {
+  const save = async (confirmedRemovals: string[] = [], review = false) => {
     if (busy || saveInFlight.current || draft.switchingToVisual || !draft.canSave) return
     saveInFlight.current = true
     setBusy(true)
     saveFeedback.resetSaveFeedback()
     setSaving(true)
     try {
-      if (currentYaml !== null) await persistAutomation({ yaml: currentYaml }, confirmedRemovals)
+      if (currentYaml !== null) await persistAutomation({ yaml: currentYaml }, confirmedRemovals, review)
     } catch (error) {
       toast({
         title: 'Could not save workflow',
@@ -299,7 +301,13 @@ export function AutomationEditorPage({
               canRun && automation ? (
                 <RunWorkflowOnDevice
                   workflow={automation}
-                  disabled={busy || draft.switchingToVisual}
+                  open={reviewRunOpen}
+                  onOpenChange={open => {
+                    if (open && hasUnsavedChanges) void save([], true)
+                    else setReviewRunOpen(open)
+                  }}
+                  label={hasUnsavedChanges ? 'Save and review run' : 'Run on device…'}
+                  disabled={busy || draft.switchingToVisual || (hasUnsavedChanges && !draft.canSave)}
                   onNavigate={navigation.requestNavigation}
                 />
               ) : undefined
@@ -326,6 +334,7 @@ export function AutomationEditorPage({
             onDelete={() => setDeleteOpen(true)}
             onDraftFromPrompt={() => setAiDraftOpen(true)}
             onExport={exportWorkflow}
+            onSchedule={automation ? () => navigation.requestNavigation('/automations/triggers?' + new URLSearchParams({ create: '1', workflow: automation.id })) : undefined}
             onRunHistory={workflowId ? () => navigation.requestNavigation(workflowTraceHref(workflowId)) : undefined}
             onImport={importWorkflow}
             onSave={() => void save()}
@@ -418,23 +427,23 @@ export function AutomationEditorPage({
       />
 
       <ConfirmMutationDialog
-        open={removedSecrets.length > 0}
+        open={Boolean(removal)}
         title='Remove saved secrets?'
-        description={`Saving this workflow will permanently delete the saved values for ${removedSecrets.join(', ')}.`}
+        description={`Saving this workflow will permanently delete the saved values for ${removal?.keys.join(', ') ?? ''}.`}
         confirmLabel='Remove and save'
         onConfirm={() => {
-          setRemovedSecrets([])
-          void save(removedSecrets)
+          if (removal) void save(removal.keys, removal.review)
+          setRemoval(null)
         }}
         onOpenChange={open => {
-          if (!open) setRemovedSecrets([])
+          if (!open) setRemoval(null)
         }}
       />
 
       <ConfirmMutationDialog
         open={deleteOpen}
         title={`Delete ${automation?.name ?? 'workflow'}?`}
-        description='Rebroid deletes the workflow and its triggers and keeps past runs.'
+        description='Rebroid deletes the workflow and its schedules and keeps past runs.'
         confirmLabel='Delete workflow'
         pendingLabel='Deleting…'
         pending={busy}

@@ -1,3 +1,4 @@
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test } from '@playwright/test'
 
 for (const [kind, titles] of [
@@ -155,7 +156,7 @@ for (const width of [390, 768, 1440, 2048]) {
 test('real create form starts with name and uses a normal page header', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/skeleton-contract-test?editor=app')
-  await expect(page.getByRole('heading', { name: 'Create app', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: inventoryLabels.create, exact: true })).toBeVisible()
   await expect(page.getByRole('textbox').first()).toHaveAccessibleName(/Name/)
   for (const theme of ['light', 'dark', 'oled']) {
     await page.evaluate(value => {
@@ -163,8 +164,9 @@ test('real create form starts with name and uses a normal page header', async ({
     }, theme)
     await page.screenshot({ path: `/tmp/rebroid-create-${theme}.png` })
   }
+  await page.getByRole('button', { name: 'Customize' }).click()
   await page.evaluate(() => scrollTo(0, 400))
-  expect((await page.getByRole('heading', { name: 'Create app', exact: true }).boundingBox())?.y).toBeLessThan(0)
+  expect((await page.getByRole('heading', { name: inventoryLabels.create, exact: true }).boundingBox())?.y).toBeLessThan(0)
   await page.screenshot({ path: '/tmp/rebroid-create-scrolled.png' })
 })
 
@@ -174,18 +176,18 @@ test('create app aligns with the Apps action on mobile in ready and loading stat
     const layouts = []
     for (const loading of [false, true]) {
       await page.goto(`/skeleton-contract-test?editor=apps-gallery${loading ? '-loading' : ''}`)
-      const appsAction = page.getByRole(loading ? 'button' : 'link', { name: 'Create app', exact: true })
+      const appsAction = page.getByRole(loading ? 'button' : 'link', { name: inventoryLabels.create, exact: true })
       const appsActionBox = (await appsAction.boundingBox())!
       const appsHeader = (await appsAction.locator('xpath=ancestor::header').boundingBox())!
 
       await page.goto(`/skeleton-contract-test?editor=app${loading ? '-loading' : ''}`)
       const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
-      await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText('Create app')
-      const heading = page.getByRole('heading', { level: 1, name: 'Create app', exact: true })
+      await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText(inventoryLabels.create)
+      const heading = page.getByRole('heading', { level: 1, name: inventoryLabels.create, exact: true })
       await expect(heading).toHaveCount(1)
       expect((await heading.boundingBox())!.width).toBeLessThanOrEqual(1)
 
-      const submit = page.getByRole('button', { name: 'Create app', exact: true })
+      const submit = page.getByRole('button', { name: inventoryLabels.create, exact: true })
       const action = (await submit.boundingBox())!
       const nav = (await breadcrumb.boundingBox())!
       const header = (await submit.locator('xpath=ancestor::header').boundingBox())!
@@ -286,24 +288,20 @@ test('create editor stacks fields inside rounded sections', async ({ page, isMob
     } else {
       expect(icon.y).toBeGreaterThan(Math.max(apk.y + apk.height, savedApk.y + savedApk.height))
     }
-    const runtimeImage = (await page.getByRole('combobox', { name: 'Runtime image', exact: true }).boundingBox())!
-    const display = (await page.getByRole('combobox', { name: 'Display size', exact: true }).boundingBox())!
-    const network = (await page.getByRole('combobox', { name: 'Outbound access', exact: true }).boundingBox())!
+    const customize = page.getByRole('button', { name: 'Customize' })
+    await expect(customize).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByText('Display preview', { exact: true })).toBeVisible()
     const preview = (await page.locator('[data-slot="display-preview"]').boundingBox())!
-    const device = (await page.locator('[data-slot="device-preview-screen"]').boundingBox())!
-    for (const bounds of [runtimeImage, display, network]) {
-      expect(bounds.x).toBe(name!.x)
-      expect(bounds.width).toBe(runtimeImage.width)
-    }
-    if (width >= 768) {
-      expect(preview.x).toBeGreaterThan(runtimeImage.x + runtimeImage.width)
-      expect(preview.y).toBeLessThan(runtimeImage.y)
-      expect(device.height).toBeGreaterThan(120)
-    } else {
-      expect(runtimeImage.width).toBe(name!.width)
-      expect(preview.y).toBeGreaterThan(display.y + display.height)
-      expect(device.height).toBeLessThan(100)
-    }
+    const screen = (await page.locator('[data-slot="device-preview-screen"]').boundingBox())!
+    expect(screen.width / screen.height).toBeCloseTo(1080 / 2340, 2)
+    expect(preview.y).toBeLessThan((await customize.boundingBox())!.y)
+    await customize.click()
+    const imageField = page.getByRole('combobox', { name: 'Runtime image', exact: true })
+    const network = page.getByRole('combobox', { name: 'Outbound access', exact: true })
+    await expect(imageField).toBeVisible()
+    await expect(network).toBeVisible()
+    expect((await imageField.boundingBox())!.x).toBe(name!.x)
+    expect((await network.boundingBox())!.x).toBe(name!.x)
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
         document.documentElement.className = value
@@ -316,9 +314,7 @@ test('create editor stacks fields inside rounded sections', async ({ page, isMob
       })
     }
     await page.goto('/skeleton-contract-test?editor=app-loading')
-    const loadingRuntime = await page.locator('input[role="combobox"]').first().boundingBox()
-    expect(loadingRuntime!.x).toBe(name!.x)
-    expect(loadingRuntime!.width).toBe(runtimeImage.width)
+    await expect(page.getByRole('button', { name: 'Customize' })).toHaveAttribute('aria-expanded', 'false')
     expect(await page.locator('[data-slot="display-preview"]').boundingBox()).toEqual(preview)
   }
 })
@@ -429,6 +425,7 @@ test('icon preview and upload share a row below the field label', async ({ page 
 
 test('display and network selects keep readable labels after selection and closing', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=app')
+  await page.getByRole('button', { name: 'Customize' }).click()
   const display = page.getByRole('combobox', { name: 'Display size', exact: true })
   await expect(display).toContainText('Modern phone')
   const deviceScreen = page.locator('[data-slot="device-preview-screen"]')

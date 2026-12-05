@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { IconArrowLeft } from '@tabler/icons-react'
 import { signIn } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
@@ -25,11 +25,24 @@ export default function LoginCard({
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const passwordInput = useRef<HTMLInputElement>(null)
+  const codeInput = useRef<HTMLInputElement>(null)
   const [mfaCode, setMfaCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [step, setStep] = useState<'credentials' | 'mfa'>('credentials')
+  const [step, setStep] = useState<'credentials' | 'authenticator' | 'recovery'>('credentials')
   const [requiresPasswordChange, setRequiresPasswordChange] = useState(false)
+
+  const verifying = step !== 'credentials'
+  const recovering = step === 'recovery'
+  const codeLabel = recovering ? 'Recovery code' : 'Authenticator code'
+
+  const codeInstructions = recovering
+    ? 'Enter one of your saved recovery codes.'
+    : 'Enter the code from your authenticator app.'
+
+  useEffect(() => {
+    if (step !== 'credentials') codeInput.current?.focus()
+  }, [step])
 
   const completeSignIn = async (authenticationCode: string | undefined, passwordChangeRequired: boolean) => {
     const result = await signIn('credentials', {
@@ -41,7 +54,7 @@ export default function LoginCard({
 
     if (result?.error) {
       throw new Error(
-        step === 'mfa' ? 'The authentication code is incorrect.' : 'The username or password is incorrect.'
+        verifying ? `The ${codeLabel.toLowerCase()} is incorrect.` : 'The username or password is incorrect.'
       )
     }
 
@@ -64,7 +77,7 @@ export default function LoginCard({
       const result = unwrapActionResult(await beginLoginAction({ username, password }))
       if (result.mfaRequired) {
         setRequiresPasswordChange(result.passwordChangeRequired)
-        setStep('mfa')
+        setStep('authenticator')
         return
       }
       await completeSignIn(undefined, result.passwordChangeRequired)
@@ -77,7 +90,7 @@ export default function LoginCard({
 
   const submitMfaCode = async () => {
     if (!mfaCode.trim()) {
-      setError('Enter your authentication or recovery code.')
+      setError(`Enter your ${codeLabel.toLowerCase()}.`)
       return
     }
     setIsSubmitting(true)
@@ -85,7 +98,7 @@ export default function LoginCard({
     try {
       await completeSignIn(mfaCode, requiresPasswordChange)
     } catch (submitError) {
-      setError(getDisplayErrorMessage(submitError, 'Could not verify the authentication code.'))
+      setError(getDisplayErrorMessage(submitError, `Could not verify the ${codeLabel.toLowerCase()}.`))
     } finally {
       setIsSubmitting(false)
     }
@@ -100,17 +113,15 @@ export default function LoginCard({
 
   return (
     <AuthPanel
-      title={step === 'mfa' ? 'Verify your identity' : 'Sign in'}
-      description={
-        step === 'mfa' ? 'Use your authenticator app or a recovery code.' : 'Continue to your Rebroid workspace.'
-      }
+      title={verifying ? 'Verify your identity' : 'Sign in'}
+      description={verifying ? codeInstructions : 'Continue to your Rebroid workspace.'}
     >
       <form
         className='grid gap-5'
         noValidate
         onSubmit={event => {
           event.preventDefault()
-          if (!isSubmitting) void (step === 'mfa' ? submitMfaCode() : submitCredentials())
+          if (!isSubmitting) void (verifying ? submitMfaCode() : submitCredentials())
         }}
       >
         {step === 'credentials' ? (
@@ -152,14 +163,18 @@ export default function LoginCard({
         ) : (
           <FormField
             layout='vertical'
-            label='Authentication or recovery code'
+            label={codeLabel}
           >
             <Input
               className='h-11'
+              ref={codeInput}
+              key={step}
               name='mfa-code'
               required
-              inputMode='numeric'
-              autoComplete='one-time-code'
+              inputMode={recovering ? 'text' : 'numeric'}
+              autoComplete={recovering ? 'off' : 'one-time-code'}
+              autoCapitalize='none'
+              spellCheck={false}
               value={mfaCode}
               onChange={event => setMfaCode(event.target.value)}
             />
@@ -177,12 +192,26 @@ export default function LoginCard({
             className='h-11'
             type='submit'
             pending={isSubmitting}
-            pendingLabel={step === 'mfa' ? 'Verifying…' : 'Signing in…'}
+            pendingLabel={verifying ? 'Verifying…' : 'Signing in…'}
             size='lg'
           >
-            {step === 'mfa' ? 'Verify' : 'Sign in'}
+            {verifying ? 'Verify' : 'Sign in'}
           </MutationButton>
-          {step === 'mfa' ? (
+          {verifying && (
+            <Button
+              type='button'
+              variant='link'
+              disabled={isSubmitting}
+              onClick={() => {
+                setStep(recovering ? 'authenticator' : 'recovery')
+                setMfaCode('')
+                setError(null)
+              }}
+            >
+              {recovering ? 'Use authenticator instead' : 'Use a recovery code'}
+            </Button>
+          )}
+          {verifying ? (
             <Button
               type='button'
               variant='ghost'

@@ -1,6 +1,7 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { sendBff } from '@/lib/http/bff'
+import { getBff, sendBff } from '@/lib/http/bff'
 import { saveAutomationAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
@@ -12,7 +13,7 @@ import type { Automation, AutomationCommand, AutomationValidation } from '@/shar
 import type { AutomationDefinition } from '@rebroid/automation-core/definition'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
-vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
+vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn(), getBff: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/automation-management-actions', () => ({
   saveAutomationAction: vi.fn()
@@ -413,3 +414,32 @@ it.each([false, true])(
     }
   }
 )
+
+it('keeps edits after a failed save and reviews the acknowledged workflow after a retry', async () => {
+  const name = 'Revised inventory check'
+  const updated = { ...definition, metadata: { name } }
+  vi.mocked(getBff).mockResolvedValue({ workflows: [{ ...savedWorkflow, name }], targets: [] })
+  vi.mocked(saveAutomationAction)
+    .mockResolvedValueOnce(actionError({ message: 'Save unavailable' }))
+    .mockResolvedValueOnce(actionOk({ ...savedWorkflow, name, definition: updated, yaml: buildYaml(definitionToForm(updated)) }))
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <FeatureFlagsProvider manifest={null}>
+        <AutomationEditorPage initialAutomation={savedWorkflow} initialCommands={[]} canRun canUseAi={false} canManageAi={false}/>
+      </FeatureFlagsProvider>
+    </QueryClientProvider>
+  )
+  fireEvent.click(screen.getByRole('button', { name: savedWorkflow.name }))
+  const input = screen.getByRole('textbox', { name: 'Workflow name' })
+  fireEvent.change(input, { target: { value: name } })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  const review = screen.getByRole('button', { name: 'Save and review run' })
+  fireEvent.click(review)
+  await waitFor(() => expect(review).toBeEnabled())
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByRole('heading', { name })).toBeVisible()
+  expect(getBff).not.toHaveBeenCalled()
+  fireEvent.click(review)
+  expect(await screen.findByRole('dialog', { name: 'Run on device' })).toHaveTextContent(name)
+  expect(saveAutomationAction).toHaveBeenCalledTimes(2)
+})

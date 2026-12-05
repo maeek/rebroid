@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePollingQuery } from '@/hooks/use-polling-query'
@@ -98,9 +99,9 @@ describe('platform health navigation', () => {
   it('hides app and workflow creation shortcuts from users without permission', () => {
     mockPoll()
     render(sidebar(true, false))
-    expect(screen.getByRole('link', { name: 'All apps' })).toBeVisible()
-    expect(screen.queryByRole('link', { name: 'Register device' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Create app' })).toBeNull()
+    expect(screen.getByRole('link', { name: inventoryLabels.managedLink })).toBeVisible()
+    expect(screen.queryByRole('link', { name: inventoryLabels.enroll })).toBeNull()
+    expect(screen.queryByRole('link', { name: inventoryLabels.create })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Workflows' })).toBeNull()
   })
 
@@ -108,24 +109,24 @@ describe('platform health navigation', () => {
     mockPoll()
     navigation.pathname = '/devices'
     render(sidebar(false, true, true))
-    expect(screen.getByRole('link', { name: 'All devices' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'All apps' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: inventoryLabels.externalLink })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: inventoryLabels.managedLink })).not.toHaveAttribute('aria-current')
   })
 
   it('removes Devices and External ADB for an administrator when the feature turns off', () => {
     mockPoll()
     navigation.pathname = '/devices'
     const { rerender } = render(sidebar(true, true, true))
-    expect(screen.getByRole('link', { name: 'All devices' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Register device' })).toBeVisible()
+    expect(screen.getByRole('link', { name: inventoryLabels.externalLink })).toBeVisible()
+    expect(screen.getByRole('link', { name: inventoryLabels.enroll })).toBeVisible()
     expect(screen.getByRole('link', { name: 'External ADB' })).toHaveAttribute('href', '/platform/external-adb')
 
     rerender(sidebar(true, true, false))
-    expect(screen.queryByText('Devices', { exact: true })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'All devices' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Register device' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: inventoryLabels.external, exact: true })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: inventoryLabels.externalLink })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: inventoryLabels.enroll })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'External ADB' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'All apps' })).toBeVisible()
+    expect(screen.getByRole('link', { name: inventoryLabels.managedLink })).toBeVisible()
   })
 
   it('places each automation creation shortcut on its destination row', () => {
@@ -134,12 +135,12 @@ describe('platform health navigation', () => {
 
     const rows = screen.getAllByRole('listitem')
     const workflows = rows.find(row => within(row).queryByRole('link', { name: 'Workflows' }))!
-    const triggers = rows.find(row => within(row).queryByRole('link', { name: 'Triggers' }))!
+    const triggers = rows.find(row => within(row).queryByRole('link', { name: 'Schedules' }))!
     expect(within(workflows).getByRole('link', { name: 'Create workflow' })).toHaveAttribute(
       'href',
       '/automations/create'
     )
-    expect(within(triggers).getByRole('link', { name: 'Create trigger' })).toHaveAttribute(
+    expect(within(triggers).getByRole('link', { name: 'Create schedule' })).toHaveAttribute(
       'href',
       '/automations/triggers?create=1'
     )

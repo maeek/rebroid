@@ -2,6 +2,12 @@
 
 Reviewed 5 December 2026 against the working tree, including uncommitted console changes. **Fix the Stop confirmation and phone account recovery first. Test the names “Apps” and “Devices” before redesigning navigation.** The first two problems have identifiable consequences in the implementation. The naming problem spans several journeys, but the best replacement depends on how operators describe their work.
 
+## Testing the implementation
+
+The default navigation uses **Managed apps** and **External devices**. To compare the second design in a development checkout, start the web app with `NEXT_PUBLIC_DEVICE_NAVIGATION=unified` in its environment. In a production build set it before building the web app. **Devices** then groups the **Managed** and **External** views, and the creation actions become **Create virtual device** and **Connect existing device**. Both variants use the same resource URLs and permissions. [Navigation labels](../apps/web/src/shared/model/applications/inventory-labels.ts) · [Local setup](../CONTRIBUTING.md#local-development)
+
+Run the participant tasks at the end of this review with the same account and targets in both variants. Check a temporary profile with cleanup enabled, a mixed bulk stop, manual recovery-code entry on a phone, dismissing an edited schedule with Back, and a rejected workflow save. The [operator guide](operator-console.md) describes the changed controls.
+
 ## What an operator encounters
 
 | Operator goal | Current path | Decision that deserves attention |

@@ -77,6 +77,7 @@ export interface WorkflowShortcut extends WorkflowShortcutInput, ShortcutIdentit
 }
 
 export interface ShortcutOptions {
+  canBrowseExternal: boolean
   workflows: RunnableAutomationOption[]
   targets: { kind: 'managed' | 'external'; id: string; name: string }[]
 }

@@ -1,4 +1,5 @@
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { useStopConfirmation } from '@/features/applications/manage/use-stop-confirmation'
 import { useAppsListContext } from './apps-list-context'
 import type { BulkAction } from './apps-list-context'
 
@@ -22,11 +23,7 @@ const dialogActions: Record<BulkAction, { verb: string; tone: DialogTone }> = {
 
 const pluralizeApps = (count: number) => `app${count === 1 ? '' : 's'}`
 
-const getDescription = (action: BulkAction, removeDataOnDelete: boolean, bulk = false) => {
-  if (action === 'stop') {
-    return bulk ? 'Active viewers of the selected apps disconnect.' : 'Android stops and active viewers disconnect.'
-  }
-
+const deleteDescription = (removeDataOnDelete: boolean, bulk = false) => {
   const target = bulk ? 'the selected apps' : 'the app'
   return removeDataOnDelete
     ? `Permanently delete ${target} and saved profile data.`
@@ -51,19 +48,26 @@ export const AppsListBulkDialog = () => {
   const pendingAction = pendingAppAction?.action ?? 'delete'
   const confirmedApps = bulkProgress?.apps ?? activeBulkApps
   const appCount = confirmedApps.length
+  let stopTargets = confirmedApps
+  if (bulkAction !== 'stop') stopTargets = pendingAppAction?.action === 'stop' ? [pendingAppAction.app] : []
+  const stop = useStopConfirmation(stopTargets)
+  const selectedDetails =
+    appCount > 0 ? { label: 'Selected apps', content: confirmedApps.map(app => app.name).join(', ') } : undefined
 
   return (
     <>
       <ConfirmMutationDialog
         open={bulkAction !== null}
         title={`${dialogActions[selectedAction].verb} ${appCount} selected ${pluralizeApps(appCount)}?`}
-        description={getDescription(selectedAction, bulkProgress?.removeDataOnDelete ?? removeDataOnDelete, true)}
-        details={
-          appCount > 0 ? { label: 'Selected apps', content: confirmedApps.map(app => app.name).join(', ') } : undefined
+        description={
+          selectedAction === 'stop'
+            ? stop.description
+            : deleteDescription(bulkProgress?.removeDataOnDelete ?? removeDataOnDelete, true)
         }
+        details={selectedAction === 'stop' ? (stop.details ?? selectedDetails) : selectedDetails}
         tone={dialogActions[selectedAction].tone}
         confirmLabel={actionLabels[selectedAction].plural}
-        confirmDisabled={appCount === 0}
+        confirmDisabled={appCount === 0 || (selectedAction === 'stop' && stop.checking)}
         pendingLabel={bulkAction === 'stop' ? 'Sending stop requests…' : 'Sending delete requests…'}
         pending={isBulkWorking}
         onOpenChange={open => {
@@ -87,7 +91,8 @@ export const AppsListBulkDialog = () => {
       <ConfirmMutationDialog
         open={pendingAppAction !== null}
         title={`${dialogActions[pendingAction].verb} ${pendingAppAction?.app.name ?? 'selected app'}?`}
-        description={getDescription(pendingAction, removeDataOnDelete)}
+        description={pendingAction === 'stop' ? stop.description : deleteDescription(removeDataOnDelete)}
+        confirmDisabled={pendingAction === 'stop' && stop.checking}
         tone={dialogActions[pendingAction].tone}
         confirmLabel={actionLabels[pendingAction].singular}
         pendingLabel={pendingAppAction?.action === 'stop' ? 'Stopping…' : 'Deleting…'}

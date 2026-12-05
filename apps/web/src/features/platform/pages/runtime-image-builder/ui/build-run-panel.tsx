@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import type { ReactNode } from 'react'
 import { IconCheck } from '@tabler/icons-react'
 import Link from 'next/link'
@@ -148,7 +149,7 @@ export const BuildRunPanel = ({
                     />
                     <div className='flex flex-wrap gap-2'>
                       <Button asChild>
-                        <Link href={createAppHref}>Create app</Link>
+                        <Link href={createAppHref}>{inventoryLabels.create}</Link>
                       </Button>
                       <MutationButton
                         type='button'

@@ -22,7 +22,7 @@ describe('login card', () => {
     render(<LoginCard />)
 
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
-    expect(screen.queryByLabelText(/Authentication or recovery code/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Authenticator code')).not.toBeInTheDocument()
   })
 
   it('moves to the MFA screen only after valid credentials for an MFA-enabled account', async () => {
@@ -34,8 +34,48 @@ describe('login card', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 
     expect(await screen.findByRole('heading', { name: 'Verify your identity' })).toBeInTheDocument()
-    expect(screen.getByLabelText(/Authentication or recovery code/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Authenticator code')).toHaveFocus()
+    expect(screen.getByLabelText('Authenticator code')).toHaveAttribute('inputmode', 'numeric')
+    expect(screen.getByLabelText('Authenticator code')).toHaveAttribute('autocomplete', 'one-time-code')
     expect(signIn).not.toHaveBeenCalled()
+  })
+
+  it('switches code keyboards, clears stale input and returns to the requested page after recovery', async () => {
+    vi.mocked(beginLoginAction).mockResolvedValue(successfulAction(true))
+    const navigate = vi.fn()
+    const target = '/automations/inventory/traces?run=one'
+    render(
+      <LoginCard
+        navigate={navigate}
+        returnTo={target}
+      />
+    )
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'operator' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct-password' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    const recover = await screen.findByRole('button', { name: 'Use a recovery code' })
+    fireEvent.change(screen.getByLabelText('Authenticator code'), { target: { value: '123' } })
+    fireEvent.click(recover)
+    expect(screen.getByLabelText('Recovery code')).toHaveFocus()
+    expect(screen.getByLabelText('Recovery code')).toHaveValue('')
+    expect(screen.getByLabelText('Recovery code')).toHaveAttribute('inputmode', 'text')
+    fireEvent.click(screen.getByRole('button', { name: 'Verify' }))
+    expect(screen.getByText('Enter your recovery code.')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Use authenticator instead' }))
+    expect(screen.getByLabelText('Authenticator code')).toHaveFocus()
+    expect(screen.queryByText('Enter your recovery code.')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use a recovery code' }))
+    fireEvent.change(screen.getByLabelText('Recovery code'), { target: { value: 'abcdef12-3456dead' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Verify' }))
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(target))
+    expect(signIn).toHaveBeenCalledWith('credentials', {
+      username: 'operator',
+      password: 'correct-password',
+      mfaCode: 'abcdef12-3456dead',
+      redirect: false
+    })
   })
 
   it.each([

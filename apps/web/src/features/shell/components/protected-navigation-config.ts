@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import type { ElementType } from 'react'
 import {
   IconAdjustments,
@@ -35,9 +36,9 @@ export type NavigationItem = {
   shortcut?: { href: string; label: string; feature?: FeatureFlagKey }
 }
 
-export const appsNavigationItem: NavigationItem = { name: 'All apps', Icon: IconApps, href: '/apps' }
+export const appsNavigationItem: NavigationItem = { name: inventoryLabels.managed, Icon: IconApps, href: '/apps' }
 export const externalDevicesNavigationItem: NavigationItem = {
-  name: 'All devices',
+  name: inventoryLabels.external,
   Icon: IconDevices,
   href: '/devices'
 }
@@ -53,10 +54,10 @@ export const workflowsNavigationItem: NavigationItem = {
 export const automationSections: NavigationItem[] = [
   workflowsNavigationItem,
   {
-    name: 'Triggers',
+    name: 'Schedules',
     Icon: IconCalendarTime,
     href: '/automations/triggers',
-    shortcut: { href: '/automations/triggers?create=1', label: 'Create trigger' }
+    shortcut: { href: '/automations/triggers?create=1', label: 'Create schedule' }
   },
   { name: 'Webhooks', Icon: IconWebhook, href: '/automations/webhooks' }
 ]

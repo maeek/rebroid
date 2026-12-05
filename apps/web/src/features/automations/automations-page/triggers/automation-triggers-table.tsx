@@ -1,5 +1,6 @@
 'use client'
 
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { createContext, useContext, useMemo } from 'react'
 import { IconEdit, IconLoader2, IconPlayerPlayFilled, IconTrash } from '@tabler/icons-react'
 import { ContextMenuItem } from '@/components/ui/context-menu'
@@ -27,17 +28,17 @@ const triggerEmptyState = (missingApps: boolean, missingWorkflows: boolean, canC
   let action: StateViewAction | undefined
   if (missingWorkflows) action = { label: 'New workflow', href: '/automations/create' }
   else if (missingApps)
-    action = canCreateApp ? { label: 'Create app', href: '/apps/new' } : { label: 'View apps', href: '/apps' }
-  let description = 'Create a trigger to run a workflow on a schedule.'
-  if (missingApps && missingWorkflows) description = 'A trigger needs a workflow and an app profile.'
-  else if (missingWorkflows) description = 'Create a workflow before scheduling it with a trigger.'
-  else if (missingApps) description = 'Choose an app you own to run the workflow on a schedule.'
+    action = canCreateApp ? { label: inventoryLabels.create, href: '/apps/new' } : { label: 'View apps', href: '/apps' }
+  let description = 'Schedule a workflow to run automatically.'
+  if (missingApps && missingWorkflows) description = 'A schedule needs a workflow and a target device.'
+  else if (missingWorkflows) description = 'Create a workflow before adding a schedule.'
+  else if (missingApps) description = 'Choose a target you own to run the workflow on a schedule.'
   return (
     <DataGridEmptyState
       headingLevel={2}
       artwork='trigger'
       artworkSize='page'
-      title='No triggers yet'
+      title='No schedules yet'
       description={description}
       actions={action ? [action] : undefined}
     />
@@ -136,10 +137,10 @@ export function AutomationTriggersTable({
       {
         id: 'name',
         accessorFn: trigger => trigger.name,
-        header: 'Trigger',
+        header: 'Name',
         size: 352,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: 'Trigger', skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'title', label: 'Name', skeleton: { kind: 'stacked' } },
         cell: ({ row }) => {
           const trigger = row.original
           const automation = automationById.get(trigger.automationId)

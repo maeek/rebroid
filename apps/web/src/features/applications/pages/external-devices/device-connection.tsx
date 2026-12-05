@@ -71,7 +71,7 @@ export function ExternalDeviceConnection({
   const step = ready ? 3 : verifying ? 2 : 1
   const canOpen = canConnect && ownedByCurrentUser
   const phoneVerification = enabled && verifying && canEnroll && attemptId && device.transport === 'tcp'
-  let title = 'Connect your device'
+  let title = `Connect ${device.name}`
   let help =
     device.transport === 'usb'
       ? 'Plug the device into its registered USB port, then connect to it.'
@@ -89,10 +89,10 @@ export function ExternalDeviceConnection({
     help =
       device.transport === 'usb'
         ? 'Confirm that this is the USB device you just connected or approved.'
-        : 'Open the Shell notification titled “Rebroid device verification” on your phone. Enter its six-digit code here.'
+        : `On ${device.name}, open the “Rebroid device verification” notification from Shell. Enter its six digits.`
   } else if (ready) {
     title = 'Your device is ready'
-    help = 'Open the viewer to see the Android screen.'
+    help = `Open the live screen for ${device.name}.`
   }
   if ((verifying || state === 'awaiting_android_approval') && !canEnroll)
     help = 'Ask an administrator with Enroll external devices permission to verify this connection.'
@@ -194,7 +194,7 @@ export function ExternalDeviceConnection({
             }}
           >
             <FormField
-              label='Code from phone notification'
+              label='Code from the Rebroid notification'
               layout='vertical'
             >
               <Input
@@ -225,7 +225,7 @@ export function ExternalDeviceConnection({
                 className='text-sm text-foreground-muted'
               >
                 {delivery === 'sent'
-                  ? 'Check your Shell notifications.'
+                  ? `Check the Shell notification on ${device.name}.`
                   : 'Delivery could not be confirmed. You can still enter the code if it arrived.'}
               </span>
             ) : null}
@@ -284,7 +284,7 @@ export function ExternalDeviceConnection({
                 prefetch={false}
                 href={externalDeviceViewerHref(device.id, attachmentId)}
               >
-                Open viewer
+                Open live screen
               </Link>
             </Button>
           ) : null}

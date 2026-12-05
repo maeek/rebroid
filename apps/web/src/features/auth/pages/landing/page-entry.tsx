@@ -1,5 +1,6 @@
 'use client'
 
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { getLandingPath } from '@/hooks/use-desktop-viewport'
@@ -16,7 +17,7 @@ export default function LandingPageEntry() {
         className='lg:hidden'
         href='/apps'
       >
-        Open Apps
+        Open {inventoryLabels.managed.toLowerCase()}
       </a>
       <a
         className='hidden lg:inline'

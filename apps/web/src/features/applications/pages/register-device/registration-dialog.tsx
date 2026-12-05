@@ -23,6 +23,7 @@ import { allowExternalDeviceAddressAction } from '@/server/orchestrator/external
 import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
 import { isApplicationId } from '@/shared/model/application-id'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { WirelessPairingPanel } from './wireless-pairing-panel'
 import type { ExternalDevice, ExternalTcpCheck, ExternalUsbCandidate } from '@/shared/contracts/external-device'
 
@@ -193,7 +194,7 @@ export function ExternalDeviceRegistrationDialog({
         className='sm:max-w-2xl'
       >
         <DialogHeader>
-          <DialogTitle>Register device</DialogTitle>
+          <DialogTitle>{inventoryLabels.enroll}</DialogTitle>
           <DialogDescription>
             {pairingFeedback
               ? 'Give your paired device a name and register it. Next, connect and verify it to open the viewer.'
@@ -227,7 +228,7 @@ export function ExternalDeviceRegistrationDialog({
                     setPairingFeedback(
                       connectionPort
                         ? `Paired with ${host}:${connectionPort}.`
-                        : 'Paired. Enter the connection port on the main Wireless debugging screen.'
+                        : `Paired with ${host}. Enter the connection port on the main Wireless debugging screen.`
                     )
                   }}
                 />
@@ -334,7 +335,7 @@ export function ExternalDeviceRegistrationDialog({
                           disabled={Boolean(pending)}
                           onClick={() => void checkTcp(true)}
                         >
-                          Allow this network
+                          Allow this device address
                         </MutationButton>
                       ) : undefined
                     }
@@ -496,7 +497,7 @@ export function ExternalDeviceRegistrationDialog({
                 }
                 pendingLabel='Registering…'
               >
-                Register device
+                {inventoryLabels.enroll}
               </MutationButton>
             )}
           </DialogFooter>

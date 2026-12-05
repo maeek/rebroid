@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { PlatformOperationsContent } from './platform-operations-content'
@@ -25,7 +26,7 @@ describe('platform operations presentation', () => {
       'href',
       '/apps?status=error'
     )
-    expect(screen.queryByRole('link', { name: 'All apps' })).toBeNull()
+    expect(screen.queryByRole('link', { name: inventoryLabels.managed })).toBeNull()
     expect(screen.getByRole('link', { name: 'All workflows' })).toHaveAttribute('href', '/automations')
   })
   it('shows counts and filtered destinations for both active groups', () => {

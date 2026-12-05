@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { AppsListEmptyState } from './apps-list-empty-state'
@@ -6,18 +7,18 @@ import { AppsListHeader } from './apps-list-header'
 describe('app creation affordances', () => {
   it('keeps creation available to authorized users', () => {
     render(<AppsListHeader canCreate />)
-    expect(screen.getByRole('link', { name: 'Create app' })).toHaveAttribute('href', '/apps/new')
+    expect(screen.getByRole('link', { name: inventoryLabels.create })).toHaveAttribute('href', '/apps/new')
   })
 
   it('does not offer creation to users without permission', () => {
     render(<AppsListHeader canCreate={false} />)
-    expect(screen.queryByRole('link', { name: 'Create app' })).toBeNull()
+    expect(screen.queryByRole('link', { name: inventoryLabels.create })).toBeNull()
   })
 
   it('does not expose a creation link until permissions are known', () => {
     render(<AppsListHeader loading />)
-    expect(screen.getByRole('button', { name: 'Create app' })).toBeDisabled()
-    expect(screen.queryByRole('link', { name: 'Create app' })).toBeNull()
+    expect(screen.getByRole('button', { name: inventoryLabels.create })).toBeDisabled()
+    expect(screen.queryByRole('link', { name: inventoryLabels.create })).toBeNull()
   })
 
   it('keeps restricted empty states free of unavailable actions', () => {
@@ -27,9 +28,9 @@ describe('app creation affordances', () => {
         <AppsListEmptyState canCreate={false} />
       </>
     )
-    expect(screen.queryByRole('link', { name: 'Create app' })).toBeNull()
-    expect(screen.getByText('No apps are available for your account.')).toBeVisible()
+    expect(screen.queryByRole('link', { name: inventoryLabels.create })).toBeNull()
+    expect(screen.getByText(`No ${inventoryLabels.managed.toLowerCase()} are available for your account.`)).toBeVisible()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(screen.getByRole('heading', { level: 2, name: 'No Android apps yet' })).toBeVisible()
+    expect(screen.getByRole('heading', { level: 2, name: `No ${inventoryLabels.managed.toLowerCase()} yet` })).toBeVisible()
   })
 })

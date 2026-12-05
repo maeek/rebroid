@@ -1,6 +1,6 @@
 # Operator console
 
-Rebroid organizes everyday work around apps and automation runs. Administration starts with
+Rebroid organizes everyday work around managed apps, external devices and workflow runs. Each managed app has its own Android environment. An external device is a phone or VM managed elsewhere. Administration starts with
 General, Casting, External ADB, Firewall, and OCR perception when enabled, followed by Feature management and AI.
 The Docker group keeps Containers, Images, and Networks together. Users & groups contains the
 account and group lists.
@@ -10,7 +10,7 @@ desktop sidebar and mobile drawer.
 Use the desktop sidebar toggle beside the Rebroid wordmark to reclaim the navigation width. The
 browser remembers the choice. The Images shortcut opens the builder when the feature is available.
 Administrator shortcuts beside Users and Groups open the corresponding creation dialogs.
-On mobile, the bottom bar opens Apps, Devices, Workflows and Shortcuts as available. Tap **More** for the full navigation list.
+On mobile, the bottom bar opens Managed apps, External devices, Workflows and Shortcuts as available. Tap **More** for the full navigation list.
 Swipe down from the grip or tap **Close navigation** to dismiss the drawer.
 The recent app list refreshes while the desktop sidebar or mobile drawer is visible.
 Right-click or long-press a running app shortcut and choose **Stop app…** to stop it from the current
@@ -78,6 +78,8 @@ and select **Save**. Manual stops and inactivity timeouts then remove the app’
 and its anonymous volumes. The next Start creates a new runtime. Temporary profile data is lost, and
 persistent profiles reuse their saved volumes. The setting is off by default.
 
+At sign-in, choose **Use a recovery code** to enter a saved backup code with letters and digits. Choose **Use authenticator instead** to return to one-time-code entry.
+
 To enable MFA, open **Security → Set up MFA** and connect an authenticator app. After verification,
 Rebroid revokes the old session and shows the one-time recovery codes. Copy or save them before
 choosing **I saved my codes. Sign in again**. Keep the completion page open until you have saved them.
@@ -126,10 +128,10 @@ with no registry tag or digest cannot be pulled again.
 
 ## App lifecycle
 
-- **Apps** (`/apps`) lists managed Android container apps and their lifecycle status.
-  Choose **Create app** to provision a managed app. Choose **Filter & sort** to narrow the gallery or change its order.
+- **Managed apps** (`/apps`) lists managed Android container apps and their lifecycle status.
+  Choose **Create managed app** to provision a managed app. Choose **Filter & sort** to narrow the gallery or change its order.
   Use **Select** for bulk actions. On touchscreens, choose **Select app** from an app’s action menu.
-- **Devices** (`/devices`) lists external USB phones and TCP VMs. Choose **Register device** to
+- **External devices** (`/devices`) lists external USB phones and TCP VMs. Choose **Register device** to
   enroll a device owned by your account. The page distinguishes missing broker configuration, a
   disabled feature flag, and a failed broker readiness check. Administrators can grant
   **Enroll external devices** and **Use external devices** separately in group permissions.
@@ -144,9 +146,9 @@ with no registry tag or digest cannot be pulled again.
   while the browser tab is visible.
 - Resource destinations share `/apps/[id]?view=<section>`, including `configuration`, `network`, `profiles`, `activity`, `diagnostics`, `ai-agent`, `workflows`, and `files`. The separate viewer window uses `/viewer/devices/[id]`.
 - In **Configuration**, choose an image or select **Remove icon**, then click **Save** to apply the icon change.
-- The RAM and CPU fields in **Configuration**, **Create app**, and group quotas show the Docker host's
+- The RAM and CPU fields in **Configuration**, **Create managed app**, and group quotas show the Docker host's
   total RAM and logical CPU count. Account quotas still apply when setting app limits.
-- **Create app** checks the editable timeout, RAM, and CPU fields before provisioning.
+- **Create managed app** checks the editable timeout, RAM, and CPU fields before provisioning.
   **Configuration** saves only changed settings. Clear a saved RAM or CPU limit to restore its default.
 - `?view=activity` displays the audit grid scoped to this application for administrators.
 - `?view=diagnostics` exposes permitted logs and backend details. Foreign-owned app interaction
@@ -158,8 +160,10 @@ with no registry tag or digest cannot be pulled again.
 - Files opens in Downloads. Use the location shortcuts or breadcrumbs to change folders. Uploads,
   including drag-and-drop, go into the current folder.
 
-In the APK library, select a ready package available to your account and choose **Create app with this APK**.
-The creation form opens with that package selected. After creating the app, follow provisioning in
+Before stopping an app, review the profile and runtime data impact in the confirmation. A bulk stop groups targets by consequence. If the console cannot confirm the impact, it shows that temporary data may be lost.
+
+In the APK library, select a ready package available to your account and choose **Create managed app with this APK**.
+The creation form opens with that package selected. Review the Android image, display and outbound access beside the device preview. Open **Customize** to change the options your account can edit. After creating the app, follow provisioning in
 its overview. When the APK needs Google Play services, the form shows whether the selected runtime
 image provides them and who can help if a compatible image is needed.
 When you can switch profiles, **Start** in either the header or the viewer lets you choose which profile to open.
@@ -183,15 +187,15 @@ External devices use their installed Android virtual keyboard map.
 With capture and clipboard permission enabled, press **⌘V** or **Ctrl+V** to paste local text into the focused Android field. Select text on Android and press **⌘C** or **Ctrl+C** to copy it to your browser clipboard.
 
 Open **Device clipboard** from the viewer toolbar, including on mobile and in fullscreen.
-**Read from device** loads Android clipboard text into the editor. **Copy text** copies the editor
+**Read Android clipboard** loads Android clipboard text into the editor. **Copy to this device** copies the editor
 contents to your computer or phone. To transfer text the other way, paste it into the editor and
-choose **Send to device**, then paste in the Android app. The viewer confirms a send by reading
+choose **Copy to Android clipboard**, then paste in the Android app. The viewer confirms a send by reading
 the text back. In fullscreen, expand **Controls** for navigation and device actions, or drag
 the toolbar by its handle to move it away from the app.
 
 ## External Android devices
 
-Open **Devices → All devices**, then choose **Register device**. Accounts with
+Open **External devices → Browse external devices**, then choose **Register device**. Accounts with
 **Enroll external devices** permission can register an approved TCP address and port. Only
 administrators can enroll USB phones. Select **Find USB devices** to choose a phone connected
 to an approved port on the Rebroid host. USB access belongs to the administrator who enrolled it.
@@ -202,7 +206,7 @@ Registration opens with a QR code for Android 11 or later. On the phone, open **
 
 If Rebroid reports a discovery request error, choose **Retry discovery** to check the same QR code while it is valid. When the running services lack the wireless-pairing endpoint, both QR and six-digit pairing require matching broker and orchestrator builds.
 
-Rebroid fills in the connection endpoint when the broker discovers it. Otherwise copy the port from the main **Wireless debugging** screen after pairing. For legacy TCP devices, select **Enter TCP address manually** and enter the listening address and port directly. **Check connection** tests TCP reachability. If approval is needed, administrators can choose **Allow this network** in the dialog. This adds the single phone address as a /32 so its changing ports are covered, then retries.
+Rebroid fills in the connection endpoint when the broker discovers it. Otherwise copy the port from the main **Wireless debugging** screen after pairing. For legacy TCP devices, select **Enter TCP address manually** and enter the listening address and port directly. **Check connection** tests TCP reachability. If approval is needed, administrators can choose **Allow this device address** in the dialog. This adds the single phone address as a /32 so its changing ports are covered, then retries.
 
 The Connection tab highlights the current step in **Connect**, **Verify**, and **Open viewer**. Completed steps have a check mark. At the verification step, enter the six digits from the Shell notification titled **Rebroid device verification** and choose **Verify phone**. If you need the notification, choose **Send code to phone**. You have two minutes from the first code request to enter it. If delivery is unconfirmed, enter the code that arrived or choose **Send code again**. A resend keeps the same code and deadline. If the attempt expires, choose **Connect** and request a fresh code. The field is also available when you return to an existing attempt. After verification, choose **Open viewer** to see the screen. If Android changes the Wi-Fi address or connection port, disconnect, open **Connection → Use a new address or port**, and reconnect the same registration.
 
@@ -213,7 +217,7 @@ approval prompt. For a VM, open **Other verification methods**, select **Show VM
 place the one-time code in the indicated file from the guest console. **Check connection**
 refreshes the current state. An interrupted attachment requires a new attempt and verification.
 
-The **Devices** gallery lines up screens from the left, with each device’s name underneath. Each screen fits within the available pane, including landscape tablets. When the row fills up, scroll sideways or use Tab to reach the next device. Select a screen to open **Connection**, where you can connect, verify or forget that device. The frame uses its last verified dimensions, or a modern phone ratio until dimensions are available. Visible devices you own can show a still preview when their connection is verified and you have screenshot permission.
+The **Devices** gallery lines up screens from the left, with each device’s name underneath. Each screen fits within the available pane, including landscape tablets. When the row fills up, scroll sideways or use Tab to reach the next device. Search registered devices by name. Select **Open live screen** on a verified device you own, or **Connection details** to inspect it. **Connect…** opens setup for a disconnected device. If the attachment has changed, return to its current connection before opening the screen. The frame uses its last verified dimensions, or a modern phone ratio until dimensions are available. Visible devices you own can show a still preview when their connection is verified and you have screenshot permission.
 
 After verification, the owner can select **Open viewer**. Opening the viewer leaves screen power
 and clipboard synchronization under the device owner's control. Use the viewer controls to send
@@ -242,7 +246,7 @@ account-session revocation, runtime changes, five minutes without input, or afte
 Use the app's **Network** tab to change where Android can connect. **Approved destinations only**
 includes Rebroid's managed destinations and any additional IPv4 addresses or CIDR ranges in the
 editable list. Paste entries separated by commas or new lines, or delete entries to remove them.
-**Unrestricted** requires internet access permission. **Create app** saves the list with the device.
+**Unrestricted** requires internet access permission. **Create managed app** saves the list with the device.
 
 **Save network access** saves the policy and attempts enforcement for a running app. A stopped app
 uses the saved policy on its next start. If the firewall cannot confirm enforcement, the Network
@@ -264,13 +268,12 @@ references. In YAML, wait for validation before saving, exporting, or applying e
 From a saved workflow, its catalog row, or its run history, choose **Run on device…**.
 The catalog's **Scheduled targets** column lists the managed apps and external devices selected
 by workflow schedules. Open a target there to see its device page.
-Select the target and choose **Review run**. Review inputs and startup options on the device before submitting.
+If the workflow has unsaved edits, choose **Save and review run**. The target picker opens after the save succeeds. Select the target and choose **Review run**. Review inputs and startup options on the device before submitting.
 You can also open **Workflows** on a managed device and choose **Run workflow**. The accepted run
 opens immediately with a summary and event timeline. For a USB phone or TCP VM, open its verified
 viewer and select a workflow in **Run workflow**.
 
-For recurring runs, open **Triggers → New trigger** and choose a workflow, target device, and
-schedule. When several workflows or targets are available, select one explicitly. New managed
+For recurring runs, open **Schedules → New schedule** and choose a workflow, target and time. From a saved workflow, open **More workflow actions → Schedule workflow…** to preselect it. Dismissing an edited schedule asks whether to keep editing or discard the draft. When several workflows or targets are available, select one explicitly. New managed
 schedules enable **Start app if needed** by default. Turn it off to require an already-running app. Trigger and
 maintenance editors show the scheduler’s time zone and preview the next occurrence in your local time. External targets require a
 verified connection when the run is queued. Reconnecting creates a new attachment, so a run queued
@@ -444,8 +447,8 @@ run history and audit logs use page controls.
 ## Platform overview
 
 When signing in without a destination, narrow screens open **Apps** and desktop screens open **Overview**.
-Use **Create app** or **Register device** in the header when your account has access.
-**Recently opened** returns you to a device. **All apps** opens the inventory. Administrators see failures and active work first,
+Use **Create managed app** or **Register device** in the header when your account has access.
+**Recently opened** returns you to a device. **Managed apps** opens the inventory. Administrators see failures and active work first,
 with container capacity beside recently opened devices on wide screens and below them on phones.
 
 **App operations** opens the filtered inventory. **Active workflow runs** lists the current

@@ -29,7 +29,7 @@ it.each([
   fireEvent.click(screen.getByRole('button', { name: 'Run on device…' }))
   const dialog = within(await screen.findByRole('dialog', { name: 'Run on device' }))
   expect(dialog.getByRole('button', { name: 'Review run' })).toBeDisabled()
-  fireEvent.click(await dialog.findByRole('combobox', { name: /App or device/ }))
+  fireEvent.click(await dialog.findByRole('combobox', { name: /Target device/ }))
   fireEvent.click(await screen.findByRole('option', { name: 'Shop phone' }))
   expect(push).not.toHaveBeenCalled()
   fireEvent.click(dialog.getByRole('button', { name: 'Review run' }))

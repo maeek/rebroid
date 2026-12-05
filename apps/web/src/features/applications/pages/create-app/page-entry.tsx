@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { redirect } from 'next/navigation'
 import { CreateAppForm } from '@/features/applications/create/create-app-form'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
@@ -20,9 +21,9 @@ export const CreateAppPageEntry = async ({
       fallback={requestId => (
         <PlatformRouteUnavailable
           requestId={requestId}
-          title='Create app'
+          title={inventoryLabels.create}
           description='Configure a new managed Android device.'
-          section={{ label: 'Apps', href: '/apps' }}
+          section={{ label: inventoryLabels.managed, href: '/apps' }}
         />
       )}
     >

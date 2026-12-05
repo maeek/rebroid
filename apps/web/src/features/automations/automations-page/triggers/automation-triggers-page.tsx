@@ -6,6 +6,7 @@ import { IconPlus } from '@tabler/icons-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { fieldValuesEqual } from '@/components/ui/field-changes'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
@@ -52,6 +53,7 @@ export function AutomationTriggersPage({
   const createRequested = useSearchParams()?.get('create') === '1'
   const [form, setForm] = useState<TriggerFormState | null>(null)
   const [baselineForm, setBaselineForm] = useState<TriggerFormState | null>(null)
+  const [discardOpen, setDiscardOpen] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
   const toggleFeedback = useImmediateSave()
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -104,21 +106,25 @@ export function AutomationTriggersPage({
   )
   const canCreate = initialAutomations.length > 0 && targetApps.length > 0
 
-  const openCreate = () => {
+  const openCreate = (workflowId?: string) => {
     if (!canCreate) return
-    const automation = initialAutomations.length === 1 ? initialAutomations[0] : undefined
+    const defaultWorkflowId = initialAutomations.length === 1 ? initialAutomations[0].id : ''
+    const automation = automationById.get(workflowId ?? defaultWorkflowId)
     const app = targetApps.length === 1 ? targetApps[0] : undefined
 
-    setForm(newTriggerFormState({ automation, app }))
-    setBaselineForm(null)
+    const next = newTriggerFormState({ automation, app })
+    setForm(next)
+    setBaselineForm(next)
     setFormOpen(true)
   }
 
   const openFromShortcut = useEffectEvent(() => {
     const url = new URL(window.location.href)
+    const workflowId = url.searchParams.get('workflow') ?? undefined
     url.searchParams.delete('create')
+    url.searchParams.delete('workflow')
     window.history.replaceState(null, '', url)
-    openCreate()
+    openCreate(workflowId)
   })
 
   useEffect(() => {
@@ -175,10 +181,10 @@ export function AutomationTriggersPage({
       }
       setFormOpen(false)
       router.refresh()
-      toast({ title: form.id ? 'Trigger updated' : 'Trigger created', variant: 'success' })
+      toast({ title: form.id ? 'Schedule updated' : 'Schedule created', variant: 'success' })
     } catch (error) {
       toast({
-        title: 'Could not save trigger',
+        title: 'Could not save schedule',
         description: getDisplayErrorMessage(error),
         variant: 'danger'
       })
@@ -199,7 +205,7 @@ export function AutomationTriggersPage({
       })
     } catch (error) {
       toast({
-        title: 'Could not update trigger',
+        title: 'Could not update schedule',
         description: getDisplayErrorMessage(error),
         variant: 'danger'
       })
@@ -226,7 +232,7 @@ export function AutomationTriggersPage({
         return next
       })
       toast({
-        title: 'Could not run trigger',
+        title: 'Could not start scheduled run',
         description: getDisplayErrorMessage(error),
         variant: 'danger'
       })
@@ -244,10 +250,10 @@ export function AutomationTriggersPage({
       grid.deselectItems(new Set([trigger.id]))
       setPendingDelete(null)
       router.refresh()
-      toast({ title: 'Trigger deleted', variant: 'success' })
+      toast({ title: 'Schedule deleted', variant: 'success' })
     } catch (error) {
       toast({
-        title: 'Could not delete trigger',
+        title: 'Could not delete schedule',
         description: getDisplayErrorMessage(error),
         variant: 'danger'
       })
@@ -272,8 +278,8 @@ export function AutomationTriggersPage({
         variant: 'success',
         ...summarizeBulkResults(
           results,
-          enabled ? 'Selected triggers enabled' : 'Selected triggers disabled',
-          'Some triggers could not be updated'
+          enabled ? 'Selected schedules enabled' : 'Selected schedules disabled',
+          'Some schedules could not be updated'
         )
       })
     } finally {
@@ -295,7 +301,7 @@ export function AutomationTriggersPage({
       router.refresh()
       toast({
         variant: 'success',
-        ...summarizeBulkResults(results, 'Selected triggers deleted', 'Some triggers could not be deleted')
+        ...summarizeBulkResults(results, 'Selected schedules deleted', 'Some schedules could not be deleted')
       })
     } finally {
       mutationPending.current = false
@@ -312,16 +318,16 @@ export function AutomationTriggersPage({
     >
       <CompactPageHeader
         section={{ label: 'Automations' }}
-        title='Triggers'
-        description='Run workflows on a schedule for a specific app and profile.'
+        title='Schedules'
+        description='Run a workflow automatically on a target device.'
         actions={
           canCreate || loading ? (
             <Button
               disabled={!canCreate || busy}
-              onClick={openCreate}
+              onClick={() => openCreate()}
             >
               <IconPlus className='size-4' />
-              New trigger
+              New schedule
             </Button>
           ) : undefined
         }
@@ -380,9 +386,9 @@ export function AutomationTriggersPage({
 
       <ConfirmMutationDialog
         open={Boolean(pendingDelete)}
-        title={`Delete ${pendingDelete?.name ?? 'trigger'}?`}
-        description='This trigger will stop scheduling its workflow.'
-        confirmLabel='Delete trigger'
+        title={`Delete ${pendingDelete?.name ?? 'schedule'}?`}
+        description='Automatic runs from this schedule will stop.'
+        confirmLabel='Delete schedule'
         pendingLabel='Deleting…'
         pending={Boolean(pendingDelete && busyId === pendingDelete.id)}
         onOpenChange={open => !open && setPendingDelete(null)}
@@ -390,17 +396,29 @@ export function AutomationTriggersPage({
       />
       <ConfirmMutationDialog
         open={bulkDeleteOpen}
-        title={`Delete ${selectedTriggers.length} selected triggers?`}
-        description='The selected triggers will stop scheduling their workflows.'
-        confirmLabel='Delete triggers'
+        title={`Delete ${selectedTriggers.length} selected schedules?`}
+        description='Automatic runs from these schedules will stop.'
+        confirmLabel='Delete schedules'
         pendingLabel='Deleting…'
         pending={bulkPending === 'delete'}
         onOpenChange={open => !open && setBulkDeleteOpen(false)}
         onConfirm={() => void deleteSelected()}
       />
 
+      <ConfirmMutationDialog
+        open={discardOpen}
+        onOpenChange={setDiscardOpen}
+        title='Discard schedule draft?'
+        description='Your changes to this schedule will be lost.'
+        cancelLabel='Keep editing'
+        confirmLabel='Discard draft'
+        onConfirm={() => {
+          setDiscardOpen(false)
+          setFormOpen(false)
+        }}
+      />
       <AutomationTriggerFormDialog
-        baseline={baselineForm}
+        baseline={form?.id ? baselineForm : null}
         tagSuggestions={tagSuggestions}
         onUpdateWorkflow={updateWorkflow}
         open={formOpen}
@@ -412,7 +430,11 @@ export function AutomationTriggersPage({
         form={form}
         saving={saving}
         selectedApplication={selectedApplication}
-        onOpenChange={open => !saving && setFormOpen(open)}
+        onOpenChange={open => {
+          if (saving) return
+          if (!open && !fieldValuesEqual(form, baselineForm)) setDiscardOpen(true)
+          else setFormOpen(open)
+        }}
         onSave={() => void save()}
         onUpdateForm={updater => setForm(current => (current ? updater(current) : current))}
         onUpdateTargetApplication={updateTargetApplication}

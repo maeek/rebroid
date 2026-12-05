@@ -6,9 +6,9 @@ test('trigger creation supports contextual resource search and reusable tags wit
   for (const width of [390, 768, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1100 })
     await page.goto('/skeleton-contract-test?editor=triggers')
-    const open = page.getByRole('button', { name: 'New trigger', exact: true })
+    const open = page.getByRole('button', { name: 'New schedule', exact: true })
     await open.click()
-    const dialog = page.getByRole('dialog', { name: 'New trigger', exact: true })
+    const dialog = page.getByRole('dialog', { name: 'New schedule', exact: true })
     await dialog.getByRole('textbox', { name: 'Description', exact: true }).fill('Nightly warehouse reconciliation.')
     const workflow = dialog.getByRole('combobox', { name: /^Workflow/ })
     await workflow.fill('warehouse')
@@ -48,12 +48,17 @@ test('trigger creation supports contextual resource search and reusable tags wit
         path: `/tmp/rebroid-trigger-create-${width}-${theme}-${test.info().project.name}.png`,
         animations: 'disabled'
       })
-      const save = dialog.getByRole('button', { name: 'Create trigger', exact: true })
+      const save = dialog.getByRole('button', { name: 'Create schedule', exact: true })
       await save.scrollIntoViewIfNeeded()
       await expect(save).toBeEnabled()
       await expect(save).toBeInViewport()
     }
+    await page.keyboard.press('Escape')
+    const discard = page.getByRole('dialog', { name: 'Discard schedule draft?' })
+    await discard.getByRole('button', { name: 'Keep editing' }).click()
+    await expect(dialog.getByRole('textbox', { name: 'Description', exact: true })).toHaveValue('Nightly warehouse reconciliation.')
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await discard.getByRole('button', { name: 'Discard draft' }).click()
     await expect(dialog).toHaveCount(0)
     await expect(open).toBeFocused()
     await open.click()

@@ -18,7 +18,7 @@
   --target-height: 56dvh;
   --inset: 0.5rem;
   display: flex;
-  flex: 0 1 calc(var(--target-height) + 8rem);
+  flex: 0 1 calc(var(--target-height) + 12rem);
   align-items: flex-start;
   container-type: size;
   gap: clamp(1.5rem, 3cqi, 3rem);
@@ -33,9 +33,10 @@
 }
 .item {
   --screen-ratio: calc(9 / 19.5);
-  /* Leave room for the name and status below each screen in short windows. */
-  --screen-height: clamp(4rem, calc(100cqb - 6rem), var(--target-height));
+  /* Keep the device name, connection state and actions reachable in short windows. */
+  --screen-height: clamp(4rem, calc(100cqb - 10rem), var(--target-height));
   flex: 0 0 auto;
+  text-align: center;
   inline-size: min(100cqi, max(7rem, calc(var(--screen-height) * var(--screen-ratio))));
 }
 .tile {
@@ -46,7 +47,8 @@
   color: inherit;
   border-radius: 0.5rem;
 }
-.tile:focus-visible {
+.tile:focus-visible,
+.details:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 0.25rem;
 }
@@ -90,6 +92,28 @@
   margin-top: 0.2rem;
   color: hsl(var(--foreground-muted));
   font-size: 0.8125rem;
+}
+.action,
+.details {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  font-size: 0.875rem;
+}
+.action {
+  color: hsl(var(--primary));
+  font-weight: 500;
+}
+.details {
+  color: hsl(var(--foreground-muted));
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (pointer: coarse) {
+  .details {
+    min-height: 2.75rem;
+  }
 }
 .tile:hover .name,
 .tile:focus-visible .name {

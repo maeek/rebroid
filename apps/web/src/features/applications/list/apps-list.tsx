@@ -1,4 +1,5 @@
 'use client'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { appGalleryColumns, AppGalleryGrid } from '@/shared/ui/app-icon/app-gallery-grid'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
@@ -111,7 +112,7 @@ const AppsListContent = ({
             fillPage
             items={visibleApps}
             renderItem={app => renderApp(app, 'div')}
-            label='Apps'
+            label={inventoryLabels.managed}
             resetKey={JSON.stringify([search, statusFilter, ownershipFilter])}
             className={appGalleryColumns}
             rowClassName='gap-3'
@@ -126,7 +127,7 @@ const AppsListContent = ({
             scope='grid'
             artworkSize='page'
             headingLevel={2}
-            title='No matching apps'
+            title={`No matching ${inventoryLabels.managed.toLowerCase()}`}
             description='Try a different search or clear the filters.'
             actions={[
               {

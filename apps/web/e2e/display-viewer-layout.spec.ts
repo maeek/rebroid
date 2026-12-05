@@ -1,3 +1,4 @@
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test } from '@playwright/test'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
 import type { Page } from '@playwright/test'
@@ -169,7 +170,7 @@ test('the mobile device view fits a narrow, short viewport and retains both fram
   expect(homeBounds!.y).toBeLessThan(16)
   await expect(page.getByRole('banner')).toHaveCount(0)
   await expect(mobileNavigation).toBeVisible()
-  const bottomApps = mobileNavigation.getByRole('link', { name: 'Apps' })
+  const bottomApps = mobileNavigation.getByRole('link', { name: inventoryLabels.mobileManaged })
   expect((await bottomApps.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await device.click()
@@ -311,15 +312,22 @@ test('focused media keeps keyboard capture after blur, and the clipboard verifie
   await expect(page.locator('html')).toHaveAttribute('data-copied-text', 'Android selection ~łą')
   await page.getByRole('button', { name: 'Device clipboard' }).click()
   const dialog = page.getByRole('dialog', { name: 'Device clipboard' })
-  await dialog.getByRole('button', { name: 'Read from device' }).click()
+  await dialog.getByRole('button', { name: 'Read Android clipboard' }).click()
   const editor = dialog.getByRole('textbox', { name: 'Clipboard text' })
   await expect(editor).toHaveValue(androidText)
   await editor.fill('Local text ~łą')
   await editor.press('Control+c')
   await expect(page.locator('html')).toHaveAttribute('data-copy-count', '2')
-  await dialog.getByRole('button', { name: 'Send to device' }).click()
-  await expect(dialog.getByText('Saved to device clipboard.', { exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Copy to Android clipboard' }).click()
+  await expect(dialog.getByText('Copied to Android. Paste in the Android app.', { exact: true })).toBeVisible()
   expect(androidText).toBe('Local text ~łą')
+  await page.route('**/sessions/preview-session/clipboard', route => route.fulfill({ status: 503 }))
+  await dialog.getByRole('button', { name: 'Copy to Android clipboard' }).click()
+  await expect(dialog.getByText('Could not confirm the copy to Android.', { exact: false })).toBeVisible()
+  await expect(editor).toHaveValue('Local text ~łą')
+  await dialog.getByRole('button', { name: 'Read Android clipboard' }).click()
+  await expect(dialog.getByText('Could not read the Android clipboard.', { exact: false })).toBeVisible()
+  await expect(editor).toHaveValue('Local text ~łą')
 })
 
 for (const display of ['Main display', 'Virtual display'] as const) {

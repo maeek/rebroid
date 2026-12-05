@@ -93,7 +93,7 @@ export function ExternalViewerPage({ data, loading = false }: { data?: ViewerDat
     <StandardPage>
       <PageHeader
         title={data?.name ?? 'External device viewer'}
-        section={{ label: 'Devices', href: '/devices' }}
+        section={{ label: 'External devices', href: '/devices' }}
         actions={
           data?.session.audioSupported && !expired ? (
             <Button

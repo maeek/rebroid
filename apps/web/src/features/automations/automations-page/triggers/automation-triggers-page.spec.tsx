@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
@@ -45,9 +46,9 @@ const singleTargetPage = (
 describe('Triggers editor workflow', () => {
   it('retains a pending sort when submitting a search before navigation finishes', () => {
     render(<AutomationTriggersPreview />)
-    fireEvent.click(screen.getByRole('button', { name: 'Trigger' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Name' }))
     const first = new URL(push.mock.lastCall![0], 'https://rebroid.test')
-    const search = screen.getByPlaceholderText('Search triggers')
+    const search = screen.getByPlaceholderText('Search schedules')
     fireEvent.change(search, { target: { value: 'nightly' } })
     fireEvent.keyDown(search, { key: 'Enter' })
     const next = new URL(push.mock.lastCall![0], 'https://rebroid.test')
@@ -64,7 +65,7 @@ describe('Triggers editor workflow', () => {
     fireEvent.click(within(row).getByRole('button', { name: 'Open row actions' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Run now' }))
     expect(within(row).getByText('Queueing…')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'New trigger' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'New schedule' })).toBeEnabled()
     expect(runAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(previewTrigger.id)
 
     const { automationId, createdAt, id: automationTriggerId, ownerUserId, targetDeviceId } = previewTrigger
@@ -96,7 +97,7 @@ describe('Triggers editor workflow', () => {
   })
 
   it.each([
-    [true, 'Create app', '/apps/new'],
+    [true, inventoryLabels.create, '/apps/new'],
     [false, 'View apps', '/apps']
   ])('offers the missing app prerequisite with create permission %s', (canCreateApp, label, href) => {
     render(
@@ -109,7 +110,7 @@ describe('Triggers editor workflow', () => {
         triggersPage={{ items: [], total: 0, page: 1, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }}
       />
     )
-    expect(screen.getByRole('heading', { level: 2, name: 'No triggers yet' })).toBeVisible()
+    expect(screen.getByRole('heading', { level: 2, name: 'No schedules yet' })).toBeVisible()
     expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href)
     expect(screen.queryByRole('link', { name: 'New workflow' })).toBeNull()
   })
@@ -120,21 +121,29 @@ describe('Triggers editor workflow', () => {
 
     window.history.pushState(null, '', '/automations/triggers?create=1&tag=nightly')
     rerender(<AutomationTriggersPreview />)
-    const dialog = await screen.findByRole('dialog', { name: 'New trigger' })
+    const dialog = await screen.findByRole('dialog', { name: 'New schedule' })
     expect(within(dialog).getByRole('combobox', { name: /Workflow/ })).toHaveValue('')
     expect(within(dialog).getByRole('combobox', { name: /Target device/ })).toHaveValue('')
-    expect(within(dialog).getByRole('button', { name: 'Create trigger' })).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: 'Create schedule' })).toBeDisabled()
     expect(window.location.search).toBe('?tag=nightly')
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  it('preselects the saved workflow when creating its schedule', async () => {
+    window.history.replaceState(null, '', '/automations/triggers?create=1&workflow=preview-workflow')
+    render(<AutomationTriggersPreview />)
+    const dialog = await screen.findByRole('dialog', { name: 'New schedule' })
+    expect(within(dialog).getByRole('combobox', { name: /Workflow/ })).toHaveValue('Daily inventory check')
+    expect(window.location.search).toBe('')
+  })
+  
   it('saves the selected app, profile, schedule, and start policy with the existing contract', async () => {
     vi.mocked(createAutomationTriggerAction).mockResolvedValue(actionOk(previewTrigger))
     render(singleTargetPage)
-    fireEvent.click(screen.getByRole('button', { name: 'New trigger' }))
-    const dialog = await screen.findByRole('dialog', { name: 'New trigger' })
+    fireEvent.click(screen.getByRole('button', { name: 'New schedule' }))
+    const dialog = await screen.findByRole('dialog', { name: 'New schedule' })
     expect(within(dialog).getByRole('combobox', { name: /Workflow/ })).toHaveValue('Daily inventory check')
     expect(within(dialog).getByRole('combobox', { name: 'Profile' })).toBeVisible()
     fireEvent.change(within(dialog).getByRole('textbox', { name: /Name/ }), { target: { value: 'Nightly check' } })
@@ -144,7 +153,7 @@ describe('Triggers editor workflow', () => {
     const startup = within(dialog).getByRole('switch', { name: 'Start app if needed' })
     expect(startup).toBeChecked()
     fireEvent.click(startup)
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create trigger' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create schedule' }))
     await waitFor(() =>
       expect(createAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
@@ -164,8 +173,8 @@ describe('Triggers editor workflow', () => {
   it('searches workflow context and app identifiers, reuses tags, and creates new tags explicitly', async () => {
     vi.mocked(createAutomationTriggerAction).mockResolvedValue(actionOk(previewTrigger))
     render(<AutomationTriggersPreview />)
-    fireEvent.click(screen.getByRole('button', { name: 'New trigger' }))
-    const dialog = await screen.findByRole('dialog', { name: 'New trigger' })
+    fireEvent.click(screen.getByRole('button', { name: 'New schedule' }))
+    const dialog = await screen.findByRole('dialog', { name: 'New schedule' })
     const workflow = within(dialog).getByRole('combobox', { name: /Workflow/ })
     fireEvent.click(workflow)
     fireEvent.input(workflow, { target: { value: 'warehouse' } })
@@ -190,7 +199,7 @@ describe('Triggers editor workflow', () => {
     expect(await within(dialog).findByRole('button', { name: 'Remove Release QA' })).toBeVisible()
     expect(createAutomationTriggerAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('textbox', { name: /Name/ }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create trigger' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create schedule' }))
     await waitFor(() =>
       expect(createAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
@@ -209,7 +218,7 @@ describe('Triggers editor workflow', () => {
     vi.mocked(updateAutomationTriggerAction).mockResolvedValue(actionOk(previewTrigger))
     render(<AutomationTriggersPreview />)
     fireEvent.click(screen.getByRole('button', { name: 'Morning inventory' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Edit trigger' })
+    const dialog = await screen.findByRole('dialog', { name: 'Edit schedule' })
     const description = within(dialog).getByRole('textbox', { name: 'Description' })
     expect(description).toHaveValue(previewTrigger.description)
     fireEvent.change(description, { target: { value: '' } })
@@ -236,7 +245,7 @@ describe('Triggers editor workflow', () => {
       />
     )
     fireEvent.click(screen.getByRole('button', { name: 'Morning inventory' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Edit trigger' })
+    const dialog = await screen.findByRole('dialog', { name: 'Edit schedule' })
     expect(within(dialog).getByRole('combobox', { name: /Workflow/ })).toHaveAccessibleDescription(
       /no longer available/
     )
@@ -265,7 +274,7 @@ describe('Triggers editor workflow', () => {
     )
     expect(screen.getByRole('link', { name: applicationPreview.name })).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Morning inventory' }))
-    const dialog = within(await screen.findByRole('dialog', { name: 'Edit trigger' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Edit schedule' }))
     const target = dialog.getByRole('combobox', { name: /Target device/ })
     expect(target).toHaveAccessibleDescription(/no longer available/)
     const save = dialog.getByRole('button', { name: 'Save changes' })
@@ -314,7 +323,7 @@ describe('Triggers editor workflow', () => {
       />
     )
     fireEvent.click(screen.getByRole('button', { name: previewTrigger.name }))
-    const dialog = within(await screen.findByRole('dialog', { name: 'Edit trigger' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Edit schedule' }))
     expect(dialog.getByText('This workflow no longer accepts text for oldName, pin.')).toBeVisible()
     expect(dialog.queryByDisplayValue('old text')).toBeNull()
     if (hasTextInput) fireEvent.change(dialog.getByRole('textbox', { name: 'newName' }), { target: { value: 'ready' } })
@@ -343,7 +352,7 @@ describe('Triggers editor workflow', () => {
       />
     )
     fireEvent.click(screen.getByRole('button', { name: previewTrigger.name }))
-    const dialog = within(await screen.findByRole('dialog', { name: 'Edit trigger' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Edit schedule' }))
     const remove = dialog.getByRole('button', { name: 'Remove obsolete secrets' })
     fireEvent.click(remove)
     const confirmation = await screen.findByRole('dialog', { name: 'Remove obsolete secrets?' })
@@ -375,9 +384,9 @@ describe('Triggers editor workflow', () => {
         })
     )
     render(singleTargetPage)
-    fireEvent.click(screen.getByRole('button', { name: 'New trigger' }))
-    const dialog = await screen.findByRole('dialog', { name: 'New trigger' })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create trigger' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New schedule' }))
+    const dialog = await screen.findByRole('dialog', { name: 'New schedule' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create schedule' }))
     expect(within(dialog).getByRole('button', { name: 'Creating…' })).toBeDisabled()
     expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled()
     expect(within(dialog).getByRole('combobox', { name: /Target device/ })).toBeDisabled()
@@ -390,7 +399,7 @@ describe('Triggers editor workflow', () => {
     expect(within(dialog).getByRole('textbox', { name: /Name/ })).toHaveValue(
       'Daily inventory check on Inventory worker'
     )
-    expect(within(dialog).getByRole('button', { name: 'Create trigger' })).toBeEnabled()
+    expect(within(dialog).getByRole('button', { name: 'Create schedule' })).toBeEnabled()
   })
 
   it('keeps bulk enable/disable actions pending until the operation finishes', async () => {
@@ -445,9 +454,9 @@ describe('Triggers editor workflow', () => {
     render(<AutomationTriggersPreview />)
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select current page' }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Delete 1 selected triggers?' })
+    const dialog = await screen.findByRole('dialog', { name: 'Delete 1 selected schedules?' })
     expect(deleteAutomationTriggerAction).not.toHaveBeenCalled()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete triggers' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete schedules' }))
     expect(within(dialog).getByRole('button', { name: 'Deleting…' })).toBeDisabled()
     fireEvent.keyDown(dialog, { key: 'Escape' })
     expect(dialog).toBeVisible()

@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { isValidElement, Suspense, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
@@ -82,7 +83,7 @@ const resolveBoundary = async (entry: ReactNode | Promise<ReactNode>) => {
 describe('runtime page outage matrix', () => {
   it.each([
     ['Overview', () => PlatformOverviewPageEntry({})],
-    ['Create app', () => CreateAppPageEntry()],
+    [inventoryLabels.create, () => CreateAppPageEntry()],
     ['Build Google Play image', () => RuntimeImageBuilderPageEntry()],
     ['Build custom image', () => CustomRuntimeImageBuilderPageEntry()],
     ['Feature management', () => PlatformFeaturesPageEntry()],

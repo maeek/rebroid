@@ -1,5 +1,6 @@
 'use client'
 
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { useEffect, type ReactNode } from 'react'
 import { IconArrowRight } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -99,7 +100,7 @@ export const PlatformRecentAppsContent = ({
           href='/apps'
           className='inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-sm font-medium'
         >
-          All apps{' '}
+          {inventoryLabels.managed}{' '}
           <IconArrowRight
             className='size-4'
             aria-hidden='true'

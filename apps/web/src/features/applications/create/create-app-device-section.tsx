@@ -1,8 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
-import {
-  applyRedroidDisplayContainerArgs,
-  getRedroidDisplayProfile
-} from '@rebroid/android-application-core/redroid-runtime'
+import { applyRedroidDisplayContainerArgs } from '@rebroid/android-application-core/redroid-runtime'
 import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/ui/disclosure'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { FormField } from '@/components/ui/form-field'
@@ -10,7 +7,6 @@ import { Section } from '@/components/ui/section'
 import { Surface } from '@/components/ui/surface'
 import { Textarea } from '@/components/ui/textarea'
 import { Visible } from '@/components/ui/visible'
-import { AppDisplayPreview } from '@/features/applications/components/app-display-preview'
 import { verticalSettingClassName } from '@/features/applications/components/app-form-utils'
 import { formatRuntimeArguments } from '@/features/applications/domain/format-runtime-arguments'
 import { cn } from '@/lib/utils'
@@ -55,10 +51,6 @@ export const CreateAppDeviceSection = ({
   const customDisplayConfig =
     values.redroidDisplayProfileId === 'custom' ? (getCustomDisplayConfig(values) ?? undefined) : undefined
   const showDisplay = isRedroidRuntime && canChangeContainerArgs
-  const display =
-    values.redroidDisplayProfileId === 'custom'
-      ? (customDisplayConfig ?? null)
-      : getRedroidDisplayProfile(values.redroidDisplayProfileId)
   const redroidArgs =
     applyRedroidDisplayContainerArgs(
       values.containerImage,
@@ -77,48 +69,40 @@ export const CreateAppDeviceSection = ({
       contentClassName='gap-6'
     >
       {canChangeBaseImage || showDisplay ? (
-        <div
-          className={cn(
-            'grid items-start gap-4',
-            showDisplay && '@min-[42rem]/runtime:grid-cols-2 @min-[42rem]/runtime:gap-x-form-column'
-          )}
-        >
-          <div className='grid min-w-0 gap-4'>
-            <Visible when={canChangeBaseImage}>
-              <div className='grid min-w-0 gap-1.5'>
-                <FormField
-                  label='Runtime image'
-                  error={imageError}
-                  description='Container image used to boot Android.'
-                  layout='vertical'
-                  className={verticalSettingClassName}
+        <div className='grid min-w-0 items-start gap-4 @min-[42rem]/runtime:grid-cols-2 @min-[42rem]/runtime:gap-x-form-column'>
+          <Visible when={canChangeBaseImage}>
+            <div className='grid min-w-0 gap-1.5'>
+              <FormField
+                label='Runtime image'
+                error={imageError}
+                description='Container image used to boot Android.'
+                layout='vertical'
+                className={verticalSettingClassName}
+              >
+                <RuntimeImagePicker
+                  images={images}
+                  value={values.containerImage}
+                  aria-describedby={imageIncludesGooglePlay ? googlePlayHintId : undefined}
+                  onChange={value => onChange({ containerImage: value })}
+                />
+              </FormField>
+              {imageIncludesGooglePlay ? (
+                <p
+                  id={googlePlayHintId}
+                  className='text-xs leading-relaxed text-foreground-muted touch:text-sm/5'
                 >
-                  <RuntimeImagePicker
-                    images={images}
-                    value={values.containerImage}
-                    aria-describedby={imageIncludesGooglePlay ? googlePlayHintId : undefined}
-                    onChange={value => onChange({ containerImage: value })}
-                  />
-                </FormField>
-                {imageIncludesGooglePlay ? (
-                  <p
-                    id={googlePlayHintId}
-                    className='text-xs leading-relaxed text-foreground-muted touch:text-sm/5'
-                  >
-                    Google Play services included
-                  </p>
-                ) : null}
-              </div>
-            </Visible>
-            {showDisplay ? (
-              <CreateAppDisplaySection
-                values={values}
-                onChange={onChange}
-                fieldErrors={displayFieldErrors}
-              />
-            ) : null}
-          </div>
-          {showDisplay ? <AppDisplayPreview display={display} /> : null}
+                  Google Play services included
+                </p>
+              ) : null}
+            </div>
+          </Visible>
+          {showDisplay ? (
+            <CreateAppDisplaySection
+              values={values}
+              onChange={onChange}
+              fieldErrors={displayFieldErrors}
+            />
+          ) : null}
         </div>
       ) : null}
       <Visible when={canChangeContainerArgs}>

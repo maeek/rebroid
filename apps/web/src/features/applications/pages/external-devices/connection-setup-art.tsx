@@ -18,7 +18,7 @@ function ConnectionSetupProgress({ step }: { step?: number }) {
       aria-label='Device setup progress'
       className={styles.progress}
     >
-      {['Connect', 'Verify', 'Open viewer'].map((label, index) => {
+      {['Connect', 'Verify', 'Open live screen'].map((label, index) => {
         const complete = step !== undefined && index + 1 < step
         return (
           <li

@@ -1,5 +1,6 @@
 'use client'
 
+import { inventoryLabels, unifiedDeviceNavigation } from '@/shared/model/applications/inventory-labels'
 import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { IconArrowLeft, IconChevronRight, IconDots, IconLoader2, IconX } from '@tabler/icons-react'
 import Link from 'next/link'
@@ -61,9 +62,9 @@ export const MobileNavigation = ({
   const close = () => setOpen(false)
   const pathname = usePathname()
   const { isFeatureEnabled } = useFeatureFlags()
-  const destinations = [{ ...appsNavigationItem, name: 'Apps' }]
-  if (canBrowseDevices(user, isFeatureEnabled('feature.external-devices')))
-    destinations.push({ ...externalDevicesNavigationItem, name: 'Devices' })
+  const destinations = [{ ...appsNavigationItem, name: inventoryLabels.mobileManaged }]
+  if (!unifiedDeviceNavigation && canBrowseDevices(user, isFeatureEnabled('feature.external-devices')))
+    destinations.push({ ...externalDevicesNavigationItem, name: inventoryLabels.external })
   if (isFeatureEnabled('feature.workflows')) destinations.push(workflowsNavigationItem)
 
   useBackLayer(open && showAccount, () => setShowAccount(false))
@@ -109,7 +110,7 @@ export const MobileNavigation = ({
         </Surface>
       ) : null}
       {destinations.map(({ href, Icon, name }) => {
-        const active = isNavigationDestinationActive(pathname, href)
+        const active = isNavigationDestinationActive(pathname, href) || (unifiedDeviceNavigation && href === '/apps' && isNavigationDestinationActive(pathname, '/devices'))
         const current = pathname === href ? 'page' : 'location'
 
         return (
@@ -126,7 +127,7 @@ export const MobileNavigation = ({
             >
               <Icon className='size-5' />
             </span>
-            {name}
+            <span className='text-center leading-tight'>{name}</span>
           </Link>
         )
       })}

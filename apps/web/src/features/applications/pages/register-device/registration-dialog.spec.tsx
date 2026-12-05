@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
@@ -28,7 +29,7 @@ describe('external device registration', () => {
     expect(screen.queryByRole('spinbutton', { name: /TCP port/ })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Use USB' }))
     expect(screen.queryByRole('combobox', { name: 'USB device' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Register device' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: inventoryLabels.enroll })).toBeDisabled()
     expect(getBff).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Find USB devices' }))
@@ -56,7 +57,7 @@ describe('external device registration', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /IP address/ }), { target: { value: '192.168.1.20' } })
     fireEvent.change(screen.getByRole('spinbutton', { name: /TCP port/ }), { target: { value: '5556' } })
     expect(screen.queryByRole('button', { name: 'Find USB devices' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Register device' }))
+    fireEvent.click(screen.getByRole('button', { name: inventoryLabels.enroll }))
 
     await waitFor(() =>
       expect(sendBff).toHaveBeenCalledWith(externalDeviceBffPath, {
@@ -190,7 +191,7 @@ describe('external device registration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pairing code' }))
     fireEvent.change(screen.getByLabelText('Pairing IP address'), { target: { value: '192.168.1.18' } })
     fireEvent.change(screen.getByLabelText('Pairing port'), { target: { value: '40123' } })
-    fireEvent.change(screen.getByLabelText('Six-digit code'), { target: { value: '001234' } })
+    fireEvent.change(screen.getByLabelText('Android pairing code'), { target: { value: '001234' } })
     fireEvent.click(screen.getByRole('button', { name: 'Pair device' }))
     expect(await screen.findByText(/Enter the connection port/)).toBeVisible()
     expect(screen.getByRole('spinbutton', { name: /TCP port/ })).toHaveValue(null)
@@ -218,7 +219,7 @@ describe('external device registration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check connection' }))
 
     expect(await screen.findByText('Endpoint not approved')).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Allow this network' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Allow this device address' }))
     expect(await screen.findByText('TCP port reachable')).toBeVisible()
     expect(allowExternalDeviceAddressAction).toHaveBeenCalledWith('192.168.1.20:5555')
     expect(screen.getByRole('textbox', { name: /IP address/ })).toHaveValue('192.168.1.20')

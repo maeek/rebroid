@@ -1,8 +1,9 @@
-import { unstable_rethrow } from 'next/navigation'
+import { redirect, unstable_rethrow } from 'next/navigation'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { loadExternalViewer } from '@/server/orchestrator/external-devices/viewer'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
+import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { ExternalViewerPage } from './page-client'
 
 const ids = z.object({ id: z.uuid(), attachment: z.uuid(), retry: z.uuid().optional() })
@@ -28,6 +29,8 @@ export async function ExternalViewerPageEntry({
     )
   } catch (error) {
     unstable_rethrow(error)
+    if (error instanceof OrchestratorRequestError && error.details?.code === 'external_adb_attachment_changed')
+      redirect(externalDeviceHref(id, 'connection'))
     if (!(error instanceof OrchestratorRequestError || error instanceof PublicActionError)) throw error
     return <ExternalViewerPage />
   }

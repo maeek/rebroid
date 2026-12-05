@@ -51,6 +51,7 @@ export const AutomationEditorActions = ({
   onExport,
   onImport,
   onRunHistory,
+  onSchedule,
   onSave,
   onToggleYaml
 }: {
@@ -68,6 +69,7 @@ export const AutomationEditorActions = ({
   onDraftFromPrompt: () => void
   onExport: () => void
   onImport: () => void
+  onSchedule?: () => void
   onRunHistory?: () => void
   onSave: () => void
   onToggleYaml: () => void
@@ -188,6 +190,11 @@ export const AutomationEditorActions = ({
             <IconAdjustments className='size-4' />
             Workflow details
           </DropdownMenuItem>
+          {onSchedule && (
+            <DropdownMenuItem onSelect={() => { pendingMenuAction.current = onSchedule }}>
+              Schedule workflow…
+            </DropdownMenuItem>
+          )}
           {onRunHistory ? (
             <DropdownMenuItem
               className='gap-2 px-3 py-2'

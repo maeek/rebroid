@@ -78,8 +78,8 @@ test('trigger inputs align and closing retains the complete form until unmount',
   await page.setViewportSize({ width: 1440, height: 1100 })
   await page.goto('/skeleton-contract-test?editor=triggers')
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    await page.getByRole('button', { name: 'New trigger', exact: true }).click()
-    const dialog = page.getByRole('dialog', { name: 'New trigger', exact: true })
+    await page.getByRole('button', { name: 'New schedule', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'New schedule', exact: true })
     const name = dialog.getByRole('textbox', { name: /^Name/ })
     const tags = dialog.locator('[data-slot="multi-select-combobox"]').filter({
       has: page.getByRole('combobox', { name: 'Tags' })
@@ -114,7 +114,7 @@ test('trigger inputs align and closing retains the complete form until unmount',
         () => (window as unknown as { closingPopup: { incompleteFrames: number } }).closingPopup.incompleteFrames
       )
     ).toBe(0)
-    await expect(page.getByRole('button', { name: 'New trigger', exact: true })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'New schedule', exact: true })).toBeFocused()
   }
 })
 

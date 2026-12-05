@@ -1,3 +1,4 @@
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test } from '@playwright/test'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
 
@@ -121,6 +122,34 @@ for (const width of [390, 1440]) {
     ).toHaveAttribute('aria-current', 'page')
   })
 }
+
+test('external device search finds a live screen and its connection details', async ({ page }) => {
+  await page.goto('/skeleton-contract-test?editor=external-device-gallery')
+  const gallery = page.getByRole('region', { name: 'Registered devices' })
+  const search = gallery.getByRole('searchbox', { name: 'Search devices by name' })
+  await search.fill('phone 20')
+  const tile = gallery.getByRole('link', { name: 'Open live screen — Lab phone 20' })
+  await expect(tile).toBeInViewport()
+  await expect(tile).toHaveAccessibleDescription('Verified and connected')
+  await expect(tile).toHaveAttribute(
+    'href',
+    '/viewer/devices/external/00000000-0000-4000-8000-000000000020?attachment=10000000-0000-4000-8000-000000000020'
+  )
+  const details = gallery.getByRole('link', { name: 'Connection details — Lab phone 20' })
+  await expect(details).toBeInViewport()
+  await expect(details).toHaveAttribute(
+    'href',
+    '/devices/external/00000000-0000-4000-8000-000000000020?view=connection'
+  )
+  await search.fill('phone 02')
+  await expect(gallery.getByRole('link', { name: 'Connect… — Lab phone 02' })).toBeVisible()
+  await expect(gallery.getByRole('link', { name: /Open live screen/ })).toHaveCount(0)
+  await search.fill('missing')
+  await expect(gallery.getByRole('status')).toHaveText('No devices match this search.')
+  await gallery.getByRole('button', { name: 'Clear search' }).click()
+  await expect(gallery.getByRole('listitem')).toHaveCount(20)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+})
 
 test('workflow rows keep the latest run and failure action on one line', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -383,7 +412,7 @@ test('operations stays bounded and readable with many failing apps', async ({ pa
       'href',
       '/automations/runs/active'
     )
-    await expect(page.getByRole('link', { name: 'All apps', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: inventoryLabels.managed, exact: true })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'All workflows', exact: true })).toHaveAttribute('href', '/automations')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
     const attention = (await failures.boundingBox())!

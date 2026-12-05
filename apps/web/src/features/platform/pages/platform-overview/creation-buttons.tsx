@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { IconDeviceMobilePlus, IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -13,7 +14,7 @@ export function OverviewCreationButtons({ canCreate, canEnroll }: { canCreate: b
         >
           <Link href='/apps/new'>
             <IconPlus aria-hidden />
-            Create app
+            {inventoryLabels.create}
           </Link>
         </Button>
       )}
@@ -26,7 +27,7 @@ export function OverviewCreationButtons({ canCreate, canEnroll }: { canCreate: b
         >
           <Link href='/devices/new'>
             <IconDeviceMobilePlus aria-hidden />
-            Register device
+            {inventoryLabels.enroll}
           </Link>
         </Button>
       )}

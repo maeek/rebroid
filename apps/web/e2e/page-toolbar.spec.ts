@@ -1,3 +1,4 @@
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test } from '@playwright/test'
 
 for (const width of [320, 390, 768, 1440]) {
@@ -307,7 +308,7 @@ test('loading the next grid page keeps the active search visible', async ({ page
   await page.setViewportSize({ width: 1440, height: 900 })
   for (const [editor, param, label] of [
     ['workflows-loading', 'q', 'Search workflows'],
-    ['triggers-loading', 'q', 'Search triggers'],
+    ['triggers-loading', 'q', 'Search schedules'],
     ['activity-loading', 'search', 'Search actor, action, resource, or details']
   ]) {
     await page.goto(`/skeleton-contract-test?editor=${editor}&${param}=inventory&page=2`)
@@ -437,9 +438,9 @@ test('filters and selection share the wide breadcrumb row while narrow search st
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/skeleton-contract-test?editor=triggers')
 
-  const search = page.getByRole('searchbox', { name: 'Search triggers' })
+  const search = page.getByRole('searchbox', { name: 'Search schedules' })
   const filters = page.getByRole('button', { name: 'Filters', exact: true })
-  const heading = page.getByRole('heading', { name: 'Triggers', exact: true })
+  const heading = page.getByRole('heading', { name: 'Schedules', exact: true })
   const table = page.getByRole('table')
   const gridTop = (await table.boundingBox())!.y
 
@@ -465,7 +466,7 @@ test('filters and selection share the wide breadcrumb row while narrow search st
 test('list headers share the breadcrumb row on phones and wrap actions together', async ({ page }) => {
   for (const [editor, title, actionLabel, settingsLabel] of [
     ['workflows', 'Workflows', 'New workflow', 'Run history retention'],
-    ['triggers', 'Triggers', 'New trigger'],
+    ['triggers', 'Schedules', 'New schedule'],
     ['users-list', 'Users', 'New user', 'Password policy'],
     ['groups-list', 'Groups', 'New group'],
     ['scheduler', 'Maintenance tasks', 'New task'],
@@ -557,7 +558,7 @@ test('page toolbars share the breadcrumb row and the viewer keeps its local sear
   await page.setViewportSize({ width: 1440, height: 900 })
   const collapsedWidth = (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) ? '44px' : '36px'
   for (const [editor, label] of [
-    ['apps-gallery', 'Search apps'],
+    ['apps-gallery', `Search ${inventoryLabels.managed.toLowerCase()}`],
     ['workflows', 'Search workflows'],
     ['run-history', 'Search runs, targets, or errors'],
     ['run-history-loading', 'Search runs, targets, or errors'],

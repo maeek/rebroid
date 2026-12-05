@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { OverviewCreationActions } from '@/features/platform/pages/platform-overview/creation-actions'
@@ -39,8 +40,8 @@ it('keeps actionable destinations on Overview when the operator cannot run workf
   setAccess({ 'applications:create': true, 'devices:enroll-external': true })
   render(await PersonalShortcuts({ scope: 'all' }))
   render(await OverviewCreationActions())
-  expect(screen.getByRole('link', { name: 'Create app' })).toHaveAttribute('href', '/apps/new')
-  expect(screen.getByRole('link', { name: 'Register device' })).toHaveAttribute('href', '/devices/new')
+  expect(screen.getByRole('link', { name: inventoryLabels.create })).toHaveAttribute('href', '/apps/new')
+  expect(screen.getByRole('link', { name: inventoryLabels.enroll })).toHaveAttribute('href', '/devices/new')
   expect(screen.queryByRole('button', { name: 'New shortcut' })).not.toBeInTheDocument()
   expect(readShortcuts).not.toHaveBeenCalled()
 })
@@ -54,8 +55,8 @@ it.each([
     setAccess(permissions, false, external)
     render(await PersonalShortcuts({ scope: 'all' }))
     render(await OverviewCreationActions())
-    expect(screen.queryByRole('link', { name: 'Create app' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Register device' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: inventoryLabels.create })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: inventoryLabels.enroll })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'New shortcut' })).not.toBeInTheDocument()
     expect(readShortcuts).not.toHaveBeenCalled()
   }

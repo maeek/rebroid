@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import type { ReactNode } from 'react'
 import { render as renderWithProviders, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
@@ -82,7 +83,7 @@ describe('app resource navigation', () => {
   })
   it('links to Devices and ends the breadcrumb at the current app', () => {
     render(<AppResourceBreadcrumbs appName='Example' />)
-    expect(screen.getByRole('link', { name: 'Apps' })).toHaveAttribute('href', '/apps')
+    expect(screen.getByRole('link', { name: inventoryLabels.managed })).toHaveAttribute('href', '/apps')
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/apps')
     expect(screen.getByText('Example')).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByRole('link', { name: 'Example' })).toBeNull()

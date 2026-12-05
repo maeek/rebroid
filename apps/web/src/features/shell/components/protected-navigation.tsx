@@ -1,5 +1,6 @@
 'use client'
 
+import { inventoryLabels, unifiedDeviceNavigation } from '@/shared/model/applications/inventory-labels'
 import { useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -99,23 +100,35 @@ export const ProtectedNavigation = ({
         ))}
       </ul>
       <SectionHeader
-        title='Apps'
+        title={unifiedDeviceNavigation ? 'Devices' : inventoryLabels.managed}
         variant={variant}
-        actionHref={initialUser.canCreateApp ? '/apps/new' : undefined}
-        actionLabel='Create app'
+        actionHref={!unifiedDeviceNavigation && initialUser.canCreateApp ? '/apps/new' : undefined}
+        actionLabel={inventoryLabels.create}
         onNavigate={onNavigate}
       />
       <ul className={styles.list}>
         <NavLink
           href={appsNavigationItem.href}
-          label={appsNavigationItem.name}
+          label={inventoryLabels.managedLink}
           Icon={appsNavigationItem.Icon}
           isActive={pathname === appsNavigationItem.href}
+          shortcut={unifiedDeviceNavigation && initialUser.canCreateApp ? { href: '/apps/new', label: inventoryLabels.create } : undefined}
           variant={variant}
           onNavigate={onNavigate}
         />
+        {unifiedDeviceNavigation && canOpenExternalDevices && (
+          <NavLink
+            href={externalDevicesNavigationItem.href}
+            label={inventoryLabels.externalLink}
+            Icon={externalDevicesNavigationItem.Icon}
+            isActive={pathname === externalDevicesNavigationItem.href}
+            shortcut={initialUser.canEnrollExternalDevices ? { href: '/devices/new', label: inventoryLabels.enroll } : undefined}
+            variant={variant}
+            onNavigate={onNavigate}
+          />
+        )}
         {recentApps
-          .filter(app => !app.connectionHref)
+          .filter(app => !app.connectionHref || (unifiedDeviceNavigation && canOpenExternalDevices))
           .map(app => (
             <RecentAppLink
               key={app.id}
@@ -142,19 +155,19 @@ export const ProtectedNavigation = ({
           </li>
         ))}
       </ul>
-      {canOpenExternalDevices ? (
+      {!unifiedDeviceNavigation && canOpenExternalDevices && (
         <>
           <SectionHeader
-            title='Devices'
+            title={inventoryLabels.external}
             variant={variant}
-            actionHref={initialUser.canEnrollExternalDevices && externalDevicesEnabled ? '/devices/new' : undefined}
-            actionLabel='Register device'
+            actionHref={initialUser.canEnrollExternalDevices ? '/devices/new' : undefined}
+            actionLabel={inventoryLabels.enroll}
             onNavigate={onNavigate}
           />
           <ul className={styles.list}>
             <NavLink
               href={externalDevicesNavigationItem.href}
-              label={externalDevicesNavigationItem.name}
+              label={inventoryLabels.externalLink}
               Icon={externalDevicesNavigationItem.Icon}
               isActive={pathname === externalDevicesNavigationItem.href}
               variant={variant}
@@ -175,7 +188,7 @@ export const ProtectedNavigation = ({
               ))}
           </ul>
         </>
-      ) : null}
+      )}
 
       <Visible when={initialUser.canManageWorkflows === true && isFeatureEnabled('feature.workflows')}>
         <SectionHeader

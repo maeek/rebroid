@@ -1,5 +1,6 @@
 'use client'
 
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { useState, type ReactNode } from 'react'
 import { IconPlayerPlay } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
@@ -28,13 +29,21 @@ import type { ShortcutOptions } from '@/shared/contracts/workflow-shortcut'
 export function RunWorkflowOnDevice({
   workflow,
   disabled,
+  open: controlledOpen,
+  onOpenChange,
+  label = 'Run on device…',
   onNavigate
 }: {
   workflow: { id: string; name: string }
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  label?: string
   disabled?: boolean
   onNavigate?: (href: string) => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [localOpen, setLocalOpen] = useState(false)
+  const open = controlledOpen ?? localOpen
+  const setOpen = onOpenChange ?? setLocalOpen
   return (
     <Dialog
       open={open}
@@ -52,7 +61,7 @@ export function RunWorkflowOnDevice({
             aria-hidden
             className='size-4'
           />
-          Run on device…
+          {label}
         </Button>
       </DialogTrigger>
       <WorkflowDevicePicker
@@ -145,32 +154,37 @@ function WorkflowDeviceChoices({
     field = (
       <Notice
         title='No devices available'
-        description='You need an app or device you own to run this workflow.'
+        description='Choose a managed app or an external device that you own.'
       >
         <Button
           type='button'
           variant='outline'
           onClick={() => navigate('/apps')}
         >
-          Open Apps
+          View managed apps
         </Button>
+        {options.data?.canBrowseExternal && (
+          <Button type='button' variant='outline' onClick={() => navigate('/devices')}>
+            View external devices
+          </Button>
+        )}
       </Notice>
     )
   } else {
     field = (
       <FormField
         layout='vertical'
-        label='App or device'
+        label='Target device'
         required
       >
         <SingleSelectCombobox
           value={choice}
           onValueChange={setChoice}
-          placeholder='Choose an app or device'
+          placeholder='Choose a target'
           options={targets.map(item => ({
             value: item.kind + ':' + item.id,
             label: item.name,
-            group: item.kind === 'managed' ? 'Apps' : 'Devices'
+            group: item.kind === 'managed' ? inventoryLabels.managed : inventoryLabels.external
           }))}
         />
       </FormField>

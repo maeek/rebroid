@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
@@ -118,8 +119,8 @@ describe('feature-owned page loading states', () => {
   it('does not fetch runtime data for the inert app creation form', () => {
     const fetch = vi.spyOn(globalThis, 'fetch')
     renderLoading(<CreateAppPageLoading />)
-    expect(screen.getByRole('heading', { name: 'Create app' })).toBeVisible()
-    expect(screen.getByText('Display size')).toBeVisible()
+    expect(screen.getByRole('heading', { name: inventoryLabels.create })).toBeVisible()
+    expect(screen.getByText('Display preview')).toBeVisible()
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(fetch).not.toHaveBeenCalled()
     fetch.mockRestore()

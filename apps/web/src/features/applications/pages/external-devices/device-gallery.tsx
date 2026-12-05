@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { IconDeviceMobileOff, IconPhoto } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -10,16 +10,23 @@ import {
   type ExternalDevice,
   type ExternalDeviceScreenshot
 } from '@/shared/contracts/external-device'
-import { externalDeviceHref, externalDeviceStatusLabel } from '@/shared/model/applications/external-device-links'
+import {
+  externalDeviceHref,
+  externalDeviceStatusLabel,
+  externalDeviceViewerHref
+} from '@/shared/model/applications/external-device-links'
+import { SearchField } from '@/shared/ui/search-field'
 import styles from './device-gallery.module.css'
 
-function DeviceTile({ device, attachmentId }: { device: ExternalDevice; attachmentId?: string }) {
+function DeviceTile({ device, canUse, canPreview }: { device: ExternalDevice; canUse: boolean; canPreview: boolean }) {
+  const statusId = useId()
+  const attachmentId = canUse && device.connection.state === 'ready' ? device.connection.attachmentId : null
   const tile = useRef<HTMLAnchorElement>(null)
   const [preview, setPreview] = useState<string>()
   const [imageRatio, setImageRatio] = useState<number>()
   useEffect(() => {
     const node = tile.current
-    if (!node || !attachmentId || typeof IntersectionObserver === 'undefined') return
+    if (!node || !canPreview || !attachmentId || typeof IntersectionObserver === 'undefined') return
     let controller: AbortController | undefined
     let timer: ReturnType<typeof setTimeout>
     const observer = new IntersectionObserver(([entry]) => {
@@ -51,11 +58,15 @@ function DeviceTile({ device, attachmentId }: { device: ExternalDevice; attachme
       controller?.abort()
       observer.disconnect()
     }
-  }, [device.id, attachmentId])
+  }, [device.id, attachmentId, canPreview])
   const size = device.connection.displaySize
   const ratio = imageRatio ?? (size ? size.width / size.height : undefined)
   const offline = ['disconnected', 'offline'].includes(device.connection.state)
   const Placeholder = offline ? IconDeviceMobileOff : IconPhoto
+  const connectionHref = externalDeviceHref(device.id, 'connection')
+  let action = 'Connection details'
+  if (attachmentId) action = 'Open live screen'
+  else if (canUse && offline) action = 'Connect…'
   return (
     <li
       className={styles.item}
@@ -63,13 +74,14 @@ function DeviceTile({ device, attachmentId }: { device: ExternalDevice; attachme
     >
       <Link
         ref={tile}
-        href={externalDeviceHref(device.id, 'connection')}
+        href={attachmentId ? externalDeviceViewerHref(device.id, attachmentId) : connectionHref}
         prefetch={false}
-        aria-label={device.name}
+        aria-label={`${action} — ${device.name}`}
+        aria-describedby={statusId}
         className={styles.tile}
       >
         <div className={styles.frame}>
-          {preview ? (
+          {preview && canPreview && attachmentId ? (
             <img
               src={preview}
               alt={`Screen preview of ${device.name}`}
@@ -88,28 +100,68 @@ function DeviceTile({ device, attachmentId }: { device: ExternalDevice; attachme
           )}
         </div>
         <span className={styles.name}>{device.name}</span>
-        <span className={styles.status}>{externalDeviceStatusLabel[device.connection.state]}</span>
+        <span
+          id={statusId}
+          className={styles.status}
+        >
+          {externalDeviceStatusLabel[device.connection.state]}
+        </span>
+        <span className={styles.action}>{action}</span>
       </Link>
+      {attachmentId && (
+        <Link
+          href={connectionHref}
+          prefetch={false}
+          aria-label={`Connection details — ${device.name}`}
+          className={styles.details}
+        >
+          Connection details
+        </Link>
+      )}
     </li>
   )
 }
 
 export function DeviceGallery({
   devices,
+  canUse,
   canPreview,
   loading = false
 }: {
   devices: ExternalDevice[]
-  canPreview: (device: ExternalDevice) => boolean
+  canUse: (device: ExternalDevice) => boolean
+  canPreview: boolean
   loading?: boolean
 }) {
+  const [query, setQuery] = useState('')
+  const search = query.trim().toLocaleLowerCase()
+  const visibleDevices = devices.filter(device => device.name.toLocaleLowerCase().includes(search))
   return (
     <section
       aria-label='Registered devices'
       aria-busy={loading || undefined}
       className={styles.gallery}
     >
-      <h2 className='font-medium'>Registered devices</h2>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        <h2 className='font-medium'>Registered devices</h2>
+        {(devices.length > 1 || query || loading) && (
+          <SearchField
+            placeholder='Search devices by name'
+            value={query}
+            onValueChange={setQuery}
+            disabled={loading}
+            className='sm:max-w-64'
+          />
+        )}
+      </div>
+      {!loading && !visibleDevices.length && (
+        <p
+          role='status'
+          className='mt-4 text-sm text-foreground-muted'
+        >
+          No devices match this search.
+        </p>
+      )}
       <ul
         className={styles.track}
         aria-hidden={loading || undefined}
@@ -129,19 +181,14 @@ export function DeviceGallery({
                 </div>
               </li>
             ))
-          : devices.map(device => {
-              const attachmentId =
-                canPreview(device) && device.connection.state === 'ready'
-                  ? (device.connection.attachmentId ?? undefined)
-                  : undefined
-              return (
-                <DeviceTile
-                  key={device.id + ':' + (attachmentId ?? '')}
-                  device={device}
-                  attachmentId={attachmentId}
-                />
-              )
-            })}
+          : visibleDevices.map(device => (
+              <DeviceTile
+                key={device.id + ':' + (device.connection.attachmentId ?? '')}
+                device={device}
+                canUse={canUse(device)}
+                canPreview={canPreview}
+              />
+            ))}
       </ul>
     </section>
   )

@@ -8,6 +8,7 @@ import { AppResourcePreview } from '@/features/applications/detail/app-resource-
 import { appResourcePreviewFeatures } from '@/features/applications/detail/app-resource-preview-data'
 import { AppsGalleryPreview, GalleryShortcutsPreview } from '@/features/applications/list/apps-gallery-preview'
 import { AppsPageSkeleton } from '@/features/applications/list/apps-page-skeleton'
+import { ExternalDevicesPage } from '@/features/applications/pages/external-devices/page-client'
 import { StartupTimingsPreview } from '@/features/applications/viewer/diagnostics/startup-timings-preview'
 import { PinnedViewerProvider } from '@/features/applications/viewer/mini-player/pinned-viewer-provider'
 import {
@@ -221,6 +222,34 @@ export default async function SkeletonContractPage({
       </ConsoleShellPreview>
     )
   }
+  if (editor === 'external-device-gallery')
+    return (
+      <ConsoleShellPreview>
+        <ExternalDevicesPage
+          availability={{ enabled: true, status: 'available' }}
+          administrator={false}
+          canEnroll
+          canConnect
+          userId='preview-owner'
+          initialDevices={Array.from({ length: 20 }, (_, i) => ({
+            id: '00000000-0000-4000-8000-' + String(i + 1).padStart(12, '0'),
+            kind: 'external',
+            transport: 'tcp',
+            name: 'Lab phone ' + String(i + 1).padStart(2, '0'),
+            ownerUserId: 'preview-owner',
+            createdAt: '2026-01-01T12:00:00Z',
+            connection: {
+              state: i === 1 ? 'disconnected' : 'ready',
+              attachmentId: i === 1 ? null : '10000000-0000-4000-8000-' + String(i + 1).padStart(12, '0'),
+              attemptId: null,
+              observedAt: null,
+              failure: null,
+              displaySize: i === 2 ? { width: 1920, height: 1080 } : undefined
+            }
+          }))}
+        />
+      </ConsoleShellPreview>
+    )
   if (editor === 'apps-gallery-shell')
     return (
       <ConsoleShellPreview shortcuts={await previewShortcuts()}>

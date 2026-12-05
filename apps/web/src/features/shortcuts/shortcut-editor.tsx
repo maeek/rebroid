@@ -1,5 +1,6 @@
 'use client'
 
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -274,7 +275,7 @@ export function ShortcutEditor({
                 options={targets.map(item => ({
                   value: item.kind + ':' + item.id,
                   label: item.name,
-                  group: item.kind === 'managed' ? 'Apps' : 'Devices'
+                  group: item.kind === 'managed' ? inventoryLabels.managed : inventoryLabels.external
                 }))}
                 placeholder={
                   'Choose ' + (scope === 'external' ? 'a device' : 'an app' + (scope === 'all' ? ' or device' : ''))

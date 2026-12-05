@@ -1,3 +1,4 @@
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test, type Page } from '@playwright/test'
 
 const openBuilder = async (page: Page, mode: string, width: number, state = 'idle') => {
@@ -84,7 +85,7 @@ test('build states keep logs stable and expose result navigation', async ({ page
         await expect(page.getByRole('button', { name: 'Build in progress' })).toBeDisabled()
       }
       if (state === 'succeeded') {
-        await expect(page.getByRole('link', { name: 'Create app' })).toHaveAttribute('href', /image=/)
+        await expect(page.getByRole('link', { name: inventoryLabels.create })).toHaveAttribute('href', /image=/)
         await expect(
           page.getByRole('region', { name: 'Build status' }).getByRole('link', { name: /local\/redroid-/ })
         ).toHaveAttribute('href', '/runtime/images/sha256%3Apreview-image')

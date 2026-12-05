@@ -75,7 +75,7 @@ export function DeviceDetailShell({
     <StandardPage className={view === 'connection' ? setupStyles.page : undefined}>
       <PageHeader
         title={title}
-        section={{ label: 'Devices', href: '/devices' }}
+        section={{ label: 'External devices', href: '/devices' }}
         description={description}
         actions={actions}
       />

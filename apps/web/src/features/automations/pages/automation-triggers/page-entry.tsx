@@ -12,7 +12,7 @@ export async function AutomationTriggersPageEntry({
   if (!result.ok)
     return (
       <AutomationPageUnavailable
-        title='Triggers'
+        title='Schedules'
         requestId={result.requestId}
       />
     )

@@ -1,3 +1,4 @@
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test } from '@playwright/test'
 
 test('the desktop account menu links directly to Preferences and Security', async ({ page }) => {
@@ -78,7 +79,7 @@ test('the mobile More drawer starts with an account entry that opens inline Them
   const entry = navigation.getByRole('button', { name: 'Account: Preview operator' })
   await expect(entry).toBeInViewport()
   expect((await entry.boundingBox())!.y).toBeLessThan(
-    (await navigation.getByRole('link', { name: 'All apps', exact: true }).boundingBox())!.y
+    (await navigation.getByRole('link', { name: inventoryLabels.managedLink, exact: true }).boundingBox())!.y
   )
   await entry.click()
   const drawer = page.getByRole('dialog', { name: 'Account', exact: true })

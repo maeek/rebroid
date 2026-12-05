@@ -1,3 +1,4 @@
+import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { expect, test } from '@playwright/test'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
 import type { WebSocketRoute } from '@playwright/test'
@@ -508,7 +509,7 @@ test('viewer layout keeps breadcrumbs above the device and preserves the mounted
   const initialBreadcrumbs = (await breadcrumbs.boundingBox())!
   const initialNavigation = (await navigation.boundingBox())!
   const initialFrame = (await frame.boundingBox())!
-  const appsCrumb = (await breadcrumbs.getByRole('link', { name: 'Apps' }).boundingBox())!
+  const appsCrumb = (await breadcrumbs.getByRole('link', { name: inventoryLabels.managed }).boundingBox())!
   const layoutButton = (await layout.boundingBox())!
   expect(Math.abs(layoutButton.y + layoutButton.height / 2 - (appsCrumb.y + appsCrumb.height / 2))).toBeLessThan(2)
   await frame.evaluate(element => element.setAttribute('data-retained', 'true'))

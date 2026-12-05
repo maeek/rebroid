@@ -7,6 +7,7 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Textarea } from '@/components/ui/textarea'
+import { requestClipboard } from '@/features/applications/viewer/display/live-clipboard'
 
 const androidControls = [
   { command: 'back', label: 'Back' },
@@ -31,22 +32,38 @@ export function ExternalViewerControls({
 }) {
   const [pending, setPending] = useState('')
   const [error, setError] = useState('')
-  const request = async (operation: string, path: 'actions' | 'clipboard', body: Record<string, string>) => {
+  const [feedback, setFeedback] = useState('')
+  const request = async (operation: string) => {
     if (pending) return
     setPending(operation)
     setError('')
+    setFeedback('')
     try {
-      if (operation === 'read') onReadClipboard()
+      const signal = AbortSignal.timeout(6_000)
+      if (operation === 'read') {
+        onReadClipboard()
+        await requestClipboard(sessionId, { action: 'read' }, signal, '/external-display')
+        return
+      }
+      if (operation === 'write') {
+        await requestClipboard(sessionId, { action: 'write', text: clipboard }, signal, '/external-display')
+        setFeedback('Copied to Android. Paste in the Android app.')
+        return
+      }
       const route = `/external-display/rebroid/display/public/sessions/${encodeURIComponent(sessionId)}`
-      const response = await fetch(`${route}/${path}`, {
+      const response = await fetch(`${route}/actions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(6_000)
+        body: JSON.stringify({ command: operation }),
+        signal
       })
       if (!response.ok) throw new Error('Viewer operation failed.')
     } catch {
-      setError('The live viewer could not complete the action. Check the connection and try again.')
+      if (operation === 'read')
+        setError('Could not read the Android clipboard. Check the viewer connection and try again.')
+      else if (operation === 'write')
+        setError('Could not confirm the copy to Android. Check the Android clipboard before retrying.')
+      else setError('The live viewer could not complete the action. Check the connection and try again.')
     } finally {
       setPending('')
     }
@@ -68,7 +85,7 @@ export function ExternalViewerControls({
               pending={pending === command}
               pendingLabel='Sending…'
               disabled={Boolean(pending)}
-              onClick={() => void request(command, 'actions', { command })}
+              onClick={() => void request(command)}
             >
               {label}
             </MutationButton>
@@ -88,30 +105,43 @@ export function ExternalViewerControls({
               name='clipboard'
               value={clipboard}
               maxLength={64 * 1024}
-              onChange={event => onClipboardChange(event.target.value)}
+              disabled={Boolean(pending)}
+              onChange={event => {
+                onClipboardChange(event.target.value)
+                setFeedback('')
+                setError('')
+              }}
             />
           </FormField>
+          {feedback && (
+            <p
+              role='status'
+              className='text-sm text-foreground-muted'
+            >
+              {feedback}
+            </p>
+          )}
           <div className='flex flex-wrap gap-2'>
             <MutationButton
               variant='outline'
               pending={pending === 'read'}
               pendingLabel='Reading…'
               disabled={Boolean(pending)}
-              onClick={() => void request('read', 'clipboard', { action: 'read' })}
+              onClick={() => void request('read')}
             >
-              Read device clipboard
+              Read Android clipboard
             </MutationButton>
             <MutationButton
               variant='outline'
               pending={pending === 'write'}
               pendingLabel='Sending…'
               disabled={Boolean(pending) || !clipboard}
-              onClick={() => void request('write', 'clipboard', { action: 'write', text: clipboard })}
+              onClick={() => void request('write')}
             >
-              Send to device
+              Copy to Android clipboard
             </MutationButton>
             <CopyButton
-              aria-label='Copy clipboard text'
+              label='Copy to this device'
               value={clipboard}
               disabled={!clipboard}
             />

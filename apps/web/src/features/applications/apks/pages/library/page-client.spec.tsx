@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { uploadApkWithProgress } from '@/features/applications/apks/upload'
@@ -64,7 +65,7 @@ describe('APK library app links', () => {
     render(<ApkLibraryPageClient initialData={data} />)
     const inspector = screen.getByRole('dialog', { name: /^Stockroom$/ })
     expect(within(inspector).getByText('Warehouse QA')).toBeVisible()
-    expect(within(inspector).getByRole('link', { name: 'Create app with this APK' })).toHaveAttribute(
+    expect(within(inspector).getByRole('link', { name: inventoryLabels.fromApk })).toHaveAttribute(
       'href',
       '/apps/new?apk=4a9f1104-5278-4496-a856-c28a0f1f402b'
     )

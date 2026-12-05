@@ -1,5 +1,6 @@
 'use client'
 
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -154,7 +155,7 @@ export const ApkLibraryInspector = ({
                 {displayed.selectableUploadId ? (
                   <Button asChild>
                     <Link href={`/apps/new?${new URLSearchParams({ apk: displayed.selectableUploadId })}`}>
-                      Create app with this APK
+                      {inventoryLabels.fromApk}
                     </Link>
                   </Button>
                 ) : null}

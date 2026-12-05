@@ -95,7 +95,7 @@ export function AutomationTriggerFormDialog({
           showCloseButton={!saving}
         >
           <DialogHeader className='shrink-0 pr-6'>
-            <DialogTitle>{form?.id ? 'Edit trigger' : 'New trigger'}</DialogTitle>
+            <DialogTitle>{form?.id ? 'Edit schedule' : 'New schedule'}</DialogTitle>
             <DialogDescription>Choose a workflow, target device, and schedule.</DialogDescription>
           </DialogHeader>
           {form ? (
@@ -112,7 +112,7 @@ export function AutomationTriggerFormDialog({
                   className='grid min-w-0 items-start gap-x-form-column gap-y-6 lg:grid-cols-2 xl:grid-cols-3'
                 >
                   <fieldset className='grid min-w-0 gap-4'>
-                    <legend className='mb-4 text-sm font-medium'>Trigger details</legend>
+                    <legend className='mb-4 text-sm font-medium'>Schedule details</legend>
                     <FormField
                       label='Name'
                       field='name'
@@ -131,7 +131,7 @@ export function AutomationTriggerFormDialog({
                     <FormField
                       label='Description'
                       field='description'
-                      description='Explain what this trigger runs and when to use it.'
+                      description='Describe when this workflow should run.'
                       layout='vertical'
                     >
                       <Textarea
@@ -293,7 +293,7 @@ export function AutomationTriggerFormDialog({
                       open={confirmSecretRemoval}
                       onOpenChange={setConfirmSecretRemoval}
                       title='Remove obsolete secrets?'
-                      description={`Saving this trigger will delete the saved overrides for ${obsoleteSecretKeys.join(', ')}.`}
+                      description={`Saving this schedule will delete the saved overrides for ${obsoleteSecretKeys.join(', ')}.`}
                       confirmLabel='Remove secrets'
                       onConfirm={() => {
                         onUpdateForm(current => {
@@ -366,7 +366,7 @@ export function AutomationTriggerFormDialog({
                   disabled={form.name.trim().length < 2 || !validTarget}
                 >
                   {form.id ? <IconDeviceFloppy className='size-4' /> : <IconPlus className='size-4' />}
-                  {form.id ? 'Save changes' : 'Create trigger'}
+                  {form.id ? 'Save changes' : 'Create schedule'}
                 </MutationButton>
               </DialogFooter>
             </form>

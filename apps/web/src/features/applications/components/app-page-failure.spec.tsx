@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { AppPageFailure } from './app-page-failure'
@@ -9,7 +10,7 @@ describe('App page recovery', () => {
   it('explains invalid links and leads back to the app list', () => {
     render(<AppPageFailure failure={{ kind: 'invalid-link' }} />)
     expect(screen.getByRole('heading', { name: 'Invalid app link', level: 1 })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'View all apps' })).toHaveAttribute('href', '/apps')
+    expect(screen.getByRole('link', { name: `View ${inventoryLabels.managed.toLowerCase()}` })).toHaveAttribute('href', '/apps')
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
 

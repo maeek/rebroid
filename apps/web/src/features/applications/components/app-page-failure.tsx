@@ -1,5 +1,6 @@
 'use client'
 
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { StateView } from '@/shared/ui/state-view'
@@ -12,7 +13,7 @@ export type AppPageFailureState = {
 const failureContent = {
   'invalid-link': {
     title: 'Invalid app link',
-    description: 'This link doesn’t point to an app. Find the app in All apps or ask for a new link.'
+    description: `Find your ${inventoryLabels.managedItem} in ${inventoryLabels.managed} or ask for a new link.`
   },
   'not-found': {
     title: 'App not found',
@@ -50,7 +51,7 @@ export const AppPageFailure = ({ failure = { kind: 'not-found' } }: { failure?: 
               }
             ]
           : []),
-        { label: 'View all apps', href: '/apps', variant: kind === 'unavailable' ? 'secondary' : 'primary' }
+        { label: `View ${inventoryLabels.managed.toLowerCase()}`, href: '/apps', variant: kind === 'unavailable' ? 'secondary' : 'primary' }
       ]}
     />
   )

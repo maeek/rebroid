@@ -1,3 +1,4 @@
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { sendBff } from '@/lib/http/bff'
@@ -69,20 +70,20 @@ describe('external devices console', () => {
         userId='owner'
       />
     )
-    const headerAction = within(screen.getByRole('banner')).getByRole('button', { name: 'Register device' })
-    const emptyStateAction = within(screen.getByRole('status')).getByRole('button', { name: 'Register device' })
+    const headerAction = within(screen.getByRole('banner')).getByRole('button', { name: inventoryLabels.enroll })
+    const emptyStateAction = within(screen.getByRole('status')).getByRole('button', { name: inventoryLabels.enroll })
 
     fireEvent.click(headerAction)
-    const dialog = await screen.findByRole('dialog', { name: 'Register device' })
+    const dialog = await screen.findByRole('dialog', { name: inventoryLabels.enroll })
     expect(within(dialog).queryByRole('radio', { name: 'USB' })).not.toBeInTheDocument()
     expect(within(dialog).getByRole('heading', { name: 'Wireless pairing' })).toBeVisible()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enter TCP address manually' }))
     expect(within(dialog).getByRole('textbox', { name: /IP address/ })).toBeVisible()
     fireEvent.change(within(dialog).getByRole('spinbutton', { name: /TCP port/ }), { target: { value: '5556' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Register device' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: inventoryLabels.enroll })).toBeNull())
     fireEvent.click(emptyStateAction)
-    const reopened = within(await screen.findByRole('dialog', { name: 'Register device' }))
+    const reopened = within(await screen.findByRole('dialog', { name: inventoryLabels.enroll }))
     fireEvent.click(reopened.getByRole('button', { name: 'Enter TCP address manually' }))
     expect(reopened.getByRole('spinbutton', { name: /TCP port/ })).toHaveValue(5555)
   })
@@ -100,14 +101,13 @@ describe('external devices console', () => {
         openRegistration
       />
     )
-    const dialog = within(await screen.findByRole('dialog', { name: 'Register device' }))
+    const dialog = within(await screen.findByRole('dialog', { name: inventoryLabels.enroll }))
     fireEvent.click(dialog.getByRole('button', { name: 'Enter TCP address manually' }))
     fireEvent.change(dialog.getByRole('textbox', { name: /IP address/ }), { target: { value: '192.168.1.20' } })
     fireEvent.change(dialog.getByRole('spinbutton', { name: /TCP port/ }), { target: { value: '5555' } })
     fireEvent.change(dialog.getByRole('textbox', { name: 'Name' }), { target: { value: vm.name } })
-    fireEvent.click(dialog.getByRole('button', { name: 'Register device' }))
+    fireEvent.click(dialog.getByRole('button', { name: inventoryLabels.enroll }))
     await waitFor(() => expect(replace).toHaveBeenCalledWith(`/devices/external/${vm.id}?view=connection`))
-    expect(await screen.findByRole('link', { name: vm.name })).toBeVisible()
   })
   it('loads visible owned previews and releases them when they leave the row', async () => {
     const ready = { ...vm, connection: { ...disconnected, state: 'ready' as const, attachmentId: attemptId } }
@@ -137,8 +137,14 @@ describe('external devices console', () => {
           userId='owner'
         />
       )
-      const link = screen.getByRole('link', { name: vm.name })
-      expect(link).toHaveAttribute('href', `/devices/external/${vm.id}?view=connection`)
+      const link = screen.getByRole('link', { name: `Open live screen — ${vm.name}` })
+      expect(link).toHaveAttribute('href', `/viewer/devices/external/${vm.id}?attachment=${attemptId}`)
+      expect(link).toHaveAccessibleDescription('Verified and connected')
+      expect(screen.getByRole('link', { name: `Connection details — ${vm.name}` })).toHaveAttribute(
+        'href',
+        `/devices/external/${vm.id}?view=connection`
+      )
+      expect(screen.queryByRole('link', { name: 'Open live screen — Other phone' })).toBeNull()
       expect(observe.mock.calls).toEqual([[link]])
       act(() => reportVisibility([{ isIntersecting: true }]))
       expect(await screen.findByRole('img', { name: 'Screen preview of Android VM' })).toBeVisible()
@@ -154,6 +160,81 @@ describe('external devices console', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+
+  it('finds devices by name and opens a verified screen without screenshot permission', () => {
+    const devices = Array.from({ length: 20 }, (_, i) => ({
+      ...vm,
+      id: 'device-' + i,
+      name: 'Lab phone ' + String(i + 1).padStart(2, '0'),
+      connection: { ...disconnected, state: 'ready' as const, attachmentId: attemptId }
+    }))
+    render(
+      <ExternalDevicesPage
+        initialDevices={devices}
+        availability={{ enabled: true, status: 'available' }}
+        administrator={false}
+        canEnroll={false}
+        canConnect
+        userId='owner'
+      />
+    )
+    const field = screen.getByRole('searchbox', { name: 'Search devices by name' })
+    fireEvent.change(field, { target: { value: 'PHONE 20' } })
+    expect(screen.getByRole('link', { name: 'Open live screen — Lab phone 20' })).toHaveAttribute(
+      'href',
+      `/viewer/devices/external/device-19?attachment=${attemptId}`
+    )
+    expect(screen.queryByRole('link', { name: /Lab phone 01/ })).toBeNull()
+    fireEvent.change(field, { target: { value: 'missing' } })
+    expect(screen.getByRole('status')).toHaveTextContent('No devices match this search.')
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(screen.getByRole('link', { name: 'Open live screen — Lab phone 01' })).toBeVisible()
+  })
+
+  it('replaces a stale viewer link when refreshed inventory reports a disconnection', () => {
+    const props = {
+      availability: { enabled: true, status: 'available' as const },
+      administrator: false,
+      canEnroll: true,
+      canConnect: true,
+      userId: 'owner'
+    }
+    const { rerender } = render(
+      <ExternalDevicesPage
+        {...props}
+        initialDevices={[{ ...vm, connection: { ...disconnected, state: 'ready', attachmentId: attemptId } }]}
+      />
+    )
+    expect(screen.getByRole('link', { name: `Open live screen — ${vm.name}` })).toBeVisible()
+    rerender(
+      <ExternalDevicesPage
+        {...props}
+        initialDevices={[vm]}
+      />
+    )
+    expect(screen.queryByRole('link', { name: /Open live screen/ })).toBeNull()
+    expect(screen.getByRole('link', { name: `Connect… — ${vm.name}` })).toHaveAttribute(
+      'href',
+      `/devices/external/${vm.id}?view=connection`
+    )
+  })
+
+  it('keeps enrollment-only users in connection details', () => {
+    render(
+      <ExternalDevicesPage
+        initialDevices={[{ ...vm, connection: { ...disconnected, state: 'ready', attachmentId: attemptId } }]}
+        availability={{ enabled: true, status: 'available' }}
+        administrator={false}
+        canEnroll
+        canConnect={false}
+        userId='owner'
+      />
+    )
+    expect(screen.queryByRole('link', { name: /Open live screen/ })).toBeNull()
+    expect(screen.getByRole('link', { name: `Connection details — ${vm.name}` })).toHaveAccessibleDescription(
+      'Verified and connected'
+    )
   })
 
   it.each([
@@ -172,10 +253,10 @@ describe('external devices console', () => {
       />
     )
     expect(screen.getByText(message)).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'Register device' })).toBeNull()
+    expect(screen.queryByRole('button', { name: inventoryLabels.enroll })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Forget device…' })).toBeNull()
-    expect(screen.getByRole('link', { name: vm.name })).toBeVisible()
+    expect(screen.getByRole('link', { name: `Connection details — ${vm.name}` })).toBeVisible()
   })
 
   it('accepts a Shell code even when notification delivery was not acknowledged, then opens the verified viewer', async () => {
@@ -189,11 +270,11 @@ describe('external devices console', () => {
         owned
       />
     )
-    const input = screen.getByRole('textbox', { name: 'Code from phone notification' })
+    const input = screen.getByRole('textbox', { name: 'Code from the Rebroid notification' })
     const progress = screen.getByRole('list', { name: 'Device setup progress' })
     expect(within(progress).getByRole('listitem', { current: 'step' })).toHaveTextContent('Verify')
     expect(input).toBeVisible()
-    expect(screen.queryByRole('link', { name: 'Open viewer' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Open live screen' })).toBeNull()
     vi.mocked(sendBff).mockRejectedValueOnce(new Error('Lost acknowledgement'))
     fireEvent.click(screen.getByRole('button', { name: 'Send code to phone' }))
     expect(await screen.findByText(/Delivery could not be confirmed/)).toBeVisible()
@@ -206,11 +287,11 @@ describe('external devices console', () => {
     fireEvent.change(input, { target: { value: '001234' } })
     fireEvent.click(screen.getByRole('button', { name: 'Verify phone' }))
     expect(sendBff).toHaveBeenLastCalledWith(path, { action: 'verify', proof: 'phone_code', attemptId, code: '001234' })
-    expect(await screen.findByRole('link', { name: 'Open viewer' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Open live screen' })).toHaveAttribute(
       'href',
       `/viewer/devices/external/${vm.id}?attachment=verified-attachment`
     )
-    expect(within(progress).getByRole('listitem', { current: 'step' })).toHaveTextContent('Open viewer')
+    expect(within(progress).getByRole('listitem', { current: 'step' })).toHaveTextContent('Open live screen')
   })
 
   it('verifies a TCP connection and forgets its registration after disconnecting', async () => {
