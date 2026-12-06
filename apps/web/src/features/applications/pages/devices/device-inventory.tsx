@@ -1,0 +1,486 @@
+'use client'
+import { useCallback, useLayoutEffect, useMemo, useTransition, type ReactNode } from 'react'
+import { IconListCheck, IconPlus } from '@tabler/icons-react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
+import { GalleryChoices } from '@/features/applications/list/components/apps-gallery-toolbar'
+import { AppsListBulkDialog } from '@/features/applications/list/components/apps-list-bulk-dialog'
+import { AppsListProvider } from '@/features/applications/list/components/apps-list-context'
+import { AppsListItem } from '@/features/applications/list/components/apps-list-item'
+import { AppsSelectionActions } from '@/features/applications/list/components/apps-selection-actions'
+import { useAppsListController } from '@/features/applications/list/components/use-apps-list-controller'
+import { managedDeviceSearchArtwork, externalDeviceSearchArtwork } from '@/shared/contracts/workspace-search'
+import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
+import { AppGalleryGrid } from '@/shared/ui/app-icon/app-gallery-grid'
+import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
+import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { PageHeader } from '@/shared/ui/page/page-header'
+import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { StateView } from '@/shared/ui/state-view'
+import { AvailabilityNotice } from '../external-devices/availability-notice'
+import { DeviceTile } from '../external-devices/device-gallery'
+import styles from '../external-devices/device-gallery.module.css'
+import {
+  addDeviceAction,
+  deviceAction,
+  managementLabels,
+  packageMatch,
+  matchesInventory,
+  readFilters,
+  sortOptions,
+  sourceOptions,
+  statusOptions,
+  statusForDevice,
+  titleForDevice,
+  ownershipOptions,
+  type ExternalInventory
+} from './inventory-model'
+import { InventoryRow } from './inventory-row'
+import type { getAppsListPageData } from '../apps-list/page-data.server'
+import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
+
+type Props = {
+  openedAt: Record<string, number>
+  managed: Awaited<ReturnType<typeof getAppsListPageData>>
+  external: ExternalInventory | null
+  externalError: boolean
+}
+export function DeviceInventory({ managed, external, externalError, openedAt }: Props) {
+  const router = useRouter()
+  const [retrying, retry] = useTransition()
+  const params = useSearchParams()
+  const filters = useMemo(() => readFilters(params), [params])
+  const gallery = params.get('view') !== 'list'
+  const sort = params.get('sort') ?? 'name'
+  const userId = managed.currentOwnerUserId
+  const inventoryFilter = useCallback(
+    (app: AppGalleryItem) => matchesInventory(app, filters, userId),
+    [filters, userId]
+  )
+  const {
+    allApps,
+    visibleApps,
+    hasApps,
+    contextValue: c,
+    refreshError
+  } = useAppsListController({ ...managed, yourApps: managed.apps, inventoryFilter })
+  const rows = useMemo(
+    () =>
+      [...visibleApps, ...(external?.devices ?? []).filter(device => matchesInventory(device, filters, userId))].sort(
+        (a, b) => {
+          if (sort === 'recent') {
+            const difference = (openedAt[b.id] ?? -1) - (openedAt[a.id] ?? -1)
+            if (difference) return difference
+          }
+          if (sort === 'running') {
+            const running = (device: typeof a) =>
+              device.kind === 'managed' ? device.running : device.connection.state === 'ready'
+            const difference = Number(running(b)) - Number(running(a))
+            if (difference) return difference
+          }
+          const comparison =
+            a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }) || a.id.localeCompare(b.id)
+          return sort === 'descending' ? -comparison : comparison
+        }
+      ),
+    [visibleApps, external, filters, userId, sort, openedAt]
+  )
+  const pageSize = 30
+  const managedRows = rows.filter(device => device.kind === 'managed')
+  const externalRows = rows.filter(device => device.kind === 'external')
+  const groupPage = (key: string, count: number) => {
+    const total = Math.max(1, Math.ceil(count / pageSize))
+    const page = Math.min(total, Math.max(1, Number.parseInt(params.get(key) ?? '1', 10) || 1))
+    return { start: (page - 1) * pageSize, end: page * pageSize, page, total, key }
+  }
+  const managedPage = groupPage('page', managedRows.length)
+  const externalPage = groupPage('externalPage', externalRows.length)
+  const searchDevices = (text: string) => {
+    const query = text.trim()
+    const scope = { ...filters, query }
+    const candidates = query ? [...allApps, ...(external?.devices ?? [])] : rows
+    return candidates
+      .filter(device => matchesInventory(device, scope, userId))
+      .map(device => {
+        const href = titleForDevice(device)
+        const detail = packageMatch(device, query) ?? statusForDevice(device)
+        const keywords = [device.id]
+        if (device.kind === 'managed') {
+          keywords.push(device.apkLabel ?? '', device.apkPackageName ?? '', device.ownerDisplayName ?? '')
+        }
+        return {
+          key: href,
+          href,
+          title: device.name,
+          artwork: device.kind === 'managed' ? managedDeviceSearchArtwork(device.icon) : externalDeviceSearchArtwork,
+          detail: [managementLabels[device.kind], detail, device.id.slice(-8)].join(' · '),
+          keywords: keywords.join(' ')
+        }
+      })
+  }
+  const change = (name: string, value: string) => {
+    const url = new URL(window.location.href)
+    if (
+      !value ||
+      value === 'all' ||
+      (name === 'sort' && value === 'name') ||
+      (name === 'view' && value === 'gallery') ||
+      ((name === 'page' || name === 'externalPage') && value === '1')
+    )
+      url.searchParams.delete(name)
+    else url.searchParams.set(name, value)
+    if (name !== 'page' && name !== 'externalPage') {
+      url.searchParams.delete('page')
+      url.searchParams.delete('externalPage')
+    }
+    window.history.replaceState({ deviceInventoryScroll: 0 }, '', url)
+  }
+  useLayoutEffect(() => {
+    const state = window.history.state as { deviceInventoryScroll?: unknown } | null
+    const saved = state?.deviceInventoryScroll
+    if (typeof saved === 'number' && saved > 0) window.scrollTo(0, saved)
+  }, [])
+  const access = {
+    userId,
+    canStart: managed.canStart,
+    canEnroll: external?.canEnroll === true,
+    canConnect: external?.canConnect === true,
+    externalEnabled: external?.availability.enabled === true
+  }
+  const managedError = !!managed.orchestratorError || refreshError
+  const add = addDeviceAction(managed.canCreate, access.canEnroll && access.externalEnabled && !externalError)
+  const retryButton = (
+    <Button
+      size='sm'
+      variant='outline'
+      disabled={retrying}
+      onClick={() => retry(() => router.refresh())}
+    >
+      Retry
+    </Button>
+  )
+  const unavailable = managedError || externalError
+  const hasInventory = hasApps || (external?.devices.length ?? 0) > 0
+  const firstUse = !hasInventory && !unavailable
+  let emptyDescription = 'Devices you can access will appear here.'
+  if (add?.href === '/devices/new')
+    emptyDescription = 'Create a virtual Android device or connect a phone or VM you already use.'
+  else if (add?.href.endsWith('kind=managed'))
+    emptyDescription = 'Create a virtual Android device for your work. You can choose an APK to install.'
+  else if (add) emptyDescription = 'Connect an Android phone or VM you already have.'
+  const resetFilters = (includeSearch = false) => {
+    const url = new URL(window.location.href)
+    for (const key of ['source', 'status', 'owner', 'sort', 'page', 'externalPage']) url.searchParams.delete(key)
+    if (includeSearch) url.searchParams.delete('q')
+    window.history.replaceState(null, '', url)
+  }
+  const duplicateNames = new Set<string>()
+  const namesSeen = new Set<string>()
+  for (const device of rows) {
+    const folded = device.name.toLocaleLowerCase()
+    if (namesSeen.has(folded)) duplicateNames.add(folded)
+    namesSeen.add(folded)
+  }
+  const renderDevice = (device: (typeof rows)[number]) => {
+    const owned = device.ownerUserId === userId
+    const primary = deviceAction(device, access)
+    const identifier = duplicateNames.has(device.name.toLocaleLowerCase()) ? device.id.slice(-8) : undefined
+    if (!gallery)
+      return (
+        <InventoryRow
+          key={device.kind + device.id}
+          device={device}
+          query={filters.query}
+          access={access}
+          canDelete={managed.canDelete}
+          canStop={managed.canStop}
+          canClone={managed.canCreate}
+        />
+      )
+    if (device.kind === 'external')
+      return (
+        <DeviceTile
+          key={device.id + ':' + (device.connection.attachmentId ?? '')}
+          device={device}
+          canUse={owned && access.canConnect && access.externalEnabled}
+          canPreview={!!external?.canPreview}
+          identifier={identifier}
+          inventoryAction={{ label: primary.label, href: primary.href! }}
+        />
+      )
+    const match = packageMatch(device, filters.query)
+    return (
+      <li
+        key={'managed:' + device.id}
+        className='min-w-0'
+      >
+        <AppsListItem
+          launcher
+          as='div'
+          app={device}
+          showOwner={!owned}
+          canClone={managed.canCreate && !owned}
+          canStart={owned && managed.canStart}
+          canStop={owned && managed.canStop}
+          canDelete={managed.canDelete}
+          canViewSnapshot={owned && managed.canViewSnapshots}
+        />
+        <div className='mt-1 flex flex-wrap items-center justify-center gap-x-2 px-1 text-xs text-foreground-muted empty:hidden'>
+          {identifier && <span>{identifier}</span>}
+          {!c.isManaging && primary.label === 'Open live screen' && primary.href && (
+            <Link
+              className='flex min-h-7 items-center text-primary hover:underline'
+              href={primary.href}
+            >
+              {primary.label}
+            </Link>
+          )}
+        </div>
+        {match && <p className='break-all px-1 text-center text-xs text-foreground-muted'>{match}</p>}
+      </li>
+    )
+  }
+  const pagination = (label: string, { page, total, key }: typeof managedPage) =>
+    total > 1 && (
+      <nav
+        aria-label={label + ' pages'}
+        className='flex items-center justify-end gap-3 text-sm'
+      >
+        <Button
+          size='sm'
+          variant='secondary'
+          disabled={page === 1}
+          onClick={() => change(key, String(page - 1))}
+        >
+          Previous
+        </Button>
+        Page {page} of {total}
+        <Button
+          size='sm'
+          variant='secondary'
+          disabled={page === total}
+          onClick={() => change(key, String(page + 1))}
+        >
+          Next
+        </Button>
+      </nav>
+    )
+  const filterDefinitions = [
+    ...(external || externalError
+      ? [{ label: 'Management', param: 'source', value: filters.source, choices: sourceOptions }]
+      : []),
+    { label: 'Status', param: 'status', value: filters.status, choices: statusOptions },
+    ...(managed.canFilterByOwner
+      ? [{ label: 'Ownership', param: 'owner', value: filters.owner, choices: ownershipOptions }]
+      : []),
+    { label: 'Sort by', param: 'sort', value: sort, choices: sortOptions },
+    { label: 'View', param: 'view', value: gallery ? 'gallery' : 'list', choices: { gallery: 'Gallery', list: 'List' } }
+  ]
+  const renderPage = (toolbar: ReactNode, results: ReactNode) => (
+    <StandardPage>
+      <PageHeader
+        section={{ label: 'Devices' }}
+        compact
+        title='Devices'
+        subtitle={
+          hasInventory && (
+            <p role='status'>
+              {rows.length} {rows.length === 1 ? 'device' : 'devices'}
+              {unavailable ? ' in available results' : ''}
+            </p>
+          )
+        }
+        breadcrumbTools={toolbar}
+        actions={
+          <>
+            {add && (
+              <Button asChild>
+                <Link href={add.href}>
+                  <IconPlus aria-hidden />
+                  {add.label}
+                </Link>
+              </Button>
+            )}
+          </>
+        }
+      />
+      <PageContent>
+        <div
+          className='grid gap-5'
+          onClickCapture={event => {
+            if (event.target instanceof Element && event.target.closest('a[href]'))
+              window.history.replaceState({ deviceInventoryScroll: window.scrollY }, '')
+          }}
+        >
+          {managedError && (
+            <Notice
+              tone='warning'
+              title='Virtual devices could not be loaded'
+              description='Retry to update virtual devices.'
+              actions={retryButton}
+            />
+          )}
+          {externalError && (
+            <Notice
+              tone='warning'
+              title='External devices could not be loaded'
+              description='Retry to include external devices in the results.'
+              actions={retryButton}
+            />
+          )}
+          {external?.availability.status && external.availability.status !== 'available' && (
+            <AvailabilityNotice
+              status={external.availability.status}
+              administrator={external.administrator}
+            />
+          )}
+          {firstUse && (
+            <StateView
+              scope='grid'
+              kind='empty'
+              headingLevel={2}
+              artwork='inventory'
+              artworkSize='page'
+              title='No devices yet'
+              description={emptyDescription}
+            />
+          )}
+          {results}
+        </div>
+      </PageContent>
+    </StandardPage>
+  )
+  return (
+    <AppsListProvider value={c}>
+      {hasInventory ? (
+        <DataGridWorkspace
+          renderPage={renderPage}
+          refresh={
+            <PlatformPageRefreshButton
+              label='Refresh devices'
+              isRefreshing={retrying}
+              onRefresh={() => retry(() => router.refresh())}
+            />
+          }
+          search={params.get('q') ?? ''}
+          searchItems={searchDevices}
+          searchPlaceholder='Search devices'
+          searchLabel='Search by device name, APK, or package'
+          onSearchChange={value => change('q', value)}
+          onSearch={value => change('q', value)}
+          toolbarLayout='compact'
+          filterButton={{ label: 'Filter & sort' }}
+          filterTitle='Filter and sort devices'
+          filterDescription='Changes apply immediately.'
+          filters={filterDefinitions.map(filter => (
+            <GalleryChoices
+              key={filter.param}
+              label={filter.label}
+              value={filter.value}
+              choices={filter.choices as Record<string, string>}
+              disabled={false}
+              onChange={value => change(filter.param, value)}
+            />
+          ))}
+          activeFilters={filterDefinitions
+            .filter(filter => filter.value !== 'all' && filter.param !== 'sort' && filter.param !== 'view')
+            .map(filter => ({
+              id: filter.param,
+              label: filter.label,
+              value: (filter.choices as Record<string, string>)[filter.value] ?? filter.value,
+              onRemove: () => change(filter.param, 'all')
+            }))}
+          onResetFilters={() => resetFilters()}
+        >
+          <div
+            aria-label='Device results'
+            role='region'
+            className='grid min-w-0 gap-7'
+          >
+            {managedRows.length > 0 && (
+              <section
+                aria-label='Virtual devices'
+                className='@container/gallery grid min-w-0 gap-3'
+              >
+                {managed.canStop || managed.canDelete ? (
+                  <DataGridSelectionBar
+                    active={c.isManaging}
+                    count={c.selectionCount}
+                    heading={<h2 className='font-medium'>Virtual devices</h2>}
+                    idle={null}
+                    toggle={
+                      <Button
+                        variant={c.isManaging ? 'ghost' : 'outline'}
+                        size='sm'
+                        aria-label={c.isManaging ? 'Done' : 'Select virtual devices'}
+                        aria-pressed={c.isManaging}
+                        disabled={c.isBulkWorking}
+                        onClick={c.isManaging ? c.exitManageMode : () => c.startManaging()}
+                      >
+                        {!c.isManaging && <IconListCheck aria-hidden />}
+                        {c.isManaging ? 'Done' : 'Select'}
+                      </Button>
+                    }
+                  >
+                    <AppsSelectionActions />
+                  </DataGridSelectionBar>
+                ) : (
+                  <h2 className='font-medium'>Virtual devices</h2>
+                )}
+                {gallery ? (
+                  <AppGalleryGrid
+                    launcher
+                    label='Virtual devices'
+                  >
+                    {managedRows.slice(managedPage.start, managedPage.end).map(renderDevice)}
+                  </AppGalleryGrid>
+                ) : (
+                  <ul className='divide-y divide-surface-border rounded-panel border border-surface-border bg-surface-panel'>
+                    {managedRows.slice(managedPage.start, managedPage.end).map(renderDevice)}
+                  </ul>
+                )}
+                {pagination('Virtual devices', managedPage)}
+              </section>
+            )}
+            {externalRows.length > 0 && (
+              <section
+                aria-label='External devices'
+                className={styles.gallery}
+              >
+                <h2 className='font-medium'>External devices</h2>
+                <ul
+                  aria-label='External devices'
+                  className={
+                    gallery
+                      ? styles.track + ' ' + styles.inventoryTrack
+                      : 'divide-y divide-surface-border rounded-panel border border-surface-border bg-surface-panel'
+                  }
+                >
+                  {externalRows.slice(externalPage.start, externalPage.end).map(renderDevice)}
+                </ul>
+                {pagination('External devices', externalPage)}
+              </section>
+            )}
+            {!rows.length && (
+              <StateView
+                scope='grid'
+                kind='no-results'
+                artwork='search'
+                artworkSize='panel'
+                headingLevel={2}
+                title={unavailable ? 'No matches in the available devices' : 'No matching devices'}
+                description='Try another device name, APK, or package, or clear the current filters.'
+                actions={[{ label: 'Clear search and filters', onClick: () => resetFilters(true), variant: 'ghost' }]}
+              />
+            )}
+          </div>
+        </DataGridWorkspace>
+      ) : (
+        renderPage(null, null)
+      )}
+      <AppsListBulkDialog />
+    </AppsListProvider>
+  )
+}

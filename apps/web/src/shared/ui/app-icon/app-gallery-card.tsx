@@ -17,7 +17,7 @@ import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surfa
 import { useOpenAppAsMe } from '@/hooks/use-open-app-as-me'
 import { cn } from '@/lib/utils'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
-import { AppGalleryTile, type AppGalleryCardData } from './app-gallery-tile'
+import { AppGalleryTile, VirtualDeviceTile, type AppGalleryCardData } from './app-gallery-tile'
 import { AppSnapshotPreview } from './app-snapshot-preview'
 
 const actionPosition = 'absolute right-2 top-[2.375rem] -translate-y-1/2'
@@ -28,13 +28,15 @@ type CardSelection = {
 }
 
 const AppGallerySelection = ({
-  app,
+  children,
+  launcher,
   label,
   disabled,
   selection,
   bindButton
 }: {
-  app: AppGalleryCardData
+  children: ReactNode
+  launcher: boolean
   label: string
   disabled: boolean
   selection: CardSelection
@@ -50,25 +52,32 @@ const AppGallerySelection = ({
     className={cn(focusRingClassName, 'block w-full rounded-panel hover:bg-foreground/5')}
   >
     <span
-      className={cn(actionPosition, 'touch-control flex size-8 items-center justify-center')}
+      className={
+        launcher
+          ? 'pointer-events-none absolute end-1 top-1 z-10'
+          : cn(actionPosition, 'touch-control flex size-8 items-center justify-center')
+      }
       aria-hidden='true'
     >
       <span
         className={cn(
           'flex size-5 items-center justify-center rounded-full border border-control-border-strong bg-control text-foreground-muted',
+          launcher && 'size-4',
           selection.selected && 'border-primary bg-primary text-primary-foreground'
         )}
       >
         {selection.selected ? <IconCheck className='size-3' /> : null}
       </span>
     </span>
-    <AppGalleryTile app={app} />
+    {children}
   </button>
 )
 
 const AppGalleryLink = ({
   app,
   label,
+  children,
+  launcher,
   menuTrigger,
   onSelect,
   disabled,
@@ -76,7 +85,9 @@ const AppGalleryLink = ({
 }: {
   app: AppGalleryCardData
   label: string
-  menuTrigger: ReactElement
+  children: ReactNode
+  launcher: boolean
+  menuTrigger: ReactElement | null
   onSelect?: () => void
   disabled: boolean
   actions?: ReactNode
@@ -93,7 +104,7 @@ const AppGalleryLink = ({
             className='gap-2'
             onClick={onSelect}
           >
-            <IconListCheck className='size-4' /> Select app
+            <IconListCheck className='size-4' /> {launcher ? 'Select device' : 'Select app'}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
         </>
@@ -104,7 +115,7 @@ const AppGalleryLink = ({
           disabled={isCloning}
           onSelect={() => void openAppAsMe(app.id)}
         >
-          <IconCopy className='size-4' /> Copy to my apps
+          <IconCopy className='size-4' /> {launcher ? 'Copy to my devices' : 'Copy to my apps'}
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuItem
@@ -131,7 +142,7 @@ const AppGalleryLink = ({
           'block rounded-panel transition-colors hover:bg-surface-band touch:select-none'
         )}
       >
-        <AppGalleryTile app={app} />
+        {children}
       </Link>
     </ContextMenuTrigger>
   )
@@ -155,23 +166,26 @@ const AppGalleryLink = ({
         )}
         <ContextMenuContent aria-label={menuLabel}>{items}</ContextMenuContent>
       </ContextMenu>
-      <RowActions className={actionPosition}>
-        <DropdownMenu onOpenChange={setActionsOpen}>
-          <DropdownMenuTrigger asChild>{menuTrigger}</DropdownMenuTrigger>
-          <DropdownMenuContent
-            align='end'
-            aria-label={menuLabel}
-          >
-            {items}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </RowActions>
+      {menuTrigger && (
+        <RowActions className={actionPosition}>
+          <DropdownMenu onOpenChange={setActionsOpen}>
+            <DropdownMenuTrigger asChild>{menuTrigger}</DropdownMenuTrigger>
+            <DropdownMenuContent
+              align='end'
+              aria-label={menuLabel}
+            >
+              {items}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </RowActions>
+      )}
     </>
   )
 }
 
 export const AppGalleryCard = ({
   as: Container = 'li',
+  launcher = false,
   app,
   disabled = false,
   selection,
@@ -179,6 +193,7 @@ export const AppGalleryCard = ({
   actions
 }: {
   as?: 'li' | 'div'
+  launcher?: boolean
   app?: AppGalleryCardData
   disabled?: boolean
   selection?: CardSelection
@@ -187,7 +202,7 @@ export const AppGalleryCard = ({
 }) => {
   const focusSelection = useRef(false)
   const label = app?.ownerDisplayName ? `${app.name} · ${app.ownerDisplayName}` : (app?.name ?? '')
-  const menuTrigger = (
+  const menuTrigger = launcher ? null : (
     <Button
       type='button'
       variant='ghost'
@@ -200,16 +215,17 @@ export const AppGalleryCard = ({
     </Button>
   )
 
+  const tile = launcher ? <VirtualDeviceTile app={app} /> : <AppGalleryTile app={app} />
   let content = (
     <>
-      <AppGalleryTile />
+      {tile}
       {menuTrigger}
     </>
   )
   if (app && selection) {
     content = (
       <AppGallerySelection
-        app={app}
+        launcher={launcher}
         label={label}
         disabled={disabled}
         selection={selection}
@@ -219,11 +235,14 @@ export const AppGalleryCard = ({
             button.focus({ preventScroll: true })
           }
         }}
-      />
+      >
+        {tile}
+      </AppGallerySelection>
     )
   } else if (app) {
     content = (
       <AppGalleryLink
+        launcher={launcher}
         app={app}
         label={label}
         menuTrigger={menuTrigger}
@@ -236,13 +255,19 @@ export const AppGalleryCard = ({
           })
         }
         actions={actions}
-      />
+      >
+        {tile}
+      </AppGalleryLink>
     )
   }
 
   return (
     <Container
-      className={cn(panelSurfaceClassName, 'relative min-w-0', selection?.selected && 'bg-accent')}
+      className={cn(
+        launcher ? 'rounded-panel' : panelSurfaceClassName,
+        'relative min-w-0',
+        selection?.selected && 'bg-accent'
+      )}
       data-app-tile={app?.id}
       data-row-actions-scope
     >

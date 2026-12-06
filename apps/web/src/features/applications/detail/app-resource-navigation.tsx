@@ -1,15 +1,6 @@
 'use client'
 
-import {
-  IconActivity,
-  IconFolder,
-  IconLayoutDashboard,
-  IconNetwork,
-  IconRobot,
-  IconSettings,
-  IconStethoscope
-} from '@tabler/icons-react'
-import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
+import { useContext } from 'react'
 import { getRuntimeTools } from '@/features/applications/viewer/tools/runtime-tools-panel/runtime-tool-definitions'
 import {
   appResourceHref,
@@ -19,16 +10,17 @@ import {
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
+import { MobileDeviceViewerButton } from './mobile-device-action-slot'
 
 const appTabs = [
-  { view: 'overview', Icon: IconLayoutDashboard },
-  { view: 'ai-agent', Icon: GradientSparklesIcon },
-  { view: 'workflows', Icon: IconRobot },
-  { view: 'files', Icon: IconFolder },
-  { view: 'activity', Icon: IconActivity },
-  { view: 'diagnostics', Icon: IconStethoscope },
-  { view: 'configuration', Icon: IconSettings },
-  { view: 'network', Icon: IconNetwork }
+  'overview',
+  'ai-agent',
+  'workflows',
+  'files',
+  'activity',
+  'diagnostics',
+  'configuration',
+  'network'
 ] as const
 
 export const AppResourceNavigation = ({
@@ -41,11 +33,12 @@ export const AppResourceNavigation = ({
 }: {
   loading?: boolean
   appId: string
-  active: AppResourceView
+  active: AppResourceView | undefined
   permissions: PermissionMap
   isForeignOwnedApp: boolean
   canViewAuditActivity?: boolean
 }) => {
+  const viewerButton = useContext(MobileDeviceViewerButton)
   const { isFeatureEnabled } = useFeatureFlags()
   const canDiagnose =
     hasPermission(permissions, 'applications:view-backend-details') ||
@@ -63,13 +56,13 @@ export const AppResourceNavigation = ({
   return (
     <ResourceNavigation
       label='App sections'
+      leadingAction={viewerButton}
       preserveScroll
       items={appTabs
-        .filter(({ view }) => visibleViews.has(view))
-        .map(({ view, Icon }) => ({
+        .filter(view => visibleViews.has(view))
+        .map(view => ({
           id: view,
           label: appResourceLabels[view],
-          icon: <Icon className='size-3.5' />,
           href: loading ? undefined : appResourceHref(appId, view),
           current: active === view || (view === 'configuration' && active === 'profiles')
         }))}

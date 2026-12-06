@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Visible } from '@/components/ui/visible'
+import { AppResourceHeader } from '@/features/applications/detail/app-resource-layout'
 import { AppResourceNavigation } from '@/features/applications/detail/app-resource-navigation'
 import { AppViewerStatusSection } from '@/features/applications/detail/app-viewer-status-section'
 import { useApplicationViewerApp } from '@/features/applications/detail/application-viewer-context'
@@ -167,63 +168,73 @@ export const AppManage = () => {
   return (
     <EditorPage>
       <PageContent>
-        <AppViewerHeading
-          app={displayApp}
-          showStatusBadge
-        >
-          {canDelete ? (
-            <AppViewerDeleteAction
-              app={displayApp}
-              initialSettings={initialSettings}
-              renderTrigger={({ disabled, label, onClick }) => (
-                <AppConfigurationMenu profilesHref={profilesHref}>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    disabled={disabled}
-                    onSelect={onClick}
-                    className='text-danger'
+        <div>
+          <div className='flex flex-col gap-6'>
+            <AppResourceHeader
+              heading={
+                <AppViewerHeading
+                  app={displayApp}
+                  showStatusBadge
+                >
+                  <MutationButton
+                    pending={isSaving}
+                    disabled={isPreparingIcon || isRuntimeInvalid || (!isDirty && !saveFeedback.saved)}
+                    pendingLabel='Saving…'
+                    success={saveFeedback.saved}
+                    onClick={() => void handleSave()}
                   >
-                    <IconTrash className='size-4' />
-                    {label}
-                  </DropdownMenuItem>
-                </AppConfigurationMenu>
-              )}
+                    <IconDeviceFloppy className='size-4' />
+                    Save
+                  </MutationButton>
+                  {canDelete ? (
+                    <AppViewerDeleteAction
+                      app={displayApp}
+                      initialSettings={initialSettings}
+                      renderTrigger={({ disabled, label, onClick }) => (
+                        <AppConfigurationMenu profilesHref={profilesHref}>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            disabled={disabled}
+                            onSelect={onClick}
+                            className='text-danger'
+                          >
+                            <IconTrash className='size-4' />
+                            {label}
+                          </DropdownMenuItem>
+                        </AppConfigurationMenu>
+                      )}
+                    />
+                  ) : (
+                    <AppConfigurationMenu profilesHref={profilesHref} />
+                  )}
+                </AppViewerHeading>
+              }
+              navigation={
+                <AppResourceNavigation
+                  appId={currentApp.id}
+                  active='configuration'
+                  canViewAuditActivity={canViewAuditActivity}
+                  permissions={permissions}
+                  isForeignOwnedApp={isForeignOwnedApp}
+                />
+              }
             />
-          ) : (
-            <AppConfigurationMenu profilesHref={profilesHref} />
-          )}
-          <MutationButton
-            pending={isSaving}
-            disabled={isPreparingIcon || isRuntimeInvalid || (!isDirty && !saveFeedback.saved)}
-            pendingLabel='Saving…'
-            success={saveFeedback.saved}
-            onClick={() => void handleSave()}
-          >
-            <IconDeviceFloppy className='size-4' />
-            Save
-          </MutationButton>
-        </AppViewerHeading>
-        <AppResourceNavigation
-          appId={currentApp.id}
-          active='configuration'
-          canViewAuditActivity={canViewAuditActivity}
-          permissions={permissions}
-          isForeignOwnedApp={isForeignOwnedApp}
-        />
-        <Visible when={isForeignOwnedApp}>
-          <Badge
-            variant='outline'
-            className='w-fit'
-          >
-            Owner: {currentApp.ownerDisplayName ?? currentApp.ownerUserId ?? 'Unknown'}
-          </Badge>
-        </Visible>
-        <div className='flex w-full min-w-0 flex-col gap-6 pb-16'>
+            <Visible when={isForeignOwnedApp}>
+              <Badge
+                variant='outline'
+                className='w-fit'
+              >
+                Owner: {currentApp.ownerDisplayName ?? currentApp.ownerUserId ?? 'Unknown'}
+              </Badge>
+            </Visible>
+          </div>
           <AppViewerStatusSection
             app={currentApp}
             canDiagnose={canViewBackendDetails || (canViewLogs && !isForeignOwnedApp)}
             showErrorDetails={canViewBackendDetails}
           />
+        </div>
+        <div className='flex w-full min-w-0 flex-col gap-6 pb-16'>
           <fieldset
             ref={configurationFields}
             className='contents'

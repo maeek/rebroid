@@ -60,7 +60,7 @@ export const loadExternalDeviceInventory = async (response?: 'api') => {
   const { actor, canPreview } = await context(response)
   if (response === 'api') await requireFeature('feature.external-devices', response)
   const devices = await externalDeviceClient.list(actor)
-  if (!actor.canEnroll && !actor.canUse && devices.length === 0) throw forbidden()
+  if (!actor.administrator && !actor.canEnroll && !actor.canUse && devices.length === 0) throw forbidden()
   const availability = await externalDeviceClient.availability()
   return {
     devices,

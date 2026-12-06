@@ -9,7 +9,7 @@ export const AppConfigurationMenu = ({ profilesHref, children }: { profilesHref?
     <DropdownMenuTrigger asChild>
       <Button
         type='button'
-        variant='ghost'
+        variant='secondary'
         size='icon-md'
         aria-label='More configuration actions'
         disabled={!profilesHref}

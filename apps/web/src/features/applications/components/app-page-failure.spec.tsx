@@ -12,7 +12,7 @@ describe('App page recovery', () => {
     expect(screen.getByRole('heading', { name: 'Invalid app link', level: 1 })).toBeVisible()
     expect(screen.getByRole('link', { name: `View ${inventoryLabels.managed.toLowerCase()}` })).toHaveAttribute(
       'href',
-      '/apps'
+      '/devices'
     )
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })

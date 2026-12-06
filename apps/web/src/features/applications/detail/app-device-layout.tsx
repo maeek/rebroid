@@ -2,22 +2,30 @@
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { IconChevronLeft, IconDeviceMobile } from '@tabler/icons-react'
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { MobileViewerHeaderSlot } from '@/features/applications/viewer/display/display-viewer-shell/mobile-viewer-header-slot'
 import { DisplayViewerVisibility } from '@/features/applications/viewer/display/display-viewer-visibility'
 import { useBackLayer } from '@/hooks/use-back-layer'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { cn } from '@/lib/utils'
 import { appResourceLabels, type AppResourceView } from '@/shared/model/applications/app-resource-links'
+import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
 import { useViewerPlacement } from '@/shared/model/settings/viewer-placement-context'
+import { AppIcon } from '@/shared/ui/app-icon/app-icon'
+import { AppIconSkeleton } from '@/shared/ui/app-icon/app-icon-skeleton'
+import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
 import { PageBreadcrumbRow, PageHomeLink, pageBackButtonClassName } from '@/shared/ui/page/page-breadcrumbs'
+import { AppResourceBreadcrumbs } from './app-resource-breadcrumbs'
 import { AppViewerPlacementButton } from './app-viewer-placement-button'
+import { MobileDeviceActionSlot, MobileDeviceViewerButton } from './mobile-device-action-slot'
+import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
 type MobilePane = 'device' | 'section'
 
 export const AppDeviceLayout = ({
-  breadcrumbs,
-  appName,
+  app,
   liveScreenAvailable = false,
   children,
   viewer,
@@ -25,8 +33,7 @@ export const AppDeviceLayout = ({
   contained = false,
   loading = false
 }: {
-  breadcrumbs: ReactNode
-  appName?: string
+  app?: Pick<AppDefinition, 'name' | 'icon' | 'status' | 'lifecycleStage'>
   liveScreenAvailable?: boolean
   children: ReactNode
   viewer: ReactNode
@@ -45,6 +52,7 @@ export const AppDeviceLayout = ({
   const restoreScroll = useRef<number | null>(null)
   const deviceButton = useRef<HTMLButtonElement>(null)
   const exitButton = useRef<HTMLButtonElement>(null)
+  const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null)
   const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null)
   const stacked = placement === 'top'
 
@@ -66,16 +74,35 @@ export const AppDeviceLayout = ({
     focusTarget.current?.focus({ preventScroll: true })
   }, [pane])
 
+  const viewerButton = (
+    <Button
+      ref={deviceButton}
+      type='button'
+      size='sm'
+      variant='ghost'
+      className='min-h-11 gap-1.5 text-foreground lg:hidden [nav_&]:ps-0'
+      aria-controls={`${panelId}-device`}
+      title={liveScreenAvailable ? 'Open live screen' : 'View device status'}
+      disabled={loading}
+      onClick={() => selectPane('device')}
+    >
+      <IconDeviceMobile
+        aria-hidden
+        className='size-4 text-primary'
+      />
+      Device
+    </Button>
+  )
+
   // Grid placement keeps the viewer in the same DOM position across layout changes.
   return (
     <div
       data-mobile-pane={pane}
       className={cn(
-        'app-device-layout grid w-full min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-(--app-device-gap) [overflow-anchor:none] [reading-flow:grid-rows]',
+        'app-device-layout grid w-full min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-x-6 gap-y-(--app-device-row-gap) [overflow-anchor:none] [reading-flow:grid-rows]',
         !stacked &&
           'lg:grid-cols-[minmax(0,1fr)_minmax(16rem,40%)] lg:grid-rows-[auto_minmax(0,1fr)] lg:[reading-flow:normal]',
-        contained && pane === 'section' && 'max-lg:min-h-(--console-content-height)',
-        contained && pane === 'section' && 'max-lg:grid-rows-[auto_minmax(0,1fr)]',
+        contained && pane === 'section' && 'max-lg:h-(--console-content-height) max-lg:grid-rows-[auto_minmax(0,1fr)]',
         contained && !stacked && 'lg:h-(--console-content-height)'
       )}
     >
@@ -83,13 +110,71 @@ export const AppDeviceLayout = ({
         role='group'
         aria-label='App workspace view'
         className={cn(
-          'col-start-1 row-start-1 mt-(--page-header-top-inset) px-(--page-inline-gutter)',
+          'col-start-1 row-start-1 mt-(--page-header-top-inset) px-(--page-inline-gutter) max-lg:gap-x-0 max-lg:[&_[data-workspace-search-controls]]:ms-2',
           pane === 'device' && 'max-lg:hidden'
         )}
       >
-        <div className='flex min-w-0 flex-1'>
-          <PageHomeLink className='lg:hidden' />
-          <div className='hidden min-w-0 flex-1 lg:flex'>{breadcrumbs}</div>
+        <div className='flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 lg:hidden'>
+          <Breadcrumb className='min-w-0 flex-[1_1_7rem]'>
+            <BreadcrumbList className='min-h-11 flex-nowrap gap-1.5'>
+              <BreadcrumbItem className='shrink-0'>
+                <PageHomeLink className='-me-3' />
+              </BreadcrumbItem>
+              <BreadcrumbSeparator className='shrink-0' />
+              <BreadcrumbItem
+                aria-current='page'
+                className='min-w-0 gap-2'
+              >
+                <div
+                  aria-hidden='true'
+                  className='shrink-0'
+                >
+                  {app ? (
+                    <AppIcon
+                      appName={app.name}
+                      icon={app.icon}
+                      className='size-6 text-[0.6rem]'
+                    />
+                  ) : (
+                    <AppIconSkeleton className='size-6' />
+                  )}
+                </div>
+                <div className='flex min-w-0 flex-col'>
+                  <h1
+                    className='min-w-0 truncate text-base/5 font-medium text-foreground'
+                    title={app?.name}
+                  >
+                    {loading ? (
+                      <Skeleton
+                        as='span'
+                        className='block h-4 w-20 max-w-full'
+                      />
+                    ) : (
+                      app?.name
+                    )}
+                  </h1>
+                  {app ? (
+                    <AppStatusIndicator
+                      status={app.status}
+                      label={getAppStatusLabel(app.status, app.lifecycleStage)}
+                      variant='text'
+                      className='text-[0.6875rem]/3'
+                    />
+                  ) : (
+                    <Skeleton className='h-3 w-10 max-w-full' />
+                  )}
+                </div>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+          {view === 'profiles' && viewerButton}
+          <div
+            ref={setActionSlot}
+            className='flex min-w-0 max-w-full flex-wrap items-center gap-1.5 empty:hidden [&_button]:min-h-11 [&_[data-icon-only]]:min-w-11'
+          />
+        </div>
+        <div className='hidden min-w-0 flex-1 lg:flex'>
+          <AppResourceBreadcrumbs appName={app?.name} />
         </div>
         <div className='hidden min-h-(--page-header-control-size) shrink-0 items-center lg:flex'>
           <AppViewerPlacementButton
@@ -98,19 +183,6 @@ export const AppDeviceLayout = ({
             disabled={loading}
           />
         </div>
-        <Button
-          ref={deviceButton}
-          type='button'
-          size='sm'
-          variant={liveScreenAvailable ? 'primary' : 'ghost'}
-          className='min-h-11 lg:hidden'
-          aria-controls={`${panelId}-device`}
-          disabled={loading}
-          onClick={() => selectPane('device')}
-        >
-          <IconDeviceMobile aria-hidden />
-          {liveScreenAvailable ? 'Open live screen' : 'Device'}
-        </Button>
       </PageBreadcrumbRow>
       {pane === 'device' ? (
         <div className='col-start-1 row-start-1 h-(--mobile-device-header-height) min-w-0 px-(--page-inline-gutter) pt-(--page-header-top-inset) lg:hidden'>
@@ -127,7 +199,7 @@ export const AppDeviceLayout = ({
               >
                 <IconChevronLeft aria-hidden />
               </Button>
-              <h1 className='min-w-0 flex-1 truncate text-sm font-medium'>{appName ?? 'Device'}</h1>
+              <h1 className='min-w-0 flex-1 truncate text-sm font-medium'>{app?.name ?? 'Device'}</h1>
             </div>
             <div
               ref={setHeaderSlot}
@@ -145,7 +217,9 @@ export const AppDeviceLayout = ({
           contained && (stacked ? 'lg:h-(--console-content-height) lg:min-h-0' : 'lg:h-full lg:min-h-0')
         )}
       >
-        {children}
+        <MobileDeviceActionSlot.Provider value={isDesktop === false ? actionSlot : null}>
+          <MobileDeviceViewerButton.Provider value={viewerButton}>{children}</MobileDeviceViewerButton.Provider>
+        </MobileDeviceActionSlot.Provider>
       </div>
       <aside
         id={`${panelId}-device`}

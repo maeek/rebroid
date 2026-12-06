@@ -8,6 +8,7 @@ import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 
 export const AppsListItem = ({
   as,
+  launcher = false,
   app,
   showOwner = false,
   canClone = false,
@@ -17,6 +18,7 @@ export const AppsListItem = ({
   canViewSnapshot = false
 }: {
   as?: 'li' | 'div'
+  launcher?: boolean
   app: AppGalleryItem
   showOwner?: boolean
   canClone?: boolean
@@ -29,9 +31,11 @@ export const AppsListItem = ({
     useAppsListContext()
   const busy = isAppInProgress(app.status, app.lifecycleStage) || isBulkWorking
 
+  const noun = launcher ? 'device' : 'app'
   return (
     <AppGalleryCard
       as={as}
+      launcher={launcher}
       app={{
         id: app.id,
         name: app.name,
@@ -61,7 +65,7 @@ export const AppsListItem = ({
               onClick={() => (app.running ? openPendingAppAction({ action: 'stop', app }) : void startApp(app))}
             >
               {app.running ? <IconPlayerStopFilled className='size-4' /> : <IconPlayerPlayFilled className='size-4' />}
-              {app.running ? 'Stop app…' : 'Start app'}
+              {app.running ? `Stop ${noun}…` : `Start ${noun}`}
             </DropdownMenuItem>
           ) : null}
           {canDelete ? (
@@ -71,7 +75,7 @@ export const AppsListItem = ({
               onClick={() => openPendingAppAction({ action: 'delete', app })}
             >
               {app.status === 'provisioning' ? <IconX className='size-4' /> : <IconTrash className='size-4' />}
-              {app.status === 'provisioning' ? 'Cancel and delete…' : 'Delete app…'}
+              {app.status === 'provisioning' ? 'Cancel and delete…' : `Delete ${noun}…`}
             </DropdownMenuItem>
           ) : null}
         </>

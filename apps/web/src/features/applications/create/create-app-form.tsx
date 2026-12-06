@@ -8,7 +8,7 @@ import {
 import { IconPlus } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTopLoader } from 'nextjs-toploader'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
@@ -292,7 +292,7 @@ export const CreateAppForm = ({
         setFailure({ message: unconfirmedAppCreationMessage, requestId: result.requestId })
         return
       }
-      const destination = `/apps/${createdApp.id}`
+      const destination = `/devices/${createdApp.id}`
       setCreationPhase('opening')
       topLoader.setProgress(1)
       toast({
@@ -330,7 +330,7 @@ export const CreateAppForm = ({
     <>
       <CompactPageHeader
         inlineActions
-        section={{ label: inventoryLabels.managed, href: '/apps' }}
+        section={{ label: 'Devices', href: '/devices' }}
         title={inventoryLabels.create}
         description='Start a separate Android environment, with or without an APK.'
         actions={
@@ -404,6 +404,13 @@ export const CreateAppForm = ({
               <AppIdentitySection
                 {...apk}
                 uploadedApkLabel={uploadedApk?.originalName}
+                apkDescription={
+                  uploadedApk
+                    ? [uploadedApk.packageName, uploadedApk.sha256 && `SHA-256 ${uploadedApk.sha256.slice(0, 12)}`]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : undefined
+                }
                 valuesName={formValues.name}
                 onNameChange={name => updateFormValues({ name })}
                 disabled={loading || isCreating}
@@ -467,6 +474,10 @@ export const CreateAppForm = ({
                   surface='plain'
                   collapsible
                   title='Customize'
+                  titleClassName={buttonVariants({
+                    variant: 'secondary',
+                    className: 'h-10 w-fit self-start justify-center gap-2 px-4 max-sm:min-h-11 [&>svg]:size-4'
+                  })}
                   headingLevel={3}
                 >
                   <Visible when={showDeviceSection}>

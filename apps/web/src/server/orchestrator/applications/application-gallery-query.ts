@@ -32,6 +32,7 @@ export const listApplicationGallery = async (user: GalleryUser): Promise<Applica
       status,
       lifecycleStage,
       containerImage,
+      apkLabel,
       apkPackageName,
       updatedAt
     }) => ({
@@ -43,6 +44,7 @@ export const listApplicationGallery = async (user: GalleryUser): Promise<Applica
       status,
       lifecycleStage,
       containerImage,
+      apkLabel,
       apkPackageName,
       updatedAt,
       ownerDisplayName: ownerNames ? getOwnerDisplayName(ownerNames, ownerUserId) : null

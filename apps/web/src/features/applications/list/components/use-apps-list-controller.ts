@@ -48,11 +48,13 @@ export const useAppsListController = ({
   currentOwnerUserId,
   yourApps,
   appsLoadedAt,
+  inventoryFilter,
   initialSettings
 }: {
   canStop: boolean
   canDelete: boolean
   currentOwnerUserId: string
+  inventoryFilter?: (app: AppGalleryItem) => boolean
   yourApps: AppGalleryItem[]
   appsLoadedAt?: number
   initialSettings: OrchestratorUiSettings
@@ -96,7 +98,11 @@ export const useAppsListController = ({
     }
   }, [apps])
 
-  const { data: refreshedApps, isFetched } = useQuery({
+  const {
+    data: refreshedApps,
+    isFetched,
+    isError: refreshError
+  } = useQuery({
     queryKey: ['applications', 'list', currentOwnerUserId, appsLoadedAt],
     queryFn: ({ signal }) => getBff<ApplicationGalleryRow[]>('/api/bff/devices', signal),
     initialData: () =>
@@ -220,19 +226,21 @@ export const useAppsListController = ({
     })
   }
 
+  const clearSelection = () => setSelectedIds(new Set<string>())
   const exitManageMode = () => {
     setIsManaging(false)
-    setSelectedIds(new Set())
+    clearSelection()
   }
 
   const sortedApps = useMemo(() => sortApps(apps, sortMode), [apps, sortMode])
   const visibleApps = useMemo(() => {
+    if (inventoryFilter) return sortedApps.filter(inventoryFilter)
     const scopedApps =
       ownershipFilter === 'all'
         ? sortedApps
         : sortedApps.filter(app => (app.ownerUserId === currentOwnerUserId) === (ownershipFilter === 'mine'))
     return filterGalleryApps(scopedApps, search, statusFilter)
-  }, [currentOwnerUserId, sortedApps, search, statusFilter, ownershipFilter])
+  }, [currentOwnerUserId, sortedApps, search, statusFilter, ownershipFilter, inventoryFilter])
   const visibleSelectedIds = retainVisibleSelectedIds(visibleApps, selectedIds)
   const { activeBulkApps, deletableSelectedApps, stoppableSelectedApps } = deriveAppsListSelection({
     apps: visibleApps,
@@ -243,15 +251,6 @@ export const useAppsListController = ({
     bulkAction
   })
   const allSelected = visibleApps.length > 0 && visibleSelectedIds.size === visibleApps.length
-
-  const toggleSelectAll = () => {
-    if (allSelected) {
-      setSelectedIds(new Set())
-      return
-    }
-
-    setSelectedIds(new Set(visibleApps.map(device => device.id)))
-  }
 
   const finishBulkAction = (requestedApps: AppGalleryItem[], results: PromiseSettledResult<unknown>[]) => {
     const failedIds = requestedApps.filter((_, index) => results[index]?.status === 'rejected').map(app => app.id)
@@ -364,11 +363,14 @@ export const useAppsListController = ({
     sortMode,
     stoppableSelectedCount: stoppableSelectedApps.length,
     toggleSelected,
-    toggleSelectAll
+    clearSelection,
+    selectAll: () => setSelectedIds(new Set(visibleApps.map(device => device.id)))
   }
 
   return {
+    allApps: sortedApps,
     visibleApps,
+    refreshError,
     search,
     setSearch,
     statusFilter,

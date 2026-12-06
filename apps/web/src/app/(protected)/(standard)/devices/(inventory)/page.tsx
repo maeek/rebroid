@@ -1,1 +1,1 @@
-export { ExternalDevicesPageEntry as default } from '@/features/applications/pages/external-devices/page-entry'
+export { DevicesPageEntry as default } from '@/features/applications/pages/devices/page-entry'

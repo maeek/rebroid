@@ -18,7 +18,6 @@ import { fullPermissions } from '@/shared/permissions/permissions'
 import { ResourceNavigationMotionScope } from '@/shared/ui/resource-navigation-motion-scope'
 import { AppDeviceLayout } from './app-device-layout'
 import { AppNetworkPage } from './app-network-page'
-import { AppResourceBreadcrumbs } from './app-resource-breadcrumbs'
 import { AppResourceHome } from './app-resource-home'
 import { appResourcePreviewFeatures, dockedViewerPreviewFeatures, previewApp } from './app-resource-preview-data'
 import { AppViewerPane } from './app-viewer-pane'
@@ -169,9 +168,8 @@ const AppResourcePreviewContent = ({ activity, agent = false, docked = false }: 
           >
             <AppDeviceLayout
               view={layoutView}
-              appName={app?.name}
+              app={app}
               liveScreenAvailable={previewLiveViewer || app?.status === 'running'}
-              breadcrumbs={<AppResourceBreadcrumbs appName={app?.name} />}
               viewer={
                 previewLiveViewer ? (
                   <DisplayViewerProvider value={viewer}>

@@ -1,1 +1,1 @@
-export { ExternalDevicesLoading as default } from '@/features/applications/pages/external-devices/page-client'
+export { AddDeviceChooserLoading as default } from '@/features/applications/pages/devices/add-device-chooser'

@@ -141,7 +141,10 @@ export function ConnectionSetupLoading() {
     >
       <ConnectionSetupStage>
         <div>
-          <Skeleton className='h-9 w-3/4 max-w-xs' />
+          <div className='flex items-start justify-between gap-3'>
+            <Skeleton className='h-9 w-3/4 max-w-xs' />
+            <Skeleton className='size-9 shrink-0 rounded-full' />
+          </div>
           <div className={styles.help}>
             <Skeleton className='h-5 w-full' />
           </div>
@@ -150,10 +153,6 @@ export function ConnectionSetupLoading() {
           <Skeleton className='w-32' />
         </div>
       </ConnectionSetupStage>
-      <footer className={styles.footer}>
-        <Skeleton className='h-5 w-24' />
-        <Skeleton className='h-5 w-32' />
-      </footer>
     </section>
   )
 }

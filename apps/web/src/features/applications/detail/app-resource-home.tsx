@@ -85,6 +85,11 @@ export const AppResourceHome = ({
           summary={
             <AppConfigurationSummary
               app={app}
+              canBrowseApks={
+                !isForeignOwnedApp &&
+                (hasPermission(permissions, 'applications:create') ||
+                  hasPermission(permissions, 'applications:update-apk'))
+              }
               canReviewApks={hasPermission(permissions, 'apks:review')}
               canViewInfrastructure={canViewInfrastructure}
               canConfigureEgress={canConfigureEgress}
@@ -141,12 +146,14 @@ export const AppResourceHome = ({
 
 export const AppConfigurationSummary = ({
   app,
+  canBrowseApks = false,
   canReviewApks = false,
   canViewInfrastructure = false,
   canConfigureEgress = false,
   loading = false
 }: {
   app?: AppDefinition
+  canBrowseApks?: boolean
   canReviewApks?: boolean
   canViewInfrastructure?: boolean
   canConfigureEgress?: boolean
@@ -164,12 +171,21 @@ export const AppConfigurationSummary = ({
         {
           label: 'APK',
           value:
-            canReviewApks && app?.uploadedApkId && app.apkOriginalName ? (
-              <ResourceLink href={`/platform/apks?app=${encodeURIComponent(app.id)}`}>
-                {app.apkOriginalName}
-              </ResourceLink>
+            app?.uploadedApkId && app.apkOriginalName ? (
+              <span className='grid justify-items-start gap-1'>
+                {canBrowseApks ? (
+                  <ResourceLink href={`/apks?apk=${encodeURIComponent(app.uploadedApkId)}`}>
+                    {app.apkOriginalName}
+                  </ResourceLink>
+                ) : (
+                  app.apkOriginalName
+                )}
+                {canReviewApks && (
+                  <ResourceLink href={`/admin/apk-review?app=${encodeURIComponent(app.id)}`}>Review APK</ResourceLink>
+                )}
+              </span>
             ) : (
-              (app?.apkOriginalName ?? 'No APK installed')
+              (app?.apkOriginalName ?? 'No APK configured')
             )
         },
         {

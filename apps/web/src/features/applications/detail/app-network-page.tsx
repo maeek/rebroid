@@ -61,7 +61,9 @@ export const AppNetworkPage = () => {
         }
         status={
           isForeignOwnedApp ? (
-            <Badge variant='outline'>Owner: {app.ownerDisplayName ?? app.ownerUserId ?? 'Unknown'}</Badge>
+            <div className='pt-6'>
+              <Badge variant='outline'>Owner: {app.ownerDisplayName ?? app.ownerUserId ?? 'Unknown'}</Badge>
+            </div>
           ) : null
         }
       >

@@ -1,0 +1,77 @@
+.artwork {
+  container-type: inline-size;
+  display: grid;
+  aspect-ratio: 7 / 4;
+  place-items: center;
+}
+
+/* Match the graphite casing and inset glass of the rendered external handset. */
+.window {
+  position: relative;
+  display: grid;
+  width: 61%;
+  height: 78%;
+  place-items: center;
+  padding-top: 3.8%;
+  overflow: hidden;
+  border: max(1px, 0.6cqi) solid #494d51;
+  border-radius: 3cqi;
+  background: linear-gradient(145deg, #30363c, #191d23);
+  box-shadow:
+    inset 0 0 0 0.4cqi #171a1f,
+    0 1.2cqi 1.5cqi -1cqi #14171c8c;
+}
+
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  height: 10%;
+  align-items: center;
+  gap: 1.2cqi;
+  padding-inline: 2cqi;
+  background: linear-gradient(#64696f, #4a4e52);
+}
+
+.bar::before {
+  width: 1.3cqi;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #a7aaaf;
+  box-shadow:
+    2.4cqi 0 #92969b,
+    4.8cqi 0 #83888e;
+  content: '';
+}
+
+.indicator {
+  margin-left: auto;
+  width: 1.3cqi;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.phone {
+  position: relative;
+  display: grid;
+  height: 87%;
+  aspect-ratio: 384 / 812;
+  place-items: center;
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mark {
+  z-index: 1;
+  width: 50%;
+  aspect-ratio: 430 / 252;
+  background: url('/auth-android-backdrop.svg') center / contain no-repeat;
+  filter: grayscale(1);
+}

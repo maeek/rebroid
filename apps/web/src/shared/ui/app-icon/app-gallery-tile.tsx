@@ -63,3 +63,55 @@ export const AppGalleryTile = ({ app }: { app?: AppGalleryCardData }) => (
     )}
   </div>
 )
+
+export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
+  return (
+    <div className='flex w-full min-w-0 flex-col items-center rounded-panel px-1.5 pt-5 pb-2 text-center'>
+      {app ? (
+        <AppIcon
+          appName={app.name}
+          icon={app.icon}
+          className='size-14 shrink-0 text-lg'
+        />
+      ) : (
+        <Skeleton className='size-14 rounded-[24%]' />
+      )}
+      {app ? (
+        <>
+          <span
+            className='mt-2 block w-full truncate text-sm font-medium leading-5'
+            title={app.name}
+          >
+            {app.name}
+          </span>
+          <span className='flex h-5 max-w-full items-center justify-center'>
+            {app.status && (
+              <AppStatusIndicator
+                variant='text'
+                status={app.status}
+                label={app.statusLabel ?? app.status}
+              />
+            )}
+          </span>
+          {app.ownerDisplayName && (
+            <span
+              className='block w-full truncate text-xs text-foreground-muted'
+              title={app.ownerDisplayName}
+            >
+              {app.ownerDisplayName}
+            </span>
+          )}
+        </>
+      ) : (
+        <>
+          <div className='mt-2 grid h-5 place-items-center'>
+            <Skeleton className='h-3 w-16' />
+          </div>
+          <div className='grid h-5 place-items-center'>
+            <Skeleton className='h-2.5 w-10' />
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

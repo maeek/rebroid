@@ -39,7 +39,7 @@ describe('app creation and device registration', () => {
       userId: 'owner'
     })
 
-    await expect(CreateAppPageEntry()).rejects.toThrow('Redirect to /apps')
+    await expect(CreateAppPageEntry()).rejects.toThrow('Redirect to /devices')
     const page = await RegisterDevicePageEntry()
     expect(page).toMatchObject({ type: ExternalDevicesPage, props: { openRegistration: true } })
     expect(loadExternalDeviceInventory).toHaveBeenCalledOnce()

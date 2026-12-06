@@ -53,7 +53,7 @@ export const AppPageFailure = ({ failure = { kind: 'not-found' } }: { failure?: 
           : []),
         {
           label: `View ${inventoryLabels.managed.toLowerCase()}`,
-          href: '/apps',
+          href: '/devices',
           variant: kind === 'unavailable' ? 'secondary' : 'primary'
         }
       ]}

@@ -1,11 +1,11 @@
 import { revalidatePath } from 'next/cache'
 
 export const revalidateApplicationList = () => {
-  revalidatePath('/apps')
+  revalidatePath('/devices')
 }
 
 export const revalidateApplicationDetail = (id: string) => {
-  revalidatePath(`/apps/${id}`)
+  revalidatePath(`/devices/${id}`)
 }
 
 export const revalidateOrchestratorPages = () => {

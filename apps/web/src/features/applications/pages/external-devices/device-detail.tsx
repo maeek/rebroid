@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { z } from 'zod'
@@ -16,7 +16,7 @@ import { getWebSettings } from '@/server/web-settings/store'
 import { externalDeviceHref, externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { AvailabilityNotice } from './availability-notice'
-import { DeviceDetails, DeviceDetailShell } from './device-detail-layout'
+import { DeviceDetails, DeviceDetailShell, DeviceSectionLoading } from './device-detail-layout'
 import {
   ExternalDetailConnection,
   ExternalDeviceAgent,
@@ -96,86 +96,89 @@ export async function ExternalDeviceDetail({
     </Notice>
   )
 
-  let content: ReactNode = <DeviceDetails device={device} />
-  if (view === 'connection') {
-    const availability = await externalDeviceClient
-      .availability()
-      .catch(() => ({ enabled: false, status: 'broker_unavailable' }) as const)
-    content = (
-      <>
-        {availability.status === 'available' ? null : (
-          <AvailabilityNotice
-            status={availability.status}
-            administrator={user.isPlatformAdmin}
-          />
-        )}
-        <ExternalDetailConnection
-          initial={device}
-          resumeWorkflowHref={launchWorkflow ? externalDeviceHref(id, 'workflows') + launchQuery : undefined}
-          enabled={availability.enabled}
-          canEnroll={canEnroll}
-          canUse={canUse}
-          owned={owned}
-        />
-      </>
-    )
-  }
-  if (view === 'activity') {
-    const activity = await loadApplicationActivity(id, search)
-    content = renderActivity({ ...activity, application: { id, name: device.name, href: externalDeviceHref(id) } })
-  }
-  if (view === 'diagnostics') {
-    content = attachment ? (
-      <ExternalDeviceDiagnostics
-        key={attachment}
-        device={device}
-        attachmentId={attachment}
-      />
-    ) : (
-      requiresConnection
-    )
-  }
-  if (view === 'workflows') {
-    const workflows = attachment
-      ? await orchestratorAutomationsClient.listRunnableOptions(user.ownerUserId).catch(() => [])
-      : []
-    content = (
-      <>
-        {attachment ? (
-          workflows.length ? (
-            <ExternalWorkflowRun
-              key={attachment}
-              deviceId={id}
-              attachmentId={attachment}
-              workflows={workflows}
-              initialWorkflowId={launchWorkflow}
+  async function loadSection() {
+    if (view === 'connection') {
+      const availability = await externalDeviceClient
+        .availability()
+        .catch(() => ({ enabled: false, status: 'broker_unavailable' }) as const)
+      return (
+        <>
+          {availability.status === 'available' ? null : (
+            <AvailabilityNotice
+              status={availability.status}
+              administrator={user.isPlatformAdmin}
             />
-          ) : (
-            <Notice>Create a saved workflow to run it on this device.</Notice>
-          )
-        ) : (
-          requiresConnection
-        )}
-        <AppWorkflowsSection
-          appId={id}
-          canViewFullTrace={hasPermission(user.permissions, 'automations:manage')}
-          launch={null}
+          )}
+          <ExternalDetailConnection
+            initial={device}
+            resumeWorkflowHref={launchWorkflow ? externalDeviceHref(id, 'workflows') + launchQuery : undefined}
+            enabled={availability.enabled}
+            canEnroll={canEnroll}
+            canUse={canUse}
+            owned={owned}
+          />
+        </>
+      )
+    }
+    if (view === 'activity') {
+      const activity = await loadApplicationActivity(id, search)
+      return renderActivity({ ...activity, application: { id, name: device.name, href: externalDeviceHref(id) } })
+    }
+    if (view === 'diagnostics') {
+      return attachment ? (
+        <ExternalDeviceDiagnostics
+          key={attachment}
+          device={device}
+          attachmentId={attachment}
         />
-      </>
-    )
-  }
-  if (view === 'ai-agent') {
-    content = attachment ? (
-      <ExternalDeviceAgent
-        key={attachment}
-        device={device}
-        attachmentId={attachment}
-        canSaveWorkflow={workflowsEnabled && hasPermission(user.permissions, 'automations:manage')}
-        contextualSuggestionsEnabled={(await getWebSettings()).aiContextualSuggestionsEnabled}
-      />
-    ) : (
-      requiresConnection
-    )
+      ) : (
+        requiresConnection
+      )
+    }
+    if (view === 'workflows') {
+      const workflows = attachment
+        ? await orchestratorAutomationsClient.listRunnableOptions(user.ownerUserId).catch(() => [])
+        : []
+      return (
+        <>
+          {attachment ? (
+            workflows.length ? (
+              <ExternalWorkflowRun
+                key={attachment}
+                deviceId={id}
+                attachmentId={attachment}
+                workflows={workflows}
+                initialWorkflowId={launchWorkflow}
+              />
+            ) : (
+              <Notice>Create a saved workflow to run it on this device.</Notice>
+            )
+          ) : (
+            requiresConnection
+          )}
+          <AppWorkflowsSection
+            appId={id}
+            canViewFullTrace={hasPermission(user.permissions, 'automations:manage')}
+            launch={null}
+          />
+        </>
+      )
+    }
+    if (view === 'ai-agent') {
+      return attachment ? (
+        <ExternalDeviceAgent
+          key={attachment}
+          device={device}
+          attachmentId={attachment}
+          canSaveWorkflow={workflowsEnabled && hasPermission(user.permissions, 'automations:manage')}
+          contextualSuggestionsEnabled={(await getWebSettings()).aiContextualSuggestionsEnabled}
+        />
+      ) : (
+        requiresConnection
+      )
+    }
+
+    return <DeviceDetails device={device} />
   }
 
   return (
@@ -184,7 +187,6 @@ export async function ExternalDeviceDetail({
       title={device.name}
       views={views}
       view={view}
-      description={device.transport === 'usb' ? 'External USB device' : 'External TCP device'}
       actions={
         canUse && view !== 'connection' ? (
           <Button asChild>
@@ -202,7 +204,12 @@ export async function ExternalDeviceDetail({
       {requested && requested !== view ? (
         <Notice>This view is unavailable for this device. Showing Overview.</Notice>
       ) : null}
-      {content}
+      <Suspense
+        key={view}
+        fallback={<DeviceSectionLoading view={view} />}
+      >
+        {loadSection()}
+      </Suspense>
     </DeviceDetailShell>
   )
 }

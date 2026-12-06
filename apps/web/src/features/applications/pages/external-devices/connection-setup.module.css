@@ -231,24 +231,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.footer {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
-  border-top: 1px solid hsl(var(--surface-border));
-  margin-top: 2rem;
-  padding-top: 1rem;
-}
-.status,
-.options {
-  font-size: 0.875rem;
-  color: hsl(var(--foreground-muted));
-}
-.options > summary {
-  margin-inline-start: auto;
-}
 @container (max-width: 43rem) {
   .stage {
     grid-template-columns: minmax(0, 1fr);

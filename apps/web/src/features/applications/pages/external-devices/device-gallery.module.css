@@ -45,7 +45,8 @@
   align-items: center;
   text-align: center;
   color: inherit;
-  border-radius: 0.5rem;
+  border-radius: var(--shape-control);
+  corner-shape: var(--shape-curve);
 }
 .tile:focus-visible,
 .details:focus-visible {
@@ -86,7 +87,11 @@
   margin-top: 1.4rem;
   font-size: 1rem;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .status {
   margin-top: 0.2rem;
@@ -135,5 +140,24 @@
   .tile:hover .frame,
   .tile:focus-visible .frame {
     transform: translateY(-2px);
+  }
+}
+
+.caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+/* Bound the second section independently. DeviceTile computes frame size from
+   this track's available block size, exactly as it does in the external gallery. */
+.inventoryTrack {
+  --target-height: clamp(9rem, 30dvh, 15rem);
+  flex: none;
+  block-size: calc(var(--target-height) + 12rem);
+}
+
+@media (min-width: 64rem) and (min-height: 42rem) {
+  .inventoryTrack {
+    --target-height: clamp(15rem, 37dvh, 20rem);
   }
 }

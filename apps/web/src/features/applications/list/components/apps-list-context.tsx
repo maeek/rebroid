@@ -40,7 +40,8 @@ export type AppsListContextValue = {
   sortMode: AppsListSortMode
   stoppableSelectedCount: number
   toggleSelected: (id: string) => void
-  toggleSelectAll: () => void
+  selectAll: () => void
+  clearSelection: () => void
 }
 
 const AppsListContext = createContext<AppsListContextValue | null>(null)

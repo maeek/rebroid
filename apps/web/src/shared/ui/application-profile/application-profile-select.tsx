@@ -187,7 +187,7 @@ export const ApplicationProfileSelect = ({
                       <button
                         type='button'
                         aria-label={`Remove ${profile.name}`}
-                        className='ml-auto grid size-7 shrink-0 place-items-center rounded-control text-foreground-muted transition hover:bg-danger/12 hover:text-danger'
+                        className='ml-auto grid size-7 shrink-0 place-items-center rounded-full text-foreground-muted transition hover:bg-danger/12 hover:text-danger'
                         onPointerDown={event => {
                           event.preventDefault()
                           event.stopPropagation()

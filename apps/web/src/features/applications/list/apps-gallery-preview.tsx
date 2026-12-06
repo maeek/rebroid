@@ -7,7 +7,7 @@ import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestra
 import { StandardPage } from '@/shared/ui/page/page-layout'
 import { galleryPreviewApplications } from './apps-gallery-preview-data'
 import { AppsList } from './apps-list'
-import type { WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
+import type { SavedShortcut, WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
 
 const largeGallery = Array.from({ length: 1_000 }, (_, index) => {
   const suffix = String(index + 1).padStart(4, '0')
@@ -34,7 +34,7 @@ const savedShortcut: WorkflowShortcut = {
 }
 
 export function GalleryShortcutsPreview({ empty = false, large = false }: { empty?: boolean; large?: boolean }) {
-  const savedShortcuts = [savedShortcut]
+  const savedShortcuts: SavedShortcut[] = [savedShortcut]
   if (large) {
     savedShortcuts.push({
       ...savedShortcut,
@@ -42,6 +42,17 @@ export function GalleryShortcutsPreview({ empty = false, large = false }: { empt
       name: 'Check remaining stock across the warehouse before the evening shift'
     })
   }
+  savedShortcuts.push({
+    kind: 'device',
+    id: 'preview-device-shortcut',
+    name: savedShortcut.targetName,
+    targetName: savedShortcut.targetName,
+    target: { kind: 'managed', targetDeviceId: savedShortcut.target.targetDeviceId },
+    revision: 1,
+    schemaVersion: 1,
+    createdAt: '',
+    updatedAt: ''
+  })
   return (
     <ShortcutList
       scope='all'

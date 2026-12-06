@@ -18,10 +18,26 @@ export const AppStatusIndicator = ({
 }: {
   status: NonNullable<RecentApp['status']>
   label: string
-  variant?: 'label' | 'icon' | 'dot'
+  variant?: 'label' | 'icon' | 'dot' | 'text'
   className?: string
 }) => {
   const tone = getAppStatusTone(status, label)
+  if (variant === 'text') {
+    return (
+      <span
+        title={label}
+        className={cn(
+          'truncate text-xs capitalize text-foreground-muted',
+          tone === 'danger' && 'text-danger',
+          tone === 'success' && 'text-success',
+          tone === 'info' && 'text-info',
+          className
+        )}
+      >
+        {label}
+      </span>
+    )
+  }
   if (variant !== 'label') {
     const running = tone === 'success'
     const Icon = running ? IconActivity : IconClock

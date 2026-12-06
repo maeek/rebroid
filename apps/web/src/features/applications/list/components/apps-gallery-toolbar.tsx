@@ -1,12 +1,14 @@
 'use client'
 
 import { useId, type ReactNode } from 'react'
-import { IconCheck, IconListCheck, IconPlayerStopFilled, IconTrash } from '@tabler/icons-react'
+import { IconListCheck } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
+import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useAppsListContext } from './apps-list-context'
+import { AppsSelectionActions } from './apps-selection-actions'
 import type { AppsGalleryOwnership } from '../model/apps-gallery-filter'
 import type { AppsGalleryStatus } from '@/shared/model/applications/app-gallery-status'
 import type { AppsListSortMode } from '@/shared/model/applications/app-sort'
@@ -31,7 +33,7 @@ const sortLabels: Record<AppsListSortMode, string> = {
   'running-name': 'Running first'
 }
 
-const GalleryChoices = <Value extends string>({
+export const GalleryChoices = <Value extends string>({
   label,
   choices,
   value,
@@ -85,12 +87,16 @@ const SelectAppsButton = ({
   <Button
     type='button'
     variant='ghost'
-    className={isManaging ? 'ml-2 max-sm:px-2.5' : 'ml-2 hidden sm:inline-flex touch:hidden'}
     aria-label={isManaging ? 'Done' : `Select ${inventoryLabels.managed.toLowerCase()}`}
     onClick={onClick}
     disabled={disabled}
   >
-    {isManaging ? null : <IconListCheck className='size-4' />}
+    {!isManaging && (
+      <IconListCheck
+        aria-hidden
+        className='size-4'
+      />
+    )}
     {isManaging ? 'Done' : 'Select'}
   </Button>
 )
@@ -118,62 +124,16 @@ export const AppsGalleryToolbar = ({
 }) => {
   const context = useAppsListContext()
   const {
-    allSelected,
     canStop,
     canDelete,
     exitManageMode,
     isBulkWorking,
     isManaging,
-    openBulkAction,
     selectionCount,
     setSortMode,
     sortMode,
-    startManaging,
-    toggleSelectAll,
-    stoppableSelectedCount,
-    deletableSelectedCount
+    startManaging
   } = context
-  const bulkActions = (
-    <>
-      <Button
-        variant='ghost'
-        size='sm'
-        className='max-sm:size-8 max-sm:px-0'
-        title={allSelected ? 'Clear selection' : 'Select visible'}
-        onClick={toggleSelectAll}
-        disabled={isBulkWorking}
-      >
-        <IconCheck className='size-4' />
-        <span className='max-sm:sr-only'>{allSelected ? 'Clear selection' : 'Select visible'}</span>
-      </Button>
-      {canStop ? (
-        <Button
-          variant='ghost'
-          size='sm'
-          className='max-sm:size-8 max-sm:px-0'
-          title='Stop'
-          onClick={() => openBulkAction('stop')}
-          disabled={!stoppableSelectedCount || isBulkWorking}
-        >
-          <IconPlayerStopFilled className='size-4' />
-          <span className='max-sm:sr-only'>Stop</span>
-        </Button>
-      ) : null}
-      {canDelete ? (
-        <Button
-          variant='danger-ghost'
-          size='sm'
-          className='max-sm:size-8 max-sm:px-0'
-          title='Delete'
-          onClick={() => openBulkAction('delete')}
-          disabled={!deletableSelectedCount || isBulkWorking}
-        >
-          <IconTrash className='size-4' />
-          <span className='max-sm:sr-only'>Delete</span>
-        </Button>
-      ) : null}
-    </>
-  )
   return (
     <AppsGalleryWorkspace
       search={search}
@@ -187,7 +147,7 @@ export const AppsGalleryToolbar = ({
       loading={loading || isBulkWorking}
       selectedCount={selectionCount}
       selectionMode={isManaging}
-      bulkActions={bulkActions}
+      bulkActions={<AppsSelectionActions />}
       manageActions={
         canSelect && (isManaging || canStop || canDelete) ? (
           <SelectAppsButton
@@ -242,17 +202,6 @@ export const AppsGalleryWorkspace = ({
     onSearch={onSearchChange}
     disabled={loading}
     toolbarLayout='compact'
-    selectedCount={selectedCount}
-    bulkActions={
-      bulkActions ?? (
-        <Button
-          size='sm'
-          disabled
-        />
-      )
-    }
-    selectionMode={selectionMode}
-    toolbarAction={manageActions === undefined ? <SelectAppsButton disabled /> : manageActions}
     filterButton={{ label: 'Filter & sort', showLabelOnMobile: true }}
     filterTitle={`Filter and sort ${inventoryLabels.managed.toLowerCase()}`}
     filterDescription='Changes apply immediately.'
@@ -303,6 +252,16 @@ export const AppsGalleryWorkspace = ({
       </>
     }
   >
+    {manageActions !== null && (
+      <DataGridSelectionBar
+        active={selectionMode}
+        count={selectedCount}
+        idle={null}
+        toggle={manageActions ?? <SelectAppsButton disabled />}
+      >
+        {bulkActions}
+      </DataGridSelectionBar>
+    )}
     <div className='@container/gallery min-w-0'>{children}</div>
   </DataGridWorkspace>
 )

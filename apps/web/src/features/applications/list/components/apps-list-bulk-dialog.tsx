@@ -1,5 +1,5 @@
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { useStopConfirmation } from '@/features/applications/manage/use-stop-confirmation'
+import { useStopConfirmation } from '@/hooks/use-stop-confirmation'
 import { useAppsListContext } from './apps-list-context'
 import type { BulkAction } from './apps-list-context'
 

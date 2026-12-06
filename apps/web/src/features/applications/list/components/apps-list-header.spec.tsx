@@ -7,7 +7,10 @@ import { AppsListHeader } from './apps-list-header'
 describe('app creation affordances', () => {
   it('keeps creation available to authorized users', () => {
     render(<AppsListHeader canCreate />)
-    expect(screen.getByRole('link', { name: inventoryLabels.create })).toHaveAttribute('href', '/apps/new')
+    expect(screen.getByRole('link', { name: inventoryLabels.create })).toHaveAttribute(
+      'href',
+      '/devices/new?kind=managed'
+    )
   })
 
   it('does not offer creation to users without permission', () => {

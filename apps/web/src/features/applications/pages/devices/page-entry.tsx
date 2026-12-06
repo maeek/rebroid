@@ -1,0 +1,38 @@
+import { unstable_rethrow } from 'next/navigation'
+import { PublicActionError } from '@/server/errors/public-action-error'
+import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { loadExternalDeviceInventory } from '@/server/orchestrator/external-devices/operations'
+import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { listStoredRecentApps } from '@/server/recent-apps/store'
+import { getAppsListPageData } from '../apps-list/page-data.server'
+import { DeviceInventory } from './device-inventory'
+
+async function readExternalInventory() {
+  const flags = await loadFeatureFlags()
+  if (!flags) return { external: null, externalError: true }
+  if (!flags.features.some(flag => flag.key === 'feature.external-devices' && flag.effective))
+    return { external: null, externalError: false }
+  try {
+    return { external: await loadExternalDeviceInventory(), externalError: false }
+  } catch (error) {
+    unstable_rethrow(error)
+    return { external: null, externalError: !(error instanceof PublicActionError && error.status === 403) }
+  }
+}
+export async function DevicesPageEntry() {
+  await getCurrentUserContext()
+  const [managed, external] = await Promise.all([getAppsListPageData(), readExternalInventory()])
+  const visibleIds = new Set([...managed.apps, ...(external.external?.devices ?? [])].map(device => device.id))
+  const openedAt = Object.fromEntries(
+    listStoredRecentApps(managed.currentOwnerUserId)
+      .filter(visit => visibleIds.has(visit.id))
+      .map(visit => [visit.id, visit.openedAt])
+  )
+  return (
+    <DeviceInventory
+      managed={managed}
+      {...external}
+      openedAt={openedAt}
+    />
+  )
+}

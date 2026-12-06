@@ -1,11 +1,15 @@
 import { useState } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { previewApp } from '@/features/applications/detail/app-resource-preview-data'
 import { useApplicationViewerApp } from '@/features/applications/detail/application-viewer-context'
 import { mapAndroidApplicationToAppDefinition } from '@/features/applications/domain/app-mapper'
+import { getBff } from '@/lib/http/bff'
 import { setAppIconAction } from '@/server/app-icons/actions/set-app-icon-action'
-import { updateApplicationAction } from '@/server/orchestrator/applications/actions/configuration/create-update-actions'
+import {
+  updateApkAction,
+  updateApplicationAction
+} from '@/server/orchestrator/applications/actions/configuration/create-update-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { optimizeIconFile } from '@/shared/model/media/icon-metadata'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -13,6 +17,7 @@ import { AppManage } from './app-manage'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { AndroidApplication } from '@/shared/contracts/application'
 
+vi.mock('@/lib/http/bff', { spy: true })
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
 vi.mock('@/features/applications/detail/application-viewer-context', () => ({ useApplicationViewerApp: vi.fn() }))
 vi.mock('@/features/applications/detail/app-resource-navigation', () => ({
@@ -48,6 +53,7 @@ const renderConfiguration = (savedIcon: string | null, settings: Partial<AppDefi
       app: app!,
       setApp,
       permissions: {
+        'applications:update-apk': true,
         'applications:change-resources': true,
         'applications:change-session-limit': true,
         'applications:change-container-args': true
@@ -186,3 +192,36 @@ it('clears a saved limit and omits a reverted or already blank limit', async () 
   expect(await screen.findByRole('button', { name: 'Saved' })).toBeVisible()
   expect(ram).not.toHaveAccessibleDescription(/Unsaved change/)
 })
+
+it.each(['running', 'stopped'] as const)(
+  'reviews the exact replacement and installation timing on a %s device before applying',
+  async status => {
+    const selected = {
+      id: 'replacement',
+      originalName: 'upgrade.apk',
+      packageName: 'com.example.upgrade',
+      displayName: 'Upgrade',
+      sha256: 'f'.repeat(64),
+      sizeBytes: 1024,
+      isShared: true
+    }
+    vi.mocked(getBff).mockResolvedValueOnce([selected]).mockResolvedValueOnce(selected)
+    vi.mocked(updateApkAction).mockResolvedValueOnce(
+      actionError({ code: 'conflict', message: 'The selected APK is blocked.' })
+    )
+    renderConfiguration(null, { status })
+    fireEvent.click(screen.getByRole('button', { name: 'Change APK' }))
+    const picker = within(screen.getByRole('dialog', { name: 'Choose a saved APK' }))
+    fireEvent.click(await picker.findByRole('option', { name: /Upgrade/ }))
+    fireEvent.click(picker.getByRole('button', { name: 'Use APK' }))
+    const confirmation = within(await screen.findByRole('dialog', { name: 'Change APK on Inventory worker?' }))
+    expect(confirmation.getByText('inventory.apk · com.example.inventory')).toBeVisible()
+    expect(confirmation.getByText('upgrade.apk · com.example.upgrade')).toBeVisible()
+    expect(confirmation.getByText(selected.sha256)).toBeVisible()
+    expect(confirmation.getByText(status === 'running' ? /starts immediately/ : /next start/)).toBeVisible()
+    expect(updateApkAction).not.toHaveBeenCalled()
+    fireEvent.click(confirmation.getByRole('button', { name: 'Change APK' }))
+    await waitFor(() => expect(updateApkAction).toHaveBeenCalledExactlyOnceWith(previewApp.id, selected.id))
+    expect(await confirmation.findByText('The selected APK is blocked.')).toBeVisible()
+  }
+)

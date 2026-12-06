@@ -26,6 +26,7 @@ type AppIdentitySectionProps = {
   nameError?: string
   nameInputRef?: Ref<HTMLInputElement>
   apkError?: string
+  pickerLabel?: string
   apkDescription?: ReactNode
   disabled?: boolean
 }
@@ -46,6 +47,7 @@ export const AppIdentitySection = ({
   nameError,
   nameInputRef,
   apkError,
+  pickerLabel,
   apkDescription,
   disabled = false
 }: AppIdentitySectionProps) => {
@@ -106,7 +108,7 @@ export const AppIdentitySection = ({
                   progress={apkUploadProgress}
                   onChange={handleApkSelect}
                   aria-label='APK file'
-                  buttonLabel={uploadedApkLabel ? 'Replace APK' : 'Upload APK'}
+                  buttonLabel='Upload APK'
                   filenameLabel={isUploadingApk ? (pendingApkName ?? undefined) : (uploadedApkLabel ?? 'No APK')}
                   preview={
                     <div className='grid size-12 place-items-center rounded-control bg-surface-panel text-foreground-muted'>
@@ -116,6 +118,7 @@ export const AppIdentitySection = ({
                   previewActions={
                     onSavedApkSelect ? (
                       <SavedApkPicker
+                        label={pickerLabel}
                         disabled={disabled || isUploadingApk}
                         onChoose={onSavedApkSelect}
                       />

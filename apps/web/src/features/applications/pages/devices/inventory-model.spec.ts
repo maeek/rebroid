@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest'
+import { addDeviceAction, deviceAction, matchesInventory, packageMatch, readFilters } from './inventory-model'
+import { inventoryPreviewExternal as external, inventoryPreviewManaged as managed } from './inventory-preview-data'
+
+const access = {
+  userId: managed.currentOwnerUserId,
+  canStart: true,
+  canConnect: true,
+  canEnroll: true,
+  externalEnabled: true
+}
+const find = (search: string) =>
+  [...managed.apps, ...external].filter(device =>
+    matchesInventory(device, readFilters(new URLSearchParams(search)), access.userId)
+  )
+describe('authorized device inventory', () => {
+  it('returns managed and external devices by one name, and identifies the matched APK field', () => {
+    expect(find('q=warehouse').map(device => device.kind)).toContain('managed')
+    expect(find('q=warehouse').map(device => device.kind)).toContain('external')
+    expect(find('q=stocktake&source=managed')).toEqual([managed.apps[0]])
+    expect(packageMatch(managed.apps[0], 'stocktake')).toBe('APK · Stocktake')
+    expect(packageMatch(managed.apps[0], 'org.warehouse')).toBe('Package · org.warehouse.stocktake')
+    expect(find('source=external&status=verification&owner=mine')).toEqual([external[2]])
+    expect(find('source=external&owner=others')).toEqual([external[3]])
+  })
+  it('keeps Start, verified-screen, reconnect and verify actions distinct', () => {
+    expect(deviceAction(managed.apps[1], access)).toEqual({ label: 'Start', href: null })
+    expect(deviceAction(managed.apps[0], access).label).toBe('Open live screen')
+    expect(deviceAction(external[0], access).href).toContain('attachment=')
+    expect(deviceAction(external[1], access).label).toBe('Reconnect')
+    expect(deviceAction(external[2], access).label).toBe('Verify device')
+    expect(deviceAction(external[3], access).label).toBe('View details')
+    expect(deviceAction(external[0], { ...access, canConnect: false }).label).toBe('View details')
+    expect(deviceAction(external[2], { ...access, canEnroll: false }).label).toBe('View details')
+  })
+  it('shows only authorized creation paths', () => {
+    expect(addDeviceAction(true, true)?.label).toBe('Add device')
+    expect(addDeviceAction(true, false)?.href).toBe('/devices/new?kind=managed')
+    expect(addDeviceAction(false, true)?.href).toBe('/devices/new?kind=external')
+    expect(addDeviceAction(false, false)).toBeNull()
+  })
+})

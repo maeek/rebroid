@@ -11,7 +11,7 @@ export async function renderExternalDevicesPage(openRegistration = false) {
         title='External devices'
         description='Could not load the external device inventory.'
         requestId={result.failure.requestId}
-        section={{ label: 'External devices', href: '/devices' }}
+        section={{ label: 'Devices', href: '/devices' }}
       />
     )
   const { devices, ...access } = result.data

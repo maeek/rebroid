@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { galleryPreviewApplications } from '../src/features/applications/list/apps-gallery-preview-data'
 import { actionOk } from '../src/shared/actions/action-result'
 import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
+import { filterGrid } from './filter-grid'
 
 const recentApps = [
   { id: 'recent-2', name: 'Warehouse scanner', openedAt: 200, status: 'stopped' },
@@ -90,7 +91,7 @@ test('the shortcuts sidebar spans the console and remembers its visibility acros
     const before = (await inventory.boundingBox())!
     await panel.getByRole('button', { name: 'Hide shortcuts' }).click()
     await expect(run).toBeHidden()
-    expect((await inventory.boundingBox())!.width).toBeGreaterThan(before.width)
+    await expect.poll(async () => (await inventory.boundingBox())!.width).toBeGreaterThan(before.width)
     await page.goto('/skeleton-contract-test?editor=workflow-shell')
     await panel.getByRole('button', { name: 'Show shortcuts' }).click()
     await expect(run).toBeVisible()
@@ -111,12 +112,24 @@ test('phone shortcuts open from navigation and return focus to the same page', a
   )
   const add = drawer.getByRole('button', { name: 'New shortcut' })
   await add.click()
+  await page.getByRole('menuitem', { name: 'Run a workflow' }).click()
   const editor = page.getByRole('dialog', { name: 'New shortcut' })
   await expect(editor).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(editor).toBeHidden()
   await expect(add).toBeFocused()
-  await expect(drawer.getByText('Save a workflow with its target app or device to run it here.')).toBeVisible()
+  await expect(drawer.getByText('Pin an app or device for quick access.')).toBeVisible()
+  await page.route('**/api/bff/shortcuts/options?kind=device&scope=all', route =>
+    route.fulfill({ json: actionOk([{ kind: 'external', id: 'lab', name: 'Lab phone' }]) })
+  )
+  await add.click()
+  await page.getByRole('menuitem', { name: 'Open an app or device' }).click()
+  const bookmark = page.getByRole('dialog', { name: 'New device shortcut' })
+  await bookmark.getByRole('combobox').click()
+  await page.getByRole('option', { name: 'Lab phone' }).click()
+  await expect(bookmark.getByRole('button', { name: 'Save shortcut' })).toBeEnabled()
+  await bookmark.getByRole('button', { name: 'Cancel' }).click()
+  await expect(add).toBeFocused()
   await drawer.getByRole('button', { name: 'Close shortcuts' }).click()
   await expect(drawer).toBeHidden()
   await expect(trigger).toBeFocused()
@@ -231,16 +244,16 @@ test('phone gallery controls share gutters in ready and loading states', async (
       await expect(page.getByRole('heading', { name: inventoryLabels.managed, exact: true })).toBeVisible()
       await expect(page.getByRole('navigation', { name: 'breadcrumb' })).toBeHidden()
       await expect(page.getByText(inventoryLabels.create, { exact: true })).toBeVisible()
-      const search = (await page.getByRole('searchbox').boundingBox())!
       const filters = page.getByRole('button', { name: 'Filter & sort', exact: true })
       await expect(filters).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
       const filter = (await filters.boundingBox())!
-      await expect(
-        page.getByRole('button', { name: `Select ${inventoryLabels.managed.toLowerCase()}`, exact: true })
-      ).toBeHidden()
-      expect(filter.y).toBe(search.y)
-      expect(filter.x - (search.x + search.width)).toBe(8)
-      expect(filter.x + filter.width).toBe(width - search.x)
+      const select = page.getByRole('button', { name: 'Select virtual devices', exact: true })
+      await expect(select).toBeInViewport()
+      if (editor === 'apps-gallery-loading') await expect(select).toBeDisabled()
+      else await expect(select).toBeEnabled()
+      expect(filter.width).toBeGreaterThanOrEqual(44)
+      expect(filter.x).toBeGreaterThanOrEqual(0)
+      expect(filter.x + filter.width).toBeLessThanOrEqual(width)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
     }
   }
@@ -255,18 +268,17 @@ test('gallery search, status, menus and visible selection work together without 
   await expect(tiles).toHaveCount(8)
   await expect(page.getByRole('group', { name: 'Active filters' })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: /^My apps|^Other users/ })).toHaveCount(0)
-  const search = page.getByRole('searchbox')
-  await search.fill('warehouse')
+  await filterGrid(page, 'warehouse')
   await expect(tiles).toHaveCount(1)
   await expect(tiles).toContainText('Warehouse scanner')
-  await page.getByRole('button', { name: 'Clear search', exact: true }).click()
+  await page.getByRole('button', { name: 'Remove Contains text filter' }).click()
   await expect(tiles).toHaveCount(8)
   const appLink = page.getByRole('link', { name: 'Open Inventory worker', exact: true })
   if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) await appLink.hover()
   await page.getByRole('button', { name: 'Actions for Inventory worker', exact: true }).click()
   await expect(page.getByRole('menuitem', { name: 'Configuration' })).toHaveAttribute(
     'href',
-    '/apps/gallery-app-0?view=configuration'
+    '/devices/gallery-app-0?view=configuration'
   )
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Actions for Inventory worker', exact: true })).toBeFocused()
@@ -304,14 +316,15 @@ test('gallery search, status, menus and visible selection work together without 
   }
   expect(await tiles.first().boundingBox()).toEqual(original)
   await expect(page.getByText('1 selected', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByRole('button', { name: 'Actions', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Delete 1 item' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Delete 1 selected app?')
   await expect(dialog).toContainText('Inventory worker')
   await expect(dialog).not.toContainText('Warehouse scanner')
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
   await page.getByRole('button', { name: 'Done', exact: true }).click()
-  await search.fill('does not exist')
+  await filterGrid(page, 'does not exist')
   await expect(
     page.getByRole('heading', { name: `No matching ${inventoryLabels.managed.toLowerCase()}` })
   ).toBeVisible()
@@ -403,26 +416,32 @@ test('sorting and selection stay usable on a 320px phone', async ({ page }) => {
   await expect(tiles.first()).toContainText('Warehouse scanner')
   const firstPosition = () => tiles.first().evaluate(tile => tile.getBoundingClientRect().top + scrollY)
   const beforeSelection = await firstPosition()
-  const search = (await page.getByRole('searchbox').boundingBox())!
-
   await expect(
     page.getByRole('button', { name: `Select ${inventoryLabels.managed.toLowerCase()}`, exact: true })
-  ).toBeHidden()
+  ).toBeVisible()
   if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) await tiles.first().hover()
   await page.getByRole('button', { name: /^Actions for Warehouse scanner/ }).click()
   await page.getByRole('menuitem', { name: 'Select app', exact: true }).click()
   const count = page.getByText('1 selected', { exact: true })
   await expect(count).toBeVisible()
-  expect((await count.boundingBox())!.x).toBe(search.x)
+  await expect(page.getByRole('group', { name: 'Selection actions' })).toContainText('1 selected')
   const done = page.getByRole('button', { name: 'Done', exact: true })
-  const remove = page.getByRole('button', { name: 'Delete', exact: true })
+  const actions = page.getByRole('button', { name: 'Actions', exact: true })
   const doneBox = (await done.boundingBox())!
-  const removeBox = (await remove.boundingBox())!
-  expect(removeBox.x + removeBox.width).toBeLessThanOrEqual(doneBox.x)
+  const actionsBox = (await actions.boundingBox())!
+  expect(actionsBox.x + actionsBox.width).toBeLessThanOrEqual(doneBox.x)
   expect(doneBox.x + doneBox.width).toBeLessThanOrEqual(304)
   expect(await firstPosition()).toBe(beforeSelection)
+  await actions.click()
+  const menu = page.getByRole('menu', { name: 'Managed device actions' })
+  await expect(menu.getByRole('menuitem', { name: 'Delete 1 item' })).toBeVisible()
+  const menuBox = (await menu.boundingBox())!
+  expect(menuBox.x).toBeGreaterThanOrEqual(0)
+  expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(320)
+  await page.keyboard.press('Escape')
+  await expect(actions).toBeFocused()
   await done.click()
-  await expect(page.getByRole('searchbox')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Filter & sort' })).toBeVisible()
 })
 
 test('a touch hold opens tile actions and a swipe leaves selection inactive', async ({
@@ -475,7 +494,7 @@ test('gallery and its loader fit small and large screens in every theme', async 
       .getByRole('listitem')
       .first()
     const loadingBox = await loadingTile.boundingBox()
-    await expect(page.getByRole('searchbox')).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Filter & sort' })).toBeDisabled()
     await expect(loadingTile).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await page.goto('/skeleton-contract-test?editor=apps-gallery')
     await expect(page.locator('[data-app-tile]')).toHaveCount(8)
@@ -517,6 +536,32 @@ test('Overview and Apps keep the same heading and content edges when switching p
   }
 })
 
+test('overview keeps refresh beside the device actions on narrow screens', async ({ page }) => {
+  await page.goto('/skeleton-contract-test?editor=overview')
+  const overview = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Overview', exact: true }) })
+  const create = overview.getByRole('link', { name: 'New virtual device' })
+  const connect = overview.getByRole('link', { name: 'Connect device', exact: true })
+  const refresh = overview.getByRole('button', { name: 'Refresh' })
+  await expect(create).toHaveAttribute('href', '/devices/new?kind=managed')
+  await expect(connect).toHaveAttribute('href', '/devices/new?kind=external')
+  await expect(refresh).toBeVisible()
+  await page.evaluate(async () => {
+    await document.fonts.ready
+  })
+  for (const width of [320, 390, 440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const [createBox, connectBox, refreshBox] = await Promise.all([
+      create.boundingBox(),
+      connect.boundingBox(),
+      refresh.boundingBox()
+    ])
+    const rowCenter = createBox!.y + createBox!.height / 2
+    expect(connectBox!.y + connectBox!.height / 2, `Connect device at ${width}px`).toBeCloseTo(rowCenter)
+    expect(refreshBox!.y + refreshBox!.height / 2, `Refresh at ${width}px`).toBeCloseTo(rowCenter)
+    expect(refreshBox!.x + refreshBox!.width).toBeLessThanOrEqual(width)
+  }
+})
+
 test('overview recent shortcuts preserve visit order and handle empty or unavailable history', async ({ page }) => {
   let apps = recentApps
   let unavailable = false
@@ -547,15 +592,12 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   await page.goto('/skeleton-contract-test?editor=apps-gallery')
   const galleryTile = (await page.locator('[data-app-tile]').first().boundingBox())!
   await page.goto('/skeleton-contract-test?editor=overview')
-  const overview = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Overview', exact: true }) })
-  await expect(overview.getByRole('link', { name: inventoryLabels.create })).toHaveAttribute('href', '/apps/new')
-  await expect(overview.getByRole('link', { name: inventoryLabels.enroll })).toHaveAttribute('href', '/devices/new')
   await expect(page.getByRole('heading', { name: 'Apps and devices' })).toHaveCount(0)
   const recent = page.getByRole('region', { name: 'Recently opened', exact: true })
-  const shortcuts = recent.locator('a[href^="/apps/"]')
+  const shortcuts = recent.locator('a[href^="/devices/"]')
   await expect(shortcuts).toHaveCount(2)
   await expect(shortcuts.first()).toContainText('Warehouse scanner')
-  await expect(shortcuts.first()).toHaveAttribute('href', '/apps/recent-2')
+  await expect(shortcuts.first()).toHaveAttribute('href', '/devices/recent-2')
   const overviewTile = (await recent.locator('[data-app-tile]').first().boundingBox())!
   expect(overviewTile.width).toBeGreaterThanOrEqual(240)
   expect(overviewTile.height).toBe(galleryTile.height)
@@ -567,7 +609,7 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   await expect(menu.getByRole('menuitem', { name: 'Copy to my apps' })).toBeVisible()
   await expect(menu.getByRole('menuitem', { name: 'Configuration' })).toHaveAttribute(
     'href',
-    '/apps/recent-1?view=configuration'
+    '/devices/recent-1?view=configuration'
   )
   await page.keyboard.press('Escape')
   await expect(menu).toBeHidden()
@@ -586,5 +628,5 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   unavailable = true
   await page.reload()
   await expect(recent).toContainText('Recently opened devices could not be loaded', { timeout: 15_000 })
-  await expect(recent.getByRole('link', { name: inventoryLabels.managed })).toHaveAttribute('href', '/apps')
+  await expect(recent.getByRole('link', { name: inventoryLabels.managed })).toHaveAttribute('href', '/devices')
 })

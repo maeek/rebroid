@@ -81,22 +81,28 @@ describe('AppResourceHome', () => {
     expect(screen.getAllByText('Runtime default')).toHaveLength(2)
     expect(screen.queryByRole('link', { name: 'Open viewer' })).toBeNull()
   })
-  it.each([true, false])('gates the attached APK link on review permission (%s)', canReview => {
+  it.each([
+    { canUse: true, canReview: false, foreign: false },
+    { canUse: false, canReview: true, foreign: false },
+    { canUse: true, canReview: true, foreign: false },
+    { canUse: true, canReview: true, foreign: true },
+    { canUse: false, canReview: false, foreign: false }
+  ])('links to authorized package destinations for $canUse/$canReview/$foreign', ({ canUse, canReview, foreign }) => {
     const id = '6d8b5e09-e4bf-4568-9aa9-0572237c04d3'
-    setup({ 'apks:review': canReview }, false, {
+    const uploadedApkId = 'd1492403-93fd-441e-8c2c-de7d84d7da32'
+    setup({ 'apks:review': canReview, 'applications:create': canUse }, foreign, {
       ...app,
       id,
-      uploadedApkId: 'd1492403-93fd-441e-8c2c-de7d84d7da32',
+      uploadedApkId,
       apkOriginalName: 'stockroom.apk'
     })
     render(<AppResourceHome view='overview' />)
-    const link = screen.queryByRole('link', { name: 'stockroom.apk' })
-    if (canReview) {
-      expect(link).toHaveAttribute('href', `/platform/apks?app=${id}`)
-    } else {
-      expect(link).toBeNull()
-      expect(screen.getByText('stockroom.apk')).toBeVisible()
-    }
+    const file = screen.queryByRole('link', { name: 'stockroom.apk' })
+    if (canUse && !foreign) expect(file).toHaveAttribute('href', `/apks?apk=${uploadedApkId}`)
+    else expect(file).toBeNull()
+    const review = screen.queryByRole('link', { name: 'Review APK' })
+    if (canReview) expect(review).toHaveAttribute('href', `/admin/apk-review?app=${id}`)
+    else expect(review).toBeNull()
   })
   it('leaves a steady lifecycle state in the heading without repeating it in a notice', () => {
     vi.mocked(useApplicationViewerApp).mockReturnValue({
@@ -120,7 +126,7 @@ describe('AppResourceHome', () => {
     render(<AppResourceHome view='diagnostics' />)
     expect(
       within(screen.getByRole('navigation', { name: 'App sections' })).getByRole('link', { name: 'Diagnostics' })
-    ).toHaveAttribute('href', '/apps/app-1?view=diagnostics')
+    ).toHaveAttribute('href', '/devices/app-1?view=diagnostics')
     expect(screen.getByText('Inspect boot output.')).toBeTruthy()
     expect(screen.getByText('Diagnostic log content')).toBeTruthy()
     const startupTimings = screen.getByText('Startup timings')

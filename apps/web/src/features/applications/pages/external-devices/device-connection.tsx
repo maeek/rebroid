@@ -2,9 +2,17 @@
 
 import { useRef, useState } from 'react'
 import { externalDeviceChallengePath, isExternalAdbTcpEndpoint } from '@rebroid/android-application-core/android-device'
+import { IconDots } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -12,8 +20,7 @@ import { Notice } from '@/components/ui/notice'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
-import { externalDeviceStatusLabel, externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
-import { DateTimeValue } from '@/shared/ui/date-time-value'
+import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
 import { ConnectionSetupStage } from './connection-setup-art'
 import styles from './connection-setup.module.css'
 import type { ExternalDevice, ExternalVerificationInstructions } from '@/shared/contracts/external-device'
@@ -64,13 +71,14 @@ export function ExternalDeviceConnection({
   const codeInput = useRef<HTMLInputElement>(null)
   const [{ pending, error, forgetting, verification }, setInteraction] = useState<ExternalDeviceInteraction>({})
   const updateInteraction = (patch: ExternalDeviceInteraction) => setInteraction(current => ({ ...current, ...patch }))
-  const { state, attemptId, attachmentId, failure, observedAt } = device.connection
+  const { state, attemptId, attachmentId, failure } = device.connection
   const ready = state === 'ready' && Boolean(attachmentId)
   const disconnected = state === 'disconnected' || state === 'offline'
   const verifying = state === 'awaiting_verification'
   const step = ready ? 3 : verifying ? 2 : 1
   const canOpen = canConnect && ownedByCurrentUser
   const phoneVerification = enabled && verifying && canEnroll && attemptId && device.transport === 'tcp'
+  const canCheckFromMenu = enabled && attemptId && (verifying || ready || disconnected) && (canEnroll || canConnect)
   let title = `Connect ${device.name}`
   let help =
     device.transport === 'usb'
@@ -172,12 +180,45 @@ export function ExternalDeviceConnection({
         transport={device.transport}
       >
         <div>
-          <h2
-            className={styles.title}
-            aria-live='polite'
-          >
-            {title}
-          </h2>
+          <div className='flex items-start justify-between gap-3'>
+            <h2
+              className={styles.title}
+              aria-live='polite'
+            >
+              {title}
+            </h2>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type='button'
+                  variant='secondary'
+                  size='icon-md'
+                  aria-label='Device actions'
+                  title='Device actions'
+                  disabled={Boolean(pending)}
+                >
+                  <IconDots aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align='end'>
+                {canCheckFromMenu ? (
+                  <DropdownMenuItem onSelect={() => void run('refresh')}>Check connection</DropdownMenuItem>
+                ) : null}
+                {state !== 'disconnected' ? (
+                  <DropdownMenuItem onSelect={() => void run('disconnect')}>
+                    {attemptId && !ready && state !== 'offline' ? 'Cancel connection' : 'Disconnect'}
+                  </DropdownMenuItem>
+                ) : null}
+                {canCheckFromMenu || state !== 'disconnected' ? <DropdownMenuSeparator /> : null}
+                <DropdownMenuItem
+                  className='text-danger'
+                  onSelect={() => updateInteraction({ error: undefined, forgetting: true })}
+                >
+                  Forget device…
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
           {enabled ? (
             <p className={styles.help}>{help}</p>
           ) : (
@@ -329,43 +370,6 @@ export function ExternalDeviceConnection({
           </details>
         ) : null}
       </ConnectionSetupStage>
-      <footer className={styles.footer}>
-        <p
-          className={styles.status}
-          aria-live='polite'
-        >
-          {device.transport.toUpperCase()} · {externalDeviceStatusLabel[state]}
-        </p>
-        <details className={styles.options}>
-          <summary className='w-fit cursor-pointer text-foreground-muted'>Connection options</summary>
-          <div className='mt-3 grid justify-items-start gap-3'>
-            {observedAt ? (
-              <p className='text-xs text-foreground-muted'>
-                Last checked{' '}
-                <DateTimeValue
-                  value={observedAt}
-                  compact
-                />
-              </p>
-            ) : null}
-            <div className='flex flex-wrap gap-2'>
-              {enabled && attemptId && (verifying || ready || disconnected) && (canEnroll || canConnect)
-                ? button('refresh', 'Check connection')
-                : null}
-              {state !== 'disconnected'
-                ? button('disconnect', attemptId && !ready && state !== 'offline' ? 'Cancel connection' : 'Disconnect')
-                : null}
-              <Button
-                variant='danger-ghost'
-                disabled={Boolean(pending)}
-                onClick={() => updateInteraction({ error: undefined, forgetting: true })}
-              >
-                Forget device…
-              </Button>
-            </div>
-          </div>
-        </details>
-      </footer>
       <ConfirmMutationDialog
         title='Forget device'
         description={`Remove ${device.name} from Rebroid and end its connection.`}

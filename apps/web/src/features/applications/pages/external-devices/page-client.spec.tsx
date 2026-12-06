@@ -3,9 +3,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { sendBff } from '@/lib/http/bff'
 import { externalDeviceBffPath, type ExternalDevice } from '@/shared/contracts/external-device'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
+import { DeviceDetailShell, DeviceSectionLoading } from './device-detail-layout'
 import { ExternalDeviceDetailRouteLoading } from './device-detail-route-loading'
 import { ExternalDetailConnection } from './device-detail-tools'
 import { ExternalDevicesLoading, ExternalDevicesPage } from './page-client'
+import type { ExternalDeviceView } from '@/shared/model/applications/external-device-links'
 
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn(), getBff: vi.fn() }))
 const { replace, searchParams } = vi.hoisted(() => ({ replace: vi.fn(), searchParams: new URLSearchParams() }))
@@ -57,6 +59,32 @@ describe('external devices console', () => {
     } finally {
       searchParams.delete('view')
     }
+  })
+
+  it.each<{ views: ExternalDeviceView[]; target: ExternalDeviceView }>([
+    { views: ['overview', 'connection', 'activity', 'diagnostics', 'workflows', 'ai-agent'], target: 'ai-agent' },
+    { views: ['overview', 'connection'], target: 'connection' }
+  ])('keeps the available section links during $target loading', ({ views, target }) => {
+    const shell = (view: ExternalDeviceView) => (
+      <DeviceDetailShell
+        id={vm.id}
+        title={vm.name}
+        views={views}
+        view={view}
+      >
+        <DeviceSectionLoading view={view} />
+      </DeviceDetailShell>
+    )
+    const { rerender } = render(shell('overview'))
+    const navigation = screen.getByRole('navigation', { name: 'Device sections' })
+    const links = within(navigation).getAllByRole('link')
+    rerender(shell(target))
+    expect(links).toHaveLength(views.length)
+    expect(within(navigation).getAllByRole('link')).toEqual(links)
+    expect(within(navigation).getByRole('link', { current: 'page' })).toHaveAttribute(
+      'href',
+      expect.stringContaining(target)
+    )
   })
 
   it('opens registration from the header and empty state on the inventory page', async () => {
@@ -162,7 +190,7 @@ describe('external devices console', () => {
     }
   })
 
-  it('finds devices by name and opens a verified screen without screenshot permission', () => {
+  it('filters devices by name and opens a verified screen without screenshot permission', async () => {
     const devices = Array.from({ length: 20 }, (_, i) => ({
       ...vm,
       id: 'device-' + i,
@@ -179,16 +207,22 @@ describe('external devices console', () => {
         userId='owner'
       />
     )
-    const field = screen.getByRole('searchbox', { name: 'Search devices by name' })
-    fireEvent.change(field, { target: { value: 'PHONE 20' } })
+    const filterBy = async (text: string) => {
+      fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+      const sheet = within(screen.getByRole('dialog'))
+      fireEvent.change(sheet.getByRole('searchbox', { name: 'Search devices by name' }), { target: { value: text } })
+      fireEvent.click(sheet.getByRole('button', { name: 'Done' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    }
+    await filterBy('PHONE 20')
     expect(screen.getByRole('link', { name: 'Open live screen — Lab phone 20' })).toHaveAttribute(
       'href',
       `/viewer/devices/external/device-19?attachment=${attemptId}`
     )
     expect(screen.queryByRole('link', { name: /Lab phone 01/ })).toBeNull()
-    fireEvent.change(field, { target: { value: 'missing' } })
+    await filterBy('missing')
     expect(screen.getByRole('status')).toHaveTextContent('No devices match this search.')
-    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Contains text filter' }))
     expect(screen.getByRole('link', { name: 'Open live screen — Lab phone 01' })).toBeVisible()
   })
 
@@ -259,7 +293,7 @@ describe('external devices console', () => {
     expect(screen.getByRole('link', { name: `Connection details — ${vm.name}` })).toBeVisible()
   })
 
-  it('accepts a Shell code even when notification delivery was not acknowledged, then opens the verified viewer', async () => {
+  it('opens the verified viewer after a Shell code when notification delivery is unconfirmed', async () => {
     const waiting = { ...vm, connection: { ...disconnected, state: 'awaiting_verification' as const, attemptId } }
     render(
       <ExternalDetailConnection
@@ -317,14 +351,14 @@ describe('external devices console', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show VM or Android prompt instructions' }))
     expect(await screen.findByText('one-time-challenge')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Verify VM challenge' }))
-    expect(await screen.findByText(/Verified and connected/)).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Your device is ready' })).toBeVisible()
     expect(sendBff).toHaveBeenCalledWith(path, { action: 'verify', attemptId, proof: 'challenge' })
 
-    fireEvent.click(screen.getByText('Connection options'))
-    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Disconnect' }))
     expect(await screen.findByRole('button', { name: 'Connect' })).toBeVisible()
-    fireEvent.click(screen.getByText('Connection options'))
-    fireEvent.click(screen.getByRole('button', { name: 'Forget device…' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Forget device…' }))
     const confirmation = await screen.findByRole('dialog', { name: 'Forget device' })
     expect(within(confirmation).getByText(/Remove Android VM from Rebroid/)).toBeVisible()
     fireEvent.click(within(confirmation).getByRole('button', { name: 'Forget device' }))

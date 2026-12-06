@@ -5,8 +5,8 @@ const appGalleryStatuses = ['all', 'running', 'stopped', 'error', 'working'] as 
 export type AppsGalleryStatus = (typeof appGalleryStatuses)[number]
 
 export const appGalleryStatusParam = 'status'
-export const appsNeedingAttentionHref = `/apps?${appGalleryStatusParam}=error`
-export const appsInProgressHref = `/apps?${appGalleryStatusParam}=working`
+export const appsNeedingAttentionHref = `/devices?${appGalleryStatusParam}=error`
+export const appsInProgressHref = `/devices?${appGalleryStatusParam}=working`
 
 export const parseAppGalleryStatus = (value: string | null | undefined): AppsGalleryStatus =>
   appGalleryStatuses.find(status => status === value) ?? 'all'

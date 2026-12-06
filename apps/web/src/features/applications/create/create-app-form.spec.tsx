@@ -391,7 +391,7 @@ describe('Create app failure feedback', () => {
     vi.mocked(sendBff).mockReturnValueOnce(iconWrite.promise)
 
     renderForm()
-    fireEvent.click(screen.getByRole('button', { name: 'Saved APKs' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Choose APK' }))
     const dialog = within(screen.getByRole('dialog', { name: 'Choose a saved APK' }))
     fireEvent.click(await dialog.findByRole('option', { name: /Stockroom/ }))
     fireEvent.click(dialog.getByRole('button', { name: 'Use APK' }))
@@ -418,7 +418,7 @@ describe('Create app failure feedback', () => {
     expect(toast).not.toHaveBeenCalled()
 
     fireEvent.click(submit)
-    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith(`/apps/${appId}`))
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith(`/devices/${appId}`))
     expect(submitCreateApplicationAction).toHaveBeenCalledTimes(2)
     expect(submitCreateApplicationAction).toHaveBeenNthCalledWith(
       2,
@@ -439,7 +439,7 @@ describe('Create app failure feedback', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet landscape' } })
     fireEvent.click(screen.getByRole('button', { name: inventoryLabels.create }))
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith(`/apps/${appId}`))
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/devices/${appId}`))
     expect(toast).toHaveBeenCalledWith({
       title: 'Creation started',
       description: 'Track provisioning on the app page.',

@@ -14,26 +14,28 @@ export const AppViewerContent = () => {
 
   return (
     <PageContent className='pr-2'>
-      <div className='flex w-full flex-col gap-6'>
-        <PageBreadcrumbRow className='mt-(--page-header-top-inset)'>
-          <AppResourceBreadcrumbs appName={app.name} />
-        </PageBreadcrumbRow>
-        <AppViewerHeading
-          app={app}
-          showStatusBadge
-        >
-          <AppViewerActions mode='details' />
-        </AppViewerHeading>
-        <Visible when={isForeignOwnedApp}>
-          <Badge
-            variant='outline'
-            className='w-fit'
+      <div>
+        <div className='flex w-full flex-col gap-6'>
+          <PageBreadcrumbRow className='mt-(--page-header-top-inset)'>
+            <AppResourceBreadcrumbs appName={app.name} />
+          </PageBreadcrumbRow>
+          <AppViewerHeading
+            app={app}
+            showStatusBadge
           >
-            Owner: {app.ownerDisplayName ?? app.ownerUserId ?? 'Unknown'}
-          </Badge>
-        </Visible>
+            <AppViewerActions mode='details' />
+          </AppViewerHeading>
+          <Visible when={isForeignOwnedApp}>
+            <Badge
+              variant='outline'
+              className='w-fit'
+            >
+              Owner: {app.ownerDisplayName ?? app.ownerUserId ?? 'Unknown'}
+            </Badge>
+          </Visible>
+        </div>
+        <AppViewerStatusSection app={app} />
       </div>
-      <AppViewerStatusSection app={app} />
       <AppInfo
         app={app}
         permissions={permissions}

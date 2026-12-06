@@ -10,15 +10,28 @@ import {
   type ExternalDevice,
   type ExternalDeviceScreenshot
 } from '@/shared/contracts/external-device'
+import { externalDeviceSearchArtwork } from '@/shared/contracts/workspace-search'
 import {
   externalDeviceHref,
   externalDeviceStatusLabel,
   externalDeviceViewerHref
 } from '@/shared/model/applications/external-device-links'
-import { SearchField } from '@/shared/ui/search-field'
+import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import styles from './device-gallery.module.css'
 
-function DeviceTile({ device, canUse, canPreview }: { device: ExternalDevice; canUse: boolean; canPreview: boolean }) {
+export function DeviceTile({
+  device,
+  canUse,
+  canPreview,
+  inventoryAction,
+  identifier
+}: {
+  device: ExternalDevice
+  canUse: boolean
+  canPreview: boolean
+  inventoryAction?: { label: string; href: string }
+  identifier?: string
+}) {
   const statusId = useId()
   const attachmentId = canUse && device.connection.state === 'ready' ? device.connection.attachmentId : null
   const tile = useRef<HTMLAnchorElement>(null)
@@ -67,16 +80,20 @@ function DeviceTile({ device, canUse, canPreview }: { device: ExternalDevice; ca
   let action = 'Connection details'
   if (attachmentId) action = 'Open live screen'
   else if (canUse && offline) action = 'Connect…'
+  const actionHref =
+    inventoryAction?.href ?? (attachmentId ? externalDeviceViewerHref(device.id, attachmentId) : connectionHref)
+  const actionLabel = inventoryAction?.label ?? action
   return (
     <li
+      data-external-device={device.id}
       className={styles.item}
       style={{ '--screen-ratio': ratio } as CSSProperties}
     >
       <Link
         ref={tile}
-        href={attachmentId ? externalDeviceViewerHref(device.id, attachmentId) : connectionHref}
+        href={actionHref}
         prefetch={false}
-        aria-label={`${action} — ${device.name}`}
+        aria-label={`${actionLabel} — ${device.name}`}
         aria-describedby={statusId}
         className={styles.tile}
       >
@@ -99,15 +116,51 @@ function DeviceTile({ device, canUse, canPreview }: { device: ExternalDevice; ca
             />
           )}
         </div>
-        <span className={styles.name}>{device.name}</span>
-        <span
-          id={statusId}
-          className={styles.status}
-        >
-          {externalDeviceStatusLabel[device.connection.state]}
-        </span>
-        <span className={styles.action}>{action}</span>
+        {inventoryAction ? null : (
+          <span
+            className={styles.name}
+            title={device.name}
+          >
+            {device.name}
+          </span>
+        )}
+        {inventoryAction ? null : (
+          <>
+            <span
+              id={statusId}
+              className={styles.status}
+            >
+              {externalDeviceStatusLabel[device.connection.state]}
+            </span>
+            <span className={styles.action}>{action}</span>
+          </>
+        )}
       </Link>
+      {inventoryAction && (
+        <div className={styles.caption}>
+          <Link
+            className={styles.name}
+            title={device.name}
+            href={externalDeviceHref(device.id)}
+          >
+            {device.name}
+          </Link>
+          <span
+            id={statusId}
+            className={styles.status}
+          >
+            {externalDeviceStatusLabel[device.connection.state]}
+          </span>
+          {identifier && <span className={styles.status}>{identifier}</span>}
+          <Link
+            className={styles.action}
+            href={actionHref}
+            prefetch={false}
+          >
+            {actionLabel}
+          </Link>
+        </div>
+      )}
       {attachmentId && (
         <Link
           href={connectionHref}
@@ -118,6 +171,20 @@ function DeviceTile({ device, canUse, canPreview }: { device: ExternalDevice; ca
           Connection details
         </Link>
       )}
+    </li>
+  )
+}
+
+export function DeviceTileSkeleton() {
+  return (
+    <li className={styles.item}>
+      <div className={styles.tile}>
+        <Skeleton className={styles.screenPlaceholder} />
+        <Skeleton
+          as='span'
+          className={`${styles.name} h-4 w-20 max-w-full`}
+        />
+      </div>
     </li>
   )
 }
@@ -134,62 +201,60 @@ export function DeviceGallery({
   loading?: boolean
 }) {
   const [query, setQuery] = useState('')
-  const search = query.trim().toLocaleLowerCase()
-  const visibleDevices = devices.filter(device => device.name.toLocaleLowerCase().includes(search))
+  const matchingDevices = (text: string) => {
+    const term = text.trim().toLocaleLowerCase()
+    return devices.filter(device => device.name.toLocaleLowerCase().includes(term))
+  }
+  const visibleDevices = matchingDevices(query)
   return (
-    <section
-      aria-label='Registered devices'
-      aria-busy={loading || undefined}
-      className={styles.gallery}
+    <DataGridWorkspace
+      search={query}
+      searchPlaceholder='Search devices by name'
+      searchScopeLabel='Registered devices'
+      searchItems={text =>
+        matchingDevices(text).map(device => ({
+          key: device.id,
+          title: device.name,
+          artwork: externalDeviceSearchArtwork,
+          detail: externalDeviceStatusLabel[device.connection.state],
+          href: externalDeviceHref(device.id)
+        }))
+      }
+      onSearchChange={setQuery}
+      onSearch={setQuery}
+      disabled={loading}
+      className='contents [&>div:last-child]:contents'
     >
-      <div className='flex flex-wrap items-center justify-between gap-3'>
-        <h2 className='font-medium'>Registered devices</h2>
-        {(devices.length > 1 || query || loading) && (
-          <SearchField
-            placeholder='Search devices by name'
-            value={query}
-            onValueChange={setQuery}
-            disabled={loading}
-            className='sm:max-w-64'
-          />
-        )}
-      </div>
-      {!loading && !visibleDevices.length && (
-        <p
-          role='status'
-          className='mt-4 text-sm text-foreground-muted'
-        >
-          No devices match this search.
-        </p>
-      )}
-      <ul
-        className={styles.track}
-        aria-hidden={loading || undefined}
+      <section
+        aria-label='Registered devices'
+        aria-busy={loading || undefined}
+        className={styles.gallery}
       >
-        {loading
-          ? [0, 1, 2].map(position => (
-              <li
-                key={position}
-                className={styles.item}
-              >
-                <div className={styles.tile}>
-                  <Skeleton className={styles.screenPlaceholder} />
-                  <Skeleton
-                    as='span'
-                    className={`${styles.name} h-4 w-20 max-w-full`}
-                  />
-                </div>
-              </li>
-            ))
-          : visibleDevices.map(device => (
-              <DeviceTile
-                key={device.id + ':' + (device.connection.attachmentId ?? '')}
-                device={device}
-                canUse={canUse(device)}
-                canPreview={canPreview}
-              />
-            ))}
-      </ul>
-    </section>
+        <h2 className='font-medium'>Registered devices</h2>
+        {!loading && !visibleDevices.length && (
+          <p
+            role='status'
+            className='mt-4 text-sm text-foreground-muted'
+          >
+            No devices match this search.
+          </p>
+        )}
+        <ul
+          className={styles.track}
+          aria-hidden={loading || undefined}
+        >
+          {loading
+            ? [0, 1, 2].map(position => <DeviceTileSkeleton key={position} />)
+            : visibleDevices.map(device => (
+                <DeviceTile
+                  key={device.id + ':' + (device.connection.attachmentId ?? '')}
+                  device={device}
+                  canUse={canUse(device)}
+                  canPreview={canPreview}
+                />
+              ))}
+        </ul>
+      </section>
+    </DataGridWorkspace>
   )
 }

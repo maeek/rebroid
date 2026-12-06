@@ -24,7 +24,6 @@ import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { AppDeviceLayout } from './app-device-layout'
 import { AppLoadingDisplayContext } from './app-loading-display-context'
-import { AppResourceBreadcrumbs } from './app-resource-breadcrumbs'
 import { AppConfigurationSummary } from './app-resource-home'
 import { AppResourceLayout, AppResourceOverviewLayout } from './app-resource-layout'
 import { AppResourceNavigation } from './app-resource-navigation'
@@ -81,12 +80,11 @@ const DeviceSkeleton = () => {
   )
 }
 
-const LoadingAppLayout = ({ view = 'overview', children }: { view?: AppResourceView; children: React.ReactNode }) => {
+const LoadingAppLayout = ({ view, children }: { view?: AppResourceView; children: React.ReactNode }) => {
   const configuration = view === 'configuration'
   return (
     <AppDeviceLayout
-      view={view}
-      breadcrumbs={<AppResourceBreadcrumbs />}
+      view={view ?? 'overview'}
       viewer={<DeviceSkeleton />}
       contained={view === 'ai-agent'}
       loading
@@ -101,11 +99,11 @@ const LoadingAppLayout = ({ view = 'overview', children }: { view?: AppResourceV
             >
               {configuration ? (
                 <>
-                  <AppConfigurationMenu />
                   <Button disabled>
                     <IconDeviceFloppy className='size-4' />
                     Save
                   </Button>
+                  <AppConfigurationMenu />
                 </>
               ) : view === 'network' ? null : (
                 <Button disabled>
@@ -134,8 +132,8 @@ const LoadingAppLayout = ({ view = 'overview', children }: { view?: AppResourceV
   )
 }
 
-const AppOverviewSkeleton = () => (
-  <LoadingAppLayout>
+const AppOverviewSkeleton = ({ view }: { view?: 'overview' }) => (
+  <LoadingAppLayout view={view}>
     <AppResourceOverviewLayout summary={<AppConfigurationSummary loading />} />
   </LoadingAppLayout>
 )
@@ -171,7 +169,6 @@ export const AppManagePageSkeleton = () => {
 export const AppProfilesPageSkeleton = () => (
   <AppDeviceLayout
     view='profiles'
-    breadcrumbs={<AppResourceBreadcrumbs />}
     viewer={<DeviceSkeleton />}
     loading
   >
@@ -230,5 +227,5 @@ const AppRouteSkeleton = ({ activity }: { activity?: React.ReactNode }) => {
         <RuntimeToolsPanelLoading toolId={view} />
       </LoadingAppLayout>
     )
-  return <AppOverviewSkeleton />
+  return <AppOverviewSkeleton view='overview' />
 }

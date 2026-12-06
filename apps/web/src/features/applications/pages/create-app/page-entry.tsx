@@ -13,7 +13,7 @@ export const CreateAppPageEntry = async ({
   uploadedApkId
 }: { initialImage?: string; uploadedApkId?: string } = {}) => {
   const user = await getCurrentUserContext()
-  if (!hasPermission(user.permissions, 'applications:create')) redirect('/apps')
+  if (!hasPermission(user.permissions, 'applications:create')) redirect('/devices')
 
   return (
     <OrchestratorPageBoundary
@@ -23,7 +23,7 @@ export const CreateAppPageEntry = async ({
           requestId={requestId}
           title={inventoryLabels.create}
           description='Configure a new managed Android device.'
-          section={{ label: inventoryLabels.managed, href: '/apps' }}
+          section={{ label: 'Devices', href: '/devices' }}
         />
       )}
     >

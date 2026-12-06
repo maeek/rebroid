@@ -35,6 +35,7 @@ const row = {
   lifecycleStage: 'ready',
   containerImage: 'image',
   apkPackageName: 'com.inventory',
+  apkLabel: 'Stock scanner',
   updatedAt: '2026-11-21T00:00:00.000Z'
 } as const
 

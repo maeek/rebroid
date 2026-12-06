@@ -39,10 +39,7 @@ export const AppNetworkPolicyEditorSection = ({
 }: AppNetworkPolicyEditorSectionProps) => {
   const loading = useContext(FormLoadingContext)
   const mode = restricted ? 'approved' : 'unrestricted'
-  const modeDescription =
-    restricted || loading
-      ? 'Allow managed destinations and any IPv4 destinations you add.'
-      : 'Allow all outbound destinations.'
+  const modeDescription = restricted || loading ? managedDestinationsDescription : 'Allow all outbound destinations.'
   const mask = (text: string) => (loading ? <SkeletonMask>{text}</SkeletonMask> : text)
 
   return (
@@ -53,40 +50,32 @@ export const AppNetworkPolicyEditorSection = ({
       contentClassName='gap-5'
     >
       <div className='grid items-start gap-4 @min-[42rem]:grid-cols-2 @min-[42rem]:gap-x-form-column'>
-        <div className='grid min-w-0 gap-4'>
-          <FormField
-            label='Outbound access'
-            modified={modified?.restricted}
-            error={modeError}
-            layout='vertical'
-            description={mask(modeDescription)}
+        <FormField
+          label='Outbound access'
+          modified={modified?.restricted}
+          error={modeError}
+          layout='vertical'
+          description={mask(modeDescription)}
+        >
+          <Select
+            value={loading ? undefined : mode}
+            disabled={disabled}
+            onValueChange={value => onRestrictedChange(value === 'approved')}
           >
-            <Select
-              value={loading ? undefined : mode}
-              disabled={disabled}
-              onValueChange={value => onRestrictedChange(value === 'approved')}
-            >
-              <SelectTrigger className='w-full'>
-                <SelectValue>{!loading && outboundAccessLabel(Boolean(restricted))}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='approved'>{approvedDestinationsLabel}</SelectItem>
-                <SelectItem
-                  value='unrestricted'
-                  disabled={!canUseInternet}
-                >
-                  {unrestrictedAccessLabel}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </FormField>
-          {restricted || loading ? (
-            <div className='grid gap-1 text-sm'>
-              <p className='font-medium'>{mask('Managed destinations')}</p>
-              <p className='text-foreground-muted'>{mask(managedDestinationsDescription)}</p>
-            </div>
-          ) : null}
-        </div>
+            <SelectTrigger className='w-full'>
+              <SelectValue>{!loading && outboundAccessLabel(Boolean(restricted))}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value='approved'>{approvedDestinationsLabel}</SelectItem>
+              <SelectItem
+                value='unrestricted'
+                disabled={!canUseInternet}
+              >
+                {unrestrictedAccessLabel}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </FormField>
         {restricted || loading ? (
           <FormField
             label={mask('Additional IPv4 destinations')}

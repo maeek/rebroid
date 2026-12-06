@@ -54,6 +54,7 @@ describe('AppIdentitySection', () => {
       id: 'saved',
       displayName: 'Stockroom',
       originalName: 'stockroom.apk',
+      sha256: 'f'.repeat(64),
       packageName: 'com.example.stockroom',
       sizeBytes: 2048
     }
@@ -70,7 +71,7 @@ describe('AppIdentitySection', () => {
     )
 
     expect(screen.getByRole('button', { name: 'Upload APK' })).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Saved APKs' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Choose APK' }))
     const dialog = within(screen.getByRole('dialog', { name: 'Choose a saved APK' }))
     fireEvent.click(await dialog.findByRole('option', { name: /Stockroom/ }))
     fireEvent.click(dialog.getByRole('button', { name: 'Use APK' }))

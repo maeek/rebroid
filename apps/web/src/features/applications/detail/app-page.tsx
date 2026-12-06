@@ -8,10 +8,8 @@ import { AppManageProfiles } from '@/features/applications/manage/app-manage-pro
 import { AppViewerPowerProvider } from '@/features/applications/viewer/actions/app-viewer-power-action/app-viewer-power-action'
 import { resolveAppResourceView } from '@/shared/model/applications/app-resource-links'
 import { StandardPageSplit } from '@/shared/ui/page/page-layout'
-import { ResourceNavigationMotionScope } from '@/shared/ui/resource-navigation-motion-scope'
 import { AppDeviceLayout } from './app-device-layout'
 import { AppNetworkPage } from './app-network-page'
-import { AppResourceBreadcrumbs } from './app-resource-breadcrumbs'
 import { AppResourceHome } from './app-resource-home'
 import { AppViewerContent } from './app-viewer-content'
 import { AppViewerPane } from './app-viewer-pane'
@@ -48,15 +46,13 @@ export const AppViewerPage = ({
       isAdmin={isAdmin}
       permissions={permissions}
     >
-      <ResourceNavigationMotionScope key={app?.id}>
-        <AppViewerPowerProvider>
-          <AppViewerPageContent
-            viewMode={viewMode}
-            activity={activity}
-            inspectedCommand={inspectedCommand}
-          />
-        </AppViewerPowerProvider>
-      </ResourceNavigationMotionScope>
+      <AppViewerPowerProvider>
+        <AppViewerPageContent
+          viewMode={viewMode}
+          activity={activity}
+          inspectedCommand={inspectedCommand}
+        />
+      </AppViewerPowerProvider>
     </ApplicationViewerProvider>
   )
 }
@@ -83,9 +79,8 @@ const AppViewerPageContent = ({
     return (
       <AppDeviceLayout
         view={view}
-        appName={app.name}
+        app={app}
         liveScreenAvailable={canAttach && app.status === 'running'}
-        breadcrumbs={<AppResourceBreadcrumbs appName={app.name} />}
         viewer={<AppViewerPane placement='top' />}
         contained={view === 'ai-agent'}
       >

@@ -46,20 +46,12 @@ const nextConfig = {
     return [
       {
         source: '/devices/external',
-        destination: '/devices',
+        destination: '/devices?source=external',
         permanent: false
       },
-      {
-        source: '/devices/:slug((?!new$|external$)[^/]+)',
-        destination: '/apps/:slug',
-        permanent: false
-      },
-      {
-        source: '/devices/new',
-        has: [{ type: 'query', key: 'kind', value: 'managed' }],
-        destination: '/apps/new',
-        permanent: false
-      },
+      { source: '/apps', destination: '/devices', permanent: false },
+      { source: '/apps/new', destination: '/devices/new?kind=managed', permanent: false },
+      { source: '/apps/:slug', destination: '/devices/:slug', permanent: false },
       {
         source: '/security/network-policies',
         destination: '/security/firewall',

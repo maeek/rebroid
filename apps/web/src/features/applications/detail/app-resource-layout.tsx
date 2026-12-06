@@ -2,6 +2,13 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { PageContent } from '@/shared/ui/page/page-layout'
 
+export const AppResourceHeader = ({ heading, navigation }: { heading: ReactNode; navigation: ReactNode }) => (
+  <header className='flex min-w-0 shrink-0 flex-col gap-4'>
+    {heading}
+    {navigation}
+  </header>
+)
+
 export const AppResourceLayout = ({
   heading,
   navigation,
@@ -16,9 +23,13 @@ export const AppResourceLayout = ({
   workspace?: boolean
 }) => (
   <PageContent className={cn(workspace && 'min-h-0 flex-1 pb-4 lg:h-full')}>
-    <div className='shrink-0'>{heading}</div>
-    <div className='shrink-0'>{navigation}</div>
-    {status ? <div className='shrink-0 empty:hidden'>{status}</div> : null}
+    <div className='shrink-0'>
+      <AppResourceHeader
+        heading={heading}
+        navigation={navigation}
+      />
+      {status}
+    </div>
     {workspace ? <div className='flex min-h-0 flex-1 flex-col'>{children}</div> : children}
   </PageContent>
 )

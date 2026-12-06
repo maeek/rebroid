@@ -5,7 +5,7 @@ import {
   CreateAppActionLabel,
   createAppActionClassName
 } from '@/features/applications/components/create-app-action-label'
-import { inventoryLabels, unifiedDeviceNavigation } from '@/shared/model/applications/inventory-labels'
+import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { PageHeader } from '@/shared/ui/page/page-header'
 
 export const AppsListHeader = ({ canCreate = false, loading = false }: { canCreate?: boolean; loading?: boolean }) => {
@@ -29,7 +29,7 @@ export const AppsListHeader = ({ canCreate = false, loading = false }: { canCrea
         asChild
         className={createAppActionClassName}
       >
-        <Link href='/apps/new'>
+        <Link href='/devices/new?kind=managed'>
           <IconPlus
             aria-hidden
             className='size-4'
@@ -41,7 +41,7 @@ export const AppsListHeader = ({ canCreate = false, loading = false }: { canCrea
   }
   return (
     <PageHeader
-      section={{ label: unifiedDeviceNavigation ? 'Devices' : inventoryLabels.managed }}
+      section={{ label: 'Devices' }}
       breadcrumbLabel={inventoryLabels.managed}
       className='max-sm:pt-(--page-header-top-inset)'
       desktopOnlyBreadcrumbRow

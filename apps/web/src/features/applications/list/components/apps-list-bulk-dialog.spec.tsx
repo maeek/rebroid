@@ -47,7 +47,7 @@ const Fixture = ({ action }: { action: BulkAction }) => {
     <AppsListProvider value={contextValue}>
       <button
         type='button'
-        onClick={contextValue.toggleSelectAll}
+        onClick={contextValue.selectAll}
       >
         Select all
       </button>

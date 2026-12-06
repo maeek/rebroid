@@ -11,7 +11,7 @@ const subscribe = (onChange: () => void) => {
 }
 
 const getSnapshot = () => window.matchMedia(desktopViewport).matches
-export const getLandingPath = () => (getSnapshot() ? '/platform' : '/apps')
+export const getLandingPath = () => '/devices'
 
 const getServerSnapshot = () => null
 

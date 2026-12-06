@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { IconActivity, IconHome, IconPlugConnected, IconRobot, IconSparkles, IconTerminal2 } from '@tabler/icons-react'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -16,15 +15,6 @@ import { ConnectionSetupLoading } from './connection-setup-art'
 import setupStyles from './connection-setup.module.css'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
 import type { ExternalDeviceView } from '@/shared/model/applications/external-device-links'
-
-const icons = {
-  overview: IconHome,
-  connection: IconPlugConnected,
-  activity: IconActivity,
-  diagnostics: IconTerminal2,
-  workflows: IconRobot,
-  'ai-agent': IconSparkles
-}
 
 export function DeviceDetails({ device }: { device?: ExternalDevice }) {
   return (
@@ -58,7 +48,6 @@ export function DeviceDetailShell({
   views,
   view,
   children,
-  description,
   actions,
   loading = false
 }: {
@@ -67,7 +56,6 @@ export function DeviceDetailShell({
   views: ExternalDeviceView[]
   view?: ExternalDeviceView
   children: ReactNode
-  description?: ReactNode
   actions?: ReactNode
   loading?: boolean
 }) {
@@ -75,24 +63,29 @@ export function DeviceDetailShell({
     <StandardPage className={view === 'connection' ? setupStyles.page : undefined}>
       <PageHeader
         title={title}
-        section={{ label: 'External devices', href: '/devices' }}
-        description={description}
+        section={{ label: 'Devices', href: '/devices' }}
         actions={actions}
       />
       <PageContent className={view === 'connection' ? setupStyles.pageContent : undefined}>
-        <ResourceNavigation
-          label='Device sections'
-          items={views.map(item => {
-            const Icon = icons[item]
-            return {
+        {loading ? (
+          <div
+            aria-hidden
+            className='flex min-h-11 items-center gap-3'
+          >
+            <Skeleton className='h-4 w-16' />
+            <Skeleton className='h-4 w-20' />
+          </div>
+        ) : (
+          <ResourceNavigation
+            label='Device sections'
+            items={views.map(item => ({
               id: item,
               label: externalDeviceViews[item],
-              href: id && !loading ? externalDeviceHref(id, item) : undefined,
-              current: view === item,
-              icon: <Icon className='size-4' />
-            }
-          })}
-        />
+              href: id ? externalDeviceHref(id, item) : undefined,
+              current: view === item
+            }))}
+          />
+        )}
         {children}
       </PageContent>
     </StandardPage>
@@ -111,13 +104,23 @@ export function ExternalDeviceDetailLoading({ requested }: { requested?: string 
   if (requested !== undefined) {
     view = requested && Object.hasOwn(externalDeviceViews, requested) ? (requested as ExternalDeviceView) : 'overview'
   }
-  const views: ExternalDeviceView[] = ['overview', 'connection']
-  if (view && !views.includes(view)) views.push(view)
-  let content: ReactNode
-  if (view === 'connection') content = <ConnectionSetupLoading />
-  else if (view === 'overview') content = <DeviceDetails />
-  else if (view)
-    content = (
+  return (
+    <DeviceDetailShell
+      title='External device'
+      views={[]}
+      view={view}
+      loading
+    >
+      <DeviceSectionLoading view={view} />
+    </DeviceDetailShell>
+  )
+}
+
+export function DeviceSectionLoading({ view }: { view?: ExternalDeviceView }) {
+  if (view === 'connection') return <ConnectionSetupLoading />
+  if (view === 'overview') return <DeviceDetails />
+  if (view)
+    return (
       <Section
         surface='panel'
         title={loadingPanelTitles[view]}
@@ -126,21 +129,5 @@ export function ExternalDeviceDetailLoading({ requested }: { requested?: string 
         <Skeleton className='h-9 w-36' />
       </Section>
     )
-  return (
-    <DeviceDetailShell
-      title='External device'
-      description={
-        <Skeleton
-          as='span'
-          className='block w-32'
-          style={{ height: '1lh' }}
-        />
-      }
-      views={views}
-      view={view}
-      loading
-    >
-      {content}
-    </DeviceDetailShell>
-  )
+  return null
 }
