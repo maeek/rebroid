@@ -11,9 +11,9 @@ export const ExternalAdbPageEntry = () => (
       fallback={requestId => (
         <PlatformRouteUnavailable
           requestId={requestId}
-          title='External ADB'
+          title='External device broker (ADB)'
           description='Manage the external device broker and allowed TCP endpoints.'
-          section={{ label: 'Administration' }}
+          section={{ label: 'Administration', href: '/admin' }}
         />
       )}
     >

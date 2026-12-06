@@ -29,7 +29,7 @@ export const DataGridFilterTrigger = ({
           variant='ghost'
           className={cn(
             'px-3 data-[popup-open]:bg-accent data-[popup-open]:text-accent-foreground',
-            compact && 'relative max-sm:size-9 max-sm:px-0'
+            compact && 'relative max-sm:size-(--page-header-control-size) max-sm:px-0'
           )}
           disabled={disabled}
         />

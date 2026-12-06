@@ -13,12 +13,15 @@ import {
   reconcileNetworkPoliciesAction
 } from '@/server/orchestrator/applications/actions/configuration/network-policy-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { approvedDestinationsLabel, unrestrictedAccessLabel } from '@/shared/model/network/outbound-policy'
 import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import {
+  firewallSearchText,
   firewallPolicyEnforcement,
   filterFirewallApplications,
   mergeFirewallApplications,
@@ -59,17 +62,24 @@ export const FirewallSettings = ({
     setApplications(initialApplications)
   }
 
-  const filteredApplications = useMemo(
+  const candidates = useMemo(
     () =>
-      filterFirewallApplications(applications, submittedSearch).filter(application => {
+      applications.filter(application => {
         if (!matchesAccess(application, accessFilter)) return false
         if (runtimeFilter !== 'all' && application.status.currentStatus !== runtimeFilter) return false
         if (enforcementFilter !== 'all' && firewallPolicyEnforcement(application).label !== enforcementFilter)
           return false
         return true
       }),
-    [applications, accessFilter, enforcementFilter, runtimeFilter, submittedSearch]
+    [applications, accessFilter, enforcementFilter, runtimeFilter]
   )
+  const { rows: filteredApplications, searchItems } = useLocalGridSearch(candidates, submittedSearch, application => ({
+    key: application.id,
+    title: application.name,
+    detail: firewallPolicyEnforcement(application).label,
+    keywords: firewallSearchText(application),
+    href: appResourceHref(application.id, 'network')
+  }))
   const sortedApplications = useMemo(
     () => sortFirewallApplications(filteredApplications, sorting),
     [filteredApplications, sorting]
@@ -169,7 +179,9 @@ export const FirewallSettings = ({
       <DataGridWorkspace
         disabled={busy}
         search={search}
+        appliedSearch={submittedSearch}
         searchPlaceholder='Search policies'
+        searchItems={searchItems}
         onSearchChange={setSearch}
         onSearch={value => setSubmittedSearch(value.trim())}
         filters={

@@ -36,25 +36,24 @@ export const sortFirewallApplications = (applications: FirewallPolicyApplication
   })
 }
 
+export const firewallSearchText = (application: FirewallPolicyApplication) =>
+  [
+    application.id,
+    application.name,
+    application.status.currentStatus,
+    firewallAccessLabel(application),
+    firewallPolicyEnforcement(application).label,
+    ...application.network.policy.allowCidrs,
+    application.ownerUsername
+  ]
+    .filter(Boolean)
+    .join(' ')
+
 export const filterFirewallApplications = (applications: FirewallPolicyApplication[], search: string) => {
   const query = search.trim().toLowerCase()
   if (!query) return applications
 
-  return applications.filter(application =>
-    [
-      application.id,
-      application.name,
-      application.status.currentStatus,
-      firewallAccessLabel(application),
-      firewallPolicyEnforcement(application).label,
-      ...application.network.policy.allowCidrs,
-      application.ownerUsername
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-      .includes(query)
-  )
+  return applications.filter(application => firewallSearchText(application).toLowerCase().includes(query))
 }
 
 export const selectedFirewallApplicationsFromIds = (

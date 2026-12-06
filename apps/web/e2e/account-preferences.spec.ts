@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 
 test('the desktop account menu links directly to Preferences and Security', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -33,7 +32,7 @@ test('the desktop Theme picker reuses the account popup and keeps the current se
   await expect(page.getByRole('complementary', { name: 'Primary navigation' })).toHaveCSS('width', '64px')
 
   const account = page.getByRole('button', { name: /^Account(?::|$)/ })
-  await account.click()
+  await account.press('Enter')
   const trigger = page.getByRole('menuitem', { name: /^Theme/ })
   await expect(trigger).toHaveText('ThemeDark')
   const menu = page.getByRole('menu')
@@ -49,6 +48,7 @@ test('the desktop Theme picker reuses the account popup and keeps the current se
   await expect(menu.getByRole('menuitemradio')).toHaveText(['System', 'Light', 'Dark', 'OLED'])
   await expect(dark).toBeChecked()
   await expect(dark).toBeFocused()
+  await expect(dark).toHaveAttribute('data-highlighted', '')
 
   const oled = page.getByRole('menuitemradio', { name: 'OLED', exact: true })
   await page.keyboard.press('ArrowDown')
@@ -79,7 +79,7 @@ test('the mobile More drawer starts with an account entry that opens inline Them
   const entry = navigation.getByRole('button', { name: 'Account: Preview operator' })
   await expect(entry).toBeInViewport()
   expect((await entry.boundingBox())!.y).toBeLessThan(
-    (await navigation.getByRole('link', { name: inventoryLabels.managedLink, exact: true }).boundingBox())!.y
+    (await navigation.getByRole('link', { name: 'All devices', exact: true }).boundingBox())!.y
   )
   await entry.click()
   const drawer = page.getByRole('dialog', { name: 'Account', exact: true })

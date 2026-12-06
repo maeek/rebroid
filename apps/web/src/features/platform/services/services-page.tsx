@@ -7,6 +7,7 @@ import { Notice } from '@/components/ui/notice'
 import { dockerRuntimeHealth, serviceHealthState } from '@/shared/model/diagnostics/service-health'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
+import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { ServiceContainerLinksStatus, useServiceContainerLinks } from './service-container-links-status'
 import { serviceDetails, serviceMeta, visibleOptionalServiceIds } from './service-definitions'
@@ -18,10 +19,12 @@ import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrato
 
 export const PlatformServicesPage = ({
   initialHealth,
+  checkedAt,
   initialSettings,
   pendingContainers,
   requestId
 }: {
+  checkedAt?: string
   initialHealth: OrchestratorHealth | null
   initialSettings: OrchestratorUiSettings
   pendingContainers?: Promise<ServiceContainers | null>
@@ -127,6 +130,15 @@ export const PlatformServicesPage = ({
           {requestId ? <p className='text-xs text-foreground-muted'>Reference: {requestId}</p> : null}
         </Notice>
       ) : null}
+      {checkedAt && (
+        <p className='text-xs text-foreground-muted'>
+          Last checked{' '}
+          <DateTimeValue
+            value={checkedAt}
+            compact
+          />
+        </p>
+      )}
       <ServiceContainerLinksStatus
         {...containerLinks}
         refreshing={refreshing}

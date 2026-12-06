@@ -2,15 +2,9 @@
 
 import { type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { SearchField } from '@/shared/ui/search-field'
 import styles from '@/shared/ui/page/page-toolbar.module.css'
 
 type DataGridToolbarProps = {
-  search: string
-  searchPlaceholder: string
-  searchLabel?: string
-  onSearchChange: (value: string) => void
-  onSearchSubmit: (value: string) => void | Promise<void>
   filterControl?: ReactNode
   searchActions?: ReactNode
   selectedCount?: number
@@ -21,11 +15,6 @@ type DataGridToolbarProps = {
 }
 
 export function DataGridToolbar({
-  search,
-  searchPlaceholder,
-  searchLabel,
-  onSearchChange,
-  onSearchSubmit,
   filterControl,
   searchActions,
   selectedCount = 0,
@@ -47,22 +36,7 @@ export function DataGridToolbar({
         className='contents'
         disabled={disabled}
       >
-        <div
-          className={cn(
-            styles.searchControls,
-            'flex min-w-0 items-center gap-2',
-            layout === 'spread' ? 'flex-1 basis-72' : 'w-full'
-          )}
-        >
-          <SearchField
-            value={search}
-            placeholder={searchPlaceholder}
-            ariaLabel={searchLabel}
-            className={cn('min-w-0 max-w-lg flex-1', layout === 'compact' && 'sm:w-96 sm:flex-initial')}
-            disabled={disabled}
-            onValueChange={onSearchChange}
-            onSearch={onSearchSubmit}
-          />
+        <div className={cn(styles.searchControls, 'flex min-w-0 items-center gap-2 empty:hidden')}>
           {filterControl}
           {searchActions}
         </div>

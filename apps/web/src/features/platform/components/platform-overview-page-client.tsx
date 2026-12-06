@@ -50,14 +50,15 @@ export const PlatformOverviewPageClient = ({
   return (
     <PlatformOverviewLayout
       actions={
-        <>
+        <div className='flex max-w-full items-center gap-1 min-[380px]:gap-2'>
           {creationActions}
           <PlatformPageRefreshButton
+            className='size-11'
             refreshResult={refreshResult}
             isRefreshing={pendingRefreshes > 0}
             onRefresh={refresh}
           />
-        </>
+        </div>
       }
       recentApps={<PlatformRecentApps ownerId={ownerId} />}
       operations={

@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { FeatureAvailability, FeatureIdentity, FeatureManageLink } from './feature-grid-cells'
 import { featureLabel, orderFeaturesForDisplay } from './feature-presentation'
 import { getEffectiveFeatureStatus } from './feature-status'
@@ -165,27 +166,38 @@ export const FeaturesGrid = ({
     ],
     [features]
   )
-  const visible = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    return features.filter(feature =>
-      [
+  const {
+    rows: visible,
+    searchItems,
+    focusRow
+  } = useLocalGridSearch(
+    features,
+    search,
+    feature => ({
+      key: feature.key,
+      title: featureLabel(feature.key),
+      detail: feature.description,
+      keywords: [
         featureLabel(feature.key),
         feature.key,
         feature.description,
         feature.enabled ? 'enabled' : 'disabled',
         feature.mutable ? 'runtime' : 'deployment',
         getEffectiveFeatureStatus(feature).label
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(query)
-    )
-  }, [features, search])
+      ].join(' ')
+    }),
+    () => {
+      setSearch('')
+      setSearchDraft('')
+    }
+  )
   return (
     <FeatureSwitchContext.Provider value={{ pendingKey, savedKey, onUpdate }}>
       <DataGridWorkspace
         search={searchDraft}
+        appliedSearch={search}
         searchPlaceholder='Search features'
+        searchItems={searchItems}
         onSearchChange={setSearchDraft}
         onSearch={setSearch}
         disabled={loading}
@@ -196,6 +208,7 @@ export const FeaturesGrid = ({
           totalItems={visible.length}
           pageIndex={0}
           pageSize={Math.max(visible.length, 1)}
+          focusRow={focusRow}
           getRowId={feature => feature.key}
           minWidth='59rem'
           loading={loading ? { rowCount: features.length || 4, selectable: false, rowMenu: false } : false}

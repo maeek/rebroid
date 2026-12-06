@@ -8,6 +8,7 @@ import { permissionCategories, permissionDefinitions, type PermissionMap } from 
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import {
   PermissionEditorContext,
   PermissionIdentityCell,
@@ -39,13 +40,24 @@ export const PermissionEditor = ({
   const grantedCount = permissionDefinitions.filter(permission =>
     editable ? permissions[permission.id] === true : decisions[permission.id]?.allowed
   ).length
-  const query = search.trim().toLowerCase()
-  const visible = permissionDefinitions.filter(permission => {
-    if (category !== 'all' && permission.category !== category) return false
-    return `${permission.name} ${permission.id} ${permission.description} ${getPermissionCategory(permission)} ${decisions[permission.id]?.groupName ?? ''}`
-      .toLowerCase()
-      .includes(query)
-  })
+  const scopedPermissions = permissionDefinitions.filter(
+    permission => category === 'all' || permission.category === category
+  )
+  const {
+    rows: visible,
+    searchItems,
+    focusRow
+  } = useLocalGridSearch(
+    scopedPermissions,
+    search,
+    permission => ({
+      key: permission.id,
+      title: permission.name,
+      detail: getPermissionCategory(permission) + ' · ' + permission.description,
+      keywords: `${permission.name} ${permission.id} ${permission.description} ${getPermissionCategory(permission)} ${decisions[permission.id]?.groupName ?? ''}`
+    }),
+    () => setSearch('')
+  )
 
   const columns = useMemo<ColumnDef<(typeof permissionDefinitions)[number]>[]>(
     () => [
@@ -120,7 +132,9 @@ export const PermissionEditor = ({
         </div>
         <DataGridWorkspace
           search={search}
+          searchLocallyByDefault
           searchPlaceholder='Search permissions'
+          searchItems={searchItems}
           onSearchChange={setSearch}
           onSearch={() => undefined}
           disabled={loading || disabled}
@@ -159,6 +173,7 @@ export const PermissionEditor = ({
             totalItems={visible.length}
             pageIndex={0}
             pageSize={permissionDefinitions.length}
+            focusRow={focusRow}
             getRowId={permission => permission.id}
             getRowGroupLabel={getPermissionCategory}
             loading={loading}

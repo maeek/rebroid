@@ -62,7 +62,7 @@ export const RelatedResourcesSection = ({ details }: { details: PlatformContaine
     <RelatedResourcesLayout>
       {container.applicationId ? (
         <ResourceLink
-          href={`/apps/${encodeURIComponent(container.applicationId)}`}
+          href={`/devices/${encodeURIComponent(container.applicationId)}`}
           kind='Application'
           name={container.applicationName || 'Open application'}
           metadata={container.applicationId}

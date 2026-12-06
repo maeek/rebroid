@@ -84,7 +84,7 @@ export const ActivityEventsDataTable = () => {
                 aria-label={`Inspect ${auditActionLabel(row.original.action)}`}
                 onClick={() => setSelectedEvent(row.original)}
               >
-                {auditActionLabel(row.original.action)}
+                <span className={activityStyles.eventName}>{auditActionLabel(row.original.action)}</span>
               </Button>
               <div className={styles.settingsOnly}>
                 <EventOutcome outcome={row.original.outcome} />
@@ -95,7 +95,9 @@ export const ActivityEventsDataTable = () => {
             </span>
             <div className={styles.settingsOnly}>
               <div className='flex flex-wrap items-baseline gap-x-2 text-xs text-foreground-muted'>
-                <span className='wrap-anywhere'>{auditActorLabel(row.original)}</span>
+                <span className='min-w-0 overflow-hidden text-ellipsis whitespace-nowrap'>
+                  {auditActorLabel(row.original)}
+                </span>
                 <DateTimeValue
                   value={row.original.createdAt}
                   compact
@@ -130,7 +132,7 @@ export const ActivityEventsDataTable = () => {
               data-compact-empty={target === '—' || undefined}
             >
               <span
-                className='truncate'
+                className='overflow-hidden text-ellipsis whitespace-nowrap'
                 title={target}
               >
                 {target}

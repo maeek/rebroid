@@ -24,7 +24,7 @@ export const useActivityQuery = ({
 }: ActivityEventsTableProps) => {
   const router = useRouter()
   const basePath = application
-    ? (application.href ?? `/apps/${encodeURIComponent(application.id)}`)
+    ? (application.href ?? `/devices/${encodeURIComponent(application.id)}`)
     : '/security/audit-log'
   const appScope = application ? { resourceType: 'device', resourceId: application.id } : {}
 

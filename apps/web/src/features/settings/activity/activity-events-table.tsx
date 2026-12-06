@@ -1,10 +1,15 @@
 'use client'
 
 import { Section } from '@/components/ui/section'
+import { toast } from '@/hooks/use-toast'
+import { getBff, sendBff } from '@/lib/http/bff'
 import { cn } from '@/lib/utils'
+import { auditActionLabel, auditActorLabel, auditTargetLabel } from '@/shared/model/audit-event-presentation'
+import { serializeSortParam } from '@/shared/model/search-params'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { ActivityProvider, useActivityController, useActivityData } from './activity-context'
 import styles from './activity-events.module.css'
+import { compactActivityParams } from './activity-format'
 import { ActivityEventDetailSheet } from './details/activity-event-detail-sheet'
 import { ActivityPurgeDialog } from './dialogs/activity-purge-dialog'
 import { ActivityRetentionDialog } from './dialogs/activity-retention-dialog'
@@ -14,10 +19,20 @@ import { ActivityEventsDataTable } from './table/activity-events-data-table'
 import { ActivityEventsPagination } from './table/activity-events-pagination'
 import { ActivityEventsActions, ActivityEventsRefresh } from './table/activity-events-toolbar'
 import type { ActivityEventsTableProps } from './activity-types'
+import type { AuditEvent, AuditSearchHit } from '@/shared/contracts/audit'
 
 const ActivityEventsContent = () => {
   const controller = useActivityController()
-  const { application, filters, loading } = useActivityData()
+  const { application, filters, loading, result, sorting } = useActivityData()
+  const inspectHit = async (id: number) => {
+    const params = new URLSearchParams({ id: String(id) })
+    if (application) params.set('deviceId', application.id)
+    try {
+      controller.setSelectedEvent(await getBff<AuditEvent>(`/api/bff/search/activity?${params}`))
+    } catch {
+      toast({ title: 'Activity event unavailable.', variant: 'danger' })
+    }
+  }
   const activeFilters = controller.activeFilters.filter(
     filter => filter.key !== 'search' && (!application || !['resourceType', 'resourceId'].includes(filter.key))
   )
@@ -37,8 +52,33 @@ const ActivityEventsContent = () => {
           updating={controller.isNavigating}
           search={controller.localFilters.search ?? ''}
           appliedSearch={filters.search ?? ''}
+          searchLocallyByDefault
           searchPlaceholder={application ? 'Search activity' : 'Search audit log'}
           searchLabel='Search actor, action, resource, or details'
+          searchScopeLabel={application ? 'Device activity' : 'Audit log'}
+          searchItems={() =>
+            result.events.map(event => ({
+              key: String(event.id),
+              title: auditActionLabel(event.action),
+              detail: [auditActorLabel(event), auditTargetLabel(event), event.createdAt].join(' · '),
+              open: () => void inspectHit(event.id)
+            }))
+          }
+          searchRemoteItems={async (q, signal) => {
+            const params = compactActivityParams({ ...filters, sort: serializeSortParam(sorting) })
+            const rows = await sendBff<AuditSearchHit[]>(
+              '/api/bff/search/activity',
+              { q, deviceId: application?.id, params: params.toString() },
+              'POST',
+              signal
+            )
+            return rows.map(({ id, title, detail }) => ({
+              key: String(id),
+              title,
+              detail,
+              open: () => void inspectHit(id)
+            }))
+          }}
           onSearchChange={controller.setSearchDraft}
           onSearch={value => controller.setFilterValue('search', value.trim() || undefined)}
           filters={application ? undefined : <ActivityFilterPanel />}

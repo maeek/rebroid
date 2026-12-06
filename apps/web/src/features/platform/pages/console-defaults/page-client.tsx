@@ -80,8 +80,7 @@ export const ConsoleDefaultsPageClient = ({
       <EditorPage className='gap-2'>
         <CompactPageHeader
           inlineActions
-          section={{ label: 'Administration' }}
-          trail={[{ label: 'General', href: '/platform/runtime' }]}
+          section={{ label: 'Administration', href: '/admin' }}
           title='Console defaults'
           description='Default list refresh and streaming settings for all users.'
           actions={

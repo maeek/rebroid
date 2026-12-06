@@ -32,7 +32,7 @@ test('audit and app activity align event rows and controls without horizontal sc
     await expect(page.getByRole('link', { name: 'Export CSV' })).toBeVisible()
     if (fixture.startsWith('app-resource')) {
       const [search, refresh, exportButton] = await Promise.all([
-        page.getByPlaceholder('Search activity').boundingBox(),
+        page.getByRole('button', { name: 'Filters', exact: true }).boundingBox(),
         page.getByRole('button', { name: 'Refresh', exact: true }).boundingBox(),
         page.getByRole('link', { name: 'Export CSV' }).boundingBox()
       ])
@@ -52,7 +52,7 @@ test('mobile inventory and workflow lists keep the primary record in view', asyn
   for (const [fixture, heading] of [
     ['users-list', 'User'],
     ['groups-list', 'Group'],
-    ['triggers', 'Trigger'],
+    ['triggers', 'Name'],
     ['run-history', 'Run'],
     ['active-workflow-runs', 'Workflow run'],
     ['display-sessions', 'Device and user'],
@@ -168,12 +168,19 @@ test('settings grids reflow inside a narrow pane on a desktop viewport', async (
       await expect(service.locator('svg')).toHaveCount(0)
       const note = firewall.getByText('Firewall agent could not be reached.', { exact: true }).filter({ visible: true })
       await expect(note).toBeVisible()
-      const [noteBox, serviceBox, statusBox] = await Promise.all([
+      await expect(
+        firewall.getByText('Network access policy enforcement.', { exact: true }).filter({ visible: true })
+      ).toBeVisible()
+      await expect(firewall.getByText(/ms timeout/)).toBeVisible()
+      await expect(
+        table.getByRole('row', { name: 'View details for Docker' }).getByText(/Managed by deployment/)
+      ).toBeVisible()
+      const [noteBox, titleBox, statusBox] = await Promise.all([
         note.boundingBox(),
-        service.boundingBox(),
+        firewall.locator('[data-compact-slot="title"] > div').first().boundingBox(),
         status.boundingBox()
       ])
-      expect(noteBox!.x).toBe(serviceBox!.x)
+      expect(noteBox!.x).toBe(titleBox!.x)
       expect(noteBox!.y).toBeGreaterThan(statusBox!.y + statusBox!.height)
       await expect(firewall.getByRole('link', { name: 'View details' })).toHaveCount(0)
     }
@@ -196,7 +203,7 @@ test('Workflows shows compact rows on phones and full columns on desktop', async
   await expect(row.getByRole('checkbox')).toBeInViewport()
   await expect(row.getByRole('button', { name: 'Open row actions' })).toBeInViewport()
   await expect(row.getByRole('link', { name: 'View failure' })).toBeInViewport()
-  await expect(table.getByRole('columnheader', { name: 'Apps' })).toHaveCount(0)
+  await expect(table.getByRole('columnheader', { name: 'Scheduled targets' })).toHaveCount(0)
   const selectPage = table.getByRole('checkbox', { name: 'Select current page' })
   await expectAligned(table.getByRole('button', { name: 'Last run', exact: true }), selectPage)
   expect((await selectPage.boundingBox())!.x).toBe((await row.getByRole('checkbox').boundingBox())!.x)
@@ -205,7 +212,7 @@ test('Workflows shows compact rows on phones and full columns on desktop', async
   await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0)
 
   await page.setViewportSize({ width: 1440, height: 900 })
-  await expect(table.getByRole('columnheader', { name: 'Apps' })).toBeVisible()
+  await expect(table.getByRole('columnheader', { name: 'Scheduled targets' })).toBeVisible()
   await expect(table.getByRole('columnheader', { name: 'Run status' })).toBeVisible()
   const resize = table.getByRole('separator', { name: 'Resize Workflow column' })
   await resize.focus()
@@ -241,4 +248,26 @@ test('wide audit tables show scrollable edges and keep column controls above the
   await target.click()
   await expect(target).not.toBeChecked()
   await expect(table.getByRole('columnheader', { name: /^Target/ })).toHaveCount(0)
+})
+
+test('Docker toolbar buttons, and scope use consistent target and icon sizes', async ({ page, isMobile }) => {
+  await page.goto('/skeleton-contract-test?editor=containers-large')
+  const filters = page.getByRole('button', { name: 'Filters' })
+  const columns = page.getByRole('button', { name: 'Toggle columns' })
+  const scope = page.getByRole('combobox', { name: 'Docker inventory scope' })
+  const refresh = page.getByRole('button', { name: 'Refresh', exact: true })
+  const icons = [filters.locator('svg'), columns.locator('svg'), scope.locator('svg'), refresh.locator('svg')]
+  for (const width of isMobile ? [390] : [1440, 768]) {
+    await page.setViewportSize({ width, height: 900 })
+    const target = width >= 1024 ? '36px' : '44px'
+    for (const control of [filters, columns, scope, refresh]) await expect(control).toHaveCSS('height', target)
+    for (const control of [columns, refresh]) await expect(control).toHaveCSS('width', target)
+    for (const icon of icons) {
+      await expect(icon).toHaveCSS('width', '16px')
+      await expect(icon).toHaveCSS('height', '16px')
+    }
+    if (width === 1440) {
+      for (const icon of icons.slice(1)) await expectAligned(icons[0], icon)
+    }
+  }
 })

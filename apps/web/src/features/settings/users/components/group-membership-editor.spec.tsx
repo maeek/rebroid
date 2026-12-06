@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { defaultUserQuota } from '@/shared/permissions/permissions'
+import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
 import { GroupMembershipEditor } from './group-membership-editor'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 
@@ -29,10 +30,10 @@ const Harness = () => {
 }
 
 describe('GroupMembershipEditor', () => {
-  it('moves memberships by global priority while filtered', () => {
+  it('moves memberships by global priority while filtered', async () => {
     render(<Harness />)
     expect(screen.getByRole('link', { name: 'Group 11' })).toBeVisible()
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Purpose 11' } })
+    await filterGridByText('Purpose 11')
     expect(screen.getAllByRole('row')).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Move Group 11 earlier' }))
     expect(screen.getByTestId('order')).toHaveTextContent('group-9,group-11,group-10')

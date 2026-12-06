@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { useDialogPayload } from '@/hooks/use-dialog-payload'
 import {
   auditActionLabel,
   auditActorLabel,
@@ -92,8 +93,11 @@ const ActivityEventDetailContent = ({ event }: { event: AuditEvent }) => (
 export const ActivityEventDetailSheet = () => {
   const { selectedEvent, setSelectedEvent } = useActivityController()
 
+  const { payload, onOpenChangeComplete } = useDialogPayload(selectedEvent)
+
   return (
     <Sheet
+      onOpenChangeComplete={onOpenChangeComplete}
       open={Boolean(selectedEvent)}
       onOpenChange={open => {
         if (!open) setSelectedEvent(null)
@@ -101,10 +105,10 @@ export const ActivityEventDetailSheet = () => {
     >
       <SheetContent className='w-full overflow-y-auto transform-gpu sm:w-[42rem] sm:max-w-[calc(100vw-2rem)]'>
         <SheetHeader className='pr-6 text-left'>
-          <SheetTitle>{selectedEvent ? auditActionLabel(selectedEvent.action) : 'Activity details'}</SheetTitle>
+          <SheetTitle>{payload ? auditActionLabel(payload.action) : 'Activity details'}</SheetTitle>
           <SheetDescription>Audit event metadata and recorded request data.</SheetDescription>
         </SheetHeader>
-        {selectedEvent && <ActivityEventDetailContent event={selectedEvent} />}
+        {payload && <ActivityEventDetailContent event={payload} />}
       </SheetContent>
     </Sheet>
   )

@@ -31,7 +31,7 @@ export const ProviderEditorLayout = ({
     <EditorPage className='gap-2'>
       <CompactPageHeader
         inlineActions
-        section={{ label: 'Administration' }}
+        section={{ label: 'Administration', href: '/admin' }}
         trail={[{ label: 'AI', href: '/platform/ai' }]}
         title={loading ? <Skeleton className='h-9 w-48 max-w-[50vw] max-sm:h-7' /> : provider.label}
         breadcrumbLabel={provider.label}

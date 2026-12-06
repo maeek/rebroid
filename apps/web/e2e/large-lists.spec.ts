@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
+import { filterGrid } from './filter-grid'
 
 test('Docker inventory fills the available page and navigates the virtual rows', async ({
   page,
@@ -118,7 +119,7 @@ test('virtualizes the app gallery and can search cards beyond the scroll window'
   expect(await gallery.evaluate(node => node.scrollTop)).toBeGreaterThan(originalY)
   expect(await cards.count()).toBeLessThan(80)
 
-  await page.getByRole('searchbox').fill('Device 0500')
+  await filterGrid(page, 'Device 0500')
   await expect(page.getByRole('link', { name: 'Open Device 0500', exact: true })).toBeVisible()
   await expect(gallery).toHaveCount(0)
 })

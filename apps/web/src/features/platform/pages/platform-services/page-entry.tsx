@@ -22,6 +22,7 @@ const PlatformServicesContent = async ({ searchParams }: { searchParams?: Promis
   }
   return (
     <PlatformServicesPage
+      checkedAt={data.checkedAt}
       initialHealth={data.initialHealth}
       initialSettings={data.initialSettings}
       requestId={data.requestId}

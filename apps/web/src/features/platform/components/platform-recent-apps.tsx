@@ -97,7 +97,7 @@ export const PlatformRecentAppsContent = ({
       titleClassName='items-center'
       actions={
         <ResourceLink
-          href='/apps'
+          href='/devices'
           className='inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-sm font-medium'
         >
           {inventoryLabels.managed}{' '}

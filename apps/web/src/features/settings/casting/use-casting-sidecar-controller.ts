@@ -10,7 +10,14 @@ import {
 } from '@/server/orchestrator/diagnostics/actions'
 import { successfulBulkIds, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
 import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
-import { activeStatuses, castingErrorMessage, filterSessions, sortSessions } from './casting-sidecar-utils'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import {
+  activeStatuses,
+  castingErrorMessage,
+  filterSessions,
+  sessionSearchText,
+  sortSessions
+} from './casting-sidecar-utils'
 import type { CastingApplication } from './casting-sidecar-utils'
 import type { DisplaySidecarSession, ServiceHealth } from '@/shared/contracts/diagnostics'
 import type { SortingState } from '@tanstack/react-table'
@@ -46,15 +53,36 @@ export const useCastingSidecarController = ({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [pendingEndSessions, setPendingEndSessions] = useState<DisplaySidecarSession[]>([])
   const appsById = useMemo(() => new Map(applications.map(app => [app.id, app])), [applications])
-  const filteredSessions = useMemo(
+  const candidates = useMemo(
     () =>
       filterSessions(sessions, appsById, {
-        search: submittedSearch,
+        search: '',
         status: statusFilter,
         applicationId: applicationFilter,
         ownerId: ownerFilter
       }),
-    [applicationFilter, appsById, ownerFilter, sessions, statusFilter, submittedSearch]
+    [applicationFilter, appsById, ownerFilter, sessions, statusFilter]
+  )
+  const {
+    rows: filteredSessions,
+    searchItems,
+    focusRow
+  } = useLocalGridSearch(
+    candidates,
+    submittedSearch,
+    session => {
+      const app = session.applicationId ? appsById.get(session.applicationId) : undefined
+      return {
+        key: session.id,
+        title: session.deviceName ?? app?.name ?? session.id,
+        detail: session.status + ' · ' + session.id,
+        keywords: sessionSearchText(session, app)
+      }
+    },
+    () => {
+      setSearch('')
+      setSubmittedSearch('')
+    }
   )
   const sortedSessions = useMemo(() => sortSessions(filteredSessions, sorting), [filteredSessions, sorting])
   const selectedSessions = sortedSessions.filter(session => selectedIds.has(session.id))
@@ -207,6 +235,8 @@ export const useCastingSidecarController = ({
     appsById,
     selectedSessions,
     sortedSessions,
+    searchItems,
+    focusRow,
     endSessions
   }
 }

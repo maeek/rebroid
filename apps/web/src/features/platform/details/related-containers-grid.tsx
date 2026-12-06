@@ -9,6 +9,7 @@ import { ApplicationReference } from '@/shared/ui/application-reference'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformContainer } from '@/shared/contracts/platform'
 import type { ColumnDef } from '@tanstack/react-table'
@@ -25,19 +26,13 @@ export const RelatedContainersGrid = ({
 }) => {
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
-  const visibleContainers = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    return containers.filter(container => {
-      if (
-        query &&
-        !`${container.names.join(' ')} ${container.id} ${container.image} ${container.applicationId ?? ''} ${container.applicationName ?? ''}`
-          .toLowerCase()
-          .includes(query)
-      )
-        return false
-      return true
-    })
-  }, [containers, search])
+  const { rows: visibleContainers, searchItems } = useLocalGridSearch(containers, search, container => ({
+    key: container.id,
+    title: container.names[0] ?? container.shortId,
+    detail: [container.image, container.applicationName].filter(Boolean).join(' · '),
+    keywords: `${container.names.join(' ')} ${container.id} ${container.image} ${container.applicationId ?? ''} ${container.applicationName ?? ''}`,
+    href: `/runtime/containers/${encodeURIComponent(container.id)}`
+  }))
   const columns = useMemo<ColumnDef<PlatformContainer>[]>(
     () => [
       {
@@ -111,7 +106,9 @@ export const RelatedContainersGrid = ({
     <DataGridWorkspace
       disabled={loading}
       search={searchDraft}
+      appliedSearch={search}
       searchPlaceholder='Search related containers'
+      searchItems={searchItems}
       onSearchChange={setSearchDraft}
       onSearch={setSearch}
     >

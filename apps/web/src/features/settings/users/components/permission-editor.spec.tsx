@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { resolveEffectiveAccess } from '@/shared/permissions/effective-access'
+import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
 import { PermissionEditor } from './permission-editor'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 import type { PermissionMap } from '@/shared/permissions/permissions'
@@ -56,8 +57,7 @@ describe('PermissionEditor', () => {
     expect(screen.queryByRole('rowgroup', { name: 'Automations' })).toBeNull()
     expect(viewer.getByRole('combobox', { name: 'Set Transfer files' })).toBeVisible()
 
-    const search = screen.getByRole('searchbox', { name: 'Search permissions' })
-    fireEvent.change(search, { target: { value: 'Run ADB' } })
+    await filterGridByText('Run ADB')
     expect(screen.queryByRole('rowgroup', { name: 'Viewer and files' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Reset view' }))
     expect(screen.getByRole('combobox', { name: 'Set Run ADB shell steps' })).toBeVisible()
@@ -65,7 +65,7 @@ describe('PermissionEditor', () => {
 
   it('searches all categories and edits only the chosen permission', async () => {
     render(<Harness />)
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search permissions' }), { target: { value: 'Run ADB' } })
+    await filterGridByText('Run ADB')
     expect(screen.queryByRole('rowgroup', { name: 'Application lifecycle' })).toBeNull()
     expect(
       within(screen.getByRole('rowgroup', { name: 'Automations' })).getByRole('row', { name: /Run ADB/ })

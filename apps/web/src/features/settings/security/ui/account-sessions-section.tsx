@@ -16,6 +16,7 @@ import { unwrapActionResult } from '@/shared/actions/action-result'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import type { AccountSession } from '@/shared/contracts/account-session'
 import type { ColumnDef } from '@tanstack/react-table'
@@ -82,8 +83,24 @@ export const AccountSessionsSection = ({
   const bulkLabel = isAdminView ? 'Sign out all sessions' : 'Sign out other sessions'
   const bulkTarget = isAdminView ? 'All browsers signed in to this account' : 'Your other browsers'
   const selectedSession = selection === 'all' ? null : selection
-  const query = search.trim().toLowerCase()
-  const visibleSessions = sessions.filter(session => sessionLabel(session).toLowerCase().includes(query))
+  const {
+    rows: visibleSessions,
+    searchItems,
+    focusRow
+  } = useLocalGridSearch(
+    sessions,
+    search,
+    session => ({
+      key: session.id,
+      title: sessionLabel(session),
+      detail: session.current ? 'This session' : 'Signed in ' + session.signedInAt,
+      keywords: sessionLabel(session)
+    }),
+    () => {
+      setSearch('')
+      setSearchDraft('')
+    }
+  )
 
   const revoke = async () => {
     if (!selection || pending || loading) return
@@ -115,7 +132,9 @@ export const AccountSessionsSection = ({
           disabled={loading}
           search={searchDraft}
           appliedSearch={search}
+          searchLocallyByDefault
           searchPlaceholder='Search sessions'
+          searchItems={searchItems}
           onSearchChange={setSearchDraft}
           onSearch={setSearch}
           actions={
@@ -133,6 +152,7 @@ export const AccountSessionsSection = ({
             columns={sessionColumns}
             data={visibleSessions}
             virtualized={{ label: 'Account sessions', resetKey: search }}
+            focusRow={focusRow}
             getRowId={session => session.id}
             minWidth='36rem'
             loading={loading ? { rowCount: 1 } : false}

@@ -72,7 +72,10 @@ export const CastingSessionsSection = ({
         <DataGridWorkspace
           disabled={loading || (!controller.health.ok && !sessions.some(session => session.provider === 'external'))}
           search={search}
+          appliedSearch={submittedSearch}
+          searchLocallyByDefault
           searchPlaceholder='Search sessions'
+          searchItems={controller.searchItems}
           onSearchChange={setSearch}
           onSearch={value => setSubmittedSearch(value.trim())}
           filters={
@@ -213,6 +216,7 @@ export const CastingSessionsSection = ({
               label: 'Casting sessions',
               resetKey: JSON.stringify([submittedSearch, statusFilter, applicationFilter, ownerFilter])
             }}
+            focusRow={controller.focusRow}
             getRowId={session => session.id}
             sorting={sorting}
             onSortingChange={setSorting}

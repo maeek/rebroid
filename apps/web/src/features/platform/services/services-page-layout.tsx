@@ -14,8 +14,8 @@ export const ServicesPageLayout = ({
     className='gap-2'
   >
     <CompactPageHeader
-      section={{ label: 'System' }}
-      title='Services'
+      section={{ label: 'Administration', href: '/admin' }}
+      title='System health'
       description='Review service health, manage connections, and inspect infrastructure.'
       breadcrumbRefresh={breadcrumbRefresh}
     />

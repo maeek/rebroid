@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ProviderHealthBadge } from './provider-health-badge'
 import { ProviderModelAddDialog, ProviderModelDownloadStatus } from './provider-model-download'
 import { ProviderModelSettingsDialog } from './provider-model-settings-dialog'
@@ -153,8 +154,23 @@ export const ProviderModelsGrid = ({
     ],
     [disabled, hasUnsavedChanges, initialProvider, modelDownloads, onUpdateModel]
   )
-  const visibleRows = modelRows.filter(model =>
-    `${model.id} ${model.label} ${modelPurposeText(model.roles)}`.toLowerCase().includes(search.trim().toLowerCase())
+  const {
+    rows: visibleRows,
+    searchItems,
+    focusRow
+  } = useLocalGridSearch(
+    modelRows,
+    search,
+    model => ({
+      key: model.rowId,
+      title: model.label || model.id,
+      detail: [model.id, modelPurposeText(model.roles)].filter(Boolean).join(' · '),
+      keywords: `${model.id} ${model.label} ${modelPurposeText(model.roles)}`
+    }),
+    () => {
+      setSearch('')
+      setSearchDraft('')
+    }
   )
 
   const unconfiguredDownloads = Object.values(modelDownloads).filter(
@@ -224,7 +240,9 @@ export const ProviderModelsGrid = ({
       <DataGridWorkspace
         disabled={loading}
         search={searchDraft}
+        appliedSearch={search}
         searchPlaceholder='Search models or purposes'
+        searchItems={searchItems}
         onSearchChange={setSearchDraft}
         onSearch={setSearch}
         selectedCount={selectedIndexes.length}
@@ -270,6 +288,7 @@ export const ProviderModelsGrid = ({
           columns={columns}
           data={visibleRows}
           virtualized={{ label: 'Provider models', resetKey: search }}
+          focusRow={focusRow}
           getRowId={model => model.rowId}
           selection={{ selectedIds, onSelectedIdsChange: setSelectedIds }}
           minWidth='54rem'

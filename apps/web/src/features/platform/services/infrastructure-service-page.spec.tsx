@@ -37,7 +37,7 @@ describe('infrastructure service availability', () => {
     expect(links.map(link => link.textContent)).toEqual([
       'rebroid-orchestrator',
       'Docker diagnostics and limits',
-      'General',
+      'Android defaults',
       'View logs'
     ])
     expect(links[0]).toHaveAttribute('href', '/runtime/containers/orchestrator-id')

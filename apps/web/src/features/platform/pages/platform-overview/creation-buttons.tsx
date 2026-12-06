@@ -1,7 +1,8 @@
 import { IconDeviceMobilePlus, IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
+
+const actionClassName = 'h-auto min-h-11 shrink py-1 text-center whitespace-normal max-[380px]:has-[>svg]:px-2'
 
 export function OverviewCreationButtons({ canCreate, canEnroll }: { canCreate: boolean; canEnroll: boolean }) {
   return (
@@ -10,11 +11,14 @@ export function OverviewCreationButtons({ canCreate, canEnroll }: { canCreate: b
         <Button
           asChild
           size='sm'
-          className='min-h-11'
+          className={actionClassName}
         >
-          <Link href='/apps/new'>
-            <IconPlus aria-hidden />
-            {inventoryLabels.create}
+          <Link href='/devices/new?kind=managed'>
+            <IconPlus
+              aria-hidden
+              className='max-[380px]:hidden'
+            />
+            New virtual device
           </Link>
         </Button>
       )}
@@ -23,11 +27,14 @@ export function OverviewCreationButtons({ canCreate, canEnroll }: { canCreate: b
           asChild
           size='sm'
           variant={canCreate ? 'outline' : 'primary'}
-          className='min-h-11'
+          className={actionClassName}
         >
-          <Link href='/devices/new'>
-            <IconDeviceMobilePlus aria-hidden />
-            {inventoryLabels.enroll}
+          <Link href='/devices/new?kind=external'>
+            <IconDeviceMobilePlus
+              aria-hidden
+              className='max-[380px]:hidden'
+            />
+            Connect device
           </Link>
         </Button>
       )}

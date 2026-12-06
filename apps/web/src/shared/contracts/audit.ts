@@ -61,3 +61,5 @@ export interface AuditEventSort {
 }
 
 export type AuditSearchParams = Record<string, string | string[] | undefined>
+
+export type AuditSearchHit = { id: number; title: string; detail: string }

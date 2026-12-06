@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { DataGridEmptyState } from './data-grid-empty-state'
+import { DataGridSelectionSlot } from './data-grid-selection-bar'
 import { DataGridWorkspace } from './data-grid-workspace'
 
 describe('DataGridWorkspace', () => {
-  it('renders a search-only workspace without filter chrome', () => {
+  it('offers text filtering for a workspace without structured criteria', () => {
     render(
       <DataGridWorkspace
         search=''
@@ -16,9 +17,10 @@ describe('DataGridWorkspace', () => {
       </DataGridWorkspace>
     )
 
-    expect(screen.queryByRole('button', { name: 'Filters' })).toBeNull()
-    expect(screen.queryByRole('complementary')).toBeNull()
+    expect(screen.queryByRole('searchbox')).toBeNull()
     expect(screen.getByText('Grid content')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    expect(within(screen.getByRole('dialog')).getByLabelText('Contains text')).toHaveAttribute('type', 'search')
   })
 
   it('announces a pending query without replacing rows or moving keyboard focus', () => {
@@ -34,17 +36,17 @@ describe('DataGridWorkspace', () => {
       </DataGridWorkspace>
     )
     const { rerender } = render(workspace(false, 'Previous row'))
-    const search = screen.getByRole('searchbox')
-    search.focus()
+    const filters = screen.getByRole('button', { name: 'Filters' })
+    filters.focus()
     rerender(workspace(true, 'Previous row'))
     expect(screen.getByRole('status')).toHaveTextContent('Updating results…')
     expect(screen.getByRole('button', { name: 'Previous row' })).toBeEnabled()
-    expect(search).toHaveFocus()
+    expect(filters).toHaveFocus()
 
     rerender(workspace(false, 'Updated row'))
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.getByRole('button', { name: 'Updated row' })).toBeVisible()
-    expect(search).toHaveFocus()
+    expect(filters).toHaveFocus()
   })
 
   it('describes empty rows using the applied search instead of unsubmitted text', () => {
@@ -109,6 +111,7 @@ describe('DataGridWorkspace', () => {
         selectedCount={2}
         bulkActions={<button type='button'>Stop selected</button>}
       >
+        <DataGridSelectionSlot />
         <div>Grid content</div>
       </DataGridWorkspace>
     )

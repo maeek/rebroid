@@ -8,7 +8,7 @@ import type { ServiceContainer } from '@/shared/contracts/diagnostics'
 
 const orchestratorRelatedLinks = [
   { href: '/runtime/docker', label: 'Docker diagnostics and limits' },
-  { href: '/platform/runtime', label: 'General' }
+  { href: '/platform/runtime', label: 'Android defaults' }
 ]
 
 export const InfrastructureServiceLayout = ({

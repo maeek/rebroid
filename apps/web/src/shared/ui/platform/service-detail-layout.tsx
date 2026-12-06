@@ -15,7 +15,10 @@ export const ServiceDetailLayout = ({
   healthNotice,
   loading = false,
   gridToolbar = false,
-  navigation = { section: { label: 'System' }, trail: [{ label: 'Services', href: '/platform/services' }] }
+  navigation = {
+    section: { label: 'Administration', href: '/admin' },
+    trail: [{ label: 'System health', href: '/platform/services' }]
+  }
 }: {
   title: string
   refresh: ReactNode

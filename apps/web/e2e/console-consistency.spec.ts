@@ -52,7 +52,7 @@ test('app shortcuts keep equal row heights with a status symbol or Start action'
   await checkRows()
 
   const drawer = page.getByRole('dialog', { name: 'Navigation' })
-  const allApps = drawer.getByRole('link', { name: inventoryLabels.managedLink, exact: true })
+  const allApps = drawer.getByRole('link', { name: 'All devices', exact: true })
   const recentApp = drawer.getByRole('link', { name: 'Stopped app', exact: true })
   const recentRow = drawer.getByRole('listitem').filter({
     has: page.getByRole('link', { name: 'Stopped app', exact: true })
@@ -62,8 +62,10 @@ test('app shortcuts keep equal row heights with a status symbol or Start action'
   await expect(recentRow).toHaveCSS('height', rowHeight)
   await expect(recentApp).toHaveCSS('height', rowHeight)
 
-  await page.evaluate(() => history.replaceState(null, '', '/apps/stopped-app'))
+  await drawer.getByRole('button', { name: 'Close navigation' }).click()
   await expect(drawer).toBeHidden()
+  await page.evaluate(() => history.replaceState(null, '', '/devices/stopped-app'))
+  await expect(page).toHaveURL(/\/devices\/stopped-app$/)
   await more.click()
   await expect(recentApp).toHaveAttribute('aria-current', 'page')
   await expect(recentRow).toHaveCSS('height', rowHeight)
@@ -80,7 +82,7 @@ test('the mobile navigation drawer follows a touch drag and dismisses', async ({
   const navigation = page.getByRole('navigation', { name: 'Mobile navigation' })
   await expect(navigation.getByRole('link', { name: inventoryLabels.mobileManaged, exact: true })).toHaveAttribute(
     'href',
-    '/apps'
+    '/devices'
   )
   await expect(navigation.getByRole('link', { name: 'Workflows', exact: true })).toHaveAttribute('href', '/automations')
   const navBox = (await navigation.boundingBox())!
@@ -122,6 +124,7 @@ test('the mobile navigation drawer follows a touch drag and dismisses', async ({
   await expect(drawer).toBeHidden()
   await expect(more).toBeFocused()
   await more.tap()
+  await drawer.getByRole('button', { name: 'Expand Platform settings menu' }).click()
   const lastLink = drawer.getByRole('link', { name: 'Maintenance tasks' })
   await lastLink.scrollIntoViewIfNeeded()
   await expect(lastLink).toBeInViewport()
@@ -268,7 +271,7 @@ test('network policies keep the same grid and filter geometry while loading', as
     await expect(page.getByRole('button', { name: 'Sync all rules' })).toBeEnabled()
     await expect(page.getByRole('link', { name: 'Inventory worker' })).toHaveAttribute(
       'href',
-      '/apps/preview-app?view=network'
+      '/devices/preview-app?view=network'
     )
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
@@ -322,13 +325,8 @@ test('resource titles wrap and the expanded sidebar remains scrollable to its la
     await expect(page.getByRole('button', { name: 'Remove', exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     if (width >= 1024) {
-      for (const group of ['Docker', 'Users & groups', 'System']) {
-        const collapse = page.getByRole('button', { name: `Collapse ${group} menu` })
-        await expect(collapse).toHaveAttribute('aria-expanded', 'true')
-        await collapse.click()
-        const expand = page.getByRole('button', { name: `Expand ${group} menu` })
-        await expect(expand).toHaveAttribute('aria-expanded', 'false')
-        await expand.click()
+      for (const group of ['System health', 'Device infrastructure', 'Platform settings']) {
+        await page.getByRole('button', { name: `Expand ${group} menu` }).click()
       }
       const toggle = page.getByRole('button', { name: 'Collapse sidebar', exact: true })
       const header = await toggle.boundingBox()
@@ -345,34 +343,21 @@ test('resource titles wrap and the expanded sidebar remains scrollable to its la
         'href',
         '/platform/features'
       )
-      await expect(page.getByRole('link', { name: 'Docker', exact: true })).toHaveAttribute('href', '/runtime/docker')
-      await expect(page.getByRole('link', { name: 'Casting', exact: true })).toHaveAttribute(
+      await expect(page.getByRole('link', { name: 'Docker overview' })).toHaveAttribute('href', '/runtime/docker')
+      await expect(page.getByRole('link', { name: 'Managed display service' })).toHaveAttribute(
         'href',
         '/platform/casting'
       )
-      await expect(page.getByRole('link', { name: 'Create user', exact: true })).toHaveAttribute(
-        'href',
-        '/security/users?create=1'
-      )
-      await expect(page.getByRole('link', { name: 'Create group', exact: true })).toHaveAttribute(
-        'href',
-        '/security/groups?create=1'
-      )
-      await expect(page.getByRole('link', { name: 'Build image', exact: true })).toHaveCount(0)
     } else {
-      await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'More' }).click()
+      await page.getByRole('button', { name: 'More', exact: true }).click()
       const drawer = page.getByRole('dialog', { name: 'Navigation' })
-      await expect(drawer.getByRole('link', { name: 'Casting', exact: true })).toHaveAttribute(
+      await drawer.getByRole('button', { name: 'Expand Device infrastructure menu' }).click()
+      await expect(drawer.getByRole('link', { name: 'Managed display service' })).toHaveAttribute(
         'href',
         '/platform/casting'
       )
-      await expect(drawer.getByRole('link', { name: 'Docker', exact: true })).toHaveAttribute('href', '/runtime/docker')
-      for (const group of ['Docker', 'Users & groups', 'System']) {
-        await expect(drawer.getByRole('button', { name: `Collapse ${group} menu` })).toHaveAttribute(
-          'aria-expanded',
-          'true'
-        )
-      }
+      await page.keyboard.press('Escape')
+      await expect(drawer).toBeHidden()
     }
   }
 })
@@ -401,112 +386,24 @@ test('the account menu clears the sidebar rail', async ({ page }) => {
   await expect(railAccount).toBeFocused()
 })
 
-test('service health labels and rail dots stay with navigation in the sidebar, rail, and drawer', async ({ page }) => {
+test('system health links directly to the service inventory in both navigation layouts', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/skeleton-contract-test?editor=console-shell')
   const sidebar = page.getByRole('complementary', { name: 'Primary navigation' })
-  const footer = sidebar.getByRole('group', { name: 'Navigation controls' })
-  await expect(footer.getByRole('button', { name: /^Service status:/ })).toHaveCount(0)
-  await expect(footer.getByRole('button', { name: /^Account:/ })).toBeVisible()
-
-  const health = '[data-slot="navigation-health"]'
-  for (const name of ['Casting', 'Docker', 'Services']) {
-    const link = sidebar.getByRole('link', { name, exact: true })
-    await expect(link).toHaveAccessibleDescription('Checking')
-    await link.scrollIntoViewIfNeeded()
-    const linkBox = (await link.boundingBox())!
-    const healthBox = (await link.locator(health).boundingBox())!
-    await expect(link.locator(health)).toHaveText('Checking')
-    expect(healthBox.x).toBeGreaterThan(linkBox.x)
-    expect(healthBox.x + healthBox.width).toBeLessThanOrEqual(linkBox.x + linkBox.width)
-    if (name === 'Docker') {
-      const toggleBox = (await sidebar.getByRole('button', { name: 'Collapse Docker menu' }).boundingBox())!
-      expect(healthBox.x + healthBox.width).toBeLessThan(toggleBox.x)
-    }
-  }
-
-  if (await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)) {
-    const popup = page.locator('[data-slot="navigation-hint"]').filter({
-      hasText: 'Waiting for the first health check.'
-    })
-    for (const name of ['Casting', 'Docker', 'Services']) {
-      const link = sidebar.getByRole('link', { name, exact: true })
-      await link.hover()
-      await expect(popup).toBeVisible()
-      await expect
-        .poll(async () => {
-          const [row, hint, panel] = await Promise.all([link.boundingBox(), popup.boundingBox(), sidebar.boundingBox()])
-          return row && hint && panel
-            ? { topOffset: Math.round(hint.y - row.y), sidebarGap: Math.round(hint.x - panel.x - panel.width) }
-            : null
-        })
-        .toEqual({ topOffset: 0, sidebarGap: 8 })
-      await page.keyboard.press('Escape')
-    }
-  }
-
-  const systemSection = sidebar.getByRole('button', { name: /^(Collapse|Expand) System menu$/ })
-  const systemLink = sidebar.getByRole('link', { name: 'System', exact: true })
-  await expect(systemLink).toHaveAttribute('href', '/system/resources')
-  await expect(sidebar.getByRole('link', { name: 'Resource usage' })).toHaveCount(0)
-  await expect(systemSection.locator(health)).toHaveCount(0)
-  await expect(systemLink.locator(health)).toHaveCount(0)
-  await systemSection.click()
-  await expect(systemLink.locator(health)).toBeVisible()
-  await expect(sidebar.getByRole('link', { name: 'Services' })).toHaveCount(0)
-  await systemSection.click()
-  await expect(systemLink.locator(health)).toHaveCount(0)
-  await expect(sidebar.getByRole('link', { name: 'Services' }).locator(health)).toBeVisible()
-
+  const health = sidebar.getByRole('link', { name: 'System health' })
+  await expect(health).toHaveAttribute('href', '/platform/services')
+  await expect(health).toHaveAccessibleDescription('Checking')
   await sidebar.getByRole('button', { name: 'Collapse sidebar' }).click()
-  await expect(sidebar).toHaveCSS('width', '64px')
-  const railHealth = sidebar.getByRole('link', { name: 'Casting' }).locator(health)
-  await expect(railHealth).toHaveCSS('position', 'absolute')
-  await expect(railHealth).toHaveCSS('width', '6px')
-  await expect(railHealth).toHaveText('')
-  await expect(sidebar.getByRole('button', { name: 'Docker' }).locator(health)).toBeVisible()
-  const system = sidebar.getByRole('button', { name: 'System' })
-  const administration = sidebar.getByRole('list').filter({
-    has: page.getByRole('button', { name: 'System', exact: true })
-  })
-  await expect(administration).toHaveCSS('border-bottom-width', '0px')
-  await expect(system.locator(health)).toBeVisible()
+  const system = sidebar.getByRole('button', { name: 'System health', exact: true })
   await system.press('Enter')
-  const systemMenu = page.getByRole('menu', { name: 'System' })
-  await expect(systemMenu).toBeVisible()
-  await expect(administration).toHaveCSS('border-bottom-width', '0px')
-  await expect(administration).toHaveCSS('margin-bottom', '0px')
-  if (await page.evaluate(() => matchMedia('(pointer: fine)').matches)) {
-    await expect(systemMenu).toContainText('Waiting for the first health check.')
-  }
-  const overview = systemMenu.getByRole('menuitem', { name: 'Overview' })
-  await expect(overview).toHaveAttribute('href', '/system/resources')
-  await expect(overview.locator(health)).toHaveCount(0)
-  await expect(systemMenu.getByRole('menuitem', { name: 'Services' }).locator(health)).toBeVisible()
-  await expect(system.locator(health)).toBeHidden()
+  await expect(page.getByRole('menuitem', { name: 'Overview' })).toHaveAttribute('href', '/platform/services')
   await page.keyboard.press('Escape')
   await expect(system).toBeFocused()
-  await expect(system.locator(health)).toBeVisible()
-  if (await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)) {
-    await sidebar.getByRole('button', { name: 'Docker', exact: true }).hover()
-    await expect(page.getByRole('menu', { name: 'Docker' })).toBeVisible()
-    await expect(administration).toHaveCSS('border-bottom-width', '0px')
-    await expect(administration).toHaveCSS('margin-bottom', '0px')
-    await page.mouse.move(450, 20)
-  }
-
-  await page.setViewportSize({ width: 320, height: 640 })
-  await expect(page.getByRole('banner')).toHaveCount(0)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
-  await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'More' }).click()
-  const drawer = page.getByRole('dialog', { name: 'Navigation' })
-  await expect(drawer.getByRole('button', { name: /^Account:/ })).toBeInViewport()
-  await expect(drawer.getByRole('link', { name: 'Services' }).locator(health)).toBeVisible()
-  const drawerSystem = drawer.getByRole('link', { name: 'System', exact: true })
-  await expect(drawerSystem).toHaveAttribute('href', '/system/resources')
-  await drawer.getByRole('button', { name: 'Collapse System menu' }).click()
-  await expect(drawerSystem.locator(health)).toBeVisible()
-  await expect(drawer.getByRole('link', { name: 'Services' })).toHaveCount(0)
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.getByRole('button', { name: 'More', exact: true }).click()
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'System health' })).toHaveAccessibleDescription(
+    'Checking'
+  )
 })
 
 test('desktop sidebar collapses to a navigable icon rail and persists', async ({ page }) => {
@@ -522,7 +419,7 @@ test('desktop sidebar collapses to a navigable icon rail and persists', async ({
   await expect(brand).toHaveText('Rebroid')
   await expect(page.getByRole('banner')).toHaveCount(0)
   await expect(sidebar).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-  await expect(sidebar).toHaveCSS('border-top-left-radius', '14px')
+  await expect(sidebar).toHaveCSS('border-top-left-radius', '18px')
   const expanded = (await sidebar.boundingBox())!
   expect((await main.locator('header').boundingBox())!.y).toBe(8)
   await expect(sidebar).toHaveCSS('border-top-width', '0px')
@@ -596,14 +493,11 @@ test('desktop sidebar collapses to a navigable icon rail and persists', async ({
     await page.mouse.move(450, 20)
     await expect(expandToggle).toHaveCSS('opacity', '0')
   }
-  const apps = sidebar.getByRole('link', { name: inventoryLabels.managedLink, exact: true })
-  await expect(apps).toHaveAttribute('href', '/apps')
-  await expect(sidebar.getByRole('link', { name: inventoryLabels.create, exact: true })).toHaveAttribute(
-    'href',
-    '/apps/new'
-  )
+  const apps = sidebar.getByRole('link', { name: 'All devices', exact: true })
+  await expect(apps).toHaveAttribute('href', '/devices')
+  await expect(sidebar.getByRole('link', { name: 'Add device' })).toHaveAttribute('href', '/devices/new')
   if (await page.evaluate(() => matchMedia('(pointer: fine)').matches)) {
-    const hint = page.locator('[data-slot="navigation-hint"]').filter({ hasText: inventoryLabels.managedLink })
+    const hint = page.locator('[data-slot="navigation-hint"]').filter({ hasText: 'All devices' })
     await apps.hover()
     await expect(hint).toBeVisible()
     await page.mouse.move(400, 5)
@@ -624,10 +518,6 @@ test('desktop sidebar collapses to a navigable icon rail and persists', async ({
   await expect(group).toHaveCSS('border-top-width', '1px')
   await expect.poll(async () => (await group.boundingBox())!.x - (rail.x + rail.width)).toBeGreaterThanOrEqual(7)
   await expect(group.getByRole('menuitem', { name: 'Users', exact: true })).toHaveAttribute('href', '/security/users')
-  await expect(group.getByRole('menuitem', { name: 'Create user', exact: true })).toHaveAttribute(
-    'href',
-    '/security/users?create=1'
-  )
   await page.keyboard.press('Escape')
   await expect(group).toBeHidden()
   await expect(access).toBeFocused()
@@ -636,10 +526,10 @@ test('desktop sidebar collapses to a navigable icon rail and persists', async ({
     await expect(group).toHaveAttribute('aria-label', 'Users & groups')
     await expect(group).toHaveCSS('animation-name', 'none')
     const flyout = await group.elementHandle()
-    await sidebar.getByRole('button', { name: 'Docker', exact: true }).hover()
-    await expect(group).toHaveAttribute('aria-label', 'Docker')
-    expect(await flyout.getAttribute('aria-label')).toBe('Docker')
-    await expect(group.getByRole('menuitem', { name: 'Overview', exact: true })).toHaveAttribute(
+    await sidebar.getByRole('button', { name: 'Device infrastructure', exact: true }).hover()
+    await expect(group).toHaveAttribute('aria-label', 'Device infrastructure')
+    expect(await flyout.getAttribute('aria-label')).toBe('Device infrastructure')
+    await expect(group.getByRole('menuitem', { name: 'Docker overview', exact: true })).toHaveAttribute(
       'href',
       '/runtime/docker'
     )
@@ -677,12 +567,15 @@ test('desktop sidebar collapses to a navigable icon rail and persists', async ({
   await expect(sidebar).toBeHidden()
   await expect(page.getByRole('banner')).toHaveCount(0)
   const mobileNavigation = page.getByRole('navigation', { name: 'Mobile navigation' })
-  await expect(mobileNavigation.getByRole('link', { name: 'Workflows', exact: true })).toHaveCount(0)
+  await expect(mobileNavigation.getByRole('link', { name: 'Workflows', exact: true })).toHaveAttribute(
+    'href',
+    '/automations/runs/active'
+  )
   await mobileNavigation.getByRole('button', { name: 'More' }).click()
   const drawer = page.getByRole('dialog', { name: 'Navigation', exact: true })
   await expect(drawer.getByText('Rebroid', { exact: true })).toBeVisible()
-  await expect(drawer.getByRole('region', { name: 'Account' })).toBeAttached()
-  await expect(drawer.getByRole('link', { name: inventoryLabels.managedLink })).toBeVisible()
+  await expect(drawer.getByRole('button', { name: /^Account:/ })).toBeAttached()
+  await expect(drawer.getByRole('link', { name: 'All devices' })).toBeVisible()
   await page.setViewportSize({ width: 1024, height: 900 })
   await expect(drawer).toBeHidden()
   await expect(mobileNavigation).toBeHidden()

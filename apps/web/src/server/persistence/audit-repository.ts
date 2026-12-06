@@ -65,6 +65,14 @@ export const listAuditEvents = (
   })()
 }
 
+export const readAuditEvent = (id: number, deviceId?: string) => {
+  const deviceScope = deviceId ? " AND resource_type = 'device' AND resource_id = ?" : ''
+  const row = getDatabase()
+    .prepare(`SELECT ${auditSelectColumns} FROM ${auditEventsWithActors} WHERE id = ?${deviceScope}`)
+    .get(...(deviceId ? [id, deviceId] : [id])) as AuditEventRow | undefined
+  return row ? parseAuditRow(row) : undefined
+}
+
 export const listAuditFacetValues = () => {
   const client = getDatabase()
   const values = (column: 'category' | 'action' | 'resource_type') =>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from '@/hooks/use-toast'
 import { purgeAllAuditEventsAction, saveAuditRetentionAction } from '@/server/audit/actions'
@@ -9,28 +9,21 @@ import type { ActivityEventsTableProps } from './activity-types'
 import type { AuditEvent } from '@/shared/contracts/audit'
 
 export const useActivityEventsController = (props: ActivityEventsTableProps) => {
-  const { auditRetentionDays, application, loading } = props
+  const { application, loading } = props
   const query = useActivityQuery(props)
   const router = useRouter()
   const [selectedEvent, setSelectedEvent] = useState<AuditEvent | null>(null)
-  const [retentionDays, setRetentionDays] = useState(String(auditRetentionDays))
   const [retentionOpen, setRetentionOpen] = useState(false)
   const [purgeOpen, setPurgeOpen] = useState(false)
   const [isSavingRetention, startSavingRetention] = useTransition()
   const [isRefreshing, startRefreshing] = useTransition()
   const [isPurging, setIsPurging] = useState(false)
 
-  useEffect(() => {
-    setRetentionDays(String(auditRetentionDays))
-  }, [auditRetentionDays])
-
-  const saveRetention = () => {
+  const saveRetention = (days: number) => {
     if (application || loading || isSavingRetention || isPurging) return
-    const nextValue = Number(retentionDays)
     startSavingRetention(async () => {
       try {
-        const saved = await saveAuditRetentionAction(nextValue)
-        setRetentionDays(String(saved.auditRetentionDays))
+        const saved = await saveAuditRetentionAction(days)
         setRetentionOpen(false)
         toast({
           title: 'Retention updated',
@@ -81,12 +74,10 @@ export const useActivityEventsController = (props: ActivityEventsTableProps) => 
     refresh: () => {
       if (!loading) startRefreshing(() => router.refresh())
     },
-    retentionDays,
     retentionOpen,
     saveRetention,
     selectedEvent,
     setPurgeOpen,
-    setRetentionDays,
     setRetentionOpen,
     setSelectedEvent
   }

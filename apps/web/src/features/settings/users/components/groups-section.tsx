@@ -15,6 +15,7 @@ import { isBuiltInGroup } from '@/shared/permissions/effective-access'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
@@ -34,10 +35,12 @@ export const GroupsSection = ({
   const [search, setSearch] = useState('')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [pendingDeleteGroups, setPendingDeleteGroups] = useState<UserGroup[]>([])
-  const visibleGroups = groups.filter(group => {
-    const query = search.trim().toLowerCase()
-    return `${group.name} ${group.description}`.toLowerCase().includes(query)
-  })
+  const { rows: visibleGroups, searchItems } = useLocalGridSearch(groups, search, group => ({
+    key: group.id,
+    title: group.name,
+    detail: group.description ?? '',
+    href: `/security/groups/${encodeURIComponent(group.id)}`
+  }))
   const sortedGroups = [...visibleGroups].sort((left, right) => {
     const activeSorting = sorting.length > 0 ? sorting : [{ id: 'name', desc: false }]
     for (const item of activeSorting) {
@@ -97,7 +100,9 @@ export const GroupsSection = ({
         <DataGridWorkspace
           disabled={loading}
           search={searchDraft}
+          appliedSearch={search}
           searchPlaceholder='Search groups'
+          searchItems={searchItems}
           onSearchChange={setSearchDraft}
           onSearch={setSearch}
           selectedCount={selectedGroups.length}

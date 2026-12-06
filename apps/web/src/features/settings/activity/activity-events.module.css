@@ -21,6 +21,13 @@
     gap: 0.75rem;
   }
 
+  .eventName {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
   .appActivity [data-slot='search-field'] input {
     min-block-size: 2.75rem;
   }

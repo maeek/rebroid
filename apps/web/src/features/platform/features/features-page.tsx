@@ -17,7 +17,7 @@ const FeaturesPageLayout = ({ children }: { children: ReactNode }) => (
     className='gap-2'
   >
     <PageHeader
-      section={{ label: 'Administration' }}
+      section={{ label: 'Administration', href: '/admin' }}
       title='Feature management'
       description='Changes save immediately. Availability shows what the service has applied.'
     />

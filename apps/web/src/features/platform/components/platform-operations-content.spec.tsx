@@ -24,7 +24,7 @@ describe('platform operations presentation', () => {
     expect(screen.queryByRole('alert')).toBeNull()
     expect(
       within(attention).getByRole('link', { name: `View affected ${inventoryLabels.managed.toLowerCase()}` })
-    ).toHaveAttribute('href', '/apps?status=error')
+    ).toHaveAttribute('href', '/devices?status=error')
     expect(screen.queryByRole('link', { name: inventoryLabels.managed })).toBeNull()
     expect(screen.getByRole('link', { name: 'All workflows' })).toHaveAttribute('href', '/automations')
   })
@@ -35,7 +35,7 @@ describe('platform operations presentation', () => {
     expect(apps.getByText('42')).toBeVisible()
     expect(
       apps.getByRole('link', { name: `View ${inventoryLabels.managed.toLowerCase()} in progress` })
-    ).toHaveAttribute('href', '/apps?status=working')
+    ).toHaveAttribute('href', '/devices?status=working')
     expect(apps.queryByRole('list')).toBeNull()
     expect(runs.getByText('17')).toBeVisible()
     expect(runs.getByRole('link', { name: 'View active runs' })).toHaveAttribute('href', '/automations/runs/active')

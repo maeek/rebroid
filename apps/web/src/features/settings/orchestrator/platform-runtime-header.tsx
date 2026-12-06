@@ -23,8 +23,8 @@ export const PlatformRuntimeHeader = ({
 }) => (
   <CompactPageHeader
     inlineActions
-    section={{ label: 'Administration' }}
-    title='General'
+    section={{ label: 'Administration', href: '/admin' }}
+    title='Android defaults'
     description={
       <>
         Set defaults for Android apps. For shared refresh and streaming settings, see{' '}

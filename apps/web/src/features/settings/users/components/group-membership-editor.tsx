@@ -16,6 +16,7 @@ import { FormField } from '@/components/ui/form-field'
 import { useReorderFeedback } from '@/hooks/use-reorder-feedback'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { GroupMembershipGrid, type Membership } from './group-membership-grid'
 import { GroupMembershipPicker } from './group-membership-picker'
 import type { UserGroup } from '@/shared/contracts/auth-user'
@@ -124,9 +125,21 @@ export const GroupMembershipEditor = ({
   const [search, setSearch] = useState('')
   const query = search.trim().toLowerCase()
   const groupsById = new Map(groups.map(group => [group.id, group]))
-  const rows = selectedGroupIds
-    .map((id, index): Membership => ({ id, group: groupsById.get(id), priority: index + 1 }))
-    .filter(row => `${row.group?.name ?? row.id} ${row.group?.description ?? ''}`.toLowerCase().includes(query))
+  const memberships = selectedGroupIds.map((id, index): Membership => ({
+    id,
+    group: groupsById.get(id),
+    priority: index + 1
+  }))
+  const { rows, searchItems, focusRow } = useLocalGridSearch(
+    memberships,
+    search,
+    row => ({
+      key: row.id,
+      title: row.group?.name ?? row.id,
+      detail: row.group?.description ?? ''
+    }),
+    () => setSearch('')
+  )
   const move = (id: string, offset: number) => {
     const index = selectedGroupIds.indexOf(id)
     const next = [...selectedGroupIds]
@@ -157,7 +170,9 @@ export const GroupMembershipEditor = ({
       </p>
       <DataGridWorkspace
         search={search}
+        searchLocallyByDefault
         searchPlaceholder='Search assigned groups'
+        searchItems={searchItems}
         onSearchChange={setSearch}
         onSearch={() => undefined}
         disabled={loading || disabled}
@@ -177,6 +192,7 @@ export const GroupMembershipEditor = ({
           onRemove={id => onChange(selectedGroupIds.filter(value => value !== id))}
           data={rows}
           virtualized={{ label: 'Assigned groups', resetKey: query }}
+          focusRow={focusRow}
           getRowId={row => row.id}
           loading={loading && { rowCount: 3 }}
           emptyState={

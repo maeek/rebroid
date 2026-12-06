@@ -28,7 +28,7 @@ export const DataGridFilterSummary = ({
         <button
           type='button'
           disabled={disabled}
-          className='peer absolute inset-0 cursor-pointer rounded-control focus-visible:outline-none disabled:cursor-default'
+          className='peer absolute inset-0 cursor-pointer rounded-full focus-visible:outline-none disabled:cursor-default'
           aria-label={`Remove ${filter.label} filter`}
           title={filter.value}
           onClick={() => {
@@ -39,7 +39,7 @@ export const DataGridFilterSummary = ({
         <Badge
           aria-hidden
           variant='neutral'
-          className='pointer-events-none gap-1 font-normal peer-enabled:peer-hover:bg-surface-band peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-inset'
+          className='pointer-events-none gap-1 rounded-full font-normal peer-enabled:peer-hover:bg-surface-band peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-inset'
         >
           <span className='text-foreground-muted'>{filter.label}</span>
           <span className='max-w-64 truncate'>{filter.value}</span>

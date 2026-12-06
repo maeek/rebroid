@@ -114,6 +114,15 @@ export const RuntimeContainersSection = ({
           search={search}
           appliedSearch={gridQuery.q ?? ''}
           searchPlaceholder='Search containers'
+          searchItems={() =>
+            containersGrid.items.map(container => ({
+              key: container.id,
+              title: container.names[0] ?? container.shortId,
+              detail: container.image,
+              keywords: [container.id, ...container.names].join(' '),
+              href: `/runtime/containers/${encodeURIComponent(container.id)}`
+            }))
+          }
           onSearchChange={setSearch}
           onSearch={onSearch}
           filters={
@@ -199,7 +208,7 @@ export const RuntimeContainersSection = ({
                   </ContextMenuItem>
                   {row.original.applicationId && !row.original.orphaned ? (
                     <ContextMenuItem asChild>
-                      <Link href={`/apps/${row.original.applicationId}?logs=1`}>
+                      <Link href={`/devices/${row.original.applicationId}?logs=1`}>
                         <IconTerminal2 className='size-4' />
                         Logs
                       </Link>

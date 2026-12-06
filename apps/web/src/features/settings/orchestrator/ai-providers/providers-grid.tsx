@@ -7,6 +7,7 @@ import { aiProviderKindLabel } from '@/shared/model/ai-model-catalog'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ProviderBillingIssueBadge } from './provider-billing-issue'
 import { ProviderHealthBadge } from './provider-health-badge'
@@ -123,15 +124,13 @@ export const ProvidersGrid = ({
     ],
     [billingIssues]
   )
-  const visibleProviders = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    if (!query) return providers
-    return providers.filter(provider =>
-      `${provider.label} ${provider.id} ${provider.baseUrl} ${provider.models.map(model => `${model.label} ${model.id}`).join(' ')}`
-        .toLowerCase()
-        .includes(query)
-    )
-  }, [providers, search])
+  const { rows: visibleProviders, searchItems } = useLocalGridSearch(providers, search, provider => ({
+    key: provider.id,
+    title: provider.label,
+    detail: provider.baseUrl,
+    keywords: `${provider.label} ${provider.id} ${provider.baseUrl} ${provider.models.map(model => `${model.label} ${model.id}`).join(' ')}`,
+    href: `/platform/ai/${encodeURIComponent(provider.id)}`
+  }))
 
   return (
     <Section
@@ -143,7 +142,9 @@ export const ProvidersGrid = ({
       <DataGridWorkspace
         disabled={loading}
         search={searchDraft}
+        appliedSearch={search}
         searchPlaceholder='Search AI providers'
+        searchItems={searchItems}
         onSearchChange={setSearchDraft}
         onSearch={setSearch}
         selectedCount={selectedIds.size}

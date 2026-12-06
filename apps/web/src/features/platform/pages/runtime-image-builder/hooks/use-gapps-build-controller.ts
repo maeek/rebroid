@@ -72,7 +72,7 @@ export const useGappsBuildController = ({ presetResponse, initialJob, uploadedAp
     activeJob,
     androidVersion,
     presets: presetResponse.presets,
-    createAppHref: `/apps/new?${createAppQuery.toString()}`,
+    createAppHref: `/devices/new?kind=managed&${createAppQuery.toString()}`,
     currentPhaseIndex,
     isClearing,
     isCancelling,

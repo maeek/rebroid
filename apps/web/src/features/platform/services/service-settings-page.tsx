@@ -109,7 +109,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
     >
       <ServiceDetailLayout
         title={serviceId === 'firewall' ? 'Firewall' : meta.title}
-        navigation={{ section: { label: 'Administration' } }}
+        navigation={{ section: { label: 'Administration', href: '/admin' } }}
         loading={loading}
         health={unavailable ? undefined : initialHealth}
         healthNotice={{

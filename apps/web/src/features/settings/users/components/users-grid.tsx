@@ -12,6 +12,7 @@ import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/utils/hsl-from-text'
 import type { UserListEntry, UserGroupOption } from '@/shared/contracts/auth-user'
@@ -124,17 +125,21 @@ export const UsersGrid = ({
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [mfaFilter, setMfaFilter] = useState('all')
-  const filteredUsers = useMemo(() => {
-    const query = search.trim().toLowerCase()
+  const candidates = useMemo(() => {
     return users.filter(user => {
-      if (query && !`${user.name} ${user.username}`.toLowerCase().includes(query)) return false
       if (statusFilter === 'active' && user.disabled) return false
       if (statusFilter === 'disabled' && !user.disabled) return false
       if (mfaFilter === 'enabled' && !user.mfaEnabled) return false
       if (mfaFilter === 'disabled' && user.mfaEnabled) return false
       return true
     })
-  }, [mfaFilter, search, statusFilter, users])
+  }, [mfaFilter, statusFilter, users])
+  const { rows: filteredUsers, searchItems } = useLocalGridSearch(candidates, search, user => ({
+    key: user.id,
+    title: user.name,
+    detail: user.username,
+    href: `/security/users/${encodeURIComponent(user.id)}`
+  }))
   const names = useMemo(() => new Map(groups.map(group => [group.id, group.name])), [groups])
   const sortedUsers = useMemo(() => sortUsers(filteredUsers, names, sorting), [filteredUsers, names, sorting])
   const selectedUsers = sortedUsers.filter(user => selectedIds.has(user.id))
@@ -189,7 +194,9 @@ export const UsersGrid = ({
       <DataGridWorkspace
         disabled={loading}
         search={searchDraft}
+        appliedSearch={search}
         searchPlaceholder='Search users'
+        searchItems={searchItems}
         onSearchChange={setSearchDraft}
         onSearch={setSearch}
         filters={

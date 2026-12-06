@@ -87,6 +87,15 @@ export const RuntimeNetworksSection = ({
           search={search}
           appliedSearch={gridQuery.q ?? ''}
           searchPlaceholder='Search networks'
+          searchItems={() =>
+            networksGrid.items.map(network => ({
+              key: network.id,
+              title: network.name,
+              detail: network.driver,
+              keywords: network.id,
+              href: `/runtime/networks/${encodeURIComponent(network.id)}`
+            }))
+          }
           onSearchChange={setSearch}
           onSearch={onSearch}
           filters={

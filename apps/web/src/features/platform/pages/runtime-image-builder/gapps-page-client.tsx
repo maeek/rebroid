@@ -78,7 +78,7 @@ const pendingController: GappsBuildController = {
   activeJob: null,
   androidVersion: '14',
   presets: [],
-  createAppHref: '/apps/new',
+  createAppHref: '/devices/new?kind=managed',
   currentPhaseIndex: -1,
   isClearing: false,
   isCancelling: false,

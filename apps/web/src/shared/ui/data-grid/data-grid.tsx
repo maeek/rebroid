@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import {
   type ColumnDef,
   type OnChangeFn,
@@ -11,7 +11,9 @@ import {
 } from '@tanstack/react-table'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
+import { rankSearchItems, useGridSearchRows } from '@/shared/ui/workspace-search/search-context'
 import { DataGridColumnVisibilityMenu } from './data-grid-column-visibility'
+import { DataGridSelectionSlot } from './data-grid-selection-bar'
 import { DataGridTable } from './data-grid-table'
 import { DataGridColumnToolbarContext } from './data-grid-toolbar-context'
 import { useDataGridTable } from './use-data-grid-table'
@@ -121,6 +123,7 @@ export function DataGrid<TData>({
   'use no memo'
 
   const columnToolbarTarget = useContext(DataGridColumnToolbarContext)
+  const [searchFocus, setSearchFocus] = useState<DataGridRowFocus>()
   const columnsInToolbar = columnToolbarTarget !== undefined
   const loadingState = loading === true ? {} : loading || undefined
   const {
@@ -158,12 +161,44 @@ export function DataGrid<TData>({
       />
     ) : null
 
+  useGridSearchRows(query => {
+    if (loading) return []
+    const visible = table.getVisibleLeafColumns()
+    const titleColumn = visible.find(column => column.columnDef.meta?.compactSlot === 'title')
+    function* searchRows() {
+      for (const row of table.getRowModel().rows) {
+        const text = (value: unknown) => (typeof value === 'string' || typeof value === 'number' ? String(value) : '')
+        const fields = visible.map(column => text(row.getValue(column.id))).filter(Boolean)
+        const title =
+          (titleColumn && text(row.getValue(titleColumn.id))) ||
+          rowActivation?.getLabel(row.original) ||
+          fields[0] ||
+          row.id
+        yield {
+          key: row.id,
+          title,
+          detail:
+            fields
+              .filter(value => value !== title)
+              .slice(0, 2)
+              .join(' · ') ||
+            virtualized?.label ||
+            '',
+          keywords: [row.id, ...fields].join(' '),
+          open: () => setSearchFocus({ id: row.id, onComplete: () => setSearchFocus(undefined) })
+        }
+      }
+    }
+    return rankSearchItems(searchRows(), query)
+  })
+
   return (
     <div
       aria-busy={Boolean(loading)}
       className={cn('grid min-w-0 gap-3', className)}
     >
       {columnToolbarTarget && columnVisibilityMenu ? createPortal(columnVisibilityMenu, columnToolbarTarget) : null}
+      {(selection && (data.length > 0 || loadingState)) || loadingState?.selectable ? <DataGridSelectionSlot /> : null}
       <DataGridTable
         table={table}
         tableContainerRef={tableContainerRef}
@@ -181,7 +216,7 @@ export function DataGrid<TData>({
         rowContextMenu={rowContextMenu}
         rowActivation={rowActivation}
         virtualized={virtualized}
-        focusRow={focusRow}
+        focusRow={searchFocus ?? focusRow}
         onContextMenuRow={selectRowForContextMenu}
         loading={loadingState}
       />

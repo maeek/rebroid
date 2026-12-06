@@ -42,9 +42,12 @@ for (const editor of ['user', 'group']) {
       await expect(page.getByRole('spinbutton', { name: 'Max Open Apps', exact: true })).toHaveCount(0)
       await expect(page.getByRole('button', { name: 'Quotas', exact: true })).toHaveCount(0)
       if (width >= 1440) {
-        const search = await page.getByRole('searchbox', { name: 'Search permissions', exact: true }).boundingBox()
+        const filters = await page
+          .locator('[data-permission-editor]')
+          .getByRole('button', { name: 'Filters' })
+          .boundingBox()
         const category = await page.getByRole('combobox', { name: 'Permission category', exact: true }).boundingBox()
-        expect(Math.abs(search!.y + search!.height - category!.y - category!.height)).toBeLessThan(1)
+        expect(Math.abs(filters!.y + filters!.height - category!.y - category!.height)).toBeLessThan(1)
       }
       const createPermission = permissions.getByRole('row', { name: /^Create applications/ })
       const choice = createPermission.getByRole('combobox', { name: 'Set Create applications', exact: true })

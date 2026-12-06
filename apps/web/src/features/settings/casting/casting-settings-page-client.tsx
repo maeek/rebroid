@@ -52,8 +52,8 @@ export const CastingSettingsPageClient = ({
 
   return (
     <ServiceDetailLayout
-      title='Casting'
-      navigation={{ section: { label: 'Administration' } }}
+      title='Managed display service'
+      navigation={{ section: { label: 'Administration', href: '/admin' } }}
       health={controller.health}
       loading={loading}
       gridToolbar
@@ -78,7 +78,7 @@ export const CastingSettingsPageClient = ({
         <Notice
           tone='warning'
           title={controller.sessions.length ? 'Showing previously reported sessions' : 'Viewer sessions unavailable'}
-          description='Refresh Casting to check which viewers are still connected.'
+          description='Refresh Display service to check which viewers are still connected.'
         />
       )}
       {loading || (controller.health.ok && controller.sessionsKnown) || controller.sessions.length > 0 ? (

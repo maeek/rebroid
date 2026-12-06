@@ -17,7 +17,7 @@ import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 const AllowlistBadges = ({ cidrs }: { cidrs: string[] }) => {
   const { empty, hiddenCidrs, visibleCidrs } = firewallAllowlistDisplay(cidrs)
 
-  if (empty) return <span className='text-sm text-foreground-muted'>Managed destinations only</span>
+  if (empty) return <span className='text-sm text-foreground-muted'>Rebroid defaults only</span>
 
   return (
     <div className='flex max-w-[24rem] flex-wrap gap-1'>

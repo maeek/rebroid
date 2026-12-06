@@ -9,6 +9,7 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
 import { removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
+import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
@@ -80,6 +81,15 @@ export const RuntimeImagesSection = ({
           search={search}
           appliedSearch={gridQuery.q ?? ''}
           searchPlaceholder='Search images'
+          searchItems={() =>
+            imagesGrid.items.map(image => ({
+              key: image.id,
+              title: imageDisplayName(image),
+              detail: image.shortId,
+              keywords: image.id,
+              href: `/runtime/images/${encodeURIComponent(image.id)}`
+            }))
+          }
           onSearchChange={setSearch}
           onSearch={onSearch}
           filters={

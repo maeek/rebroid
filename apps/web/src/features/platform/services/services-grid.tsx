@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { ServiceRow } from './service-row'
@@ -45,9 +46,12 @@ export const ServicesGrid = ({
           skeleton: {
             kind: 'custom',
             render: () => (
-              <div className={cn('grid content-center gap-1', styles.settingsTouchTarget)}>
-                <Skeleton className='h-5 w-36 max-w-full' />
-                <Skeleton className={cn('h-4 w-2/3', styles.settingsWideOnly)} />
+              <div className='flex min-w-0 items-center gap-3'>
+                <Skeleton className='size-9 shrink-0 rounded-control' />
+                <div className={cn('grid min-w-0 flex-1 content-center gap-1', styles.settingsTouchTarget)}>
+                  <Skeleton className='h-5 w-36 max-w-full' />
+                  <Skeleton className={cn('h-4 w-2/3', styles.settingsWideOnly)} />
+                </div>
               </div>
             )
           }
@@ -59,10 +63,7 @@ export const ServicesGrid = ({
           >
             <div
               aria-hidden='true'
-              className={cn(
-                'flex size-9 shrink-0 items-center justify-center rounded-control bg-primary/10 text-primary',
-                styles.settingsWideOnly
-              )}
+              className='flex size-9 shrink-0 items-center justify-center rounded-control bg-primary/10 text-primary'
             >
               {service.icon}
             </div>
@@ -119,10 +120,7 @@ export const ServicesGrid = ({
           skeleton: {
             kind: 'custom',
             render: () => (
-              <div
-                className='grid gap-1'
-                data-compact-empty
-              >
+              <div className='grid gap-1'>
                 <Skeleton className='h-5 w-[78%]' />
                 <Skeleton className='h-4 w-[42%] opacity-70' />
               </div>
@@ -132,35 +130,32 @@ export const ServicesGrid = ({
         cell: ({ row: { original: service } }) => {
           const note = serviceHealthNote(service)
           return (
-            <>
-              <div className={cn('grid min-w-0 gap-1', styles.settingsWideOnly)}>
-                <span
-                  className='block truncate text-foreground-muted'
-                  title={service.endpoint ?? 'Not configured'}
-                >
-                  {service.endpoint ?? 'Not configured'}
-                </span>
-                {service.timeoutMs !== null || service.containerId ? (
-                  <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1'>
-                    {service.timeoutMs !== null ? (
-                      <span className='text-xs tabular-nums text-foreground-muted'>
-                        {service.timeoutMs.toLocaleString('en-GB')} ms timeout
-                      </span>
-                    ) : null}
-                    <ServiceConnectionLinks
-                      containerId={service.containerId}
-                      serviceName={service.title}
-                    />
-                  </div>
-                ) : null}
-              </div>
-              <p
-                data-compact-empty={note ? undefined : true}
-                className={cn('wrap-anywhere text-xs text-foreground-muted', styles.settingsOnly)}
+            <div className='grid min-w-0 gap-1'>
+              <span className={cn('text-sm leading-5', styles.settingsOnly)}>{service.description}</span>
+              {note ? (
+                <span className={cn('wrap-anywhere text-xs text-foreground-muted', styles.settingsOnly)}>{note}</span>
+              ) : null}
+              <span
+                className='block truncate text-foreground-muted'
+                title={service.endpoint ?? 'Not configured'}
               >
-                {note}
-              </p>
-            </>
+                <span className={cn('text-xs font-medium', styles.settingsOnly)}>Connection · </span>
+                {service.endpoint ?? 'Not configured'}
+              </span>
+              {service.timeoutMs !== null || service.containerId ? (
+                <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1'>
+                  {service.timeoutMs !== null ? (
+                    <span className='text-xs tabular-nums text-foreground-muted'>
+                      {service.timeoutMs.toLocaleString('en-GB')} ms timeout
+                    </span>
+                  ) : null}
+                  <ServiceConnectionLinks
+                    containerId={service.containerId}
+                    serviceName={service.title}
+                  />
+                </div>
+              ) : null}
+            </div>
           )
         }
       },
@@ -189,21 +184,20 @@ export const ServicesGrid = ({
     ],
     []
   )
-  const visibleRows = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    return rows.filter(
-      service =>
-        !query ||
-        `${service.title} ${service.description} ${service.endpoint ?? ''} ${service.state.label} ${service.settingsSummary}`
-          .toLowerCase()
-          .includes(query)
-    )
-  }, [rows, search])
+  const { rows: visibleRows, searchItems } = useLocalGridSearch(rows, search, service => ({
+    key: service.id,
+    title: service.title,
+    detail: service.state.label + ' · ' + service.description,
+    keywords: `${service.title} ${service.description} ${service.endpoint ?? ''} ${service.state.label} ${service.settingsSummary}`,
+    href: service.href
+  }))
 
   return (
     <DataGridWorkspace
       search={searchDraft}
+      appliedSearch={search}
       searchPlaceholder='Search services'
+      searchItems={searchItems}
       onSearchChange={setSearchDraft}
       onSearch={setSearch}
       disabled={loading}

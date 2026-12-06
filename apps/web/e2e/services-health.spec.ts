@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { dockerOperationLimitsSchema } from '../src/shared/contracts/docker-operation-limits'
 import { defaultOrchestratorUiSettings } from '../src/shared/model/settings/orchestrator-ui-settings'
+import { filterGrid } from './filter-grid'
 
 test('Firewall shows the connection above network policies and saves connection settings separately', async ({
   page
 }) => {
   await page.goto('/skeleton-contract-test?editor=services-all')
-  const search = page.getByPlaceholder('Search services')
-  await search.fill('Firewall')
+  await filterGrid(page, 'Firewall')
   const row = page.getByRole('row', { name: 'View details for Firewall agent' })
   await expect(page.getByRole('table').getByRole('row')).toHaveCount(2)
   const detailsLink = page.viewportSize()!.width < 640 ? 'Firewall agent' : 'View details'
@@ -31,10 +31,9 @@ test('Firewall shows the connection above network policies and saves connection 
   })
   await page.goto('/skeleton-contract-test?editor=service-firewall')
   await expect(page.getByRole('heading', { level: 1, name: 'Firewall' })).toBeVisible()
-  await expect(page.getByRole('navigation', { name: 'breadcrumb' }).getByRole('listitem')).toHaveText([
-    page.viewportSize()!.width < 1024 ? '' : 'Administration',
+  await expect(page.getByRole('navigation', { name: 'breadcrumb' }).locator('[aria-current="page"]')).toHaveText(
     'Firewall'
-  ])
+  )
   await expect(page.getByRole('alert').filter({ hasText: 'Offline' })).toContainText(
     'Firewall agent could not be reached.'
   )
@@ -43,7 +42,7 @@ test('Firewall shows the connection above network policies and saves connection 
   await expect(policies.getByRole('table')).toBeVisible()
   await expect(policies.getByRole('link', { name: 'Inventory worker' })).toHaveAttribute(
     'href',
-    '/apps/preview-app?view=network'
+    '/devices/preview-app?view=network'
   )
   expect((await policies.boundingBox())!.y).toBeGreaterThan((await connection.boundingBox())!.y)
   const endpoint = connection.getByRole('textbox', { name: 'Endpoint' })

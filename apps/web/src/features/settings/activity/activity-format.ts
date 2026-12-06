@@ -45,4 +45,6 @@ export const activityFilterEntries = (filters: AuditFilterValues, facets: Activi
 
 export const outcomeTone = (outcome: AuditEvent['outcome']) => (outcome === 'failure' ? 'danger' : 'neutral')
 
-export const metricNumber = (value: number) => new Intl.NumberFormat().format(value)
+const countFormatter = new Intl.NumberFormat()
+
+export const metricNumber = (value: number) => countFormatter.format(value)

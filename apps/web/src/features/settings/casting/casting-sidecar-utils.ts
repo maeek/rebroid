@@ -58,6 +58,11 @@ export type CastingApplication = Pick<AndroidApplication, 'id' | 'name' | 'owner
 export const sessionOwnerId = (session: DisplaySidecarSession, app?: CastingApplication) =>
   session.ownerUserId ?? app?.ownerUserId
 
+export const sessionSearchText = (session: DisplaySidecarSession, app?: CastingApplication) =>
+  [session.id, session.applicationId, session.deviceName ?? app?.name, sessionOwnerId(session, app), session.status]
+    .filter(Boolean)
+    .join(' ')
+
 export const filterSessions = (
   sessions: DisplaySidecarSession[],
   appsById: ReadonlyMap<string, CastingApplication>,
@@ -71,10 +76,6 @@ export const filterSessions = (
     const owner = sessionOwnerId(session, app)
     if (ownerId !== 'all' && owner !== ownerId) return false
     if (!query) return true
-    return [session.id, session.applicationId, session.deviceName ?? app?.name, owner, session.status]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-      .includes(query)
+    return sessionSearchText(session, app).toLowerCase().includes(query)
   })
 }

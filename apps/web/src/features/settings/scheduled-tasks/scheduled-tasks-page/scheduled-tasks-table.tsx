@@ -16,6 +16,7 @@ import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { scheduledTaskColumns } from './scheduled-task-columns'
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 import type { SortingState } from '@tanstack/react-table'
@@ -38,18 +39,33 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
     (task: ScheduledTask) => actionByType.get(task.actionType)?.label ?? task.actionType,
     [actionByType]
   )
-  const filteredTasks = useMemo(() => {
-    const query = search.trim().toLowerCase()
+  const candidates = useMemo(() => {
     return tasks.filter(task => {
-      if (query && !`${task.name} ${actionLabel(task)} ${task.lastError ?? ''}`.toLowerCase().includes(query))
-        return false
       if (kindFilter !== 'all' && task.kind !== kindFilter) return false
       if (enabledFilter === 'enabled' && !task.enabled) return false
       if (enabledFilter === 'paused' && task.enabled) return false
       if (statusFilter !== 'all' && task.lastStatus !== statusFilter) return false
       return true
     })
-  }, [actionLabel, enabledFilter, kindFilter, search, statusFilter, tasks])
+  }, [enabledFilter, kindFilter, statusFilter, tasks])
+  const {
+    rows: filteredTasks,
+    searchItems,
+    focusRow
+  } = useLocalGridSearch(
+    candidates,
+    search,
+    task => ({
+      key: task.id,
+      title: task.name,
+      detail: actionLabel(task),
+      keywords: `${task.name} ${actionLabel(task)} ${task.lastError ?? ''}`
+    }),
+    () => {
+      setSearch('')
+      setSearchDraft('')
+    }
+  )
   const sortedTasks = useMemo(
     () => sortTasks(filteredTasks, sorting, actionLabel),
     [actionLabel, filteredTasks, sorting]
@@ -136,7 +152,9 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
           disabled={loading}
           filterTitle='Filter scheduled tasks'
           search={searchDraft}
+          appliedSearch={search}
           searchPlaceholder='Search scheduled tasks'
+          searchItems={searchItems}
           onSearchChange={setSearchDraft}
           onSearch={setSearch}
           filters={
@@ -296,6 +314,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
               label: 'Scheduled tasks',
               resetKey: JSON.stringify([search, kindFilter, enabledFilter, statusFilter])
             }}
+            focusRow={focusRow}
             getRowId={task => task.id}
             sorting={sorting}
             onSortingChange={updater =>

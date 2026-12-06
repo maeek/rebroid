@@ -12,7 +12,7 @@ const PlatformFeaturesContent = () => (
         requestId={requestId}
         title='Feature management'
         description='Manage platform capabilities and their availability.'
-        section={{ label: 'Administration' }}
+        section={{ label: 'Administration', href: '/admin' }}
       />
     )}
   >

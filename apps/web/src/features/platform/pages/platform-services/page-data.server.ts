@@ -15,6 +15,7 @@ export const loadPlatformServicesPageData = async (searchParams?: Promise<Servic
     readOrchestratorPage(getOrchestratorHealthSummaryAction),
     searchParams ?? Promise.resolve<ServicesSearchParams>({})
   ])
+  const checkedAt = health.ok ? new Date().toISOString() : undefined
   const requestedServiceId = firstSearchParamValue(params.service)
   const fallbackSettings = { ...defaultOrchestratorUiSettings, orchestratorApiUrl: getOrchestratorBaseUrl() }
   let initialSettings = fallbackSettings
@@ -31,5 +32,5 @@ export const loadPlatformServicesPageData = async (searchParams?: Promise<Servic
   const pendingContainers = initialHealth?.services.docker?.ok
     ? readServiceContainers(initialHealth, { settings: initialSettings.services })
     : undefined
-  return { initialSettings, initialHealth, requestedServiceId, requestId, pendingContainers }
+  return { checkedAt, initialSettings, initialHealth, requestedServiceId, requestId, pendingContainers }
 }

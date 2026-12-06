@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { updateFeatureFlagsAction } from '@/server/orchestrator/settings/actions'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
 import { getEffectiveFeatureStatus } from './feature-status'
 import { FeaturesPage, FeaturesPageLoading } from './features-page'
 import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
@@ -105,7 +106,7 @@ describe('FeaturesPage', () => {
     for (const name of ['Feature', 'Enabled', 'Availability', 'Manage'])
       expect(screen.getByRole('columnheader', { name })).toBeVisible()
     expect(screen.queryByRole('switch')).toBeNull()
-    expect(screen.getByRole('searchbox', { name: 'Search features' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeDisabled()
     expect(screen.queryByText(/Configuration revision/)).toBeNull()
     expect(updateFeatureFlagsAction).not.toHaveBeenCalled()
   })
@@ -113,7 +114,7 @@ describe('FeaturesPage', () => {
   it('renders feature flags in the shared data grid workspace', () => {
     render(<FeaturesPage initialManifest={manifest} />)
 
-    expect(screen.getByRole('searchbox', { name: 'Search features' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeEnabled()
     expect(screen.getByRole('columnheader', { name: /Feature/ })).toBeTruthy()
     expect(screen.getByRole('columnheader', { name: /Enabled/ })).toBeTruthy()
     expect(screen.getByRole('columnheader', { name: /Availability/ })).toBeTruthy()
@@ -122,8 +123,8 @@ describe('FeaturesPage', () => {
     expect(screen.getByRole('row', { name: /Virtual displays/ })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Feature management', level: 1 })).toBeVisible()
     const breadcrumb = screen.getByRole('navigation', { name: 'breadcrumb' })
-    expect(within(breadcrumb).getByText('Administration')).toBeVisible()
-    expect(within(breadcrumb).getByText('Feature management')).toBeVisible()
+    expect(within(breadcrumb).getByRole('link', { name: 'Administration' })).toBeVisible()
+    expect(within(breadcrumb).getByTitle('Feature management')).toBeVisible()
     expect(within(breadcrumb).queryByRole('link', { name: 'Services' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Connection settings' })).toHaveAttribute('href', '/platform/ocr')
     expect(screen.getByRole('switch', { name: 'Enable Virtual displays' })).toHaveAttribute('aria-disabled', 'true')
@@ -141,12 +142,10 @@ describe('FeaturesPage', () => {
     expect(getEffectiveFeatureStatus(createFeature({ key: 'feature.ocr', ...overrides })).label).toBe(label)
   })
 
-  it('filters the feature table from the shared search field', () => {
+  it('filters the feature table by text from the filter sheet', async () => {
     render(<FeaturesPage initialManifest={manifest} />)
 
-    const search = screen.getByRole('searchbox', { name: 'Search features' })
-    fireEvent.change(search, { target: { value: 'virtual' } })
-    fireEvent.keyDown(search, { key: 'Enter' })
+    await filterGridByText('virtual')
 
     expect(screen.queryByRole('row', { name: /OCR perception/ })).toBeNull()
     expect(screen.getByRole('row', { name: /Virtual displays/ })).toBeTruthy()

@@ -10,6 +10,7 @@ export const PlatformOverviewPageSkeleton = () => (
   <PlatformOverviewLayout
     actions={
       <PlatformPageRefreshButton
+        className='size-11'
         disabled
         onRefresh={() => undefined}
       />

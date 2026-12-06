@@ -19,7 +19,7 @@ describe('embedded application activity navigation', () => {
   it('keeps search, sorting, pagination, and reset on the app activity tab', () => {
     const { result } = renderHook(() => useActivityEventsController(props))
     act(() => result.current.setFilterValue('search', 'start'))
-    expect(push).toHaveBeenLastCalledWith(expect.stringMatching(/^\/apps\/app-1\?.*view=activity/), {
+    expect(push).toHaveBeenLastCalledWith(expect.stringMatching(/^\/devices\/app-1\?.*view=activity/), {
       scroll: false
     })
     act(() => result.current.pushParams({ page: 2 }))
@@ -27,7 +27,7 @@ describe('embedded application activity navigation', () => {
     act(() => result.current.setSorting([{ id: 'action', desc: false }]))
     expect(push).toHaveBeenLastCalledWith(expect.stringContaining('sort=action%3Aasc'), { scroll: false })
     act(() => result.current.resetFilters())
-    expect(push).toHaveBeenLastCalledWith('/apps/app-1?view=activity', { scroll: false })
+    expect(push).toHaveBeenLastCalledWith('/devices/app-1?view=activity', { scroll: false })
   })
   it('keeps external device filters on the device activity tab', () => {
     const { result } = renderHook(() =>
@@ -138,7 +138,7 @@ describe('embedded application activity navigation', () => {
       result.current.setFilterValue('resourceId', 'other-app')
     })
     const url = new URL(push.mock.lastCall![0], 'https://example.test')
-    expect(url.pathname).toBe('/apps/app-1')
+    expect(url.pathname).toBe('/devices/app-1')
     expect(url.searchParams.get('view')).toBe('activity')
     expect(url.searchParams.get('actor')).toBe('admin')
     expect(url.searchParams.has('outcome')).toBe(false)
