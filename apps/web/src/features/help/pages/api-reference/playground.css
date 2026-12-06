@@ -24,23 +24,14 @@ html.dark-mode:has(.api-playground) {
   box-shadow: none;
 }
 
-.api-playground .swagger-ui .filter .operation-filter-input {
-  max-width: none;
-  margin-block: 0.5rem;
-}
-
-.api-playground .swagger-ui :is(.operation-filter-input, .servers select) {
+.api-playground .swagger-ui .servers select {
   border: 1px solid hsl(var(--control-border));
   background-color: hsl(var(--control));
   color: hsl(var(--foreground));
   box-shadow: none;
 }
 
-.api-playground .operation-filter-input::placeholder {
-  color: hsl(var(--foreground-muted));
-}
-
-.api-playground .swagger-ui :is(.operation-filter-input, .servers select):focus-visible {
+.api-playground .swagger-ui .servers select:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }

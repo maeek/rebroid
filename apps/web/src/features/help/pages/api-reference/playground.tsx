@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import dynamic from 'next/dynamic'
 import { useTheme } from 'next-themes'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useWorkspaceSearchScope } from '@/shared/ui/workspace-search/search-context'
+import { apiOperationResults, type PlaygroundSystem } from './operation-search'
 import './playground.css'
 
 const SwaggerUI = dynamic(() => import('swagger-ui-react'), {
@@ -18,13 +20,21 @@ const SwaggerUI = dynamic(() => import('swagger-ui-react'), {
 
 export function ApiPlayground() {
   const { resolvedTheme } = useTheme()
+  const system = useRef<PlaygroundSystem | null>(null)
+  const { anchorRef } = useWorkspaceSearchScope({
+    label: 'API reference',
+    value: '',
+    items: query => (system.current ? apiOperationResults(system.current, query) : [])
+  })
   useEffect(() => {
     document.documentElement.classList.toggle('dark-mode', resolvedTheme === 'dark' || resolvedTheme === 'oled')
     return () => document.documentElement.classList.remove('dark-mode')
   }, [resolvedTheme])
 
   return (
-    <section
+    <div
+      ref={anchorRef}
+      role='region'
       aria-label='API playground'
       className='api-playground min-w-0'
     >
@@ -32,7 +42,9 @@ export function ApiPlayground() {
         url='/api/public/v1/openapi.json'
         docExpansion='none'
         defaultModelsExpandDepth={-1}
-        filter
+        onComplete={(loaded: PlaygroundSystem) => {
+          system.current = loaded
+        }}
         deepLinking
         persistAuthorization={false}
         requestInterceptor={request => {
@@ -49,6 +61,6 @@ export function ApiPlayground() {
           return request
         }}
       />
-    </section>
+    </div>
   )
 }

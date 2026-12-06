@@ -49,7 +49,6 @@ export const SearchField = ({
     return () => clearTimeout(timer)
   }, [busy])
 
-  const [pointerHover, setPointerHover] = useState(false)
   const lastCommittedValue = useRef(value)
   const pendingTimeout = useRef<number | null>(null)
 
@@ -85,16 +84,6 @@ export const SearchField = ({
     <div
       className={cn('relative w-full', className)}
       data-slot='search-field'
-      data-has-value={value ? '' : undefined}
-      data-pointer-hover={pointerHover ? '' : undefined}
-      onPointerMove={event => {
-        // A pointer event can arrive over a newly mounted field at the same coordinates.
-        if (!pointerHover && event.pointerType !== 'touch' && (event.movementX || event.movementY)) {
-          setPointerHover(true)
-        }
-      }}
-      onPointerLeave={() => setPointerHover(false)}
-      onPointerCancel={() => setPointerHover(false)}
     >
       <IconSearch
         aria-hidden='true'

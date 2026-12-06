@@ -3,8 +3,10 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { SessionStatusMonitor } from '@/features/auth/session-status-monitor'
+import { WorkspaceSearchProvider } from '@/features/shell/search/workspace-search-provider'
 import { getAuthenticatedUser } from '@/server/auth/authorization'
 import { passwordChangeRedirectPath } from '@/server/auth/password-change-routing'
+import { toShellUser } from '@/server/auth/shell-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 
@@ -25,7 +27,16 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   return (
     <FeatureFlagsProvider pendingManifest={user.passwordChangeRequired ? undefined : loadFeatureFlags()}>
       <SessionStatusMonitor />
-      {children}
+      {user.passwordChangeRequired ? (
+        children
+      ) : (
+        <WorkspaceSearchProvider
+          key={user.id + '-' + user.sessionVersion}
+          user={toShellUser(user)}
+        >
+          {children}
+        </WorkspaceSearchProvider>
+      )}
     </FeatureFlagsProvider>
   )
 }

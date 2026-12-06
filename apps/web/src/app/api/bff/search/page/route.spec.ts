@@ -1,0 +1,114 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { POST } from './route'
+
+const sources = vi.hoisted(() => ({
+  account: vi.fn(),
+  manifest: vi.fn(),
+  listGrid: vi.fn(),
+  listTriggersGrid: vi.fn(),
+  searchRunHistory: vi.fn(),
+  targets: vi.fn(),
+  containers: vi.fn(),
+  images: vi.fn(),
+  networks: vi.fn()
+}))
+
+vi.mock('@/server/http/route-handler', () => ({ runRouteHandler: (fn: () => Promise<unknown>) => fn() }))
+vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: sources.account }))
+vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: sources.manifest }))
+vi.mock('@/server/orchestrator/automations/client', () => ({ orchestratorAutomationsClient: sources }))
+vi.mock('@/server/orchestrator/automations/workflow-device-options', () => ({
+  listWorkflowDeviceNames: sources.targets
+}))
+vi.mock('@/server/orchestrator/platform/container-actions', () => ({
+  listPlatformContainersGridAction: sources.containers
+}))
+vi.mock('@/server/orchestrator/platform/image-actions', () => ({ listPlatformImagesGridAction: sources.images }))
+vi.mock('@/server/orchestrator/platform/network-actions', () => ({ listPlatformNetworksGridAction: sources.networks }))
+
+const search = (pathname: string, params = '', q = 'scanner') =>
+  POST(
+    new Request('https://localhost/api/bff/search/page', {
+      method: 'POST',
+      body: JSON.stringify({ pathname, params, q })
+    })
+  )
+
+beforeEach(() => {
+  sources.account.mockResolvedValue({
+    ownerUserId: 'signed-in',
+    permissions: { 'automations:manage': true },
+    isPlatformAdmin: false
+  })
+  sources.manifest.mockResolvedValue({ features: [{ key: 'feature.workflows', effective: true }] })
+})
+
+describe('page-scoped search', () => {
+  it('searches schedules across pages using the signed-in owner and committed facets', async () => {
+    sources.listTriggersGrid.mockResolvedValue({
+      items: [{ id: 'early', name: 'Morning scan', automationId: 'check' }]
+    })
+    const rows = await search(
+      '/automations/triggers',
+      'page=7&pageSize=90&ownerUserId=other&q=old&enabled=false&tag=alpha'
+    )
+    expect(sources.listTriggersGrid).toHaveBeenCalledWith(
+      'signed-in',
+      expect.objectContaining({ q: 'scanner', page: 1, pageSize: 8, enabled: 'false', tag: 'alpha' })
+    )
+    expect(rows).toEqual([
+      { area: 'Schedules', title: 'Morning scan', detail: 'Schedule', href: '/automations/check#schedule-early' }
+    ])
+  })
+
+  it('binds history to the workflow and permits matches against the visible device name', async () => {
+    sources.targets.mockResolvedValue([{ id: 'dev', name: 'Packing scanner' }])
+    sources.searchRunHistory.mockResolvedValue({
+      items: [{ id: 'r', automationId: 'w', targetDeviceId: 'dev', status: 'success' }]
+    })
+    expect(await search('/automations/w/traces', 'status=success')).toEqual([
+      { area: 'Runs', title: 'Run r', detail: 'Packing scanner · success', href: '/automations/w/traces?run=r' }
+    ])
+    expect(sources.searchRunHistory).toHaveBeenCalledWith(
+      'signed-in',
+      'w',
+      expect.objectContaining({ q: 'scanner', status: 'success', page: 1 }),
+      ['dev']
+    )
+  })
+
+  it.each([
+    ['/automations/w/traces', 'run=specific'],
+    ['/automations/%2e%2e/traces', ''],
+    ['/runtime/images/remove', ''],
+    ['https://elsewhere.test/automations', '']
+  ])('rejects unsupported views before querying sources', async (path, params) => {
+    await expect(search(path, params)).rejects.toMatchObject({ status: 404 })
+    expect(sources.manifest).not.toHaveBeenCalled()
+    expect(sources.images).not.toHaveBeenCalled()
+  })
+
+  it('requires workflow management permission and the effective feature gate', async () => {
+    sources.account.mockResolvedValueOnce({ ownerUserId: 'signed-in', permissions: { 'automations:run': true } })
+    await expect(search('/automations')).rejects.toMatchObject({ status: 403 })
+    sources.manifest.mockResolvedValue({ features: [{ key: 'feature.workflows', effective: false }] })
+    await expect(search('/automations/runs')).rejects.toMatchObject({ status: 404 })
+    expect(sources.listGrid).not.toHaveBeenCalled()
+    expect(sources.searchRunHistory).not.toHaveBeenCalled()
+  })
+
+  it('checks administration access before querying runtime and keeps its default managed scope', async () => {
+    await expect(search('/runtime/images', 'ownership=all')).rejects.toMatchObject({ status: 403 })
+    expect(sources.images).not.toHaveBeenCalled()
+    sources.account.mockResolvedValue({ ownerUserId: 'admin', permissions: {}, isPlatformAdmin: true })
+    sources.images.mockResolvedValue({
+      items: [{ id: 'sha256:abc', shortId: 'abc', repoTags: ['scanner:latest'], repoDigests: [] }]
+    })
+    expect(await search('/runtime/images', 'architecture=arm64')).toEqual([
+      { area: 'Images', title: 'scanner:latest', detail: 'abc', href: '/runtime/images/sha256%3Aabc' }
+    ])
+    expect(sources.images).toHaveBeenCalledWith(
+      expect.objectContaining({ q: 'scanner', architecture: 'arm64', ownership: 'managed' })
+    )
+  })
+})
