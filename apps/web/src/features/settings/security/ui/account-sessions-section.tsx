@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
-import { Section } from '@/components/ui/section'
 import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { revokeAccountSessionsAction } from '@/server/users/actions/revoke-account-sessions-action'
@@ -123,58 +122,53 @@ export const AccountSessionsSection = ({
 
   return (
     <EditorFormContext.Provider value={false}>
-      <Section
-        surface='plain'
-        title='Active sessions'
-        headingSpacing='compact'
+      <DataGridWorkspace
+        sectionTitle='Active sessions'
+        disabled={loading}
+        search={searchDraft}
+        appliedSearch={search}
+        searchLocallyByDefault
+        searchPlaceholder='Search sessions'
+        searchItems={searchItems}
+        onSearchChange={setSearchDraft}
+        onSearch={setSearch}
+        actions={
+          <Button
+            type='button'
+            variant='secondary'
+            disabled={pending || !sessions.some(session => !session.current)}
+            onClick={() => setSelection('all')}
+          >
+            {bulkLabel}
+          </Button>
+        }
       >
-        <DataGridWorkspace
-          disabled={loading}
-          search={searchDraft}
-          appliedSearch={search}
-          searchLocallyByDefault
-          searchPlaceholder='Search sessions'
-          searchItems={searchItems}
-          onSearchChange={setSearchDraft}
-          onSearch={setSearch}
-          actions={
-            <Button
-              type='button'
-              variant='danger-ghost'
-              disabled={pending || !sessions.some(session => !session.current)}
-              onClick={() => setSelection('all')}
-            >
-              {bulkLabel}
-            </Button>
+        <DataGrid
+          columns={sessionColumns}
+          data={visibleSessions}
+          virtualized={{ label: 'Account sessions', resetKey: search }}
+          focusRow={focusRow}
+          getRowId={session => session.id}
+          minWidth='36rem'
+          loading={loading ? { rowCount: 1 } : false}
+          emptyState={
+            <DataGridEmptyState
+              artwork='accounts'
+              title='No active sessions'
+              description='New sign-ins will appear here.'
+            />
           }
-        >
-          <DataGrid
-            columns={sessionColumns}
-            data={visibleSessions}
-            virtualized={{ label: 'Account sessions', resetKey: search }}
-            focusRow={focusRow}
-            getRowId={session => session.id}
-            minWidth='36rem'
-            loading={loading ? { rowCount: 1 } : false}
-            emptyState={
-              <DataGridEmptyState
-                artwork='accounts'
-                title='No active sessions'
-                description='New sign-ins will appear here.'
-              />
-            }
-            rowContextMenu={row => (
-              <ContextMenuItem
-                disabled={pending || row.original.current}
-                onSelect={() => setSelection(row.original)}
-              >
-                <IconLogout className='size-4' />
-                Sign out session
-              </ContextMenuItem>
-            )}
-          />
-        </DataGridWorkspace>
-      </Section>
+          rowContextMenu={row => (
+            <ContextMenuItem
+              disabled={pending || row.original.current}
+              onSelect={() => setSelection(row.original)}
+            >
+              <IconLogout className='size-4' />
+              Sign out session
+            </ContextMenuItem>
+          )}
+        />
+      </DataGridWorkspace>
       <ConfirmMutationDialog
         open={selection !== null}
         title={

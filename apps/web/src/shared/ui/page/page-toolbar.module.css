@@ -1,19 +1,17 @@
 @reference 'tailwindcss';
 
-/* Header and list controls share one target size, including nested filter and column triggers. */
+/* Header and list controls share one target size. */
 :is(.headingActions, .breadcrumbRefresh, .toolbar) :is([data-slot='button'], [data-slot='select-trigger']),
 .compactPageAction {
   min-block-size: var(--page-header-control-size);
   block-size: var(--page-header-control-size);
 }
 
-:is(.headingActions, .breadcrumbRefresh, .toolbar) [data-icon-only],
-.toolbar [data-slot='data-grid-column-controls'] {
+:is(.headingActions, .breadcrumbRefresh, .toolbar) [data-icon-only] {
   inline-size: var(--page-header-control-size);
   min-inline-size: var(--page-header-control-size);
 }
 
-.toolbar [data-slot='data-grid-column-controls'],
 .refresh {
   display: inline-flex;
   align-items: center;
@@ -105,7 +103,9 @@
   }
 }
 
-/* The shared surface groups list tools. A filled text button identifies the primary page action. */
+.tools {
+  display: contents;
+}
 .toolbar [data-slot='select-trigger'] {
   border-radius: 999px;
 }
@@ -165,12 +165,18 @@
   .controls {
     inline-size: fit-content;
     margin-inline-start: auto;
-    border-radius: 999px;
-    background: hsl(var(--surface-band));
     flex-wrap: nowrap;
     align-items: center;
     justify-content: end;
+    gap: 0.5rem;
+  }
+
+  .tools {
+    display: flex;
+    align-items: center;
     gap: 0.125rem;
+    border-radius: 999px;
+    background: hsl(var(--surface-band));
   }
 
   .actions:not(:empty) {
@@ -183,10 +189,6 @@
 
   .searchControls {
     display: contents;
-  }
-
-  .refresh {
-    order: 2;
   }
 }
 
@@ -208,12 +210,14 @@
   margin-inline-start: auto;
 }
 
-.listBreadcrumbRow .refresh {
-  order: 2;
-}
-
 .listBreadcrumbRow .controls {
   justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.listBreadcrumbRow .tools {
+  display: flex;
   align-items: center;
   gap: 0.125rem;
   border-radius: 999px;
@@ -236,6 +240,60 @@
 
   .listBreadcrumbRow .controls {
     flex-wrap: nowrap;
+  }
+}
+
+.gridSectionHeader {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.gridSectionFilters,
+.gridSectionActions {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.gridSectionActions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.gridSectionActions:empty {
+  display: none;
+}
+
+@container grid-section (max-width: 32rem) {
+  .gridSectionHeader {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'title actions'
+      'filters filters';
+  }
+
+  .gridSectionHeader > h2 {
+    grid-area: title;
+  }
+
+  .gridSectionFilters {
+    grid-area: filters;
+    flex-wrap: wrap;
+  }
+
+  .gridSectionFilters [data-slot='filter-summary'] {
+    display: contents;
+  }
+
+  .gridSectionActions {
+    grid-area: actions;
+  }
+
+  .gridSectionHeader:has(.gridSectionActions:empty):not(:has([data-slot='filter-summary'])) {
+    grid-template-areas: 'title filters';
   }
 }
 

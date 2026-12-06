@@ -104,7 +104,6 @@ export const RuntimeContainersSection = ({
 
         <DataGridWorkspace
           updating={isNavigating}
-          columnsInToolbar
           actions={
             <PlatformResourceScopeFilter
               value={query.ownership ?? 'managed'}

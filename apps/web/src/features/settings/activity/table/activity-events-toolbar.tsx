@@ -19,7 +19,6 @@ export const ActivityEventsRefresh = () => {
 
   return (
     <PlatformPageRefreshButton
-      variant={application ? 'secondary' : undefined}
       className={application ? styles.appRefresh : undefined}
       refreshResult={{ version: result, succeeded: !loading }}
       disabled={loading || controller.isNavigating || controller.isPurging || controller.isSavingRetention}
@@ -48,7 +47,6 @@ export const ActivityEventsActions = () => {
   )
   return (
     <>
-      {application ? <ActivityEventsRefresh /> : null}
       <Button
         aria-label={exportLabel}
         className={cn(iconOnNarrow && styles.appExport)}

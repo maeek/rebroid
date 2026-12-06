@@ -6,6 +6,7 @@ import { IconCheck } from '@tabler/icons-react'
 import { getBaseChildren, getBaseRender } from '@/components/ui/base-render'
 import { handleMenuSelect, type MenuSelectEvent } from '@/components/ui/menu-select-event'
 import {
+  actionMenuItemClassName,
   actionMenuSurfaceClassName,
   floatingLayerClassName,
   selectableActionMenuItemClassName,
@@ -104,6 +105,26 @@ const DropdownMenuItem = React.forwardRef<
 })
 DropdownMenuItem.displayName = 'DropdownMenuItem'
 
+const DropdownMenuCheckboxItem = ({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem>) => (
+  <DropdownMenuPrimitive.CheckboxItem
+    closeOnClick={false}
+    className={cn('flex cursor-default items-center justify-between', actionMenuItemClassName, className)}
+    {...props}
+  >
+    {children}
+    <DropdownMenuPrimitive.CheckboxItemIndicator
+      keepMounted
+      className='shrink-0 text-primary data-[unchecked]:invisible'
+    >
+      <IconCheck className='size-4' />
+    </DropdownMenuPrimitive.CheckboxItemIndicator>
+  </DropdownMenuPrimitive.CheckboxItem>
+)
+
 const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup
 
 const DropdownMenuRadioItem = ({
@@ -161,6 +182,7 @@ export {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuCheckboxItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuLabel,

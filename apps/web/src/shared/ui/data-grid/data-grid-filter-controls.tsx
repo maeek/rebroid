@@ -2,18 +2,17 @@ import type { ReactNode, Ref } from 'react'
 import { IconFilter, IconRestore } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { cn } from '@/lib/utils'
 
 export const DataGridFilterTrigger = ({
   label = 'Filters',
   filterCount,
-  compact,
+  standalone = false,
   disabled,
   triggerRef
 }: {
   label?: string
   filterCount: number
-  compact: boolean
+  standalone?: boolean
   disabled: boolean
   triggerRef: Ref<HTMLButtonElement>
 }) => {
@@ -26,38 +25,25 @@ export const DataGridFilterTrigger = ({
           ref={triggerRef}
           type='button'
           aria-label={hasActiveFilters ? `${label} (${filterCount})` : label}
-          variant='ghost'
-          className={cn(
-            'px-3 data-[popup-open]:bg-accent data-[popup-open]:text-accent-foreground',
-            compact && 'relative max-sm:size-(--page-header-control-size) max-sm:px-0'
-          )}
+          variant={standalone ? 'secondary' : 'ghost'}
+          className='px-3 data-[popup-open]:bg-accent data-[popup-open]:text-accent-foreground'
           disabled={disabled}
         />
       }
     >
-      <span
+      <IconFilter
         aria-hidden
-        className='flex size-4 shrink-0 items-center justify-center'
-      >
-        <IconFilter className={cn('size-4', hasActiveFilters && (compact ? 'hidden max-sm:block' : 'hidden'))} />
-        {hasActiveFilters ? (
-          <span
-            className={cn(
-              'min-w-5 rounded-full bg-accent px-1 text-center text-xs leading-5 tabular-nums text-accent-foreground',
-              compact && 'max-sm:hidden'
-            )}
-          >
-            {filterCount > 99 ? '99+' : filterCount}
-          </span>
-        ) : null}
-      </span>
-      <span className={compact ? 'max-sm:sr-only' : undefined}>{label}</span>
-      {compact && hasActiveFilters ? (
+        className='size-4'
+      />
+      {label}
+      {hasActiveFilters && (
         <span
           aria-hidden
-          className='absolute end-1.5 top-1.5 size-1.5 rounded-full bg-primary sm:hidden'
-        />
-      ) : null}
+          className='min-w-5 rounded-full bg-accent px-1 text-center text-xs leading-5 tabular-nums text-accent-foreground'
+        >
+          {filterCount > 99 ? '99+' : filterCount}
+        </span>
+      )}
     </SheetTrigger>
   )
 }

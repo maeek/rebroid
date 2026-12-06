@@ -28,7 +28,6 @@ export const RuntimeInventoryLoadingSection = <TData,>({
     >
       <DataGridWorkspace
         updating={false}
-        columnsInToolbar
         disabled
         search={search}
         searchPlaceholder={searchPlaceholder}

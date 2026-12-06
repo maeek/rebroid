@@ -5,9 +5,9 @@ import { IconShieldCheck } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from '@/hooks/use-toast'
+import { getDisplayErrorMessage } from '@/lib/error-utils'
 import {
   applyNetworkPolicyAction,
   reconcileNetworkPoliciesAction
@@ -90,13 +90,12 @@ export const FirewallSettings = ({
     setSelectedIds(current => retainVisibleSelectedIds(sortedApplications, current))
   }, [sortedApplications])
 
-  const reconcileSelected = async () => {
+  const syncRules = async (targets: 'all' | FirewallPolicyApplication[]) => {
     if (mutationPending.current || refreshing) return
     mutationPending.current = true
-    const targets = selectedApplications
     setReconciling(true)
     try {
-      if (targets.length === 0) {
+      if (targets === 'all') {
         await reconcileNetworkPoliciesAction()
         startRefresh(() => router.refresh())
         toast({
@@ -159,7 +158,7 @@ export const FirewallSettings = ({
     } catch (error) {
       toast({
         title: 'Could not sync firewall rules',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        description: getDisplayErrorMessage(error, 'Check the firewall service and try again.'),
         variant: 'danger'
       })
     } finally {
@@ -169,178 +168,158 @@ export const FirewallSettings = ({
   }
 
   return (
-    <Section
-      surface='plain'
-      title='Network policies'
-      description='Monitor outbound access and firewall enforcement. Open an app to edit its policy.'
-      headingSpacing='compact'
-      contentClassName='gap-4'
+    <DataGridWorkspace
+      sectionTitle='Network policies'
+      disabled={busy}
+      search={search}
+      appliedSearch={submittedSearch}
+      searchPlaceholder='Search policies'
+      searchItems={searchItems}
+      onSearchChange={setSearch}
+      onSearch={value => setSubmittedSearch(value.trim())}
+      filters={
+        <>
+          <FormField
+            label='Outbound access'
+            layout='vertical'
+          >
+            <Select
+              value={accessFilter}
+              onValueChange={setAccessFilter}
+            >
+              <SelectTrigger className='w-full'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='all'>Any access mode</SelectItem>
+                <SelectItem value='restricted'>{approvedDestinationsLabel}</SelectItem>
+                <SelectItem value='unrestricted'>{unrestrictedAccessLabel}</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
+          <FormField
+            label='Runtime'
+            layout='vertical'
+          >
+            <Select
+              value={runtimeFilter}
+              onValueChange={setRuntimeFilter}
+            >
+              <SelectTrigger className='w-full'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='all'>Any runtime state</SelectItem>
+                {Array.from(new Set(applications.map(application => application.status.currentStatus))).map(value => (
+                  <SelectItem
+                    key={value}
+                    value={value}
+                  >
+                    {value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+          <FormField
+            label='Firewall enforcement'
+            layout='vertical'
+          >
+            <Select
+              value={enforcementFilter}
+              onValueChange={setEnforcementFilter}
+            >
+              <SelectTrigger className='w-full'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='all'>Any enforcement state</SelectItem>
+                {Array.from(new Set(applications.map(application => firewallPolicyEnforcement(application).label))).map(
+                  value => (
+                    <SelectItem
+                      key={value}
+                      value={value}
+                    >
+                      {value}
+                    </SelectItem>
+                  )
+                )}
+              </SelectContent>
+            </Select>
+          </FormField>
+        </>
+      }
+      activeFilters={[
+        ...(accessFilter !== 'all'
+          ? [
+              {
+                id: 'access',
+                label: 'Access',
+                value: accessFilter === 'restricted' ? approvedDestinationsLabel : unrestrictedAccessLabel,
+                onRemove: () => setAccessFilter('all')
+              }
+            ]
+          : []),
+        ...(runtimeFilter !== 'all'
+          ? [{ id: 'runtime', label: 'Runtime', value: runtimeFilter, onRemove: () => setRuntimeFilter('all') }]
+          : []),
+        ...(enforcementFilter !== 'all'
+          ? [
+              {
+                id: 'enforcement',
+                label: 'Enforcement',
+                value: enforcementFilter,
+                onRemove: () => setEnforcementFilter('all')
+              }
+            ]
+          : [])
+      ]}
+      onResetFilters={() => {
+        setAccessFilter('all')
+        setRuntimeFilter('all')
+        setEnforcementFilter('all')
+      }}
+      selectedCount={selectedApplications.length}
+      actions={
+        <MutationButton
+          type='button'
+          variant='secondary'
+          disabled={loading || syncDisabled}
+          pending={reconciling}
+          pendingLabel='Syncing…'
+          onClick={() => void syncRules(selectedApplications.length ? selectedApplications : 'all')}
+        >
+          <IconShieldCheck className='size-4' />
+          {selectedApplications.length ? `Sync ${selectedApplications.length} selected` : 'Sync all rules'}
+        </MutationButton>
+      }
     >
-      <DataGridWorkspace
-        disabled={busy}
-        search={search}
-        appliedSearch={submittedSearch}
-        searchPlaceholder='Search policies'
-        searchItems={searchItems}
-        onSearchChange={setSearch}
-        onSearch={value => setSubmittedSearch(value.trim())}
-        filters={
-          <>
-            <FormField
-              label='Outbound access'
-              layout='vertical'
-            >
-              <Select
-                value={accessFilter}
-                onValueChange={setAccessFilter}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>Any access mode</SelectItem>
-                  <SelectItem value='restricted'>{approvedDestinationsLabel}</SelectItem>
-                  <SelectItem value='unrestricted'>{unrestrictedAccessLabel}</SelectItem>
-                </SelectContent>
-              </Select>
-            </FormField>
-            <FormField
-              label='Runtime'
-              layout='vertical'
-            >
-              <Select
-                value={runtimeFilter}
-                onValueChange={setRuntimeFilter}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>Any runtime state</SelectItem>
-                  {Array.from(new Set(applications.map(application => application.status.currentStatus))).map(value => (
-                    <SelectItem
-                      key={value}
-                      value={value}
-                    >
-                      {value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormField>
-            <FormField
-              label='Firewall enforcement'
-              layout='vertical'
-            >
-              <Select
-                value={enforcementFilter}
-                onValueChange={setEnforcementFilter}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>Any enforcement state</SelectItem>
-                  {Array.from(
-                    new Set(applications.map(application => firewallPolicyEnforcement(application).label))
-                  ).map(value => (
-                    <SelectItem
-                      key={value}
-                      value={value}
-                    >
-                      {value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormField>
-          </>
-        }
-        activeFilters={[
-          ...(accessFilter !== 'all'
-            ? [
-                {
-                  id: 'access',
-                  label: 'Access',
-                  value: accessFilter === 'restricted' ? approvedDestinationsLabel : unrestrictedAccessLabel,
-                  onRemove: () => setAccessFilter('all')
-                }
-              ]
-            : []),
-          ...(runtimeFilter !== 'all'
-            ? [{ id: 'runtime', label: 'Runtime', value: runtimeFilter, onRemove: () => setRuntimeFilter('all') }]
-            : []),
-          ...(enforcementFilter !== 'all'
-            ? [
-                {
-                  id: 'enforcement',
-                  label: 'Enforcement',
-                  value: enforcementFilter,
-                  onRemove: () => setEnforcementFilter('all')
-                }
-              ]
-            : [])
-        ]}
-        onResetFilters={() => {
-          setAccessFilter('all')
-          setRuntimeFilter('all')
-          setEnforcementFilter('all')
+      <DataGrid
+        columns={firewallPolicyColumns}
+        loading={loading ? { rowCount: 4, selectable: true, rowMenu: false } : false}
+        data={sortedApplications}
+        virtualized={{
+          label: 'Firewall applications',
+          resetKey: JSON.stringify([submittedSearch, accessFilter, runtimeFilter, enforcementFilter])
         }}
-        selectedCount={selectedApplications.length}
-        actions={
-          <MutationButton
-            type='button'
-            variant='ghost'
-            disabled={loading || syncDisabled}
-            pending={reconciling}
-            pendingLabel='Syncing…'
-            onClick={() => void reconcileSelected()}
-          >
-            <IconShieldCheck className='size-4' />
-            Sync all rules
-          </MutationButton>
+        getRowId={application => application.id}
+        sorting={sorting}
+        onSortingChange={setSorting}
+        selection={{
+          disabled: busy,
+          selectAllLimit: 100,
+          selectedIds,
+          onSelectedIdsChange: setSelectedIds
+        }}
+        minWidth='64rem'
+        emptyState={
+          <DataGridEmptyState
+            artwork='network'
+            title='No app policies'
+            description='Network policies will appear here when application containers are configured.'
+          />
         }
-        bulkActions={
-          <MutationButton
-            type='button'
-            variant='ghost'
-            disabled={syncDisabled}
-            pending={reconciling}
-            pendingLabel='Syncing…'
-            onClick={() => void reconcileSelected()}
-          >
-            <IconShieldCheck className='size-4' />
-            {selectedApplications.length ? `Sync ${selectedApplications.length} selected` : 'Sync all rules'}
-          </MutationButton>
-        }
-      >
-        <DataGrid
-          columns={firewallPolicyColumns}
-          loading={loading ? { rowCount: 4, selectable: true, rowMenu: false } : false}
-          data={sortedApplications}
-          virtualized={{
-            label: 'Firewall applications',
-            resetKey: JSON.stringify([submittedSearch, accessFilter, runtimeFilter, enforcementFilter])
-          }}
-          getRowId={application => application.id}
-          sorting={sorting}
-          onSortingChange={setSorting}
-          selection={{
-            disabled: busy,
-            selectAllLimit: 100,
-            selectedIds,
-            onSelectedIdsChange: setSelectedIds
-          }}
-          minWidth='64rem'
-          emptyState={
-            <DataGridEmptyState
-              artwork='network'
-              title='No app policies'
-              description='Network policies will appear here when application containers are configured.'
-            />
-          }
-        />
-      </DataGridWorkspace>
-    </Section>
+      />
+    </DataGridWorkspace>
   )
 }

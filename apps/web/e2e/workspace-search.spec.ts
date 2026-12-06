@@ -80,7 +80,7 @@ test('keeps the Docker inventory tools clear of refresh, filters, and search', a
     expect((await toolbar.boundingBox())!.y).toBeCloseTo((await refresh.boundingBox())!.y)
   }
   await refresh.click({ trial: true })
-  await toolbar.getByRole('button', { name: 'Toggle columns' }).click({ trial: true })
+  await page.getByRole('table').getByRole('button', { name: 'Toggle columns' }).click({ trial: true })
   await filters.click()
   await expect(page.getByRole('dialog', { name: 'Filter containers' })).toBeVisible()
 })

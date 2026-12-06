@@ -6,6 +6,8 @@ On desktop, choose the magnifying glass in the page header or press **⌘K** (**
 
 To narrow the current grid, open **Filters** in the page header. Enter text or choose a filter for that list. You can also apply the text you typed in workspace search using its **Filter** button.
 
+In a table with configurable columns, open **Toggle columns** at the right edge of the header row. Choose the columns to display, then press Escape or click outside the menu.
+
 Select rows to see bulk actions immediately above the list. In the virtual device gallery, choose **Select**, pick your devices, then open **Actions** to stop or delete them.
 
 On a phone, open **More** to find **Overview** and the administration pages your account can access. From **Overview**, choose **New virtual device** or **Connect device** if your account has access to those actions.
@@ -140,7 +142,9 @@ tab shows the last reported state and offers **Retry enforcement** for the saved
 Administrators can manage the firewall agent connection under **Firewall** (`/security/firewall`). The
 **Network policies** table below **Connection** shows app access and enforcement. The **Application**
 column shows the owner's username beside the app name when available. Open an app's policy from its
-row, or use **Sync all rules** to refresh host rules and remove stale entries.
+row. Use **Filters** beside **Network policies** to narrow the table. Remove an applied value to widen it again.
+**Sync all rules** refreshes host rules, including policies outside the current filters, and removes stale entries.
+Select rows to sync only their policies. Rows that need a retry stay selected.
 
 ## Build and schedule workflows
 

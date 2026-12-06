@@ -36,20 +36,23 @@ export function DataGridToolbar({
         className='contents'
         disabled={disabled}
       >
-        <div className={cn(styles.searchControls, 'flex min-w-0 items-center gap-2 empty:hidden')}>
-          {filterControl}
-          {searchActions}
+        <div className={styles.tools}>
+          <div className={cn(styles.searchControls, 'flex min-w-0 items-center gap-2 empty:hidden')}>
+            {filterControl}
+            {searchActions}
+          </div>
+          <div
+            className={cn(
+              styles.actions,
+              layout === 'spread' && 'ms-auto',
+              'flex max-w-full shrink-0 flex-wrap items-center gap-2 empty:hidden sm:justify-end sm:gap-3'
+            )}
+          >
+            {selectedCount > 0 ? <span className='text-sm text-foreground-muted'>{selectedCount} selected</span> : null}
+            {actions}
+          </div>
         </div>
-        <div
-          className={cn(
-            styles.actions,
-            'flex max-w-full shrink-0 flex-wrap items-center gap-2 empty:hidden sm:justify-end sm:gap-3'
-          )}
-        >
-          {selectedCount > 0 ? <span className='text-sm text-foreground-muted'>{selectedCount} selected</span> : null}
-          {actions}
-          {refresh ? <div className={styles.refresh}>{refresh}</div> : null}
-        </div>
+        {refresh ? <div className={styles.refresh}>{refresh}</div> : null}
       </fieldset>
     </div>
   )

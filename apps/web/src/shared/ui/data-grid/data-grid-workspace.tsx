@@ -16,7 +16,6 @@ import { DataGridFilterSheetContent, DataGridFilterTrigger } from './data-grid-f
 import { DataGridFilterSummary } from './data-grid-filter-summary'
 import { DataGridSelectionBar, DataGridSelectionContext } from './data-grid-selection-bar'
 import { DataGridToolbar } from './data-grid-toolbar'
-import { DataGridColumnToolbarContext } from './data-grid-toolbar-context'
 import styles from '@/shared/ui/page/page-toolbar.module.css'
 
 export type DataGridFilterEntry = {
@@ -28,8 +27,9 @@ export type DataGridFilterEntry = {
 
 export type DataGridPageLayout = (toolbar: ReactNode, content: ReactNode) => ReactNode
 
-type DataGridWorkspaceProps = {
-  renderPage?: DataGridPageLayout
+type DataGridWorkspaceProps = (
+  { sectionTitle: string; renderPage?: never } | { sectionTitle?: never; renderPage?: DataGridPageLayout }
+) & {
   search: string
   appliedSearch?: string
   searchPlaceholder: string
@@ -57,7 +57,6 @@ type DataGridWorkspaceProps = {
   disabled?: boolean
   updating?: boolean
   toolbarLayout?: 'spread' | 'compact'
-  columnsInToolbar?: boolean
   children: ReactNode
   className?: string
 }
@@ -85,6 +84,7 @@ const reservePageToolbarSpace = (toolbar: HTMLDivElement | null) => {
 }
 
 export const DataGridWorkspace = ({
+  sectionTitle,
   renderPage,
   search,
   appliedSearch = search,
@@ -113,13 +113,11 @@ export const DataGridWorkspace = ({
   disabled = false,
   updating,
   toolbarLayout = 'spread',
-  columnsInToolbar = false,
   children,
   className
 }: DataGridWorkspaceProps) => {
   const filterTriggerRef = useRef<HTMLButtonElement>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [columnToolbarTarget, setColumnToolbarTarget] = useState<HTMLDivElement | null>(null)
   const pendingText = useRef(false)
   const applyText = (value: string) => {
     pendingText.current = false
@@ -160,9 +158,18 @@ export const DataGridWorkspace = ({
     <DataGridFilterTrigger
       label={filterButton?.label}
       filterCount={filterCount}
-      compact={false}
+      standalone={Boolean(sectionTitle)}
       disabled={disabled}
       triggerRef={filterTriggerRef}
+    />
+  )
+  const filterSummary = filterCount > 0 && (
+    <DataGridFilterSummary
+      wrap={Boolean(sectionTitle)}
+      filters={shownFilters}
+      disabled={disabled}
+      onReset={resetFilters}
+      onBeforeRemove={() => filterTriggerRef.current?.focus()}
     />
   )
   const toolbar = (
@@ -181,18 +188,7 @@ export const DataGridWorkspace = ({
       >
         <DataGridToolbar
           filterControl={filterHost ? createPortal(filterTrigger, filterHost) : filterTrigger}
-          searchActions={
-            <>
-              {searchActions}
-              {columnsInToolbar ? (
-                <div
-                  ref={setColumnToolbarTarget}
-                  data-slot='data-grid-column-controls'
-                  className='shrink-0'
-                />
-              ) : null}
-            </>
-          }
+          searchActions={searchActions}
           actions={actions}
           refresh={refresh}
           disabled={disabled}
@@ -201,23 +197,36 @@ export const DataGridWorkspace = ({
       </div>
     </div>
   )
+  const Container = sectionTitle ? 'section' : 'div'
   const content = (
-    <div
+    <Container
+      aria-label={sectionTitle}
       data-search-workspace=''
-      className={cn('grid min-w-0 gap-3', className)}
+      className={cn('grid min-w-0 gap-3', sectionTitle && '@container/grid-section', className)}
     >
       {notice}
-      <div className={cn('grid min-w-0 gap-1', styles.toolbarArea, renderPage && 'empty:hidden')}>
-        {!renderPage && toolbar}
-        {filterCount > 0 ? (
-          <DataGridFilterSummary
-            filters={shownFilters}
-            disabled={disabled}
-            onReset={resetFilters}
-            onBeforeRemove={() => filterTriggerRef.current?.focus()}
-          />
-        ) : null}
-      </div>
+      {sectionTitle ? (
+        <div
+          ref={anchorRef}
+          className={styles.gridSectionHeader}
+        >
+          <h2 className='font-medium touch:text-lg/6'>{sectionTitle}</h2>
+          <div className={styles.gridSectionFilters}>
+            {filterTrigger}
+            {filterSummary}
+          </div>
+          <div className={styles.gridSectionActions}>
+            {searchActions}
+            {hasSelection && bulkActions ? bulkActions : actions}
+            {refresh}
+          </div>
+        </div>
+      ) : (
+        <div className={cn('grid min-w-0 gap-1', styles.toolbarArea, renderPage && 'empty:hidden')}>
+          {!renderPage && toolbar}
+          {filterSummary}
+        </div>
+      )}
       <DataGridEmptyContext.Provider
         value={{
           hasSearch: Boolean(appliedSearch.trim()),
@@ -227,37 +236,35 @@ export const DataGridWorkspace = ({
           clearFilters: onResetFilters
         }}
       >
-        <DataGridColumnToolbarContext.Provider value={columnsInToolbar ? columnToolbarTarget : undefined}>
-          <DataGridSelectionContext.Provider
-            value={
-              bulkActions || hasSelection ? (
-                <DataGridSelectionBar
-                  active={hasSelection}
-                  count={selectedCount}
-                  sticky={stickyMobileSelection}
+        <DataGridSelectionContext.Provider
+          value={
+            !sectionTitle && (bulkActions || hasSelection) ? (
+              <DataGridSelectionBar
+                active={hasSelection}
+                count={selectedCount}
+                sticky={stickyMobileSelection}
+              >
+                {bulkActions}
+              </DataGridSelectionBar>
+            ) : null
+          }
+        >
+          <SearchGridContext.Provider value={anchorRef}>
+            <div className='relative grid min-w-0 gap-3'>
+              {updating && !disabled ? (
+                <div
+                  role='status'
+                  className='pointer-events-none absolute inset-x-0 bottom-full mb-1 h-0.5 rounded-full bg-primary/60 motion-safe:animate-pulse'
                 >
-                  {bulkActions}
-                </DataGridSelectionBar>
-              ) : null
-            }
-          >
-            <SearchGridContext.Provider value={anchorRef}>
-              <div className='relative grid min-w-0 gap-3'>
-                {updating && !disabled ? (
-                  <div
-                    role='status'
-                    className='pointer-events-none absolute inset-x-0 bottom-full mb-1 h-0.5 rounded-full bg-primary/60 motion-safe:animate-pulse'
-                  >
-                    <span className='sr-only'>Updating results…</span>
-                  </div>
-                ) : null}
-                {children}
-              </div>
-            </SearchGridContext.Provider>
-          </DataGridSelectionContext.Provider>
-        </DataGridColumnToolbarContext.Provider>
+                  <span className='sr-only'>Updating results…</span>
+                </div>
+              ) : null}
+              {children}
+            </div>
+          </SearchGridContext.Provider>
+        </DataGridSelectionContext.Provider>
       </DataGridEmptyContext.Provider>
-    </div>
+    </Container>
   )
   return (
     <Sheet

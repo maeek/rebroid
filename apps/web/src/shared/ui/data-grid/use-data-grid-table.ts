@@ -141,13 +141,14 @@ export const useDataGridTable = <TData>({
   const fixedTableWidth = visibleColumns
     .filter(column => column.id !== '__spacer')
     .reduce((total, column) => total + column.getSize(), 0)
-  const spacerWidth = Math.max(containerWidth - fixedTableWidth, 0)
+  const showColumnVisibilityControl =
+    columns.length > 1 && table.getAllLeafColumns().some(column => column.getCanHide())
+  const spacerHostsMenu = showColumnVisibilityControl && visibleColumns.at(-1)?.id === '__spacer'
+  const spacerWidth = Math.max(containerWidth - fixedTableWidth, spacerHostsMenu ? 48 : 0)
   const renderedTableWidth = fixedTableWidth + spacerWidth
   const getColumnPixelWidth = (column: (typeof visibleColumns)[number]) =>
     column.id === '__spacer' ? spacerWidth : column.getSize()
   const lastVisibleColumnId = visibleColumns[visibleColumns.length - 1]?.id
-  const showColumnVisibilityControl =
-    columns.length > 1 && table.getAllLeafColumns().some(column => column.getCanHide())
 
   const selectRowForContextMenu = (row: Row<TData>) => {
     if (!selection) return

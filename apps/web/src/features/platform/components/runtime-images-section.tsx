@@ -71,7 +71,6 @@ export const RuntimeImagesSection = ({
       >
         <DataGridWorkspace
           updating={isNavigating}
-          columnsInToolbar
           actions={
             <PlatformResourceScopeFilter
               value={query.ownership ?? 'managed'}

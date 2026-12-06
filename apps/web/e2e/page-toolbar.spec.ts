@@ -70,6 +70,38 @@ for (const width of [320, 390, 768, 1440]) {
   })
 }
 
+test('Refresh has its own circular surface across standalone and grid headers', async ({ page }) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const backgrounds = new Set<string>()
+    for (const editor of ['activity', 'services', 'workflows', 'device-inventory-outage']) {
+      await page.goto(`/skeleton-contract-test?editor=${editor}`)
+      const refresh = page.getByRole('button', { name: /^Refresh(?: devices| workflows)?$/ })
+      await expect(refresh).toBeVisible()
+      const surface = await refresh.evaluate(button => {
+        const bounds = button.getBoundingClientRect()
+        const background = getComputedStyle(button).backgroundColor
+        let grouped = false
+        for (let parent = button.parentElement; parent && parent.tagName !== 'MAIN'; parent = parent.parentElement) {
+          if (
+            getComputedStyle(parent).backgroundColor === background &&
+            parent.querySelectorAll('button,a').length > 1
+          ) {
+            grouped = true
+            break
+          }
+        }
+        return { width: bounds.width, height: bounds.height, background, grouped }
+      })
+      expect(surface.width, editor).toBe(surface.height)
+      expect(surface.background, editor).not.toBe('rgba(0, 0, 0, 0)')
+      expect(surface.grouped, editor).toBe(false)
+      backgrounds.add(surface.background)
+    }
+    expect(backgrounds.size).toBe(1)
+  }
+})
+
 test('General page titles stay aligned with and without actions, including while loading', async ({ page }) => {
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 })
@@ -497,23 +529,46 @@ test('list pages keep text filtering in their filter sheet', async ({ page }) =>
   }
 })
 
-test('Firewall filters stay above the network policies table', async ({ page }) => {
-  for (const width of [390, 1440]) {
+test('Firewall filters and the current sync action stay with Network policies', async ({ page }, testInfo) => {
+  for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto('/skeleton-contract-test?editor=policies')
+    await page.goto('/skeleton-contract-test?editor=workspace-search-policies')
 
     const policies = page.getByRole('region', { name: 'Network policies' })
-    const filters = policies.getByRole('button', { name: 'Filters' })
-    const table = policies.getByRole('table')
+    const filters = policies.getByRole('button', { name: /^Filters/ })
     await expect(filters).toBeVisible()
-    await expect(table).toBeVisible()
-
-    const [filterBounds, tableBounds] = await Promise.all([filters.boundingBox(), table.boundingBox()])
-    expect(filterBounds!.y + filterBounds!.height).toBeLessThanOrEqual(tableBounds!.y)
+    await expect(page.locator('[data-filter-host] button')).toHaveCount(0)
+    await expect(policies.getByRole('group', { name: 'Selection actions' })).toHaveCount(0)
+    const syncAll = policies.getByRole('button', { name: 'Sync all rules' })
+    await expect(syncAll).toBeVisible()
+    const table = policies.getByRole('table')
+    expect((await filters.boundingBox())!.y).toBeLessThan((await table.boundingBox())!.y)
     await filters.click()
-    await expect(page.getByRole('dialog').getByRole('searchbox', { name: 'Search policies' })).toBeVisible()
-    await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
-    await expect(page.getByRole('dialog')).toBeHidden()
+    const dialog = page.getByRole('dialog', { name: 'Filters' })
+    await dialog.getByRole('combobox', { name: 'Outbound access' }).click()
+    await page.getByRole('option', { name: 'Approved destinations only' }).click()
+    await dialog.getByRole('searchbox', { name: 'Search policies' }).fill('Inventory')
+    await dialog.getByRole('button', { name: 'Done' }).press('Enter')
+    await expect(dialog).toHaveCount(0)
+    const summary = policies.getByRole('group', { name: 'Active filters' })
+    await expect(
+      summary.getByRole('button', { name: 'Remove Access filter, Approved destinations only' })
+    ).toBeVisible()
+    await expect(filters).toHaveAccessibleName('Filters (2)')
+    expect(await policies.evaluate(section => section.getBoundingClientRect().right)).toBeLessThanOrEqual(width)
+    await policies.screenshot({
+      animations: 'disabled',
+      scale: 'css',
+      path: testInfo.outputPath(`policies-${width}.png`)
+    })
+    await summary.getByRole('button', { name: 'Clear all' }).click()
+    await expect(filters).toBeFocused()
+    const selectAll = policies.getByRole('checkbox', { name: 'Select all matching rows' })
+    await selectAll.check()
+    await expect(syncAll).toHaveCount(0)
+    await expect(policies.getByRole('button', { name: 'Sync 1 selected' })).toBeVisible()
+    await selectAll.uncheck()
+    await expect(syncAll).toBeVisible()
   }
 })
 

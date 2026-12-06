@@ -47,7 +47,6 @@ const ActivityEventsContent = () => {
         contentClassName='gap-4'
       >
         <DataGridWorkspace
-          columnsInToolbar
           disabled={loading}
           updating={controller.isNavigating}
           search={controller.localFilters.search ?? ''}
@@ -92,7 +91,7 @@ const ActivityEventsContent = () => {
           onResetFilters={controller.resetFilters}
           searchActions={application ? <ActivityEventsActions /> : undefined}
           actions={application ? undefined : <ActivityEventsActions />}
-          refresh={application ? undefined : <ActivityEventsRefresh />}
+          refresh={<ActivityEventsRefresh />}
         >
           <ActivityEventsDataTable />
           <ActivityEventsPagination />

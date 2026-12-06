@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   type ColumnDef,
   type OnChangeFn,
@@ -9,13 +9,11 @@ import {
   type SortingState,
   type VisibilityState
 } from '@tanstack/react-table'
-import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
 import { rankSearchItems, useGridSearchRows } from '@/shared/ui/workspace-search/search-context'
 import { DataGridColumnVisibilityMenu } from './data-grid-column-visibility'
 import { DataGridSelectionSlot } from './data-grid-selection-bar'
 import { DataGridTable } from './data-grid-table'
-import { DataGridColumnToolbarContext } from './data-grid-toolbar-context'
 import { useDataGridTable } from './use-data-grid-table'
 
 declare module '@tanstack/react-table' {
@@ -122,9 +120,7 @@ export function DataGrid<TData>({
 }: DataGridProps<TData>) {
   'use no memo'
 
-  const columnToolbarTarget = useContext(DataGridColumnToolbarContext)
   const [searchFocus, setSearchFocus] = useState<DataGridRowFocus>()
-  const columnsInToolbar = columnToolbarTarget !== undefined
   const loadingState = loading === true ? {} : loading || undefined
   const {
     getColumnPixelWidth,
@@ -153,13 +149,12 @@ export function DataGrid<TData>({
     rowQuickAction,
     loadingState
   })
-  const columnVisibilityMenu =
-    showColumnVisibilityControl && (!loading || columnsInToolbar) ? (
-      <DataGridColumnVisibilityMenu
-        table={table}
-        disabled={Boolean(loading)}
-      />
-    ) : null
+  const columnVisibilityMenu = showColumnVisibilityControl ? (
+    <DataGridColumnVisibilityMenu
+      table={table}
+      disabled={Boolean(loading)}
+    />
+  ) : null
 
   useGridSearchRows(query => {
     if (loading) return []
@@ -197,7 +192,6 @@ export function DataGrid<TData>({
       aria-busy={Boolean(loading)}
       className={cn('grid min-w-0 gap-3', className)}
     >
-      {columnToolbarTarget && columnVisibilityMenu ? createPortal(columnVisibilityMenu, columnToolbarTarget) : null}
       {(selection && (data.length > 0 || loadingState)) || loadingState?.selectable ? <DataGridSelectionSlot /> : null}
       <DataGridTable
         table={table}
@@ -208,7 +202,7 @@ export function DataGrid<TData>({
         minWidth={minWidth}
         getColumnPixelWidth={getColumnPixelWidth}
         lastVisibleColumnId={lastVisibleColumnId}
-        columnVisibilityMenu={columnsInToolbar ? null : columnVisibilityMenu}
+        columnVisibilityMenu={columnVisibilityMenu}
         selection={selection}
         getRowId={getRowId}
         getRowGroupLabel={getRowGroupLabel}

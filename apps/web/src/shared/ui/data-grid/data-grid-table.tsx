@@ -266,7 +266,8 @@ export const DataGridTable = <TData,>({
                       data-compact-slot={header.column.columnDef.meta?.compactSlot}
                       data-column-id={settingsLayout ? header.column.id : undefined}
                       className={cn(
-                        'relative overflow-hidden py-2 text-xs font-medium touch:h-11 touch:py-0',
+                        'overflow-hidden py-2 text-xs font-medium touch:h-11 touch:py-0',
+                        hasColumnVisibilityMenu ? 'sticky end-0 z-[1] pointer-events-none' : 'relative',
                         isSelectColumn || isSpacerColumn ? 'px-0' : isRowMenuColumn ? 'px-2' : 'px-4'
                       )}
                       aria-sort={ariaSort}
@@ -309,7 +310,12 @@ export const DataGridTable = <TData,>({
                         />
                       ) : null}
                       {hasColumnVisibilityMenu ? (
-                        <div className={cn('absolute right-2 top-1/2 z-10 -translate-y-1/2', styles.desktopControl)}>
+                        <div
+                          className={cn(
+                            'pointer-events-auto absolute end-0.5 top-1/2 -translate-y-1/2 rounded-full bg-surface-editor',
+                            styles.desktopControl
+                          )}
+                        >
                           {columnVisibilityMenu}
                         </div>
                       ) : null}

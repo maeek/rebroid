@@ -225,14 +225,14 @@ test('Workflows shows compact rows on phones and full columns on desktop', async
   await expect(resize).toBeFocused()
 })
 
-test('wide audit tables show scrollable edges and keep column controls above the table', async ({ page }) => {
+test('wide audit tables keep the column chooser in the visible header while scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 850 })
   await page.goto('/skeleton-contract-test?editor=activity')
 
   const table = page.getByRole('table')
   const scroll = table.locator('..')
   const frame = scroll.locator('..')
-  const columns = page.locator('[data-slot=data-grid-toolbar]').getByRole('button', { name: 'Toggle columns' })
+  const columns = table.locator('thead').getByRole('button', { name: 'Toggle columns' })
   await expect(columns).toBeInViewport()
   await expect(frame).toHaveAttribute('data-scroll-end', 'true')
   await expect(frame).not.toHaveAttribute('data-scroll-start')
@@ -242,18 +242,25 @@ test('wide audit tables show scrollable edges and keep column controls above the
   await expect(frame).toHaveAttribute('data-scroll-start', 'true')
   await expect(frame).not.toHaveAttribute('data-scroll-end')
 
+  await expect(columns).toBeInViewport()
   await columns.click()
   const target = page.getByRole('menuitemcheckbox', { name: 'Target' })
   await expect(target).toBeChecked()
   await target.click()
   await expect(target).not.toBeChecked()
+  await target.press('Space')
+  await expect(target).toBeChecked()
+  await target.click()
+  await page.keyboard.press('Escape')
+  await expect(columns).toBeFocused()
   await expect(table.getByRole('columnheader', { name: /^Target/ })).toHaveCount(0)
 })
 
-test('Docker toolbar buttons, and scope use consistent target and icon sizes', async ({ page, isMobile }) => {
+test('Docker keeps the column chooser in the grid header at every viewport size', async ({ page, isMobile }) => {
   await page.goto('/skeleton-contract-test?editor=containers-large')
   const filters = page.getByRole('button', { name: 'Filters' })
-  const columns = page.getByRole('button', { name: 'Toggle columns' })
+  const header = page.getByRole('table').locator('thead')
+  const columns = header.getByRole('button', { name: 'Toggle columns' })
   const scope = page.getByRole('combobox', { name: 'Docker inventory scope' })
   const refresh = page.getByRole('button', { name: 'Refresh', exact: true })
   const icons = [filters.locator('svg'), columns.locator('svg'), scope.locator('svg'), refresh.locator('svg')]
@@ -266,8 +273,10 @@ test('Docker toolbar buttons, and scope use consistent target and icon sizes', a
       await expect(icon).toHaveCSS('width', '16px')
       await expect(icon).toHaveCSS('height', '16px')
     }
+    await expect(columns).toBeInViewport()
+    await expectAligned(header, columns)
     if (width === 1440) {
-      for (const icon of icons.slice(1)) await expectAligned(icons[0], icon)
+      for (const icon of [scope, refresh]) await expectAligned(filters, icon)
     }
   }
 })

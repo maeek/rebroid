@@ -14,7 +14,6 @@ export const PlatformPageRefreshButton = ({
   label = 'Refresh',
   disabled,
   refreshResult,
-  variant = 'ghost',
   className
 }: {
   isRefreshing?: boolean
@@ -22,7 +21,6 @@ export const PlatformPageRefreshButton = ({
   label?: string
   disabled?: boolean
   refreshResult?: RefreshResult
-  variant?: 'ghost' | 'secondary'
   className?: string
 }) => {
   const { confirmation, confirm, reset } = useConfirmedFeedback<boolean>()
@@ -50,7 +48,7 @@ export const PlatformPageRefreshButton = ({
         <TooltipTrigger asChild>
           <Button
             type='button'
-            variant={variant}
+            variant='secondary'
             size='icon-md'
             className={className}
             aria-label={label}

@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { FormField } from '@/components/ui/form-field'
-import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -64,201 +63,196 @@ export const CastingSessionsSection = ({
 
   return (
     <>
-      <Section
-        surface='plain'
-        aria-label='Sessions'
-        contentClassName='gap-4'
-      >
-        <DataGridWorkspace
-          disabled={loading || (!controller.health.ok && !sessions.some(session => session.provider === 'external'))}
-          search={search}
-          appliedSearch={submittedSearch}
-          searchLocallyByDefault
-          searchPlaceholder='Search sessions'
-          searchItems={controller.searchItems}
-          onSearchChange={setSearch}
-          onSearch={value => setSubmittedSearch(value.trim())}
-          filters={
-            <>
-              <FormField
-                controlId='casting-session-status'
-                label='Status'
-                layout='vertical'
-              >
-                <Select
-                  value={statusFilter}
-                  onValueChange={setStatusFilter}
-                >
-                  <SelectTrigger
-                    id='casting-session-status'
-                    className='w-full'
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>Any status</SelectItem>
-                    {Array.from(new Set(sessions.map(session => session.status))).map(value => (
-                      <SelectItem
-                        key={value}
-                        value={value}
-                      >
-                        {value}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-              <FormField
-                controlId='casting-session-application'
-                label='Device'
-                layout='vertical'
-              >
-                <Select
-                  value={applicationFilter}
-                  onValueChange={setApplicationFilter}
-                >
-                  <SelectTrigger
-                    id='casting-session-application'
-                    className='w-full'
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>Any device</SelectItem>
-                    {Array.from(deviceNames, ([id, name]) => (
-                      <SelectItem
-                        key={id}
-                        value={id}
-                      >
-                        {name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-              <FormField
-                controlId='casting-session-owner'
-                label='Owner'
-                layout='vertical'
-              >
-                <Select
-                  value={ownerFilter}
-                  onValueChange={setOwnerFilter}
-                >
-                  <SelectTrigger
-                    id='casting-session-owner'
-                    className='w-full'
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>Any owner</SelectItem>
-                    {owners.map(owner => (
-                      <SelectItem
-                        key={owner.id}
-                        value={owner.id}
-                      >
-                        {owner.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-            </>
-          }
-          activeFilters={[
-            ...(statusFilter !== 'all'
-              ? [{ id: 'status', label: 'Status', value: statusFilter, onRemove: () => setStatusFilter('all') }]
-              : []),
-            ...(applicationFilter !== 'all'
-              ? [
-                  {
-                    id: 'application',
-                    label: 'Device',
-                    value: deviceNames.get(applicationFilter) ?? applicationFilter,
-                    onRemove: () => setApplicationFilter('all')
-                  }
-                ]
-              : []),
-            ...(ownerFilter !== 'all'
-              ? [
-                  {
-                    id: 'owner',
-                    label: 'Owner',
-                    value: ownerNames.get(ownerFilter) ?? ownerFilter,
-                    onRemove: () => setOwnerFilter('all')
-                  }
-                ]
-              : [])
-          ]}
-          onResetFilters={() => {
-            setStatusFilter('all')
-            setApplicationFilter('all')
-            setOwnerFilter('all')
-          }}
-          selectedCount={selectedSessions.length}
-          bulkActions={
-            <Button
-              type='button'
-              variant='ghost'
-              disabled={busy !== null || !canEndSelected || selectedSessions.length === 0}
-              onClick={() => setPendingEndSessions(selectedSessions)}
+      <DataGridWorkspace
+        sectionTitle='Sessions'
+        disabled={loading || (!controller.health.ok && !sessions.some(session => session.provider === 'external'))}
+        search={search}
+        appliedSearch={submittedSearch}
+        searchLocallyByDefault
+        searchPlaceholder='Search sessions'
+        searchItems={controller.searchItems}
+        onSearchChange={setSearch}
+        onSearch={value => setSubmittedSearch(value.trim())}
+        filters={
+          <>
+            <FormField
+              controlId='casting-session-status'
+              label='Status'
+              layout='vertical'
             >
-              End {selectedSessions.length || ''} session{selectedSessions.length === 1 ? '' : 's'}
-            </Button>
-          }
-        >
-          <DataGrid
-            loading={loading}
-            columns={columns}
-            data={sortedSessions}
-            virtualized={{
-              label: 'Casting sessions',
-              resetKey: JSON.stringify([submittedSearch, statusFilter, applicationFilter, ownerFilter])
-            }}
-            focusRow={controller.focusRow}
-            getRowId={session => session.id}
-            sorting={sorting}
-            onSortingChange={setSorting}
-            selection={{ disabled: loading, selectAllLimit: 100, selectedIds, onSelectedIdsChange: setSelectedIds }}
-            minWidth='76rem'
-            emptyState={
-              <DataGridEmptyState
-                artwork='external-devices'
-                title='No viewer sessions'
-                description={emptyDescription}
-              />
-            }
-            rowContextMenu={row => {
-              const hasBulkSelection = selectedIds.has(row.original.id) && selectedSessions.length > 1
-              return (
-                <>
-                  {hasBulkSelection ? (
-                    <ContextMenuItem
-                      disabled={busy !== null || !canEndSelected}
-                      onSelect={() => setPendingEndSessions(selectedSessions)}
+              <Select
+                value={statusFilter}
+                onValueChange={setStatusFilter}
+              >
+                <SelectTrigger
+                  id='casting-session-status'
+                  className='w-full'
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>Any status</SelectItem>
+                  {Array.from(new Set(sessions.map(session => session.status))).map(value => (
+                    <SelectItem
+                      key={value}
+                      value={value}
                     >
-                      <IconTrash className='size-4' />
-                      End selected ({selectedSessions.length})
-                    </ContextMenuItem>
-                  ) : null}
+                      {value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField
+              controlId='casting-session-application'
+              label='Device'
+              layout='vertical'
+            >
+              <Select
+                value={applicationFilter}
+                onValueChange={setApplicationFilter}
+              >
+                <SelectTrigger
+                  id='casting-session-application'
+                  className='w-full'
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>Any device</SelectItem>
+                  {Array.from(deviceNames, ([id, name]) => (
+                    <SelectItem
+                      key={id}
+                      value={id}
+                    >
+                      {name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField
+              controlId='casting-session-owner'
+              label='Owner'
+              layout='vertical'
+            >
+              <Select
+                value={ownerFilter}
+                onValueChange={setOwnerFilter}
+              >
+                <SelectTrigger
+                  id='casting-session-owner'
+                  className='w-full'
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>Any owner</SelectItem>
+                  {owners.map(owner => (
+                    <SelectItem
+                      key={owner.id}
+                      value={owner.id}
+                    >
+                      {owner.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+          </>
+        }
+        activeFilters={[
+          ...(statusFilter !== 'all'
+            ? [{ id: 'status', label: 'Status', value: statusFilter, onRemove: () => setStatusFilter('all') }]
+            : []),
+          ...(applicationFilter !== 'all'
+            ? [
+                {
+                  id: 'application',
+                  label: 'Device',
+                  value: deviceNames.get(applicationFilter) ?? applicationFilter,
+                  onRemove: () => setApplicationFilter('all')
+                }
+              ]
+            : []),
+          ...(ownerFilter !== 'all'
+            ? [
+                {
+                  id: 'owner',
+                  label: 'Owner',
+                  value: ownerNames.get(ownerFilter) ?? ownerFilter,
+                  onRemove: () => setOwnerFilter('all')
+                }
+              ]
+            : [])
+        ]}
+        onResetFilters={() => {
+          setStatusFilter('all')
+          setApplicationFilter('all')
+          setOwnerFilter('all')
+        }}
+        selectedCount={selectedSessions.length}
+        bulkActions={
+          <Button
+            type='button'
+            variant='secondary'
+            disabled={busy !== null || !canEndSelected || selectedSessions.length === 0}
+            onClick={() => setPendingEndSessions(selectedSessions)}
+          >
+            End {selectedSessions.length || ''} session{selectedSessions.length === 1 ? '' : 's'}
+          </Button>
+        }
+      >
+        <DataGrid
+          loading={loading}
+          columns={columns}
+          data={sortedSessions}
+          virtualized={{
+            label: 'Casting sessions',
+            resetKey: JSON.stringify([submittedSearch, statusFilter, applicationFilter, ownerFilter])
+          }}
+          focusRow={controller.focusRow}
+          getRowId={session => session.id}
+          sorting={sorting}
+          onSortingChange={setSorting}
+          selection={{ disabled: loading, selectAllLimit: 100, selectedIds, onSelectedIdsChange: setSelectedIds }}
+          minWidth='76rem'
+          emptyState={
+            <DataGridEmptyState
+              artwork='external-devices'
+              title='No viewer sessions'
+              description={emptyDescription}
+            />
+          }
+          rowContextMenu={row => {
+            const hasBulkSelection = selectedIds.has(row.original.id) && selectedSessions.length > 1
+            return (
+              <>
+                {hasBulkSelection ? (
                   <ContextMenuItem
-                    disabled={
-                      busy !== null ||
-                      (!controller.health.ok && row.original.provider !== 'external') ||
-                      !activeStatuses.has(row.original.status)
-                    }
-                    onSelect={() => setPendingEndSessions([row.original])}
+                    disabled={busy !== null || !canEndSelected}
+                    onSelect={() => setPendingEndSessions(selectedSessions)}
                   >
                     <IconTrash className='size-4' />
-                    End session
+                    End selected ({selectedSessions.length})
                   </ContextMenuItem>
-                </>
-              )
-            }}
-          />
-        </DataGridWorkspace>
-      </Section>
+                ) : null}
+                <ContextMenuItem
+                  disabled={
+                    busy !== null ||
+                    (!controller.health.ok && row.original.provider !== 'external') ||
+                    !activeStatuses.has(row.original.status)
+                  }
+                  onSelect={() => setPendingEndSessions([row.original])}
+                >
+                  <IconTrash className='size-4' />
+                  End session
+                </ContextMenuItem>
+              </>
+            )
+          }}
+        />
+      </DataGridWorkspace>
       <ConfirmMutationDialog
         open={pendingEndSessions.length > 0}
         title={

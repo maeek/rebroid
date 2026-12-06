@@ -620,8 +620,8 @@ export default async function SkeletonContractPage({
         <FirewallPageLoading />
       </FeatureFlagsProvider>
     )
-  if (editor === 'policies' || editor === 'service-firewall')
-    return (
+  if (editor === 'policies' || editor === 'service-firewall' || editor === 'workspace-search-policies') {
+    const firewall = (
       <FeatureFlagsProvider manifest={servicesPreviewManifest(true)}>
         <FirewallPageClient
           initialApplications={[applicationPreview]}
@@ -639,6 +639,12 @@ export default async function SkeletonContractPage({
         />
       </FeatureFlagsProvider>
     )
+    return editor === 'workspace-search-policies' ? (
+      <WorkspaceSearchPreview>{firewall}</WorkspaceSearchPreview>
+    ) : (
+      firewall
+    )
+  }
   if (editor?.startsWith('builder-gapps'))
     return (
       <ImageBuilderPreview

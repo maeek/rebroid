@@ -48,11 +48,8 @@ export const FirewallPageClient = ({
           tone='warning'
           title='Network policies unavailable'
           description='Refresh to load the application policies.'
-        >
-          {policyFailure.requestId ? (
-            <p className='text-xs text-foreground-muted'>Reference: {policyFailure.requestId}</p>
-          ) : null}
-        </Notice>
+          requestId={policyFailure.requestId}
+        />
       ) : null}
     </ServiceSettingsPage>
   )
