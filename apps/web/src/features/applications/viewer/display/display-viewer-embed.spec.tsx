@@ -32,6 +32,39 @@ const sessionWithoutDisplay: ScrcpySession = {
 
 const unavailable = actionError({ code: 'upstream_unavailable', message: 'Sidecar unreachable' })
 
+it('allows a retry when the managed display sidecar cannot execute ADB', async () => {
+  const openSession = vi.mocked(getScrcpySessionAction)
+  openSession
+    .mockResolvedValueOnce(
+      actionOk({
+        ...sessionWithoutDisplay,
+        viewerTargetConnected: false,
+        viewerError: {
+          code: 'adb_missing',
+          retryable: false,
+          message: 'ADB missing',
+          exitCode: 127,
+          command: null,
+          stdout: null,
+          stderr: null
+        }
+      })
+    )
+    .mockResolvedValueOnce(unavailable)
+  render(
+    <DisplayViewerEmbed
+      app={{ ...previewApp, status: 'running' }}
+      viewerSettings={defaultViewerSettings}
+      canControlViewer
+      canCaptureScreenshot
+    />
+  )
+  const alert = within(await screen.findByRole('alert'))
+  expect(alert.getByText('ADB is unavailable in the managed display service.')).toBeVisible()
+  fireEvent.click(alert.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByText('Rebroid could not start a display session.')).toBeVisible()
+})
+
 it('shows a safe account recovery action without exposing the grant error', async () => {
   vi.mocked(getScrcpySessionAction).mockResolvedValueOnce(
     actionError({ code: 'forbidden', message: 'Private ownership detail' }, 'display-request')

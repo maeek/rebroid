@@ -117,9 +117,9 @@ export const describeViewerIssue = ({
   if (viewerError?.code === 'adb_missing') {
     return {
       kind: 'fatal' as const,
-      title: 'Viewer not supported for this app',
-      description: 'This app image does not expose the Android tools needed for live screen streaming.',
-      detail: 'Use an Android image that supports live display access.'
+      title: 'Display service unavailable',
+      description: 'ADB is unavailable in the managed display service.',
+      detail: 'Retry after the display service has been repaired.'
     }
   }
 

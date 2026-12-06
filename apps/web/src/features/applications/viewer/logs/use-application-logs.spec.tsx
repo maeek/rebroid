@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { previewApp } from '@/features/applications/detail/app-resource-preview-data'
 import { toast } from '@/hooks/use-toast'
 import { getApplicationLogsAction } from '@/server/orchestrator/applications/actions/runtime/log-actions'
+import { actionError, actionOk } from '@/shared/actions/action-result'
 import { useApplicationLogs } from './use-application-logs'
 import type { ApplicationLog } from '@/shared/contracts/application'
 
@@ -27,11 +28,13 @@ const advance = async (milliseconds = 10) => {
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(getApplicationLogsAction).mockImplementation((_id, source) =>
-    Promise.resolve({
-      source,
-      collectedAt: '2026-01-01',
-      output: `${source} output`
-    })
+    Promise.resolve(
+      actionOk({
+        source,
+        collectedAt: '2026-01-01',
+        output: `${source} output`
+      })
+    )
   )
 })
 afterEach(() => {
@@ -100,7 +103,9 @@ describe('automatic diagnostic logs', () => {
     })
     await waitFor(() => expect(result.current.log?.output).toBe('orchestrator output'))
     let resolve!: (log: ApplicationLog) => void
-    vi.mocked(getApplicationLogsAction).mockReturnValueOnce(new Promise<ApplicationLog>(done => (resolve = done)))
+    vi.mocked(getApplicationLogsAction).mockReturnValueOnce(
+      new Promise<ApplicationLog>(done => (resolve = done)).then(log => actionOk(log))
+    )
     let pending!: Promise<void>
     act(() => {
       pending = result.current.loadLogs()
@@ -118,12 +123,13 @@ describe('automatic diagnostic logs', () => {
     vi.useFakeTimers()
     const { result } = renderHook(() => useApplicationLogs({ app: runningApp }), { wrapper: createWrapper() })
     await advance()
-    vi.mocked(getApplicationLogsAction).mockRejectedValueOnce(new Error('ADB unavailable'))
+    const message = 'Could not read the application logs.'
+    vi.mocked(getApplicationLogsAction).mockResolvedValueOnce(actionError({ message, code: 'conflict', status: 409 }))
     act(() => result.current.setIsLive(true))
     await advance()
     expect(result.current.isLive).toBe(false)
     expect(toast).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ title: 'Could not load logs', variant: 'danger' })
+      expect.objectContaining({ title: 'Could not load logs', description: message, variant: 'danger' })
     )
     expect(getApplicationLogsAction).toHaveBeenCalledTimes(2)
     await advance(9000)

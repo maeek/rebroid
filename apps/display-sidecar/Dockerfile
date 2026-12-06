@@ -74,7 +74,6 @@ RUN apt-get -o Acquire::Check-Date=false update \
   && rm -rf /var/lib/apt/lists/*
 
 ENV NODE_ENV=production \
-  PATH="/opt/rebroid-display-sidecar/platform-tools:${PATH}" \
   PORT=8000 \
   SCRCPY_VERSION=${SCRCPY_VERSION} \
   SCRCPY_SERVER_PATH=/opt/rebroid-display-sidecar/scrcpy-server \
@@ -88,7 +87,10 @@ COPY --from=builder /out/node_modules ./node_modules
 COPY --from=builder /out/package.json ./package.json
 COPY --from=android-input /src/dist/android-input/focused-text-input.jar ./dist/android-input/focused-text-input.jar
 COPY --from=scrcpy-server /tmp/scrcpy/adb ./platform-tools/adb
-RUN adb version
+# Managed ADB commands run in a Debian login shell, which resets PATH.
+RUN ln -s "$PWD/platform-tools/adb" /usr/local/bin/adb \
+  && adb version \
+  && sh -lc 'timeout 5s adb version'
 COPY --from=scrcpy-server /tmp/scrcpy/scrcpy-server ./scrcpy-server
 COPY --from=webrtc-bridge /out/rebroid-webrtc-bridge ./rebroid-webrtc-bridge
 

@@ -51,7 +51,10 @@ describe('application action URL selectors', () => {
   it('checks operation permissions before looking up the device, its runtime or files', async () => {
     const actor = await getCurrentUserContext()
     vi.mocked(getCurrentUserContext).mockResolvedValue({ ...actor, permissions: {} })
-    await expect(getApplicationLogsAction(appId, 'container')).rejects.toMatchObject({ status: 403 })
+    await expect(getApplicationLogsAction(appId, 'container')).resolves.toMatchObject({
+      ok: false,
+      error: { status: 403 }
+    })
     await expect(createApplicationVirtualDisplayAction(appId)).rejects.toMatchObject({ status: 403 })
     for (const result of [
       await requestApplicationDeletionAction(appId),
@@ -91,7 +94,10 @@ describe('application action URL selectors', () => {
   it('rejects a log source that would change the application in the upstream URL', async () => {
     const source = `../../../${otherAppId}/runtime/logs/orchestrator` as Parameters<typeof getApplicationLogsAction>[1]
 
-    await expect(getApplicationLogsAction(appId, source)).rejects.toMatchObject({ code: 'validation' })
+    await expect(getApplicationLogsAction(appId, source)).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'validation' }
+    })
     expect(fetchUpstream).toHaveBeenCalledTimes(1)
     expect(fetchUpstream).toHaveBeenCalledWith(
       `http://orchestrator.test/api/v1/devices/${appId}/viewer-runtime`,
@@ -101,12 +107,28 @@ describe('application action URL selectors', () => {
 
   it('routes a supported log request to the authorized application', async () => {
     await expect(getApplicationLogsAction(appId, 'container', 15)).resolves.toMatchObject({
-      output: 'Owned application log'
+      ok: true,
+      data: { output: 'Owned application log' }
     })
     expect(fetchUpstream).toHaveBeenLastCalledWith(
       `http://orchestrator.test/api/v1/devices/${appId}/runtime/logs/container?tail=15`,
       expect.anything()
     )
+  })
+
+  it('returns a safe failure when ADB logcat is unavailable during managed startup', async () => {
+    fetchUpstream.mockResolvedValueOnce(Response.json({ ...applicationPreview, id: appId, ownerUserId: 'owner-1' }))
+    fetchUpstream.mockResolvedValueOnce(Response.json({ message: 'private sidecar command' }, { status: 409 }))
+    const result = await getApplicationLogsAction(appId, 'adb')
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: 'conflict',
+        status: 409,
+        message: 'Could not read ADB logcat. Check the managed display service and retry.'
+      }
+    })
+    expect(JSON.stringify(result)).not.toContain('private sidecar command')
   })
 
   it('rejects a network policy update with a fragment in the application ID', async () => {

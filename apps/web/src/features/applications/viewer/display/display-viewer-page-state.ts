@@ -221,7 +221,7 @@ export const resolveDisplayViewerPageState = async ({
       description: viewerIssue.description,
       detail: viewerIssue.detail,
       appHref,
-      retry: viewerError?.code !== 'adb_missing'
+      retry: true
     })
   }
 

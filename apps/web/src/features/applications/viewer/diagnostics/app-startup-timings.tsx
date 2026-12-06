@@ -8,6 +8,7 @@ import { editorSectionClassName } from '@/components/ui/surface'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { formatDateLocale } from '@/lib/format'
 import { getApplicationLogsAction } from '@/server/orchestrator/applications/actions/runtime/log-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { StateView } from '@/shared/ui/state-view'
 import { readStartupTimings, startupElapsed } from './startup-timings'
@@ -27,7 +28,7 @@ export const AppStartupTimings = ({
 }) => {
   const { data, error, isLoading, isValidating, mutate } = usePollingQuery<ApplicationLog>(
     ['applications', app.id, 'logs', 'orchestrator'],
-    () => getApplicationLogsAction(app.id, 'orchestrator', 500),
+    () => getApplicationLogsAction(app.id, 'orchestrator', 500).then(unwrapActionResult),
     { revalidateOnMount: false }
   )
   const observation = JSON.stringify([app.id, app.containerId, app.lifecycleStage, firstFrameAt])

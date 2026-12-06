@@ -304,7 +304,7 @@ export const DisplayViewerEmbed = ({
     if (session && !session.viewerServiceConfigured) {
       error = { description: 'The live display service is not ready.', recovery: 'retry' }
     } else if (session?.viewerError?.code === 'adb_missing') {
-      error = { description: 'This app image does not support live display access.', recovery: 'app' }
+      error = { description: 'ADB is unavailable in the managed display service.', recovery: 'retry' }
     }
 
     return (

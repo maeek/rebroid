@@ -5,6 +5,7 @@ import { getToastErrorDescription } from '@/features/applications/viewer/utils/v
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { toast } from '@/hooks/use-toast'
 import { getApplicationLogsAction } from '@/server/orchestrator/applications/actions/runtime/log-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { isSourceUnavailableForApp, unavailableSourceMessage, type LogSource } from './app-logs-utils'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { ApplicationLog } from '@/shared/contracts/application'
@@ -30,7 +31,7 @@ export const useApplicationLogs = ({ app, enabled = true, loadWhenEnabled = fals
     mutate: refreshLogs
   } = usePollingQuery<ApplicationLog>(
     ['applications', app?.id, 'logs', source],
-    () => getApplicationLogsAction(app!.id, source, 500),
+    () => getApplicationLogsAction(app!.id, source, 500).then(unwrapActionResult),
     {
       enabled: Boolean(app) && enabled && !sourceUnavailable,
       intervalMs: enabled && isLive ? 3000 : null,
