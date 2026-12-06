@@ -4,6 +4,7 @@ import { useRef } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { ShortcutItemButton, type ShortcutItemActions } from './shortcut-item-button'
 import type { DeviceShortcut } from '@/shared/contracts/workflow-shortcut'
 
@@ -20,6 +21,7 @@ export function DeviceShortcutRow({ shortcut, ...actions }: ShortcutItemActions 
         {...actions}
         buttonRef={ref}
         href={href}
+        artwork={managed ? undefined : <ExternalDeviceArtwork />}
         current={pathname === href}
         name={shortcut.name}
         summary={shortcut.name === shortcut.targetName ? kind : kind + ' · ' + shortcut.targetName}

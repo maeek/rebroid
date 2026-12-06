@@ -132,7 +132,6 @@ export function DeviceTile({
             >
               {externalDeviceStatusLabel[device.connection.state]}
             </span>
-            <span className={styles.action}>{action}</span>
           </>
         )}
       </Link>
@@ -152,13 +151,6 @@ export function DeviceTile({
             {externalDeviceStatusLabel[device.connection.state]}
           </span>
           {identifier && <span className={styles.status}>{identifier}</span>}
-          <Link
-            className={styles.action}
-            href={actionHref}
-            prefetch={false}
-          >
-            {actionLabel}
-          </Link>
         </div>
       )}
       {attachmentId && (

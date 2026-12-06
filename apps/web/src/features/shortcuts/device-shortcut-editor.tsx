@@ -18,6 +18,7 @@ import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { saveDeviceShortcutAction } from '@/server/shortcuts/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import type { DeviceShortcut, ShortcutScope, ShortcutDeviceOption } from '@/shared/contracts/workflow-shortcut'
 
 type Props = {
@@ -115,6 +116,7 @@ export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onS
               options={
                 options?.map(item => ({
                   value: item.kind + ':' + item.id,
+                  Artwork: item.kind === 'external' ? ExternalDeviceArtwork : undefined,
                   label: item.name,
                   description: item.description,
                   group: item.kind === 'managed' ? 'Virtual devices' : 'External devices'

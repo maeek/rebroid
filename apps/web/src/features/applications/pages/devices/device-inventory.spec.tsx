@@ -41,7 +41,12 @@ it('puts the managed tiles above the external phone screens and keeps tile actio
   const tile = within(results).getByRole('link', { name: 'Open Warehouse scanner' })
   expect(tile).toBeVisible()
   expect(within(results).queryByRole('button', { name: 'Actions for Warehouse scanner' })).toBeNull()
+  expect(within(results).queryByRole('link', { name: 'Open live screen' })).toBeNull()
   fireEvent.contextMenu(tile)
+  expect(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Open live screen' })).toHaveAttribute(
+    'href',
+    expect.stringMatching(/^\/viewer\/devices\/[^/]+$/)
+  )
   expect(
     within(await screen.findByRole('menu', { name: 'Actions for Warehouse scanner' })).getByRole('menuitem', {
       name: 'Configuration'

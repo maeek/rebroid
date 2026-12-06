@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, type RefObject } from 'react'
+import { useRef, type ReactNode, type RefObject } from 'react'
 import {
   IconCheck,
   IconDots,
@@ -30,6 +30,7 @@ export function ShortcutItemButton({
   buttonRef,
   href,
   current = false,
+  artwork,
   name,
   summary,
   busy,
@@ -42,6 +43,7 @@ export function ShortcutItemButton({
   onRun
 }: ShortcutItemActions & {
   href?: string
+  artwork?: ReactNode
   current?: boolean
   buttonRef: RefObject<HTMLButtonElement | null>
   name: string
@@ -94,10 +96,12 @@ export function ShortcutItemButton({
           current && !selecting && 'text-primary'
         )}
       >
-        <Icon
-          aria-hidden
-          className='size-4'
-        />
+        {(!selecting && artwork) || (
+          <Icon
+            aria-hidden
+            className='size-4'
+          />
+        )}
       </span>
       <span className='pointer-events-none grid min-w-0 gap-0.5'>
         <span className='truncate text-sm font-medium leading-5'>{name}</span>

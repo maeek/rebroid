@@ -28,6 +28,7 @@ import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppSnapshotPreview } from '@/shared/ui/app-icon/app-snapshot-preview'
 import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
+import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { NavigationHint } from './navigation-hint'
 import { variantStyles, type NavigationVariant } from './protected-navigation-config'
 import { handleShellLink, type ShellNavigationHandler } from './shell-navigation-handler'
@@ -72,14 +73,7 @@ export const RecentAppLink = ({
   const detailHref = app.connectionHref ?? `${href}?view=configuration`
   const label = app.ownerDisplayName ? `${app.name} · ${app.ownerDisplayName}` : app.name
   const icon = app.connectionHref ? (
-    <span
-      aria-hidden='true'
-      className='grid size-6 shrink-0 place-items-center'
-    >
-      <span className='flex h-[22px] w-[13px] justify-center rounded-[3px] border border-slate-400 bg-linear-to-br from-slate-600 to-slate-900'>
-        <span className='mt-px h-px w-1 rounded-full bg-slate-300' />
-      </span>
-    </span>
+    <ExternalDeviceArtwork />
   ) : (
     <AppIcon
       appName={app.name}

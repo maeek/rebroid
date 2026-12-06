@@ -24,6 +24,7 @@ import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
+import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import type { ShortcutOptions } from '@/shared/contracts/workflow-shortcut'
 
 export function RunWorkflowOnDevice({
@@ -187,6 +188,7 @@ function WorkflowDeviceChoices({
           placeholder='Choose a target'
           options={targets.map(item => ({
             value: item.kind + ':' + item.id,
+            Artwork: item.kind === 'external' ? ExternalDeviceArtwork : undefined,
             label: item.name,
             description: item.description ?? item.id,
             group: item.kind === 'managed' ? inventoryLabels.managed : inventoryLabels.external

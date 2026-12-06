@@ -1,6 +1,6 @@
 # Operator console
 
-Open **Devices** to find a virtual Android device, phone, or VM. Virtual devices appear as launcher icons above the external device previews. Use **Add device** to create a virtual device or connect an existing one.
+Open **Devices** to find a virtual Android device, phone, or VM. Virtual devices appear as launcher icons above the external device previews. Right-click or long-press a running virtual device and choose **Open live screen**. Select a verified external device’s screen preview to open its viewer. Use **Add device** to create a virtual device or connect an existing one.
 
 On desktop, choose the magnifying glass in the page header or press **⌘K** (**Ctrl+K** on Windows and Linux). On a phone, open **Shortcuts** in the bottom navigation and type in the search field. Clear the field to see your pinned shortcuts again. Matches from the current page appear first, followed by pages and resources you can access elsewhere in Rebroid. On a page with several lists, use **Search in** to switch lists. Use the arrow keys and Enter, or tap a result on your phone. The keyboard shortcut also works in the device viewer.
 

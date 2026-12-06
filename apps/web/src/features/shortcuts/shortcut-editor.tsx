@@ -24,6 +24,7 @@ import { deleteShortcutAction, saveShortcutAction } from '@/server/shortcuts/act
 import { ActionResultError } from '@/shared/actions/action-result'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { missingShortcutInputs } from '@/shared/model/shortcut-inputs'
+import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import type {
   ShortcutScope,
   WorkflowShortcut,
@@ -274,6 +275,7 @@ export function ShortcutEditor({
                 value={target ? targetValue : ''}
                 options={targets.map(item => ({
                   value: item.kind + ':' + item.id,
+                  Artwork: item.kind === 'external' ? ExternalDeviceArtwork : undefined,
                   label: item.name,
                   group: item.kind === 'managed' ? inventoryLabels.managed : inventoryLabels.external
                 }))}

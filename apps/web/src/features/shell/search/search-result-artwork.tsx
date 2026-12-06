@@ -23,7 +23,7 @@ import {
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { cn } from '@/lib/utils'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
-import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/utils/hsl-from-text'
+import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import type { LocalSearchItem } from '@/shared/ui/workspace-search/search-context'
 
 const icons: Readonly<Record<string, NonNullable<LocalSearchItem['Icon']>>> = {
@@ -56,8 +56,8 @@ export function SearchResultArtwork({ item, scope }: { item: LocalSearchItem; sc
   const categoryIcon = Object.hasOwn(icons, category) ? icons[category] : undefined
   const RowIcon = item.Icon ?? categoryIcon ?? (pageSection ? IconSection : IconFile)
   const isApk = artwork?.kind === 'apk'
-  const isDevice = artwork?.kind === 'device'
   const Icon = isApk ? IconBrandAndroid : RowIcon
+  if (artwork?.kind === 'device') return <ExternalDeviceArtwork className='size-8' />
   if (artwork?.kind === 'app') {
     return (
       <span
@@ -83,21 +83,7 @@ export function SearchResultArtwork({ item, scope }: { item: LocalSearchItem; sc
         isApk && 'bg-success/10 text-success'
       )}
     >
-      {isDevice ? (
-        <span className="grid h-7 aspect-[384/812] place-items-center bg-[url('/illustrations/device-frame.webp')] bg-contain bg-center bg-no-repeat">
-          <span
-            className='grid h-[83%] w-[82%] place-items-center rounded-[2px]'
-            style={{
-              backgroundColor: getHslColorFromCharCode(item.title, '58%', '74%'),
-              color: getHslColorFromCharCodeForeground(item.title)
-            }}
-          >
-            <IconBrandAndroid className='size-2' />
-          </span>
-        </span>
-      ) : (
-        <Icon className='size-[1.125rem]' />
-      )}
+      <Icon className='size-[1.125rem]' />
       {src && (
         <img
           key={src}

@@ -98,19 +98,12 @@
   color: hsl(var(--foreground-muted));
   font-size: 0.8125rem;
 }
-.action,
 .details {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 2rem;
   font-size: 0.875rem;
-}
-.action {
-  color: hsl(var(--primary));
-  font-weight: 500;
-}
-.details {
   color: hsl(var(--foreground-muted));
   text-decoration: underline;
   text-underline-offset: 0.2em;

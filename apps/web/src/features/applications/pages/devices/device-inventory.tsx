@@ -230,6 +230,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
       >
         <AppsListItem
           launcher
+          liveScreenHref={primary.label === 'Open live screen' ? primary.href : null}
           as='div'
           app={device}
           showOwner={!owned}
@@ -239,17 +240,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
           canDelete={managed.canDelete}
           canViewSnapshot={owned && managed.canViewSnapshots}
         />
-        <div className='mt-1 flex flex-wrap items-center justify-center gap-x-2 px-1 text-xs text-foreground-muted empty:hidden'>
-          {identifier && <span>{identifier}</span>}
-          {!c.isManaging && primary.label === 'Open live screen' && primary.href && (
-            <Link
-              className='flex min-h-7 items-center text-primary hover:underline'
-              href={primary.href}
-            >
-              {primary.label}
-            </Link>
-          )}
-        </div>
+        {identifier && <p className='mt-1 px-1 text-center text-xs text-foreground-muted'>{identifier}</p>}
         {match && <p className='break-all px-1 text-center text-xs text-foreground-muted'>{match}</p>}
       </li>
     )

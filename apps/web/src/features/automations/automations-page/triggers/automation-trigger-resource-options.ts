@@ -1,3 +1,4 @@
+import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import type { AndroidApplication } from '@/shared/contracts/application'
 import type { AutomationOption } from '@/shared/contracts/automation'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
@@ -35,6 +36,7 @@ export type TriggerApplication = ReturnType<typeof toTriggerApplication> | Retur
 
 export function triggerApplicationOption(application: TriggerApplication) {
   return {
+    Artwork: 'transport' in application ? ExternalDeviceArtwork : undefined,
     value: application.id,
     label: application.name,
     description:

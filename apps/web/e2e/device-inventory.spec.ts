@@ -120,7 +120,7 @@ test('the inventory stacks both original galleries and keeps header controls apa
   await expect(external).toHaveCount(0)
   await filterGrid(page, 'Lab phone')
   await expect(managed).toHaveCount(0)
-  await expect(external.getByRole('link', { name: 'Reconnect', exact: true })).toBeVisible()
+  await expect(external.getByRole('link', { name: 'Reconnect — Lab phone', exact: true })).toBeVisible()
   await filterGrid(page, '')
   await filter.click()
   const sheet = page.getByRole('dialog', { name: 'Filter and sort devices' })

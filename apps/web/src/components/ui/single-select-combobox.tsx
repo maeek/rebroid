@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ComponentType } from 'react'
 import { Combobox } from '@base-ui/react/combobox'
 import { IconCheck, IconChevronDown } from '@tabler/icons-react'
 import {
@@ -12,7 +12,14 @@ import {
 import { cn } from '@/lib/utils'
 import { popupFadeClassName } from './feedback-motion'
 
-type Option = { value: string; label: string; description?: string; keywords?: string[]; group?: string }
+type Option = {
+  Artwork?: ComponentType
+  value: string
+  label: string
+  description?: string
+  keywords?: string[]
+  group?: string
+}
 type OptionGroup = { label: string; items: string[] }
 type Props = {
   options: Option[]
@@ -62,12 +69,22 @@ export const SingleSelectCombobox = ({
   }, [options, optionsByValue])
   const renderItem = (itemValue: string) => {
     const option = optionsByValue.get(itemValue)
+    const Artwork = option?.Artwork
     return (
       <Combobox.Item
         key={itemValue}
         value={itemValue}
-        className={cn('relative grid gap-0.5 px-3 py-2 pr-9 text-sm touch:text-base/6', selectableItemClassName)}
+        className={cn(
+          'relative grid gap-0.5 px-3 py-2 pr-9 text-sm touch:text-base/6',
+          selectableItemClassName,
+          Artwork && 'grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2'
+        )}
       >
+        {Artwork && (
+          <span className='row-span-2'>
+            <Artwork />
+          </span>
+        )}
         <span className='[overflow-wrap:anywhere]'>{option?.label ?? itemValue}</span>
         {option?.description ? (
           <span className='text-xs text-foreground-muted [overflow-wrap:anywhere] touch:text-sm/5'>

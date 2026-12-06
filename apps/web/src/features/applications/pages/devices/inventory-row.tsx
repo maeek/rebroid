@@ -7,6 +7,8 @@ import { useAppsListContext } from '@/features/applications/list/components/apps
 import { useOpenAppAsMe } from '@/hooks/use-open-app-as-me'
 import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
+import { AppIcon } from '@/shared/ui/app-icon/app-icon'
+import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import {
   deviceAction,
   managementLabels,
@@ -52,6 +54,15 @@ export function InventoryRow({
           checked={selected}
           onChange={() => actions.toggleSelected(device.id)}
         />
+      )}
+      {managed ? (
+        <AppIcon
+          appName={device.name}
+          icon={device.icon}
+          className='size-6 text-[0.6rem]'
+        />
+      ) : (
+        <ExternalDeviceArtwork />
       )}
       <div className='min-w-0 flex-1'>
         <Link

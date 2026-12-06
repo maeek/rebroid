@@ -1,4 +1,5 @@
-import { IconPlayerPlayFilled, IconPlayerStopFilled, IconTrash, IconX } from '@tabler/icons-react'
+import { IconDeviceMobile, IconPlayerPlayFilled, IconPlayerStopFilled, IconTrash, IconX } from '@tabler/icons-react'
+import Link from 'next/link'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
 import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
@@ -9,6 +10,7 @@ import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 export const AppsListItem = ({
   as,
   launcher = false,
+  liveScreenHref,
   app,
   showOwner = false,
   canClone = false,
@@ -19,6 +21,7 @@ export const AppsListItem = ({
 }: {
   as?: 'li' | 'div'
   launcher?: boolean
+  liveScreenHref?: string | null
   app: AppGalleryItem
   showOwner?: boolean
   canClone?: boolean
@@ -58,6 +61,17 @@ export const AppsListItem = ({
       onSelect={canStop || canDelete ? () => startManaging(app.id) : undefined}
       actions={
         <>
+          {liveScreenHref && (
+            <DropdownMenuItem asChild>
+              <Link
+                href={liveScreenHref}
+                prefetch={false}
+              >
+                <IconDeviceMobile aria-hidden />
+                Open live screen
+              </Link>
+            </DropdownMenuItem>
+          )}
           {(app.running ? canStop : canStart) ? (
             <DropdownMenuItem
               className='gap-2'
