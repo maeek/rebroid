@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import type { RefObject } from 'react'
 import {
   addViewerKeyboardRelay,
+  listenForViewerWorkspaceSearch,
   keyboardCaptureMessageType,
   viewerControlCommandEventType,
   viewerControlMessageType
@@ -84,14 +85,20 @@ export const useKeyboardRelay = (
   enabled: boolean
 ) => {
   useEffect(() => {
-    if (!viewerSrc || !enabled || typeof window === 'undefined') {
+    if (!viewerSrc || typeof window === 'undefined') {
       return
     }
 
-    return addViewerKeyboardRelay({
+    const stopSearch = listenForViewerWorkspaceSearch(viewerFrameRef.current)
+    if (!enabled) return stopSearch
+    const stop = addViewerKeyboardRelay({
       getTargetOrigin: () => window.location.origin,
       getTargetWindow: () => viewerFrameRef.current?.contentWindow,
       isEnabled: () => true
     })
+    return () => {
+      stop()
+      stopSearch()
+    }
   }, [enabled, viewerFrameRef, viewerSrc])
 }

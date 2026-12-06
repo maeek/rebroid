@@ -48,7 +48,10 @@ test('the live main display follows its dock as a virtual display appears and di
   for (const orientation of ['portrait', 'landscape'] as const) {
     await openVirtualDisplay(page, orientation)
     await expect(virtualDisplay).toBeVisible()
-    expect((await dock.boundingBox())!.x).toBeLessThan(initialX - 100)
+    await expect.poll(async () => (await dock.boundingBox())!.x).toBeLessThan(initialX)
+    const virtualBounds = (await virtualDisplay.boundingBox())!
+    const mainBounds = (await dock.boundingBox())!
+    expect(mainBounds.x + mainBounds.width).toBeLessThanOrEqual(virtualBounds.x + 1)
     expect(await workspace.evaluate(element => element.scrollLeft)).toBe(0)
     await expectAligned()
 
@@ -118,7 +121,7 @@ test('display headers and the compact switcher activate the display while keepin
   await workspace.evaluate(element => element.style.removeProperty('width'))
 
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByRole('button', { name: 'Open live screen', exact: true }).click()
+  await page.getByRole('button', { name: 'Device', exact: true }).click()
   await expect(switcher).toHaveCount(0)
   await expect(mainHeader).toHaveCount(0)
   await page.getByRole('button', { name: 'Main display' }).click()
@@ -146,7 +149,7 @@ test('the mobile device view fits a narrow, short viewport and retains both fram
   const appName = 'Inventory worker with a long name that needs to be truncated on mobile'
   await page.goto(`/skeleton-contract-test?editor=docked-viewer&app-name=${encodeURIComponent(appName)}`)
 
-  const device = page.getByRole('button', { name: 'Open live screen', exact: true })
+  const device = page.getByRole('button', { name: 'Device', exact: true })
   const exit = page.getByRole('button', { name: 'Back to Overview' })
   const mobileNavigation = page.getByRole('navigation', { name: 'Mobile navigation' })
   const controls = page.getByRole('group', { name: 'Device controls' })
@@ -155,16 +158,17 @@ test('the mobile device view fits a narrow, short viewport and retains both fram
   const appHeader = page.getByRole('group', { name: 'App workspace view' })
   const home = appHeader.getByRole('link', { name: 'Home' })
   const title = page.getByRole('heading', { level: 1, name: appName, exact: true })
-  await expect(home).toHaveAttribute('href', '/apps')
+  await expect(home).toHaveAttribute('href', '/devices')
   await expect(home.locator('.tabler-icon-home')).toBeVisible()
-  await expect(appHeader.getByText(appName, { exact: true })).toBeHidden()
-  await expect(title).toBeVisible()
+  await expect(appHeader.getByRole('heading', { name: appName, exact: true })).toBeVisible()
+  await expect(appHeader.getByText('Error', { exact: true })).toBeVisible()
+  await expect(title).toHaveCount(1)
   await expect(title).toHaveAttribute('title', appName)
   await expect(title).toHaveCSS('text-overflow', 'ellipsis')
   expect(await title.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true)
-  await expect(appHeader.getByRole('button')).toHaveCount(1)
+  await expect(appHeader.getByRole('button', { name: 'Start', exact: true })).toBeVisible()
   const [homeBounds, deviceBounds] = await Promise.all([home.boundingBox(), device.boundingBox()])
-  expect(homeBounds!.y).toBeCloseTo(deviceBounds!.y)
+  expect(deviceBounds!.y).toBeGreaterThanOrEqual(homeBounds!.y)
   expect(homeBounds!.height).toBeGreaterThanOrEqual(44)
   expect(deviceBounds!.height).toBeGreaterThanOrEqual(44)
   expect(homeBounds!.y).toBeLessThan(16)
@@ -297,7 +301,7 @@ test('focused media keeps keyboard capture after blur, and the clipboard verifie
   })
   await page.goto('/skeleton-contract-test?editor=docked-viewer')
   if (isMobile) {
-    await page.getByRole('button', { name: 'Open live screen', exact: true }).tap()
+    await page.getByRole('button', { name: 'Device', exact: true }).tap()
   } else {
     await page.getByRole('button', { name: 'Enable keyboard capture' }).click()
     await frame.focus()
@@ -367,7 +371,7 @@ for (const display of ['Main display', 'Virtual display'] as const) {
       })
     )
     await page.goto('/skeleton-contract-test?editor=docked-viewer&virtual-display=portrait')
-    await page.getByRole('button', { name: 'Open live screen', exact: true }).tap()
+    await page.getByRole('button', { name: 'Device', exact: true }).tap()
     if (display === 'Virtual display') {
       await page.getByRole('button', { name: 'Main display', exact: true }).tap()
       await page.getByRole('menuitemradio', { name: display }).tap()

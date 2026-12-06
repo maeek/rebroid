@@ -40,6 +40,7 @@ export const RuntimeFileList = ({
   canManageFiles,
   error,
   files,
+  folderEntries = files,
   focusRequest,
   isDownloading,
   loading,
@@ -61,6 +62,7 @@ export const RuntimeFileList = ({
   canManageFiles: boolean
   error: Error | null
   files: ApplicationRuntimeFile[]
+  folderEntries?: ApplicationRuntimeFile[]
   focusRequest?: { path?: string } | null
   isDownloading?: (path: string) => boolean
   loading: boolean
@@ -193,7 +195,16 @@ export const RuntimeFileList = ({
     >
       <DataGridWorkspace
         search={searchQuery}
+        searchLocallyByDefault
         searchPlaceholder='Search this folder'
+        searchItems={() =>
+          folderEntries.map(entry => ({
+            key: entry.path,
+            title: entry.name,
+            detail: entry.type === 'directory' ? 'Folder' : 'File',
+            open: () => onOpen(entry)
+          }))
+        }
         onSearchChange={onSearchChange}
         onSearch={onSearchChange}
         disabled={loading}

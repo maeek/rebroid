@@ -1,7 +1,9 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
-import { Disclosure, DisclosureSummary } from '@/components/ui/disclosure'
+import { useId, useState, type ReactNode } from 'react'
+import { IconAdjustmentsHorizontal } from '@tabler/icons-react'
+import { Button } from '@/components/ui/button'
+import { DisclosureChevron } from '@/components/ui/disclosure'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { AiModelCatalogFields } from './ai-model-catalog-fields'
 import { AiModelMenu } from './ai-model-menu'
@@ -44,6 +46,12 @@ export const AiModelPicker = ({
   onRecheckHealth?: () => void
 }) => {
   const [open, setOpen] = useState(defaultOpen ?? false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const settingsId = useId()
+  const changeOpen = (next: boolean) => {
+    setOpen(next)
+    if (!next) setSettingsOpen(false)
+  }
   const hasVisionPicker = Boolean(onVisionProviderChange && onVisionModelChange)
   const showReadOnlyPlannerChip =
     !trigger &&
@@ -67,7 +75,7 @@ export const AiModelPicker = ({
   return (
     <Popover
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={changeOpen}
     >
       {trigger ? (
         <PopoverTrigger asChild>{trigger}</PopoverTrigger>
@@ -84,44 +92,66 @@ export const AiModelPicker = ({
         side='top'
         align='end'
         aria-label='Choose AI model'
-        className='max-h-[var(--available-height)] w-[min(calc(100vw-2rem),22rem)] overflow-y-auto transform-gpu overscroll-contain p-2'
+        className='max-h-[var(--available-height)] w-[min(calc(100vw-2rem),19rem)] overflow-y-auto transform-gpu overscroll-contain p-2'
       >
-        <div className='grid gap-3'>
+        <div className='grid gap-2'>
           <AiModelMenu
             catalog={catalog}
             providerId={selectedProvider?.id}
             modelId={selectedModel?.id}
             onSelect={(providerId, modelId) => {
               onSelectModel(providerId, modelId)
-              setOpen(false)
+              changeOpen(false)
             }}
           />
-          {advanced || (hasVisionPicker && visionCatalog.length > 0) ? (
-            <Disclosure className='group px-2'>
-              <DisclosureSummary className='cursor-pointer rounded-control py-2 text-xs text-foreground-muted outline-none focus-visible:ring-2 focus-visible:ring-ring'>
-                More options
-              </DisclosureSummary>
-              <div className='grid gap-4 pb-2 pt-3'>
-                {visionCatalog.length > 0 && onVisionProviderChange && onVisionModelChange ? (
-                  <AiModelCatalogFields
-                    vision
-                    catalog={visionCatalog}
-                    selectedProvider={selectedVisionProvider}
-                    selectedModel={selectedVisionModel}
-                    onProviderChange={onVisionProviderChange}
-                    onModelChange={onVisionModelChange}
-                  />
+          {selectedModel && (advanced || (hasVisionPicker && visionCatalog.length > 0) || onRecheckHealth) ? (
+            <div className='border-t border-control-border/35 pt-1'>
+              <Button
+                variant='ghost'
+                type='button'
+                aria-expanded={settingsOpen}
+                aria-controls={settingsId}
+                className='h-auto min-h-9 w-full justify-start gap-2 px-2 text-sm font-normal text-foreground-muted touch:min-h-11'
+                onClick={() => setSettingsOpen(value => !value)}
+              >
+                <IconAdjustmentsHorizontal
+                  aria-hidden
+                  className='size-4'
+                />
+                Run settings
+                <DisclosureChevron
+                  open={settingsOpen}
+                  className='ml-auto size-4'
+                />
+              </Button>
+              <div
+                id={settingsId}
+                hidden={!settingsOpen}
+              >
+                {settingsOpen ? (
+                  <div className='grid gap-3 px-2 pb-2 pt-2'>
+                    {visionCatalog.length > 0 && onVisionProviderChange && onVisionModelChange ? (
+                      <AiModelCatalogFields
+                        vision
+                        catalog={visionCatalog}
+                        selectedProvider={selectedVisionProvider}
+                        selectedModel={selectedVisionModel}
+                        onProviderChange={onVisionProviderChange}
+                        onModelChange={onVisionModelChange}
+                      />
+                    ) : null}
+                    {advanced}
+                    <AiModelPickerHealthFooter
+                      health={health}
+                      isCheckingHealth={isCheckingHealth}
+                      selectedModel={selectedModel}
+                      onRecheckHealth={onRecheckHealth}
+                    />
+                  </div>
                 ) : null}
-                {advanced}
               </div>
-            </Disclosure>
+            </div>
           ) : null}
-          <AiModelPickerHealthFooter
-            health={health}
-            isCheckingHealth={isCheckingHealth}
-            selectedModel={selectedModel}
-            onRecheckHealth={onRecheckHealth}
-          />
         </div>
       </PopoverContent>
     </Popover>

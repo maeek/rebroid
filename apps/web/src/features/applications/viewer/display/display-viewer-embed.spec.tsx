@@ -46,7 +46,7 @@ it('shows a safe account recovery action without exposing the grant error', asyn
   )
 
   const error = within(await screen.findByRole('alert'))
-  expect(error.getByRole('link', { name: 'Back to apps' })).toHaveAttribute('href', '/apps')
+  expect(error.getByRole('link', { name: 'Back to devices' })).toHaveAttribute('href', '/devices')
   expect(error.getByText('Reference: display-request')).toBeVisible()
   expect(error.queryByText('Private ownership detail')).toBeNull()
   expect(error.queryByRole('button', { name: 'Try again' })).toBeNull()
@@ -185,7 +185,7 @@ it('surfaces a permanent session failure during the startup window', async () =>
       />
     )
     await act(() => vi.advanceTimersByTimeAsync(0))
-    expect(screen.getByRole('link', { name: 'Back to apps' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Back to devices' })).toBeVisible()
     await act(() => vi.advanceTimersByTimeAsync(9_000))
     expect(openSession).toHaveBeenCalledTimes(1)
     unmount()

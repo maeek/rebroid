@@ -74,9 +74,9 @@ test('narrow screens open the current section first and switch to a mounted devi
 
   await page.goto('/skeleton-contract-test?editor=app-resource-loading')
   const switcher = page.getByRole('group', { name: 'App workspace view' })
-  await expect(switcher.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/apps')
-  await expect(switcher.getByRole('button')).toHaveCount(1)
-  await expect(switcher.getByRole('button', { name: 'Device' })).toBeDisabled()
+  await expect(switcher.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/devices')
+  await expect(switcher.getByRole('button', { name: 'Start', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Device', exact: true })).toBeDisabled()
 
   await page.route('**/preview-display-frame', route =>
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><body data-preview-display></body>' })
@@ -87,7 +87,7 @@ test('narrow screens open the current section first and switch to a mounted devi
   await expect(layout).toBeHidden()
   await expect(pane).toBeHidden()
   await composer.fill('Open Downloads')
-  const device = switcher.getByRole('button', { name: 'Open live screen' })
+  const device = page.getByRole('button', { name: 'Device', exact: true })
   const exit = page.getByRole('button', { name: 'Back to AI agent' })
   await device.press('Enter')
   await expect(pane).toBeVisible()
@@ -378,7 +378,10 @@ test('stopped devices retain drafts and model settings fit short screens', async
   await page.getByRole('button', { name: /^Agent settings:/ }).click()
   await expect(page.getByRole('button', { name: 'Device agent', exact: true })).toBeVisible()
   await expect(page.getByRole('spinbutton', { name: 'Run time limit' })).toBeHidden()
-  await page.getByText('More options', { exact: true }).click()
+  const settings = page.getByRole('button', { name: 'Run settings' })
+  await settings.focus()
+  await settings.press('Enter')
+  await expect(settings).toHaveAttribute('aria-expanded', 'true')
   await expect(page.getByRole('spinbutton', { name: 'Run time limit' })).toBeVisible()
   await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('agent-settings.png') })
   await page.keyboard.press('Escape')
@@ -412,13 +415,52 @@ test('model selection is direct and restores focus without exposing advanced con
   await expect(trigger).toBeFocused()
 })
 
+test('phone drafts stay readable with and without a model', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  await page.goto('/skeleton-contract-test?editor=agent&conversation=no-model')
+  const composer = page.locator('[data-slot=ai-prompt-composer]')
+  const draft = composer.getByRole('textbox')
+  const hint = composer.getByRole('status')
+  const boxBeforeTyping = (await composer.boundingBox())!
+  expect(boxBeforeTyping.y + boxBeforeTyping.height).toBeLessThanOrEqual(780)
+  await expect(hint).toHaveText('Sending requires a ready device and an enabled AI model.')
+  await expect(draft).toHaveAccessibleDescription(await hint.innerText())
+  await expect(composer.getByRole('button')).toHaveCount(1)
+  await draft.fill('Inspect the display')
+  await draft.press('Enter')
+  await expect(draft).toHaveValue('Inspect the display')
+  await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('agent-phone-no-model.png') })
+
+  await page.goto('/skeleton-contract-test?editor=agent')
+  const trigger = composer.getByRole('button', { name: /^Agent settings:/ })
+  await trigger.click()
+  const picker = page.getByRole('dialog', { name: 'Choose AI model' })
+  await picker.getByRole('button', { name: 'Run settings' }).click()
+  const limit = picker.getByRole('spinbutton', { name: 'Run time limit' })
+  await limit.fill('8')
+  await expect(picker.getByRole('button', { name: 'Check connection' })).toBeVisible()
+  const box = (await picker.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(390)
+  await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('agent-phone-run-settings.png') })
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  await expect(picker.getByRole('button', { name: 'Run settings' })).toHaveAttribute('aria-expanded', 'false')
+  await picker.getByRole('button', { name: 'Run settings' }).click()
+  await expect(limit).toHaveValue('8')
+})
+
 test('agent surfaces stay consistent through themes and loading', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   for (const theme of ['light', 'dark', 'oled']) {
     await page.addInitScript(mode => localStorage.setItem('theme', mode), theme)
     await page.goto('/skeleton-contract-test?editor=agent&conversation=no-model')
     await expect(page.locator('html')).toHaveClass(new RegExp(theme))
-    await expect(page.getByText('Configure an enabled AI provider and model before sending.')).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Message the device agent' })).toHaveAccessibleDescription(
+      'Sending requires a ready device and an enabled AI model.'
+    )
+    await expect(page.getByRole('button', { name: /^Agent settings:/ })).toHaveCount(0)
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath(`agent-${theme}.png`) })
     expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1)
   }
@@ -509,7 +551,7 @@ test('viewer layout keeps breadcrumbs above the device and preserves the mounted
   const initialBreadcrumbs = (await breadcrumbs.boundingBox())!
   const initialNavigation = (await navigation.boundingBox())!
   const initialFrame = (await frame.boundingBox())!
-  const appsCrumb = (await breadcrumbs.getByRole('link', { name: inventoryLabels.managed }).boundingBox())!
+  const appsCrumb = (await breadcrumbs.getByRole('link', { name: inventoryLabels.managedLink }).boundingBox())!
   const layoutButton = (await layout.boundingBox())!
   expect(Math.abs(layoutButton.y + layoutButton.height / 2 - (appsCrumb.y + appsCrumb.height / 2))).toBeLessThan(2)
   await frame.evaluate(element => element.setAttribute('data-retained', 'true'))

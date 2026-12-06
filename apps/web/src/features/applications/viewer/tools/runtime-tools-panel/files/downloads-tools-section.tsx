@@ -184,6 +184,7 @@ const RuntimeFiles = ({ appId, scope, canManageFiles }: { appId: string; scope: 
           canManageFiles={canManageFiles}
           error={browser.error}
           files={browser.files}
+          folderEntries={browser.folderEntries}
           isDownloading={browser.isDownloading}
           focusRequest={fileActionFocus?.folder === currentPath ? fileActionFocus : null}
           onFocusRestored={restoreFileFocus}

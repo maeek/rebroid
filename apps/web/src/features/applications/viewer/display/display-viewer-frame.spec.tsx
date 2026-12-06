@@ -158,3 +158,20 @@ it('accepts the minimize shortcut only from its own frame when keyboard capture 
   reportShortcut(viewer.contentWindow!, window.location.origin)
   expect(onMinimizeShortcut).toHaveBeenCalledOnce()
 })
+
+it.each([true, false])('opens workspace search from the focused frame with keyboard capture %s', capture => {
+  render(
+    <DisplayViewerFrame
+      src='/viewer/main'
+      keyboardCaptureEnabled={capture}
+    />
+  )
+  const frame = screen.getByTitle<HTMLIFrameElement>('display viewer')
+  const target = frame.contentWindow!
+  const post = vi.spyOn(target, 'postMessage')
+  const open = vi.fn((event: Event) => event.preventDefault())
+  window.addEventListener('rebroid-open-workspace-search', open, { once: true })
+  fireEvent.keyDown(target, { key: 'k', code: 'KeyK', metaKey: true })
+  expect(open).toHaveBeenCalledOnce()
+  expect(post).not.toHaveBeenCalledWith(expect.objectContaining({ type: keyboardEventMessageType }), expect.anything())
+})

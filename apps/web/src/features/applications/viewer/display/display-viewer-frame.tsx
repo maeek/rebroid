@@ -8,6 +8,7 @@ import {
 } from '@/features/applications/viewer/display/display-viewer-stream-status'
 import {
   addViewerKeyboardRelay,
+  listenForViewerWorkspaceSearch,
   keyboardCaptureMessageType,
   keyboardEventMessageType,
   viewerControlCommandEventType,
@@ -302,7 +303,7 @@ export const DisplayViewerFrame = ({
   }, [compact, getViewerOrigin, isActive, surfaceId])
 
   useEffect(() => {
-    if (!capturesKeyboard) return
+    if (!capturesKeyboard) return listenForViewerWorkspaceSearch(iframeRef.current)
     const lifetime = new AbortController()
     const signal = () => AbortSignal.any([lifetime.signal, AbortSignal.timeout(8000)])
     const prefix = src.startsWith('/external-display/') ? '/external-display' : ''

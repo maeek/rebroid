@@ -80,7 +80,7 @@ const EmbeddedViewerFallback = ({
   const layout = getViewerFrameLayout(app, viewerOrientation(app))
   let action: StateViewAction = { label: 'Try again', onClick: onRetry }
   if (error?.recovery === 'app') action = { label: 'Open app', href: appResourceHref(app.id) }
-  if (error?.recovery === 'apps') action = { label: 'Back to apps', href: '/apps' }
+  if (error?.recovery === 'apps') action = { label: 'Back to devices', href: '/devices' }
 
   return (
     <div className='flex w-full items-center justify-center'>

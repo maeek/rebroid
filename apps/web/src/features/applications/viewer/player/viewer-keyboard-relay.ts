@@ -46,6 +46,42 @@ const viewerKeyboardEventMessage = (event: KeyboardEvent) => ({
   scrollLock: event.getModifierState('ScrollLock')
 })
 
+function forwardWorkspaceShortcut(event: KeyboardEvent) {
+  if (
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.altKey ||
+    event.shiftKey ||
+    !(event.metaKey || event.ctrlKey) ||
+    event.key.toLowerCase() !== 'k'
+  )
+    return
+  const request = new CustomEvent('rebroid-open-workspace-search', {
+    cancelable: true,
+    detail: event.repeat
+  })
+  if (!window.dispatchEvent(request)) {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+}
+
+/** Keyboard events from a focused media document do not bubble through its iframe. */
+export function listenForViewerWorkspaceSearch(frame: HTMLIFrameElement | null) {
+  let source: Window | null
+  const bind = () => {
+    source?.removeEventListener('keydown', forwardWorkspaceShortcut, true)
+    source = frame?.contentDocument ? frame.contentWindow : null
+    source?.addEventListener('keydown', forwardWorkspaceShortcut, true)
+  }
+  bind()
+  frame?.addEventListener('load', bind)
+  return () => {
+    source?.removeEventListener('keydown', forwardWorkspaceShortcut, true)
+    frame?.removeEventListener('load', bind)
+  }
+}
+
 export const addViewerKeyboardRelay = ({
   getTargetOrigin,
   getTargetWindow,
@@ -59,6 +95,8 @@ export const addViewerKeyboardRelay = ({
     { target: Window; origin: string; message: ReturnType<typeof viewerKeyboardEventMessage> }
   >()
   const relayKeyboardEvent = (event: KeyboardEvent) => {
+    if (event.type === 'keydown') forwardWorkspaceShortcut(event)
+    if (event.defaultPrevented) return
     const key = event.code || event.key
     const held = pressed.get(key)
     if (event.type === 'keyup') {

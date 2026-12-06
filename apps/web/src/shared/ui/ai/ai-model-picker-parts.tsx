@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { IconChevronDown, IconRefresh } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
-import { controlSurfaceClassName, focusRingClassName } from '@/components/ui/surface'
+import { controlSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { aiModelDisplayName, aiProviderKindLabel } from '@/shared/model/ai-model-catalog'
 import { AiHealthIcon, aiHealthLabel } from './ai-health-indicator'
@@ -51,16 +51,13 @@ export const AiModelPickerTrigger = ({
   isCheckingHealth?: boolean
   selectedModel?: CatalogModel
 } & ComponentProps<'button'>) => (
-  <button
+  <Button
     type='button'
+    size='sm'
+    variant='ghost'
     aria-label={`Agent settings: ${aiModelDisplayName(selectedModel)}`}
-    title={aiModelDisplayName(selectedModel)}
     {...props}
-    className={cn(
-      'inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center justify-start gap-1.5 rounded-full px-2.5 text-sm text-foreground-muted hover:bg-control-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-50',
-      focusRingClassName,
-      className
-    )}
+    className={cn('min-w-0 max-w-full justify-start gap-1.5 text-foreground-muted hover:text-foreground', className)}
   >
     <span className='min-w-0 truncate text-xs font-medium'>{aiModelDisplayName(selectedModel)}</span>
     {(health && health.status !== 'ok') || isCheckingHealth ? (
@@ -71,7 +68,7 @@ export const AiModelPickerTrigger = ({
       />
     ) : null}
     <IconChevronDown className='size-3.5 shrink-0 opacity-60' />
-  </button>
+  </Button>
 )
 
 export const AiModelPickerHealthFooter = ({
@@ -87,7 +84,24 @@ export const AiModelPickerHealthFooter = ({
   onRecheckHealth?: () => void
   selectedModel?: CatalogModel
 }) => {
-  if (!onRecheckHealth) return null
+  if (!onRecheckHealth || !selectedModel) return null
+  if (!health && !isCheckingHealth) {
+    return (
+      <Button
+        type='button'
+        variant='ghost'
+        size='sm'
+        className='w-fit gap-2 px-0 text-foreground-muted'
+        onClick={onRecheckHealth}
+      >
+        <IconRefresh
+          aria-hidden
+          className='size-3.5'
+        />
+        Check connection
+      </Button>
+    )
+  }
 
   return (
     <div
@@ -111,7 +125,7 @@ export const AiModelPickerHealthFooter = ({
         type='button'
         variant='ghost'
         size='icon-sm'
-        disabled={!selectedModel || isCheckingHealth}
+        disabled={isCheckingHealth}
         aria-label='Re-check model health'
         onClick={onRecheckHealth}
       >

@@ -74,7 +74,7 @@ const chatSession = ({
     selectedProvider: undefined,
     selectedVisionModel: undefined,
     selectedVisionProvider: undefined,
-    selectionMessage: 'Configure an enabled AI provider and model before sending.',
+    selectionMessage: null,
     selectPrimaryModel: vi.fn(),
     setTimeoutMinutesInput: vi.fn(),
     setVisionModelId: vi.fn(),
@@ -119,7 +119,18 @@ describe('AiAgentToolsSection', () => {
 
     expect(screen.getByLabelText('Loading AI chat history')).toBeTruthy()
     expect(screen.getByPlaceholderText('Describe a task for this Android device…')).toBeTruthy()
-    expect(screen.getByText('No model')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Agent settings/ })).toBeNull()
+  })
+
+  it('distinguishes loading the catalog from a device with no enabled model', () => {
+    vi.mocked(useAiAgentChatSession).mockReturnValue(chatSession({ modelSettings: { isLoadingCatalog: true } }))
+    const { rerender } = render(<AiAgentToolsSection app={app} />)
+    const input = screen.getByRole('textbox', { name: 'Message the device agent' })
+    expect(input).toHaveAccessibleDescription('Loading available models…')
+    vi.mocked(useAiAgentChatSession).mockReturnValue(chatSession())
+    rerender(<AiAgentToolsSection app={app} />)
+    expect(input).toHaveAccessibleDescription('Enable a Device control model in AI providers to send tasks.')
+    expect(screen.queryByRole('button', { name: /^Agent settings/ })).toBeNull()
   })
 
   it('keeps the submitted prompt visible during history loading and a failed history read', () => {
@@ -147,11 +158,11 @@ describe('AiAgentToolsSection', () => {
     expect(screen.getByText('Give the device agent a task')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Inspect screen' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Suggestions' })).toBeNull()
-    expect(screen.getByText('No model')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Agent settings/ })).toBeNull()
     expect(screen.queryByLabelText('Loading AI chat history')).toBeNull()
   })
 
-  it('keeps history and settings visible but pauses device actions while stopped', () => {
+  it('explains both prerequisites in the draft and keeps sending disabled while stopped', () => {
     vi.mocked(useAiAgentChatSession).mockReturnValue(
       chatSession({
         canSubmit: true,
@@ -161,10 +172,12 @@ describe('AiAgentToolsSection', () => {
 
     render(<AiAgentToolsSection app={{ ...app, running: false, status: 'stopped' }} />)
 
-    expect(screen.getByText('Configure an enabled AI provider and model before sending.')).toBeTruthy()
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription(
+      'Sending requires a ready device and an enabled AI model.'
+    )
     expect(screen.getByRole('textbox').hasAttribute('disabled')).toBe(false)
     expect(screen.getByRole('button', { name: 'Send message' }).hasAttribute('disabled')).toBe(true)
-    expect(screen.getByText('No model')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Agent settings/ })).toBeNull()
   })
 
   it('shows when the oldest queued task can be started and keeps dispatch explicit', () => {

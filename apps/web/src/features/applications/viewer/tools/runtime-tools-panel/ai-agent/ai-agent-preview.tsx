@@ -104,7 +104,7 @@ export const AiAgentPreview = () => {
           selectedProvider,
           selectedVisionModel: undefined,
           selectedVisionProvider: undefined,
-          selectionMessage: model ? null : 'Configure an enabled AI provider and model before sending.',
+          selectionMessage: null,
           selectPrimaryModel: noop,
           setTimeoutMinutesInput: setTimeout,
           setVisionModelId: noop,

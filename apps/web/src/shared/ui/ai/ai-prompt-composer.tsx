@@ -18,6 +18,7 @@ export const AiPromptComposer = ({
   className,
   textareaClassName,
   metadata,
+  hint,
   status,
   leadingControl,
   modelControl,
@@ -37,6 +38,7 @@ export const AiPromptComposer = ({
   className?: string
   textareaClassName?: string
   metadata?: ReactNode
+  hint?: string
   status?: ReactNode
   leadingControl?: ReactNode
   modelControl?: ReactNode
@@ -47,6 +49,8 @@ export const AiPromptComposer = ({
   submitOnEnter?: boolean
 }) => {
   const errorId = useId()
+  const hintId = useId()
+  const showHint = Boolean(hint && !status)
   const visibleErrors = (errors ?? []).filter((message): message is string => Boolean(message))
 
   return (
@@ -66,7 +70,9 @@ export const AiPromptComposer = ({
         aria-keyshortcuts={
           onSubmit && !disabled ? `${submitOnEnter ? 'Enter ' : ''}Meta+Enter Control+Enter` : undefined
         }
-        aria-describedby={visibleErrors.length > 0 ? errorId : undefined}
+        aria-describedby={
+          [showHint && hintId, visibleErrors.length > 0 && errorId].filter(Boolean).join(' ') || undefined
+        }
         aria-invalid={visibleErrors.length > 0 || undefined}
         rows={rows}
         disabled={disabled}
@@ -103,19 +109,29 @@ export const AiPromptComposer = ({
       ) : null}
       <div className='mt-2 flex min-w-0 items-center gap-2'>
         {leadingControl ? <div className='shrink-0'>{leadingControl}</div> : null}
-        <Tooltip disabled={!status}>
-          <TooltipTrigger asChild>
-            <span
-              data-slot='composer-status'
-              role='status'
-              tabIndex={status ? 0 : undefined}
-              className='min-w-0 flex-1 truncate text-xs leading-5 text-foreground-muted focus-visible:outline-2 focus-visible:outline-ring'
-            >
-              {status}
-            </span>
-          </TooltipTrigger>
-          <TooltipContent className='max-w-72 break-words'>{status}</TooltipContent>
-        </Tooltip>
+        {showHint ? (
+          <span
+            id={hintId}
+            role='status'
+            className='min-w-0 flex-1 text-xs leading-5 text-foreground-muted'
+          >
+            {hint}
+          </span>
+        ) : (
+          <Tooltip disabled={!status}>
+            <TooltipTrigger asChild>
+              <span
+                data-slot='composer-status'
+                role='status'
+                tabIndex={status ? 0 : undefined}
+                className='min-w-0 flex-1 truncate text-xs leading-5 text-foreground-muted focus-visible:outline-2 focus-visible:outline-ring'
+              >
+                {status}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent className='max-w-72 break-words'>{status}</TooltipContent>
+          </Tooltip>
+        )}
         {modelControl || actions ? (
           <div className='flex min-w-0 max-w-[70%] items-center justify-end gap-1'>
             {modelControl ? <div className='min-w-0'>{modelControl}</div> : null}

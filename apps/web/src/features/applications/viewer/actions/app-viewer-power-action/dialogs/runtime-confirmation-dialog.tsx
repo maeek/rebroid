@@ -1,8 +1,8 @@
 'use client'
 
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { useStopConfirmation } from '@/features/applications/manage/use-stop-confirmation'
 import { useRuntimePowerActionContext } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime-power-action-context'
+import { useStopConfirmation } from '@/hooks/use-stop-confirmation'
 
 export const RuntimeConfirmationDialog = ({ kind }: { kind: 'stop' | 'restart' }) => {
   const context = useRuntimePowerActionContext()

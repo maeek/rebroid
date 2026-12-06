@@ -153,8 +153,13 @@ export const AiAgentConversation = ({
     void submit()
   }
 
-  const modelBlocker = !selectedProvider || !selectedModel ? selectionMessage : null
-  const deviceBlocker = !app.running ? 'The device must be ready to send or run a queued task.' : null
+  const hasModel = Boolean(selectedProvider && selectedModel)
+  const missingModel = !modelSettings.isLoadingCatalog && !hasModel
+  let availability: string | undefined
+  if (missingModel && !app.running) availability = 'Sending requires a ready device and an enabled AI model.'
+  else if (missingModel) availability = 'Enable a Device control model in AI providers to send tasks.'
+  else if (!app.running) availability = 'The device must be ready to send tasks.'
+  else if (modelSettings.isLoadingCatalog) availability = 'Loading available models…'
   const canSendMessage = app.running && canSubmit
 
   const canceling = isCanceling || activeTurn?.status === 'canceling'
@@ -206,74 +211,68 @@ export const AiAgentConversation = ({
         />
       }
       composer={
-        <div className='grid gap-2'>
-          {deviceBlocker || modelBlocker ? (
-            <div
-              role='status'
-              className='grid gap-1 text-xs text-foreground-muted'
-            >
-              {deviceBlocker ? <p>{deviceBlocker}</p> : null}
-              {modelBlocker ? <p>{modelBlocker}</p> : null}
-            </div>
-          ) : null}
-          <AiPromptComposer
-            value={prompt}
-            rows={2}
-            ariaLabel='Message the device agent'
-            textareaRef={composerRef}
-            placeholder={app.running ? 'Describe a task for this Android device…' : 'Draft a task…'}
-            status={submissionFeedback}
-            leadingControl={
-              activeTurn ? (
-                <AiComposerAction
-                  label='Queue message'
-                  shortcut='⌘+Enter / Ctrl+Enter'
-                  variant='ghost'
-                  size='icon-sm'
-                  className='text-foreground-muted'
-                  disabled={!canSendMessage}
-                  onClick={sendMessage}
-                >
-                  <IconMessagePlus
-                    aria-hidden
-                    className='size-4'
-                  />
-                </AiComposerAction>
-              ) : queuedTurn ? (
-                <AiComposerAction
-                  label='Run next task'
-                  variant='ghost'
-                  size='icon-sm'
-                  disabled={!canRunQueuedTurn}
-                  onClick={() => void runQueuedTurn()}
-                >
-                  <IconPlayerPlay
-                    aria-hidden
-                    className='size-4'
-                  />
-                </AiComposerAction>
-              ) : null
-            }
-            errors={[selectedProvider && selectedModel ? selectionMessage : null, error]}
-            onChange={setPrompt}
-            onSubmit={sendMessage}
-            submitOnEnter={!activeTurn}
-            modelControl={<AiAgentSettingsPopover settings={modelSettings} />}
-            actions={
+        <AiPromptComposer
+          value={prompt}
+          rows={2}
+          ariaLabel='Message the device agent'
+          textareaRef={composerRef}
+          placeholder={app.running ? 'Describe a task for this Android device…' : 'Draft a task…'}
+          hint={availability}
+          status={submissionFeedback}
+          leadingControl={
+            activeTurn ? (
               <AiComposerAction
-                label={actionLabel}
-                disabled={activeTurn ? !showCancelRun : !canSendMessage}
-                pending={Boolean(activeTurn && (starting || canceling))}
-                onClick={activeTurn ? () => void cancelRun() : sendMessage}
+                label='Queue message'
+                shortcut='⌘+Enter / Ctrl+Enter'
+                variant='ghost'
+                size='icon-sm'
+                className='text-foreground-muted'
+                disabled={!canSendMessage}
+                onClick={sendMessage}
               >
-                <ActionIcon
+                <IconMessagePlus
                   aria-hidden
                   className='size-4'
                 />
               </AiComposerAction>
-            }
-          />
-        </div>
+            ) : queuedTurn ? (
+              <AiComposerAction
+                label='Run next task'
+                variant='ghost'
+                size='icon-sm'
+                disabled={!canRunQueuedTurn}
+                onClick={() => void runQueuedTurn()}
+              >
+                <IconPlayerPlay
+                  aria-hidden
+                  className='size-4'
+                />
+              </AiComposerAction>
+            ) : null
+          }
+          errors={[selectionMessage, error]}
+          onChange={setPrompt}
+          onSubmit={sendMessage}
+          submitOnEnter={!activeTurn}
+          modelControl={
+            modelSettings.primaryCatalog.some(provider => provider.models.length > 0) ? (
+              <AiAgentSettingsPopover settings={modelSettings} />
+            ) : null
+          }
+          actions={
+            <AiComposerAction
+              label={actionLabel}
+              disabled={activeTurn ? !showCancelRun : !canSendMessage}
+              pending={Boolean(activeTurn && (starting || canceling))}
+              onClick={activeTurn ? () => void cancelRun() : sendMessage}
+            >
+              <ActionIcon
+                aria-hidden
+                className='size-4'
+              />
+            </AiComposerAction>
+          }
+        />
       }
     />
   )

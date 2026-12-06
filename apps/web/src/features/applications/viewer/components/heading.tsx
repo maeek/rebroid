@@ -1,7 +1,11 @@
-import type { ReactNode } from 'react'
+'use client'
+
+import { useContext, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StateTransition } from '@/components/ui/state-transition'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { MobileDeviceActionSlot } from '@/features/applications/detail/mobile-device-action-slot'
 import { cn } from '@/lib/utils'
 import { getAppStatusLabel, getAppStatusTone } from '@/shared/model/applications/app-status-label'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
@@ -22,11 +26,13 @@ export const AppViewerHeading = ({
   showStatusBadge?: boolean
   loading?: boolean
 }) => {
+  const mobileActions = useContext(MobileDeviceActionSlot)
+  if (mobileActions) return children ? createPortal(children, mobileActions) : null
   const statusLabel = app ? getAppStatusLabel(app.status, app.lifecycleStage) : undefined
   return (
     <PageHeadingRow
       actions={children}
-      className={cn('w-full shrink-0 py-4 max-sm:pb-0', className)}
+      className={cn('device-heading w-full shrink-0', className)}
       titleClassName='flex-[1_1_5rem]'
     >
       <div className='flex min-h-12 w-full min-w-0 items-start gap-2.5 sm:min-h-12.5 sm:gap-4'>

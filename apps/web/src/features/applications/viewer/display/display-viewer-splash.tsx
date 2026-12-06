@@ -34,7 +34,7 @@ export const ViewerSplash = ({
     })
   }
   if (!loading) {
-    actions.push(appHref ? { label: 'Open app', href: appHref } : { label: 'Back to apps', href: '/apps' })
+    actions.push(appHref ? { label: 'Open app', href: appHref } : { label: 'Back to devices', href: '/devices' })
   }
 
   return (

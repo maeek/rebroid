@@ -37,7 +37,7 @@ export const useAiAgentModelSettings = () => {
   const adHocTimeoutMs = adHocTimeoutMinutes * 60_000
 
   const selectionMessage = useMemo(() => {
-    if (!selectedProvider || !selectedModel) return 'Configure an enabled AI provider and model before sending.'
+    if (!selectedProvider || !selectedModel) return null
     if (health?.status === 'error') return health.message || 'Selected provider/model is not healthy.'
     if (health?.status === 'disabled') return 'Selected provider/model is disabled.'
     return null
