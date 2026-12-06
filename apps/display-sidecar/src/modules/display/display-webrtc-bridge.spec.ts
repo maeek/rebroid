@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { once } from "node:events";
+import { EventEmitter, once } from "node:events";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
@@ -9,6 +9,7 @@ import {
   videoMediaFrame,
 } from "../scrcpy/scrcpy-media-frame";
 import { connectWebrtcBridge } from "./display-webrtc-bridge";
+import { QueuedScrcpyMediaSink } from "../scrcpy/scrcpy-media-sink";
 import type { WebrtcBridge } from "./display-webrtc-bridge";
 
 test(
@@ -69,5 +70,70 @@ test(
     await bridge.writeVideo(frame, allowance);
     await bridge.writeVideo(frame);
     assert.deepEqual(await received, expected);
+  },
+);
+
+test(
+  "a burst of frames reaches a writable WebRTC socket without a queue reset",
+  { timeout: 5000 },
+  async (t) => {
+    const directory = await mkdtemp("/tmp/rbd-burst-");
+    const path = join(directory, "bridge.sock");
+    const server = createServer();
+    let bridge: WebrtcBridge | undefined;
+    t.after(async () => {
+      bridge?.close();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await rm(directory, { recursive: true, force: true });
+    });
+    const frameCount = 8;
+    const data = Buffer.alloc(512);
+    const packet = { timestampUs: 0n, config: false, keyFrame: true, data };
+    const frameSize = encodeRebroidMediaFrame(
+      videoMediaFrame(packet, 0, true),
+    ).length;
+    const events = new EventEmitter();
+    const connected = once(events, "video-connected");
+    const received = once(events, "burst-received");
+    server.on("connection", (socket) => {
+      let bytes = 0;
+      let prefix = Buffer.alloc(0);
+      socket.on("data", (chunk: Buffer) => {
+        bytes += chunk.length;
+        if (prefix.length < 17)
+          prefix = Buffer.concat([prefix, chunk]).subarray(0, 17);
+        if (prefix[16] !== 1) return;
+        events.emit("video-connected");
+        if (bytes >= 17 + frameCount * frameSize) events.emit("burst-received");
+      });
+    });
+    server.listen(path);
+    await once(server, "listening");
+    const peer = connectWebrtcBridge(
+      path,
+      "00000000-0000-0000-0000-000000000001",
+    );
+    bridge = peer;
+    await connected;
+    const sink = new QueuedScrcpyMediaSink({
+      isOpen: () => peer.isOpen(),
+      onClose: (listener) => peer.onClose(listener),
+      writeVideo: (payload, reset) => peer.writeVideo(payload, reset),
+      writeStatus: () => undefined,
+      writeAudio: (payload) => peer.writeAudio(payload),
+      close: () => peer.close(),
+    });
+    t.after(() => {
+      sink.dispose();
+    });
+    for (let i = 0; i < frameCount; i++) {
+      sink.writeVideo({
+        ...packet,
+        keyFrame: i === 0,
+        timestampUs: BigInt(i * 16667),
+      });
+    }
+    assert.equal(sink.snapshot().video.droppedFrames, 0);
+    await received;
   },
 );

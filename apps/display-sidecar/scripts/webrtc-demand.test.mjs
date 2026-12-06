@@ -16,6 +16,8 @@ test("WebRTC suspends hidden offers, media, and retries and resumes once", async
   let compact = false;
   let preserved = 0;
   let shown = 0;
+  let controlFallbacks = 0;
+  const retirements = [];
   const stoppedTracks = [];
   const lifecycle = {
     isClosing: () => closing,
@@ -61,7 +63,10 @@ test("WebRTC suspends hidden offers, media, and retries and resumes once", async
     connectionState = "new";
     iceConnectionState = "new";
     iceGatheringState = "complete";
-    reliable = new EventTarget();
+    reliable = Object.assign(new EventTarget(), {
+      readyState: "connecting",
+      send: (text) => retirements.push(JSON.parse(text)),
+    });
 
     constructor() {
       super();
@@ -86,6 +91,7 @@ test("WebRTC suspends hidden offers, media, and retries and resumes once", async
 
     async setRemoteDescription() {
       this.connectionState = "connected";
+      this.reliable.readyState = "open";
       const stream = new Stream();
       this.dispatchEvent(
         Object.assign(new Event("track"), {
@@ -167,7 +173,7 @@ test("WebRTC suspends hidden offers, media, and retries and resumes once", async
       },
     },
     video,
-    controlChannel: { useDataChannels() {} },
+    controlChannel: { useDataChannels() {}, connect: () => controlFallbacks++ },
     getRelayMetrics: () => null,
     ui: {
       showStatus() {},
@@ -217,6 +223,10 @@ test("WebRTC suspends hidden offers, media, and retries and resumes once", async
   show(false);
   assert.equal(preserved, 1);
   assert.equal(stoppedTracks.length, 1);
+  assert.deepEqual(retirements, [
+    { type: "viewer-retiring", reason: "viewer_suspended" },
+  ]);
+  assert.equal(controlFallbacks, 0);
   assert.equal(video.srcObject, null);
   assert.equal(metricTimers.size, 0);
   assert.equal(retries.size, 0);
@@ -228,7 +238,16 @@ test("WebRTC suspends hidden offers, media, and retries and resumes once", async
   show(true);
   await settle();
   assert.equal(offers.length, 3);
+  offers[2].answer();
+  await settle();
+  peers[2].reliable.readyState = "closed";
   peers[2].reliable.dispatchEvent(new Event("close"));
+  assert.equal(controlFallbacks, 1);
+  assert.equal(peers[2].connectionState, "connected");
+  assert.ok(video.srcObject);
+  assert.equal(retries.size, 0);
+  peers[2].connectionState = "failed";
+  peers[2].dispatchEvent(new Event("connectionstatechange"));
   assert.equal(retries.size, 1);
   show(false);
   assert.equal(retries.size, 0);

@@ -28,7 +28,7 @@ type ViewerControlContextValue = {
   onToggleKeyboardCapture?: () => void
 }
 
-const ViewerControlContext = createContext<ViewerControlContextValue | null>(null)
+export const ViewerControlContext = createContext<ViewerControlContextValue | null>(null)
 
 export const ViewerControlProvider = ({ children }: { children: ReactNode }) => {
   const controls = useDisplayViewerControls()

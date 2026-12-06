@@ -81,6 +81,7 @@ export interface ScrcpyStreamOptions {
   bitrate: number;
   audio: boolean;
   control?: boolean;
+  constrainedBaseline?: boolean;
   compatibilityMode?: ScrcpyCompatibilityMode;
   iFrameInterval?: number;
   requestedProfile?: ScrcpyRequestedProfile;

@@ -260,7 +260,7 @@ async function compatibilityFixture(t: TestContext, sdk: number) {
   await Promise.all([
     writeFile(
       join(directory, "getprop"),
-      `#!/bin/sh\ncase "$1" in\n  ro.build.version.sdk) echo ${sdk} ;;\n  ro.build.version.release) echo 16 ;;\nesac\n`,
+      `#!/bin/sh\ncase "$1" in\n  ro.build.version.sdk) echo ${sdk} ;;\n  ro.build.version.release) echo ${sdk === 37 ? 17 : 16} ;;\nesac\n`,
       { mode: 0o700 },
     ),
     ...["service", "cmd"].map((name) =>
@@ -290,64 +290,54 @@ async function compatibilityFixture(t: TestContext, sdk: number) {
   return { scrcpy, service, shell, logcat };
 }
 
-test("WebRTC probes compatibility once for a shared scrcpy source", async (t) => {
-  const { scrcpy, service, shell, logcat } = await compatibilityFixture(t, 36);
-  const capture = t.mock.fn(
-    (
-      options: ScrcpyStreamOptions,
-      registerStop: (stop: () => Promise<void>) => void,
-    ) => {
-      options.sink.writeVideo({
-        config: true,
-        keyFrame: false,
-        timestampUs: 10n,
-        data: Buffer.from(
-          "000000016742c01fda0280b7fe5c050505020000000168ce06e2",
-          "hex",
-        ),
-      });
-      options.sink.writeVideo({
-        config: false,
-        keyFrame: true,
-        timestampUs: 11n,
-        data: Buffer.from("00000001658884", "hex"),
-      });
-      return new Promise<ScrcpyAttemptResult>((resolve) => {
-        registerStop(async () => {
-          resolve({ reason: "stopped", durationMs: 0, bytesForwarded: 0 });
+for (const sdk of [36, 37]) {
+  test(`WebRTC starts one shared capture after probing Android SDK ${sdk}`, async (t) => {
+    const { scrcpy, service, shell, logcat } = await compatibilityFixture(
+      t,
+      sdk,
+    );
+    const capture = t.mock.fn(
+      (
+        options: ScrcpyStreamOptions,
+        registerStop: (stop: () => Promise<void>) => void,
+      ) => {
+        options.sink.writeVideo({
+          config: true,
+          keyFrame: false,
+          timestampUs: 10n,
+          data: Buffer.from(
+            "000000016742c01fda0280b7fe5c050505020000000168ce06e2",
+            "hex",
+          ),
         });
-      });
-    },
-  );
-  scrcpy["streamRawVideoAttempt"] = capture;
+        options.sink.writeVideo({
+          config: false,
+          keyFrame: true,
+          timestampUs: 11n,
+          data: Buffer.from("00000001658884", "hex"),
+        });
+        return new Promise<ScrcpyAttemptResult>((resolve) => {
+          registerStop(async () => {
+            resolve({ reason: "stopped", durationMs: 0, bytesForwarded: 0 });
+          });
+        });
+      },
+    );
+    scrcpy["streamRawVideoAttempt"] = capture;
 
-  await assert.rejects(
-    service.createAnswer(offer),
-    /Browser does not offer H.264/,
-  );
-  await assert.rejects(
-    service.createAnswer(offer),
-    /Browser does not offer H.264/,
-  );
-  assert.equal(capture.mock.callCount(), 1);
-  assert.equal(shell.mock.callCount(), 1);
-  assert.equal(logcat.mock.callCount(), 1);
-});
-
-test("a quoted compatibility probe rejects an unsupported Android SDK before capture", async (t) => {
-  const { scrcpy, service, shell, logcat } = await compatibilityFixture(t, 37);
-  const capture = t.mock.fn(async () => {
-    throw new Error("unexpected capture launch");
+    await assert.rejects(
+      service.createAnswer(offer),
+      /Browser does not offer H.264/,
+    );
+    await assert.rejects(
+      service.createAnswer(offer),
+      /Browser does not offer H.264/,
+    );
+    assert.equal(capture.mock.callCount(), 1);
+    assert.equal(shell.mock.callCount(), 1);
+    assert.equal(logcat.mock.callCount(), 1);
   });
-  scrcpy["streamRawVideoAttempt"] = capture;
-  await assert.rejects(
-    service.createAnswer(offer),
-    /is not supported by Rebroid/,
-  );
-  assert.equal(capture.mock.callCount(), 0);
-  assert.equal(shell.mock.callCount(), 1);
-  assert.equal(logcat.mock.callCount(), 1);
-});
+}
 
 test("a new offer replaces only its predecessor's bootstrap attachment", async () => {
   const attached = [deferred(), deferred()];

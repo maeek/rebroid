@@ -78,6 +78,7 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
     string,
     Promise<ExternalAdbTcpCheckStatus>
   >();
+  private readonly verificationListeners = new Set<(id: string) => void>();
   private readonly retirementListeners = new Set<(id: string) => void>();
   private pairing = false;
   private observing = false;
@@ -409,6 +410,8 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
       ...(displaySize && { displaySize }),
     };
     this.verified.set(row.connection.attachmentId!, row);
+    for (const listener of this.verificationListeners)
+      listener(row.connection.attachmentId!);
     return row.connection;
   }
 
@@ -438,6 +441,15 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
       socket: row.daemon!.socket,
       signal: row.retirement.signal,
     };
+  }
+
+  hasAttachment(attachmentId: string) {
+    return this.verified.has(attachmentId);
+  }
+
+  onVerified(listener: (id: string) => void) {
+    this.verificationListeners.add(listener);
+    return () => this.verificationListeners.delete(listener);
   }
 
   onRetired(listener: (id: string) => void) {

@@ -16,7 +16,7 @@ import { getCurrentUserContext } from '../current-user'
 import { requireFeature } from '../features'
 import { OrchestratorRequestError } from '../request'
 import { externalDeviceClient } from './client'
-import { runExternalViewerTool } from './viewer'
+import { loadExternalViewer, runExternalViewerTool } from './viewer'
 
 const base = { name: z.string().trim().min(2).max(100) }
 const tcpEndpoint = z.string().trim().refine(isExternalAdbTcpEndpoint)
@@ -37,7 +37,7 @@ const command = z.discriminatedUnion('action', [
       .optional()
   }),
   z.strictObject({ action: z.literal('instructions'), attemptId: z.uuid() }),
-  z.strictObject({ action: z.enum(['screenshot', 'logcat']), attachmentId: z.uuid() })
+  z.strictObject({ action: z.enum(['screenshot', 'logcat', 'viewer']), attachmentId: z.uuid() })
 ])
 const forbidden = () =>
   new PublicActionError('You lack permission for this device action.', { code: 'forbidden', status: 403 })
@@ -121,6 +121,7 @@ export const operateExternalDevice = async (id: string, readInput: () => Promise
   const input = command.safeParse(await readInput())
   if (!input.success || !z.uuid().safeParse(id).success) throw invalid('Invalid device operation.')
   const { action } = input.data
+  if (action === 'viewer') return loadExternalViewer(id, input.data.attachmentId).catch(translateBrokerFailure)
   if (action === 'screenshot' || action === 'logcat') {
     return runExternalViewerTool(id, input.data.attachmentId, action).catch(translateBrokerFailure)
   }

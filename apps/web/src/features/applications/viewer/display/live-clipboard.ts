@@ -52,9 +52,9 @@ async function readClipboard(sessionId: string, action: 'read' | 'copy', signal:
   }
 }
 
-export async function transferClipboard(sessionId: string, signal: AbortSignal, text?: string) {
-  if (text !== undefined) await requestClipboard(sessionId, { action: 'write', text }, signal)
-  const received = await readClipboard(sessionId, 'read', signal)
+export async function transferClipboard(sessionId: string, signal: AbortSignal, text?: string, prefix = '') {
+  if (text !== undefined) await requestClipboard(sessionId, { action: 'write', text }, signal, prefix)
+  const received = await readClipboard(sessionId, 'read', signal, prefix)
   if (text !== undefined && text !== received)
     throw new Error('The device returned different clipboard text. Read it again before retrying.')
   return received

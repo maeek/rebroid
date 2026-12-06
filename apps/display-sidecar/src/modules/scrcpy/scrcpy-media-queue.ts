@@ -30,6 +30,9 @@ export interface VideoQueueOverflow {
 
 const maxVideoFrames = 3;
 const maxVideoSpanUs = 75_000n;
+// Five queued frames at 60 fps span 67 ms of media.
+const maxBurstFrames = 5;
+const maxBurstBytes = 512 * 1024;
 
 export function canReplayVideoGop(packets: readonly ScrcpyPacket[]): boolean {
   const first = packets[0];
@@ -47,6 +50,7 @@ const maxAudioSpanUs = 100_000n;
 const maxAudioFrames = 8;
 
 interface GopAwareVideoQueueOptions {
+  allowShortVideoBursts?: boolean;
   keyFrameRecoveryTimeoutMs?: number;
   isVideoResetPending?: () => boolean;
   onRecoveryTimeout?: (error: Error) => void;
@@ -71,7 +75,7 @@ export class GopAwareVideoQueue {
       packet: ScrcpyPacket,
       discontinuity: boolean,
       reset?: ScrcpyVideoReset,
-    ) => Promise<void>,
+    ) => Promise<void> | void,
     private readonly onResync: (timestampUs: bigint) => void,
     private readonly options: GopAwareVideoQueueOptions = {},
   ) {}
@@ -214,7 +218,17 @@ export class GopAwareVideoQueue {
       ({ packet: queued }) => !queued.config,
     );
     if (mediaPackets.length >= maxVideoFrames) {
-      return true;
+      if (
+        !this.options.allowShortVideoBursts ||
+        mediaPackets.length >= maxBurstFrames
+      ) {
+        return true;
+      }
+      const burstBytes = mediaPackets.reduce(
+        (bytes, entry) => bytes + entry.packet.data.byteLength,
+        packet.data.byteLength,
+      );
+      if (burstBytes > maxBurstBytes) return true;
     }
     const firstTimestamp = mediaPackets[0]?.packet.timestampUs;
     return (
@@ -248,7 +262,12 @@ export class GopAwareVideoQueue {
         break;
       }
       try {
-        await this.write(pending.packet, pending.discontinuity, pending.reset);
+        const flushed = this.write(
+          pending.packet,
+          pending.discontinuity,
+          pending.reset,
+        );
+        if (flushed) await flushed;
         pending.completion?.(undefined, true);
       } catch (error) {
         const failure = errorFrom(error);

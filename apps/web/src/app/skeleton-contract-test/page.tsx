@@ -16,7 +16,11 @@ import { AddDeviceChooser } from '@/features/applications/pages/devices/add-devi
 import { InventoryPreview } from '@/features/applications/pages/devices/inventory-preview'
 import { inventoryPreviewExternal } from '@/features/applications/pages/devices/inventory-preview-data'
 import { DevicesLoading } from '@/features/applications/pages/devices/loading'
-import { ExternalDetailConnection } from '@/features/applications/pages/external-devices/device-detail-tools'
+import { DeviceDetailShell, DeviceDetails } from '@/features/applications/pages/external-devices/device-detail-layout'
+import {
+  ExternalDetailConnection,
+  ExternalDeviceAgent
+} from '@/features/applications/pages/external-devices/device-detail-tools'
 import { ExternalDevicesPage } from '@/features/applications/pages/external-devices/page-client'
 import { StartupTimingsPreview } from '@/features/applications/viewer/diagnostics/startup-timings-preview'
 import { PinnedViewerProvider } from '@/features/applications/viewer/mini-player/pinned-viewer-provider'
@@ -126,6 +130,7 @@ export default async function SkeletonContractPage({
 }: {
   searchParams: Promise<{
     editor?: string
+    view?: string
     recentApps?: string
     workflows?: string
     display?: string
@@ -320,6 +325,41 @@ export default async function SkeletonContractPage({
         <AddDeviceChooser loading={editor === 'add-device-loading'} />
       </ConsoleShellPreview>
     )
+  if (editor === 'external-device-workspace') {
+    const device = inventoryPreviewExternal[display === 'disconnected' ? 1 : 0]
+    const view = params.view === 'ai-agent' || params.view === 'connection' ? params.view : 'overview'
+    return (
+      <ConsoleShellPreview manifest={inventoryPreviewManifest}>
+        <DeviceDetailShell
+          device={device}
+          canUse
+          attachmentId={device.connection.attachmentId}
+          views={['overview', 'connection', 'diagnostics', 'ai-agent']}
+          view={view}
+        >
+          {view === 'connection' && (
+            <ExternalDetailConnection
+              initial={device}
+              viewerAttachmentId={device.connection.attachmentId}
+              enabled
+              canEnroll
+              canUse
+              owned
+            />
+          )}
+          {view === 'ai-agent' && device.connection.attachmentId && (
+            <ExternalDeviceAgent
+              device={device}
+              attachmentId={device.connection.attachmentId}
+              canSaveWorkflow={false}
+              contextualSuggestionsEnabled={false}
+            />
+          )}
+          {view === 'overview' && <DeviceDetails device={device} />}
+        </DeviceDetailShell>
+      </ConsoleShellPreview>
+    )
+  }
   if (editor === 'external-connect-check')
     return (
       <ConsoleShellPreview>

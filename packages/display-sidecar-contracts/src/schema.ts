@@ -898,9 +898,7 @@ export interface components {
              *         "15",
              *         "16"
              *       ],
-             *       "unsupportedAndroidVersions": [
-             *         "17"
-             *       ],
+             *       "unsupportedAndroidVersions": [],
              *       "fallbackModes": [
              *         "audio-disabled",
              *         "stream-control-disabled"

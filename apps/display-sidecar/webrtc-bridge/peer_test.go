@@ -266,6 +266,56 @@ func TestControlRepliesCrossLoopbackAsOrderedText(t *testing.T) {
 	}
 }
 
+func TestControlChannelLossLeavesConnectedVideoActive(t *testing.T) {
+	fixture := startAttempt(t)
+	video := make(chan *webrtc.TrackRemote, 1)
+	fixture.client.OnTrack(func(track *webrtc.TrackRemote, _ *webrtc.RTPReceiver) {
+		if track.Kind() == webrtc.RTPCodecTypeVideo {
+			video <- track
+		}
+	})
+	opened := make(chan struct{})
+	fixture.control.OnOpen(func() { close(opened) })
+	fixture.connect(t)
+	receive(t, opened)
+	if err := fixture.control.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if event := fixture.waitEvent(t, "control-unavailable"); event.Message != "reliable_control_channel_closed" {
+		t.Fatalf("unexpected control loss: %+v", event)
+	}
+	// Late replies cannot fill an undrained relay and take video down later.
+	for i := 0; i <= relayQueueCapacity; i++ {
+		if err := fixture.commands.Encode(stdinMessage{Type: "datachannel", Payload: json.RawMessage(`{"id":"late"}`)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fixture.assertVideoActive(t)
+	track := receive(t, video)
+	if err := track.SetReadDeadline(time.Now().Add(5 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := track.ReadRTP(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestViewerRetirementReportsOnlyKnownReasons(t *testing.T) {
+	fixture := startAttempt(t)
+	opened := make(chan struct{})
+	fixture.control.OnOpen(func() { close(opened) })
+	fixture.connect(t)
+	receive(t, opened)
+	for _, reason := range []string{"untrusted text", "viewer_suspended"} {
+		if err := fixture.control.SendText(`{"type":"viewer-retiring","reason":"` + reason + `"}`); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if event := fixture.waitEvent(t, "viewer-retiring"); event.Message != "viewer_suspended" {
+		t.Fatalf("unexpected viewer retirement: %+v", event)
+	}
+}
+
 func TestPointerMovementUsesBestEffortBridgeEvent(t *testing.T) {
 	fixture := startAttempt(t)
 	opened := make(chan struct{})

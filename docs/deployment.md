@@ -114,7 +114,9 @@ supply the environment list to both services until an administrator saves a list
 
 The broker protects directly attached service networks. For phones on a directly attached device LAN, set `EXTERNAL_ADB_DEVICE_INTERFACE` to the name of the dedicated device interface **inside the broker**. Keep the private Compose service bridge protected. The broker still requires an allowlisted address and rejects its own addresses. The native development launcher selects the host Wi-Fi interface when available. Set the variable explicitly for a wired device LAN.
 
-Wireless pairing uses Android SDK Platform Tools in the external broker. Code pairing works across routed networks with both Android ports reachable. QR pairing additionally requires the phone’s multicast DNS announcements to reach the broker. The default Compose bridge typically isolates LAN multicast. Use code pairing there, or configure a multicast DNS reflector for the phone’s pairing and connection services between the device LAN and the broker bridge.
+The display sidecar and the external broker both use the image’s bundled Android SDK Platform Tools. Set `ADB_PATH` only to override the executable.
+
+Code pairing works across routed networks with both Android ports reachable. QR pairing additionally requires the phone’s multicast DNS announcements to reach the broker. The default Compose bridge typically isolates LAN multicast. Use code pairing there, or configure a multicast DNS reflector for the phone’s pairing and connection services between the device LAN and the broker bridge.
 
 For host USB on native Linux, add `deploy/compose.usb.yaml`. Set `EXTERNAL_ADB_USB_PORTS`
 to the approved port paths reported by native ADB. Set `EXTERNAL_ADB_USB_GID` to the numeric
@@ -438,9 +440,9 @@ Confirm the render node on the host and verify the renderer after Android starts
 
 ## Redroid display streaming support
 
-Live displays admit ReDroid 13–16 with scrcpy 5.0.1. Android 16 video and control have been
-reported working; Android 15 and Android 16 audio still require manual verification.
-Android 17 remains gated. See [display compatibility and audio diagnosis](display-streaming.md#diagnostics).
+Rebroid attempts live capture on managed images and external devices regardless of Android SDK version.
+The bundled scrcpy server is 5.0.1. Android 16 video and control have been reported working.
+Android 15 and 16 audio still require manual verification. See [display diagnostics](display-streaming.md#diagnostics).
 
 On a supported image, confirmed audio failures may disable capture; unrelated startup failures
 preserve the requested audio setting. Main-display compatibility retries may use ADB-backed controls.

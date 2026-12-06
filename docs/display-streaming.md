@@ -5,7 +5,9 @@
 Open **Streaming settings** in the live viewer. Record the browser, transport, Android image, and latest stream issue. For WebRTC, match the attempt ID to the display sidecar logs. If only remote viewers fail, check WebSocket upgrades and UDP reachability using the [reverse proxy setup](deployment.md#reverse-proxies-and-media).
 
 - **Slow startup.** Open the device’s **Diagnostics → Startup timings**. Compare Android boot, network attachment, and the interval from the browser’s stream request to its first presented frame. Boot and attachment can overlap.
+- **WebRTC profile mismatch.** An HTTP 409 with `h264_profile_incompatible` means the phone produced an H.264 profile the browser did not offer. The external broker requests Constrained Baseline from the Android encoder. If the device still produces an incompatible profile, select **WebSocket** in **Streaming settings**.
 - **Frozen picture.** Reproduce with motion, then a static screen. Compare received, decoded, and presented frames. If frames stop arriving, inspect source and relay metrics. If receive counts advance while presentation stalls, check browser decode and presentation metrics.
+- **WebRTC controls disconnected.** For an external device, match the viewer attempt ID in the `external-adb` logs. `event=control_unavailable` distinguishes a closed data channel from a failed send. Video can continue while input switches to the authorized control WebSocket. Relay metrics and clipboard notifications on the lost data channel resume with a new WebRTC attempt. When the browser can deliver its final notice, the attempt log records whether the viewer suspended, the page closed, or the browser started recovery.
 - **Missing audio.** Play audible app content with device audio enabled. Record the exact viewer message and check the sidecar logs for Android audio policy, capture, or Opus encoder errors. Repeat on WebSocket and WebRTC. [scrcpy audio requirements](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/audio.md)
 
 ## Browser hardware decoding
@@ -20,6 +22,15 @@ file size. A transport closing must not destroy the source's ADB connection or s
 The forward video socket holds bytes after the dummy handshake until the parser takes ownership.
 The reverse listener stops accepting connections without waiting for the handed-off sockets.
 Attempt cleanup waits for the listener to drain after destroying those sockets.
+
+Each capture attempt uploads a temporary scrcpy JAR under `/data/local/tmp` and runs it with
+`app_process`. scrcpy unlinks its own JAR on the device. When the source stops, the sidecar
+also tries to remove that attempt’s file, including after an incomplete upload. When an external phone disconnects mid-upload, the broker retries cleanup as soon as the
+phone is verified again, even if nobody opens the viewer. It recognizes its signed filenames
+using the broker secret and skips active attachments. This also works after a broker restart
+with the same secret. Automatic recovery covers files uploaded with this naming scheme.
+Older versions used `/data/local/tmp/rebroid-scrcpy-server.jar`. After retiring those versions
+and stopping their viewers, that specific file can be removed with ADB.
 
 Changes that affect this ordering require a dedicated Redroid run. Record before and after
 results for the [manual matrix](#manual-verification) in the pull request.
@@ -38,6 +49,12 @@ Verify external displays on the same supported Linux stack as the managed regres
 Open the viewer on a verified USB phone and an approved TCP VM. Check that opening it does
 not wake a sleeping screen or copy the device clipboard. Exercise explicit input, clipboard,
 screenshot, and logcat as the owner, then repeat with the corresponding grants removed.
+Record the files matching `/data/local/tmp/rebroid-scrcpy-*.jar` on the test device before
+opening two viewers. Close one and verify the other still receives video. Close the last viewer,
+allow the 30-second source grace period to expire, and check that neither capture left a new JAR.
+Repeat with a failed startup and after unplugging a phone during active capture. Interrupt
+an external upload, reconnect and verify the phone, then check that the partial file disappears
+before opening the viewer again.
 Disconnect or replace the target while the viewer is open and confirm that the old viewer
 closes and its original URL cannot open the replacement. Exercise WebRTC and its WebSocket
 fallback on the external ingress path while a managed Redroid viewer is also open.
@@ -52,7 +69,7 @@ scrcpy version, requested/effective profiles, relevant logs, and observed result
 
 | Area            | Required coverage                                                         |
 | --------------- | ------------------------------------------------------------------------- |
-| Android         | ReDroid 13, 14, 15, and 16; 17+ must fail clearly as unsupported.         |
+| Android         | ReDroid 13–17 and an external Android 17 phone. Verify first frame and controls.         |
 | Transport       | WebRTC and WebSocket; Chromium and Firefox.                               |
 | Media           | Video with audio enabled/disabled; audible app output, toggle/reopen, and explicit failure reasons. |
 | Controls        | Touch, keyboard, actions, clipboard, and ADB fallback. Check wheel and trackpad scrolling, touchscreen pinch and rotation, and Ctrl-drag with a mouse on each transport. Cancel with both contacts down, reconnect, and verify the next tap. |

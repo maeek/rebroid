@@ -14,6 +14,7 @@ export class DisplaySessionLifecycleService
   implements OnModuleInit, OnModuleDestroy
 {
   private unsubscribe: (() => void) | null = null;
+  private unsubscribeVerification?: () => void;
   private unsubscribeAttachment?: () => void;
 
   constructor(
@@ -28,6 +29,12 @@ export class DisplaySessionLifecycleService
       this.webrtc.stopSession(sessionId);
       this.scrcpy.closeSession(sessionId);
     });
+    const attachments = this.attachments;
+    this.unsubscribeVerification = attachments?.onVerified((id) => {
+      void this.scrcpy.recoverExternalUploads(id, (owner) =>
+        attachments.hasAttachment(owner),
+      );
+    });
     this.unsubscribeAttachment = this.attachments?.onRetired((attachmentId) =>
       this.sessions.releaseForAttachment(attachmentId),
     );
@@ -36,6 +43,7 @@ export class DisplaySessionLifecycleService
   onModuleDestroy(): void {
     this.unsubscribe?.();
     this.unsubscribe = null;
+    this.unsubscribeVerification?.();
     this.unsubscribeAttachment?.();
   }
 }

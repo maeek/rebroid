@@ -12,10 +12,12 @@ import { transferClipboard } from '../../live-clipboard'
 
 export const ViewerClipboard = ({
   sessionId,
+  prefix = '',
   className,
   portalContainer
 }: {
   sessionId: string
+  prefix?: '' | '/external-display'
   className?: string
   portalContainer?: HTMLElement
 }) => {
@@ -36,7 +38,8 @@ export const ViewerClipboard = ({
         const value = await transferClipboard(
           sessionId,
           AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
-          next === 'send' ? text : undefined
+          next === 'send' ? text : undefined,
+          prefix
         )
         if (controller.signal.aborted) return
         if (next === 'read') {

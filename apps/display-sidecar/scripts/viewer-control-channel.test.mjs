@@ -620,7 +620,7 @@ test("retired transports cannot publish diagnostics but can acknowledge dispatch
   assert.deepEqual(resetWindows, [2_850]);
 });
 
-test("live resize keeps the WebRTC peer and reliable close recovers only the active peer", async (t) => {
+test("live resize and control fallback preserve video while a failed peer reconnects", async (t) => {
   const callbacks = [];
   const retries = new Map();
   const status = [];
@@ -716,6 +716,8 @@ test("live resize keeps the WebRTC peer and reliable close recovers only the act
   const globals = {
     window,
     RTCPeerConnection: Peer,
+    WebSocket: FakeWebSocket,
+    location: { protocol: "https:", host: "rebroid.test" },
     RTCRtpReceiver: { getCapabilities: () => null },
     MediaStream: Stream,
     HTMLMediaElement: { HAVE_CURRENT_DATA: 2 },
@@ -799,6 +801,15 @@ test("live resize keeps the WebRTC peer and reliable close recovers only the act
   assert.equal(retries.size, 0);
   assert.equal(surfaces.at(-1), "video");
   old.close();
+  assert.equal(peers[0].connectionState, "connected");
+  assert.equal(retries.size, 0);
+  const fallback = FakeWebSocket.instances.at(-1);
+  fallback.open();
+  fallback.reply({ type: "control-ready", canControl: true });
+  controlChannel.sendScroll({ x: 10, y: 20 });
+  assert.equal(fallback.messages.at(-1)?.type, "scroll");
+  peers[0].connectionState = "failed";
+  peers[0].dispatchEvent(new Event("connectionstatechange"));
   assert.deepEqual(surfaces, [
     "Connecting to live display",
     "Waiting for the first frame",
@@ -824,10 +835,6 @@ test("live resize keeps the WebRTC peer and reliable close recovers only the act
   assert.equal(surfaces.at(-1), "video");
   const [current] = peers[1].channels;
   current.close();
-  assert.equal(
-    retries.size,
-    1,
-    "closed ordered channel should recover without ICE timeout",
-  );
-  assert.equal(surfaces.at(-1), "held");
+  assert.equal(retries.size, 0);
+  assert.equal(surfaces.at(-1), "video");
 });

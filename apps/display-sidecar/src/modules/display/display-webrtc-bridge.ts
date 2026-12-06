@@ -12,6 +12,20 @@ export type WebrtcBridgeMessage =
   | { type: "control"; payload: unknown }
   | { type: "pointer-move"; payload: unknown }
   | { type: "state"; state: string }
+  | {
+      type: "control-unavailable";
+      message:
+        "reliable_control_channel_closed" | "reliable_control_send_failed";
+    }
+  | {
+      type: "viewer-retiring";
+      message:
+        | "viewer_suspended"
+        | "viewer_page_closed"
+        | "viewer_playback_recovery"
+        | "viewer_first_frame_recovery"
+        | "viewer_connection_recovery";
+    }
   | { type: "log"; message: string }
   | { type: "metrics"; metrics: Record<string, number> }
   | { type: "video-resync-request"; message?: string }
@@ -41,7 +55,7 @@ export interface WebrtcBridge {
   }): void;
   sendOffer(offer: WebrtcBridgeOffer): void;
   sendDataChannel(payload: unknown): void;
-  writeVideo(payload: Buffer, reset?: ScrcpyVideoReset): Promise<void>;
+  writeVideo(payload: Buffer, reset?: ScrcpyVideoReset): Promise<void> | void;
   writeAudio(payload: Buffer): Promise<void>;
   stopAudio(): void;
   close(): void;
@@ -122,12 +136,16 @@ export const connectWebrtcBridge = (
         { type: "datachannel", payload },
         dataChannelReplaceKey(payload),
       ),
-    writeVideo: async (payload, reset) => {
+    writeVideo: (payload, reset) => {
       if (videoResetGeneration !== reset?.generation) {
-        await writeMedia(video, encodeVideoReset(reset));
+        payload = Buffer.concat([encodeVideoReset(reset), payload]);
         videoResetGeneration = reset?.generation;
       }
-      await writeMedia(video, payload);
+      const flushed = writeMedia(video, payload);
+      if (video.writableLength > 0 || !video.writable) return flushed;
+      // Local IPC can accept a burst before Node runs its write callbacks.
+      // Only a write still buffered on the socket should stall the media queue.
+      void flushed.catch((error: Error) => video.destroy(error));
     },
     writeAudio: (payload) => writeMedia(audio, payload),
     stopAudio: () => audio.destroy(),

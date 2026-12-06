@@ -29,6 +29,7 @@ import { findCompatibleH264Offer } from "./display-webrtc-codec";
 const connectTimeoutMs = 15_000;
 
 type WebrtcTerminationReason =
+  | Extract<WebrtcBridgeMessage, { type: "viewer-retiring" }>["message"]
   | "access_revoked"
   | "offer_abandoned"
   | "viewer_replaced"
@@ -99,6 +100,7 @@ interface WebrtcAttemptOptions {
 export class DisplayWebrtcAttempt {
   private readonly logger = new Logger(DisplayWebrtcAttempt.name);
   private readonly controller = new AbortController();
+  private readonly controls = new AbortController();
   private readonly attemptId = randomUUID();
   private failureStage: WebrtcTerminationReason = "source_bootstrap_failed";
   private sourceAttemptId?: string;
@@ -150,7 +152,7 @@ export class DisplayWebrtcAttempt {
       }
       this.failureStage = "source_codec_incompatible";
       this.assertBootstrapHasDimensions(bootstrap);
-      this.assertOfferSupportsBootstrap(sdp, bootstrap);
+      const negotiatedProfile = this.negotiateH264Profile(sdp, bootstrap);
       const declaredLevelSupportsRequestedRate = supportsH264PixelRate(
         bootstrap.profileLevelId,
         bootstrap.width!,
@@ -166,6 +168,7 @@ export class DisplayWebrtcAttempt {
         bootstrap,
         detachBootstrap,
         declaredLevelSupportsRequestedRate,
+        negotiatedProfile,
       );
     } catch (error) {
       const failure =
@@ -193,6 +196,7 @@ export class DisplayWebrtcAttempt {
       `[webrtc:${this.options.sessionId}:${this.attemptId}] attempt ended reason=${code}${source}`,
     );
     this.options.onFinish();
+    this.controls.abort(reason);
     this.controller.abort(reason);
   }
 
@@ -200,6 +204,7 @@ export class DisplayWebrtcAttempt {
     bootstrap: ScrcpyVideoBootstrap,
     detachBootstrap: () => void,
     declaredLevelSupportsRequestedRate: boolean,
+    negotiatedProfile: string,
   ) {
     const { signal } = this.controller;
     const { sessionId, audio, iceHost, maxFps, iceServers, sdp } = this.options;
@@ -219,6 +224,7 @@ export class DisplayWebrtcAttempt {
       sink.sendStatus({ type: "audio-disabled", message });
     };
     const sink = new QueuedScrcpyMediaSink({
+      allowShortVideoBursts: true,
       allowClipboard: this.options.allowClipboard,
       isOpen: () => bridge.isOpen(),
       onClose: (listener) => bridge.onClose(listener),
@@ -319,7 +325,10 @@ export class DisplayWebrtcAttempt {
       stunUrls: iceServers,
       maxFps,
       audio,
-      h264FmtpLine: bootstrap.sdpFmtpLine,
+      h264FmtpLine: bootstrap.sdpFmtpLine.replace(
+        `profile-level-id=${bootstrap.profileLevelId}`,
+        `profile-level-id=${negotiatedProfile}`,
+      ),
       h264ProfileLevelId: bootstrap.profileLevelId,
     };
     let answerTimeout: NodeJS.Timeout | undefined;
@@ -346,6 +355,15 @@ export class DisplayWebrtcAttempt {
           onMessage: (message) => {
             if (signal.aborted) return;
             switch (message.type) {
+              case "viewer-retiring":
+                this.stop(undefined, message.message);
+                break;
+              case "control-unavailable":
+                this.controls.abort();
+                this.logger.debug(
+                  `[webrtc:${sessionId}:${this.attemptId}] event=control_unavailable reason=${message.message}`,
+                );
+                break;
               case "answer":
                 resolve(message.sdp);
                 break;
@@ -410,17 +428,27 @@ export class DisplayWebrtcAttempt {
     bridge: WebrtcBridge,
     message: Exclude<
       WebrtcBridgeMessage,
-      { type: "answer" | "state" | "video-resync-request" | "audio-disabled" }
+      {
+        type:
+          | "answer"
+          | "state"
+          | "video-resync-request"
+          | "audio-disabled"
+          | "control-unavailable"
+          | "viewer-retiring";
+      }
     >,
   ) {
     switch (message.type) {
       case "control":
+        if (this.controls.signal.aborted) break;
         void this.handleControlMessage(message.payload).then((payload) => {
-          if (payload && !this.controller.signal.aborted)
+          if (payload && !this.controls.signal.aborted)
             bridge.sendDataChannel(payload);
         });
         break;
       case "pointer-move": {
+        if (this.controls.signal.aborted) break;
         const pointer = this.parseControlMessage(message.payload);
         if (
           pointer?.type === "touch" &&
@@ -428,7 +456,7 @@ export class DisplayWebrtcAttempt {
           pointer.eventType === "move"
         ) {
           void this.options
-            .executeControl(pointer, this.controller.signal)
+            .executeControl(pointer, this.controls.signal)
             .catch(() => undefined);
         }
         break;
@@ -467,7 +495,7 @@ export class DisplayWebrtcAttempt {
     try {
       const result = await this.options.executeControl(
         message,
-        this.controller.signal,
+        this.controls.signal,
       );
       if (!reply) return;
       return {
@@ -490,17 +518,24 @@ export class DisplayWebrtcAttempt {
       : null;
   }
 
-  private assertOfferSupportsBootstrap(
+  private negotiateH264Profile(
     offerSdp: string,
     bootstrap: ScrcpyVideoBootstrap,
-  ): void {
-    if (!findCompatibleH264Offer(offerSdp, bootstrap.profileLevelId)) {
+  ): string {
+    const match = findCompatibleH264Offer(offerSdp, bootstrap.profileLevelId);
+    if (!match) {
+      this.logger.warn(
+        `WebRTC offer has no compatible H.264 profile for encoder SPS ${bootstrap.profileLevelId}.`,
+      );
       throw new ConflictException({
         code: "h264_profile_incompatible",
         message: `Browser does not offer H.264 packetization-mode=1 for source profile ${bootstrap.profileLevelId}.`,
         sourceProfileLevelId: bootstrap.profileLevelId,
       });
     }
+    // Pion matches the first two profile bytes literally. Use the equivalent
+    // offered representation and retain the encoder level for the outgoing track.
+    return match.profileLevelId.slice(0, 4) + bootstrap.profileLevelId.slice(4);
   }
 
   private assertBootstrapHasDimensions(bootstrap: ScrcpyVideoBootstrap): void {

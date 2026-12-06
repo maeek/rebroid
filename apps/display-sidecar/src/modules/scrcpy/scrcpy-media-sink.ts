@@ -17,12 +17,16 @@ import type {
 type BinaryWriter = (payload: Buffer) => Promise<void>;
 
 interface QueuedScrcpyMediaSinkOptions {
+  allowShortVideoBursts?: boolean;
   allowClipboard?: boolean;
   onVideoReset?: (deadlineMs: number) => void;
   isOpen: () => boolean;
   onClose: (listener: (code?: number, reason?: Buffer) => void) => void;
   writeStatus: (payload: string) => void;
-  writeVideo: (payload: Buffer, reset?: ScrcpyVideoReset) => Promise<void>;
+  writeVideo: (
+    payload: Buffer,
+    reset?: ScrcpyVideoReset,
+  ) => Promise<void> | void;
   writeAudio: BinaryWriter;
   close: (code?: number, reason?: string) => void;
 }
@@ -72,6 +76,7 @@ export class QueuedScrcpyMediaSink implements ScrcpyMediaSink {
         ),
       (timestampUs) => this.audioQueue.discardBefore(timestampUs),
       {
+        allowShortVideoBursts: this.options.allowShortVideoBursts,
         isVideoResetPending: () =>
           this.videoReset !== undefined &&
           Date.now() < this.videoReset.deadlineMs,

@@ -206,6 +206,27 @@ test('agent chat fits the viewport and keeps its composer reachable', async ({ p
   }
 })
 
+test('external devices use the managed agent composer position', async ({ page }) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const composer = page.getByTestId('ai-agent-composer-dock').locator('[data-slot="ai-prompt-composer"]')
+    await page.goto('/skeleton-contract-test?editor=agent')
+    await expect(composer).toBeInViewport()
+    const bottomInset = () =>
+      page.locator('.main-layout').evaluate(node => parseFloat(getComputedStyle(node).paddingBottom))
+    const managed = (await composer.boundingBox())!
+    const managedBottom = managed.y + managed.height + (await bottomInset())
+
+    await page.goto('/skeleton-contract-test?editor=external-device-workspace&view=ai-agent')
+    await expect(
+      composer.getByText('Screen images and recognized text may be sent to the selected AI providers.')
+    ).toBeVisible()
+    const external = (await composer.boundingBox())!
+    expect(external.y + external.height + (await bottomInset())).toBeCloseTo(managedBottom, 0)
+    await expect(page.getByRole('textbox', { name: 'Message the device agent' })).toBeInViewport()
+  }
+})
+
 test('verified observations open the cited evidence and focus its summary', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=agent&conversation=history')
   const transcript = page.getByRole('region', { name: 'AI agent transcript' })

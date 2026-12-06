@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { EventEmitter, once } from "node:events";
 import { Duplex, PassThrough } from "node:stream";
 import test from "node:test";
+import { parseCompatibilityProbe } from "./scrcpy-compatibility";
 import { ScrcpyService } from "./scrcpy.service";
 import type { ScrcpyMediaSink } from "./scrcpy.types";
 
@@ -57,15 +58,22 @@ test(
     const replacement = capture();
     let current = first;
     const service = new ScrcpyService(
-      { ensureConnected: async () => undefined } as never,
+      {
+        ensureConnected: async () => undefined,
+        pushFile: async () => undefined,
+        shell: async () => undefined,
+      } as never,
       {
         scrcpyVersion: "5.0.1",
         scrcpyControlChannel: true,
         scrcpyTunnelMode: "direct",
       } as never,
     );
-    service["collectCompatibilityProbe"] = async () => null;
-    service["ensureScrcpyServerPushed"] = async () => undefined;
+    service["collectCompatibilityProbe"] = async () =>
+      parseCompatibilityProbe(
+        "== props ==\nro.build.version.sdk=37\nro.build.version.release=17\nro.product.model=SM-S931B",
+        "",
+      );
     service["startServer"] = () => ({
       process: Object.assign(new EventEmitter(), {
         stdout: new EventEmitter(),

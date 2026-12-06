@@ -44,16 +44,17 @@ func TestConcurrentViewersShareOneUDPPort(t *testing.T) {
 	control := startBridgeControl(t, listener, 2, setting)
 
 	port := udp.LocalAddr().(*net.UDPAddr).Port
-	first := connectSharedPeer(t, path, port, control)
-	second := connectSharedPeer(t, path, port, control)
+	first := connectSharedPeer(t, path, port, control, "localhost")
+	second := connectSharedPeer(t, path, port, control, "127.0.0.1")
 	first.sendControl(t, "first")
+	first.sendVideo(t)
 	second.sendControl(t, "second")
 	control.send(t, "register", peerID{1})
 	control.expect(t, "rejected", peerID{1})
 	control.send(t, "retire", first.id)
 	control.expect(t, "released", first.id)
 	_ = first.browser.Close()
-	replacement := connectSharedPeer(t, path, port, control)
+	replacement := connectSharedPeer(t, path, port, control, "127.0.0.1")
 	replacement.sendControl(t, "replacement")
 	second.sendControl(t, "second still connected")
 	second.sendVideo(t)
@@ -232,7 +233,7 @@ type sharedPeerFixture struct {
 	packets <-chan struct{}
 }
 
-func connectSharedPeer(t *testing.T, path string, port int, bridge bridgeControlFixture) sharedPeerFixture {
+func connectSharedPeer(t *testing.T, path string, port int, bridge bridgeControlFixture, iceHost string) sharedPeerFixture {
 	t.Helper()
 	browser, err := webrtc.NewAPI(webrtc.WithSettingEngine(loopbackICE())).NewPeerConnection(webrtc.Configuration{})
 	if err != nil {
@@ -287,7 +288,7 @@ func connectSharedPeer(t *testing.T, path string, port int, bridge bridgeControl
 		streams[i] = stream
 	}
 	stream := streams[0]
-	offerMessage := configMessage{Type: "offer", SDP: browser.LocalDescription().SDP, ICEHost: "127.0.0.1"}
+	offerMessage := configMessage{Type: "offer", SDP: browser.LocalDescription().SDP, ICEHost: iceHost}
 	if err := json.NewEncoder(stream).Encode(offerMessage); err != nil {
 		t.Fatal(err)
 	}

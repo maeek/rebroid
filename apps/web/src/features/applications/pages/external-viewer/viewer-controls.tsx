@@ -1,153 +1,99 @@
 'use client'
 
-import { useState } from 'react'
-import { CopyButton } from '@/components/ui/copy-button'
-import { FormField } from '@/components/ui/form-field'
-import { MutationButton } from '@/components/ui/mutation-button'
-import { Notice } from '@/components/ui/notice'
-import { Section } from '@/components/ui/section'
-import { Textarea } from '@/components/ui/textarea'
-import { requestClipboard } from '@/features/applications/viewer/display/live-clipboard'
-
-const androidControls = [
-  { command: 'back', label: 'Back' },
-  { command: 'home', label: 'Home' },
-  { command: 'recents', label: 'Recent apps' }
-]
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { toast } from '@/hooks/use-toast'
+import { sendBff } from '@/lib/http/bff'
+import {
+  externalDeviceBffPath,
+  type ExternalDeviceScreenshot,
+  type ExternalViewerGrant
+} from '@/shared/contracts/external-device'
+import { useDisplayViewerControls } from '../../viewer/display/display-viewer-shell/display-viewer-context'
+import { renderControlIcon } from '../../viewer/display/viewer-control-bar/commands/command-groups'
+import { ViewerControlContext } from '../../viewer/display/viewer-control-bar/viewer-control-context'
 
 export function ExternalViewerControls({
-  sessionId,
-  canControl,
-  canClipboard,
-  clipboard,
-  onClipboardChange,
-  onReadClipboard
+  grant,
+  deviceId,
+  attachmentId,
+  children
 }: {
-  sessionId: string
-  canControl: boolean
-  canClipboard: boolean
-  clipboard: string
-  onClipboardChange: (text: string) => void
-  onReadClipboard: () => void
+  grant: ExternalViewerGrant
+  deviceId: string
+  attachmentId: string
+  children: ReactNode
 }) {
+  const controls = useDisplayViewerControls()
   const [pending, setPending] = useState('')
-  const [error, setError] = useState('')
-  const [feedback, setFeedback] = useState('')
-  const request = async (operation: string) => {
-    if (pending) return
-    setPending(operation)
-    setError('')
-    setFeedback('')
+  const lifetime = useRef<AbortController | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    setPending('')
+    lifetime.current = controller
+    return () => controller.abort()
+  }, [grant.session.id, attachmentId])
+  const run = async (command: string) => {
+    const signal = lifetime.current?.signal
+    if (pending || !signal || signal.aborted) return
+    setPending(command)
     try {
-      const signal = AbortSignal.timeout(6_000)
-      if (operation === 'read') {
-        onReadClipboard()
-        await requestClipboard(sessionId, { action: 'read' }, signal, '/external-display')
-        return
+      if (command === 'screenshot') {
+        const { pngBase64 } = await sendBff<ExternalDeviceScreenshot>(
+          `${externalDeviceBffPath}/${encodeURIComponent(deviceId)}`,
+          { action: command, attachmentId },
+          'POST',
+          signal
+        )
+        if (signal.aborted) return
+        const download = document.createElement('a')
+        download.href = 'data:image/png;base64,' + pngBase64
+        download.download = 'android-screenshot.png'
+        download.click()
+      } else {
+        const response = await fetch(
+          `/external-display/rebroid/display/public/sessions/${encodeURIComponent(grant.session.id)}/actions`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ command }),
+            signal: AbortSignal.any([signal, AbortSignal.timeout(6000)])
+          }
+        )
+        if (!response.ok) throw new Error()
       }
-      if (operation === 'write') {
-        await requestClipboard(sessionId, { action: 'write', text: clipboard }, signal, '/external-display')
-        setFeedback('Copied to Android. Paste in the Android app.')
-        return
-      }
-      const route = `/external-display/rebroid/display/public/sessions/${encodeURIComponent(sessionId)}`
-      const response = await fetch(`${route}/actions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ command: operation }),
-        signal
-      })
-      if (!response.ok) throw new Error('Viewer operation failed.')
     } catch {
-      if (operation === 'read')
-        setError('Could not read the Android clipboard. Check the viewer connection and try again.')
-      else if (operation === 'write')
-        setError('Could not confirm the copy to Android. Check the Android clipboard before retrying.')
-      else setError('The live viewer could not complete the action. Check the connection and try again.')
+      if (signal.aborted) return
+      toast({
+        title: 'Device action failed',
+        description: 'Check the device connection and try again.',
+        variant: 'danger'
+      })
     } finally {
-      setPending('')
+      if (!signal.aborted) setPending('')
     }
   }
-
+  const controlsDisabled = !grant.canControl || controls.streamBlocked
   return (
-    <>
-      {error ? <Notice tone='danger'>{error}</Notice> : null}
-      {canControl ? (
-        <div
-          className='flex flex-wrap gap-2'
-          role='group'
-          aria-label='Android navigation'
-        >
-          {androidControls.map(({ command, label }) => (
-            <MutationButton
-              key={command}
-              variant='outline'
-              pending={pending === command}
-              pendingLabel='Sending…'
-              disabled={Boolean(pending)}
-              onClick={() => void request(command)}
-            >
-              {label}
-            </MutationButton>
-          ))}
-        </div>
-      ) : null}
-      {canClipboard ? (
-        <Section
-          title='Clipboard'
-          surface='panel'
-        >
-          <FormField
-            label='Clipboard text'
-            layout='vertical'
-          >
-            <Textarea
-              name='clipboard'
-              value={clipboard}
-              maxLength={64 * 1024}
-              disabled={Boolean(pending)}
-              onChange={event => {
-                onClipboardChange(event.target.value)
-                setFeedback('')
-                setError('')
-              }}
-            />
-          </FormField>
-          {feedback && (
-            <p
-              role='status'
-              className='text-sm text-foreground-muted'
-            >
-              {feedback}
-            </p>
-          )}
-          <div className='flex flex-wrap gap-2'>
-            <MutationButton
-              variant='outline'
-              pending={pending === 'read'}
-              pendingLabel='Reading…'
-              disabled={Boolean(pending)}
-              onClick={() => void request('read')}
-            >
-              Read Android clipboard
-            </MutationButton>
-            <MutationButton
-              variant='outline'
-              pending={pending === 'write'}
-              pendingLabel='Sending…'
-              disabled={Boolean(pending) || !clipboard}
-              onClick={() => void request('write')}
-            >
-              Copy to Android clipboard
-            </MutationButton>
-            <CopyButton
-              label='Copy to this device'
-              value={clipboard}
-              disabled={!clipboard}
-            />
-          </div>
-        </Section>
-      ) : null}
-    </>
+    <ViewerControlContext.Provider
+      value={{
+        canCaptureScreenshot: grant.canScreenshot,
+        canControl: grant.canControl,
+        controlsDisabled,
+        commandDisabled: () => controlsDisabled || Boolean(pending),
+        isCommandPending: command => command === pending,
+        controlIcon: (command, icon) => renderControlIcon(command === pending, icon),
+        fullscreen: controls.fullscreen,
+        isCapturing: pending === 'screenshot',
+        keyboardCaptureEnabled: controls.keyboardCaptureEnabled,
+        runtimeAvailable: true,
+        sendControl: command => void run(command),
+        onCaptureScreenshot: () => void run('screenshot'),
+        onOpenPopout: controls.onOpenPopout,
+        onToggleFullscreen: controls.onToggleFullscreen,
+        onToggleKeyboardCapture: controls.onToggleKeyboardCapture
+      }}
+    >
+      {children}
+    </ViewerControlContext.Provider>
   )
 }

@@ -98,6 +98,36 @@ test("uses PTS span as a latency bound even below three frames", async () => {
   await nextTurn();
 });
 
+test("short video bursts remain bounded by frame count, bytes and PTS", () => {
+  for (const [queuedCount, nextBytes, nextPts] of [
+    [5, 1, 6n],
+    [3, 512 * 1024, 4n],
+    [3, 1, 75_002n],
+  ] as const) {
+    let release!: () => void;
+    const write = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const queue = new GopAwareVideoQueue(
+      () => write,
+      () => undefined,
+      { allowShortVideoBursts: true },
+    );
+    try {
+      queue.push(packet(0n, { keyFrame: true }));
+      for (let i = 1; i <= queuedCount; i++) queue.push(packet(BigInt(i)));
+      assert.equal(queue.snapshot().queuedFrames, queuedCount);
+      const overflow = queue.push(
+        packet(nextPts, { data: Buffer.alloc(nextBytes) }),
+      );
+      assert.equal(overflow?.needsKeyFrame(), true);
+    } finally {
+      queue.close();
+      release();
+    }
+  }
+});
+
 test("fails recovery only after delta-frame PTS advances past the limit", async () => {
   let releaseFirst!: () => void;
   const firstWrite = new Promise<void>((resolve) => {

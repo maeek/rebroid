@@ -32,6 +32,10 @@ export const getViewerFrameLayout = (
   orientation: ViewerOrientation
 ): ViewerFrameLayout => {
   const { width, height } = getViewerFrameSize(app, orientation)
+  return viewerFrameLayoutForSize(width, height)
+}
+
+export const viewerFrameLayoutForSize = (width: number, height: number): ViewerFrameLayout => {
   const aspectRatioValue = width / height
   const nonFullscreenMaxHeight = 'var(--app-viewer-height)'
   const nonFullscreenMaxWidth = '100%'

@@ -7,13 +7,15 @@ import { Section } from '@/components/ui/section'
 import { readExternalBrokerAvailabilityAction } from '@/server/orchestrator/external-devices/broker-actions'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DetailFields } from '@/shared/ui/detail-fields'
+import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
+import { serviceContainerField } from '@/shared/ui/platform/service-container-field'
 import { ServiceDetailLayout } from '@/shared/ui/platform/service-detail-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { CastingSessionsSection } from '../../casting-sessions-section'
 import { useCastingSidecarController } from '../../use-casting-sidecar-controller'
 import { AllowedEndpointsSection } from './allowed-endpoints-section'
 import type { CastingApplication } from '../../casting-sidecar-utils'
-import type { DisplaySidecarSession, ServiceHealth } from '@/shared/contracts/diagnostics'
+import type { DisplaySidecarSession, ServiceContainer, ServiceHealth } from '@/shared/contracts/diagnostics'
 import type { ExternalDeviceAvailability, ExternalTcpPolicy } from '@/shared/contracts/external-device'
 
 const brokerStatus = {
@@ -52,11 +54,13 @@ const noApplications: CastingApplication[] = []
 
 export const ExternalAdbPageClient = ({
   availability,
+  container,
   policy,
   owners,
   sessions,
   loading = false
 }: {
+  container?: ServiceContainer
   availability?: ExternalDeviceAvailability
   policy?: ExternalTcpPolicy
   owners: Array<{ id: string; name: string }>
@@ -124,9 +128,17 @@ export const ExternalAdbPageClient = ({
           loading={loading}
           fields={[
             { label: 'Broker status', value: brokerLabel },
-            { label: 'USB enrollment', value: typeof usb === 'string' ? usb : 'Unknown' }
+            { label: 'USB enrollment', value: typeof usb === 'string' ? usb : 'Unknown' },
+            ...(container && !refreshingPage ? [serviceContainerField(container)] : [])
           ]}
         />
+        {container && !refreshingPage && (
+          <ServiceConnectionLinks
+            containerId={container.id}
+            serviceName='external device broker'
+            showContainerLink={false}
+          />
+        )}
       </Section>
       <AllowedEndpointsSection
         key={policy?.revision}

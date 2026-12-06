@@ -11,3 +11,10 @@ export type ExternalViewerTarget = OrchestratorApiSchemas['ExternalViewerTargetD
 export type ExternalViewerSession = OrchestratorApiSchemas['ExternalViewerSessionDto']
 export type ExternalDeviceScreenshot = OrchestratorApiSchemas['ExternalViewerScreenshotDto']
 export type ExternalDeviceLogcat = OrchestratorApiSchemas['ExternalViewerLogcatDto']
+
+export type ExternalViewerGrant = {
+  session: ExternalViewerSession
+  canControl: boolean
+  canClipboard: boolean
+  canScreenshot: boolean
+}

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"strings"
 	"time"
 
@@ -35,7 +36,9 @@ func servePeer(attempt *peerLifetime, emit func(stdoutMessage), setting webrtc.S
 	}
 
 	if cfg.ICEHost != "" {
-		setting.SetNAT1To1IPs([]string{cfg.ICEHost}, webrtc.ICECandidateTypeHost)
+		if err := configureAdvertisedHost(ctx, &setting, cfg.ICEHost); err != nil {
+			return withPeerFailure("ice_host_resolution_failed", err)
+		}
 	}
 
 	mediaEngine := &webrtc.MediaEngine{}
@@ -94,8 +97,13 @@ func servePeer(attempt *peerLifetime, emit func(stdoutMessage), setting webrtc.S
 
 	control := bindControlRelay(peer, recovery, emit)
 	attempt.startWorker(func() {
-		if err := relayDataChannel(ctx, control.opened, control.closed, control.messages, time.Now); err != nil {
-			stop(withPeerFailure("reliable_control_relay_failed", err))
+		if err := relayDataChannel(ctx, control.opened, control.closed, control.messages, time.Now); err != nil && ctx.Err() == nil {
+			control.messages.disable()
+			reason := "reliable_control_send_failed"
+			if errors.Is(err, errControlChannelClosed) {
+				reason = "reliable_control_channel_closed"
+			}
+			emit(stdoutMessage{Type: "control-unavailable", Message: reason})
 		}
 	})
 	peer.OnConnectionStateChange(func(state webrtc.PeerConnectionState) {
@@ -169,6 +177,36 @@ func servePeer(attempt *peerLifetime, emit func(stdoutMessage), setting webrtc.S
 	})
 	<-ctx.Done()
 	return attemptError(ctx)
+}
+
+// The site hostname can resolve to several addresses. Pion requires numeric
+// candidates and a separate catch-all rule for each address family.
+func configureAdvertisedHost(ctx context.Context, setting *webrtc.SettingEngine, host string) error {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	addresses, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
+	if err != nil {
+		return err
+	}
+	var ipv4, ipv6 []string
+	for _, address := range addresses {
+		ip := address.Unmap()
+		if ip.Is4() {
+			ipv4 = append(ipv4, ip.String())
+		} else {
+			ipv6 = append(ipv6, ip.String())
+		}
+	}
+	var rules []webrtc.ICEAddressRewriteRule
+	for _, family := range [][]string{ipv4, ipv6} {
+		if len(family) > 0 {
+			rules = append(rules, webrtc.ICEAddressRewriteRule{External: family, AsCandidateType: webrtc.ICECandidateTypeHost})
+		}
+	}
+	if len(rules) == 0 {
+		return errors.New("no addresses for advertised ICE host")
+	}
+	return setting.SetICEAddressRewriteRules(rules...)
 }
 
 // The code is safe to put in an operator log. The wrapped error remains available

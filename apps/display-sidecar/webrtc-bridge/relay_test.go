@@ -14,6 +14,7 @@ type stalledChannel struct {
 }
 
 func (channel stalledChannel) BufferedAmount() uint64 { return channel.backlog }
+func (channel stalledChannel) Close() error           { return nil }
 func (channel stalledChannel) SendText(string) error  { return channel.failure }
 
 type observedChannel struct {
@@ -35,6 +36,7 @@ func (channel *observedChannel) SendText(message string) error {
 	channel.sent <- message
 	return nil
 }
+func (channel *observedChannel) Close() error { return nil }
 
 func TestSlowDataChannelCannotEvictCorrelatedReplies(t *testing.T) {
 	queue := newRelayMailbox[dataChannelMessage]()

@@ -17,17 +17,25 @@ function h264ProfileClass(profileLevelId: string): H264ProfileClass | null {
   }
   const profileIdc = Number.parseInt(profileLevelId.slice(0, 2), 16);
   const constraints = Number.parseInt(profileLevelId.slice(2, 4), 16);
-  if (profileIdc === 0x42) {
-    return constraints & 0x40 ? "constrained-baseline" : "baseline";
-  }
-  if (profileIdc === 0x4d) {
-    return constraints & 0x80 ? "constrained-baseline" : "main";
-  }
-  if (profileIdc === 0x58) {
-    return constraints & 0x80 ? "constrained-baseline" : "extended";
+  // RFC 6184 table 5. Reserved constraint bits must match before we can
+  // negotiate an equivalent representation of the encoder's sub-profile.
+  if ((constraints & 0x0f) === 0) {
+    if (profileIdc === 0x42) {
+      return constraints & 0x40 ? "constrained-baseline" : "baseline";
+    }
+    if (profileIdc === 0x4d) {
+      if (constraints & 0x80) return "constrained-baseline";
+      if (!(constraints & 0x20)) return "main";
+    }
+    if (profileIdc === 0x58) {
+      if ((constraints & 0xc0) === 0xc0) return "constrained-baseline";
+      if ((constraints & 0xc0) === 0x80) return "baseline";
+      if ((constraints & 0xc0) === 0) return "extended";
+    }
   }
   if (profileIdc === 0x64) {
-    return (constraints & 0x0c) === 0x0c ? "constrained-high" : "high";
+    if (constraints === 0x0c) return "constrained-high";
+    if (constraints === 0) return "high";
   }
   return null;
 }
@@ -76,6 +84,18 @@ export function findCompatibleH264Offer(
       fmtpParameter(fmtp, "level-asymmetry-allowed") === "1";
     const offeredLevel = Number.parseInt(profileLevelId.slice(4), 16);
     const sourceLevel = Number.parseInt(sourceProfileLevelId.slice(4), 16);
+    // For Baseline, Main and Extended at level_idc 11, constraint_set3
+    // distinguishes level 1b from 1.1. Retain that bit in the answer.
+    if (
+      sourceLevel === 11 &&
+      Number.parseInt(sourceProfileLevelId.slice(0, 2), 16) !== 0x64 &&
+      ((Number.parseInt(sourceProfileLevelId.slice(2, 4), 16) ^
+        Number.parseInt(profileLevelId.slice(2, 4), 16)) &
+        0x10) !==
+        0
+    ) {
+      continue;
+    }
     if (!levelAsymmetryAllowed && offeredLevel < sourceLevel) {
       continue;
     }

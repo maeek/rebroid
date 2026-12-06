@@ -13,7 +13,7 @@ import { externalDeviceClient } from '@/server/orchestrator/external-devices/cli
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { getWebSettings } from '@/server/web-settings/store'
-import { externalDeviceHref, externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
+import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { AvailabilityNotice } from './availability-notice'
 import { DeviceDetails, DeviceDetailShell, DeviceSectionLoading } from './device-detail-layout'
@@ -70,8 +70,10 @@ export async function ExternalDeviceDetail({
     views.push('ai-agent')
   const requested = Array.isArray(search.view) ? search.view[0] : search.view
   const view = views.find(candidate => candidate === requested) ?? 'overview'
-  const attachment =
+  const currentAttachment =
     enabled('feature.external-devices') && device.connection.state === 'ready' ? device.connection.attachmentId : null
+  const staleLink = search.attachment !== undefined && search.attachment !== currentAttachment
+  const attachment = staleLink ? null : currentAttachment
   const launchWorkflow =
     views.includes('workflows') &&
     typeof search.launchWorkflow === 'string' &&
@@ -110,7 +112,9 @@ export async function ExternalDeviceDetail({
             />
           )}
           <ExternalDetailConnection
+            key={device.connection.attachmentId ?? device.connection.attemptId ?? device.id}
             initial={device}
+            viewerAttachmentId={attachment}
             resumeWorkflowHref={launchWorkflow ? externalDeviceHref(id, 'workflows') + launchQuery : undefined}
             enabled={availability.enabled}
             canEnroll={canEnroll}
@@ -183,22 +187,14 @@ export async function ExternalDeviceDetail({
 
   return (
     <DeviceDetailShell
-      id={id}
-      title={device.name}
       views={views}
       view={view}
-      actions={
-        canUse && view !== 'connection' ? (
-          <Button asChild>
-            <Link
-              prefetch={false}
-              href={attachment ? externalDeviceViewerHref(id, attachment) : connectionHref}
-            >
-              {attachment ? 'Open live screen' : 'Connection details'}
-            </Link>
-          </Button>
-        ) : undefined
-      }
+      device={device}
+      canUse={canUse}
+      canDisconnect={owned || user.isPlatformAdmin}
+      attachmentId={canUse ? attachment : null}
+      staleLink={staleLink}
+      openScreen={Boolean(search.attachment && attachment && canUse)}
     >
       {canUse || canEnroll || user.isPlatformAdmin ? <RememberExternalDevice id={id} /> : null}
       {requested && requested !== view ? (
@@ -206,7 +202,16 @@ export async function ExternalDeviceDetail({
       ) : null}
       <Suspense
         key={view}
-        fallback={<DeviceSectionLoading view={view} />}
+        fallback={
+          view === 'connection' && device.connection.state === 'ready' && device.connection.attachmentId ? (
+            <Notice
+              loading
+              title='Checking connection…'
+            />
+          ) : (
+            <DeviceSectionLoading view={view} />
+          )
+        }
       >
         {loadSection()}
       </Suspense>

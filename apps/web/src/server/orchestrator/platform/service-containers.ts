@@ -85,6 +85,7 @@ export const resolveServiceContainers = (
   return {
     orchestrator: containerReference(orchestrator),
     display: containerReference(display),
+    externalAdb: containerReference(composeContainer(project, 'external-adb')),
     firewall: containerReference(firewall),
     ocr: containerReference(endpointContainer(settings?.ocr?.endpoint, project, 'ocr-sidecar'))
   }

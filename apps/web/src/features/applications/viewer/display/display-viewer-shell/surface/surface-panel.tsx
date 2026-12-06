@@ -237,6 +237,7 @@ export const SurfacePanel = ({
                 <ViewerClipboard
                   key={surface.sessionId}
                   sessionId={surface.sessionId}
+                  prefix={surface.clipboardPrefix}
                   portalContainer={fullscreenHost}
                   className='size-(--viewer-chrome-height)'
                 />

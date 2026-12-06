@@ -5,9 +5,7 @@ import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { viewerCapabilitiesFor } from '@/server/orchestrator/applications/viewer-capabilities'
 import { assertViewerRevocationComplete } from '@/server/orchestrator/applications/viewer-grant-access'
-import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
-import { loadFeatureFlags } from '@/server/orchestrator/features'
-import { getWebSettings } from '@/server/web-settings/store'
+import { requireFeature } from '@/server/orchestrator/features'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import { externalDeviceClient } from './client'
 
@@ -21,7 +19,8 @@ const canUseExternalDevice = (account: { isPlatformAdmin: boolean; effectivePerm
   account.isPlatformAdmin || hasPermission(account.effectivePermissions, 'devices:use-external')
 
 export async function loadExternalViewer(id: string, attachmentId: string) {
-  const [account, identity] = await Promise.all([getCurrentUser(), getCurrentSessionIdentity()])
+  await requireFeature('feature.external-devices', 'api')
+  const [account, identity] = await Promise.all([getCurrentUser('api'), getCurrentSessionIdentity()])
   if (!canUseExternalDevice(account) || !isCurrentAccountSession(account, identity)) throw forbidden()
   assertViewerRevocationComplete(account.id, 'external')
   const owner = { userId: account.id, administrator: account.isPlatformAdmin }
@@ -49,29 +48,11 @@ export async function loadExternalViewer(id: string, attachmentId: string) {
   )
     throw forbidden()
   assertViewerRevocationComplete(account.id, 'external')
-  const canRun = hasPermission(current.effectivePermissions, 'automations:run')
-  const flags = canRun ? await loadFeatureFlags() : null
-  const enabled = (key: string) => flags?.features.some(feature => feature.key === key && feature.effective) === true
-  const workflows = enabled('feature.workflows')
-    ? await orchestratorAutomationsClient.listRunnableOptions(account.id).catch(() => [])
-    : []
-  const canUseAi =
-    enabled('feature.ai') &&
-    capabilities.screenshot &&
-    hasPermission(current.effectivePermissions, 'automations:run-ai')
   return {
-    name: device.name,
-    deviceId: device.id,
-    attachmentId,
     session,
     canControl: capabilities.control,
     canClipboard: capabilities.clipboard,
-    canScreenshot: capabilities.screenshot,
-    canUseAi,
-    canDraftWorkflow: enabled('feature.workflows') && hasPermission(current.effectivePermissions, 'automations:manage'),
-    contextualSuggestionsEnabled: canUseAi && (await getWebSettings()).aiContextualSuggestionsEnabled,
-    workflows,
-    canViewLogs: hasPermission(current.effectivePermissions, 'applications:view-logs')
+    canScreenshot: capabilities.screenshot
   }
 }
 

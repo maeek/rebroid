@@ -12,7 +12,6 @@ import { buildScrcpyServerOptions } from "./scrcpy-server-options";
 import { ScrcpySourceStream } from "./scrcpy-source-stream";
 import { ScrcpyVideoResetWatchdog } from "./scrcpy-video-reset-watchdog";
 import { ScrcpyService } from "./scrcpy.service";
-import { parseCompatibilityProbe } from "./scrcpy-compatibility";
 
 const scrcpy = new ScrcpyService({} as never, {} as never);
 
@@ -37,6 +36,7 @@ test("scrcpy server options preserve reverse and forward tunnel protocol flags",
   assert.ok(reverse.includes("control=false"));
   assert.ok(!reverse.includes("tunnel_forward=true"));
   assert.ok(reverse.includes("clipboard_autosync=false"));
+  assert.ok(reverse.includes("cleanup=true"));
   for (const option of ["keep_active", "power_on"]) {
     assert.ok(reverse.includes(`${option}=true`));
   }
@@ -55,6 +55,19 @@ test("scrcpy server options preserve reverse and forward tunnel protocol flags",
     ),
   );
 
+  const external = buildScrcpyServerOptions(
+    { ...stream, constrainedBaseline: true },
+    "a1",
+    "forward",
+    settings,
+  );
+  assert.deepEqual(
+    external.filter((option) => option.startsWith("video_codec_options=")),
+    [
+      "video_codec_options=i-frame-interval:int=1,max-bframes:int=0,profile:int=65536",
+    ],
+  );
+
   for (const tunnel of ["direct", "forward"] as const) {
     const virtual = buildScrcpyServerOptions(
       { ...stream, newDisplay: { width: 800, height: 600, dpi: 160 } },
@@ -68,27 +81,6 @@ test("scrcpy server options preserve reverse and forward tunnel protocol flags",
     assert.ok(virtual.includes("control=true"));
     assert.ok(!virtual.includes("display_id=0"));
   }
-});
-
-test("Android 13–16 pass display admission while newer SDKs remain gated", () => {
-  for (const sdk of [33, 34, 35, 36]) {
-    assert.doesNotThrow(() =>
-      scrcpy["assertSupportedAndroidVersion"](
-        parseCompatibilityProbe(`== props ==\nro.build.version.sdk=${sdk}`, ""),
-      ),
-    );
-  }
-  assert.doesNotThrow(() => scrcpy["assertSupportedAndroidVersion"](null));
-  assert.throws(
-    () =>
-      scrcpy["assertSupportedAndroidVersion"](
-        parseCompatibilityProbe(
-          "== props ==\nro.build.version.sdk=37\nro.build.version.release=17",
-          "",
-        ),
-      ),
-    /Android 17 is not supported/,
-  );
 });
 
 test(
@@ -129,6 +121,8 @@ test(
   { timeout: 5_000 },
   async (t) => {
     const steps: string[] = [];
+    let pushedJar = "";
+    let removedJar = "";
     const deviceSockets: Socket[] = [];
     const acceptedSockets: Socket[] = [];
     const events = new EventEmitter();
@@ -149,14 +143,20 @@ test(
         ensureConnected: async () => {
           steps.push("connect ADB");
         },
-        pushFile: async () => {
+        pushFile: async (_udid: string, _local: string, remote: string) => {
+          pushedJar = remote;
           steps.push("push server");
         },
         reverse: async (_udid: string, _remote: string, local: string) => {
           steps.push("adb reverse");
           port = Number(local.slice(4));
         },
-        spawnAdb: () => {
+        shell: async (_udid: string, args: string[]) => {
+          assert.deepEqual(args, ["rm", "-f", pushedJar]);
+          removedJar = args[2]!;
+        },
+        spawnAdb: (args: string[]) => {
+          assert.ok(args.includes(`CLASSPATH=${pushedJar}`));
           steps.push("launch");
           void (async () => {
             for (const payload of [
@@ -278,6 +278,11 @@ test(
     assert.ok(stop);
     await stop();
     await attempt;
+    assert.match(
+      pushedJar,
+      /^\/data\/local\/tmp\/rebroid-scrcpy-[a-f0-9-]+\.jar$/,
+    );
+    assert.equal(removedJar, pushedJar);
     assert.deepEqual(steps.slice(-4), [
       "stop accepting",
       "read video",

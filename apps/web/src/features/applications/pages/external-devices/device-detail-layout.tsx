@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react'
+'use client'
+
+import { useContext, type ReactNode } from 'react'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -8,11 +10,15 @@ import {
 } from '@/shared/model/applications/external-device-links'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { DetailFields } from '@/shared/ui/detail-fields'
-import { PageHeader } from '@/shared/ui/page/page-header'
-import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
+import { AppDeviceLayout } from '../../detail/app-device-layout'
+import { AppResourceLayout } from '../../detail/app-resource-layout'
+import { MobileDeviceViewerButton } from '../../detail/mobile-device-action-slot'
+import { AppViewerHeading } from '../../viewer/components/heading'
+import { RuntimeToolsPanelLoading } from '../../viewer/tools/runtime-tools-panel/runtime-tools-panel-loading'
+import { ExternalViewerPane } from '../external-viewer/page-client'
 import { ConnectionSetupLoading } from './connection-setup-art'
-import setupStyles from './connection-setup.module.css'
+import { DeviceDisconnectButton, DeviceDisconnectProvider } from './device-disconnect'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
 import type { ExternalDeviceView } from '@/shared/model/applications/external-device-links'
 
@@ -43,60 +49,124 @@ export function DeviceDetails({ device }: { device?: ExternalDevice }) {
 }
 
 export function DeviceDetailShell({
-  id,
-  title,
+  device,
+  canUse,
+  canDisconnect = canUse,
+  attachmentId,
+  staleLink,
+  openScreen = false,
   views,
-  view,
+  view = 'overview',
   children,
-  actions,
   loading = false
 }: {
-  id?: string
-  title: string
+  device?: ExternalDevice
+  canUse?: boolean
+  canDisconnect?: boolean
+  attachmentId?: string | null
+  staleLink?: boolean
+  openScreen?: boolean
   views: ExternalDeviceView[]
   view?: ExternalDeviceView
   children: ReactNode
-  actions?: ReactNode
   loading?: boolean
 }) {
+  const identity = device && {
+    name: device.name,
+    status: externalDeviceStatusLabel[device.connection.state],
+    ready: device.connection.state === 'ready'
+  }
   return (
-    <StandardPage className={view === 'connection' ? setupStyles.page : undefined}>
-      <PageHeader
-        title={title}
-        section={{ label: 'Devices', href: '/devices' }}
-        actions={actions}
-      />
-      <PageContent className={view === 'connection' ? setupStyles.pageContent : undefined}>
-        {loading ? (
-          <div
-            aria-hidden
-            className='flex min-h-11 items-center gap-3'
-          >
-            <Skeleton className='h-4 w-16' />
-            <Skeleton className='h-4 w-20' />
-          </div>
-        ) : (
-          <ResourceNavigation
-            label='Device sections'
-            items={views.map(item => ({
-              id: item,
-              label: externalDeviceViews[item],
-              href: id ? externalDeviceHref(id, item) : undefined,
-              current: view === item
-            }))}
+    <DeviceDisconnectProvider deviceId={device?.id}>
+      <AppDeviceLayout
+        key={device?.id}
+        view={view}
+        contained={view === 'ai-agent'}
+        externalDevice={identity}
+        initialPane={openScreen ? 'device' : 'section'}
+        liveScreenAvailable={Boolean(attachmentId)}
+        loading={loading}
+        viewer={
+          <ExternalViewerPane
+            key={attachmentId ?? device?.id}
+            device={device}
+            canUse={canUse}
+            attachmentId={attachmentId}
+            staleLink={staleLink}
+            onConnectionTab={view === 'connection'}
+            loading={loading}
           />
-        )}
-        {children}
-      </PageContent>
-    </StandardPage>
+        }
+      >
+        <AppResourceLayout
+          workspace={view === 'ai-agent'}
+          heading={
+            <AppViewerHeading
+              externalDevice={identity}
+              loading={loading}
+              showStatusBadge
+            >
+              {canDisconnect && identity?.ready && <DeviceDisconnectButton />}
+            </AppViewerHeading>
+          }
+          navigation={
+            <DeviceSections
+              id={device?.id}
+              view={view}
+              views={views}
+              loading={loading}
+            />
+          }
+          status={null}
+        >
+          {children}
+        </AppResourceLayout>
+      </AppDeviceLayout>
+    </DeviceDisconnectProvider>
+  )
+}
+
+function DeviceSections({
+  id,
+  view,
+  views,
+  loading
+}: {
+  id?: string
+  view: ExternalDeviceView
+  views: ExternalDeviceView[]
+  loading: boolean
+}) {
+  const leadingAction = useContext(MobileDeviceViewerButton)
+  if (loading)
+    return (
+      <div
+        aria-hidden
+        className='flex min-h-11 items-center gap-3'
+      >
+        <Skeleton className='h-4 w-16' />
+        <Skeleton className='h-4 w-20' />
+      </div>
+    )
+  return (
+    <ResourceNavigation
+      label='Device sections'
+      preserveScroll
+      leadingAction={leadingAction}
+      items={views.map(item => ({
+        id: item,
+        label: externalDeviceViews[item],
+        href: id ? externalDeviceHref(id, item) : undefined,
+        current: view === item
+      }))}
+    />
   )
 }
 
 const loadingPanelTitles = {
   activity: 'Activity',
   diagnostics: 'Android logs',
-  workflows: 'Workflows',
-  'ai-agent': 'AI device agent'
+  workflows: 'Workflows'
 } as const
 
 export function ExternalDeviceDetailLoading({ requested }: { requested?: string | null } = {}) {
@@ -106,7 +176,6 @@ export function ExternalDeviceDetailLoading({ requested }: { requested?: string 
   }
   return (
     <DeviceDetailShell
-      title='External device'
       views={[]}
       view={view}
       loading
@@ -119,6 +188,7 @@ export function ExternalDeviceDetailLoading({ requested }: { requested?: string 
 export function DeviceSectionLoading({ view }: { view?: ExternalDeviceView }) {
   if (view === 'connection') return <ConnectionSetupLoading />
   if (view === 'overview') return <DeviceDetails />
+  if (view === 'ai-agent') return <RuntimeToolsPanelLoading toolId={view} />
   if (view)
     return (
       <Section

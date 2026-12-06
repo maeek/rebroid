@@ -19,17 +19,26 @@ import { useViewerMiniPlayer } from './hooks/use-viewer-mini-player'
 import { MobileViewerHeaderSlot } from './mobile-viewer-header-slot'
 import { ViewerClipboard } from './surface/viewer-clipboard'
 
-export const DisplayViewerShell = ({
-  className,
-  streamingSettings,
-  miniPlayerEnabled = false
-}: {
+type DisplayViewerShellProps = {
   className?: string
   streamingSettings?: ReactNode
   miniPlayerEnabled?: boolean
-}) => {
+}
+
+export const DisplayViewerShell = (props: DisplayViewerShellProps) => (
+  <ViewerControlProvider>
+    <DisplayViewerShellContent {...props} />
+  </ViewerControlProvider>
+)
+
+export const DisplayViewerShellContent = ({
+  className,
+  streamingSettings,
+  miniPlayerEnabled = false,
+  allowVirtualDisplays = true
+}: DisplayViewerShellProps & { allowVirtualDisplays?: boolean }) => {
   const { isFeatureEnabled } = useFeatureFlags()
-  const virtualDisplaysEnabled = isFeatureEnabled('feature.display-virtual')
+  const virtualDisplaysEnabled = allowVirtualDisplays && isFeatureEnabled('feature.display-virtual')
   const {
     activeSurface,
     applicationId,
@@ -55,84 +64,84 @@ export const DisplayViewerShell = ({
   const selector = compact && <MobileDisplaySelector canAddDisplay={canAddDisplay} />
 
   return (
-    <ViewerControlProvider>
-      <DisplayViewerLayout
-        className={className}
-        scrollRef={scrollContainerRef}
-        onScroll={handleWorkspaceScroll}
-        multipleDisplays={multipleDisplays}
-        compact={compact}
-        stageNotice={compact && status && !status.blocking ? <StreamStatusIndicator status={status} /> : null}
-        bottomControls={
-          compact &&
-          activeSurface && (
-            <MobileViewerControls
-              controlsEnabled={controlsEnabled}
-              onFullscreen={() =>
-                activeSurface.kind === 'main' && (pinnedViewer?.requestFullscreen(applicationId) ?? false)
-              }
-              clipboard={
-                canClipboard && (
-                  <ViewerClipboard
-                    key={activeSurface.sessionId}
-                    sessionId={activeSurface.sessionId}
-                    className='size-11'
-                  />
-                )
-              }
-              actions={streamingSettings}
-            />
-          )
-        }
-        switcher={
-          compactSwitcher && (
-            <DisplaySwitcher
-              activeSurfaceId={activeSurface?.id}
-              surfaces={orderedSurfaces}
-              onSelect={setActiveSurfaceId}
-            />
-          )
-        }
-        toolbar={
-          <>
-            {miniPlayerEnabled ? (
-              <div
-                ref={anchorRef}
-                aria-hidden='true'
-                className='pointer-events-none absolute top-0 size-px'
-              />
-            ) : null}
-            {headerSlot && selector ? createPortal(selector, headerSlot) : null}
-            {!headerSlot && selector ? <div className='flex shrink-0 justify-end px-2'>{selector}</div> : null}
-            {!compact && canAddDisplay ? (
-              <AddVirtualDisplay
-                pending={viewerActions.isAddingDisplay}
-                onAdd={viewerActions.addDisplay}
-              />
-            ) : null}
-          </>
-        }
-      >
-        {orderedSurfaces.map(surface => (
-          <SurfacePanel
-            key={surface.id}
-            surface={surface}
-            showName={!multipleDisplays && surface.kind === 'virtual'}
-            chromeActions={
-              <>
-                {canClipboard && surface.id === activeSurface?.id && (
-                  <ViewerClipboard
-                    key={surface.sessionId}
-                    sessionId={surface.sessionId}
-                  />
-                )}
-                {surface.kind === 'main' ? streamingSettings : null}
-              </>
+    <DisplayViewerLayout
+      className={className}
+      scrollRef={scrollContainerRef}
+      onScroll={handleWorkspaceScroll}
+      multipleDisplays={multipleDisplays}
+      compact={compact}
+      stageNotice={compact && status && !status.blocking ? <StreamStatusIndicator status={status} /> : null}
+      bottomControls={
+        compact &&
+        activeSurface && (
+          <MobileViewerControls
+            controlsEnabled={controlsEnabled}
+            onFullscreen={() =>
+              activeSurface.kind === 'main' && (pinnedViewer?.requestFullscreen(applicationId) ?? false)
             }
-            onDockMiniPlayer={floating && surface.id === activeSurface?.id ? dockPlayer : undefined}
+            clipboard={
+              canClipboard && (
+                <ViewerClipboard
+                  key={activeSurface.sessionId}
+                  sessionId={activeSurface.sessionId}
+                  prefix={activeSurface.clipboardPrefix}
+                  className='size-11'
+                />
+              )
+            }
+            actions={streamingSettings}
           />
-        ))}
-      </DisplayViewerLayout>
-    </ViewerControlProvider>
+        )
+      }
+      switcher={
+        compactSwitcher && (
+          <DisplaySwitcher
+            activeSurfaceId={activeSurface?.id}
+            surfaces={orderedSurfaces}
+            onSelect={setActiveSurfaceId}
+          />
+        )
+      }
+      toolbar={
+        <>
+          {miniPlayerEnabled ? (
+            <div
+              ref={anchorRef}
+              aria-hidden='true'
+              className='pointer-events-none absolute top-0 size-px'
+            />
+          ) : null}
+          {headerSlot && selector ? createPortal(selector, headerSlot) : null}
+          {!headerSlot && selector ? <div className='flex shrink-0 justify-end px-2'>{selector}</div> : null}
+          {!compact && canAddDisplay ? (
+            <AddVirtualDisplay
+              pending={viewerActions.isAddingDisplay}
+              onAdd={viewerActions.addDisplay}
+            />
+          ) : null}
+        </>
+      }
+    >
+      {orderedSurfaces.map(surface => (
+        <SurfacePanel
+          key={surface.id}
+          surface={surface}
+          showName={!multipleDisplays && surface.kind === 'virtual'}
+          chromeActions={
+            <>
+              {canClipboard && surface.id === activeSurface?.id && (
+                <ViewerClipboard
+                  key={surface.sessionId}
+                  sessionId={surface.sessionId}
+                  prefix={surface.clipboardPrefix}
+                />
+              )}
+              {surface.kind === 'main' ? streamingSettings : null}
+            </>
+          }
+          onDockMiniPlayer={floating && surface.id === activeSurface?.id ? dockPlayer : undefined}
+        />
+      ))}
+    </DisplayViewerLayout>
   )
 }

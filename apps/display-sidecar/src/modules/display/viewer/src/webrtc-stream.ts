@@ -179,6 +179,7 @@ export function createWebrtcStream({
   ).join("");
   const displaySizePresentation = new DisplaySizePresentationTracker();
   let peer: RTCPeerConnection | null = null;
+  let activeControl: RTCDataChannel | null = null;
   let terminalFailure = false;
   let stopMetricsMonitor: (() => void) | null = null;
   let stopConnectionMonitor: (() => void) | null = null;
@@ -208,7 +209,22 @@ export function createWebrtcStream({
     retryTimer = 0;
   };
 
-  const retireAttempt = () => {
+  const retireAttempt = (
+    reason:
+      | "viewer_suspended"
+      | "viewer_page_closed"
+      | "viewer_playback_recovery"
+      | "viewer_first_frame_recovery"
+      | "viewer_connection_recovery",
+  ) => {
+    if (activeControl?.readyState === "open") {
+      try {
+        activeControl.send(JSON.stringify({ type: "viewer-retiring", reason }));
+      } catch {
+        // The channel may close before the peer can deliver its final notice.
+      }
+    }
+    activeControl = null;
     attemptAbort?.abort();
     attemptAbort = null;
     stopMetricsMonitor?.();
@@ -256,7 +272,7 @@ export function createWebrtcStream({
         transport: "webrtc",
       });
     }
-    closePeer(retireAttempt(), video);
+    closePeer(retireAttempt("viewer_connection_recovery"), video);
     ui.showFailure(reason);
   };
 
@@ -273,14 +289,14 @@ export function createWebrtcStream({
     retriesUsed = 0;
     displaySizePresentation.cancelPending();
     if (peer && !heldPicture) heldPicture = ui.preserveVideoFrame(video);
-    closePeer(retireAttempt(), video);
+    closePeer(retireAttempt("viewer_suspended"), video);
   });
 
   lifecycle.onClose(() => {
     unsubscribeDemand();
     stopWatchingPresentation?.();
     clearRetry();
-    closePeer(retireAttempt(), video);
+    closePeer(retireAttempt("viewer_page_closed"), video);
   });
 
   const retryOrFail = (reason: string, failureStage = "peer-recovery") => {
@@ -296,7 +312,16 @@ export function createWebrtcStream({
     displaySizePresentation.beginRecovery(performance.now());
     reconnectCount += 1;
     if (!heldPicture) heldPicture = ui.preserveVideoFrame(video);
-    retireAttempt()?.close();
+    const retirementReasons: Record<
+      string,
+      "viewer_playback_recovery" | "viewer_first_frame_recovery"
+    > = {
+      playback: "viewer_playback_recovery",
+      "first-frame": "viewer_first_frame_recovery",
+    };
+    retireAttempt(
+      retirementReasons[failureStage] ?? "viewer_connection_recovery",
+    )?.close();
     if (retriesUsed >= webrtcRetryDelaysMs.length) {
       console.warn("WebRTC recovery exhausted.", reason);
       failPermanently(
@@ -422,6 +447,7 @@ export function createWebrtcStream({
     const reliableChannel = connection.createDataChannel("rebroid-control", {
       ordered: true,
     });
+    activeControl = reliableChannel;
     const movementChannel = connection.createDataChannel("rebroid-pointer", {
       ordered: false,
       maxRetransmits: 0,
@@ -429,7 +455,7 @@ export function createWebrtcStream({
     reliableChannel.addEventListener(
       "close",
       () => {
-        recoverCurrent("WebRTC control channel closed.", "control-channel");
+        if (isCurrent()) controlChannel.connect();
       },
       { once: true, signal },
     );
@@ -493,7 +519,8 @@ export function createWebrtcStream({
           peer: connection,
           video,
           effectiveProfile: configuredStreamProfile(config, "webrtc"),
-          getRelayMetrics,
+          getRelayMetrics: () =>
+            reliableChannel.readyState === "open" ? getRelayMetrics() : null,
           consumerGeneration: currentGeneration,
           getReconnectCount: () => reconnectCount,
           jitterController,

@@ -126,6 +126,19 @@ export function planScrcpyInitialRetry(
   errorMessage: string,
   probe: ScrcpyCompatibilityProbe | null,
 ): ScrcpyInitialRetry | null {
+  if (
+    options.constrainedBaseline &&
+    (errorMessage === "scrcpy stream configuration failed on the device" ||
+      errorMessage === "scrcpy video socket closed during startup.")
+  ) {
+    return {
+      options: { ...options, constrainedBaseline: false },
+      disablesAudio: false,
+      description: "the device encoder's default H.264 profile",
+      reconnectMessage:
+        "Retrying with the device encoder's default H.264 profile.",
+    };
+  }
   if (options.audio && errorMessage === audioConfigurationFailureReason) {
     return {
       options: {
@@ -171,6 +184,18 @@ export function planScrcpyRestart(
   const nextOptions: ScrcpyStreamOptions = disablesAudio
     ? { ...options, audio: false, compatibilityMode: "audio-disabled" }
     : options;
+  if (
+    options.constrainedBaseline &&
+    result.bytesForwarded === 0 &&
+    (result.reason ===
+      "invalid video stream: scrcpy stream configuration failed on the device" ||
+      result.reason === "display stream socket closed")
+  ) {
+    return {
+      options: { ...nextOptions, constrainedBaseline: false },
+      disablesAudio,
+    };
+  }
   return { options: nextOptions, disablesAudio };
 }
 

@@ -218,6 +218,9 @@ export const AiAgentConversation = ({
           textareaRef={composerRef}
           placeholder={app.running ? 'Describe a task for this Android device…' : 'Draft a task…'}
           hint={availability}
+          metadata={
+            app.attachmentId ? 'Screen images and recognized text may be sent to the selected AI providers.' : undefined
+          }
           status={submissionFeedback}
           leadingControl={
             activeTurn ? (

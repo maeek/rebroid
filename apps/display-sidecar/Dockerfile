@@ -68,13 +68,13 @@ ARG SCRCPY_VERSION=5.0.1
 
 RUN apt-get -o Acquire::Check-Date=false update \
   && apt-get install -y --no-install-recommends \
-  adb \
   ca-certificates \
-  && command -v adb \
+  libusb-1.0-0 \
   && install -d -m 0700 -o 1000 -g 1000 /app/adb-keys \
   && rm -rf /var/lib/apt/lists/*
 
 ENV NODE_ENV=production \
+  PATH="/opt/rebroid-display-sidecar/platform-tools:${PATH}" \
   PORT=8000 \
   SCRCPY_VERSION=${SCRCPY_VERSION} \
   SCRCPY_SERVER_PATH=/opt/rebroid-display-sidecar/scrcpy-server \
@@ -87,8 +87,8 @@ COPY --from=builder /workspace/apps/display-sidecar/dist ./dist
 COPY --from=builder /out/node_modules ./node_modules
 COPY --from=builder /out/package.json ./package.json
 COPY --from=android-input /src/dist/android-input/focused-text-input.jar ./dist/android-input/focused-text-input.jar
-# The external broker uses the bundled SDK Platform Tools for wireless pairing.
 COPY --from=scrcpy-server /tmp/scrcpy/adb ./platform-tools/adb
+RUN adb version
 COPY --from=scrcpy-server /tmp/scrcpy/scrcpy-server ./scrcpy-server
 COPY --from=webrtc-bridge /out/rebroid-webrtc-bridge ./rebroid-webrtc-bridge
 

@@ -221,7 +221,8 @@ export const StreamingToolsSection = ({
   onBitrateInputChange,
   streamMetrics,
   className,
-  hideHeader
+  hideHeader,
+  audioSupported = true
 }: {
   viewerSettings: ViewerSettings
   onViewerSettingsChange: (patch: Partial<ViewerSettings>) => void
@@ -229,6 +230,7 @@ export const StreamingToolsSection = ({
   onBitrateInputChange: (value: string) => void
   streamMetrics?: ViewerStreamMetricsV4 | null
   className?: string
+  audioSupported?: boolean
   hideHeader?: boolean
 }) => {
   const { isFeatureEnabled } = useFeatureFlags()
@@ -293,18 +295,20 @@ export const StreamingToolsSection = ({
           </Select>
         </FormField>
 
-        <FormField
-          label='Sound capture'
-          description={viewerSettings.soundEnabled ? 'Request Android audio for this stream.' : 'Video-only stream.'}
-          layout='horizontal'
-        >
-          <Switch
-            className='relative touch:after:absolute touch:after:-inset-x-1 touch:after:-inset-y-3'
-            checked={viewerSettings.soundEnabled}
-            onCheckedChange={enabled => onViewerSettingsChange({ soundEnabled: Boolean(enabled) })}
-            aria-label='Enable Android sound capture'
-          />
-        </FormField>
+        {audioSupported && (
+          <FormField
+            label='Sound capture'
+            description={viewerSettings.soundEnabled ? 'Request Android audio for this stream.' : 'Video-only stream.'}
+            layout='horizontal'
+          >
+            <Switch
+              className='relative touch:after:absolute touch:after:-inset-x-1 touch:after:-inset-y-3'
+              checked={viewerSettings.soundEnabled}
+              onCheckedChange={enabled => onViewerSettingsChange({ soundEnabled: Boolean(enabled) })}
+              aria-label='Enable Android sound capture'
+            />
+          </FormField>
+        )}
 
         <FormField
           layout='vertical'

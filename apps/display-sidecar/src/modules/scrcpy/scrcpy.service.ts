@@ -40,6 +40,11 @@ import {
   ScrcpyPacketParser,
 } from "./scrcpy-packet-parser";
 import type { ScrcpyPacket } from "./scrcpy-packet-parser";
+import {
+  isRetiredScrcpyJar,
+  listExternalScrcpyJars,
+  scrcpyServerJar,
+} from "./scrcpy-server-jar";
 import { buildScrcpyServerOptions } from "./scrcpy-server-options";
 import { ScrcpyStreamLiveness } from "./scrcpy-stream-liveness";
 import { ScrcpyStreamSessionRegistry } from "./scrcpy-stream-session-registry";
@@ -72,7 +77,6 @@ const SCRCPY_LOGCAT_INTERVAL_MS = 10_000;
 const DEVICE_MESSAGE_CLIPBOARD = 0;
 const DEVICE_MESSAGE_ACK_CLIPBOARD = 1;
 const MINIMUM_SCRCPY_SERVER_MAJOR = 4;
-const MAX_SUPPORTED_ANDROID_SDK = 36;
 const COMPATIBILITY_PROBE_LOGCAT_LINES = 220;
 const SOURCE_IDLE_GRACE_MS = 30_000;
 const VIDEO_RESET_MIN_INTERVAL_MS = 1_000;
@@ -130,7 +134,6 @@ export class ScrcpyService implements OnModuleDestroy {
   private readonly controlUnavailableSessions = new Set<string>();
   private readonly queuedControlMessages = new ScrcpyControlQueue();
   private readonly lastLogcatDiagnosticsAt = new Map<string, number>();
-  private readonly scrcpyServerPushes = new Set<string>();
   private readonly streamSessions = new ScrcpyStreamSessionRegistry();
   private readonly sources = new Map<string, ActiveScrcpySource>();
 
@@ -174,10 +177,7 @@ export class ScrcpyService implements OnModuleDestroy {
         compatibility: this.collectCompatibilityProbe(
           options.udid,
           `scrcpy:${options.udid}:${options.sessionId}`,
-        ).then((probe) => {
-          this.assertSupportedAndroidVersion(probe);
-          return probe;
-        }),
+        ),
         idleTimer: null,
         resetTimer: null,
         resetWatchdog: new ScrcpyVideoResetWatchdog(),
@@ -247,6 +247,7 @@ export class ScrcpyService implements OnModuleDestroy {
     let restartAttempt = 0;
     let effectiveOptions = this.streamSessions.beginStream({
       ...options,
+      constrainedBaseline: this.config.externalAdbEnabled,
       requestedProfile: {
         codec: options.codec,
         maxSize: options.maxSize,
@@ -413,6 +414,36 @@ export class ScrcpyService implements OnModuleDestroy {
     }
   }
 
+  async recoverExternalUploads(
+    attachmentId: string,
+    isAttached: (id: string) => boolean,
+  ) {
+    const secret = this.config.sharedSecret;
+    if (!this.config.externalAdbEnabled || !secret) return;
+    try {
+      const { stdout } = await this.adb.shell(
+        attachmentId,
+        [listExternalScrcpyJars],
+        3_000,
+      );
+      const retired = stdout.split(/\r?\n/).filter((path) =>
+        isRetiredScrcpyJar(path, secret, isAttached),
+      );
+      // Keep each ADB shell command short, even after many interrupted uploads.
+      for (let index = 0; index < retired.length; index += 16) {
+        await this.adb.shell(
+          attachmentId,
+          ["rm", "-f", ...retired.slice(index, index + 16)],
+          3_000,
+        );
+      }
+    } catch {
+      this.logger.warn(
+        "Temporary display file cleanup will retry on the next verified connection.",
+      );
+    }
+  }
+
   serverVersion() {
     return this.config.scrcpyVersion;
   }
@@ -471,6 +502,12 @@ export class ScrcpyService implements OnModuleDestroy {
   ): Promise<ScrcpyAttemptResult> {
     const scid = this.createScid();
     const socketName = `scrcpy_${scid}`;
+    // scrcpy unlinks its own classpath. Concurrent captures need separate files.
+    const serverJar = scrcpyServerJar(
+      options.udid,
+      this.config.externalAdbEnabled ? this.config.sharedSecret : undefined,
+    );
+    let serverPushStarted = false;
     let localPort = 0;
     const logPrefix = `scrcpy:${options.udid}:${scid}`;
     let reverseAcceptor: ReverseSocketAcceptor | null = null;
@@ -563,6 +600,16 @@ export class ScrcpyService implements OnModuleDestroy {
       }
 
       await reverseAcceptor?.close();
+      if (serverPushStarted) {
+        // Also remove partial uploads and jars whose server never started.
+        await this.adb
+          .shell(options.udid, ["rm", "-f", serverJar], 3_000)
+          .catch(() => {
+            this.logger.warn(
+              `[${logPrefix}] Could not confirm removal of temporary scrcpy server ${serverJar}`,
+            );
+          });
+      }
 
       resolveAttempt?.({
         reason,
@@ -575,7 +622,14 @@ export class ScrcpyService implements OnModuleDestroy {
       if (!ownsSource()) throw new Error("Display source was replaced.");
       this.controlUnavailableSessions.delete(options.sessionId);
       await this.adb.ensureConnected(options.udid);
-      await this.ensureScrcpyServerPushed(options.udid);
+      if (!ownsSource()) throw new Error("Display source was replaced.");
+      serverPushStarted = true;
+      await this.adb.pushFile(
+        options.udid,
+        this.config.scrcpyServerPath,
+        serverJar,
+      );
+      if (!ownsSource()) throw new Error("Display source was replaced.");
       if (tunnelMode === "reverse") {
         reverseAcceptor = await this.createReverseSocketAcceptor();
         localPort = reverseAcceptor.port;
@@ -595,7 +649,14 @@ export class ScrcpyService implements OnModuleDestroy {
         forwardActive = true;
       }
 
-      serverLaunch = this.startServer(options, scid, socketName, tunnelMode);
+      if (!ownsSource()) throw new Error("Display source was replaced.");
+      serverLaunch = this.startServer(
+        options,
+        scid,
+        socketName,
+        tunnelMode,
+        serverJar,
+      );
       this.pipeServerLogs(serverLaunch.process, logPrefix, (line) => {
         const match = line.match(/(?:video\s+)?encoder:\s*([^,;]+)/i);
         if (!match?.[1]) {
@@ -1108,6 +1169,7 @@ export class ScrcpyService implements OnModuleDestroy {
     scid: string,
     socketName: string,
     tunnelMode: ScrcpyTunnelMode,
+    serverClasspath: string,
   ): ScrcpyServerLaunch {
     const serverOptions = buildScrcpyServerOptions(options, scid, tunnelMode, {
       version: this.config.scrcpyVersion,
@@ -1117,7 +1179,6 @@ export class ScrcpyService implements OnModuleDestroy {
       passive: this.config.externalAdbEnabled,
     });
 
-    const serverClasspath = "/data/local/tmp/rebroid-scrcpy-server.jar";
     const serverCommand = [
       "app_process",
       "/",
@@ -1157,23 +1218,6 @@ export class ScrcpyService implements OnModuleDestroy {
       process: this.adb.spawnAdb(command),
       detached: false,
     };
-  }
-
-  private async ensureScrcpyServerPushed(udid: string) {
-    const key = `${udid}:${this.config.scrcpyVersion}:${this.config.scrcpyServerPath}`;
-    const remotePath = "/data/local/tmp/rebroid-scrcpy-server.jar";
-    if (this.scrcpyServerPushes.has(key)) {
-      const stillPresent = await this.adb
-        .fileExists(udid, remotePath)
-        .catch(() => false);
-      if (stillPresent) {
-        return;
-      }
-      this.scrcpyServerPushes.delete(key);
-    }
-
-    await this.adb.pushFile(udid, this.config.scrcpyServerPath, remotePath);
-    this.scrcpyServerPushes.add(key);
   }
 
   private shouldLaunchDetached(tunnelMode: ScrcpyTunnelMode) {
@@ -1669,18 +1713,6 @@ export class ScrcpyService implements OnModuleDestroy {
         `Display sidecar bundles scrcpy server ${version}; Rebroid display streaming requires scrcpy ${MINIMUM_SCRCPY_SERVER_MAJOR}.0 or newer.`,
       );
     }
-  }
-
-  private assertSupportedAndroidVersion(
-    probe: ScrcpyCompatibilityProbe | null,
-  ) {
-    if (!probe?.androidSdk || probe.androidSdk <= MAX_SUPPORTED_ANDROID_SDK) {
-      return;
-    }
-
-    throw new Error(
-      `Redroid Android ${probe.androidRelease || probe.androidSdk} is not supported by Rebroid display streaming yet. Use a Redroid 13–16 image for live display access.`,
-    );
   }
 
   private async collectCompatibilityProbe(

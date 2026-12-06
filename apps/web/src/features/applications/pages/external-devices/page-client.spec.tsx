@@ -9,6 +9,10 @@ import { ExternalDetailConnection } from './device-detail-tools'
 import { ExternalDevicesLoading, ExternalDevicesPage } from './page-client'
 import type { ExternalDeviceView } from '@/shared/model/applications/external-device-links'
 
+vi.mock('@/hooks/use-desktop-viewport', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/hooks/use-desktop-viewport')>()),
+  useDesktopViewport: () => true
+}))
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn(), getBff: vi.fn() }))
 const { replace, searchParams } = vi.hoisted(() => ({ replace: vi.fn(), searchParams: new URLSearchParams() }))
 vi.mock('next/navigation', () => ({
@@ -67,8 +71,7 @@ describe('external devices console', () => {
   ])('keeps the available section links during $target loading', ({ views, target }) => {
     const shell = (view: ExternalDeviceView) => (
       <DeviceDetailShell
-        id={vm.id}
-        title={vm.name}
+        device={vm}
         views={views}
         view={view}
       >
@@ -166,7 +169,7 @@ describe('external devices console', () => {
         />
       )
       const link = screen.getByRole('link', { name: `Open live screen — ${vm.name}` })
-      expect(link).toHaveAttribute('href', `/viewer/devices/external/${vm.id}?attachment=${attemptId}`)
+      expect(link).toHaveAttribute('href', `/devices/external/${vm.id}?attachment=${attemptId}`)
       expect(link).toHaveAccessibleDescription('Verified and connected')
       expect(screen.getByRole('link', { name: `Connection details — ${vm.name}` })).toHaveAttribute(
         'href',
@@ -217,7 +220,7 @@ describe('external devices console', () => {
     await filterBy('PHONE 20')
     expect(screen.getByRole('link', { name: 'Open live screen — Lab phone 20' })).toHaveAttribute(
       'href',
-      `/viewer/devices/external/device-19?attachment=${attemptId}`
+      `/devices/external/device-19?attachment=${attemptId}`
     )
     expect(screen.queryByRole('link', { name: /Lab phone 01/ })).toBeNull()
     await filterBy('missing')
@@ -343,6 +346,25 @@ describe('external devices console', () => {
     expect(screen.getByRole('button', { name: 'Retry connection' })).toBeEnabled()
   })
 
+  it('shows a compact connected notice when the workspace already displays this attachment', () => {
+    render(
+      <ExternalDetailConnection
+        initial={{ ...vm, connection: { ...disconnected, state: 'ready', attachmentId: 'live' } }}
+        viewerAttachmentId='live'
+        enabled
+        canEnroll
+        canUse
+        owned
+      />
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('Android VM is connected')
+    expect(screen.getByRole('button', { name: 'Check connection' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Disconnect' })).toBeVisible()
+    expect(screen.queryByRole('list', { name: 'Device setup progress' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Open live screen' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Device actions' })).toBeEnabled()
+  })
+
   it('opens the verified viewer after a Shell code when notification delivery is unconfirmed', async () => {
     const waiting = { ...vm, connection: { ...disconnected, state: 'awaiting_verification' as const, attemptId } }
     render(
@@ -373,9 +395,9 @@ describe('external devices console', () => {
     expect(sendBff).toHaveBeenLastCalledWith(path, { action: 'verify', proof: 'phone_code', attemptId, code: '001234' })
     expect(await screen.findByRole('link', { name: 'Open live screen' })).toHaveAttribute(
       'href',
-      `/viewer/devices/external/${vm.id}?attachment=verified-attachment`
+      `/devices/external/${vm.id}?attachment=verified-attachment`
     )
-    expect(within(progress).getByRole('listitem', { current: 'step' })).toHaveTextContent('Open live screen')
+    expect(screen.queryByRole('list', { name: 'Device setup progress' })).toBeNull()
   })
 
   it('verifies a TCP connection and forgets its registration after disconnecting', async () => {
@@ -401,11 +423,10 @@ describe('external devices console', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show VM or Android prompt instructions' }))
     expect(await screen.findByText('one-time-challenge')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Verify VM challenge' }))
-    expect(await screen.findByRole('heading', { name: 'Your device is ready' })).toBeVisible()
+    expect(await screen.findByText('Android VM is connected')).toBeVisible()
     expect(sendBff).toHaveBeenCalledWith(path, { action: 'verify', attemptId, proof: 'challenge' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Disconnect' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
     expect(await screen.findByRole('button', { name: 'Connect' })).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Forget device…' }))

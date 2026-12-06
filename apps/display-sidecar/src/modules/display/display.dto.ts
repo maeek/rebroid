@@ -424,7 +424,7 @@ export class DisplayCapabilitiesDto {
     example: {
       scrcpyVersion: "5.0.1",
       supportedAndroidVersions: ["13", "14", "15", "16"],
-      unsupportedAndroidVersions: ["17"],
+      unsupportedAndroidVersions: [],
       fallbackModes: ["audio-disabled", "stream-control-disabled"],
     },
   })

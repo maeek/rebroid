@@ -27,4 +27,4 @@ export const externalDeviceStatusLabel: Record<ExternalDevice['connection']['sta
 }
 
 export const externalDeviceViewerHref = (id: string, attachmentId: string) =>
-  `/viewer/devices/external/${encodeURIComponent(id)}?${new URLSearchParams({ attachment: attachmentId })}`
+  `${externalDeviceHref(id)}?${new URLSearchParams({ attachment: attachmentId })}`

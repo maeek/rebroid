@@ -36,6 +36,8 @@ describe('service connection containers', () => {
       container('other-orchestrator', 'other-orchestrator', 'orchestrator', 'other'),
       container('other-firewall', 'other-firewall', 'firewall-agent', 'other'),
       container('orchestrator-id', 'rebroid-orchestrator', 'orchestrator'),
+      container('other-broker', 'other-external-adb-1', 'external-adb', 'other'),
+      container('broker-id', 'rebroid-external-adb-1', 'external-adb'),
       container('firewall-id', 'rebroid-firewall-agent', 'firewall-agent'),
       container('ocr-id', 'rebroid-ocr-sidecar', 'ocr-sidecar'),
       container('display-id', 'rebroid-display-sidecar', 'display-sidecar')
@@ -58,6 +60,7 @@ describe('service connection containers', () => {
       })
     ).toEqual({
       orchestrator: { id: 'orchestrator-id', name: 'rebroid-orchestrator' },
+      externalAdb: { id: 'broker-id', name: 'rebroid-external-adb-1' },
       firewall: { id: 'firewall-id', name: 'rebroid-firewall-agent' },
       ocr: { id: 'ocr-id', name: 'rebroid-ocr-sidecar' },
       display: { id: 'display-id', name: 'rebroid-display-sidecar' }

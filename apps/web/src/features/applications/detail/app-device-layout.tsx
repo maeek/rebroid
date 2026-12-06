@@ -16,16 +16,21 @@ import { useViewerPlacement } from '@/shared/model/settings/viewer-placement-con
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppIconSkeleton } from '@/shared/ui/app-icon/app-icon-skeleton'
 import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
+import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { PageBreadcrumbRow, PageHomeLink, pageBackButtonClassName } from '@/shared/ui/page/page-breadcrumbs'
 import { AppResourceBreadcrumbs } from './app-resource-breadcrumbs'
 import { AppViewerPlacementButton } from './app-viewer-placement-button'
 import { MobileDeviceActionSlot, MobileDeviceViewerButton } from './mobile-device-action-slot'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
+type WorkspaceView = AppResourceView | 'connection'
+
 type MobilePane = 'device' | 'section'
 
 export const AppDeviceLayout = ({
   app,
+  externalDevice,
+  initialPane = 'section',
   liveScreenAvailable = false,
   children,
   viewer,
@@ -34,20 +39,24 @@ export const AppDeviceLayout = ({
   loading = false
 }: {
   app?: Pick<AppDefinition, 'name' | 'icon' | 'status' | 'lifecycleStage'>
+  externalDevice?: { name: string; status: string }
+  initialPane?: MobilePane
   liveScreenAvailable?: boolean
   children: ReactNode
   viewer: ReactNode
-  view: AppResourceView
+  view: WorkspaceView
   contained?: boolean
   loading?: boolean
 }) => {
   const { placement, setPlacement } = useViewerPlacement()
   const isDesktop = useDesktopViewport()
   const panelId = useId()
-  const [activePane, setActivePane] = useState<{ view: AppResourceView; pane: MobilePane }>({ view, pane: 'section' })
-  const pane = activePane.view === view ? activePane.pane : 'section'
-  if (activePane.view !== view) setActivePane({ view, pane: 'section' })
-  const sectionScroll = useRef<Partial<Record<AppResourceView, number>>>({})
+  const [activePane, setActivePane] = useState({ view, initialPane, pane: initialPane })
+  const name = externalDevice?.name ?? app?.name
+  const changed = activePane.view !== view || activePane.initialPane !== initialPane
+  const pane = changed ? initialPane : activePane.pane
+  if (changed) setActivePane({ view, initialPane, pane })
+  const sectionScroll = useRef<Partial<Record<WorkspaceView, number>>>({})
   const deviceScroll = useRef(0)
   const restoreScroll = useRef<number | null>(null)
   const deviceButton = useRef<HTMLButtonElement>(null)
@@ -61,7 +70,7 @@ export const AppDeviceLayout = ({
     if (pane === 'device') deviceScroll.current = window.scrollY
     else sectionScroll.current[view] = window.scrollY
     restoreScroll.current = next === 'device' ? deviceScroll.current : (sectionScroll.current[view] ?? 0)
-    setActivePane({ view, pane: next })
+    setActivePane({ view, initialPane, pane: next })
   }
 
   useBackLayer(pane === 'device', () => selectPane('section'), 'screen')
@@ -108,7 +117,7 @@ export const AppDeviceLayout = ({
     >
       <PageBreadcrumbRow
         role='group'
-        aria-label='App workspace view'
+        aria-label={externalDevice ? 'Device workspace view' : 'App workspace view'}
         className={cn(
           'col-start-1 row-start-1 mt-(--page-header-top-inset) px-(--page-inline-gutter) max-lg:gap-x-0 max-lg:[&_[data-workspace-search-controls]]:ms-2',
           pane === 'device' && 'max-lg:hidden'
@@ -129,20 +138,20 @@ export const AppDeviceLayout = ({
                   aria-hidden='true'
                   className='shrink-0'
                 >
-                  {app ? (
+                  {externalDevice && <ExternalDeviceArtwork />}
+                  {app && (
                     <AppIcon
                       appName={app.name}
                       icon={app.icon}
                       className='size-6 text-[0.6rem]'
                     />
-                  ) : (
-                    <AppIconSkeleton className='size-6' />
                   )}
+                  {!app && !externalDevice && <AppIconSkeleton className='size-6' />}
                 </div>
                 <div className='flex min-w-0 flex-col'>
                   <h1
                     className='min-w-0 truncate text-base/5 font-medium text-foreground'
-                    title={app?.name}
+                    title={name}
                   >
                     {loading ? (
                       <Skeleton
@@ -150,19 +159,21 @@ export const AppDeviceLayout = ({
                         className='block h-4 w-20 max-w-full'
                       />
                     ) : (
-                      app?.name
+                      name
                     )}
                   </h1>
-                  {app ? (
+                  {externalDevice && (
+                    <span className='text-[0.6875rem]/3 text-foreground-muted'>{externalDevice.status}</span>
+                  )}
+                  {app && (
                     <AppStatusIndicator
                       status={app.status}
                       label={getAppStatusLabel(app.status, app.lifecycleStage)}
                       variant='text'
                       className='text-[0.6875rem]/3'
                     />
-                  ) : (
-                    <Skeleton className='h-3 w-10 max-w-full' />
                   )}
+                  {!app && !externalDevice && <Skeleton className='h-3 w-10 max-w-full' />}
                 </div>
               </BreadcrumbItem>
             </BreadcrumbList>
@@ -174,7 +185,7 @@ export const AppDeviceLayout = ({
           />
         </div>
         <div className='hidden min-w-0 flex-1 lg:flex'>
-          <AppResourceBreadcrumbs appName={app?.name} />
+          <AppResourceBreadcrumbs appName={name} />
         </div>
         <div className='hidden min-h-(--page-header-control-size) shrink-0 items-center lg:flex'>
           <AppViewerPlacementButton
@@ -194,12 +205,12 @@ export const AppDeviceLayout = ({
                 variant='ghost'
                 size='icon-md'
                 className={pageBackButtonClassName}
-                aria-label={`Back to ${appResourceLabels[view]}`}
+                aria-label={`Back to ${view === 'connection' ? 'Connection' : appResourceLabels[view]}`}
                 onClick={() => selectPane('section')}
               >
                 <IconChevronLeft aria-hidden />
               </Button>
-              <h1 className='min-w-0 flex-1 truncate text-sm font-medium'>{app?.name ?? 'Device'}</h1>
+              <h1 className='min-w-0 flex-1 truncate text-sm font-medium'>{name ?? 'Device'}</h1>
             </div>
             <div
               ref={setHeaderSlot}

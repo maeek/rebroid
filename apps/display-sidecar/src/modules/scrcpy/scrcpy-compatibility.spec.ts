@@ -235,3 +235,26 @@ test("restart backoff caps rapid retries and resets after a stable stream", () =
     delayMs: 500,
   });
 });
+
+test("an external encoder can reject the preferred AVC profile and resume with its device default", () => {
+  const preferred = { ...streamOptions, constrainedBaseline: true };
+  const error = "scrcpy stream configuration failed on the device";
+  const retry = planScrcpyInitialRetry(preferred, error, null);
+  assert.deepEqual(retry?.options, {
+    ...preferred,
+    constrainedBaseline: false,
+  });
+  assert.equal(planScrcpyInitialRetry(retry!.options, error, null), null);
+  assert.deepEqual(
+    planScrcpyRestart(
+      preferred,
+      {
+        reason: `invalid video stream: ${error}`,
+        bytesForwarded: 0,
+        durationMs: 200,
+      },
+      false,
+    ).options,
+    retry?.options,
+  );
+});

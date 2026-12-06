@@ -1,1 +1,1 @@
-export { ExternalViewerLoading as default } from '@/features/applications/pages/external-viewer/page-client'
+export { ExternalDeviceDetailRouteLoading as default } from '@/features/applications/pages/external-devices/device-detail-route-loading'

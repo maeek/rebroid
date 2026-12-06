@@ -123,17 +123,24 @@ test("USB admission retires the selected transport after replacement or daemon l
     ).selector;
     assert.match(selector, /^[0-9a-f]{64}$/);
     const id = randomUUID();
+    const verified: string[] = [];
+    const unsubscribeVerified = attachments.onVerified((attachmentId) => {
+      assert.ok(attachments.hasAttachment(attachmentId));
+      verified.push(attachmentId);
+    });
     const attempt = randomUUID();
     assert.equal(
       (await attachments.connect(id, attempt, "usb", selector)).state,
       "awaiting_android_approval",
     );
     await assert.rejects(attachments.verify(id, attempt, "physical"));
+    assert.deepEqual(verified, []);
     inventory = inventory.replace("unauthorized", "device");
     const ready = await attachments.verify(id, attempt, "physical");
     assert.equal(ready.state, "ready");
     assert.deepEqual(ready.displaySize, { width: 2400, height: 1080 });
     assert.ok(ready.attachmentId);
+    assert.deepEqual(verified, [ready.attachmentId]);
     const target = attachments.requireVerified(ready.attachmentId, id);
     assert.equal(target.transportId, "7");
     assert.throws(() =>
@@ -177,10 +184,11 @@ test("USB admission retires the selected transport after replacement or daemon l
       (await attachments.inspect(id, nextAttempt)).state,
       "awaiting_verification",
     );
-    assert.notEqual(
-      (await attachments.verify(id, nextAttempt, "physical")).attachmentId,
-      ready.attachmentId,
-    );
+    const reconnected = await attachments.verify(id, nextAttempt, "physical");
+    assert.notEqual(reconnected.attachmentId, ready.attachmentId);
+    assert.deepEqual(verified, [ready.attachmentId, reconnected.attachmentId]);
+    assert.equal(attachments.hasAttachment(ready.attachmentId), false);
+    unsubscribeVerified();
     daemon.alive = false;
     const lost = await attachments.inspect(id, nextAttempt);
     assert.equal(lost.attachmentId, null);

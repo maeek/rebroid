@@ -146,11 +146,15 @@ let codecName: string | null = null;
 let cachedConfiguration: Uint8Array<ArrayBufferLike> | null = null;
 let audioDescription: Uint8Array<ArrayBufferLike> | undefined;
 let needsKeyFrame = true;
-let pendingFrame: {
+const livePresentation = { frames: 3, ageMs: 50 };
+const startupPresentation = { frames: 9, ageMs: 150 };
+let presentationLimits = startupPresentation;
+let firstDecodedAt: number | undefined;
+const presentationQueue: {
   frame: VideoFrame;
   decodedAt: number;
   sequence: number;
-} | null = null;
+}[] = [];
 let lastSequences = new Map<string, number>();
 let lastResyncRequestAt = 0;
 let audioPlayheadUs: number | null = null;
@@ -302,15 +306,23 @@ async function configureVideo(
       ) {
         resetAudioTimeline();
       }
-      if (pendingFrame) {
-        pendingFrame.frame.close();
-        presentationDroppedFrames += 1;
+      firstDecodedAt ??= decodedAt;
+      // Let the first burst play out on consecutive repaints. Tightening the
+      // bounds while it is still queued would discard its remaining frames.
+      if (
+        presentationQueue.length === 0 &&
+        decodedAt - firstDecodedAt >= startupPresentation.ageMs
+      ) {
+        presentationLimits = livePresentation;
       }
-      pendingFrame = {
+      if (presentationQueue.length >= presentationLimits.frames) {
+        discardPresentationFrame();
+      }
+      presentationQueue.push({
         frame,
         decodedAt,
         sequence: sequence ?? highestDecodedSequence ?? 0,
-      };
+      });
       scheduleRender();
     },
     error(error) {
@@ -449,8 +461,13 @@ async function decodeVideo(
   }
 }
 
+function discardPresentationFrame(): void {
+  presentationQueue.shift()!.frame.close();
+  presentationDroppedFrames += 1;
+}
+
 function scheduleRender(): void {
-  if (!demand || renderHandle || !pendingFrame) {
+  if (!demand || renderHandle || presentationQueue.length === 0) {
     return;
   }
   const expectedGeneration = generation;
@@ -458,6 +475,7 @@ function scheduleRender(): void {
     if (expectedGeneration !== generation || !demand || closing) return;
     renderHandle = 0;
     drawPendingFrame();
+    scheduleRender();
   };
   if (scope.requestAnimationFrame) {
     renderHandle = scope.requestAnimationFrame(callback);
@@ -477,8 +495,21 @@ function cancelRender(): void {
 }
 
 function drawPendingFrame(): void {
-  const pending = pendingFrame;
-  pendingFrame = null;
+  const now = performance.now();
+  const newest = presentationQueue.at(-1);
+  while (presentationQueue.length > 1 && newest) {
+    const oldest = presentationQueue[0]!;
+    if (
+      now - oldest.decodedAt <= presentationLimits.ageMs &&
+      newest.frame.timestamp - oldest.frame.timestamp <=
+        presentationLimits.ageMs * 1_000 &&
+      (audioPlayheadUs === null ||
+        oldest.frame.timestamp >= audioPlayheadUs - avSyncBoundUs)
+    )
+      break;
+    discardPresentationFrame();
+  }
+  const pending = presentationQueue.shift();
   if (!pending || !canvas || !renderer) {
     pending?.frame.close();
     return;
@@ -530,6 +561,8 @@ function requestVideoResync(reason: string): void {
 }
 
 function resetVideoAdmission(): void {
+  presentationLimits = startupPresentation;
+  firstDecodedAt = undefined;
   videoEpoch += 1;
   needsKeyFrame = true;
   mseFragments?.close();
@@ -542,11 +575,7 @@ function resetVideoDecoderAdmission(): void {
   decodeDroppedFrames += ingress?.video.clear() ?? 0;
   resetVideoAdmission();
   closeVideoDecoder();
-  if (pendingFrame) {
-    pendingFrame.frame.close();
-    pendingFrame = null;
-    presentationDroppedFrames += 1;
-  }
+  while (presentationQueue.length) discardPresentationFrame();
 }
 
 function localVideoRecovery(reason: string): void {
@@ -935,10 +964,7 @@ function resetConsumerState(): void {
   audioDiscontinuityPending = true;
   resetAudioTimeline();
   cancelRender();
-  if (pendingFrame) {
-    pendingFrame.frame.close();
-    pendingFrame = null;
-  }
+  for (const { frame } of presentationQueue.splice(0)) frame.close();
 }
 
 function markMsePresented(): void {
@@ -1177,7 +1203,7 @@ function emitMetrics(): void {
         sourceInterFrameP95Ms ?? sample.sourceInterFrameP95Ms,
       relayQueueDepthMs: queueDepthMs,
       decoderQueueDepth: decoder?.decodeQueueSize ?? 0,
-      pendingRenderFrames: pendingFrame ? 1 : 0,
+      pendingRenderFrames: presentationQueue.length,
       audioQueueDepthMs,
       relayDroppedFrames: droppedFrames ?? 0,
       decodeDroppedFrames,

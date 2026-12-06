@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { IconLoader2, IconPlayerPlay } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Visible } from '@/components/ui/visible'
@@ -16,28 +16,38 @@ export const ViewerPlaceholderScreen = ({
   canStart,
   isStarting,
   onStart,
-  placeholder
+  placeholder,
+  artwork,
+  actions,
+  role
 }: {
   app?: AppDefinition
   canStart?: boolean
   isStarting?: boolean
   onStart?: () => void
   placeholder?: ViewerPlaceholder
+  artwork?: ReactNode
+  actions?: ReactNode
+  role?: 'status' | 'alert'
 }) => {
   const viewerPlaceholder = useMemo(() => placeholder ?? getViewerPlaceholder(app), [app, placeholder])
 
   return (
-    <div className='relative flex h-full w-full items-center justify-center overflow-hidden px-6'>
+    <div
+      role={role}
+      className='relative isolate flex h-full w-full items-center-safe justify-center overflow-y-auto bg-black px-6 py-4'
+    >
       <ViewerPlaceholderBackground app={app} />
       <div className='relative z-10 flex w-full max-w-sm flex-col items-center gap-5 text-center'>
-        {app && !viewerPlaceholder.showSpinner && !isStarting ? (
-          <StateIllustration
-            kind={app.status === 'error' ? 'error' : 'external-devices'}
-            size='panel'
-          />
-        ) : (
-          <ViewerPlaceholderIcon app={app} />
-        )}
+        {artwork ??
+          (app && !viewerPlaceholder.showSpinner && !isStarting ? (
+            <StateIllustration
+              kind={app.status === 'error' ? 'error' : 'external-devices'}
+              size='panel'
+            />
+          ) : (
+            <ViewerPlaceholderIcon app={app} />
+          ))}
         <div className='flex flex-col items-center gap-3'>
           <ViewerPlaceholderAction
             app={app}
@@ -55,6 +65,7 @@ export const ViewerPlaceholderScreen = ({
             </Visible>
           </div>
         </div>
+        {actions}
         <Visible when={viewerPlaceholder.showProgress}>
           <ImagePullProgress
             statusMessage={app?.statusMessage}
@@ -75,15 +86,15 @@ const ViewerPlaceholderBackground = ({ app }: { app?: AppDefinition }) => (
         style={{ backgroundImage: `url("${resolveAppIconUrl(app?.icon ?? '')}")` }}
       />
     </Visible>
-    <Visible when={app}>
+    {app && (
       <div className='absolute inset-0 opacity-5 blur-3xl'>
         <AppIcon
-          appName={app!.name}
-          icon={app!.icon}
+          appName={app.name}
+          icon={app.icon}
           className='h-full w-full'
         />
       </div>
-    </Visible>
+    )}
     <div className='absolute inset-0 bg-background/60 dark:bg-background/68 oled:bg-surface-panel/92' />
   </>
 )

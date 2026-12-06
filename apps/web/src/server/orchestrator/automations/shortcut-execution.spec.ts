@@ -87,7 +87,7 @@ it('saves an offline device but binds a run and viewer to its verified attachmen
   } as never)
   await expect(executeShortcut(user, external, invocation)).resolves.toEqual({
     runId: 'run',
-    viewerHref: '/viewer/devices/external/target?attachment=attachment'
+    viewerHref: '/devices/external/target?attachment=attachment'
   })
   expect(workflows.run).toHaveBeenCalledWith('owner', 'workflow', {
     targetDeviceId: 'target',

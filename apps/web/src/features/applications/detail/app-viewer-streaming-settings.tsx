@@ -37,14 +37,46 @@ export const AppViewerStreamingSettings = ({
   streamIssue?: ObservedStreamIssue
   streamMetrics: ViewerStreamMetrics
 }) => {
+  const { app, viewerSettings, setViewerSettings } = useApplicationViewerApp()
+  const surfaces = useStreamingDiagnosticSurfaces() ?? []
+  return (
+    <ViewerStreamingSettings
+      running={app.status === 'running'}
+      runtimeId={app.containerId}
+      viewerSettings={viewerSettings}
+      setViewerSettings={setViewerSettings}
+      streamIssue={streamIssue}
+      streamMetrics={streamMetrics}
+      surfaces={surfaces}
+    />
+  )
+}
+
+export function ViewerStreamingSettings({
+  streamIssue,
+  streamMetrics,
+  running,
+  runtimeId,
+  viewerSettings,
+  setViewerSettings,
+  surfaces,
+  audioSupported = true
+}: {
+  streamIssue?: ObservedStreamIssue
+  streamMetrics: ViewerStreamMetrics
+  running: boolean
+  runtimeId: string | null
+  viewerSettings: ViewerSettings
+  setViewerSettings: React.Dispatch<React.SetStateAction<ViewerSettings>>
+  surfaces: { id: string; name: string; sessionId: string }[]
+  audioSupported?: boolean
+}) {
   const [open, setOpen] = useState(false)
   const [bitrateDraft, setBitrateDraft] = useState<string | null>(null)
   const [selectedSurfaceId, setSelectedSurfaceId] = useState<string | null>(null)
   const [staleSampleTime, setStaleSampleTime] = useState<number | null>(null)
-  const { app, viewerSettings, setViewerSettings } = useApplicationViewerApp()
-  const surfaces = useStreamingDiagnosticSurfaces() ?? []
   const mobileRow = useContext(MobileViewerActionRows)
-  const showLabel = mobileRow || app.status !== 'running'
+  const showLabel = mobileRow || !running
   let triggerClassName = 'size-6'
   if (showLabel) {
     triggerClassName = mobileRow
@@ -58,7 +90,7 @@ export const AppViewerStreamingSettings = ({
     () => {
       if (!open || !selectedSurface) return undefined
       const sample = streamMetrics.read(selectedSurface.id)
-      if (sample?.sessionId === selectedSurface.sessionId && sample.runtimeId === app.containerId) return sample.metrics
+      if (sample?.sessionId === selectedSurface.sessionId && sample.runtimeId === runtimeId) return sample.metrics
     },
     emptySample
   )
@@ -187,6 +219,7 @@ export const AppViewerStreamingSettings = ({
           </div>
         ) : null}
         <StreamingToolsSection
+          audioSupported={audioSupported}
           viewerSettings={viewerSettings}
           onViewerSettingsChange={updateSettings}
           bitrateInput={bitrateDraft ?? String(viewerSettings.bitrateMbps)}

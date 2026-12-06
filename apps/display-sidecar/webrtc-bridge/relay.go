@@ -8,6 +8,7 @@ import (
 	"io"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/pion/webrtc/v4"
@@ -19,11 +20,13 @@ const (
 )
 
 var errRelayQueueFull = errors.New("WebRTC bridge reliable relay queue is full")
+var errControlChannelClosed = errors.New("WebRTC reliable control channel closed")
 
 // A single writer drains reliable messages in order. Replaceable messages are
 // held separately, so telemetry cannot evict a correlated control message.
 type relayMailbox[T any] struct {
 	mu       sync.Mutex
+	disabled atomic.Bool
 	reliable []T
 	latest   map[string]T
 	changed  chan struct{}
@@ -43,6 +46,9 @@ func (mailbox *relayMailbox[T]) wake() {
 func (mailbox *relayMailbox[T]) put(value T, replaceKey string, discardKeys ...string) error {
 	mailbox.mu.Lock()
 	defer mailbox.mu.Unlock()
+	if mailbox.disabled.Load() {
+		return nil
+	}
 	for _, key := range discardKeys {
 		delete(mailbox.latest, key)
 	}
@@ -56,6 +62,15 @@ func (mailbox *relayMailbox[T]) put(value T, replaceKey string, discardKeys ...s
 	}
 	mailbox.wake()
 	return nil
+}
+
+// Video can outlive its control channel. Release buffered replies immediately.
+func (mailbox *relayMailbox[T]) disable() {
+	mailbox.mu.Lock()
+	defer mailbox.mu.Unlock()
+	mailbox.disabled.Store(true)
+	mailbox.reliable = nil
+	clear(mailbox.latest)
 }
 
 func (mailbox *relayMailbox[T]) next() (T, bool) {
@@ -78,6 +93,7 @@ func (mailbox *relayMailbox[T]) next() (T, bool) {
 type dataChannelWriter interface {
 	BufferedAmount() uint64
 	SendText(string) error
+	Close() error
 }
 
 type dataChannelMessage struct {
@@ -123,6 +139,17 @@ func bindControlRelay(peer *webrtc.PeerConnection, recovery *videoRecovery, emit
 				channel.OnOpen(func() { relay.opened <- channel })
 				channel.OnClose(func() { close(relay.closed) })
 				channel.OnMessage(func(message webrtc.DataChannelMessage) {
+					if relay.messages.disabled.Load() {
+						return
+					}
+					var notice struct{ Type, Reason string }
+					if len(message.Data) <= 128 && json.Unmarshal(message.Data, &notice) == nil && notice.Type == "viewer-retiring" {
+						switch notice.Reason {
+						case "viewer_suspended", "viewer_page_closed", "viewer_playback_recovery", "viewer_first_frame_recovery", "viewer_connection_recovery":
+							emit(stdoutMessage{Type: "viewer-retiring", Message: notice.Reason})
+						}
+						return
+					}
 					if recovery.consumePresentation(message.Data, time.Now()) {
 						return
 					}
@@ -139,6 +166,9 @@ func bindControlRelay(peer *webrtc.PeerConnection, recovery *videoRecovery, emit
 			})
 		case "rebroid-pointer":
 			channel.OnMessage(func(message webrtc.DataChannelMessage) {
+				if relay.messages.disabled.Load() {
+					return
+				}
 				if phase, key := pointerEvent(message.Data); phase == "move" {
 					emit(stdoutMessage{Type: "pointer-move", Payload: json.RawMessage(message.Data), replaceKey: key})
 				}
@@ -155,6 +185,7 @@ func relayDataChannel(ctx context.Context, opened <-chan dataChannelWriter, clos
 			if message, ok := queue.next(); ok {
 				if payload := message.textAt(now()); payload != "" {
 					if err := channel.SendText(payload); err != nil {
+						_ = channel.Close()
 						return fmt.Errorf("send WebRTC data channel message: %w", err)
 					}
 				}
@@ -165,7 +196,7 @@ func relayDataChannel(ctx context.Context, opened <-chan dataChannelWriter, clos
 		case <-ctx.Done():
 		case channel = <-opened:
 		case <-closed:
-			return errors.New("WebRTC reliable control channel closed")
+			return errControlChannelClosed
 		case <-queue.changed:
 		}
 	}

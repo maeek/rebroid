@@ -7,4 +7,6 @@ export type DisplaySidecarSession = OrchestratorApiSchemas['DockerSidecarAdminSe
 export type DockerMetricsSnapshot = OrchestratorApiSchemas['DockerMetricsSnapshotDto']
 
 export type ServiceContainer = { id: string; name: string }
-export type ServiceContainers = Partial<Record<'orchestrator' | 'display' | 'firewall' | 'ocr', ServiceContainer>>
+export type ServiceContainers = Partial<
+  Record<'orchestrator' | 'display' | 'externalAdb' | 'firewall' | 'ocr', ServiceContainer>
+>

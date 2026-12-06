@@ -56,7 +56,18 @@ export class DisplayGateway implements OnGatewayConnection {
         isOpen: () => client.readyState === WebSocket.OPEN,
         onClose: (listener) => client.once("close", listener),
         writeStatus: (payload) => client.send(payload),
-        writeVideo: (payload) => this.writeBinary(client, payload),
+        writeVideo: (payload) => {
+          const flushed = this.writeBinary(client, payload);
+          if (
+            client.bufferedAmount > 0 ||
+            client.readyState !== WebSocket.OPEN
+          ) {
+            return flushed;
+          }
+          // The socket accepted this frame. A delayed write callback alone
+          // should not turn an ADB packet burst into a congested video queue.
+          void flushed.catch(() => client.terminate());
+        },
         writeAudio: (payload) => this.writeBinary(client, payload),
         close: (code, reason) => client.close(code, reason),
       });

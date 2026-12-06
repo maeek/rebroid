@@ -10,16 +10,19 @@ import { cn } from '@/lib/utils'
 import { getAppStatusLabel, getAppStatusTone } from '@/shared/model/applications/app-status-label'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppIconSkeleton } from '@/shared/ui/app-icon/app-icon-skeleton'
+import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
 export const AppViewerHeading = ({
   app,
+  externalDevice,
   children,
   className,
   showStatusBadge = false,
   loading = false
 }: {
+  externalDevice?: { name: string; status: string; ready: boolean }
   app?: AppDefinition
   children?: ReactNode
   className?: string
@@ -29,6 +32,7 @@ export const AppViewerHeading = ({
   const mobileActions = useContext(MobileDeviceActionSlot)
   if (mobileActions) return children ? createPortal(children, mobileActions) : null
   const statusLabel = app ? getAppStatusLabel(app.status, app.lifecycleStage) : undefined
+  const name = externalDevice?.name ?? app?.name
   return (
     <PageHeadingRow
       actions={children}
@@ -37,6 +41,7 @@ export const AppViewerHeading = ({
     >
       <div className='flex min-h-12 w-full min-w-0 items-start gap-2.5 sm:min-h-12.5 sm:gap-4'>
         {loading ? <AppIconSkeleton className='size-12 shrink-0' /> : null}
+        {externalDevice && !loading && <ExternalDeviceArtwork className='size-12' />}
         {app && !loading ? (
           <AppIcon
             appName={app.name}
@@ -47,7 +52,7 @@ export const AppViewerHeading = ({
         <div className='flex min-w-0 flex-1 flex-col items-start gap-1'>
           <h1
             className='max-w-full truncate text-xl/6 font-medium'
-            title={loading ? undefined : app?.name}
+            title={loading ? undefined : name}
           >
             {loading ? (
               <Skeleton
@@ -55,10 +60,13 @@ export const AppViewerHeading = ({
                 className='block h-6 w-36 max-w-full'
               />
             ) : (
-              app?.name || '<App Name>'
+              name || '<App Name>'
             )}
           </h1>
           {loading && showStatusBadge ? <Skeleton className='h-5.5 w-16 max-sm:h-4 max-sm:w-14' /> : null}
+          {externalDevice && !loading && (
+            <StatusBadge tone={externalDevice.ready ? 'success' : 'neutral'}>{externalDevice.status}</StatusBadge>
+          )}
           {showStatusBadge && app && !loading ? (
             <StatusBadge
               tone={getAppStatusTone(app.status, statusLabel)}

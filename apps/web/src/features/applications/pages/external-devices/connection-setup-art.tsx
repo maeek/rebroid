@@ -1,16 +1,7 @@
 import type { ReactNode } from 'react'
-import {
-  IconBell,
-  IconBrandAndroid,
-  IconCheck,
-  IconDeviceDesktop,
-  IconShieldCheck,
-  IconUsb,
-  IconWifi
-} from '@tabler/icons-react'
+import { IconCheck } from '@tabler/icons-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import styles from './connection-setup.module.css'
-import type { ExternalDevice } from '@/shared/contracts/external-device'
 
 function ConnectionSetupProgress({ step }: { step?: number }) {
   return (
@@ -43,91 +34,11 @@ function ConnectionSetupProgress({ step }: { step?: number }) {
   )
 }
 
-function ConnectionSetupArt({ step, transport }: { step: number; transport?: ExternalDevice['transport'] }) {
-  const ConnectionIcon = transport === 'usb' ? IconUsb : IconWifi
-  const phoneCode = step === 2 && transport === 'tcp'
-  return (
-    <div
-      key={step}
-      data-step={step}
-      className={styles.scene}
-    >
-      {step === 3 && (
-        <div className={styles.window}>
-          <div className={styles.chrome}>
-            <i />
-            <i />
-            <i />
-          </div>
-        </div>
-      )}
-      <div className={styles.handset}>
-        {step === 1 && (
-          <ConnectionIcon
-            size={34}
-            stroke={1.4}
-          />
-        )}
-        {step === 2 && !phoneCode && (
-          <IconShieldCheck
-            size={40}
-            stroke={1.4}
-          />
-        )}
-        {step === 3 && (
-          <IconBrandAndroid
-            size={34}
-            stroke={1.4}
-          />
-        )}
-      </div>
-      {step === 1 && (
-        <div className={styles.peer}>
-          <IconDeviceDesktop
-            size={34}
-            stroke={1.4}
-          />
-        </div>
-      )}
-      {phoneCode && (
-        <div className={styles.notification}>
-          <div className={styles.sender}>
-            <IconBell size={14} /> Shell
-          </div>
-          <strong>Rebroid device verification</strong>
-          <div className={styles.digits}>••• •••</div>
-        </div>
-      )}
-    </div>
-  )
-}
-
-export function ConnectionSetupStage({
-  step,
-  transport,
-  children
-}: {
-  step?: number
-  transport?: ExternalDevice['transport']
-  children: ReactNode
-}) {
+export function ConnectionSetupStage({ step, children }: { step?: number; children: ReactNode }) {
   return (
     <>
       <ConnectionSetupProgress step={step} />
-      <div className={styles.stage}>
-        <div
-          aria-hidden='true'
-          className={styles.art}
-        >
-          {step !== undefined && (
-            <ConnectionSetupArt
-              step={step}
-              transport={transport}
-            />
-          )}
-        </div>
-        <div className={styles.instructions}>{children}</div>
-      </div>
+      <div className={styles.instructions}>{children}</div>
     </>
   )
 }

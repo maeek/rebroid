@@ -24,6 +24,8 @@ import { externalDeviceBffPath } from '@/shared/contracts/external-device'
 import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
 import { ConnectionSetupStage } from './connection-setup-art'
 import styles from './connection-setup.module.css'
+import { DeviceDisconnectButton } from './device-disconnect'
+import { VerificationCodeInput } from './verification-code-input'
 import type { ExternalDevice, ExternalVerificationInstructions } from '@/shared/contracts/external-device'
 import type { ExternalDeviceVerificationProof } from '@rebroid/android-application-core/android-device'
 
@@ -56,6 +58,7 @@ export function ExternalDeviceConnection({
   canEnroll,
   canConnect,
   ownedByCurrentUser,
+  viewerAttachmentId,
   onChange,
   onForget
 }: {
@@ -64,6 +67,7 @@ export function ExternalDeviceConnection({
   canEnroll: boolean
   canConnect: boolean
   ownedByCurrentUser: boolean
+  viewerAttachmentId?: string | null
   onChange: (device: ExternalDevice) => void
   onForget: () => void
 }) {
@@ -78,10 +82,10 @@ export function ExternalDeviceConnection({
   const ready = state === 'ready' && Boolean(attachmentId)
   const disconnected = state === 'disconnected' || state === 'offline'
   const verifying = state === 'awaiting_verification'
-  const step = ready ? 3 : verifying ? 2 : 1
+  const step = verifying ? 2 : 1
   const canOpen = canConnect && ownedByCurrentUser
   const phoneVerification = enabled && verifying && canEnroll && attemptId && device.transport === 'tcp'
-  const canCheckFromMenu = enabled && attemptId && (verifying || ready || disconnected) && (canEnroll || canConnect)
+  const canCheck = enabled && (ready || (attemptId && (verifying || disconnected))) && (canEnroll || canConnect)
   let title = `Connect ${device.name}`
   let help =
     device.transport === 'usb'
@@ -107,8 +111,8 @@ export function ExternalDeviceConnection({
         ? 'Confirm that this is the USB device you just connected or approved.'
         : `On ${device.name}, open the “Rebroid device verification” notification from Shell. Enter its six digits.`
   } else if (ready) {
-    title = 'Your device is ready'
-    help = `Open the live screen for ${device.name}.`
+    title = `${device.name} is connected`
+    help = device.transport === 'usb' ? 'Verified over USB.' : 'Verified over TCP.'
   }
   if ((verifying || state === 'awaiting_android_approval') && !canEnroll)
     help = 'Ask an administrator with Enroll external devices permission to verify this connection.'
@@ -192,216 +196,236 @@ export function ExternalDeviceConnection({
       {label}
     </MutationButton>
   )
+  const deviceActions = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type='button'
+          variant='secondary'
+          size='icon-md'
+          aria-label='Device actions'
+          title='Device actions'
+          disabled={Boolean(pending)}
+        >
+          <IconDots aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='end'>
+        {!ready && canCheck ? (
+          <DropdownMenuItem onSelect={() => void run('refresh')}>Check connection</DropdownMenuItem>
+        ) : null}
+        {!ready && state !== 'disconnected' ? (
+          <DropdownMenuItem onSelect={() => void run('disconnect')}>
+            {attemptId && !ready && state !== 'offline' ? 'Cancel connection' : 'Disconnect'}
+          </DropdownMenuItem>
+        ) : null}
+        {!ready && (canCheck || state !== 'disconnected') ? <DropdownMenuSeparator /> : null}
+        <DropdownMenuItem
+          className='text-danger'
+          onSelect={() => updateInteraction({ error: undefined, forgetting: true })}
+        >
+          Forget device…
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+  const actionError = !forgetting && !pending && (error || (enabled && connectionFailed)) && (
+    <Notice
+      tone='danger'
+      live='assertive'
+      title={
+        failedAction === 'connect' || (!error && connectionFailed)
+          ? 'Could not connect to the device'
+          : 'Device action failed'
+      }
+      description={error ?? recovery}
+      requestId={requestId}
+    />
+  )
+  const openViewer =
+    enabled && canOpen && attachmentId && attachmentId !== viewerAttachmentId ? (
+      <Button asChild>
+        <Link
+          prefetch={false}
+          href={externalDeviceViewerHref(device.id, attachmentId)}
+        >
+          Open live screen
+        </Link>
+      </Button>
+    ) : null
   return (
     <section
       aria-label='Device connection setup'
       className={styles.setup}
     >
-      <ConnectionSetupStage
-        step={step}
-        transport={device.transport}
-      >
-        <div>
-          <div className='flex items-start justify-between gap-3'>
-            <h2
-              className={styles.title}
-              aria-live='polite'
-            >
-              {title}
-            </h2>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type='button'
-                  variant='secondary'
-                  size='icon-md'
-                  aria-label='Device actions'
-                  title='Device actions'
-                  disabled={Boolean(pending)}
-                >
-                  <IconDots aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align='end'>
-                {canCheckFromMenu ? (
-                  <DropdownMenuItem onSelect={() => void run('refresh')}>Check connection</DropdownMenuItem>
-                ) : null}
-                {state !== 'disconnected' ? (
-                  <DropdownMenuItem onSelect={() => void run('disconnect')}>
-                    {attemptId && !ready && state !== 'offline' ? 'Cancel connection' : 'Disconnect'}
-                  </DropdownMenuItem>
-                ) : null}
-                {canCheckFromMenu || state !== 'disconnected' ? <DropdownMenuSeparator /> : null}
-                <DropdownMenuItem
-                  className='text-danger'
-                  onSelect={() => updateInteraction({ error: undefined, forgetting: true })}
-                >
-                  Forget device…
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-          {(!connectionFailed || !canOpen || !enabled || newEndpoint !== undefined) && (
-            <p className={styles.help}>{enabled ? help : 'External device connections are unavailable.'}</p>
-          )}
-        </div>
-        {!forgetting && !pending && (error || (enabled && connectionFailed)) && (
+      {ready ? (
+        <div className='grid gap-3'>
           <Notice
-            tone='danger'
-            live='assertive'
-            title={
-              failedAction === 'connect' || (!error && connectionFailed)
-                ? 'Could not connect to the device'
-                : 'Device action failed'
+            tone={enabled ? 'success' : 'warning'}
+            title={enabled ? title : 'External device connections are unavailable'}
+            description={enabled ? help : undefined}
+            actions={
+              <>
+                {openViewer}
+                {canCheck && button('refresh', 'Check connection')}
+                <DeviceDisconnectButton
+                  disabled={Boolean(pending)}
+                  fallback={button('disconnect', 'Disconnect')}
+                />
+                {deviceActions}
+              </>
             }
-            description={error ?? recovery}
-            requestId={requestId}
           />
-        )}
-        {phoneVerification ? (
-          <form
-            className={styles.codeForm}
-            onSubmit={event => {
-              event.preventDefault()
-              if (!pending && /^\d{6}$/.test(code)) void run('verify', 'phone_code', code)
-            }}
-          >
-            <FormField
-              label='Code from the Rebroid notification'
-              layout='vertical'
-            >
-              <Input
-                ref={codeInput}
-                className={styles.code}
-                inputMode='numeric'
-                autoComplete='one-time-code'
-                maxLength={6}
-                placeholder='••••••'
-                value={code}
-                onChange={event => setCode(event.target.value.replace(/[^0-9]/g, ''))}
-              />
-            </FormField>
-            <div className={styles.actions}>
-              <MutationButton
-                type='submit'
-                disabled={Boolean(pending) || !/^\d{6}$/.test(code)}
-                pending={pending === 'verify'}
-                pendingLabel='Verifying…'
+          {actionError}
+        </div>
+      ) : (
+        <ConnectionSetupStage step={step}>
+          <div>
+            <div className='flex items-start justify-between gap-3'>
+              <h2
+                className={styles.title}
+                aria-live='polite'
               >
-                Verify phone
-              </MutationButton>
-              {button('verify', delivery ? 'Send code again' : 'Send code to phone', 'phone_code')}
+                {title}
+              </h2>
+              {deviceActions}
             </div>
-            {delivery ? (
-              <span
-                role='status'
-                className='text-sm text-foreground-muted'
-              >
-                {delivery === 'sent'
-                  ? `Check the Shell notification on ${device.name}.`
-                  : 'Delivery could not be confirmed. You can still enter the code if it arrived.'}
-              </span>
-            ) : null}
-          </form>
-        ) : null}
-        {enabled && canOpen && disconnected && (
-          <form
-            className={styles.endpointForm}
-            onSubmit={event => {
-              event.preventDefault()
-              if (!pending && (newEndpoint === undefined || isExternalAdbTcpEndpoint(newEndpoint.trim())))
-                void run('connect')
-            }}
-          >
-            {newEndpoint !== undefined && (
+            {(!connectionFailed || !canOpen || !enabled || newEndpoint !== undefined) && (
+              <p className={styles.help}>{enabled ? help : 'External device connections are unavailable.'}</p>
+            )}
+          </div>
+          {actionError}
+          {phoneVerification ? (
+            <form
+              className={styles.codeForm}
+              onSubmit={event => {
+                event.preventDefault()
+                if (!pending && /^\d{6}$/.test(code)) void run('verify', 'phone_code', code)
+              }}
+            >
               <FormField
-                label='Current IP address and connection port'
+                label='Code from the Rebroid notification'
                 layout='vertical'
               >
-                <Input
-                  placeholder='192.168.1.20:38115'
-                  value={newEndpoint}
-                  disabled={Boolean(pending)}
-                  onChange={event => setNewEndpoint(event.target.value)}
+                <VerificationCodeInput
+                  ref={codeInput}
+                  value={code}
+                  onCodeChange={setCode}
                 />
               </FormField>
-            )}
-            <div className={styles.actions}>
-              <MutationButton
-                type='submit'
-                pending={pending === 'connect'}
-                pendingLabel='Connecting…'
-                disabled={
-                  Boolean(pending) || (newEndpoint !== undefined && !isExternalAdbTcpEndpoint(newEndpoint.trim()))
-                }
-              >
-                {connectionFailed ? 'Retry connection' : 'Connect'}
-              </MutationButton>
-              {device.transport === 'tcp' && canEnroll && (
-                <Button
-                  type='button'
-                  variant='ghost'
-                  disabled={Boolean(pending)}
-                  onClick={() => setNewEndpoint(newEndpoint === undefined ? '' : undefined)}
+              <div className={styles.actions}>
+                <MutationButton
+                  type='submit'
+                  disabled={Boolean(pending) || !/^\d{6}$/.test(code)}
+                  pending={pending === 'verify'}
+                  pendingLabel='Verifying…'
                 >
-                  {newEndpoint === undefined ? 'Use a new address or port' : 'Use saved address'}
-                </Button>
-              )}
-            </div>
-          </form>
-        )}
-        <div className={styles.actions}>
-          {enabled && canConnect && ownedByCurrentUser && state === 'ready' && attachmentId ? (
-            <Button asChild>
-              <Link
-                prefetch={false}
-                href={externalDeviceViewerHref(device.id, attachmentId)}
-              >
-                Open live screen
-              </Link>
-            </Button>
+                  Verify phone
+                </MutationButton>
+                {button('verify', delivery ? 'Send code again' : 'Send code to phone', 'phone_code')}
+              </div>
+              {delivery ? (
+                <span
+                  role='status'
+                  className='text-sm text-foreground-muted'
+                >
+                  {delivery === 'sent'
+                    ? `Check the Shell notification on ${device.name}.`
+                    : 'Delivery could not be confirmed. You can still enter the code if it arrived.'}
+                </span>
+              ) : null}
+            </form>
           ) : null}
-          {canEnroll && enabled && verifying && device.transport === 'usb'
-            ? button('verify', 'Verify USB device', 'physical', true)
-            : null}
-          {enabled && canEnroll && state === 'awaiting_android_approval' && attemptId && !verification?.fingerprint
-            ? button('instructions', 'Show verification details')
-            : null}
-          {enabled && attemptId && !disconnected && !verifying && !ready && (canEnroll || canConnect)
-            ? button('refresh', 'Check connection', undefined, true)
-            : null}
-        </div>
-        {enabled && canEnroll && state === 'awaiting_android_approval' && verification?.fingerprint ? (
-          <p className='break-all text-sm'>
-            Compare this fingerprint with Android before approving: <code>{verification.fingerprint}</code>
-          </p>
-        ) : null}
-        {phoneVerification ? (
-          <details className='text-sm'>
-            <summary className='w-fit cursor-pointer text-foreground-muted'>Other verification methods</summary>
-            <div className='mt-3 grid justify-items-start gap-3'>
-              {!verification ? button('instructions', 'Show VM or Android prompt instructions') : null}
-              {verification?.challenge ? (
-                <>
-                  <p className='break-words'>
-                    From the VM console, write <code>{verification.challenge}</code> to{' '}
-                    <code>{externalDeviceChallengePath}</code>.
-                  </p>
-                  {button('verify', 'Verify VM challenge', 'challenge')}
-                </>
-              ) : null}
-              {verification?.androidPromptObserved && verification.fingerprint ? (
-                <>
-                  <p className='break-all'>
-                    Compare this fingerprint with the Android debugging prompt: <code>{verification.fingerprint}</code>
-                  </p>
-                  {button('verify', 'Confirm matching Android prompt', 'android_prompt')}
-                </>
-              ) : null}
-            </div>
-          </details>
-        ) : null}
-      </ConnectionSetupStage>
+          {enabled && canOpen && disconnected && (
+            <form
+              className={styles.endpointForm}
+              onSubmit={event => {
+                event.preventDefault()
+                if (!pending && (newEndpoint === undefined || isExternalAdbTcpEndpoint(newEndpoint.trim())))
+                  void run('connect')
+              }}
+            >
+              {newEndpoint !== undefined && (
+                <FormField
+                  label='Current IP address and connection port'
+                  layout='vertical'
+                >
+                  <Input
+                    placeholder='192.168.1.20:38115'
+                    value={newEndpoint}
+                    disabled={Boolean(pending)}
+                    onChange={event => setNewEndpoint(event.target.value)}
+                  />
+                </FormField>
+              )}
+              <div className={styles.actions}>
+                <MutationButton
+                  type='submit'
+                  pending={pending === 'connect'}
+                  pendingLabel='Connecting…'
+                  disabled={
+                    Boolean(pending) || (newEndpoint !== undefined && !isExternalAdbTcpEndpoint(newEndpoint.trim()))
+                  }
+                >
+                  {connectionFailed ? 'Retry connection' : 'Connect'}
+                </MutationButton>
+                {device.transport === 'tcp' && canEnroll && (
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    disabled={Boolean(pending)}
+                    onClick={() => setNewEndpoint(newEndpoint === undefined ? '' : undefined)}
+                  >
+                    {newEndpoint === undefined ? 'Use a new address or port' : 'Use saved address'}
+                  </Button>
+                )}
+              </div>
+            </form>
+          )}
+          <div className={styles.actions}>
+            {canEnroll && enabled && verifying && device.transport === 'usb'
+              ? button('verify', 'Verify USB device', 'physical', true)
+              : null}
+            {enabled && canEnroll && state === 'awaiting_android_approval' && attemptId && !verification?.fingerprint
+              ? button('instructions', 'Show verification details')
+              : null}
+            {enabled && attemptId && !disconnected && !verifying && !ready && (canEnroll || canConnect)
+              ? button('refresh', 'Check connection', undefined, true)
+              : null}
+          </div>
+          {enabled && canEnroll && state === 'awaiting_android_approval' && verification?.fingerprint ? (
+            <p className='break-all text-sm'>
+              Compare this fingerprint with Android before approving: <code>{verification.fingerprint}</code>
+            </p>
+          ) : null}
+          {phoneVerification ? (
+            <details className='text-sm'>
+              <summary className='w-fit cursor-pointer text-foreground-muted'>Other verification methods</summary>
+              <div className='mt-3 grid justify-items-start gap-3'>
+                {!verification ? button('instructions', 'Show VM or Android prompt instructions') : null}
+                {verification?.challenge ? (
+                  <>
+                    <p className='break-words'>
+                      From the VM console, write <code>{verification.challenge}</code> to{' '}
+                      <code>{externalDeviceChallengePath}</code>.
+                    </p>
+                    {button('verify', 'Verify VM challenge', 'challenge')}
+                  </>
+                ) : null}
+                {verification?.androidPromptObserved && verification.fingerprint ? (
+                  <>
+                    <p className='break-all'>
+                      Compare this fingerprint with the Android debugging prompt:{' '}
+                      <code>{verification.fingerprint}</code>
+                    </p>
+                    {button('verify', 'Confirm matching Android prompt', 'android_prompt')}
+                  </>
+                ) : null}
+              </div>
+            </details>
+          ) : null}
+        </ConnectionSetupStage>
+      )}
       <ConfirmMutationDialog
         title='Forget device'
         description={`Remove ${device.name} from Rebroid and end its connection.`}

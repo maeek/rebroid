@@ -118,6 +118,81 @@ for (const width of [390, 1440]) {
   })
 }
 
+test('external verification accepts pasted codes and native keyboard edits in one field', async ({ page, context }) => {
+  const attachmentId = '00000000-0000-4000-8000-000000000008'
+  const submissions: string[] = []
+  await page.route('**/api/bff/devices/external/*', route => {
+    const body = route.request().postDataJSON() as { action: string; code?: string }
+    const ready = body.action === 'verify'
+    if (ready && body.code !== undefined) submissions.push(body.code)
+    return route.fulfill({
+      json: {
+        ok: true,
+        requestId: 'fixture',
+        data: {
+          id: '00000000-0000-4000-8000-000000000002',
+          name: 'Lab phone',
+          transport: 'tcp',
+          connection: {
+            state: ready ? 'ready' : 'awaiting_verification',
+            attemptId: 'fixture',
+            attachmentId: ready ? attachmentId : null
+          }
+        }
+      }
+    })
+  })
+  await page.goto('/skeleton-contract-test?editor=external-connect-check')
+  await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  const input = page.getByRole('textbox', { name: 'Code from the Rebroid notification' })
+  const verify = page.getByRole('button', { name: 'Verify phone' })
+  await input.focus()
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.evaluate(() => navigator.clipboard.writeText('001 234'))
+  await input.press('ControlOrMeta+v')
+  await expect(input).toHaveValue('001234')
+  await input.press('ArrowLeft')
+  await input.press('Backspace')
+  await expect(input).toHaveValue('00124')
+  await expect(verify).toBeDisabled()
+  await input.press('Shift+ArrowLeft')
+  await input.press('7')
+  await input.press('ArrowRight')
+  await input.press('8')
+  await expect(input).toHaveValue('001748')
+  await input.press('Tab')
+  await expect(verify).toBeFocused()
+  await verify.press('Enter')
+  await expect(page.getByText('Lab phone is connected')).toBeVisible()
+  expect(submissions).toEqual(['001748'])
+  await expect(page.getByRole('list', { name: 'Device setup progress' })).toHaveCount(0)
+})
+
+test('connected device actions are visible in the notice and header', async ({ page }) => {
+  const request = Promise.withResolvers<void>()
+  let disconnects = 0
+  await page.route('**/api/bff/devices/external/*', async route => {
+    const body: unknown = route.request().postDataJSON()
+    if (!body || typeof body !== 'object' || !('action' in body) || body.action !== 'disconnect') return route.abort()
+    disconnects++
+    await request.promise
+    await route.fulfill({ json: { ok: true, requestId: 'fixture', data: {} } })
+  })
+  await page.goto('/skeleton-contract-test?editor=external-device-workspace&view=connection')
+  const setup = page.getByRole('region', { name: 'Device connection setup' })
+  await expect(setup.getByRole('button', { name: 'Check connection' })).toBeVisible()
+  await expect(setup.getByRole('button', { name: 'Disconnect' })).toBeVisible()
+  const header = page.locator('.app-device-layout').getByRole('button', { name: 'Disconnect', exact: true })
+  await expect(header).toHaveCount(2)
+  await header.first().click()
+  try {
+    await expect.poll(() => disconnects).toBe(1)
+    await expect(setup.getByRole('button', { name: 'Disconnecting…' })).toBeDisabled()
+  } finally {
+    request.resolve()
+  }
+})
+
 test('external device search finds a live screen and its connection details', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=external-device-gallery')
   const gallery = page.getByRole('region', { name: 'Registered devices' })
@@ -127,7 +202,7 @@ test('external device search finds a live screen and its connection details', as
   await expect(tile).toHaveAccessibleDescription('Verified and connected')
   await expect(tile).toHaveAttribute(
     'href',
-    '/viewer/devices/external/00000000-0000-4000-8000-000000000020?attachment=10000000-0000-4000-8000-000000000020'
+    '/devices/external/00000000-0000-4000-8000-000000000020?attachment=10000000-0000-4000-8000-000000000020'
   )
   const details = gallery.getByRole('link', { name: 'Connection details — Lab phone 20' })
   await expect(details).toBeInViewport()
@@ -910,4 +985,125 @@ test('embedded Files keeps folder navigation, filtering, and details in one work
   await expect(fileButton).toBeFocused()
   await currentFolder.getByRole('button', { name: 'App data', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Pictures', exact: true })).toBeVisible()
+})
+
+test('external devices use the device workspace and request only the visible verified screen', async ({
+  page,
+  isMobile
+}) => {
+  const id = '00000000-0000-4000-8000-000000000001'
+  const attachmentId = '00000000-0000-4000-8000-000000000004'
+  let requests = 0
+  await page.context().addCookies([{ name: viewerPlacementCookie, value: 'right', url: 'http://127.0.0.1:3001' }])
+  await page.route('**/api/bff/devices/external/' + id, async route => {
+    expect(route.request().postDataJSON()).toEqual({ action: 'viewer', attachmentId })
+    requests++
+    await route.fulfill({
+      json: {
+        requestId: 'fixture',
+        ok: true,
+        data: {
+          session: {
+            id: 'fixture',
+            audioSupported: true,
+            viewerPath: '/external-display/viewer/display?sessionId=fixture'
+          },
+          canControl: true,
+          canScreenshot: true,
+          canClipboard: true
+        }
+      }
+    })
+  })
+  await page.route('**/external-display/viewer/display?**', route =>
+    route.fulfill({ contentType: 'text/html', body: '<body aria-label="Phone screen"></body>' })
+  )
+  await page.goto('/skeleton-contract-test?editor=external-device-workspace')
+  const tabs = page.getByRole('navigation', { name: 'Device sections' })
+  await expect(tabs.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+  const pane = page.getByRole('complementary', { name: 'Android device' })
+  if (isMobile) {
+    expect(requests).toBe(0)
+    await tabs.getByRole('button', { name: 'Device', exact: true }).click()
+  }
+  await expect(pane.locator('iframe')).toBeVisible()
+  // The stream can rotate after attachment. Both toolbars sit outside its reported dimensions.
+  for (const [width, height] of [
+    [2340, 1080],
+    [1080, 2340]
+  ]) {
+    await pane
+      .frameLocator('iframe')
+      .locator('body')
+      .evaluate(
+        (_, size) => {
+          window.parent.postMessage({ type: 'rebroid-viewer-size', ...size }, window.location.origin)
+        },
+        { width, height }
+      )
+    await expect
+      .poll(async () => {
+        const bounds = await pane.locator('iframe').boundingBox()
+        return bounds && Math.abs(bounds.height - (bounds.width * height) / width)
+      })
+      .toBeLessThan(1)
+  }
+  if (!isMobile) {
+    const screenBounds = await pane.locator('iframe').boundingBox()
+    const barBounds = await pane
+      .locator('.viewer-chrome')
+      .filter({ has: page.getByRole('button', { name: 'Streaming settings' }) })
+      .boundingBox()
+    expect(barBounds!.x).toBeCloseTo(screenBounds!.x, 0)
+    expect(barBounds!.width).toBeCloseTo(screenBounds!.width, 0)
+  }
+  expect(requests).toBe(1)
+  await expect(pane.getByRole('button', { name: 'Back', exact: true })).toBeVisible()
+  await expect(pane.getByRole('textbox', { name: 'Clipboard text' })).toHaveCount(0)
+  await pane.getByRole('button', { name: 'Device clipboard' }).click()
+  await expect(page.getByRole('dialog', { name: 'Device clipboard' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  if (isMobile) await pane.getByRole('button', { name: 'More device controls' }).click()
+  await page.getByRole('button', { name: 'Streaming settings' }).click()
+  const settings = page.getByRole('dialog', { name: 'Streaming settings' })
+  await expect(settings).toBeVisible()
+  await expect(settings.getByText('Sound capture', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  if (isMobile && (await page.getByRole('button', { name: 'Close device controls' }).isVisible()))
+    await page.getByRole('button', { name: 'Close device controls' }).click()
+  await pane
+    .frameLocator('iframe')
+    .locator('body')
+    .evaluate(() => {
+      window.parent.postMessage(
+        {
+          type: 'rebroid-viewer-stream-status',
+          code: 'stream-error',
+          severity: 'error',
+          blocking: true,
+          message: 'h264_profile_incompatible: incompatible encoder profile.'
+        },
+        window.location.origin
+      )
+    })
+  await expect(pane.getByRole('heading', { name: 'Live display paused' })).toBeVisible()
+  await expect(pane.getByRole('alert')).toContainText('Choose WebSocket')
+  expect(
+    await pane.getByRole('alert').evaluate(alert => {
+      const backdrop = getComputedStyle(alert.parentElement!).backgroundColor
+      return backdrop !== 'rgba(0, 0, 0, 0)' && backdrop !== getComputedStyle(document.body).backgroundColor
+    })
+  ).toBe(true)
+  await pane.getByRole('button', { name: 'Retry display' }).click()
+  await expect(pane.locator('iframe')).toBeVisible()
+  await expect.poll(() => requests).toBe(2)
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Back to Overview' }).click()
+    await expect(tabs).toBeVisible()
+  } else {
+    const tabsBox = await tabs.boundingBox()
+    const frameBox = await pane.locator('iframe').boundingBox()
+    expect(frameBox!.x).toBeGreaterThan(tabsBox!.x + tabsBox!.width)
+    expect(frameBox!.height).toBeGreaterThan(frameBox!.width)
+  }
 })

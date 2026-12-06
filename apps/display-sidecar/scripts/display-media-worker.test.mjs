@@ -508,7 +508,54 @@ test("a stalled audio probe leaves video live and cannot affect a replacement co
   assert.deepEqual(replacement.closeCalls, []);
 });
 
-test("media worker renders only the newest frame and recovers locally from backlog", async (t) => {
+test("cold WebCodecs playback draws the first frame and the decoder's catch-up burst in order", async (t) => {
+  let now = 100;
+  t.mock.method(performance, "now", () => now);
+  globalThis.VideoDecoder = FakeVideoDecoder;
+  const repaints = [];
+  const draws = [];
+  const { socket } = await startWebCodecsWorker(t, "cold-presentation", {
+    requestAnimationFrame: (cb) => repaints.push(cb),
+    canvas: {
+      getContext: (type) =>
+        type === "2d"
+          ? { drawImage: (frame) => draws.push(frame.timestamp) }
+          : null,
+    },
+  });
+  const burst = async (start, end) => {
+    for (let seq = start; seq <= end; seq++) {
+      sendFrame(socket, seq, seq === 1 ? keyFrame : deltaFrame, {
+        key: seq === 1,
+      });
+    }
+    await flush();
+  };
+  sendFrame(socket, 0, configuration, { config: true });
+  now = 159;
+  await burst(1, 3);
+  repaints.shift()(now);
+  assert.deepEqual(draws, [17_000]);
+  now = 161;
+  await burst(4, 6);
+  for (let seq = 2; seq <= 6; seq++) {
+    now = 159 + 17 * (seq - 1);
+    repaints.shift()?.(now);
+  }
+  assert.deepEqual(
+    draws,
+    [1, 2, 3, 4, 5, 6].map((i) => i * 17_000),
+  );
+  // Idle time drains the startup backlog. Later bursts use the live limit.
+  now += 300;
+  await burst(7, 10);
+  repaints.shift()(now);
+  assert.equal(draws.at(-1), 8 * 17_000);
+});
+
+test("media worker presents a short decoded burst in order and recovers locally from decoder backlog", async (t) => {
+  let now = 100;
+  t.mock.method(performance, "now", () => now);
   const posted = [];
   const animationFrames = [];
   const draws = [];
@@ -592,15 +639,33 @@ test("media worker renders only the newest frame and recovers locally from backl
   assert.deepEqual(socket.sent, []);
   assert.equal(animationFrames.length, 1);
   animationFrames.shift()(performance.now());
-  assert.equal(draws.length, 1);
+  now += 16;
+  animationFrames.shift()?.(now);
+  now += 16;
+  animationFrames.shift()?.(now);
+  assert.deepEqual(
+    draws.map((frame) => frame.timestamp),
+    [1_000, 17_667, 34_334],
+  );
   assert.equal(
     posted.filter((message) => message.type === "first-frame").length,
     1,
   );
 
+  // A suspended repaint must jump to live video rather than playing a backlog.
+  for (let sequence = 4; sequence <= 8; sequence++) {
+    sendFrame(socket, sequence, deltaFrame);
+    await flush();
+  }
+  now += 200;
+  animationFrames.shift()(now);
+  assert.equal(draws.length, 4);
+  assert.equal(draws.at(-1).timestamp, 8 * 17_000);
+  assert.equal(animationFrames.length, 0);
+
   FakeVideoDecoder.instances.at(-1).decodeQueueSize = 4;
   socket.emit("message", {
-    data: rbd1({ sequence: 4, timestampUs: 51_001, data: deltaFrame }),
+    data: rbd1({ sequence: 9, timestampUs: 153_000, data: deltaFrame }),
   });
   await flush();
   assert.equal(socket.closeCalls.length, 0);

@@ -51,7 +51,7 @@ entered stays editable after a failed attempt.
 
 Enable **External devices** under **Administration → Platform settings → Feature management** to make the External ADB
 page available. Open **Administration → Device infrastructure → External device broker (ADB)** to see broker readiness, USB availability, and
-external device viewer sessions. Platform administrators can choose **Allow network** and enter an IPv4 CIDR.
+external device viewer sessions. Open **Container name** for the broker’s Docker details or **View logs** for its output. Platform administrators can choose **Allow network** and enter an IPv4 CIDR.
 One range allows TCP ADB enrollment for multiple devices regardless of port. Registration
 prefills port `5555`. Change it if the device uses a different port. Use **Remove** and confirm
 to disconnect devices that lose access.
@@ -98,7 +98,7 @@ If Rebroid reports a discovery request error, choose **Retry discovery** to chec
 
 Rebroid fills in the connection endpoint when the broker discovers it. Otherwise copy the port from the main **Wireless debugging** screen after pairing. For legacy TCP devices, select **Enter TCP address manually** and enter the listening address and port directly. **Check connection** tests TCP reachability. If approval is needed, administrators can choose **Allow this device address** in the dialog. This adds the single phone address as a /32 so its changing ports are covered, then retries.
 
-The Connection tab highlights the current step in **Connect**, **Verify**, and **Open live screen**. Completed steps have a check mark. At the verification step, enter the six digits from the Shell notification titled **Rebroid device verification** and choose **Verify phone**. If you need the notification, choose **Send code to phone**. You have two minutes from the first code request to enter it. If delivery is unconfirmed, enter the code that arrived or choose **Send code again**. A resend keeps the same code and deadline. If the attempt expires, choose **Connect** and request a fresh code. The field is also available when you return to an existing attempt. After verification, choose **Open live screen** to see the screen. If Android changes the Wi-Fi address or connection port, disconnect, open **Connection → Use a new address or port**, and reconnect the same registration.
+The Connection tab highlights the current step in **Connect**, **Verify**, and **Open live screen**. Completed steps have a check mark. At the verification step, type or paste the six digits from the Shell notification titled **Rebroid device verification** and choose **Verify phone**. If you need the notification, choose **Send code to phone**. You have two minutes from the first code request to enter it. If delivery is unconfirmed, enter the code that arrived or choose **Send code again**. A resend keeps the same code and deadline. If the attempt expires, choose **Connect** and request a fresh code. The field is also available when you return to an existing attempt. After verification, a connected notice replaces the setup steps. If Android changes the Wi-Fi address or connection port, disconnect, open **Connection → Use a new address or port**, and reconnect the same registration.
 
 For USB, approve debugging on the handset. If it already trusts the broker, unplug it and use
 **Check connection** before plugging it back into the same port. Check again and confirm the
@@ -107,14 +107,14 @@ approval prompt. For a VM, open **Other verification methods**, select **Show VM
 place the one-time code in the indicated file from the guest console. **Check connection**
 refreshes the current state. An interrupted attachment requires a new attempt and verification.
 
-After verification, the owner can select **Open live screen**. Opening the viewer leaves screen power
+If the workspace has yet to load the verified attachment, choose **Open live screen**. On desktop the live screen shares the page with Overview, Connection and the device tools. Use the same viewer placement control as on a virtual device. On mobile, select **Device** to see the screen and use Back to return to the section. Opening the viewer leaves screen power
 and clipboard synchronization under the device owner's control. Use the viewer controls to send
-input or manually transfer clipboard text. Select **Device audio** to turn on playback when
+input or manually transfer clipboard text. Open **Streaming settings** to adjust transport and quality or enable **Sound capture** when
 the verified attachment supports it. **Capture screenshot** and **Read Android logs**
 operate on the current attachment and require their corresponding account permissions.
 Live external sessions appear under **Administration → Device infrastructure → External device broker (ADB)**.
 
-On the Connection tab, open **Device actions** (…) beside the setup heading. **Disconnect** ends the connection. **Forget device** asks for confirmation before removing the registration. The Overview tab shows the connection type, status, and last check.
+Choose **Check connection** in the connected notice to refresh the device status. Choose **Disconnect** beside the device name or in the notice to end the connection. To remove the registration, open **Device actions** (…) on the Connection tab and choose **Forget device**. Rebroid asks for confirmation. The Overview tab shows the connection type, status, and last check.
 To remove host-key trust from a phone, revoke debugging authorization on Android.
 [External ADB deployment](deployment.md#external-android-devices)
 
@@ -163,7 +163,7 @@ by workflow schedules. Open a target there to see its device page.
 If the workflow has unsaved edits, choose **Save and review run**. The target picker opens after the save succeeds. Select the target and choose **Review run**. Review inputs and startup options on the device before submitting.
 You can also open **Workflows** on a managed device and choose **Run workflow**. The accepted run
 opens immediately with a summary and event timeline. For a USB phone or TCP VM, open its verified
-viewer and select a workflow in **Run workflow**.
+**Workflows** tab and select a workflow in **Run workflow**.
 
 For recurring runs, open **Schedules → New schedule** and choose a workflow, target and time. From a saved workflow, open **More workflow actions → Schedule workflow…** to preselect it. Dismissing an edited schedule asks whether to keep editing or discard the draft. When several workflows or targets are available, select one explicitly. New managed
 schedules enable **Start app if needed** by default. Turn it off to require an already-running app. Schedule and

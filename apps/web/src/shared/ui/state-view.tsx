@@ -29,7 +29,13 @@ const defaultArtwork = {
   error: 'error'
 } satisfies Partial<Record<StateViewKind, StateArtwork>>
 
-const renderAction = (action: StateViewAction, fallbackVariant: 'primary' | 'secondary') => {
+export const StateViewActionButton = ({
+  action,
+  fallbackVariant = 'secondary'
+}: {
+  action: StateViewAction
+  fallbackVariant?: 'primary' | 'secondary'
+}) => {
   const retry = action.label === 'Try again' || action.label === 'Retry'
   const content = (
     <>
@@ -155,7 +161,10 @@ export const StateView = ({
             <div className={cn('flex flex-wrap items-center gap-2', !compact && 'justify-center')}>
               {actions.map((action, index) => (
                 <span key={`${action.label}-${index}`}>
-                  {renderAction(action, kind === 'empty' && index === 0 ? 'primary' : 'secondary')}
+                  <StateViewActionButton
+                    action={action}
+                    fallbackVariant={kind === 'empty' && index === 0 ? 'primary' : 'secondary'}
+                  />
                 </span>
               ))}
             </div>

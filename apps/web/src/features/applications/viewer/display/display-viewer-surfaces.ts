@@ -23,6 +23,7 @@ export type DisplayViewerSurface = {
   name: string
   src: string
   popoutUrl: string
+  clipboardPrefix?: '/external-display'
   displaySize: DisplaySize
   newDisplay?: {
     width: number

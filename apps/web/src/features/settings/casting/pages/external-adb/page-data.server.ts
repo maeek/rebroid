@@ -1,20 +1,24 @@
 import { requireAdmin } from '@/server/auth/authorization'
 import { orchestratorDiagnosticsClient } from '@/server/orchestrator/diagnostics/client'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
+import { loadServiceContainers } from '@/server/orchestrator/platform/service-containers'
 import { listOwnerLabels } from '@/server/users/owner-display-names'
+import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 
-export const loadExternalAdbPageData = async () => {
+export const loadExternalAdbPageData = async (health: OrchestratorHealth) => {
   const admin = await requireAdmin()
-  const [availability, policy, owners] = await Promise.all([
+  const [availability, policy, owners, containers] = await Promise.all([
     externalDeviceClient.availability(),
     externalDeviceClient.tcpPolicy(admin.id),
-    listOwnerLabels()
+    listOwnerLabels(),
+    loadServiceContainers(health)
   ])
   const sessions =
     availability.enabled || availability.status === 'feature_disabled'
       ? await orchestratorDiagnosticsClient.listDisplaySidecarSessions('external').catch(() => null)
       : []
   return {
+    container: containers.externalAdb,
     availability,
     policy,
     owners,

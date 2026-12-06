@@ -49,3 +49,23 @@ test("rejects incompatible profiles and insufficient symmetric levels", () => {
     null,
   );
 });
+
+test("an S25 High Profile stream cannot be sent as Constrained High or Constrained Baseline", () => {
+  const browser = offer(
+    "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=640c1f",
+    "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
+  );
+  assert.equal(findCompatibleH264Offer(browser, "640033"), null);
+  assert.equal(findCompatibleH264Offer(browser, "42c033")?.payloadType, "97");
+});
+
+test("an equivalent profile representation preserves the encoder's level 1b flag", () => {
+  const match = findCompatibleH264Offer(
+    offer(
+      "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
+      "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42f00b",
+    ),
+    "42d00b",
+  );
+  assert.equal(match?.payloadType, "97");
+});

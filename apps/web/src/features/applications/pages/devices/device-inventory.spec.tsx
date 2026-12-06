@@ -57,7 +57,7 @@ it('puts the managed tiles above the external phone screens and keeps tile actio
   expect(within(results).getAllByRole('listitem')).toHaveLength(3)
   expect(within(results).getByRole('link', { name: 'Open live screen — Warehouse scanner' })).toHaveAttribute(
     'href',
-    expect.stringContaining('/viewer/devices/external/')
+    expect.stringContaining('/devices/external/')
   )
   expect(within(results).getByRole('link', { name: 'Warehouse scanner' })).toHaveAttribute(
     'href',

@@ -13,6 +13,7 @@ type ScrcpyServerStreamOptions = Pick<
   | "audio"
   | "bitrate"
   | "codec"
+  | "constrainedBaseline"
   | "displayId"
   | "iFrameInterval"
   | "maxFps"
@@ -42,7 +43,7 @@ export function buildScrcpyServerOptions(
     `control=${controlEnabled ? "true" : "false"}`,
     // GET_CLIPBOARD only returns the current text when autosync is disabled.
     "clipboard_autosync=false",
-    "cleanup=false",
+    "cleanup=true",
     `keep_active=${!passive}`,
     `power_on=${!passive}`,
     "send_device_meta=false",
@@ -71,10 +72,19 @@ export function buildScrcpyServerOptions(
     serverOptions.push("tunnel_forward=true");
   }
 
+  const codecOptions: string[] = [];
   if (options.iFrameInterval && options.iFrameInterval > 0) {
-    serverOptions.push(
-      `video_codec_options=i-frame-interval:int=${options.iFrameInterval},max-bframes:int=0`,
+    codecOptions.push(
+      `i-frame-interval:int=${options.iFrameInterval}`,
+      "max-bframes:int=0",
     );
+  }
+  if (options.constrainedBaseline) {
+    // MediaCodecInfo.CodecProfileLevel.AVCProfileConstrainedBaseline
+    codecOptions.push("profile:int=65536");
+  }
+  if (codecOptions.length) {
+    serverOptions.push(`video_codec_options=${codecOptions.join(",")}`);
   }
 
   return serverOptions;

@@ -8,6 +8,8 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { AiAgentToolsSection } from '@/features/applications/viewer/tools/runtime-tools-panel/ai-agent/ai-agent-tools-section'
+import { runtimeInlineSectionClassName } from '@/features/applications/viewer/tools/runtime-tools-panel/runtime-tool-definitions'
+import { RuntimeToolPanelLayout } from '@/features/applications/viewer/tools/runtime-tools-panel/runtime-tool-panel-layout'
 import { sendBff } from '@/lib/http/bff'
 import { draftWorkflowFromAdHocRunAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { suggestAdHocAiPromptsAction } from '@/server/orchestrator/automations/automation-run-actions'
@@ -33,13 +35,15 @@ export function ExternalDetailConnection({
   canEnroll,
   canUse,
   owned,
-  resumeWorkflowHref
+  resumeWorkflowHref,
+  viewerAttachmentId
 }: {
   initial: ExternalDevice
   enabled: boolean
   canEnroll: boolean
   canUse: boolean
   owned: boolean
+  viewerAttachmentId?: string | null
   resumeWorkflowHref?: string
 }) {
   const router = useRouter()
@@ -52,12 +56,20 @@ export function ExternalDetailConnection({
             ? device.id
             : (device.connection.attemptId ?? device.id)
         }
+        viewerAttachmentId={viewerAttachmentId}
         device={device}
         enabled={enabled}
         canEnroll={canEnroll}
         canConnect={canUse}
         ownedByCurrentUser={owned}
-        onChange={setDevice}
+        onChange={next => {
+          setDevice(next)
+          if (
+            next.connection.state !== device.connection.state ||
+            next.connection.attachmentId !== device.connection.attachmentId
+          )
+            router.refresh()
+        }}
         onForget={() => router.replace('/devices')}
       />
       {resumeWorkflowHref && enabled && canUse && device.connection.state === 'ready' ? (
@@ -129,18 +141,15 @@ export function ExternalDeviceAgent({
   contextualSuggestionsEnabled: boolean
 }) {
   return (
-    <Section
-      title='AI device agent'
-      surface='panel'
-    >
-      <Notice>Screen images and recognized text may be sent to the selected AI providers.</Notice>
+    <RuntimeToolPanelLayout toolId='ai-agent'>
       <AiAgentToolsSection
         app={{ id: device.id, name: device.name, running: true, attachmentId }}
+        className={runtimeInlineSectionClassName}
         canSaveWorkflow={canSaveWorkflow}
         contextualSuggestionsEnabled={contextualSuggestionsEnabled}
         draftWorkflowFromRun={draftWorkflowFromAdHocRunAction}
         generatePromptSuggestions={suggestAdHocAiPromptsAction}
       />
-    </Section>
+    </RuntimeToolPanelLayout>
   )
 }
