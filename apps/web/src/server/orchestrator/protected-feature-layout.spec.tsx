@@ -11,14 +11,21 @@ import type { PublicUser } from '@/shared/contracts/auth-user'
 import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 
 vi.mock('next/headers', () => ({ headers: vi.fn() }))
-vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
+vi.mock('next/navigation', () => ({ redirect: vi.fn(), usePathname: () => '/devices' }))
 vi.mock('next/server', () => ({ connection: vi.fn() }))
 vi.mock('@/server/auth/authorization', () => ({ getAuthenticatedUser: vi.fn() }))
 vi.mock('./features', () => ({ loadFeatureFlags: vi.fn() }))
 
+const account = {
+  id: 'operator',
+  sessionVersion: 1,
+  passwordChangeRequired: false,
+  effectivePermissions: {}
+} as PublicUser
+
 describe('protected layout feature reads', () => {
   beforeEach(() => {
-    vi.mocked(getAuthenticatedUser).mockResolvedValue({ passwordChangeRequired: false } as PublicUser)
+    vi.mocked(getAuthenticatedUser).mockResolvedValue(account)
     vi.mocked(headers).mockResolvedValue(new Headers({ 'x-pathname': '/devices' }))
     vi.mocked(loadFeatureFlags).mockResolvedValue(null)
     vi.mocked(redirect).mockImplementation(path => {
@@ -38,7 +45,7 @@ describe('protected layout feature reads', () => {
     await request.promise
     expect(loadFeatureFlags).not.toHaveBeenCalled()
 
-    authentication.resolve({ passwordChangeRequired: false } as PublicUser)
+    authentication.resolve(account)
     await render
 
     expect(loadFeatureFlags).toHaveBeenCalledTimes(1)

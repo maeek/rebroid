@@ -6,16 +6,18 @@ const protectedRoot = resolve(process.cwd(), 'src/app/(protected)')
 
 const renderableRoutes = [
   '(standard)/(apk-review)/platform/apks',
-  '(standard)/apps/[slug]',
-  '(standard)/apps/(inventory)',
-  '(standard)/apps/new',
+  '(standard)/admin',
+  '(standard)/admin/apk-review',
+  '(standard)/apks',
+  '(standard)/devices/[slug]',
   '(standard)/devices/new',
   '(standard)/devices/(inventory)',
   '(standard)/devices/external/[id]',
-  '(standard)/automations',
+  '(standard)/automations/(catalog)',
   '(standard)/automations/[id]',
   '(standard)/automations/[id]/traces',
   '(standard)/automations/create',
+  '(standard)/automations/runs',
   '(standard)/automations/runs/active',
   '(standard)/automations/triggers',
   '(standard)/automations/webhooks/(inventory)',
@@ -56,6 +58,7 @@ const renderableRoutes = [
 ] as const
 
 const dataGridLoadingOwners = [
+  'features/applications/apks/pages/catalog/operator-client.tsx',
   'features/applications/apks/pages/library/page-client.tsx',
   'features/automations/automations-page/automation-page-skeletons.tsx',
   'features/automations/pages/active-workflow-runs/active-workflow-runs-grid.tsx',
@@ -82,10 +85,16 @@ describe('protected route loading contract', () => {
       const loadingPath = resolve(protectedRoot, route, 'loading.tsx')
 
       expect(existsSync(pagePath), `${route} page`).toBe(true)
+      if (route === '(standard)/devices/external/[id]') {
+        const layout = readFileSync(resolve(protectedRoot, route, 'layout.tsx'), 'utf8')
+        expect(layout).toContain('<Suspense fallback={<ExternalDeviceDetailRouteLoading />}>')
+        expect(existsSync(loadingPath)).toBe(false)
+        continue
+      }
       expect(existsSync(loadingPath), `${route} loading state`).toBe(true)
 
       const source = readFileSync(loadingPath, 'utf8').trim()
-      if (route === '(standard)/apps/[slug]') {
+      if (route === '(standard)/devices/[slug]') {
         expect(source).toContain('<AppPageSkeleton activity={<AppActivityLoading />} />')
         expect(source).not.toContain('className')
       } else {
@@ -107,6 +116,12 @@ describe('protected route loading contract', () => {
 
     const layout = readFileSync(resolve(protectedRoot, '(standard)/platform/layout.tsx'), 'utf8')
     expect(layout).toContain('await requireAdmin()')
+  })
+
+  it('scopes the workflow catalog fallback so it cannot replace the trigger switcher', () => {
+    const root = resolve(protectedRoot, '(standard)/automations')
+    expect(existsSync(resolve(root, 'loading.tsx'))).toBe(false)
+    expect(existsSync(resolve(root, '(catalog)/loading.tsx'))).toBe(true)
   })
 
   it('keeps the device inventory loader out of the detail and create routes', () => {

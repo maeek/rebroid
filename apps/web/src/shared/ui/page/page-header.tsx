@@ -3,12 +3,14 @@ import { Visible } from '@/components/ui/visible'
 import { cn } from '@/lib/utils'
 import { PageBreadcrumbRow, PageBreadcrumbs, type PageBreadcrumbItem } from '@/shared/ui/page/page-breadcrumbs'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
+import { WorkspaceSearchSlot } from '@/shared/ui/workspace-search/header-slot'
 import styles from './page-toolbar.module.css'
 
 export const compactPageActionClassName = styles.compactPageAction
 
 type PageHeaderProps = {
   actions?: ReactNode
+  breadcrumbTools?: ReactNode
   breadcrumbRefresh?: ReactNode
   breadcrumbLabel?: ReactNode
   className?: string
@@ -16,6 +18,7 @@ type PageHeaderProps = {
   desktopOnlyBreadcrumbRow?: boolean
   leading?: ReactNode
   section?: PageBreadcrumbItem
+  subtitle?: ReactNode
   title: ReactNode
   titleBadge?: ReactNode
   trail?: PageBreadcrumbItem[]
@@ -25,6 +28,7 @@ type PageHeaderProps = {
 
 export const PageHeader = ({
   actions,
+  breadcrumbTools,
   breadcrumbRefresh,
   breadcrumbLabel,
   className,
@@ -32,6 +36,7 @@ export const PageHeader = ({
   desktopOnlyBreadcrumbRow = false,
   leading,
   section,
+  subtitle,
   title,
   titleBadge,
   trail = [],
@@ -45,7 +50,7 @@ export const PageHeader = ({
   const currentAlreadyPresent =
     typeof lastItem?.label === 'string' && typeof currentLabel === 'string' && lastItem.label === currentLabel
   const breadcrumbTrail = [...(section ? [section] : []), ...trail]
-  const showBreadcrumbs = breadcrumbTrail.length > 0
+  const showBreadcrumbs = breadcrumbTrail.length > 0 || Boolean(breadcrumbTools)
   const showBreadcrumbRow = showBreadcrumbs || Boolean(breadcrumbRefresh)
   const showCompactTitle =
     compact ??
@@ -56,7 +61,8 @@ export const PageHeader = ({
       !leading &&
       !titleBadge &&
       !badges &&
-      !meta)
+      !meta &&
+      !subtitle)
   const breadcrumbs = currentAlreadyPresent
     ? [...breadcrumbTrail.slice(0, -1), { label: currentLabel }]
     : [...breadcrumbTrail, { label: currentLabel }]
@@ -71,9 +77,18 @@ export const PageHeader = ({
       <span className='min-w-0 [overflow-wrap:anywhere]'>{title}</span>
     </h1>
   )
+  const headingWithBadge = titleBadge ? (
+    <div className='flex min-w-0 items-center gap-2.5'>
+      {heading}
+      <div className='relative top-0.5 flex shrink-0'>{titleBadge}</div>
+    </div>
+  ) : (
+    heading
+  )
 
   return (
     <header
+      data-toolbar-row={showBreadcrumbRow ? (desktopOnlyBreadcrumbRow ? 'desktop' : 'always') : undefined}
       className={cn(
         'shrink-0 px-(--page-inline-gutter) pb-4',
         showBreadcrumbRow ? 'pt-(--page-header-top-inset)' : 'pt-4',
@@ -85,13 +100,20 @@ export const PageHeader = ({
     >
       <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-3', styles.headerLayout)}>
         {showBreadcrumbRow ? (
-          <PageBreadcrumbRow className={cn(desktopOnlyBreadcrumbRow && 'max-lg:hidden', styles.breadcrumbRow)}>
+          <PageBreadcrumbRow
+            className={cn(
+              desktopOnlyBreadcrumbRow && 'max-lg:hidden',
+              styles.breadcrumbRow,
+              breadcrumbTools && styles.listBreadcrumbRow
+            )}
+          >
             {showBreadcrumbs ? (
               <PageBreadcrumbs
                 className='min-w-0 flex-1'
                 items={breadcrumbs}
               />
             ) : null}
+            {breadcrumbTools}
             {breadcrumbRefresh ? (
               <div
                 className={cn(
@@ -107,18 +129,36 @@ export const PageHeader = ({
         <div
           className={cn(
             'grid grid-cols-[minmax(0,1fr)] gap-2',
-            showBreadcrumbs && (desktopOnlyBreadcrumbRow ? 'lg:pt-4' : 'sm:pt-4'),
+            showBreadcrumbRow && (desktopOnlyBreadcrumbRow ? 'lg:pt-4' : 'sm:pt-4'),
             styles.headerDetails
           )}
         >
-          <PageHeadingRow actions={actions}>
-            {titleBadge ? (
-              <div className='flex min-w-0 items-center gap-2.5'>
-                {heading}
-                <div className='relative top-0.5 flex shrink-0'>{titleBadge}</div>
+          <PageHeadingRow
+            actions={
+              !showBreadcrumbRow || desktopOnlyBreadcrumbRow ? (
+                <>
+                  {actions}
+                  <WorkspaceSearchSlot className={desktopOnlyBreadcrumbRow ? 'shrink-0 lg:hidden' : 'shrink-0'} />
+                </>
+              ) : (
+                actions
+              )
+            }
+          >
+            {subtitle ? (
+              <div className='grid min-w-0'>
+                <div
+                  className={cn(
+                    'flex min-h-(--page-header-control-size) min-w-0 items-center',
+                    styles.headingWithSubtitle
+                  )}
+                >
+                  {headingWithBadge}
+                </div>
+                <div className='text-sm text-foreground-muted'>{subtitle}</div>
               </div>
             ) : (
-              heading
+              headingWithBadge
             )}
           </PageHeadingRow>
           <Visible when={badges || meta}>

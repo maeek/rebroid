@@ -4,7 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ResourceNavigation } from './resource-navigation'
 import { ResourceNavigationMotionScope } from './resource-navigation-motion-scope'
 
-const animations: { cancel: ReturnType<typeof vi.fn>; play: ReturnType<typeof vi.fn>; playState: string }[] = []
+const animations: {
+  cancel: ReturnType<typeof vi.fn>
+  play: ReturnType<typeof vi.fn>
+  playState: string
+  currentTime: number
+}[] = []
 const originalAnimate = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate')
 
 beforeEach(() => {
@@ -20,7 +25,7 @@ beforeEach(() => {
   Object.defineProperty(HTMLElement.prototype, 'animate', {
     configurable: true,
     value: vi.fn(() => {
-      const animation = { playState: 'running', cancel: vi.fn(), play: vi.fn() }
+      const animation = { currentTime: 0, playState: 'running', cancel: vi.fn(), play: vi.fn() }
       animation.cancel.mockImplementation(() => {
         animation.playState = 'idle'
       })
@@ -39,11 +44,11 @@ afterEach(() => {
   else Reflect.deleteProperty(HTMLElement.prototype, 'animate')
 })
 
-const Navigation = ({ current }: { current: string }) => (
+const Navigation = ({ current, loading = false }: { current: string; loading?: boolean }) => (
   <StrictMode>
     <ResourceNavigationMotionScope>
       <ResourceNavigation
-        key={current}
+        key={current + (loading ? '-loading' : '')}
         label='App sections'
         items={['overview', 'activity', 'diagnostics', 'configuration'].map(id => ({
           id,
@@ -68,6 +73,23 @@ describe('resource navigation motion across development remounts', () => {
 
     unmount()
     expect(animations.at(-1)?.playState).toBe('idle')
+  })
+
+  it('continues a loading tab’s glide when its interactive navigation replaces it', () => {
+    const { rerender } = render(<Navigation current='overview' />)
+    rerender(
+      <Navigation
+        current='activity'
+        loading
+      />
+    )
+    const loadingGlide = animations.at(-1)!
+    loadingGlide.currentTime = 90
+
+    rerender(<Navigation current='activity' />)
+    expect(loadingGlide.playState).toBe('idle')
+    expect(animations.at(-1)?.playState).toBe('running')
+    expect(animations.at(-1)?.currentTime).toBeGreaterThanOrEqual(90)
   })
 
   it('does not start or resume a glide when reduced motion is enabled', () => {

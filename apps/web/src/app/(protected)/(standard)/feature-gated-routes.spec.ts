@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import DevicesLayout from '@/app/(protected)/(standard)/devices/layout'
+import ExternalDeviceLayout from '@/app/(protected)/(standard)/devices/external/layout'
 import ExternalAdbPage from '@/app/(protected)/(standard)/platform/external-adb/page'
 import OcrPage from '@/app/(protected)/(standard)/platform/ocr/page'
 import FirewallPage from '@/app/(protected)/(standard)/security/firewall/page'
@@ -23,7 +23,7 @@ vi.mock('@/features/settings/casting/pages/external-adb/page-entry', () => ({ Ex
 describe('feature-gated routes', () => {
   it('blocks direct Devices routes when the feature is absent', async () => {
     vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce({ revision: 1, features: [] })
-    await expect(DevicesLayout({ children: 'Device registration' })).rejects.toThrow('not-found')
+    await expect(ExternalDeviceLayout({ children: 'Device registration' })).rejects.toThrow('not-found')
   })
 
   it.each([

@@ -1,36 +1,48 @@
 import { describe, expect, it } from 'vitest'
-import { administrationEntries, isNavigationDestinationActive, overviewSections } from './protected-navigation-config'
+import {
+  administrationSections,
+  adminDestinationActive,
+  workspaceDestinationActive,
+  workspaceDestinations
+} from './protected-navigation-config'
 
-describe('platform navigation', () => {
-  it('keeps operational overview separate from administration', () => {
-    expect(overviewSections.map(item => item.href)).toEqual(['/platform'])
-    expect(administrationEntries.some(item => 'href' in item && item.href === '/platform')).toBe(false)
+const operator = { name: 'Operator', avatarDataUrl: null, isPlatformAdmin: false }
+describe('workspace destinations', () => {
+  it('orders the authorized operator tasks before administration', () => {
+    const admin = { ...operator, isPlatformAdmin: true, canBrowseApks: true, canManageWorkflows: true }
+    expect(workspaceDestinations(admin, true).map(item => item.href)).toEqual([
+      '/devices',
+      '/apks',
+      '/automations',
+      '/admin'
+    ])
+    expect(workspaceDestinations(admin, true, 'bottom-bar').map(item => item.href)).toEqual([
+      '/devices',
+      '/automations'
+    ])
+    expect(workspaceDestinations(operator, true).map(item => item.href)).toEqual(['/devices'])
   })
-  it('places OCR perception after Firewall and groups related resources', () => {
-    expect(
-      administrationEntries.map(item =>
-        'items' in item ? [item.label, ...item.items.map(child => child.name)] : item.name
-      )
-    ).toEqual([
-      'General',
-      'Casting',
-      'External ADB',
-      'Firewall',
-      'OCR perception',
-      'Feature management',
-      'AI',
-      ['Docker', 'Containers', 'Images', 'Networks'],
-      ['Users & groups', 'Users', 'Groups'],
-      'Audit log',
-      ['System', 'Services', 'Maintenance tasks']
+  it('preserves active-run inspection and delegated APK review', () => {
+    const reviewer = { ...operator, canReviewApks: true, canInspectRuns: true }
+    expect(workspaceDestinations(reviewer, false).map(item => item.href)).toEqual([
+      '/devices',
+      '/automations/runs/active',
+      '/admin/apk-review'
+    ])
+    expect(workspaceDestinations(reviewer, false, 'bottom-bar').map(item => item.href)).toEqual([
+      '/devices',
+      '/automations/runs/active'
+    ])
+    expect(administrationSections(reviewer, () => true).flatMap(group => group.items.map(item => item.name))).toEqual([
+      'APK review'
     ])
   })
-  it('selects Features and Casting independently of Services', () => {
-    expect(isNavigationDestinationActive('/platform/features', '/platform/features')).toBe(true)
-    expect(isNavigationDestinationActive('/platform/features', '/platform/services')).toBe(false)
-    expect(isNavigationDestinationActive('/platform/casting', '/platform/casting')).toBe(true)
-    expect(isNavigationDestinationActive('/platform/casting', '/platform/services')).toBe(false)
-    expect(isNavigationDestinationActive('/platform/runtime', '/platform/services')).toBe(false)
-    expect(isNavigationDestinationActive('/platform/features', '/platform', true)).toBe(false)
+  it('keeps health first, hides disabled features and resolves nested links', () => {
+    const sections = administrationSections({ ...operator, isPlatformAdmin: true }, () => false)
+    expect(sections[0].label).toBe('System health')
+    expect(sections.flatMap(group => group.items.map(item => item.href))).not.toContain('/security/firewall')
+    expect(workspaceDestinationActive('/devices/external/phone', '/devices')).toBe(true)
+    expect(workspaceDestinationActive('/platform/services', '/admin')).toBe(true)
+    expect(adminDestinationActive('/platform/services', '/platform')).toBe(false)
   })
 })

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import motion from './resource-navigation-motion.module.css'
@@ -15,7 +15,7 @@ import { useResourceNavigationIndicator } from './use-resource-navigation-indica
 type ResourceNavigationItem = {
   id: string
   label: string
-  icon: ReactNode
+  icon?: ReactNode
   href?: string
   current?: boolean
 }
@@ -23,16 +23,23 @@ type ResourceNavigationItem = {
 export const ResourceNavigation = ({
   label,
   items,
+  leadingAction,
   preserveScroll = false
 }: {
   label: string
+  leadingAction?: ReactNode
   items: ResourceNavigationItem[]
   preserveScroll?: boolean
 }) => {
   const selected = useRef<HTMLAnchorElement>(null)
   const currentId = items.find(item => item.current)?.id
-  const { containerRef, indicatorRef } = useResourceNavigationIndicator<HTMLElement>(currentId, label)
-  useEffect(() => {
+  const { containerRef, indicatorRef } = useResourceNavigationIndicator<HTMLElement>(
+    currentId,
+    label,
+    true,
+    preserveScroll
+  )
+  useLayoutEffect(() => {
     const item = selected.current
     if (!preserveScroll) {
       item?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
@@ -52,8 +59,9 @@ export const ResourceNavigation = ({
     <nav
       ref={containerRef}
       aria-label={label}
-      className={resourceNavigationListClassName}
+      className={cn(resourceNavigationListClassName, leadingAction && 'max-lg:items-center')}
     >
+      {leadingAction}
       {items.map(item => {
         const className = cn(
           resourceNavigationItemClassName,
@@ -62,12 +70,14 @@ export const ResourceNavigation = ({
         )
         const content = (
           <>
-            <span
-              aria-hidden='true'
-              className='shrink-0'
-            >
-              {item.icon}
-            </span>
+            {item.icon && (
+              <span
+                aria-hidden='true'
+                className='shrink-0'
+              >
+                {item.icon}
+              </span>
+            )}
             {item.label}
           </>
         )

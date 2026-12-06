@@ -18,10 +18,10 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 1.5rem;
-  height: 0.125rem;
-  border-radius: 9999px;
-  background: hsl(var(--primary));
+  z-index: 0;
+  border-radius: var(--shape-control);
+  corner-shape: var(--shape-curve);
+  background: hsl(var(--surface-band));
   pointer-events: none;
   opacity: 0;
 }
@@ -30,7 +30,18 @@
   opacity: 1;
 }
 
-.navigation[data-indicator-ready] > [aria-current='page']::after,
-.navigation[data-indicator-ready] > [aria-selected='true']::after {
-  display: none;
+.navigation[data-indicator-ready] > :is([aria-current='page'], [aria-selected='true']) {
+  background-color: transparent;
+}
+
+@media (forced-colors: active) {
+  .navigation > [data-resource-item]:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .navigation > :is([aria-current='page'], [aria-selected='true']) {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
 }

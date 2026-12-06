@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+import { WorkspaceSearchSlot } from '@/shared/ui/workspace-search/header-slot'
 
 export type PageBreadcrumbItem = {
   label: ReactNode
@@ -25,14 +26,17 @@ export type PageBreadcrumbItem = {
 export const pageBackButtonClassName =
   '-ms-3.5 h-(--page-header-control-size) w-11 min-w-11 justify-start gap-4 border-0 ps-3.5'
 
-export const PageBreadcrumbRow = ({ className, ...props }: ComponentProps<'div'>) => (
+export const PageBreadcrumbRow = ({ className, children, ...props }: ComponentProps<'div'>) => (
   <div
     {...props}
     className={cn('flex min-h-(--page-header-control-size) min-w-0 items-start gap-2', className)}
-  />
+  >
+    {children}
+    <WorkspaceSearchSlot />
+  </div>
 )
 
-const homeHref = '/apps'
+const homeHref = '/devices'
 
 export const PageHomeLink = ({ className }: { className?: string }) => (
   <Button
@@ -50,7 +54,15 @@ export const PageHomeLink = ({ className }: { className?: string }) => (
   </Button>
 )
 
-export const PageBreadcrumbs = ({ items, className }: { items: PageBreadcrumbItem[]; className?: string }) => {
+export const PageBreadcrumbs = ({
+  items,
+  className,
+  currentContent
+}: {
+  items: PageBreadcrumbItem[]
+  className?: string
+  currentContent?: ReactNode
+}) => {
   const trailRef = useRef<HTMLOListElement>(null)
   const sizesRef = useRef<HTMLOListElement>(null)
   const [collapsedCount, setCollapsedCount] = useState<number>()
@@ -176,7 +188,7 @@ export const PageBreadcrumbs = ({ items, className }: { items: PageBreadcrumbIte
                     className='flex min-w-0 flex-wrap items-center gap-2 max-lg:block max-lg:truncate'
                     title={title}
                   >
-                    {item.label}
+                    {currentContent ?? item.label}
                     {item.badge}
                   </BreadcrumbPage>
                 ) : item.href ? (

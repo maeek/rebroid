@@ -30,6 +30,7 @@ for (const [kind, titles] of [
         await expect(section.locator('[data-surface="editor"]')).toHaveCount(0)
       }
       const field = page.getByRole('textbox', { name: kind === 'user' ? /^Username/ : 'Description' })
+      const savedValue = await field.inputValue()
       await field.fill('Unsaved section draft')
       await page.getByRole('tab', { name: 'Permissions' }).click()
       await expect(page.getByRole('heading', { name: 'Permissions', exact: true })).toHaveCount(0)
@@ -47,6 +48,7 @@ for (const [kind, titles] of [
       await expect(quotas.locator('[data-surface="editor"]')).toHaveCount(0)
       await page.getByRole('tab', { name: kind === 'user' ? 'Account' : 'Details', exact: true }).click()
       await expect(field).toHaveValue('Unsaved section draft')
+      await field.fill(savedValue)
       for (const theme of ['light', 'dark', 'oled']) {
         await page.evaluate(value => {
           document.documentElement.className = value
@@ -106,8 +108,10 @@ test('console defaults keep descriptions beneath labels and preserve loading geo
     const presetLabel = await streaming.locator('label').first().boundingBox()
     expect(note!.y + note!.height).toBeLessThan(presetLabel!.y)
     const bitrate = page.getByRole('spinbutton', { name: 'Bitrate' })
+    const savedBitrate = await bitrate.inputValue()
     await bitrate.fill('12')
     await expect(bitrate).toBeFocused()
+    await bitrate.fill(savedBitrate)
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
         document.documentElement.className = value
@@ -269,7 +273,7 @@ test('create editor stacks fields inside rounded sections', async ({ page, isMob
     const name = await page.getByRole('textbox', { name: /Name/ }).boundingBox()
     const uploadApk = page.getByRole('button', { name: 'Upload APK', exact: true })
     const uploadIcon = page.getByRole('button', { name: 'Upload icon', exact: true })
-    const savedApkButton = page.getByRole('button', { name: 'Saved APKs', exact: true })
+    const savedApkButton = page.getByRole('button', { name: 'Choose APK', exact: true })
     const savedApk = (await savedApkButton.boundingBox())!
     const apk = (await uploadApk.boundingBox())!
     const icon = (await uploadIcon.boundingBox())!
@@ -509,7 +513,7 @@ test('runtime panels align within the available console width', async ({ page })
       const limit = form.querySelector('#runtime-max-apk-size')!.getBoundingClientRect()
       return { panels, timeout: { x: timeout.x, y: timeout.y }, limit: { x: limit.x, y: limit.y } }
     })
-    expect(geometry.panels).toHaveLength(3)
+    expect(geometry.panels).toHaveLength(4)
     for (const panel of geometry.panels) {
       for (const sibling of geometry.panels.filter(other => Math.abs(other.top - panel.top) < 1)) {
         expect(Math.abs(panel.bottom - sibling.bottom)).toBeLessThan(1)

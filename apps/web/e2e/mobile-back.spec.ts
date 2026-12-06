@@ -46,7 +46,11 @@ test('Back dismisses viewer settings and returns from Device without leaving the
   const app = '/skeleton-contract-test?editor=app-resource'
   await page.goto(previous)
   await page.goto(app)
-  const device = page.getByRole('button', { name: 'Device', exact: true })
+  const sections = page.getByRole('navigation', { name: 'App sections' })
+  const device = sections.getByRole('button', { name: 'Device', exact: true })
+  const sectionsBox = (await sections.boundingBox())!
+  const iconBox = (await device.locator('svg').boundingBox())!
+  expect(Math.abs(iconBox.x - sectionsBox.x)).toBeLessThanOrEqual(1)
   await device.click()
   const settings = page.getByRole('button', { name: 'Streaming settings' })
   await settings.click()
@@ -102,7 +106,7 @@ test('Back dismisses a standalone dialog and keeps the form values', async ({ pa
   await page.goto(previous)
   await page.goto(app)
   const name = page.getByRole('textbox', { name: /Name/ })
-  const picker = page.getByRole('button', { name: 'Saved APKs' })
+  const picker = page.getByRole('button', { name: 'Choose APK' })
   await name.fill('Keep this draft')
   await picker.click()
   const dialog = page.getByRole('dialog', { name: 'Choose a saved APK' })

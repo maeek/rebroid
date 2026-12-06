@@ -1,6 +1,6 @@
 'use client'
 
-import { IconChevronRight, IconLayoutSidebarLeftCollapse } from '@tabler/icons-react'
+import { IconLayoutSidebarLeftExpand, IconLayoutSidebarLeftCollapse } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { focusRingClassName } from '@/components/ui/surface'
@@ -27,13 +27,13 @@ export default function Sidebar({
   recentAppsQuery: RecentAppsQuery
 }) {
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
-  const ToggleIcon = collapsed ? IconChevronRight : IconLayoutSidebarLeftCollapse
+  const ToggleIcon = collapsed ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse
   const home = (
     <Link
-      href='/'
+      href='/devices'
       aria-label='Rebroid'
       className={cn(
-        'touch-control inline-flex h-9 min-w-0 items-center rounded-control px-1.5',
+        'touch-control inline-flex h-(--page-header-control-size) min-w-0 items-center rounded-control px-1.5',
         focusRingClassName,
         collapsed ? 'w-9 touch:min-w-0 touch:pl-3' : 'max-w-44'
       )}
@@ -58,8 +58,13 @@ export default function Sidebar({
       aria-label='Primary navigation'
       className='group/sidebar [&_:focus-visible]:outline-solid [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-ring fixed inset-y-[var(--shell-sidebar-inset)] left-[var(--shell-sidebar-inset)] z-40 hidden w-(--shell-sidebar-width) flex-col rounded-panel bg-surface-navigation transition-[width] duration-[var(--shell-sidebar-duration)] ease-out lg:flex motion-reduce:transition-none'
     >
-      <div className='relative h-12 shrink-0'>
-        <div className={cn('absolute top-1.5 flex items-center', collapsed ? 'left-3.5 touch:left-2' : 'left-[13px]')}>
+      <div className='relative h-[calc(var(--page-header-control-size)+2*var(--page-header-top-inset))] shrink-0'>
+        <div
+          className={cn(
+            'absolute top-(--page-header-top-inset) flex items-center',
+            collapsed ? 'left-3.5 touch:left-2' : 'left-[13px]'
+          )}
+        >
           {collapsed ? (
             <NavigationHint
               label='Rebroid'
@@ -79,9 +84,9 @@ export default function Sidebar({
             <Button
               type='button'
               variant='ghost'
-              size='icon-md'
+              size='icon-header'
               className={cn(
-                'absolute top-1.5 right-[13px] transition-[translate,background-color,color,opacity] ease-out [transition-duration:var(--shell-sidebar-duration),150ms,150ms,120ms] motion-reduce:transition-none',
+                'absolute top-(--page-header-top-inset) right-[13px] transition-[translate,background-color,color,opacity] ease-out [transition-duration:var(--shell-sidebar-duration),150ms,150ms,120ms] motion-reduce:transition-none',
                 collapsed &&
                   'translate-x-[35px] text-foreground-muted group-hover/sidebar:opacity-100 focus-visible:opacity-100 touch:translate-x-[37px] [@media(hover:hover)_and_(pointer:fine)]:opacity-0'
               )}
@@ -90,10 +95,7 @@ export default function Sidebar({
               aria-expanded={!collapsed}
               onClick={onToggle}
             >
-              <ToggleIcon
-                aria-hidden='true'
-                className={collapsed ? 'size-4' : 'size-5'}
-              />
+              <ToggleIcon aria-hidden />
             </Button>
           </TooltipTrigger>
           <TooltipContent

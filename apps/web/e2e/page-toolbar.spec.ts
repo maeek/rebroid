@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
+import { filterGrid } from './filter-grid'
 
 for (const width of [320, 390, 768, 1440]) {
   test(`breadcrumb position is consistent across page headers at ${width}px`, async ({ page }) => {
@@ -40,7 +41,7 @@ for (const width of [320, 390, 768, 1440]) {
       const rootFontSize = Number.parseFloat(styles.fontSize)
       const touch = matchMedia('(pointer: coarse)').matches
       const compact = viewportWidth < 1024
-      let topInset = compact ? 0.25 : 0
+      let topInset = compact ? 0.25 : 0.5
       if (viewportWidth < 640) topInset = 0.75
       return {
         inset: topInset * rootFontSize,
@@ -61,7 +62,7 @@ for (const width of [320, 390, 768, 1440]) {
       expect(position.x, editor).toBeCloseTo(width < 640 ? 16 : 24)
       expect(position.center, editor).toBeCloseTo(breadcrumbCenter)
       if (width === 1440 && editor === 'services') {
-        const search = (await page.getByRole('searchbox', { name: 'Search services' }).boundingBox())!
+        const search = (await page.getByRole('button', { name: 'Filters' }).boundingBox())!
         const trail = (await firstCrumb.boundingBox())!
         expect(search.y + search.height / 2).toBeCloseTo(trail.y + trail.height / 2)
       }
@@ -75,8 +76,8 @@ test('General page titles stay aligned with and without actions, including while
     await page.goto('/skeleton-contract-test?editor=general')
     const title =
       width < 640
-        ? page.getByRole('navigation', { name: 'breadcrumb' }).locator('[aria-current="page"]')
-        : page.getByRole('heading', { level: 1, name: 'General' })
+        ? page.getByRole('navigation', { name: 'breadcrumb' })
+        : page.getByRole('heading', { level: 1, name: /^(Android defaults|General)$/ })
     const baseline = (await title.boundingBox())!
     for (const editor of ['general-loading', 'runtime', 'runtime-loading', 'runtime-unavailable']) {
       await page.goto(`/skeleton-contract-test?editor=${editor}`)
@@ -91,8 +92,8 @@ test('phone settings show the title once with Save in the breadcrumb row', async
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 900 })
     for (const [editor, title, saveLabel] of [
-      ['runtime', 'General', 'Save'],
-      ['runtime-loading', 'General', 'Save'],
+      ['runtime', 'Android defaults', 'Save'],
+      ['runtime-loading', 'Android defaults', 'Save'],
       ['general', 'General'],
       ['security', 'Security'],
       ['features', 'Feature management'],
@@ -145,7 +146,7 @@ test('mobile breadcrumbs fit on one line and keep all linked ancestors reachable
   for (const width of [320, 412, 768]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/skeleton-contract-test?editor=console-shell')
-    await expect(home).toHaveAttribute('href', '/apps')
+    await expect(home).toHaveAttribute('href', '/devices')
     const icon = (await home.locator('.tabler-icon-home').boundingBox())!
     const separator = (await nav.locator('.tabler-icon-chevron-right').first().boundingBox())!
     expect(separator.x - icon.x - icon.width).toBeCloseTo(width < 640 ? 6 : 10)
@@ -211,7 +212,7 @@ test('the trail expands with the available toolbar space and preserves the curre
   const workflow = nav.getByRole('link', { name: workflowName })
   const workflows = nav.getByRole('link', { name: 'Workflows' })
   const earlier = nav.getByRole('button', { name: 'Earlier pages' })
-  const search = page.getByRole('searchbox', { name: 'Search runs, targets, or errors' })
+  const filters = page.getByRole('button', { name: 'Filters' })
   const fits = (node: HTMLElement) => node.scrollWidth <= node.clientWidth
 
   await expect(earlier).toBeVisible()
@@ -224,19 +225,11 @@ test('the trail expands with the available toolbar space and preserves the curre
   await expect(earlier).toHaveCount(0)
   expect(await workflow.locator('span').evaluate(fits)).toBe(true)
 
-  await search.focus()
-  await expect(earlier).toBeVisible()
-  expect(await current.evaluate(fits)).toBe(true)
-  await expect
-    .poll(() =>
-      current.evaluate(node => {
-        const toolbar = document.querySelector('[data-slot="data-grid-toolbar"]')!
-        return node.getBoundingClientRect().right - toolbar.getBoundingClientRect().left
-      })
-    )
-    .toBeLessThan(0)
-  await search.blur()
+  const position = await current.boundingBox()
+  await filters.focus()
   await expect(workflows).toBeVisible()
+  await expect(earlier).toHaveCount(0)
+  expect(await current.boundingBox()).toEqual(position)
 })
 
 test('breadcrumbs end at the resource on tabbed pages', async ({ page }) => {
@@ -274,7 +267,9 @@ test('breadcrumbs end at the resource on tabbed pages', async ({ page }) => {
   }
 })
 
-test('app Home and the device and workflow back arrows align with the mobile breadcrumb gutter', async ({ page }) => {
+test('app Home and the device and workflow navigation controls align with the mobile breadcrumb gutter', async ({
+  page
+}) => {
   for (const width of [320, 390, 768]) {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/skeleton-contract-test?editor=general')
@@ -286,7 +281,7 @@ test('app Home and the device and workflow back arrows align with the mobile bre
     const appHome = page.getByRole('link', { name: 'Home' })
     const back = page.getByRole('button', { name: 'Back to Overview' })
     for (const control of [appHome, back]) {
-      if (control === back) await page.getByRole('button', { name: 'Open live screen', exact: true }).click()
+      if (control === back) await page.getByRole('button', { name: 'Device', exact: true }).click()
       const arrow = (await control.locator('svg').boundingBox())!
       expect(arrow.x).toBeCloseTo(x)
       expect(arrow.y + arrow.height / 2).toBeCloseTo(breadcrumbCenter)
@@ -295,7 +290,7 @@ test('app Home and the device and workflow back arrows align with the mobile bre
 
     for (const editor of ['workflow', 'workflow-loading', 'workflow-create', 'workflow-create-loading']) {
       await page.goto(`/skeleton-contract-test?editor=${editor}`)
-      const control = page.getByRole('link', { name: 'Back to workflows' })
+      const control = page.getByRole('navigation', { name: 'breadcrumb' }).getByRole('link', { name: 'Home' })
       const arrow = (await control.locator('svg').boundingBox())!
       expect(arrow.x, editor).toBeCloseTo(x)
       expect(arrow.y + arrow.height / 2, editor).toBeCloseTo(breadcrumbCenter)
@@ -304,107 +299,27 @@ test('app Home and the device and workflow back arrows align with the mobile bre
   }
 })
 
-test('loading the next grid page keeps the active search visible', async ({ page }) => {
+test('loading the next grid page keeps the applied text filter visible', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  for (const [editor, param, label] of [
-    ['workflows-loading', 'q', 'Search workflows'],
-    ['triggers-loading', 'q', 'Search schedules'],
-    ['activity-loading', 'search', 'Search actor, action, resource, or details']
+  for (const [editor, param] of [
+    ['workflows-loading', 'q'],
+    ['triggers-loading', 'q'],
+    ['activity-loading', 'search']
   ]) {
     await page.goto(`/skeleton-contract-test?editor=${editor}&${param}=inventory&page=2`)
-    const search = page.getByRole('searchbox', { name: label })
-    await expect(search).toHaveValue('inventory', { timeout: 1500 })
-    expect((await search.boundingBox())!.width).toBeGreaterThan(180)
+    await expect(page.getByRole('group', { name: 'Active filters' })).toContainText('inventory')
+    await expect(page.getByRole('button', { name: /^Filters/ })).toBeDisabled()
   }
 })
 
-test('loading toolbar keeps its search expanded under the pointer', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  test.skip(!(await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)))
-  await page.goto('/skeleton-contract-test?editor=services-loading')
-  const search = page.getByRole('searchbox', { name: 'Search services' })
-  await expect(search).toBeDisabled()
-  await page.mouse.move(1, 1)
-  await page.locator('[data-slot="search-field"]').hover()
-  await expect.poll(async () => (await search.boundingBox())!.width, { timeout: 1500 }).toBeGreaterThan(180)
-})
-
-test('a stationary pointer does not expand search on reload or navigation', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  test.skip(!(await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)))
-  await page.addInitScript(() => {
-    document.addEventListener('transitionrun', event => {
-      const target = event.target
-      if (
-        (event.propertyName === 'width' || event.propertyName === 'inline-size') &&
-        target instanceof HTMLElement &&
-        target.dataset.slot === 'search-field'
-      ) {
-        document.documentElement.dataset.searchWidthTransitionStarted = ''
-      }
-    })
-  })
+test('removing a text filter restores the services list', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=services')
-  const search = page.getByRole('searchbox', { name: 'Search services' })
-  const { x, y, width, height } = (await search.boundingBox())!
-  const pointer = { x: x + width / 2, y: y + height / 2 }
-  await page.mouse.move(1, 1)
-  await page.mouse.move(pointer.x, pointer.y)
-  await expect.poll(async () => (await search.boundingBox())!.width).toBeGreaterThan(180)
-
-  const assertStationarySearch = async () => {
-    // A pointer event at the existing coordinates must not open a newly mounted search.
-    await page.mouse.move(pointer.x, pointer.y)
-    await expect(page.locator('[data-slot="search-field"]:hover')).toBeVisible()
-    await search.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-    await expect(page.locator('html')).not.toHaveAttribute('data-search-width-transition-started')
-    await expect(search).toHaveCSS('width', '36px')
-  }
-
-  await page.reload()
-  await assertStationarySearch()
-  await page.evaluate(() => {
-    const { next } = window as Window & { next?: { router: { push: (href: string) => void } } }
-    if (!next?.router) throw new Error('The client router has not mounted')
-    next.router.push('/skeleton-contract-test?editor=services-loading')
-  })
-  await expect(search).toBeDisabled()
-  await assertStationarySearch()
-})
-
-test('wide page search expands from the breadcrumb row and keeps an active query visible', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/skeleton-contract-test?editor=services')
-
-  const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
-  const search = page.getByRole('searchbox', { name: 'Search services' })
-  const refresh = page.getByRole('button', { name: 'Refresh', exact: true })
-  const table = page.getByRole('table')
-  const gridTop = (await table.boundingBox())!.y
-  const collapsedWidth = (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) ? '44px' : '36px'
-
-  await expect(search).toHaveCSS('width', collapsedWidth)
-  expect((await search.boundingBox())!.y).toBeLessThan((await breadcrumb.boundingBox())!.y + 10)
-  expect((await search.boundingBox())!.x).toBeLessThan((await refresh.boundingBox())!.x)
-  if (await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)) {
-    await page.mouse.move(1, 1)
-    await search.hover()
-    await expect.poll(async () => (await search.boundingBox())!.width).toBeGreaterThan(180)
-    await page.mouse.move(1, 1)
-    await expect(search).toHaveCSS('width', collapsedWidth)
-  }
-
-  await search.focus()
-  await expect.poll(async () => (await search.boundingBox())!.width).toBeGreaterThan(180)
-  expect((await table.boundingBox())!.y).toBe(gridTop)
-  await search.fill('unlisted service')
-  await expect(page.getByRole('heading', { name: 'No matching results' })).toBeVisible()
-  await search.blur()
-  await expect.poll(async () => (await search.boundingBox())!.width).toBeGreaterThan(180)
-  await page.locator('[data-slot="data-grid-toolbar"]').getByRole('button', { name: 'Clear search' }).click()
-  await page.getByRole('heading', { name: 'Services', exact: true }).click()
-  await expect(search).toHaveCSS('width', collapsedWidth)
-  await expect(page.getByRole('link', { name: 'Orchestrator', exact: true })).toBeVisible()
+  const orchestrator = page.getByRole('link', { name: 'Orchestrator', exact: true })
+  await expect(orchestrator).toBeVisible()
+  await filterGrid(page, 'unlisted service')
+  await expect(orchestrator).toBeHidden()
+  await page.getByRole('button', { name: 'Remove Contains text filter' }).click()
+  await expect(orchestrator).toBeVisible()
 })
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
@@ -412,65 +327,63 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.emulateMedia({ reducedMotion })
     await page.goto('/skeleton-contract-test?editor=scheduler')
     const toolbar = page.locator('[data-slot="data-grid-toolbar"]')
-    const active = toolbar.locator(':scope > div').filter({ has: page.getByRole('searchbox') })
+    const active = toolbar.locator(':scope > div').filter({ has: page.getByRole('button', { name: /^Filters/ }) })
     await expect(active).toHaveCSS('animation-name', 'none')
     const rows = page.getByRole('table').locator('tbody').getByRole('checkbox')
     const first = rows.nth(0)
     const second = rows.nth(1)
     await first.check()
-    const bulk = toolbar.locator(':scope > div').filter({ hasText: /\d+ selected/ })
+    const bulk = page.getByRole('group', { name: 'Selection actions' })
     await expect(bulk).toContainText('1 selected')
     await expect(bulk).toHaveCSS('animation-duration', reducedMotion === 'reduce' ? '0s' : '0.14s')
-    await expect(toolbar.getByRole('searchbox')).toHaveCount(0)
+    await expect(toolbar.getByRole('button', { name: /^Filters/ })).toBeVisible()
     await bulk.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)))
     await second.check()
     await expect(bulk).toContainText('2 selected')
     expect(await bulk.evaluate(node => node.getAnimations().length)).toBe(0)
     await first.uncheck()
     await second.uncheck()
-    await expect(active).toHaveCSS('animation-duration', reducedMotion === 'reduce' ? '0s' : '0.14s')
+    await expect(bulk).toContainText('Select rows for bulk actions')
     await expect(second).toBeFocused()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
   })
 }
 
-test('filters and selection share the wide breadcrumb row while narrow search stays by the grid', async ({ page }) => {
+test('schedule filters stay in the header and selection actions stay next to the grid', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/skeleton-contract-test?editor=triggers')
 
-  const search = page.getByRole('searchbox', { name: 'Search schedules' })
   const filters = page.getByRole('button', { name: 'Filters', exact: true })
-  const heading = page.getByRole('heading', { name: 'Schedules', exact: true })
+  const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
   const table = page.getByRole('table')
   const gridTop = (await table.boundingBox())!.y
 
-  expect((await filters.boundingBox())!.x).toBeLessThan((await search.boundingBox())!.x)
-  expect((await filters.boundingBox())!.y).toBeLessThan((await heading.boundingBox())!.y)
+  expect((await filters.boundingBox())!.y).toBeLessThan((await breadcrumb.boundingBox())!.y + 10)
   await filters.click()
-  await page.getByRole('dialog', { name: 'Filters' }).getByRole('button', { name: 'Done' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Filters' })
+  await expect(sheet.getByRole('searchbox', { name: 'Search schedules' })).toBeVisible()
+  await sheet.getByRole('button', { name: 'Done' }).click()
   await expect(filters).toBeFocused()
 
   await page.getByRole('checkbox', { name: 'Select current page' }).check()
-  await expect(search).toBeHidden()
+  await expect(filters).toBeVisible()
   await expect(page.getByText('1 selected', { exact: true })).toBeVisible()
   expect((await table.boundingBox())!.y).toBe(gridTop)
   await page.getByRole('checkbox', { name: 'Select current page' }).uncheck()
 
   await page.setViewportSize({ width: 390, height: 900 })
-  const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
-  expect((await search.boundingBox())!.y).toBeGreaterThan((await breadcrumb.boundingBox())!.y)
-  expect((await search.boundingBox())!.width).toBeGreaterThan(180)
+  expect((await filters.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
 
 test('list headers share the breadcrumb row on phones and wrap actions together', async ({ page }) => {
   for (const [editor, title, actionLabel, settingsLabel] of [
-    ['workflows', 'Workflows', 'New workflow', 'Run history retention'],
+    ['workflows', 'Workflows', 'New workflow', 'Workflow options'],
     ['triggers', 'Schedules', 'New schedule'],
     ['users-list', 'Users', 'New user', 'Password policy'],
     ['groups-list', 'Groups', 'New group'],
     ['scheduler', 'Maintenance tasks', 'New task'],
-    ['services', 'Services', 'Refresh']
+    ['services', 'System health', 'Refresh']
   ]) {
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 })
@@ -493,7 +406,7 @@ test('list headers share the breadcrumb row on phones and wrap actions together'
 
         if (width < 640) {
           expect(titleBox.width).toBeLessThanOrEqual(1)
-          if (width === 320 && editor === 'workflows') {
+          if (editor === 'workflows' || editor === 'triggers') {
             expect(action.y).toBeGreaterThanOrEqual(nav.y + nav.height)
           } else {
             expect(action.y + action.height / 2).toBeCloseTo(nav.y + nav.height / 2)
@@ -523,9 +436,7 @@ test('list headers share the breadcrumb row on phones and wrap actions together'
 
 test('settings actions switch between a mobile cog and a desktop label', async ({ page }) => {
   for (const [editor, label, dialogName] of [
-    ['workflows', 'Run history retention', 'Workflow run history retention'],
     ['users-list', 'Password policy', 'Password policy'],
-    ['activity', 'Configure retention', 'Activity retention'],
     ['service-route-loading&service=docker', 'Edit limits']
   ]) {
     await page.setViewportSize({ width: 390, height: 900 })
@@ -554,48 +465,95 @@ test('settings actions switch between a mobile cog and a desktop label', async (
   }
 })
 
-test('page toolbars share the breadcrumb row and the viewer keeps its local search', async ({ page }) => {
+test('list pages keep text filtering in their filter sheet', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  const collapsedWidth = (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) ? '44px' : '36px'
   for (const [editor, label] of [
     ['apps-gallery', `Search ${inventoryLabels.managed.toLowerCase()}`],
     ['workflows', 'Search workflows'],
+    ['apk-library-empty', 'Search APKs'],
+    ['workflow-webhooks-empty', 'Search webhooks'],
+    ['device-inventory', 'Search by device name, APK, or package'],
+    ['triggers', 'Search schedules'],
     ['run-history', 'Search runs, targets, or errors'],
     ['run-history-loading', 'Search runs, targets, or errors'],
     ['features', 'Search features'],
     ['activity', 'Search actor, action, resource, or details'],
     ['ai-list', 'Search AI providers'],
     ['scheduler', 'Search scheduled tasks'],
-    ['users-list', 'Search users']
+    ['users-list', 'Search users'],
+    ['app-resource&view=activity', 'Search actor, action, resource, or details']
   ]) {
     await page.goto(`/skeleton-contract-test?editor=${editor}`)
-    const search = page.getByRole('searchbox', { name: label })
-    await expect(search).toHaveCSS('width', collapsedWidth)
-    const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
-    expect((await search.boundingBox())!.y, editor).toBeLessThan((await breadcrumb.boundingBox())!.y + 10)
+    await expect(page.getByRole('searchbox', { name: label })).toHaveCount(0)
+    const filters = page.getByRole('button', { name: /^Filters?( |$)/ }).first()
+    if (editor.endsWith('-loading')) {
+      await expect(filters).toBeDisabled()
+      continue
+    }
+    await filters.click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('searchbox', { name: label })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Done' }).click()
   }
-
-  await page.goto('/skeleton-contract-test?editor=app-resource&view=activity')
-  const localSearch = page.getByRole('searchbox', { name: 'Search actor, action, resource, or details' })
-  expect((await localSearch.boundingBox())!.width).toBeGreaterThan(180)
-  expect((await localSearch.boundingBox())!.y).toBeGreaterThan(
-    (await page.getByRole('heading', { level: 1 }).boundingBox())!.y
-  )
 })
 
-test('Firewall search stays above the network policies table', async ({ page }) => {
+test('Firewall filters stay above the network policies table', async ({ page }) => {
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/skeleton-contract-test?editor=policies')
 
     const policies = page.getByRole('region', { name: 'Network policies' })
-    const search = policies.getByRole('searchbox', { name: 'Search policies' })
+    const filters = policies.getByRole('button', { name: 'Filters' })
     const table = policies.getByRole('table')
-    await expect(search).toBeVisible()
+    await expect(filters).toBeVisible()
     await expect(table).toBeVisible()
 
-    const [searchBounds, tableBounds] = await Promise.all([search.boundingBox(), table.boundingBox()])
-    expect(searchBounds!.width).toBeGreaterThan(180)
-    expect(searchBounds!.y + searchBounds!.height).toBeLessThanOrEqual(tableBounds!.y)
+    const [filterBounds, tableBounds] = await Promise.all([filters.boundingBox(), table.boundingBox()])
+    expect(filterBounds!.y + filterBounds!.height).toBeLessThanOrEqual(tableBounds!.y)
+    await filters.click()
+    await expect(page.getByRole('dialog').getByRole('searchbox', { name: 'Search policies' })).toBeVisible()
+    await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
   }
+})
+
+test('both sidebar toggles share the toolbar height and panel insets', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/skeleton-contract-test?editor=apps-shortcuts-saved')
+  const search = page.getByRole('button', { name: /^Filters?( |$)/ }).first()
+  await expect(search).toBeVisible()
+  const tool = (await search.boundingBox())!
+  for (const [region, toggle] of [
+    ['Primary navigation', /^(Collapse|Expand) sidebar$/],
+    ['My shortcuts', /^(Hide|Show) shortcuts$/]
+  ] as const) {
+    const panel = page.getByRole('complementary', { name: region })
+    const button = panel.getByRole('button', { name: toggle })
+    await expect(button).toHaveAttribute('aria-expanded', 'true')
+    for (const expanded of [true, false]) {
+      await expect(button).toHaveAttribute('aria-expanded', String(expanded))
+      const box = (await button.boundingBox())!
+      const rail = (await panel.boundingBox())!
+      expect(box.y - rail.y).toBe(8)
+      expect(box.y).toBe(tool.y)
+      expect(box.width).toBe(tool.height)
+      expect(box.height).toBe(tool.height)
+      if (expanded || region === 'My shortcuts')
+        expect(rail.x + rail.width - box.x - box.width).toBeGreaterThanOrEqual(8)
+      await expect(button.locator('svg')).toHaveCSS('width', '16px')
+      await button.click()
+    }
+  }
+})
+
+test('workflow options opens retention and returns focus to the menu button', async ({ page }) => {
+  await page.goto('/skeleton-contract-test?editor=workflows')
+  const options = page.getByRole('button', { name: 'Workflow options' })
+  await options.press('Enter')
+  await page.getByRole('menuitem', { name: 'Run history retention' }).press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Workflow run history retention' })
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(options).toBeFocused()
 })

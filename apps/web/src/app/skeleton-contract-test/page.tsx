@@ -1,5 +1,9 @@
 import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
+import { OperatorApksClient } from '@/features/applications/apks/pages/catalog/operator-client'
+import { OperatorApksLoading } from '@/features/applications/apks/pages/catalog/operator-loading'
+import { ApkLibraryPageClient } from '@/features/applications/apks/pages/library/page-client'
+import { ApkLibraryPageLoading } from '@/features/applications/apks/pages/library/page-skeleton'
 import { CreateAppPageLoading } from '@/features/applications/create/create-app-page-loading'
 import { CreateAppPreview } from '@/features/applications/create/create-app-preview'
 import { AppLoadingDisplayContext } from '@/features/applications/detail/app-loading-display-context'
@@ -8,6 +12,9 @@ import { AppResourcePreview } from '@/features/applications/detail/app-resource-
 import { appResourcePreviewFeatures } from '@/features/applications/detail/app-resource-preview-data'
 import { AppsGalleryPreview, GalleryShortcutsPreview } from '@/features/applications/list/apps-gallery-preview'
 import { AppsPageSkeleton } from '@/features/applications/list/apps-page-skeleton'
+import { AddDeviceChooser } from '@/features/applications/pages/devices/add-device-chooser'
+import { InventoryPreview } from '@/features/applications/pages/devices/inventory-preview'
+import { DevicesLoading } from '@/features/applications/pages/devices/loading'
 import { ExternalDevicesPage } from '@/features/applications/pages/external-devices/page-client'
 import { StartupTimingsPreview } from '@/features/applications/viewer/diagnostics/startup-timings-preview'
 import { PinnedViewerProvider } from '@/features/applications/viewer/mini-player/pinned-viewer-provider'
@@ -19,11 +26,14 @@ import {
   AutomationTracesPageSkeleton
 } from '@/features/automations/automations-page/automation-page-skeletons'
 import { WorkflowEditorPreview } from '@/features/automations/automations-page/editor/workflow-editor-preview'
+import { WorkflowStartsPreview } from '@/features/automations/automations-page/editor/workflow-starts-preview'
 import { AutomationsListPage } from '@/features/automations/automations-page/list/automations-list-page'
 import { AutomationRunPreview } from '@/features/automations/automations-page/traces/automation-run-preview'
 import { AutomationTracesPage } from '@/features/automations/automations-page/traces/automation-traces-page'
 import { AutomationTriggersPreview } from '@/features/automations/automations-page/triggers/automation-triggers-preview'
 import { ActiveWorkflowRunsPage } from '@/features/automations/pages/active-workflow-runs/active-workflow-runs-page'
+import { AllRunsContent, AllRunsLoading } from '@/features/automations/pages/active-workflow-runs/all-runs-content'
+import { WebhooksPage, WebhooksPageSkeleton } from '@/features/automations/pages/webhooks/page'
 import { historyQueryFromSearchParams } from '@/features/automations/pages/workflow-grid-query'
 import { PlatformOperationsPreview } from '@/features/platform/components/platform-operations-preview'
 import { PlatformOverviewPageClient } from '@/features/platform/components/platform-overview-page-client'
@@ -72,11 +82,9 @@ import {
   GroupEditPageSkeleton
 } from '@/features/settings/users/user-page-skeletons'
 import { ConsoleShellPreview } from '@/features/shell/components/console-shell-preview'
-import { InventoryViews } from '@/features/shell/components/inventory-views'
 import { ShortcutSidebar } from '@/features/shortcuts/shortcut-sidebar'
 import { actionOk } from '@/shared/actions/action-result'
 import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/scheduled-task'
-import { unifiedDeviceNavigation } from '@/shared/model/applications/inventory-labels'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import {
@@ -95,6 +103,7 @@ import { PageFailurePreview } from '@/shared/testing/page-failure-preview'
 import { ReorderRefreshDisclosurePreview } from '@/shared/testing/reorder-refresh-disclosure-preview'
 import { ResourceNavigationPreview } from '@/shared/testing/resource-navigation-preview'
 import { SearchMenuLogPreview } from '@/shared/testing/search-menu-log-preview'
+import { WorkspaceSearchPreview } from '@/shared/testing/workspace-search-preview'
 import {
   AppActivityPreview,
   AuditLogPreview,
@@ -112,8 +121,8 @@ export default async function SkeletonContractPage({
 }: {
   searchParams: Promise<{
     editor?: string
-    workflows?: string
     recentApps?: string
+    workflows?: string
     display?: string
     workflowName?: string
   }>
@@ -122,6 +131,47 @@ export default async function SkeletonContractPage({
 
   const params = await searchParams
   const { editor, workflows, recentApps, display, workflowName } = params
+  if (editor === 'workspace-search-overview')
+    return (
+      <WorkspaceSearchPreview>
+        <PlatformOverviewPageSkeleton />
+      </WorkspaceSearchPreview>
+    )
+  if (editor === 'workspace-search-create')
+    return (
+      <WorkspaceSearchPreview>
+        <AddDeviceChooser />
+      </WorkspaceSearchPreview>
+    )
+  if (editor === 'workspace-search' || editor === 'workspace-search-baseline')
+    return (
+      <WorkspaceSearchPreview enabled={editor === 'workspace-search'}>
+        <InventoryPreview />
+      </WorkspaceSearchPreview>
+    )
+  if (editor === 'apk-library-loading' || editor === 'apk-review-loading')
+    return (
+      <ConsoleShellPreview>
+        {editor === 'apk-library-loading' ? <OperatorApksLoading /> : <ApkLibraryPageLoading />}
+      </ConsoleShellPreview>
+    )
+  if (editor === 'apk-library-empty' || editor === 'apk-library-read-only')
+    return (
+      <ConsoleShellPreview>
+        <OperatorApksClient
+          entries={[]}
+          canCreate
+          canUpload={editor === 'apk-library-empty'}
+          canPublish={editor === 'apk-library-empty'}
+        />
+      </ConsoleShellPreview>
+    )
+  if (editor === 'apk-review-empty')
+    return (
+      <ConsoleShellPreview>
+        <ApkLibraryPageClient initialData={{ entries: [], canBlock: true, canDelete: true }} />
+      </ConsoleShellPreview>
+    )
   if (editor === 'action-feedback') return <ActionFeedbackPreview />
   if (editor === 'resource-navigation') return <ResourceNavigationPreview />
   if (editor === 'search-menu-log') return <SearchMenuLogPreview />
@@ -225,19 +275,49 @@ export default async function SkeletonContractPage({
       </ConsoleShellPreview>
     )
   }
+  if (editor === 'device-inventory-loading')
+    return (
+      <ConsoleShellPreview
+        manifest={inventoryPreviewManifest}
+        canEnrollExternalDevices
+      >
+        <DevicesLoading />
+      </ConsoleShellPreview>
+    )
+  if (
+    editor === 'device-inventory' ||
+    editor === 'device-inventory-partial' ||
+    editor === 'device-inventory-enroll' ||
+    editor === 'device-inventory-empty' ||
+    editor === 'device-inventory-empty-partial'
+  )
+    return (
+      <ConsoleShellPreview
+        manifest={inventoryPreviewManifest}
+        canEnrollExternalDevices
+      >
+        <InventoryPreview
+          empty={editor === 'device-inventory-empty' || editor === 'device-inventory-empty-partial'}
+          partial={editor === 'device-inventory-partial' || editor === 'device-inventory-empty-partial'}
+          enrollOnly={editor === 'device-inventory-enroll'}
+        />
+      </ConsoleShellPreview>
+    )
+  if (editor === 'add-device' || editor === 'add-device-loading')
+    return (
+      <ConsoleShellPreview
+        manifest={inventoryPreviewManifest}
+        canEnrollExternalDevices
+      >
+        <AddDeviceChooser loading={editor === 'add-device-loading'} />
+      </ConsoleShellPreview>
+    )
   if (editor === 'external-device-gallery')
     return (
       <ConsoleShellPreview
         manifest={inventoryPreviewManifest}
         canEnrollExternalDevices
       >
-        {unifiedDeviceNavigation && (
-          <InventoryViews
-            current='external'
-            managedHref='?editor=apps-gallery-shell'
-            externalHref='?editor=external-device-gallery'
-          />
-        )}
         <ExternalDevicesPage
           availability={{ enabled: true, status: 'available' }}
           administrator={false}
@@ -270,18 +350,12 @@ export default async function SkeletonContractPage({
         canEnrollExternalDevices
         shortcuts={await previewShortcuts()}
       >
-        {unifiedDeviceNavigation && (
-          <InventoryViews
-            current='managed'
-            managedHref='?editor=apps-gallery-shell'
-            externalHref='?editor=external-device-gallery'
-          />
-        )}
         <AppsGalleryPreview />
       </ConsoleShellPreview>
     )
   if (editor === 'apps-gallery-large') return <AppsGalleryPreview large />
-  if (editor === 'containers-large') {
+  if (editor === 'containers-large' || editor === 'workspace-search-containers') {
+    const Shell = editor === 'workspace-search-containers' ? WorkspaceSearchPreview : ConsoleShellPreview
     const items = Array.from({ length: 240 }, (_, index) => {
       const shortId = (index + 1).toString(16).padStart(12, '0')
       return {
@@ -304,7 +378,7 @@ export default async function SkeletonContractPage({
       }
     })
     return (
-      <ConsoleShellPreview>
+      <Shell>
         <RuntimeContainersPageClient
           gridQuery={{ ownership: 'all' }}
           containersGrid={{
@@ -313,7 +387,7 @@ export default async function SkeletonContractPage({
             facets: { states: ['running'], applications: [], images: ['local/worker:latest'], networks: ['bridge'] }
           }}
         />
-      </ConsoleShellPreview>
+      </Shell>
     )
   }
   if (editor === 'apps-gallery-snapshot') return <AppsGalleryPreview withSnapshot />
@@ -359,6 +433,47 @@ export default async function SkeletonContractPage({
         ]}
         targets={{ 'preview-app': 'Warehouse scanner' }}
       />
+    )
+  if (editor === 'workflow-runs-loading') return <AllRunsLoading />
+  if (editor === 'workflow-webhooks-loading') return <WebhooksPageSkeleton />
+  if (editor === 'workflow-webhooks')
+    return (
+      <WebhooksPage
+        enabled
+        endpoints={[
+          {
+            id: 'release',
+            name: 'Release published',
+            enabled: true,
+            expiresAt: null,
+            lastTriggeredAt: null,
+            listenerCount: 1
+          },
+          {
+            id: 'uploads',
+            name: 'Incoming uploads',
+            enabled: true,
+            expiresAt: null,
+            lastTriggeredAt: null,
+            listenerCount: 2
+          }
+        ]}
+      />
+    )
+  if (editor === 'workflow-runs-empty') return <AllRunsContent gridQuery={historyQueryFromSearchParams(params)} />
+  if (editor === 'workflow-schedules-empty') return <AutomationTriggersPreview empty />
+  if (editor === 'workflow-webhooks-empty')
+    return (
+      <WebhooksPage
+        enabled
+        endpoints={[]}
+      />
+    )
+  if (editor === 'workflow-starts' || editor === 'workflow-starts-empty')
+    return (
+      <FeatureFlagsProvider manifest={appResourcePreviewFeatures}>
+        <WorkflowStartsPreview empty={editor === 'workflow-starts-empty'} />
+      </FeatureFlagsProvider>
     )
   if (editor === 'workflow') return <WorkflowEditorPreview />
   if (editor === 'workflow-shell')
@@ -457,6 +572,15 @@ export default async function SkeletonContractPage({
           }
         }
       />
+    )
+  }
+  if (editor === 'workspace-search-device') {
+    return (
+      <PinnedViewerProvider>
+        <WorkspaceSearchPreview>
+          <AppResourcePreview docked />
+        </WorkspaceSearchPreview>
+      </PinnedViewerProvider>
     )
   }
   if (editor === 'docked-viewer') {

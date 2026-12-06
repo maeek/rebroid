@@ -119,7 +119,7 @@ test('flat grids stay readable across themes and viewport sizes', async ({ page 
   }
 })
 
-test('row selection swaps toolbar actions without moving the grid', async ({ page }) => {
+test('row selection reveals actions beside the table without moving the grid', async ({ page }) => {
   await page.goto('/skeleton-contract-test')
   await page.getByRole('button', { name: 'Toggle state' }).click()
   const grid = page.getByTestId('contract-grid')
@@ -127,19 +127,23 @@ test('row selection swaps toolbar actions without moving the grid', async ({ pag
     await page.setViewportSize({ width, height: 1000 })
     const checkbox = grid.locator('tbody').getByRole('checkbox').first()
     await checkbox.scrollIntoViewIfNeeded()
-    const before = await grid.boundingBox()
+    const table = grid.getByRole('table')
+    const before = await table.boundingBox()
     await checkbox.click()
     await expect(page.getByRole('button', { name: 'Stop selected' })).toBeVisible()
-    await expect(page.getByRole('searchbox', { name: 'Search resources' })).toBeHidden()
-    expect(await grid.boundingBox()).toEqual(before)
+    await expect(page.getByRole('button', { name: 'Filters' }).first()).toBeVisible()
+    const bar = (await grid.getByRole('group', { name: 'Selection actions' }).boundingBox())!
+    expect(before!.y - (bar.y + bar.height)).toBeGreaterThanOrEqual(0)
+    expect(before!.y - (bar.y + bar.height)).toBeLessThanOrEqual(16)
+    expect(await table.boundingBox()).toEqual(before)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)
     await checkbox.click()
-    await expect(page.getByRole('searchbox', { name: 'Search resources' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Filters' }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Stop selected' })).toBeHidden()
-    expect(await grid.boundingBox()).toEqual(before)
+    expect(await table.boundingBox()).toEqual(before)
   }
   await grid.locator('tbody').getByRole('checkbox').first().click()
-  await page.locator('[data-slot="data-grid-toolbar"]').scrollIntoViewIfNeeded()
+  await grid.getByRole('group', { name: 'Selection actions' }).scrollIntoViewIfNeeded()
   await page.screenshot({ path: `/tmp/rebroid-refined-selection-${test.info().project.name}.png` })
 })
 

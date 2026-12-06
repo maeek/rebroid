@@ -4,12 +4,16 @@ const expectAligned = async (container: Locator, selected: Locator) => {
   const indicator = container.locator('[data-slot="resource-navigation-indicator"]')
   await expect
     .poll(async () => {
-      const marker = await indicator.boundingBox()
-      const item = await selected.boundingBox()
-      return Math.abs(marker!.x + marker!.width / 2 - (item!.x + item!.width / 2))
+      const marker = (await indicator.boundingBox())!
+      const item = (await selected.boundingBox())!
+      return Math.max(
+        Math.abs(marker.x - item.x),
+        Math.abs(marker.y - item.y),
+        Math.abs(marker.width - item.width),
+        Math.abs(marker.height - item.height)
+      )
     })
     .toBeLessThanOrEqual(1)
-  expect((await indicator.boundingBox())!.width).toBe(24)
 }
 
 const recordIndicatorMotion = async (page: Page) => {
@@ -95,6 +99,7 @@ test('app templates animate navigation to and from Overview and Configuration', 
   const navigation = page.getByRole('navigation', { name: 'App sections' })
   const indicator = navigation.locator('[data-slot="resource-navigation-indicator"]')
   await expect(navigation.getByRole('link', { name: 'Overview', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(navigation).toHaveAttribute('data-indicator-ready', 'true')
   for (const view of [
     'configuration',
     'overview',

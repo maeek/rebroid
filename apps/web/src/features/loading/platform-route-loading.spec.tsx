@@ -42,12 +42,18 @@ describe('platform destination loading states', () => {
   })
 
   it.each([
-    ['runtime', PlatformRuntimePageSkeleton, 'General', 'Image defaults', 'AdministrationGeneral'],
+    ['runtime', PlatformRuntimePageSkeleton, 'Android defaults', 'Image defaults', 'AdministrationAndroid defaults'],
     ['scheduler', ScheduledTasksPageSkeleton, 'Maintenance tasks', 'Task', 'SystemMaintenance tasks'],
     ['features', FeaturesPageLoading, 'Feature management', 'OCR perception', 'AdministrationFeature management'],
-    ['connections', PlatformServicesPageSkeleton, 'Services', 'Connection', 'SystemServices'],
+    ['connections', PlatformServicesPageSkeleton, 'System health', 'Connection', 'AdministrationSystem health'],
     ['providers', AiProvidersPageSkeleton, 'AI', 'Providers', 'AdministrationAI'],
-    ['casting', CastingPageLoading, 'Casting', 'Managed display connection', 'AdministrationCasting'],
+    [
+      'casting',
+      CastingPageLoading,
+      'Managed display service',
+      'Managed display connection',
+      'AdministrationManaged display service'
+    ],
     ['ocr', OcrPageLoading, 'OCR perception', 'Settings', 'AdministrationOCR perception']
   ] as const)('renders the %s page chrome instead of overview content', (_, Component, title, content, breadcrumb) => {
     renderLoading(<Component />)
@@ -62,7 +68,7 @@ describe('platform destination loading states', () => {
 
   it.each([
     ['docker', 'Docker', 'DockerOverview'],
-    ['orchestrator', 'Orchestrator', 'SystemServicesOrchestrator'],
+    ['orchestrator', 'Orchestrator', 'AdministrationSystem healthOrchestrator'],
     ['ocr', 'OCR perception', 'AdministrationOCR perception'],
     ['firewall', 'Firewall', 'AdministrationFirewall']
   ] as const)('selects the %s service loader from the destination query', async (service, title, breadcrumb) => {

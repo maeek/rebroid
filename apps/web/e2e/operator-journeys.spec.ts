@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
+import { filterGrid } from './filter-grid'
 
 test('long app names ellipsize without shifting Start or Save', async ({ page }) => {
   const path = '/skeleton-contract-test?editor=app-resource'
@@ -11,17 +12,12 @@ test('long app names ellipsize without shifting Start or Save', async ({ page })
     await expect(heading).toHaveCSS('text-overflow', 'ellipsis')
     await expect(heading).toHaveCSS('white-space', 'nowrap')
     expect(await heading.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true)
-    const { chipGap, titleShift } = await heading.evaluate(element => {
-      const chip = element.nextElementSibling as HTMLElement
-      const title = element.getBoundingClientRect()
-      const gap = chip.getBoundingClientRect().top - title.bottom
-      chip.style.display = 'none'
-      const shift = element.getBoundingClientRect().top - title.top
-      chip.style.removeProperty('display')
-      return { chipGap: gap, titleShift: shift }
-    })
-    expect(chipGap).toBe(4)
-    expect(titleShift).toBe(0)
+    const status = heading.locator('..').getByText('Error', { exact: true })
+    await expect(status).toBeVisible()
+    const title = (await heading.boundingBox())!
+    const label = (await status.boundingBox())!
+    expect(label.y).toBe(title.y + title.height)
+    expect(label.x).toBe(title.x)
   }
 
   for (const width of [320, 390]) {
@@ -38,8 +34,7 @@ test('long app names ellipsize without shifting Start or Save', async ({ page })
     const save = page.getByRole('button', { name: 'Save', exact: true })
     const savePosition = await save.boundingBox()
     expect(savePosition).not.toBeNull()
-    await page.getByRole('textbox', { name: /^Name\b/ }).fill(name)
-    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.goto(`${path}&view=configuration&app-name=${encodeURIComponent(name)}`)
     await expectEllipsis()
     expect(await save.boundingBox()).toEqual(savePosition)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
@@ -101,7 +96,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByText('Runtime update pending')).toBeVisible()
     await expect(
       page.getByRole('navigation', { name: 'App sections' }).getByRole('link', { name: 'Diagnostics', exact: true })
-    ).toHaveAttribute('href', '/apps/preview-app?view=diagnostics')
+    ).toHaveAttribute('href', '/devices/preview-app?view=diagnostics')
     await expect(page.getByRole('link', { name: 'Open viewer' })).toHaveCount(0)
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
@@ -126,8 +121,7 @@ for (const width of [390, 1440]) {
 test('external device search finds a live screen and its connection details', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=external-device-gallery')
   const gallery = page.getByRole('region', { name: 'Registered devices' })
-  const search = gallery.getByRole('searchbox', { name: 'Search devices by name' })
-  await search.fill('phone 20')
+  await filterGrid(page, 'phone 20')
   const tile = gallery.getByRole('link', { name: 'Open live screen — Lab phone 20' })
   await expect(tile).toBeInViewport()
   await expect(tile).toHaveAccessibleDescription('Verified and connected')
@@ -141,12 +135,12 @@ test('external device search finds a live screen and its connection details', as
     'href',
     '/devices/external/00000000-0000-4000-8000-000000000020?view=connection'
   )
-  await search.fill('phone 02')
+  await filterGrid(page, 'phone 02')
   await expect(gallery.getByRole('link', { name: 'Connect… — Lab phone 02' })).toBeVisible()
   await expect(gallery.getByRole('link', { name: /Open live screen/ })).toHaveCount(0)
-  await search.fill('missing')
+  await filterGrid(page, 'missing')
   await expect(gallery.getByRole('status')).toHaveText('No devices match this search.')
-  await gallery.getByRole('button', { name: 'Clear search' }).click()
+  await page.getByRole('button', { name: 'Remove Contains text filter' }).click()
   await expect(gallery.getByRole('listitem')).toHaveCount(20)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
 })
@@ -182,7 +176,7 @@ test('failed execution has a full-page trace with a summary panel, steps, and ev
   await expect(page.getByRole('heading', { level: 1, name: /Daily inventory check/ })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Inventory worker' })).toHaveAttribute(
     'href',
-    '/apps/preview-app?view=workflows&run=preview-run'
+    '/devices/preview-app?view=workflows&run=preview-run'
   )
   const summary = page.getByRole('region', { name: 'Run summary' })
   await expect(summary).toContainText('preview-authorization-request')
@@ -299,7 +293,10 @@ test('app activity reuses the audit grid with scoped export and event inspection
   const activity = page.getByRole('region', { name: 'App activity', exact: true })
   await expect(activity).toBeVisible()
   await expect(activity.getByRole('heading', { name: 'App activity', exact: true })).toHaveCount(0)
-  await expect(activity.getByPlaceholder('Search activity')).toBeVisible()
+  await activity.getByRole('button', { name: 'Filters' }).click()
+  const filters = page.getByRole('dialog')
+  await expect(filters.getByPlaceholder('Search activity')).toBeVisible()
+  await filters.getByRole('button', { name: 'Done' }).click()
   await expect(page.getByRole('columnheader', { name: /Event/ })).toBeVisible()
   const row = page.getByRole('row').filter({ hasText: 'Start application' })
   await expect(row).toContainText('Operator')
@@ -364,16 +361,15 @@ test('resource navigation stays flat and streaming controls open beside the view
   const navigation = page.getByRole('navigation', { name: 'App sections' })
   await expect(navigation.getByRole('link', { name: 'Configuration' })).toHaveAttribute(
     'href',
-    '/apps/preview-app?view=configuration'
+    '/devices/preview-app?view=configuration'
   )
   await expect(navigation.getByRole('link', { name: 'AI agent' })).toHaveAttribute(
     'href',
-    '/apps/preview-app?view=ai-agent'
+    '/devices/preview-app?view=ai-agent'
   )
   await expect(navigation.getByRole('link', { name: 'Diagnostics' })).toBeVisible()
   await expect(page.getByRole('tablist', { name: 'Runtime tools' })).toHaveCount(0)
-  const switcher = page.getByRole('group', { name: 'App workspace view' })
-  const device = switcher.getByRole('button', { name: 'Device', exact: true })
+  const device = page.getByRole('button', { name: 'Device', exact: true })
   if (await device.isVisible()) await device.click()
   const settings = page
     .getByRole('complementary', { name: 'Android device' })
@@ -396,14 +392,14 @@ test('operations stays bounded and readable with many failing apps', async ({ pa
     await expect(failures.getByText('128', { exact: true })).toBeVisible()
     await expect(
       failures.getByRole('link', { name: `View affected ${inventoryLabels.managed.toLowerCase()}` })
-    ).toHaveAttribute('href', '/apps?status=error')
+    ).toHaveAttribute('href', '/devices?status=error')
     const appOperations = page.getByRole('region', { name: 'Inventory operations' })
     const activeRuns = page.getByRole('region', { name: 'Active workflow runs' })
     await expect(appOperations.getByRole('listitem')).toHaveCount(0)
     await expect(appOperations.getByText('2', { exact: true })).toBeVisible()
     await expect(
       appOperations.getByRole('link', { name: `View ${inventoryLabels.managed.toLowerCase()} in progress` })
-    ).toHaveAttribute('href', '/apps?status=working')
+    ).toHaveAttribute('href', '/devices?status=working')
     await expect(activeRuns.getByRole('listitem')).toHaveCount(1)
     await expect(activeRuns.getByText('1', { exact: true })).toBeVisible()
     await expect(activeRuns.getByRole('link', { name: 'View active runs' })).toHaveAttribute(
@@ -441,9 +437,7 @@ test('active workflow runs lists queued and running executions with their trace 
   )
   await expect(table.getByRole('row').filter({ hasText: 'Inventory scan' })).toContainText('Queued')
   await expect(table.getByRole('row').filter({ hasText: 'Order sync' })).toContainText('Running')
-  const search = page.getByRole('searchbox')
-  await search.fill('Order sync')
-  await search.press('Enter')
+  await filterGrid(page, 'Order sync')
   await expect(table.getByRole('link', { name: 'Order sync' })).toBeVisible()
   await expect(table.getByRole('link', { name: 'Inventory scan' })).toHaveCount(0)
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
@@ -517,7 +511,7 @@ test('services keep navigation actions readable and unclipped', async ({ page })
     for (const width of [390, 768, 1440, 2048]) {
       await page.setViewportSize({ width, height: 1000 })
       await page.goto(`/skeleton-contract-test?editor=${editor}`)
-      await expect(page.getByRole('heading', { name: 'Services', exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'System health', exact: true })).toBeVisible()
       const connection = page.getByRole('columnheader', { name: /^Connection/ })
       if (width === 390) await expect(connection).toHaveCount(0)
       else await expect(connection).toBeVisible()
@@ -555,7 +549,7 @@ test('services keep navigation actions readable and unclipped', async ({ page })
   for (const editor of ['services', 'services-all']) {
     await page.goto(`/skeleton-contract-test?editor=${editor}-loading`)
     const loadingY = (await page.getByRole('table').boundingBox())!.y
-    await expect(page.getByRole('searchbox', { name: 'Search services' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Filters' })).toBeDisabled()
     await page.goto(`/skeleton-contract-test?editor=${editor}`)
     expect((await page.getByRole('table').boundingBox())!.y).toBe(loadingY)
   }
@@ -617,7 +611,7 @@ test('grid hover and selection keep the same rounded row shape', async ({ page }
       await row.focus()
       await expect(row).toBeFocused()
       expect(await row.evaluate(node => getComputedStyle(node).clipPath)).not.toBe('none')
-      await page.getByRole('searchbox', { name: 'Search services' }).fill('nonexistent service')
+      await filterGrid(page, 'nonexistent service')
       await expect(page.getByRole('heading', { name: 'No matching results' })).toBeVisible()
       await expect(page.getByRole('table').locator('..')).toHaveCSS('border-bottom-width', '0px')
       await expect(page.locator('thead tr')).toHaveCSS('border-bottom-width', '0px')
@@ -723,15 +717,14 @@ test('services hides disabled entries and Features keeps their settings discover
         animations: 'disabled'
       })
     }
-    await page.getByRole('searchbox', { name: 'Search features' }).fill('firewall')
-    await page.getByRole('searchbox', { name: 'Search features' }).press('Enter')
+    await filterGrid(page, 'firewall')
     await expect(page.locator('tbody tr')).toHaveCount(1)
     await expect(page.locator('tbody')).toContainText('Firewall enforcement')
   }
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/skeleton-contract-test?editor=features-loading')
   const loadingY = (await page.getByRole('table').boundingBox())!.y
-  await expect(page.getByRole('searchbox', { name: 'Search features' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Filters' })).toBeDisabled()
   await page.goto('/skeleton-contract-test?editor=features')
   expect((await page.getByRole('table').boundingBox())!.y).toBe(loadingY)
   expect(errors).toEqual([])
@@ -741,12 +734,11 @@ test('Casting shows connection details and links to the Docker Logs tab', async 
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/skeleton-contract-test?editor=display-sessions')
-    const heading = page.getByRole('heading', { level: 1, name: 'Casting', exact: true })
+    const heading = page.getByRole('heading', { level: 1, name: 'Managed display service', exact: true })
     await expect(heading).toBeVisible()
-    await expect(page.getByRole('navigation', { name: 'breadcrumb' }).getByRole('listitem')).toHaveText([
-      width < 1024 ? '' : 'Administration',
-      'Casting'
-    ])
+    await expect(page.getByRole('navigation', { name: 'breadcrumb' }).locator('[aria-current="page"]')).toHaveText(
+      'Managed display service'
+    )
 
     const status = page.locator('header').filter({ has: heading }).getByRole('status')
     const connection = page.getByRole('region', { name: 'Connection' })
@@ -826,10 +818,9 @@ test('Service detail pages show linked container names and footer logs', async (
       ['firewall', 'Firewall', 'rebroid-firewall-agent']
     ]) {
       await page.goto(`/skeleton-contract-test?editor=service-${service}`)
-      await expect(page.getByRole('navigation', { name: 'breadcrumb' }).getByRole('listitem')).toHaveText([
-        width < 1024 ? '' : 'Administration',
+      await expect(page.getByRole('navigation', { name: 'breadcrumb' }).locator('[aria-current="page"]')).toHaveText(
         title
-      ])
+      )
       const container = connection.getByRole('link', { name, exact: true })
       const href = `/runtime/containers/preview-${service}-container`
       await expect(container).toHaveAttribute('href', href)
@@ -909,10 +900,9 @@ test('embedded Files keeps folder navigation, filtering, and details in one work
   await expect(folder).toHaveAttribute('aria-current', 'location')
   await expect(folder).toBeFocused()
 
-  const search = page.getByRole('searchbox', { name: 'Search this folder' })
-  await search.fill('missing')
+  await filterGrid(page, 'missing')
   await expect(page.getByText('No matching results')).toBeVisible()
-  await search.fill('')
+  await filterGrid(page, '')
   const fileButton = page.getByRole('button', { name: 'screen.txt', exact: true })
   await fileButton.click()
   await expect(page.getByRole('dialog', { name: 'File details' })).toContainText(file.path)

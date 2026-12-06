@@ -98,7 +98,7 @@ test('current page loaders fit all supported widths and themes without runtime e
     for (const variant of variants) {
       errors.length = 0
       await page.goto(`/skeleton-contract-test?editor=${variant}`)
-      await expect(page.locator('h1').first()).toBeVisible()
+      await expect(page.locator('h1:visible').first(), variant).toBeVisible()
       for (const theme of ['light', 'dark', 'oled']) {
         await page.evaluate(value => {
           document.documentElement.className = value
@@ -131,12 +131,12 @@ test('loading editor cannot receive keyboard focus', async ({ page }) => {
 
 test('platform subpage loaders retain their own destination and chrome', async ({ page }) => {
   const destinations = [
-    ['runtime-loading', 'General', 'Image defaults'],
+    ['runtime-loading', 'Android defaults', 'Image defaults'],
     ['scheduler-loading', 'Maintenance tasks', 'Task'],
-    ['services-all-loading', 'Services', 'Connection'],
+    ['services-all-loading', 'System health', 'Connection'],
     ['features-loading', 'Feature management', 'OCR perception'],
     ['ai-list-loading', 'AI', 'Providers'],
-    ['display-sessions-loading', 'Casting', 'Managed display connection'],
+    ['display-sessions-loading', 'Managed display service', 'Managed display connection'],
     ['resources-loading', 'System overview', 'Host system']
   ] as const
   const errors: string[] = []

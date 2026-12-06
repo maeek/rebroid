@@ -13,8 +13,8 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { RowActions, RowActionButton } from '@/components/ui/row-actions'
 import { Visible } from '@/components/ui/visible'
-import { useStopConfirmation } from '@/features/applications/manage/use-stop-confirmation'
 import { useOpenAppAsMe } from '@/hooks/use-open-app-as-me'
+import { useStopConfirmation } from '@/hooks/use-stop-confirmation'
 import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { cn } from '@/lib/utils'
@@ -68,10 +68,19 @@ export const RecentAppLink = ({
   const rail = variant === 'rail'
   const canPreviewSnapshot = variant !== 'drawer' && app.status === 'running' && app.canViewSnapshot
   const highlighted = isActive || contextOpen
-  const href = app.href ?? `/apps/${encodeURIComponent(app.id)}`
+  const href = app.href ?? `/devices/${encodeURIComponent(app.id)}`
   const detailHref = app.connectionHref ?? `${href}?view=configuration`
   const label = app.ownerDisplayName ? `${app.name} · ${app.ownerDisplayName}` : app.name
-  const icon = (
+  const icon = app.connectionHref ? (
+    <span
+      aria-hidden='true'
+      className='grid size-6 shrink-0 place-items-center'
+    >
+      <span className='flex h-[22px] w-[13px] justify-center rounded-[3px] border border-slate-400 bg-linear-to-br from-slate-600 to-slate-900'>
+        <span className='mt-px h-px w-1 rounded-full bg-slate-300' />
+      </span>
+    </span>
+  ) : (
     <AppIcon
       appName={app.name}
       icon={app.icon}

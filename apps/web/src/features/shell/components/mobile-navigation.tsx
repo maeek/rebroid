@@ -1,58 +1,40 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useTransition, type CSSProperties, type ReactNode } from 'react'
 import { IconArrowLeft, IconChevronRight, IconDots, IconLoader2, IconX } from '@tabler/icons-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
-import { focusRingClassName, Surface } from '@/components/ui/surface'
+import { Surface } from '@/components/ui/surface'
 import { useBackLayer } from '@/hooks/use-back-layer'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { cn } from '@/lib/utils'
-import { inventoryLabels, unifiedDeviceNavigation } from '@/shared/model/applications/inventory-labels'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { destinationClassName, MobileNavigationLabel } from '@/shared/ui/page/mobile-navigation-label'
+import navigationStyles from './mobile-navigation.module.css'
 import { AccountAvatar } from './navigation-controls/account-details'
 import { MobileAccount } from './navigation-controls/mobile-account'
 import { ProtectedNavigation, type RecentAppsQuery } from './protected-navigation'
-import {
-  appsNavigationItem,
-  canBrowseDevices,
-  externalDevicesNavigationItem,
-  isNavigationDestinationActive,
-  workflowsNavigationItem
-} from './protected-navigation-config'
+import { workspaceDestinations, workspaceDestinationActive } from './protected-navigation-config'
 import type { ShellUser } from './shell-user'
 import styles from '@/shared/ui/branding/rebroid-wordmark.module.css'
-
-const destinationClassName = cn(
-  focusRingClassName,
-  'group/destination flex min-h-11 min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-control text-xs leading-4 font-medium text-foreground-muted motion-safe:transition-colors hover:text-foreground aria-[current]:text-primary data-[popup-open]:text-primary'
-)
-
-const destinationIconClassName = cn(
-  'grid h-6 w-10 shrink-0 place-items-center rounded-control',
-  'group-hover/destination:bg-foreground/8 group-aria-[current]/destination:bg-primary/12',
-  'group-data-[popup-open]/destination:bg-primary/12 motion-safe:transition-[background-color,scale]',
-  'motion-safe:group-active/destination:scale-95'
-)
 
 export const MobileNavigation = ({
   user,
   isDesktop,
   shortcuts,
-  pollNavigation,
-  recentAppsQuery
+  recentAppsQuery,
+  pollNavigation
 }: {
   user: ShellUser
   isDesktop: boolean
-  shortcuts?: ReactNode
-  pollNavigation: boolean
   recentAppsQuery: RecentAppsQuery
+  pollNavigation: boolean
+  shortcuts?: ReactNode
 }) => {
   const [open, setOpen] = useState(false)
   const [showAccount, setShowAccount] = useState(false)
-  const [reserveRecentApps, setReserveRecentApps] = useState(false)
   const [pendingDestination, setPendingDestination] = useState<string>()
   const [isNavigating, startNavigation] = useTransition()
   const router = useRouter()
@@ -62,10 +44,9 @@ export const MobileNavigation = ({
   const close = () => setOpen(false)
   const pathname = usePathname()
   const { isFeatureEnabled } = useFeatureFlags()
-  const destinations = [{ ...appsNavigationItem, name: inventoryLabels.mobileManaged }]
-  if (!unifiedDeviceNavigation && canBrowseDevices(user, isFeatureEnabled('feature.external-devices')))
-    destinations.push({ ...externalDevicesNavigationItem, name: inventoryLabels.external })
-  if (isFeatureEnabled('feature.workflows')) destinations.push(workflowsNavigationItem)
+  const destinations = workspaceDestinations(user, isFeatureEnabled('feature.workflows'), 'bottom-bar')
+
+  const activeIndex = destinations.findIndex(item => workspaceDestinationActive(pathname, item.href))
 
   useBackLayer(open && showAccount, () => setShowAccount(false))
 
@@ -94,8 +75,21 @@ export const MobileNavigation = ({
     <nav
       data-mobile-shell-chrome
       aria-label='Mobile navigation'
-      className='fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto grid h-13 max-w-md auto-cols-fr grid-flow-col gap-1 rounded-overlay bg-surface-floating-control p-1 shadow-floating-control lg:hidden'
+      style={
+        {
+          '--destination-count': destinations.length + (shortcuts ? 2 : 1),
+          '--route-index': Math.max(0, activeIndex)
+        } as CSSProperties
+      }
+      className={cn(
+        navigationStyles.bar,
+        'isolate fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto grid min-h-(--mobile-navigation-height) max-w-md auto-cols-fr grid-flow-col gap-1 rounded-overlay bg-surface-floating-control px-1.5 py-1.5 shadow-floating-control supports-backdrop-filter:bg-surface-floating-control/85 supports-backdrop-filter:backdrop-blur-md contrast-more:bg-surface-floating-control lg:hidden'
+      )}
     >
+      <span
+        aria-hidden='true'
+        className={navigationStyles.glow}
+      />
       {isNavigating && pendingDestination ? (
         <Surface
           level='floating'
@@ -109,10 +103,8 @@ export const MobileNavigation = ({
           <span className='truncate'>Opening {pendingDestination}…</span>
         </Surface>
       ) : null}
-      {destinations.map(({ href, Icon, name }) => {
-        const active =
-          isNavigationDestinationActive(pathname, href) ||
-          (unifiedDeviceNavigation && href === '/apps' && isNavigationDestinationActive(pathname, '/devices'))
+      {destinations.map(({ href, Icon, name }, index) => {
+        const active = index === activeIndex
         const current = pathname === href ? 'page' : 'location'
 
         return (
@@ -122,14 +114,10 @@ export const MobileNavigation = ({
             aria-current={active ? current : undefined}
             className={destinationClassName}
           >
-            <span
-              data-slot='mobile-navigation-icon'
-              aria-hidden='true'
-              className={destinationIconClassName}
-            >
-              <Icon className='size-5' />
-            </span>
-            <span className='text-center leading-tight'>{name}</span>
+            <MobileNavigationLabel
+              icon={Icon}
+              label={name}
+            />
           </Link>
         )
       })}
@@ -144,24 +132,20 @@ export const MobileNavigation = ({
           }
           if (nextOpen) {
             setShowAccount(false)
-            setReserveRecentApps(pollNavigation && recentAppsQuery.data === undefined)
             if (pollNavigation) void recentAppsQuery.mutate()
           }
           setOpen(nextOpen)
         }}
       >
         <DrawerTrigger
+          data-more-trigger
           type='button'
           className={destinationClassName}
         >
-          <span
-            data-slot='mobile-navigation-icon'
-            aria-hidden='true'
-            className={destinationIconClassName}
-          >
-            <IconDots className='size-5' />
-          </span>
-          More
+          <MobileNavigationLabel
+            icon={IconDots}
+            label='More'
+          />
         </DrawerTrigger>
         <DrawerContent className='max-h-[85dvh] border-0 bg-surface-navigation lg:hidden'>
           <div className='flex min-h-0 flex-col'>
@@ -191,7 +175,7 @@ export const MobileNavigation = ({
               <DrawerDescription className='sr-only'>
                 {showAccount
                   ? 'Manage your preferences, theme, and sign-in.'
-                  : 'Navigate between apps and settings pages.'}
+                  : 'Navigate between devices, workflows and account settings.'}
               </DrawerDescription>
               <Button
                 type='button'
@@ -234,11 +218,10 @@ export const MobileNavigation = ({
                 </div>
                 <ProtectedNavigation
                   variant='drawer'
-                  initialUser={user}
                   recentAppsQuery={recentAppsQuery}
-                  reserveRecentApps={reserveRecentApps}
-                  onNavigate={navigate}
                   onClose={close}
+                  initialUser={user}
+                  onNavigate={navigate}
                 />
               </div>
               {showAccount ? (

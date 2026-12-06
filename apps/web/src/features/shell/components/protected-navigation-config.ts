@@ -1,7 +1,7 @@
 import type { ElementType } from 'react'
 import {
   IconAdjustments,
-  IconApps,
+  IconSettings,
   IconBox,
   IconBrandDocker,
   IconCalendarTime,
@@ -16,11 +16,9 @@ import {
   IconShield,
   IconSparkles,
   IconToggleLeft,
-  IconUsers,
-  IconWebhook
+  IconUsers
 } from '@tabler/icons-react'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import type { NavigationHealthId } from './platform-health-context'
 import type { ShellUser } from './shell-user'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
@@ -36,31 +34,36 @@ export type NavigationItem = {
   shortcut?: { href: string; label: string; feature?: FeatureFlagKey }
 }
 
-export const appsNavigationItem: NavigationItem = { name: inventoryLabels.managed, Icon: IconApps, href: '/apps' }
-export const externalDevicesNavigationItem: NavigationItem = {
-  name: inventoryLabels.external,
-  Icon: IconDevices,
-  href: '/devices'
-}
-export const canBrowseDevices = (user: ShellUser, enabled: boolean) =>
-  enabled && (user.isPlatformAdmin || user.canUseExternalDevices || user.canEnrollExternalDevices)
-export const workflowsNavigationItem: NavigationItem = {
-  name: 'Workflows',
-  Icon: IconRobot,
-  href: '/automations',
-  shortcut: { href: '/automations/create', label: 'Create workflow' }
+const devices: NavigationItem = { name: 'Devices', Icon: IconDevices, href: '/devices' }
+const workflows: NavigationItem = { name: 'Workflows', Icon: IconRobot, href: '/automations' }
+const packages: NavigationItem = { name: 'APK library', Icon: IconBox, href: '/apks' }
+
+export function workspaceDestinations(
+  user: ShellUser,
+  workflowCatalogEnabled: boolean,
+  surface: 'all' | 'bottom-bar' = 'all'
+): NavigationItem[] {
+  const destinations = [devices]
+  if (surface === 'all' && user.canBrowseApks) destinations.push(packages)
+  if (user.canManageWorkflows && workflowCatalogEnabled) destinations.push(workflows)
+  else if (user.canInspectRuns) destinations.push({ ...workflows, href: '/automations/runs/active' })
+  if (surface === 'bottom-bar') return destinations
+  if (user.isPlatformAdmin) {
+    destinations.push({ name: 'Administration', Icon: IconSettings, href: '/admin', healthId: 'system' })
+  } else if (user.canReviewApks) {
+    destinations.push({ name: 'Administration', Icon: IconSettings, href: '/admin/apk-review' })
+  }
+  return destinations
 }
 
-export const automationSections: NavigationItem[] = [
-  workflowsNavigationItem,
-  {
-    name: 'Schedules',
-    Icon: IconCalendarTime,
-    href: '/automations/triggers',
-    shortcut: { href: '/automations/triggers?create=1', label: 'Create schedule' }
-  },
-  { name: 'Webhooks', Icon: IconWebhook, href: '/automations/webhooks' }
-]
+export const inAdministration = (path: string) =>
+  ['/admin', '/platform', '/runtime', '/security', '/system'].some(root => isNavigationDestinationActive(path, root))
+
+export function workspaceDestinationActive(path: string, href: string) {
+  if (href === '/devices') return ['/devices', '/apps'].some(root => isNavigationDestinationActive(path, root))
+  if (href === '/admin') return inAdministration(path)
+  return isNavigationDestinationActive(path, href)
+}
 
 export type NavigationGroup = {
   label: string
@@ -73,75 +76,83 @@ export type NavigationGroup = {
 export const hasChildWithSameHealth = (healthId: NavigationHealthId | undefined, items: NavigationItem[]) =>
   healthId !== undefined && items.some(item => item.healthId === healthId)
 
-export const overviewSections: NavigationItem[] = [{ name: 'Overview', Icon: IconChartHistogram, href: '/platform' }]
-
-export const apkLibraryNavigationItem: NavigationItem = { name: 'APK library', Icon: IconBox, href: '/platform/apks' }
-
-export const administrationEntries: (NavigationItem | NavigationGroup)[] = [
-  { name: 'General', Icon: IconAdjustments, href: '/platform/runtime' },
-  { name: 'Casting', Icon: IconCast, href: '/platform/casting', healthId: 'display' },
+const adminSections: NavigationGroup[] = [
   {
-    name: 'External ADB',
-    Icon: IconDevices,
-    href: '/platform/external-adb',
-    feature: 'feature.external-devices'
-  },
-  {
-    name: 'Firewall',
-    Icon: IconNetwork,
-    href: '/security/firewall',
-    feature: 'feature.firewall',
-    healthId: 'firewall'
-  },
-  { name: 'OCR perception', Icon: IconSparkles, href: '/platform/ocr', feature: 'feature.ocr', healthId: 'ocr' },
-  { name: 'Feature management', Icon: IconToggleLeft, href: '/platform/features' },
-  { name: 'AI', Icon: GradientSparklesIcon, href: '/platform/ai', feature: 'feature.ai' },
-  {
-    label: 'Docker',
-    Icon: IconBox,
-    href: '/runtime/docker',
-    healthId: 'docker',
+    label: 'System health',
+    Icon: IconServerSpark,
+    href: '/platform/services',
+    healthId: 'system',
     items: [
-      { name: 'Containers', Icon: IconBox, href: '/runtime/containers' },
+      { name: 'Service status', href: '/platform/services', Icon: IconPlugConnected, healthId: 'system' },
+      { name: 'Host and container capacity', href: '/system/resources', Icon: IconChartHistogram },
+      { name: 'Operations overview', href: '/platform', Icon: IconChartHistogram }
+    ]
+  },
+  {
+    label: 'Device infrastructure',
+    Icon: IconDevices,
+    items: [
+      { name: 'Managed display service', href: '/platform/casting', Icon: IconCast, healthId: 'display' },
       {
-        name: 'Images',
-        Icon: IconBrandDocker,
-        href: '/runtime/images',
-        shortcut: { href: '/runtime/images/build', label: 'Build image', feature: 'feature.image-builder' }
+        name: 'External device broker (ADB)',
+        href: '/platform/external-adb',
+        Icon: IconDevices,
+        feature: 'feature.external-devices'
       },
-      { name: 'Networks', Icon: IconNetwork, href: '/runtime/networks' }
+      {
+        name: 'Firewall',
+        href: '/security/firewall',
+        Icon: IconNetwork,
+        feature: 'feature.firewall',
+        healthId: 'firewall'
+      },
+      { name: 'Docker overview', href: '/runtime/docker', Icon: IconBrandDocker, healthId: 'docker' },
+      { name: 'Containers', href: '/runtime/containers', Icon: IconBox },
+      { name: 'Images', href: '/runtime/images', Icon: IconBrandDocker },
+      { name: 'Networks', href: '/runtime/networks', Icon: IconNetwork }
     ]
   },
   {
     label: 'Users & groups',
     Icon: IconUsers,
     items: [
-      {
-        name: 'Users',
-        Icon: IconUsers,
-        href: '/security/users',
-        shortcut: { href: '/security/users?create=1', label: 'Create user' }
-      },
-      {
-        name: 'Groups',
-        Icon: IconShield,
-        href: '/security/groups',
-        shortcut: { href: '/security/groups?create=1', label: 'Create group' }
-      }
+      { name: 'Users', href: '/security/users', Icon: IconUsers },
+      { name: 'Groups', href: '/security/groups', Icon: IconShield }
     ]
   },
-  { name: 'Audit log', Icon: IconHistory, href: '/security/audit-log' },
   {
-    label: 'System',
-    Icon: IconServerSpark,
-    href: '/system/resources',
-    healthId: 'system',
+    label: 'Platform settings',
+    Icon: IconAdjustments,
     items: [
-      { name: 'Services', Icon: IconPlugConnected, href: '/platform/services', healthId: 'system' },
-      { name: 'Maintenance tasks', Icon: IconCalendarTime, href: '/platform/scheduler' }
+      { name: 'Android defaults', href: '/platform/runtime', Icon: IconAdjustments },
+      { name: 'Console defaults', href: '/platform/console', Icon: IconAdjustments },
+      { name: 'Feature management', href: '/platform/features', Icon: IconToggleLeft },
+      { name: 'AI providers', href: '/platform/ai', Icon: GradientSparklesIcon, feature: 'feature.ai' },
+      { name: 'OCR configuration', href: '/platform/ocr', Icon: IconSparkles, feature: 'feature.ocr', healthId: 'ocr' },
+      { name: 'Maintenance tasks', href: '/platform/scheduler', Icon: IconCalendarTime }
     ]
   }
 ]
+
+export function administrationSections(
+  user: Pick<ShellUser, 'isPlatformAdmin' | 'canReviewApks'>,
+  enabled: (feature: FeatureFlagKey) => boolean
+): NavigationGroup[] {
+  const groups = user.isPlatformAdmin
+    ? adminSections.map(group => ({
+        ...group,
+        items: group.items.filter(item => !item.feature || enabled(item.feature))
+      }))
+    : []
+  const governance: NavigationItem[] = []
+  if (user.canReviewApks) governance.push({ name: 'APK review', Icon: IconBox, href: '/admin/apk-review' })
+  if (user.isPlatformAdmin) governance.push({ name: 'Audit log', Icon: IconHistory, href: '/security/audit-log' })
+  if (governance.length) groups.push({ label: 'Review and audit', Icon: IconShield, items: governance })
+  return groups
+}
+
+export const adminDestinationActive = (path: string, href: string) =>
+  isNavigationDestinationActive(path, href, href === '/platform')
 
 export const variantStyles = {
   sidebar: {

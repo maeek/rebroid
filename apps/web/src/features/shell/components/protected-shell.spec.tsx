@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import { usePathname } from 'next/navigation'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { inventoryPreviewManifest } from '@/features/platform/services/services-preview'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { ProtectedShell } from './protected-shell'
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/devices',
+  usePathname: vi.fn(() => '/devices'),
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() })
 }))
@@ -16,7 +16,10 @@ vi.mock('@/hooks/use-polling-query', () => ({
 }))
 
 describe('protected shell service health', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.mocked(usePathname).mockReturnValue('/devices')
+    vi.unstubAllGlobals()
+  })
 
   it('omits service navigation and diagnostics polling for a non-admin account', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
@@ -36,64 +39,44 @@ describe('protected shell service health', () => {
     expect(vi.mocked(usePollingQuery).mock.calls.map(([key]) => key)).not.toContain('orchestrator:health')
   })
 
-  it('shows unified inventory views only with external-device access and marks the active scope', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
-    const shell = (externalAccess: boolean) => (
+  it('opens the same inventory from the mobile dock and the drawer', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    render(
       <TooltipProvider>
-        <FeatureFlagsProvider manifest={inventoryPreviewManifest}>
-          <ProtectedShell
-            user={{
-              name: 'Operator',
-              avatarDataUrl: null,
-              isPlatformAdmin: false,
-              canUseExternalDevices: externalAccess
-            }}
-          >
+        <FeatureFlagsProvider manifest={null}>
+          <ProtectedShell user={{ name: 'Operator', avatarDataUrl: null, isPlatformAdmin: false }}>
             Inventory
           </ProtectedShell>
         </FeatureFlagsProvider>
       </TooltipProvider>
     )
-    const { rerender } = render(shell(true))
-    const views = screen.queryByRole('navigation', { name: 'Device inventory' })
-    if (process.env.NEXT_PUBLIC_DEVICE_NAVIGATION === 'unified') {
-      expect(views).toBeVisible()
-      expect(within(views!).getByRole('link', { name: 'External' })).toHaveAttribute('aria-current', 'page')
-      expect(within(views!).getByRole('link', { name: 'Managed' })).toHaveAttribute('href', '/apps')
-    } else {
-      expect(views).toBeNull()
-    }
-    rerender(shell(false))
-    expect(screen.queryByRole('navigation', { name: 'Device inventory' })).toBeNull()
+    expect(
+      within(screen.getByRole('navigation', { name: 'Mobile navigation' })).getByRole('link', { name: 'Devices' })
+    ).toHaveAttribute('href', '/devices')
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    const drawer = within(screen.getByRole('dialog'))
+    expect(drawer.getByRole('link', { name: 'All devices' })).toHaveAttribute('aria-current', 'page')
+    expect(drawer.getByRole('button', { name: 'Account: Operator' })).toBeVisible()
+    expect(drawer.queryByRole('link', { name: 'Administration' })).toBeNull()
   })
 
-  it('starts loading recent apps before the mobile drawer opens and refreshes them on open', () => {
+  it('keeps administration navigation in More on mobile Overview', () => {
+    vi.mocked(usePathname).mockReturnValue('/platform')
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
-    const refresh = vi.fn().mockResolvedValue([])
-    vi.mocked(usePollingQuery).mockReturnValue({
-      data: undefined,
-      error: undefined,
-      isLoading: true,
-      isValidating: true,
-      replaceData: vi.fn(),
-      mutate: refresh
-    })
     render(
       <TooltipProvider>
         <FeatureFlagsProvider manifest={null}>
-          <ProtectedShell user={{ name: 'Test user', avatarDataUrl: null, isPlatformAdmin: false }}>
-            Apps
+          <ProtectedShell user={{ name: 'Admin', avatarDataUrl: null, isPlatformAdmin: true }}>
+            <h1>Overview</h1>
           </ProtectedShell>
         </FeatureFlagsProvider>
       </TooltipProvider>
     )
 
-    expect(usePollingQuery).toHaveBeenLastCalledWith('navigation:recent-apps', expect.any(Function), {
-      enabled: true,
-      intervalMs: null
-    })
-    expect(refresh).not.toHaveBeenCalled()
+    expect(screen.queryByRole('combobox', { name: 'Administration section' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'More' }))
-    expect(refresh).toHaveBeenCalledOnce()
+    const drawer = within(screen.getByRole('dialog'))
+    expect(drawer.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    expect(drawer.getByRole('list', { name: 'Administration sections' })).toBeVisible()
   })
 })

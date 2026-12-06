@@ -12,7 +12,7 @@ export default function NotFound() {
           kind='not-found'
           title='Page not found'
           description='This page may have moved, or the record may no longer exist.'
-          actions={[{ label: 'Back to apps', href: '/apps' }]}
+          actions={[{ label: 'Back to devices', href: '/devices' }]}
         />
       </PageContent>
     </StandardPage>

@@ -18,8 +18,7 @@ export type NavigationHealthStatus =
 const checking = { label: 'Checking', tone: 'neutral', description: 'Waiting for the first health check.' } as const
 
 const getSystemStatus = (health?: OrchestratorHealth, error?: unknown): NavigationHealthStatus | undefined => {
-  if (error)
-    return { label: 'Offline', tone: 'danger', description: 'The platform health summary could not be retrieved.' }
+  if (error) return { label: 'Unknown', tone: 'warning', description: 'Service health could not be checked.' }
   if (!health) return checking
   if (!health.services.orchestrator.ok) {
     return { label: 'Offline', tone: 'danger', description: health.services.orchestrator.message }

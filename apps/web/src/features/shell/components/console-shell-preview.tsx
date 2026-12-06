@@ -14,6 +14,9 @@ import type { RecentApp } from '@/shared/contracts/recent-app'
 const user: ShellUser = {
   name: 'Preview operator',
   isPlatformAdmin: true,
+  canBrowseApks: true,
+  canReviewApks: true,
+  canInspectRuns: true,
   canCreateApp: true,
   canManageWorkflows: true,
   avatarDataUrl: null
