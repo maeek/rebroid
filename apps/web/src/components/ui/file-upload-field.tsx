@@ -128,7 +128,7 @@ export const FileUploadField = ({
         <Surface
           level='control'
           className={cn(
-            'grid min-h-20 min-w-0 items-center gap-2 p-2 sm:gap-3 sm:px-3',
+            'grid min-h-20 min-w-0 items-center gap-2 rounded-panel p-2 sm:gap-3 sm:px-3',
             previewActions
               ? 'grid-cols-[auto_minmax(0,1fr)] @min-[24rem]/upload:grid-cols-[auto_minmax(0,1fr)_auto]'
               : 'grid-cols-[auto_minmax(0,1fr)_auto] max-[379px]:grid-cols-[auto_minmax(0,1fr)] max-[379px]:gap-y-0'

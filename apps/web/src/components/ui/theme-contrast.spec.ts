@@ -164,7 +164,7 @@ describe('theme contrast tokens', () => {
     ['oled', '.oled']
   ] as const
 
-  const accentColorIds = ['cyan', 'green', 'purple', 'pink', 'red', 'amber'] as const
+  const accentColorIds = ['blue', 'cyan', 'purple', 'pink', 'red', 'amber'] as const
 
   const accentThemeModes: Array<[string, Map<string, HslTuple>]> = themeSelectors.flatMap(([mode, selector]) =>
     accentColorIds.map(

@@ -10,8 +10,14 @@
 @custom-variant touch (@media (pointer: coarse));
 
 :root {
+  --shape-control: 0.875rem;
+  --shape-panel: 1.125rem;
+  --shape-overlay: 1.25rem;
+  --shape-feature: 1.5rem;
+  --shape-curve: superellipse(1.35);
   --console-top-inset: 4rem;
   --console-bottom-inset: 0rem;
+  --mobile-navigation-height: 3.5rem;
   --console-content-height: calc(100dvh - var(--console-top-inset) - var(--console-bottom-inset));
   --touch-target-size: 44px;
   --feedback-border-opacity: 12%;
@@ -40,7 +46,7 @@
 
   :root:has([data-slot='protected-shell']) {
     --console-top-inset: env(safe-area-inset-top, 0px);
-    --console-bottom-inset: calc(4.25rem + env(safe-area-inset-bottom));
+    --console-bottom-inset: calc(var(--mobile-navigation-height) + 1rem + env(safe-area-inset-bottom));
     scroll-padding-block-end: var(--console-bottom-inset);
   }
 }
@@ -57,6 +63,35 @@
     height: var(--viewer-chrome-height);
     min-height: 0;
   }
+}
+
+@utility smooth-corners {
+  corner-shape: var(--shape-curve);
+}
+
+@utility rounded-control {
+  border-radius: var(--radius-control);
+  corner-shape: var(--shape-curve);
+}
+
+@utility rounded-menu {
+  border-radius: var(--radius-menu);
+  corner-shape: var(--shape-curve);
+}
+
+@utility rounded-panel {
+  border-radius: var(--radius-panel);
+  corner-shape: var(--shape-curve);
+}
+
+@utility rounded-overlay {
+  border-radius: var(--radius-overlay);
+  corner-shape: var(--shape-curve);
+}
+
+@utility rounded-feature {
+  border-radius: var(--radius-feature);
+  corner-shape: var(--shape-curve);
 }
 
 @utility touch-control {
@@ -98,10 +133,10 @@
   --surface-dialog: var(--palette-neutral-100);
   --surface-navigation: var(--palette-neutral-50);
   --surface-border: var(--palette-neutral-200);
-  --primary: var(--palette-blue-35);
+  --primary: 154 68% 28%;
   --primary-foreground: var(--palette-neutral-0);
-  --accent: var(--palette-blue-94);
-  --accent-foreground: var(--palette-blue-35);
+  --accent: 154 58% 93%;
+  --accent-foreground: 154 68% 25%;
   --info: var(--palette-blue-40);
   --info-foreground: var(--palette-neutral-0);
   --danger: var(--palette-red);
@@ -114,16 +149,12 @@
   --control-hover: var(--palette-neutral-50);
   --control-border: var(--palette-neutral-300);
   --control-border-strong: var(--palette-neutral-650);
-  --ring: var(--palette-blue-40);
+  --ring: 154 68% 30%;
   --chart-1: 12 76% 48%;
   --chart-2: 173 58% 32%;
   --chart-3: 197 37% 30%;
   --chart-4: 43 74% 40%;
   --chart-5: 27 87% 45%;
-  --shape-control: 0.625rem;
-  --shape-panel: 0.875rem;
-  --shape-overlay: 1rem;
-  --shape-feature: 1.25rem;
   --elevation-control: 0 1px 2px rgb(15 23 42 / 0.08);
   --elevation-panel: inset 0 1px 0 rgb(255 255 255 / 0.03);
   --elevation-sign-in: 0 22px 68px -8px rgb(15 23 42 / 0.14);
@@ -164,9 +195,9 @@
   --surface-dialog: var(--palette-neutral-50);
   --surface-navigation: var(--palette-neutral-90);
   --surface-border: var(--palette-neutral-300);
-  --primary: var(--palette-blue-55);
+  --primary: 154 70% 52%;
   --primary-foreground: var(--palette-navy-950);
-  --accent: 206 45% 18%;
+  --accent: 154 52% 17%;
   --accent-foreground: var(--primary);
   --info: var(--palette-blue-55);
   --info-foreground: var(--palette-navy-950);
@@ -180,16 +211,12 @@
   --control-hover: var(--palette-neutral-200);
   --control-border: var(--palette-neutral-300);
   --control-border-strong: var(--palette-neutral-560);
-  --ring: var(--palette-blue-55);
+  --ring: 154 70% 52%;
   --chart-1: 220 70% 60%;
   --chart-2: 160 60% 55%;
   --chart-3: 30 80% 60%;
   --chart-4: 280 65% 68%;
   --chart-5: 340 75% 65%;
-  --shape-control: 0.625rem;
-  --shape-panel: 0.875rem;
-  --shape-overlay: 1rem;
-  --shape-feature: 1.25rem;
   --elevation-control: 0 1px 2px rgb(0 0 0 / 0.24);
   --elevation-panel: inset 0 1px 0 rgb(255 255 255 / 0.035);
   --elevation-sign-in: 0 22px 68px -8px rgb(0 0 0 / 0.3);
@@ -231,9 +258,9 @@
   --surface-dialog: var(--palette-neutral-50);
   --surface-navigation: var(--palette-neutral-25);
   --surface-border: var(--palette-neutral-180);
-  --primary: var(--palette-blue-60);
+  --primary: 154 70% 54%;
   --primary-foreground: var(--palette-navy-950);
-  --accent: 207 90% 14%;
+  --accent: 154 58% 15%;
   --accent-foreground: var(--primary);
   --info: var(--palette-blue-60);
   --info-foreground: var(--palette-navy-950);
@@ -247,16 +274,12 @@
   --control-hover: var(--palette-neutral-125);
   --control-border: var(--palette-neutral-220);
   --control-border-strong: var(--palette-neutral-580);
-  --ring: var(--palette-blue-60);
+  --ring: 154 70% 54%;
   --chart-1: 207 90% 64%;
   --chart-2: 160 65% 54%;
   --chart-3: 32 90% 62%;
   --chart-4: 275 70% 70%;
   --chart-5: 342 78% 68%;
-  --shape-control: 0.625rem;
-  --shape-panel: 0.875rem;
-  --shape-overlay: 1rem;
-  --shape-feature: 1.25rem;
   --elevation-control: none;
   --elevation-panel: none;
   --elevation-sign-in: none;
@@ -274,13 +297,13 @@
   --accent-foreground: 190 95% 26%;
 }
 
-:root[data-accent='green'],
-.light[data-accent='green'] {
-  --primary: 154 68% 28%;
+:root[data-accent='blue'],
+.light[data-accent='blue'] {
+  --primary: var(--palette-blue-35);
   --primary-foreground: var(--palette-neutral-0);
-  --ring: 154 68% 30%;
-  --accent: 154 58% 93%;
-  --accent-foreground: 154 68% 25%;
+  --ring: var(--palette-blue-40);
+  --accent: var(--palette-blue-94);
+  --accent-foreground: var(--palette-blue-35);
 }
 
 :root[data-accent='purple'],
@@ -327,11 +350,11 @@
   --accent-foreground: var(--primary);
 }
 
-.dark[data-accent='green'] {
-  --primary: 154 70% 52%;
+.dark[data-accent='blue'] {
+  --primary: var(--palette-blue-55);
   --primary-foreground: var(--palette-navy-950);
-  --ring: 154 70% 52%;
-  --accent: 154 52% 17%;
+  --ring: var(--palette-blue-55);
+  --accent: 206 45% 18%;
   --accent-foreground: var(--primary);
 }
 
@@ -375,11 +398,11 @@
   --accent-foreground: var(--primary);
 }
 
-.oled[data-accent='green'] {
-  --primary: 154 70% 54%;
+.oled[data-accent='blue'] {
+  --primary: var(--palette-blue-60);
   --primary-foreground: var(--palette-navy-950);
-  --ring: 154 70% 54%;
-  --accent: 154 58% 15%;
+  --ring: var(--palette-blue-60);
+  --accent: 207 90% 14%;
   --accent-foreground: var(--primary);
 }
 
@@ -453,7 +476,7 @@
   --color-chart-4: hsl(var(--chart-4));
   --color-chart-5: hsl(var(--chart-5));
   --radius-control: var(--shape-control);
-  --radius-menu: 0.625rem;
+  --radius-menu: var(--shape-control);
   --radius-panel: var(--shape-panel);
   --radius-overlay: var(--shape-overlay);
   --radius-feature: var(--shape-feature);
@@ -545,7 +568,7 @@
 }
 
 .app-device-layout {
-  --app-device-gap: calc(var(--spacing) * 6);
+  --app-device-row-gap: 1rem;
 }
 
 .app-device-pane[data-viewer-placement='top'] {
@@ -554,7 +577,12 @@
 
 @media (width < 64rem) {
   .app-device-layout {
-    --app-device-gap: 0.75rem;
+    --app-device-row-gap: 0.75rem;
+  }
+
+  /* Compact device pages render the per-view actions in the breadcrumb toolbar. */
+  .app-device-layout .device-heading {
+    display: none;
   }
 
   .app-device-layout .app-device-pane {
@@ -593,13 +621,13 @@
 @media (min-width: 64rem) {
   :root {
     --console-top-inset: 0.5rem;
-    --page-header-top-inset: 0rem;
+    --page-header-top-inset: 0.5rem;
   }
 
   .app-device-pane[data-viewer-placement='top'] {
     --app-viewer-height: calc(
       100svh - var(--console-top-inset) - var(--page-header-top-inset) - var(--page-header-control-size) -
-        var(--app-device-gap) - 1rem
+        var(--app-device-row-gap) - 1rem
     );
   }
 

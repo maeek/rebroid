@@ -84,7 +84,7 @@ const ToastClose = React.forwardRef<
     aria-label='Close'
     aria-hidden={false}
     className={cn(
-      'absolute right-3 top-3 z-10 rounded-control p-1 text-foreground-muted opacity-70 motion-reduce:transition-none transition-[background-color,color,opacity] hover:bg-surface-band/80 hover:text-foreground focus:opacity-100 focus:bg-surface-band/80 focus:text-foreground focus:outline-none focus:ring-1 group-hover:opacity-100 group-[.danger]:text-danger group-[.danger]:hover:bg-danger/16 group-[.danger]:hover:text-danger group-[.danger]:focus:ring-danger/60',
+      'absolute right-3 top-3 z-10 rounded-full p-1 text-foreground-muted opacity-70 motion-reduce:transition-none transition-[background-color,color,opacity] hover:bg-surface-band/80 hover:text-foreground focus:opacity-100 focus:bg-surface-band/80 focus:text-foreground focus:outline-none focus:ring-1 group-hover:opacity-100 group-[.danger]:text-danger group-[.danger]:hover:bg-danger/16 group-[.danger]:hover:text-danger group-[.danger]:focus:ring-danger/60',
       className
     )}
     {...props}

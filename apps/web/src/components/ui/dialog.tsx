@@ -94,9 +94,11 @@ function DialogContent({
   children,
   showCloseButton = true,
   portalContainer,
+  backdropClassName,
   'data-editor-dialog': editorDialog,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Popup> & {
+  backdropClassName?: string
   portalContainer?: HTMLElement
   showCloseButton?: boolean
   'data-editor-dialog'?: string
@@ -106,7 +108,7 @@ function DialogContent({
       data-slot='dialog-portal'
       container={portalContainer}
     >
-      <DialogOverlay />
+      <DialogOverlay className={backdropClassName} />
       <DialogPrimitive.Viewport className='scrollbar-thin pointer-events-none fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden overflow-y-auto p-4'>
         <DialogPrimitive.Popup
           data-slot='dialog-content'
@@ -124,7 +126,7 @@ function DialogContent({
           <Visible when={showCloseButton}>
             <DialogPrimitive.Close
               data-slot='dialog-close'
-              className="touch-control touch-manipulation ring-offset-background focus-visible:ring-ring absolute end-2 top-2 inline-flex size-8 items-center justify-center rounded-control text-foreground-muted transition-colors hover:bg-surface-band/80 hover:text-foreground focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+              className="touch-control touch-manipulation ring-offset-background focus-visible:ring-ring absolute end-2 top-2 inline-flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-surface-band/80 hover:text-foreground focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
             >
               <IconX aria-hidden />
               <span className='sr-only'>Close</span>

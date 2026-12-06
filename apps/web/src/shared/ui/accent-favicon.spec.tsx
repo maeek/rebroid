@@ -3,7 +3,7 @@ import { afterEach, expect, it } from 'vitest'
 import { applyAccentColorPreference } from '@/shared/model/theme/use-accent-color'
 import { AccentFavicon } from './accent-favicon'
 
-afterEach(() => applyAccentColorPreference('blue'))
+afterEach(() => applyAccentColorPreference('green'))
 
 // eslint-disable-next-line testing-library/no-node-access -- Favicon metadata is outside the accessible page.
 const icons = () => document.head.querySelectorAll('link[rel="icon"]')

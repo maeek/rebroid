@@ -12,7 +12,7 @@ export const accentColorPresets = [
 
 export type AccentColor = (typeof accentColorPresets)[number]['id']
 
-export const defaultAccentColor: AccentColor = 'blue'
+export const defaultAccentColor: AccentColor = 'green'
 
 const accentColorIds = new Set<string>(accentColorPresets.map(preset => preset.id))
 

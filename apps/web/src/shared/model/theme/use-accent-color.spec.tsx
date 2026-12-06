@@ -12,14 +12,14 @@ describe('accent color preference', () => {
     document.documentElement.removeAttribute('data-accent')
   })
 
-  it('reads blue when no document preference exists', () => {
-    expect(readDocumentAccentColorPreference()).toBe('blue')
+  it('reads green when no document preference exists', () => {
+    expect(readDocumentAccentColorPreference()).toBe('green')
   })
 
   it('ignores unknown document preferences', () => {
     document.documentElement.dataset.accent = 'neon'
 
-    expect(readDocumentAccentColorPreference()).toBe('blue')
+    expect(readDocumentAccentColorPreference()).toBe('green')
   })
 
   it('applies non-default accent colors to the document element', () => {
@@ -28,32 +28,32 @@ describe('accent color preference', () => {
     expect(document.documentElement.getAttribute('data-accent')).toBe('purple')
   })
 
-  it('removes the document accent for the default blue preset', () => {
+  it('removes the document accent for the default green preset', () => {
     document.documentElement.dataset.accent = 'red'
 
-    applyAccentColorPreference('blue')
+    applyAccentColorPreference('green')
 
     expect(document.documentElement.getAttribute('data-accent')).toBeNull()
   })
 
-  it('applies selected accent colors and clears the document attribute for blue', () => {
+  it('applies selected accent colors and clears the document attribute for green', () => {
     const { result } = renderHook(() => useAccentColorPreference({ initialAccentColor: 'purple' }))
 
     expect(result.current.accentColor).toBe('purple')
     expect(document.documentElement.getAttribute('data-accent')).toBe('purple')
 
     act(() => {
-      result.current.setAccentColor('green')
-    })
-
-    expect(result.current.accentColor).toBe('green')
-    expect(document.documentElement.getAttribute('data-accent')).toBe('green')
-
-    act(() => {
       result.current.setAccentColor('blue')
     })
 
     expect(result.current.accentColor).toBe('blue')
+    expect(document.documentElement.getAttribute('data-accent')).toBe('blue')
+
+    act(() => {
+      result.current.setAccentColor('green')
+    })
+
+    expect(result.current.accentColor).toBe('green')
     expect(document.documentElement.getAttribute('data-accent')).toBeNull()
   })
 
@@ -62,13 +62,13 @@ describe('accent color preference', () => {
     const { result } = renderHook(() => useAccentColorPreference({ saveAccentColor }))
 
     await act(async () => {
-      result.current.setAccentColor('green')
+      result.current.setAccentColor('blue')
       await Promise.resolve()
     })
 
-    expect(saveAccentColor).toHaveBeenCalledWith('green')
-    expect(result.current.accentColor).toBe('green')
-    expect(document.documentElement.getAttribute('data-accent')).toBe('green')
+    expect(saveAccentColor).toHaveBeenCalledWith('blue')
+    expect(result.current.accentColor).toBe('blue')
+    expect(document.documentElement.getAttribute('data-accent')).toBe('blue')
   })
 
   it('reverts optimistic accent changes when persistence fails', async () => {

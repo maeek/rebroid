@@ -98,4 +98,4 @@ export const selectableActionMenuItemClassName = cn(actionMenuItemClassName, sel
 export const panelSurfaceClassName = surfaceVariants({ level: 'panel' })
 export const bandSurfaceClassName = surfaceVariants({ level: 'band' })
 
-export const editorSectionClassName = cn(panelSurfaceClassName, 'border-0 p-6 max-sm:p-4')
+export const editorSectionClassName = cn(panelSurfaceClassName, 'rounded-feature border-0 p-6 max-sm:p-4')

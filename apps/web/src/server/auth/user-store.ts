@@ -1,3 +1,4 @@
+import { defaultAccentColor } from '@/shared/model/theme/accent-color'
 import { readUsersFileFromDatabase, writeUsersFileToDatabase } from '@/server/persistence/users-repository'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 import { createViewerRevocationJob, finishViewerRevocation } from '@/server/users/viewer-revocation-job'
@@ -27,7 +28,7 @@ const defaultAdminUser = async (): Promise<StoredUser> => {
     passwordChangeRequired: true,
     sessionVersion: 1,
     avatarDataUrl: null,
-    accentColor: 'blue',
+    accentColor: defaultAccentColor,
     passwordHash: await hashPassword(initialPassword),
     mfaSecretEncrypted: null,
     mfaRecoveryCodeHashes: [],

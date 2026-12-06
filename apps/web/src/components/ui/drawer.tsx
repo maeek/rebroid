@@ -60,10 +60,10 @@ DrawerOverlay.displayName = 'DrawerOverlay'
 
 const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Popup>,
-  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Popup>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Popup> & { backdropClassName?: string }
+>(({ className, backdropClassName, children, ...props }, ref) => (
   <DrawerPortal>
-    <DrawerOverlay />
+    <DrawerOverlay className={backdropClassName} />
     {/* Clipping keeps the translated popup from turning its viewport into a scroll container during a swipe. */}
     <DrawerPrimitive.Viewport className='pointer-events-none fixed inset-0 z-50 flex items-end overflow-clip'>
       <DrawerPrimitive.Popup

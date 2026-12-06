@@ -69,7 +69,7 @@ const SheetContent = React.forwardRef<React.ElementRef<typeof SheetPrimitive.Pop
         className={cn(sheetVariants({ side }), dialogSurfaceClassName, 'rounded-none! border-0!', className)}
         {...props}
       >
-        <SheetPrimitive.Close className='touch-control absolute right-4 top-4 inline-flex items-center justify-center rounded-control opacity-70 ring-offset-background transition-[background-color,opacity] hover:bg-surface-band/80 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[open]:bg-surface-band'>
+        <SheetPrimitive.Close className='touch-control absolute right-4 top-4 inline-flex items-center justify-center rounded-full opacity-70 ring-offset-background transition-[background-color,opacity] hover:bg-surface-band/80 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[open]:bg-surface-band'>
           <IconX
             aria-hidden
             className='size-4'
@@ -97,7 +97,7 @@ const SheetTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Title
     ref={ref}
-    className={cn('text-lg font-medium text-foreground', className)}
+    className={cn('text-lg font-medium wrap-anywhere text-foreground', className)}
     {...props}
   />
 ))
