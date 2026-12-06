@@ -1,4 +1,5 @@
 import { summarizeFrameGaps } from "./frame-gap-metrics.js";
+import type { FragmentedMp4Fragment } from "./fragmented-mp4.js";
 import type { DisplayFrameSize } from "@rebroid/android-application-core/viewer-stream";
 
 type VideoFrameCallbackMetadata = {
@@ -14,14 +15,6 @@ type VideoWithFrameCallback = HTMLVideoElement & {
   ) => number;
   cancelVideoFrameCallback?: (handle: number) => void;
 };
-
-interface MseMediaSegment {
-  epoch: number;
-  segment: ArrayBuffer;
-  durationMs: number;
-  sourcePtsOriginUs: number;
-  samples: Array<{ sequence: number; timestampUs: number }>;
-}
 
 interface MseMetricsSnapshot {
   decodedFps?: number;
@@ -48,7 +41,9 @@ interface QueuedSegment {
 
 const maximumAppendQueueMs = 500;
 const maximumAppendQueueBytes = 16 * 1024 * 1024;
-const maximumHistoryMs = 500;
+const maximumHistoryMs = 3_000;
+const pruneIntervalSeconds = 1;
+const hardCatchUpMs = 350;
 const minimumTargetMs = 20;
 const maximumTargetMs = 40;
 const nominalFrameDurationMs = 1_000 / 60;
@@ -66,10 +61,13 @@ export class MseVideoPlayer {
   private markers: Array<{
     mediaTime: number;
     sequence: number;
+    keyFrame: boolean;
   }> = [];
+  private presentedKeyFrameTime = 0;
   private frameCallbackHandle: number | null = null;
   private firstFramePresented = false;
   private presentedFrames = 0;
+  private lastCompositorFrame: number | undefined;
   private lastReportedPresentedFrames = 0;
   private lastReportedDecodedFrames = 0;
   private lastReportedDroppedFrames = 0;
@@ -84,6 +82,7 @@ export class MseVideoPlayer {
   private targetMs = minimumTargetMs;
   private stableSamples = 0;
   private bufferedLeadMs = 0;
+  private lastPruneTime = -Infinity;
 
   constructor(
     private readonly video: HTMLVideoElement,
@@ -117,10 +116,15 @@ export class MseVideoPlayer {
     this.epoch = epoch;
     this.sourcePtsOriginUs = sourcePtsOriginUs;
     this.markers = [];
+    this.presentedKeyFrameTime = 0;
     this.highestDecodedSequence = undefined;
     this.highestPresentedSequence = undefined;
     this.highestPresentedTimestampUs = undefined;
     this.firstFramePresented = false;
+    this.lastCompositorFrame = undefined;
+    this.lastPresentedAt = null;
+    this.lastPruneTime = -Infinity;
+    this.video.playbackRate = 1;
     const mediaSource = new MediaSource();
     this.mediaSource = mediaSource;
     this.objectUrl = URL.createObjectURL(mediaSource);
@@ -180,7 +184,7 @@ export class MseVideoPlayer {
     this.startFrameCallbacks(expectedSize);
   }
 
-  appendMedia(segment: MseMediaSegment): void {
+  appendMedia(segment: FragmentedMp4Fragment & { epoch: number }): void {
     if (
       !this.mediaSource ||
       segment.epoch !== this.epoch ||
@@ -207,6 +211,7 @@ export class MseVideoPlayer {
         mediaTime:
           Math.max(0, sample.timestampUs - segment.sourcePtsOriginUs) / 1e6,
         sequence: sample.sequence,
+        keyFrame: sample.keyFrame,
       })),
     );
     if (this.markers.length > 600) {
@@ -388,27 +393,39 @@ export class MseVideoPlayer {
       return;
     }
     const end = sourceBuffer.buffered.end(sourceBuffer.buffered.length - 1);
-    const targetTime = Math.max(
-      sourceBuffer.buffered.start(0),
-      end - this.targetMs / 1_000,
-    );
+    const start = sourceBuffer.buffered.start(sourceBuffer.buffered.length - 1);
+    const targetTime = Math.max(start, end - this.targetMs / 1_000);
     this.bufferedLeadMs = Math.max(0, (end - this.video.currentTime) * 1_000);
     if (
-      !Number.isFinite(this.video.currentTime) ||
-      this.video.currentTime < targetTime - 0.04 ||
-      this.video.currentTime > end
+      !this.video.seeking &&
+      (!Number.isFinite(this.video.currentTime) ||
+        this.video.currentTime < start ||
+        (this.firstFramePresented && this.bufferedLeadMs > hardCatchUpMs))
     ) {
       this.video.currentTime = targetTime;
       this.bufferedLeadMs = Math.max(0, (end - this.video.currentTime) * 1_000);
     }
-    const removeBefore = this.video.currentTime - maximumHistoryMs / 1_000;
+    // Drain ordinary arrival bursts without repeatedly seeking through a GOP.
+    if (this.firstFramePresented && this.bufferedLeadMs > this.targetMs + 150) {
+      this.video.playbackRate = 1.03;
+    } else if (this.bufferedLeadMs <= this.targetMs + 100) {
+      this.video.playbackRate = 1;
+    }
+    // Removal may extend to the following keyframe. Keep the whole GOP on screen,
+    // including across a long idle interval or a seek still awaiting presentation.
+    const removeBefore = Math.min(
+      this.video.currentTime - maximumHistoryMs / 1_000,
+      this.presentedKeyFrameTime - 0.001,
+    );
     if (
       this.queue.length === 0 &&
       !sourceBuffer.updating &&
+      removeBefore >= this.lastPruneTime + pruneIntervalSeconds &&
       removeBefore > sourceBuffer.buffered.start(0)
     ) {
       try {
         sourceBuffer.remove(0, removeBefore);
+        this.lastPruneTime = removeBefore;
       } catch {
         // A subsequent update cycle will retry pruning.
       }
@@ -438,7 +455,15 @@ export class MseVideoPlayer {
             return;
           }
           const mediaTime = metadata.mediaTime ?? this.video.currentTime;
-          this.presentedFrames += 1;
+          // Firefox can coalesce callbacks for several compositor submissions.
+          const count = metadata.presentedFrames;
+          const previous = this.lastCompositorFrame;
+          const advance =
+            count !== undefined && previous !== undefined && count >= previous
+              ? count - previous
+              : 1;
+          this.presentedFrames += advance;
+          this.lastCompositorFrame = count;
           if (this.lastPresentedAt !== null) {
             this.frameGapsMs.push(now - this.lastPresentedAt);
           }
@@ -446,6 +471,8 @@ export class MseVideoPlayer {
           this.freezeActive = false;
           for (const marker of this.markers) {
             if (marker.mediaTime <= mediaTime + 0.001) {
+              if (marker.keyFrame)
+                this.presentedKeyFrameTime = marker.mediaTime;
               this.highestPresentedSequence = marker.sequence;
               this.highestPresentedTimestampUs =
                 this.sourcePtsOriginUs + marker.mediaTime * 1e6;

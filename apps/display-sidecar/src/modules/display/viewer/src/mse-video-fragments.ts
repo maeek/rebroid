@@ -1,6 +1,7 @@
 import {
   FragmentedMp4Muxer,
   type FragmentedMp4Configuration,
+  type FragmentedMp4Fragment,
   type FragmentedMp4Sample,
 } from "./fragmented-mp4.js";
 
@@ -14,14 +15,7 @@ export type MseVideoFragmentMessage =
       sourcePtsOriginUs: number;
       segment: ArrayBuffer;
     }
-  | {
-      type: "mse-segment";
-      epoch: number;
-      durationMs: number;
-      sourcePtsOriginUs: number;
-      samples: Array<{ sequence: number; timestampUs: number }>;
-      segment: ArrayBuffer;
-    };
+  | ({ type: "mse-segment"; epoch: number } & FragmentedMp4Fragment);
 
 export class MseVideoFragments {
   private readonly muxer = new FragmentedMp4Muxer();

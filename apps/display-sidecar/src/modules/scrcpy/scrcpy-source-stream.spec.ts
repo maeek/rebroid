@@ -184,7 +184,8 @@ test("a warm consumer skips an oversized cached GOP and starts at the next IDR",
 
 test("a cached GOP dropped under backpressure requests an IDR only if the consumer still needs one", async (t) => {
   for (const liveKeyFrame of [false, true]) {
-    await t.test(liveKeyFrame ? "live IDR" : "live delta", async () => {
+    await t.test(liveKeyFrame ? "live IDR" : "live delta", async (t) => {
+      t.mock.timers.enable({ apis: ["setTimeout"] });
       let resets = 0;
       const source = new ScrcpySourceStream(
         () => undefined,
@@ -217,6 +218,8 @@ test("a cached GOP dropped under backpressure requests an IDR only if the consum
         source.writeVideo(packet(51_001n, { keyFrame: liveKeyFrame }));
         await Promise.resolve();
         assert.equal(sink.snapshot().video.awaitingKeyFrame, !liveKeyFrame);
+        assert.equal(resets, 0);
+        t.mock.timers.tick(1000);
         assert.equal(resets, liveKeyFrame ? 0 : 1);
       } finally {
         attachment.detach();
@@ -454,54 +457,60 @@ test("rotation carries new parameter sets and IDRs on the negotiated peer until 
   assert.equal(source.isOpen(), true);
 });
 
-test("live WebSocket overflow asks for one IDR and resumes without detaching either consumer", async () => {
-  const resets: string[] = [];
-  const source = new ScrcpySourceStream(
-    () => undefined,
-    () => undefined,
-    (reason) => {
-      resets.push(reason);
-      return true;
-    },
-  );
-  source.writeVideo(packet(0n, { config: true }));
-  source.writeVideo(packet(1_000n, { keyFrame: true }));
-  const sibling = source.attach(fakeSink().sink);
-  const delivered: number[] = [];
-  let blocked: Promise<void> | undefined;
-  let releaseWrite!: () => void;
-  const sink = new QueuedScrcpyMediaSink({
-    isOpen: () => true,
-    onClose: () => undefined,
-    writeStatus: () => undefined,
-    writeVideo: async (frame) => {
-      delivered.push(frame.readUInt16BE(6));
-      await blocked;
-    },
-    writeAudio: async () => undefined,
-    close: () => undefined,
-  });
-  const attachment = source.attach(sink);
-  try {
-    await setImmediate();
-    assert.deepEqual(delivered, [5, 6]);
-    blocked = new Promise<void>((resolve) => {
-      releaseWrite = resolve;
+for (const naturalIdr of [false, true]) {
+  test(`WebSocket overflow recovers with a ${naturalIdr ? "natural" : "requested"} IDR without detaching either consumer`, async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const resets: string[] = [];
+    const source = new ScrcpySourceStream(
+      () => undefined,
+      () => undefined,
+      (reason) => {
+        resets.push(reason);
+        return true;
+      },
+    );
+    source.writeVideo(packet(0n, { config: true }));
+    source.writeVideo(packet(1_000n, { keyFrame: true }));
+    const sibling = source.attach(fakeSink().sink);
+    const delivered: number[] = [];
+    let blocked: Promise<void> | undefined;
+    let releaseWrite!: () => void;
+    const sink = new QueuedScrcpyMediaSink({
+      isOpen: () => true,
+      onClose: () => undefined,
+      writeStatus: () => undefined,
+      writeVideo: async (frame) => {
+        delivered.push(frame.readUInt16BE(6));
+        await blocked;
+      },
+      writeAudio: async () => undefined,
+      close: () => undefined,
     });
-    for (let step = 1n; step <= 12n; step++)
-      source.writeVideo(packet(1_000n + step * 16_667n));
-    await Promise.resolve();
-    assert.deepEqual(resets, ["consumer-queue-overflow"]);
-    releaseWrite();
-    blocked = undefined;
-    source.writeVideo(packet(220_000n, { keyFrame: true }));
-    source.writeVideo(packet(237_000n));
-    await setImmediate();
-    assert.deepEqual(delivered, [5, 6, 0, 5, 6, 0]);
-    assert.equal(source.consumerCount(), 2);
-  } finally {
-    releaseWrite?.();
-    attachment.detach();
-    sibling.detach();
-  }
-});
+    const attachment = source.attach(sink);
+    try {
+      await setImmediate();
+      assert.deepEqual(delivered, [5, 6]);
+      blocked = new Promise<void>((resolve) => {
+        releaseWrite = resolve;
+      });
+      for (let step = 1n; step <= 12n; step++)
+        source.writeVideo(packet(1_000n + step * 16_667n));
+      await Promise.resolve();
+      t.mock.timers.tick(naturalIdr ? 500 : 1_000);
+      assert.deepEqual(resets, naturalIdr ? [] : ["consumer-queue-overflow"]);
+      releaseWrite();
+      blocked = undefined;
+      source.writeVideo(packet(220_000n, { keyFrame: true }));
+      source.writeVideo(packet(237_000n));
+      await setImmediate();
+      assert.deepEqual(delivered, [5, 6, 0, 5, 6, 0]);
+      t.mock.timers.tick(1_000);
+      assert.deepEqual(resets, naturalIdr ? [] : ["consumer-queue-overflow"]);
+      assert.equal(source.consumerCount(), 2);
+    } finally {
+      releaseWrite?.();
+      attachment.detach();
+      sibling.detach();
+    }
+  });
+}

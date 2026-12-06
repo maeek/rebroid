@@ -96,6 +96,7 @@ To measure bridge capacity, run the [receiver benchmark](../apps/display-sidecar
 from `apps/display-sidecar/webrtc-bridge` with `WEBRTC_BENCH_PEERS=8,32,64,96 go test -run '^TestWebRTCCapacity$' -v -count=1`.
 It injects synthetic video and Opus over Unix sockets. A single bridge UDP port serves independent Pion receivers in the same test process.
 The receivers check RTP sequence numbers, complete frame sizes and deadlines, including reordered packets and retransmissions.
+Use `WEBRTC_BENCH_LINK=remote` to share a simulated 32 Mbps outbound link, a 96 KiB router queue and 15 ms of one-way propagation across the test peers. The return path uses loopback. Check `missingIDR` alongside FPS. An incomplete keyframe can interrupt playback until the next keyframe arrives.
 `holding60` counts receivers that received every 60 fps frame within 50 ms of its source deadline.
 `WEBRTC_BENCH_SECONDS` selects the measured duration after a two-second warmup.
 

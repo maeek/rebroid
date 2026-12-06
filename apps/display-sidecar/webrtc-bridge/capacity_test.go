@@ -201,7 +201,16 @@ func TestWebRTCCapacity(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			mux := webrtc.NewICEUDPMux(nil, conn)
+			var outbound net.PacketConn = conn
+			switch profile := os.Getenv("WEBRTC_BENCH_LINK"); profile {
+			case "", "loopback":
+			case "remote":
+				outbound = newCapacityLink(t, conn)
+			default:
+				conn.Close()
+				t.Fatalf("unknown link profile %q", profile)
+			}
+			mux := webrtc.NewICEUDPMux(nil, outbound)
 			t.Cleanup(func() { _ = mux.Close() })
 			setting := loopbackICE()
 			setting.SetICEUDPMux(mux)

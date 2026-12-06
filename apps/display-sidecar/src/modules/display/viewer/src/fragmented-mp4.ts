@@ -17,9 +17,9 @@ export interface FragmentedMp4Sample {
   data: Uint8Array<ArrayBufferLike>;
 }
 
-interface FragmentedMp4Fragment {
+export interface FragmentedMp4Fragment {
   segment: ArrayBuffer;
-  samples: Array<{ sequence: number; timestampUs: number }>;
+  samples: Array<Omit<FragmentedMp4Sample, "data">>;
   durationMs: number;
   sourcePtsOriginUs: number;
 }
@@ -386,9 +386,10 @@ export class FragmentedMp4Muxer {
       (videoTimescale / 1_000);
     return {
       segment,
-      samples: inputSamples.map(({ sequence, timestampUs }) => ({
+      samples: inputSamples.map(({ sequence, timestampUs, keyFrame }) => ({
         sequence,
         timestampUs,
+        keyFrame,
       })),
       durationMs,
       sourcePtsOriginUs: this.sourcePtsOriginUs,

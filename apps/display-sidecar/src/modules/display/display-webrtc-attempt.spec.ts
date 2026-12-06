@@ -444,11 +444,14 @@ test("a connected peer handles bursts without RTCP feedback", async (t) => {
           assert.deepEqual(sentFlags, [5, 6, 0, 0, 0, 0, 0, 0]);
           return;
         }
+        t.mock.timers.enable({ apis: ["setTimeout"] });
         for (let step = 1n; step <= 12n; step++) {
           writeVideo(1_000n + step * 16_667n, "delta");
         }
         if (sameBatchIdr) writeVideo(220_000n, "idr");
         await Promise.resolve();
+        assert.equal(requestReset.mock.callCount(), 0);
+        t.mock.timers.tick(1000);
         assert.equal(requestReset.mock.callCount(), sameBatchIdr ? 0 : 1);
         if (!sameBatchIdr) {
           writeVideo(2_000_000n, "delta");

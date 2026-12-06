@@ -106,7 +106,9 @@ const createVideo = () => ({
   },
 });
 
-test("Firefox MSE batches VFR fragments without treating PTS gaps as append backlog", async () => {
+test("Firefox MSE batches VFR fragments without treating PTS gaps as append backlog", async (t) => {
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
   const originalMediaSource = globalThis.MediaSource;
   const originalWindow = globalThis.window;
   const originalCreateObjectUrl = URL.createObjectURL;
@@ -148,6 +150,7 @@ test("Firefox MSE batches VFR fragments without treating PTS gaps as append back
         samples: [
           {
             sequence: index + 1,
+            keyFrame: index % 3 === 0,
             timestampUs: 1_000_000 + index * 1_000_000,
           },
         ],
@@ -159,8 +162,43 @@ test("Firefox MSE batches VFR fragments without treating PTS gaps as append back
     assert.equal(mediaSource.sourceBuffer.appended.length, 2);
     assert.equal(mediaSource.sourceBuffer.appended[1].byteLength, 320);
 
+    const buffer = mediaSource.sourceBuffer;
+    let end = 0.25;
+    buffer.buffered = { length: 1, start: () => 0, end: () => end };
+    buffer.completeAppend();
+    assert.equal(video.currentTime, 0, "play the first buffered frame");
     video.frameCallback(performance.now(), { mediaTime: 0 });
     assert.equal(firstFrames.length, 1);
+    video.frameCallback(performance.now(), {
+      mediaTime: 0.02,
+      presentedFrames: 2,
+    });
+    video.frameCallback(performance.now(), {
+      mediaTime: 0.08,
+      presentedFrames: 6,
+    });
+    now = 1000;
+    assert.equal(player.snapshot(true).presentedFps, 6);
+    buffer.completeAppend();
+    assert.equal(video.currentTime, 0, "absorb a burst without seeking");
+    assert.equal(video.playbackRate, 1.03);
+    video.currentTime = 0.23;
+    buffer.completeAppend();
+    assert.equal(video.playbackRate, 1);
+    end = 4;
+    const removals = [];
+    buffer.remove = (...range) => removals.push(range);
+    buffer.completeAppend();
+    assert.ok(video.currentTime > 3.9);
+    assert.deepEqual(
+      removals,
+      [],
+      "keep the GOP still on screen after seeking",
+    );
+    video.frameCallback(performance.now(), { mediaTime: 3.95 });
+    buffer.completeAppend();
+    buffer.completeAppend();
+    assert.equal(removals.length, 1, "remove completion must not loop");
 
     const retiredCallback = video.frameCallback;
     player.initialize("avc1.42C029", new ArrayBuffer(16), 2_000_000, 2, {

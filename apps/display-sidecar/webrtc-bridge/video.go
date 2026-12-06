@@ -11,11 +11,11 @@ import (
 )
 
 const (
-	videoClockRate         = uint64(90_000)
-	videoRTPMTU            = uint16(1_200)
-	keyFrameBurstPackets   = 16
-	keyFramePacketInterval = 75 * time.Microsecond
-	keyFramePacingWindow   = 8 * time.Millisecond
+	videoClockRate      = uint64(90_000)
+	videoRTPMTU         = uint16(1_200)
+	videoBurstPackets   = 8
+	videoPacketInterval = 240 * time.Microsecond
+	videoPacingWindow   = 14 * time.Millisecond
 )
 
 func streamH264(
@@ -74,12 +74,12 @@ func streamH264(
 		writeStarted := time.Now()
 		recovery.beginFrame(rtpTimestamp, unit)
 		for i, fragment := range fragments {
-			// A back-to-back IDR can overflow the receiver's UDP buffer.
-			// Count time spent writing toward each deadline, and cap pacing for a large IDR.
-			if frame.keyFrame && i > 0 && i%keyFrameBurstPackets == 0 {
+			// A back-to-back burst of RTP fragments can overflow the receiver's UDP buffer.
+			// Include write time and finish pacing inside a 60 Hz frame interval.
+			if i > 0 && i%videoBurstPackets == 0 {
 				offset := min(
-					keyFramePacketInterval*time.Duration(i),
-					keyFramePacingWindow*time.Duration(i)/time.Duration(len(fragments)),
+					videoPacketInterval*time.Duration(i),
+					videoPacingWindow*time.Duration(i)/time.Duration(len(fragments)),
 				)
 				time.Sleep(time.Until(writeStarted.Add(offset)))
 				if ctx.Err() != nil {

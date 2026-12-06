@@ -142,9 +142,9 @@ export const connectWebrtcBridge = (
         videoResetGeneration = reset?.generation;
       }
       const flushed = writeMedia(video, payload);
-      if (video.writableLength > 0 || !video.writable) return flushed;
+      if (video.writableNeedDrain || !video.writable) return flushed;
       // Local IPC can accept a burst before Node runs its write callbacks.
-      // Only a write still buffered on the socket should stall the media queue.
+      // Wait for completion once Node signals backpressure.
       void flushed.catch((error: Error) => video.destroy(error));
     },
     writeAudio: (payload) => writeMedia(audio, payload),

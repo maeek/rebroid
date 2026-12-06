@@ -99,31 +99,48 @@ func TestCancelledPeerDiscardsBufferedAudio(t *testing.T) {
 }
 
 type cancellingTrack struct {
-	writes int
-	cancel context.CancelFunc
+	writes      int
+	cancelAfter int
+	cancel      context.CancelFunc
 }
 
 func (track *cancellingTrack) WriteRTP(*rtp.Packet) error {
 	track.writes++
-	if track.writes == keyFrameBurstPackets {
+	if track.writes == track.cancelAfter {
 		track.cancel()
 	}
 	return nil
 }
 
-func TestClosingPeerDuringKeyframeStopsAtNextBurst(t *testing.T) {
+func TestClosingPeerDuringLargeFrameStopsAtNextBurst(t *testing.T) {
 	config := []byte{0, 0, 1, 0x67, 0x42, 0xe0, 0x1f, 0, 0, 1, 0x68, 0xce, 6, 0xe2}
-	key := append([]byte{0, 0, 1, 0x65}, bytes.Repeat([]byte{0x55}, 128*1024)...)
-	input := bytes.NewBuffer(encodedMediaFrame(mediaKindVideo, 0, 0, mediaFlagConfig, config))
-	input.Write(encodedMediaFrame(mediaKindVideo, 1, 1, mediaFlagKey, key))
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	track := &cancellingTrack{cancel: cancel}
-	var metrics bridgeMetrics
-	if err := streamH264(ctx, input, track, &metrics, &videoRecovery{}, &sourceTimeline{}, func(stdoutMessage) {}); err != nil {
-		t.Fatal(err)
-	}
-	if track.writes != keyFrameBurstPackets || metrics.videoFrames.Load() != 0 {
-		t.Fatalf("wrote %d packets and completed %d frames during cancellation", track.writes, metrics.videoFrames.Load())
+	for _, key := range []bool{true, false} {
+		name, flags, nal := "delta", uint16(0), byte(0x41)
+		if key {
+			name, flags, nal = "keyframe", mediaFlagKey, 0x65
+		}
+		t.Run(name, func(t *testing.T) {
+			input := bytes.NewBuffer(encodedMediaFrame(mediaKindVideo, 0, 0, mediaFlagConfig, config))
+			completed := uint64(0)
+			cancelAfter := videoBurstPackets
+			if !key {
+				// Bootstrap with a single IDR and its aggregated parameter sets.
+				input.Write(encodedMediaFrame(mediaKindVideo, 1, 1, mediaFlagKey, []byte{0, 0, 1, 0x65, 1}))
+				completed = 1
+				cancelAfter += 2
+			}
+			large := append([]byte{0, 0, 1, nal}, bytes.Repeat([]byte{0x55}, 128*1024)...)
+			input.Write(encodedMediaFrame(mediaKindVideo, 2, 16_668, flags, large))
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			track := &cancellingTrack{cancel: cancel, cancelAfter: cancelAfter}
+			var metrics bridgeMetrics
+			if err := streamH264(ctx, input, track, &metrics, &videoRecovery{}, &sourceTimeline{}, func(stdoutMessage) {}); err != nil {
+				t.Fatal(err)
+			}
+			if track.writes != cancelAfter || metrics.videoFrames.Load() != completed {
+				t.Fatalf("wrote %d packets and completed %d frames during cancellation", track.writes, metrics.videoFrames.Load())
+			}
+		})
 	}
 }

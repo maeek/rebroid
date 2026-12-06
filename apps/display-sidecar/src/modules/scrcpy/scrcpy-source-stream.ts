@@ -26,6 +26,7 @@ interface Consumer {
   negotiatedProfile?: string;
   resolveClosed: () => void;
   detached: boolean;
+  overflowTimer?: NodeJS.Timeout;
 }
 
 interface BootstrapWaiter {
@@ -301,6 +302,7 @@ export class ScrcpySourceStream implements ScrcpyMediaSink {
       return;
     }
     consumer.detached = true;
+    clearTimeout(consumer.overflowTimer);
     this.consumers.delete(consumerId);
     if (closeSink && consumer.sink.isOpen()) {
       consumer.sink.close(closeCode, reason);
@@ -494,8 +496,11 @@ export class ScrcpySourceStream implements ScrcpyMediaSink {
       if (error) this.detachConsumer(consumer.id, true, error.message);
     });
     if (!overflow) return;
-    // A keyframe later in the same batch can satisfy recovery.
-    queueMicrotask(() => {
+    // Give this consumer one normal (one-second) GOP to recover locally.
+    // The timer also handles a static display that produces no further frames.
+    clearTimeout(consumer.overflowTimer);
+    consumer.overflowTimer = setTimeout(() => {
+      consumer.overflowTimer = undefined;
       if (
         !consumer.detached &&
         consumer.sink.isOpen() &&
@@ -503,6 +508,7 @@ export class ScrcpySourceStream implements ScrcpyMediaSink {
       ) {
         this.requestReset("consumer-queue-overflow");
       }
-    });
+    }, 1_000);
+    consumer.overflowTimer.unref();
   }
 }

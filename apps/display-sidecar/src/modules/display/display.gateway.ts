@@ -51,7 +51,10 @@ export class DisplayGateway implements OnGatewayConnection {
         bitrate: url.searchParams.get("bitrate"),
       });
       let attachment: ScrcpyStreamAttachment | null = null;
+      // Allow one frame interval of buffered video at 30 fps before waiting for a flush.
+      const videoHighWaterBytes = Math.ceil(profile.bitrate / 8 / 30);
       const sink = new QueuedScrcpyMediaSink({
+        allowShortVideoBursts: true,
         allowClipboard: session.capabilities.includes("clipboard"),
         isOpen: () => client.readyState === WebSocket.OPEN,
         onClose: (listener) => client.once("close", listener),
@@ -59,7 +62,7 @@ export class DisplayGateway implements OnGatewayConnection {
         writeVideo: (payload) => {
           const flushed = this.writeBinary(client, payload);
           if (
-            client.bufferedAmount > 0 ||
+            client.bufferedAmount >= videoHighWaterBytes ||
             client.readyState !== WebSocket.OPEN
           ) {
             return flushed;

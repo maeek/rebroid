@@ -417,7 +417,8 @@ async function decodeVideo(
         mp4Configuration,
         (message) => {
           postMessage(message, [message.segment]);
-          if (message.type === "mse-init") armFirstFrameTimer(generation);
+          if (message.type === "mse-init" && !firstFrameTimer)
+            armFirstFrameTimer(generation);
         },
       );
     }
