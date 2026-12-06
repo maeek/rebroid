@@ -26,7 +26,7 @@ import {
   requestApplicationStartAction,
   requestApplicationStopAction
 } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
+import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
 import {
   appGalleryStatusParam,
@@ -49,11 +49,13 @@ export const useAppsListController = ({
   yourApps,
   appsLoadedAt,
   inventoryFilter,
+  orchestratorError,
   initialSettings
 }: {
   canStop: boolean
   canDelete: boolean
   currentOwnerUserId: string
+  orchestratorError?: string | null
   inventoryFilter?: (app: AppGalleryItem) => boolean
   yourApps: AppGalleryItem[]
   appsLoadedAt?: number
@@ -101,6 +103,8 @@ export const useAppsListController = ({
   const {
     data: refreshedApps,
     isFetched,
+    error: queryError,
+    refetch: refreshManaged,
     isError: refreshError
   } = useQuery({
     queryKey: ['applications', 'list', currentOwnerUserId, appsLoadedAt],
@@ -132,8 +136,8 @@ export const useAppsListController = ({
   }, [])
 
   useEffect(() => {
-    applyRefresh(yourApps, true)
-  }, [applyRefresh, yourApps])
+    if (!orchestratorError) applyRefresh(yourApps, true)
+  }, [applyRefresh, yourApps, orchestratorError])
 
   useEffect(() => {
     if (isFetched && refreshedApps) applyRefresh(refreshedApps.map(toAppGalleryItem))
@@ -232,7 +236,9 @@ export const useAppsListController = ({
     clearSelection()
   }
 
-  const sortedApps = useMemo(() => sortApps(apps, sortMode), [apps, sortMode])
+  const accessDenied =
+    queryError instanceof ActionResultError && ['unauthenticated', 'forbidden'].includes(queryError.failure.code)
+  const sortedApps = useMemo(() => (accessDenied ? [] : sortApps(apps, sortMode)), [accessDenied, apps, sortMode])
   const visibleApps = useMemo(() => {
     if (inventoryFilter) return sortedApps.filter(inventoryFilter)
     const scopedApps =
@@ -370,7 +376,8 @@ export const useAppsListController = ({
   return {
     allApps: sortedApps,
     visibleApps,
-    refreshError,
+    refreshManaged,
+    managedUnavailable: refreshError || (Boolean(orchestratorError) && refreshedApps === undefined),
     search,
     setSearch,
     statusFilter,
@@ -378,6 +385,6 @@ export const useAppsListController = ({
     ownershipFilter,
     setOwnershipFilter,
     contextValue,
-    hasApps: apps.length > 0
+    hasApps: sortedApps.length > 0
   }
 }

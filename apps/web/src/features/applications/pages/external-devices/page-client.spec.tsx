@@ -293,6 +293,56 @@ describe('external devices console', () => {
     expect(screen.getByRole('link', { name: `Connection details — ${vm.name}` })).toBeVisible()
   })
 
+  it.each(['offline', 'disconnected'] as const)(
+    'shows a failed %s connect next to the retry and keeps the address editable',
+    async state => {
+      render(
+        <ExternalDetailConnection
+          initial={vm}
+          enabled
+          canEnroll
+          canUse
+          owned
+        />
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Use a new address or port' }))
+      const address = screen.getByRole('textbox', { name: 'Current IP address and connection port' })
+      fireEvent.change(address, { target: { value: '192.168.1.20:38115' } })
+      vi.mocked(sendBff).mockResolvedValueOnce({
+        ...vm,
+        connection: { ...disconnected, state, attemptId, failure: state === 'offline' ? 'transport_unavailable' : null }
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent('Could not connect to the device')
+      expect(alert).toHaveTextContent(/address and port/)
+      expect(address).toHaveValue('192.168.1.20:38115')
+      vi.mocked(sendBff).mockResolvedValueOnce({
+        ...vm,
+        connection: { ...disconnected, state: 'awaiting_verification', attemptId }
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Retry connection' }))
+      expect(await screen.findByRole('heading', { name: 'Verify your phone' })).toBeVisible()
+      expect(screen.queryByRole('alert')).toBeNull()
+    }
+  )
+
+  it('reports a rejected Connect request and keeps retry available', async () => {
+    render(
+      <ExternalDetailConnection
+        initial={vm}
+        enabled
+        canEnroll
+        canUse
+        owned
+      />
+    )
+    vi.mocked(sendBff).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server.')
+    expect(screen.getByRole('button', { name: 'Retry connection' })).toBeEnabled()
+  })
+
   it('opens the verified viewer after a Shell code when notification delivery is unconfirmed', async () => {
     const waiting = { ...vm, connection: { ...disconnected, state: 'awaiting_verification' as const, attemptId } }
     render(

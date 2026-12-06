@@ -47,7 +47,11 @@ export function ExternalDetailConnection({
   return (
     <>
       <ExternalDeviceConnection
-        key={device.connection.attemptId ?? device.id}
+        key={
+          device.connection.state === 'offline' || device.connection.state === 'disconnected'
+            ? device.id
+            : (device.connection.attemptId ?? device.id)
+        }
         device={device}
         enabled={enabled}
         canEnroll={canEnroll}

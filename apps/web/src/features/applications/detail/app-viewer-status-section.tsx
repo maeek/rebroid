@@ -38,6 +38,19 @@ export const AppViewerStatusSection = ({
             <Notice
               tone={tone}
               title={title.charAt(0).toUpperCase() + title.slice(1)}
+              details={
+                showErrorDetails &&
+                app.applicationError && (
+                  <span>
+                    {[
+                      app.applicationError.phase,
+                      app.applicationError.code === 'unknown' ? null : app.applicationError.code
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                )
+              }
               actions={
                 isError && canDiagnose ? (
                   <Button
@@ -57,11 +70,6 @@ export const AppViewerStatusSection = ({
                 />
               ) : null}
               {hint ? <p className='text-sm'>{hint}</p> : null}
-              {showErrorDetails && app.applicationError ? (
-                <p className='text-xs text-foreground-muted'>
-                  Reference: {app.applicationError.code} · {app.applicationError.phase}
-                </p>
-              ) : null}
             </Notice>
           ) : null}
           {app.recreateContainerOnNextStart ? (

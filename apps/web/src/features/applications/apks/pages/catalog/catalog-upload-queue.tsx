@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Surface } from '@/components/ui/surface'
 import { uploadApkWithProgress } from '@/features/applications/apks/upload'
+import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatBytes } from '@/lib/format-bytes'
 
 type UploadItem = {
@@ -59,7 +60,7 @@ export const useLibraryUploads = (refresh: () => Promise<void>) => {
         } catch (error) {
           update(index, {
             status: 'failed',
-            error: error instanceof Error ? error.message : 'APK upload failed.'
+            error: getDisplayErrorMessage(error, 'APK upload failed.')
           })
         }
       }

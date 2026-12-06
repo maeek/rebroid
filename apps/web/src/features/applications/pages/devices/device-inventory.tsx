@@ -43,7 +43,11 @@ import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 
 type Props = {
   openedAt: Record<string, number>
-  managed: Awaited<ReturnType<typeof getAppsListPageData>>
+  managed: Omit<Awaited<ReturnType<typeof getAppsListPageData>>, 'apps' | 'orchestratorError' | 'appsLoadedAt'> & {
+    apps: AppGalleryItem[]
+    orchestratorError: string | null
+    appsLoadedAt?: number
+  }
   external: ExternalInventory | null
   externalError: boolean
 }
@@ -64,7 +68,8 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
     visibleApps,
     hasApps,
     contextValue: c,
-    refreshError
+    refreshManaged,
+    managedUnavailable
   } = useAppsListController({ ...managed, yourApps: managed.apps, inventoryFilter })
   const rows = useMemo(
     () =>
@@ -149,19 +154,26 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
     canConnect: external?.canConnect === true,
     externalEnabled: external?.availability.enabled === true
   }
-  const managedError = !!managed.orchestratorError || refreshError
   const add = addDeviceAction(managed.canCreate, access.canEnroll && access.externalEnabled && !externalError)
+  const retryInventory = () =>
+    retry(async () => {
+      router.refresh()
+      if (managedUnavailable) await refreshManaged()
+    })
   const retryButton = (
     <Button
       size='sm'
       variant='outline'
       disabled={retrying}
-      onClick={() => retry(() => router.refresh())}
+      onClick={retryInventory}
     >
-      Retry
+      {retrying ? 'Retrying…' : 'Retry'}
     </Button>
   )
-  const unavailable = managedError || externalError
+  const unavailable = managedUnavailable || externalError
+  let unavailableTitle = 'External devices could not be loaded'
+  if (managedUnavailable)
+    unavailableTitle = externalError ? 'Device list unavailable' : 'Virtual devices could not be loaded'
   const hasInventory = hasApps || (external?.devices.length ?? 0) > 0
   const firstUse = !hasInventory && !unavailable
   let emptyDescription = 'Devices you can access will appear here.'
@@ -314,22 +326,24 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
               window.history.replaceState({ deviceInventoryScroll: window.scrollY }, '')
           }}
         >
-          {managedError && (
-            <Notice
-              tone='warning'
-              title='Virtual devices could not be loaded'
-              description='Retry to update virtual devices.'
-              actions={retryButton}
-            />
-          )}
-          {externalError && (
-            <Notice
-              tone='warning'
-              title='External devices could not be loaded'
-              description='Retry to include external devices in the results.'
-              actions={retryButton}
-            />
-          )}
+          {unavailable &&
+            (hasInventory ? (
+              <Notice
+                tone='warning'
+                title={managedUnavailable && externalError ? 'Device list could not be refreshed' : unavailableTitle}
+                description='Showing available devices. Status may be out of date.'
+                actions={retryButton}
+              />
+            ) : (
+              <StateView
+                scope='grid'
+                kind='unavailable'
+                headingLevel={2}
+                title={unavailableTitle}
+                description='Try again to load the device list.'
+                actions={[{ label: 'Retry', pending: retrying, pendingLabel: 'Retrying…', onClick: retryInventory }]}
+              />
+            ))}
           {external?.availability.status && external.availability.status !== 'available' && (
             <AvailabilityNotice
               status={external.availability.status}

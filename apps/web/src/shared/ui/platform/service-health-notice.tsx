@@ -23,8 +23,7 @@ export const ServiceHealthNotice = ({
       title={title ?? state.label}
       description={description ?? state.description}
       actions={actions}
-    >
-      {requestId ? <p className='text-xs text-foreground-muted'>Reference: {requestId}</p> : null}
-    </Notice>
+      requestId={requestId}
+    />
   )
 }

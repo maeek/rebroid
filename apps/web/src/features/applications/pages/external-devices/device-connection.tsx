@@ -17,6 +17,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
+import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
@@ -27,7 +28,6 @@ import type { ExternalDevice, ExternalVerificationInstructions } from '@/shared/
 import type { ExternalDeviceVerificationProof } from '@rebroid/android-application-core/android-device'
 
 const failureMessage = {
-  transport_unavailable: 'Check that the device is still attached, then connect again.',
   verification_required: 'Connect again and verify the new connection.',
   attempt_expired: 'The connection expired. Connect again to continue.',
   broker_unavailable: 'The ADB broker is unavailable. Try again when the service is back.'
@@ -44,6 +44,8 @@ const connectionHelp = {
 type ExternalDeviceInteraction = {
   pending?: string
   error?: string
+  failedAction?: string
+  requestId?: string
   forgetting?: boolean
   verification?: ExternalVerificationInstructions
 }
@@ -69,7 +71,8 @@ export function ExternalDeviceConnection({
   const [delivery, setDelivery] = useState<'sent' | 'unconfirmed'>()
   const [code, setCode] = useState('')
   const codeInput = useRef<HTMLInputElement>(null)
-  const [{ pending, error, forgetting, verification }, setInteraction] = useState<ExternalDeviceInteraction>({})
+  const [{ pending, error, failedAction, requestId, forgetting, verification }, setInteraction] =
+    useState<ExternalDeviceInteraction>({})
   const updateInteraction = (patch: ExternalDeviceInteraction) => setInteraction(current => ({ ...current, ...patch }))
   const { state, attemptId, attachmentId, failure } = device.connection
   const ready = state === 'ready' && Boolean(attachmentId)
@@ -84,7 +87,12 @@ export function ExternalDeviceConnection({
     device.transport === 'usb'
       ? 'Plug the device into its registered USB port, then connect to it.'
       : 'Connect using the saved ADB address. Keep the device online while you verify it.'
-  if (state === 'offline' && failure) help = failureMessage[failure]
+  const connectionFailed = disconnected && (state === 'offline' || Boolean(failure) || failedAction === 'connect')
+  let recovery =
+    device.transport === 'usb'
+      ? 'Check the USB cable and reconnect the device to its registered port.'
+      : 'Check that ADB debugging is on and the device is reachable at its current address and port.'
+  if (failure && failure !== 'transport_unavailable') recovery = failureMessage[failure]
   if (disconnected && newEndpoint !== undefined)
     help =
       'Enter the device’s current ADB address. On a wireless phone, find the IP address and port in Wireless debugging.'
@@ -112,7 +120,7 @@ export function ExternalDeviceConnection({
   const run = async (action: string, proof?: ExternalDeviceVerificationProof, phoneCode?: string) => {
     if (pending) return
     const operation = proof === 'phone_code' && !phoneCode ? 'send-code' : action
-    updateInteraction({ pending: operation, error: undefined })
+    updateInteraction({ pending: operation, error: undefined, failedAction: undefined, requestId: undefined })
     try {
       if (action === 'instructions') {
         const instructions = await sendBff<ExternalVerificationInstructions>(path, { action, attemptId })
@@ -129,7 +137,13 @@ export function ExternalDeviceConnection({
           ? { action, attemptId, proof, code: phoneCode }
           : { action, ...(action === 'connect' && newEndpoint !== undefined && { endpoint: newEndpoint.trim() }) }
       const changed = await sendBff<ExternalDevice>(path, body)
-      if (action === 'connect') setNewEndpoint(undefined)
+      if (action === 'connect') {
+        if (changed.connection.state === 'offline' || changed.connection.state === 'disconnected') {
+          updateInteraction({ failedAction: 'connect' })
+        } else {
+          setNewEndpoint(undefined)
+        }
+      }
       if (operation === 'send-code') setDelivery('sent')
       if (changed.connection.state === 'ready') setCode('')
       if (action !== 'refresh' || changed.connection.attemptId !== attemptId || changed.connection.state !== state) {
@@ -138,7 +152,10 @@ export function ExternalDeviceConnection({
       onChange(changed)
     } catch (cause) {
       const conflict = cause instanceof ActionResultError && cause.failure.status === 409
-      let message = cause instanceof Error ? cause.message : 'The device operation failed.'
+      let message =
+        cause instanceof ActionResultError
+          ? cause.failure.message
+          : getDisplayErrorMessage(cause, 'Try again when the device service is available.')
       const uncertainDelivery = operation === 'send-code' && (conflict || !(cause instanceof ActionResultError))
       if (phoneCode && conflict) {
         message = 'Verification did not complete. Check the six digits in the Shell notification and try again.'
@@ -152,7 +169,12 @@ export function ExternalDeviceConnection({
         }
       }
       if (uncertainDelivery) setDelivery('unconfirmed')
-      else updateInteraction({ error: message })
+      else
+        updateInteraction({
+          failedAction: action,
+          error: message,
+          requestId: cause instanceof ActionResultError ? cause.failure.requestId : undefined
+        })
     } finally {
       updateInteraction({ pending: undefined })
       if (operation === 'send-code') codeInput.current?.focus()
@@ -219,13 +241,23 @@ export function ExternalDeviceConnection({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          {enabled ? (
-            <p className={styles.help}>{help}</p>
-          ) : (
-            <p className={styles.help}>External device connections are unavailable.</p>
+          {(!connectionFailed || !canOpen || !enabled || newEndpoint !== undefined) && (
+            <p className={styles.help}>{enabled ? help : 'External device connections are unavailable.'}</p>
           )}
         </div>
-        {error && !forgetting ? <Notice tone='danger'>{error}</Notice> : null}
+        {!forgetting && !pending && (error || (enabled && connectionFailed)) && (
+          <Notice
+            tone='danger'
+            live='assertive'
+            title={
+              failedAction === 'connect' || (!error && connectionFailed)
+                ? 'Could not connect to the device'
+                : 'Device action failed'
+            }
+            description={error ?? recovery}
+            requestId={requestId}
+          />
+        )}
         {phoneVerification ? (
           <form
             className={styles.codeForm}
@@ -303,7 +335,7 @@ export function ExternalDeviceConnection({
                   Boolean(pending) || (newEndpoint !== undefined && !isExternalAdbTcpEndpoint(newEndpoint.trim()))
                 }
               >
-                Connect
+                {connectionFailed ? 'Retry connection' : 'Connect'}
               </MutationButton>
               {device.transport === 'tcp' && canEnroll && (
                 <Button
@@ -375,7 +407,7 @@ export function ExternalDeviceConnection({
         description={`Remove ${device.name} from Rebroid and end its connection.`}
         confirmLabel='Forget device'
         open={Boolean(forgetting)}
-        onOpenChange={open => updateInteraction({ forgetting: open })}
+        onOpenChange={open => updateInteraction({ forgetting: open, error: undefined, failedAction: undefined })}
         pending={pending === 'forget'}
         pendingLabel='Forgetting…'
         error={error}

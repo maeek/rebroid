@@ -27,7 +27,7 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial?: ActionR
   const menuButton = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [days, setDays] = useState('')
-  const [saveError, setSaveError] = useState<string>()
+  const [saveError, setSaveError] = useState<{ message: string; requestId?: string }>()
   const [saving, startSaving] = useTransition()
 
   const save = () => {
@@ -37,13 +37,13 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial?: ActionR
       try {
         const result = await saveWorkflowHistoryRetentionAction(Number(days))
         if (!result.ok) {
-          setSaveError(`${result.error.message} Request ID ${result.requestId}.`)
+          setSaveError(result.error)
           return
         }
         setOpen(false)
         toast({ title: 'Workflow history retention updated', variant: 'success' })
       } catch {
-        setSaveError('Could not save workflow history retention. Try again.')
+        setSaveError({ message: 'Could not save workflow history retention. Try again.' })
       }
     })
   }
@@ -119,7 +119,13 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial?: ActionR
               />
             </FormField>
             {initial.data.enabled ? null : <Notice>Automatic cleanup is paused in Maintenance tasks.</Notice>}
-            {saveError ? <Notice tone='danger'>{saveError}</Notice> : null}
+            {saveError ? (
+              <Notice
+                tone='danger'
+                description={saveError.message}
+                requestId={saveError.requestId}
+              />
+            ) : null}
             <DialogFooter>
               <DialogClose asChild>
                 <Button
@@ -142,9 +148,11 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial?: ActionR
           </form>
         ) : (
           initial && (
-            <Notice tone='danger'>
-              {initial.error.message} Request ID {initial.requestId}.
-            </Notice>
+            <Notice
+              tone='danger'
+              description={initial.error.message}
+              requestId={initial.requestId}
+            />
           )
         )}
       </DialogContent>

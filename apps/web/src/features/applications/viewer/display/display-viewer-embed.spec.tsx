@@ -47,6 +47,7 @@ it('shows a safe account recovery action without exposing the grant error', asyn
 
   const error = within(await screen.findByRole('alert'))
   expect(error.getByRole('link', { name: 'Back to devices' })).toHaveAttribute('href', '/devices')
+  fireEvent.click(error.getByText('Error details'))
   expect(error.getByText('Reference: display-request')).toBeVisible()
   expect(error.queryByText('Private ownership detail')).toBeNull()
   expect(error.queryByRole('button', { name: 'Try again' })).toBeNull()

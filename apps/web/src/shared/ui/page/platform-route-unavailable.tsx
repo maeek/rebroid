@@ -33,7 +33,7 @@ export const PlatformRouteUnavailable = ({
       <PageLoadFailure
         requestId={requestId}
         title='Unable to reach the runtime service'
-        description='Rebroid is open, but the orchestrator could not provide this page’s data. Try again in a moment. If this continues, ask an administrator to check the service.'
+        description='Try again in a moment. If the service stays offline, contact your administrator.'
         backAction={backAction ?? undefined}
       />
     </PageContent>

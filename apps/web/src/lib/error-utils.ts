@@ -17,7 +17,11 @@ function displayMessage(message: string, fallback: string) {
     lower.includes('digest property is included')
   )
     return fallback
-  if (lower === 'failed to fetch' || lower.includes('fetch failed')) return 'Could not reach the server.'
+  if (
+    ['failed to fetch', 'load failed', 'networkerror when attempting to fetch resource.'].includes(lower) ||
+    lower.includes('fetch failed')
+  )
+    return 'Could not reach the server.'
   return message
 }
 

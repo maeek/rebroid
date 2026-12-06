@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Surface, type SurfaceTone } from '@/components/ui/surface'
+import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { cn } from '@/lib/utils'
 import { AiHealthBadge } from '@/shared/ui/ai/ai-health-indicator'
 import type { AutomationAiProvider, AutomationAiProviderHealth } from '@/shared/contracts/ai-provider'
@@ -77,7 +78,7 @@ const useProviderHealth = (provider: AutomationAiProvider, selectedModelId?: str
           providerId: provider.id,
           ...(selectedModelId ? { modelId: selectedModelId } : {}),
           status: 'error',
-          message: error instanceof Error ? error.message : 'Health check failed.',
+          message: getDisplayErrorMessage(error, 'Could not check the provider. Try again.'),
           checkedAt: new Date().toISOString()
         })
       } finally {

@@ -86,6 +86,9 @@ export function OperatorApksClient({
     )
   }
   const filtered = matchingApks(search)
+  let emptyDescription = 'Your saved packages and APKs shared by an administrator appear here.'
+  if (rows.length) emptyDescription = 'Try another search or availability filter.'
+  else if (mayUpload) emptyDescription = 'Save Android app packages here to use on your devices.'
   const searchApks = (text: string) => {
     const query = text.trim().toLowerCase()
     return matchingApks(query).map(row => {
@@ -175,13 +178,15 @@ export function OperatorApksClient({
         }
         notice={
           <>
-            {error && filtered.length > 0 && (
+            {error && rows.length > 0 && (
               <Notice
                 tone='warning'
-                title={error}
+                title='APK library could not be refreshed'
+                description='Showing your last loaded packages.'
+                details={error}
               />
             )}
-            {selectedId && !selected && !loading && (
+            {selectedId && !selected && !loading && !error && (
               <Notice
                 tone='warning'
                 title='This APK is unavailable in your library.'
@@ -199,13 +204,10 @@ export function OperatorApksClient({
           rowActivation={{ getLabel: row => `View ${row.originalName}`, onActivate: row => inspect(row.id) }}
           emptyState={
             <ApkListEmptyState
-              readError={error}
-              title='No APKs yet'
-              description={
-                mayUpload
-                  ? 'Save Android app packages here to use on your devices.'
-                  : 'Your saved packages and APKs shared by an administrator appear here.'
-              }
+              readError={rows.length ? undefined : error}
+              retry={{ label: 'Retry', pending: refreshing, onClick: () => void refresh() }}
+              title={rows.length ? 'No matching APKs' : 'No APKs yet'}
+              description={emptyDescription}
             />
           }
         />

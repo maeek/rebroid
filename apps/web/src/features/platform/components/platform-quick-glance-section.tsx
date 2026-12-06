@@ -53,7 +53,8 @@ export const PlatformCapacityContent = ({
       <Notice
         tone='warning'
         title='Capacity unavailable'
-        description={error}
+        description='Refresh Overview to load capacity.'
+        details={error}
       />
     )
   }
@@ -69,10 +70,9 @@ export const PlatformCapacityContent = ({
         <Notice
           tone='warning'
           title='Capacity could not be refreshed'
-          description={error}
-        >
-          <p>Showing the last collected values. Refresh Overview to try again.</p>
-        </Notice>
+          details={error}
+          description='Showing the last collected values. Refresh Overview to try again.'
+        />
       ) : null}
       <dl className='divide-y divide-surface-border/65 border-y border-surface-border/65'>
         {[

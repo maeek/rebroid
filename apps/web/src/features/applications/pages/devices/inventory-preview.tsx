@@ -3,18 +3,26 @@ import { inventoryPreviewExternal, inventoryPreviewManaged } from './inventory-p
 const owner = inventoryPreviewManaged.currentOwnerUserId
 export const InventoryPreview = ({
   partial = false,
+  outage = false,
   empty = false,
   enrollOnly = false
 }: {
   empty?: boolean
+  outage?: boolean
   partial?: boolean
   enrollOnly?: boolean
 }) => (
   <DeviceInventory
-    managed={{ ...inventoryPreviewManaged, apps: empty ? [] : inventoryPreviewManaged.apps, canCreate: !enrollOnly }}
-    externalError={partial}
+    managed={{
+      ...inventoryPreviewManaged,
+      orchestratorError: outage ? 'Unavailable' : null,
+      appsLoadedAt: outage ? undefined : 1,
+      apps: empty ? [] : inventoryPreviewManaged.apps,
+      canCreate: !enrollOnly
+    }}
+    externalError={partial || outage}
     external={
-      partial
+      partial || outage
         ? null
         : {
             devices: empty ? [] : inventoryPreviewExternal,

@@ -42,6 +42,11 @@ persistent profiles reuse their saved volumes. The setting is off by default.
 
 ## External ADB
 
+If **Connect** fails, the Connection tab shows the reason beside **Retry connection**. For TCP devices,
+check the ADB address and port. For USB devices, check the cable and registered port. An address you
+entered stays editable after a failed attempt.
+
+
 Enable **External devices** under **Administration → Platform settings → Feature management** to make the External ADB
 page available. Open **Administration → Device infrastructure → External device broker (ADB)** to see broker readiness, USB availability, and
 external device viewer sessions. Platform administrators can choose **Allow network** and enter an IPv4 CIDR.

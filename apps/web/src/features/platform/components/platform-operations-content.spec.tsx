@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { PlatformOperationsContent } from './platform-operations-content'
@@ -90,6 +90,7 @@ describe('platform operations presentation', () => {
     expect(screen.getByText('Operations could not be refreshed')).toBeVisible()
     expect(screen.getByRole('link', { name: `View affected ${inventoryLabels.managed.toLowerCase()}` })).toBeVisible()
     expect(screen.getByText(/Showing the last loaded snapshot/)).toBeVisible()
+    fireEvent.click(screen.getByText('Error details'))
     expect(screen.getByText('Reference: operations-request')).toBeVisible()
   })
 })

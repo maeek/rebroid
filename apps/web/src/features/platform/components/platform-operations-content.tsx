@@ -120,9 +120,8 @@ export const PlatformOperationsContent = ({
               ? 'Showing the last loaded snapshot. Refresh Overview to try again.'
               : 'Inventory health and workflow activity could not be loaded. Refresh Overview to try again.'
           }
-        >
-          {requestId ? <p className='text-xs [overflow-wrap:anywhere]'>Reference: {requestId}</p> : null}
-        </Notice>
+          requestId={requestId}
+        />
       ) : null}
       {snapshot || !error ? (
         <>

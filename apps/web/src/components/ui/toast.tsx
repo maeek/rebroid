@@ -69,7 +69,7 @@ const ToastContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Content
     ref={ref}
-    className={cn('grid flex-1 gap-1 pr-2', className)}
+    className={cn('grid min-w-0 flex-1 gap-1 pr-2 [overflow-wrap:anywhere]', className)}
     {...props}
   />
 ))

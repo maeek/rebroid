@@ -1,13 +1,15 @@
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { StateView } from '@/shared/ui/state-view'
+import { StateView, type StateViewAction } from '@/shared/ui/state-view'
 
 export const ApkListEmptyState = ({
   title,
   description,
-  readError
+  readError,
+  retry
 }: {
   title: string
   description: string
+  retry?: StateViewAction
   readError?: string
 }) => {
   if (readError)
@@ -19,6 +21,7 @@ export const ApkListEmptyState = ({
         headingLevel={2}
         title='Could not refresh APKs'
         description={readError}
+        actions={retry && [retry]}
       />
     )
   return (

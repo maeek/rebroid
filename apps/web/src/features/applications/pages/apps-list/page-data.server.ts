@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation'
 import { toActionError } from '@/server/actions/safe-action'
 import { getStoredAppIcons } from '@/server/app-icons/store'
 import { getRequestId } from '@/server/observability/request-id'
@@ -20,7 +21,9 @@ export const getAppsListPageData = async () => {
       }
     })
     .catch(async error => {
+      unstable_rethrow(error)
       const failure = toActionError(error, await getRequestId(), 'Could not load applications.')
+      if (failure.code === 'unauthenticated' || failure.code === 'forbidden') throw error
       return {
         apps: [],
         appsLoadedAt: undefined,

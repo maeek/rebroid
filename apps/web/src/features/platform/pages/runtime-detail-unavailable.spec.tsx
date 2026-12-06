@@ -29,6 +29,7 @@ describe('runtime detail failures', () => {
     render(await loadPage())
     expect(loadRuntimeContainerDetailPageData).toHaveBeenLastCalledWith('app', 'logs')
     expect(screen.getByRole('alert')).toHaveTextContent('Container details unavailable')
+    fireEvent.click(screen.getByText('Error details'))
     expect(screen.getByText('Reference: ref-123')).toBeVisible()
     expect(screen.queryByText('private host detail')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))

@@ -1,6 +1,6 @@
 import { isValidElement, Suspense, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { CreateAppPageEntry } from '@/features/applications/pages/create-app/page-entry'
 import { AutomationTracesPageEntry } from '@/features/automations/pages/automation-traces/page-entry'
@@ -128,6 +128,7 @@ describe('runtime page outage matrix', () => {
     )
     render(await resolveBoundary(RuntimeContainersPageEntry({ searchParams: Promise.resolve({ page: '2' }) })))
     expect(screen.getByRole('heading', { level: 1, name: 'Containers' })).toBeVisible()
+    fireEvent.click(screen.getByText('Error details'))
     expect(screen.getByText('Reference: inventory-ref')).toBeVisible()
     expect(screen.queryByRole('table')).toBeNull()
     expect(loadRuntimeContainersPageData).toHaveBeenCalledWith({ page: '2' })

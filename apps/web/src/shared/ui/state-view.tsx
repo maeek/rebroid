@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { IconInfinity, IconLoader2, IconRefresh } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { FailureDetails } from '@/components/ui/failure-details'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { cn } from '@/lib/utils'
 import { StateIllustration, type StateArtwork } from './state-illustration'
@@ -140,7 +141,7 @@ export const StateView = ({
           )}
         </div>
         <div className={cn('grid min-w-0 gap-3', !compact && 'justify-items-center')}>
-          <div className='grid gap-1'>
+          <div className='grid min-w-0 gap-1 [overflow-wrap:anywhere]'>
             <Heading className={cn('font-medium', scope === 'immersive' || prominent ? 'text-xl' : 'text-sm')}>
               {title}
             </Heading>
@@ -149,11 +150,7 @@ export const StateView = ({
             ) : null}
           </div>
           {detail ? <div className='w-full text-xs text-foreground-muted'>{detail}</div> : null}
-          {requestId ? (
-            <div className='max-w-full text-xs text-foreground-muted [overflow-wrap:anywhere]'>
-              Reference: {requestId}
-            </div>
-          ) : null}
+          <FailureDetails requestId={requestId} />
           {actions?.length ? (
             <div className={cn('flex flex-wrap items-center gap-2', !compact && 'justify-center')}>
               {actions.map((action, index) => (

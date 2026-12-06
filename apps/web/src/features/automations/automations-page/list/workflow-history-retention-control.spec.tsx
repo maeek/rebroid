@@ -23,7 +23,7 @@ describe('workflow run history retention control', () => {
 
     fireEvent.change(days, { target: { value: '14' } })
     fireEvent.click(save)
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Request ID save-123')
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Reference: save-123')
     expect(days).toHaveValue(14)
 
     await waitFor(() => expect(save).toBeEnabled())

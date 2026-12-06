@@ -20,6 +20,8 @@ describe('App page recovery', () => {
   it('offers a retry and a shareable reference for an unavailable app page', () => {
     render(<AppPageFailure failure={{ kind: 'unavailable', requestId: 'app-request-1' }} />)
     expect(screen.getByRole('heading', { name: 'Could not load app', level: 1 })).toBeVisible()
+    expect(screen.getByText(/app-request-1/)).not.toBeVisible()
+    fireEvent.click(screen.getByText('Error details'))
     expect(screen.getByText(/app-request-1/)).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(refresh).toHaveBeenCalledOnce()

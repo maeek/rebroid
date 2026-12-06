@@ -114,3 +114,20 @@ it('takes an enroll-only operator directly to enrollment and keeps viewing restr
   )
   expect(screen.queryByRole('link', { name: 'Open live screen — Warehouse scanner' })).toBeNull()
 })
+
+it.each([true, false])('offers one recovery action when both sources fail (empty=%s)', empty => {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { enabled: false } } })}>
+      <TooltipProvider>
+        <InventoryPreview
+          empty={empty}
+          outage
+        />
+      </TooltipProvider>
+    </QueryClientProvider>
+  )
+  expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(1)
+  expect(screen.queryByText('No devices yet')).toBeNull()
+  expect(screen.getByText(empty ? 'Device list unavailable' : 'Device list could not be refreshed')).toBeVisible()
+  expect(Boolean(screen.queryByRole('region', { name: 'Virtual devices' }))).toBe(!empty)
+})

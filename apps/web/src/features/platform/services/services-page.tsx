@@ -126,9 +126,8 @@ export const PlatformServicesPage = ({
           tone='warning'
           title='Services could not be refreshed'
           description='Refresh to reconnect and load service health.'
-        >
-          {requestId ? <p className='text-xs text-foreground-muted'>Reference: {requestId}</p> : null}
-        </Notice>
+          requestId={requestId}
+        />
       ) : null}
       {checkedAt && (
         <p className='text-xs text-foreground-muted'>
@@ -139,11 +138,13 @@ export const PlatformServicesPage = ({
           />
         </p>
       )}
-      <ServiceContainerLinksStatus
-        {...containerLinks}
-        refreshing={refreshing}
-        onRetry={refresh}
-      />
+      {!unavailable && (
+        <ServiceContainerLinksStatus
+          {...containerLinks}
+          refreshing={refreshing}
+          onRetry={refresh}
+        />
+      )}
       <ServicesGrid
         disabled={unavailable}
         rows={serviceRows}

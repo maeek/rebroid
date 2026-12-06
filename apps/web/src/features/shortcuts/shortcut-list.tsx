@@ -242,17 +242,19 @@ export function ShortcutList({
         <Notice
           tone='warning'
           title='Could not load shortcuts'
-          description={error}
-        >
-          <Button
-            size='sm'
-            variant='outline'
-            disabled={loading}
-            onClick={() => void reload()}
-          >
-            Retry
-          </Button>
-        </Notice>
+          description={items.length ? 'Showing your last loaded shortcuts.' : undefined}
+          details={error}
+          actions={
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={loading}
+              onClick={() => void reload(expanded)}
+            >
+              {loading ? 'Retrying…' : 'Retry'}
+            </Button>
+          }
+        />
       ) : null}
       {items.length > 0 ? (
         <ul>

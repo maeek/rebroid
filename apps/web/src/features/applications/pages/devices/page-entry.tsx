@@ -30,6 +30,7 @@ export async function DevicesPageEntry() {
   )
   return (
     <DeviceInventory
+      key={managed.currentOwnerUserId + (managed.canFilterByOwner ? '/admin' : '/own')}
       managed={managed}
       {...external}
       openedAt={openedAt}

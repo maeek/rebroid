@@ -121,7 +121,7 @@ export const AppAutomationRunAction = ({
     } catch (error) {
       toast({
         title: 'Could not run workflow',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        description: getDisplayErrorMessage(error, 'Check run history before starting the workflow again.'),
         variant: 'danger'
       })
     } finally {

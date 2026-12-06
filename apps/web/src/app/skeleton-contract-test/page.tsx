@@ -14,7 +14,9 @@ import { AppsGalleryPreview, GalleryShortcutsPreview } from '@/features/applicat
 import { AppsPageSkeleton } from '@/features/applications/list/apps-page-skeleton'
 import { AddDeviceChooser } from '@/features/applications/pages/devices/add-device-chooser'
 import { InventoryPreview } from '@/features/applications/pages/devices/inventory-preview'
+import { inventoryPreviewExternal } from '@/features/applications/pages/devices/inventory-preview-data'
 import { DevicesLoading } from '@/features/applications/pages/devices/loading'
+import { ExternalDetailConnection } from '@/features/applications/pages/external-devices/device-detail-tools'
 import { ExternalDevicesPage } from '@/features/applications/pages/external-devices/page-client'
 import { StartupTimingsPreview } from '@/features/applications/viewer/diagnostics/startup-timings-preview'
 import { PinnedViewerProvider } from '@/features/applications/viewer/mini-player/pinned-viewer-provider'
@@ -286,6 +288,8 @@ export default async function SkeletonContractPage({
     )
   if (
     editor === 'device-inventory' ||
+    editor === 'device-inventory-outage' ||
+    editor === 'device-inventory-empty-outage' ||
     editor === 'device-inventory-partial' ||
     editor === 'device-inventory-enroll' ||
     editor === 'device-inventory-empty' ||
@@ -297,7 +301,8 @@ export default async function SkeletonContractPage({
         canEnrollExternalDevices
       >
         <InventoryPreview
-          empty={editor === 'device-inventory-empty' || editor === 'device-inventory-empty-partial'}
+          empty={editor.startsWith('device-inventory-empty')}
+          outage={editor.endsWith('-outage')}
           partial={editor === 'device-inventory-partial' || editor === 'device-inventory-empty-partial'}
           enrollOnly={editor === 'device-inventory-enroll'}
         />
@@ -310,6 +315,18 @@ export default async function SkeletonContractPage({
         canEnrollExternalDevices
       >
         <AddDeviceChooser loading={editor === 'add-device-loading'} />
+      </ConsoleShellPreview>
+    )
+  if (editor === 'external-connect-check')
+    return (
+      <ConsoleShellPreview>
+        <ExternalDetailConnection
+          initial={inventoryPreviewExternal[1]}
+          enabled
+          canEnroll
+          canUse
+          owned
+        />
       </ConsoleShellPreview>
     )
   if (editor === 'external-device-gallery')

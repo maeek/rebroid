@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { IconAlertTriangle, IconCircleCheck, IconInfoCircle, IconProgressAlert } from '@tabler/icons-react'
+import { FailureDetails } from '@/components/ui/failure-details'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Surface } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
@@ -20,6 +21,8 @@ export const Notice = ({
   children,
   className,
   description,
+  details,
+  requestId,
   icon,
   live = 'polite',
   loading = false,
@@ -29,6 +32,8 @@ export const Notice = ({
   actions?: ReactNode
   children?: ReactNode
   className?: string
+  details?: ReactNode
+  requestId?: string | null
   description?: ReactNode
   icon?: ReactNode
   live?: 'off' | 'polite' | 'assertive'
@@ -38,32 +43,38 @@ export const Notice = ({
 }) => (
   <Surface
     level='band'
-    tone={loading ? 'neutral' : tone}
+    tone={loading || tone === 'warning' ? 'neutral' : tone}
+    data-tone={loading ? 'neutral' : tone}
     role={loading ? undefined : noticeRole(tone)}
     aria-busy={loading || undefined}
-    aria-live={loading || live === 'off' ? undefined : live}
-    className={cn('flex w-full items-start gap-3 px-4 py-3 text-sm max-sm:flex-wrap', className)}
+    aria-live={loading ? undefined : live}
+    className={cn('@container w-full min-w-0 px-4 py-3 text-sm', className)}
   >
-    <span
-      aria-hidden='true'
-      className='mt-0.5 shrink-0'
-    >
-      {loading ? (
-        <Skeleton
-          as='span'
-          className='block size-5'
-        />
-      ) : (
-        (icon ?? noticeIcon(tone))
-      )}
-    </span>
-    <div className='grid min-w-0 flex-1 gap-1'>
-      {title ? <div className='font-medium text-foreground'>{title}</div> : null}
-      {description ? <div className='text-foreground-muted'>{description}</div> : null}
-      {children}
+    <div className='grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 @min-[26rem]:grid-cols-[auto_minmax(0,1fr)_auto]'>
+      <span
+        aria-hidden='true'
+        className={cn('mt-0.5 shrink-0', !loading && tone === 'warning' && 'text-warning')}
+      >
+        {loading ? (
+          <Skeleton
+            as='span'
+            className='block size-5'
+          />
+        ) : (
+          (icon ?? noticeIcon(tone))
+        )}
+      </span>
+      <div className='grid min-w-0 gap-1 [overflow-wrap:anywhere]'>
+        {title ? <div className='font-medium text-foreground'>{title}</div> : null}
+        {description ? <div className='text-foreground-muted'>{description}</div> : null}
+        {children}
+        <FailureDetails requestId={requestId}>{details}</FailureDetails>
+      </div>
+      {actions ? (
+        <div className='col-start-2 flex min-w-0 flex-wrap items-center gap-2 @min-[26rem]:col-start-3 @min-[26rem]:self-center'>
+          {actions}
+        </div>
+      ) : null}
     </div>
-    {actions ? (
-      <div className='flex shrink-0 flex-wrap items-center gap-2 max-sm:ml-8 max-sm:w-full'>{actions}</div>
-    ) : null}
   </Surface>
 )
