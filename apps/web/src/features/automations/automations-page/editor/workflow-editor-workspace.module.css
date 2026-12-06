@@ -20,7 +20,7 @@
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-@media (width < 40rem) {
+@media (width < 64rem) {
   .toolbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -71,9 +71,7 @@
     grid-area: 2 / 2;
     justify-self: end;
   }
-}
 
-@media (width < 64rem) {
   .workspace {
     --workflow-toolbar-top: var(--workflow-workspace-top);
   }

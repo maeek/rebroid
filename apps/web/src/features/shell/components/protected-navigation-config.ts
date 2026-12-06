@@ -174,6 +174,7 @@ export const variantStyles = {
     nestedActiveItem: 'bg-accent text-accent-foreground!',
     nestedIconWrap: 'flex size-6 shrink-0 items-center justify-center rounded-control',
     nestedIcon: 'size-4 stroke-current',
+    toggleSlot: 'grid w-8 shrink-0 place-items-center',
     toggleButton:
       'flex w-8 shrink-0 items-center justify-center rounded-control text-foreground-muted transition hover:bg-control-hover hover:text-foreground'
   },
@@ -210,6 +211,7 @@ export const variantStyles = {
     nestedActiveItem: 'bg-control',
     nestedIconWrap: 'flex size-7 shrink-0 items-center justify-center rounded-control',
     nestedIcon: 'size-4 stroke-current',
+    toggleSlot: 'grid w-11 shrink-0 place-items-center',
     toggleButton:
       'touch-control flex w-11 shrink-0 items-center justify-center rounded-control text-foreground-muted transition hover:bg-control hover:text-foreground'
   }

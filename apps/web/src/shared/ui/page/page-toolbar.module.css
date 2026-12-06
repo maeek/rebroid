@@ -1,13 +1,14 @@
 @reference 'tailwindcss';
 
 /* Header and list controls share one target size. */
-:is(.headingActions, .breadcrumbRefresh, .toolbar) :is([data-slot='button'], [data-slot='select-trigger']),
+:is(.headingActions, .secondaryHeadingActions, .breadcrumbRefresh, .toolbar)
+  :is([data-slot='button'], [data-slot='select-trigger']),
 .compactPageAction {
   min-block-size: var(--page-header-control-size);
   block-size: var(--page-header-control-size);
 }
 
-:is(.headingActions, .breadcrumbRefresh, .toolbar) [data-icon-only] {
+:is(.headingActions, .secondaryHeadingActions, .breadcrumbRefresh, .toolbar) [data-icon-only] {
   inline-size: var(--page-header-control-size);
   min-inline-size: var(--page-header-control-size);
 }
@@ -19,9 +20,27 @@
   block-size: var(--page-header-control-size);
 }
 
-:is(.headingActions, .breadcrumbRefresh, .toolbar) :is([data-slot='button'], [data-slot='select-trigger']) svg {
+:is(.headingActions, .secondaryHeadingActions, .breadcrumbRefresh, .toolbar)
+  :is([data-slot='button'], [data-slot='select-trigger'])
+  svg {
   block-size: 1rem;
   inline-size: 1rem;
+}
+
+@container heading (width < 38rem) {
+  .splitHeadingRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    reading-flow: grid-rows;
+  }
+
+  .splitHeadingRow .headingActions {
+    grid-area: 1 / 2;
+  }
+
+  .secondaryHeadingActions {
+    grid-area: 2 / 1 / 3 / -1;
+  }
 }
 
 @media (width < 40rem) {

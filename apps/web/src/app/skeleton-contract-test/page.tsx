@@ -39,7 +39,10 @@ import { WebhooksPage, WebhooksPageSkeleton } from '@/features/automations/pages
 import { historyQueryFromSearchParams } from '@/features/automations/pages/workflow-grid-query'
 import { PlatformOperationsPreview } from '@/features/platform/components/platform-operations-preview'
 import { PlatformOverviewPageClient } from '@/features/platform/components/platform-overview-page-client'
-import { PlatformOverviewPageSkeleton } from '@/features/platform/components/platform-overview-page-skeleton'
+import {
+  OverviewLandingSkeleton,
+  PlatformOverviewPageSkeleton
+} from '@/features/platform/components/platform-overview-page-skeleton'
 import { RuntimeContainerDetailPageLoading } from '@/features/platform/components/platform-page-skeletons/platform-container-detail-page-skeleton'
 import {
   RuntimeImageDetailPageLoading,
@@ -136,7 +139,7 @@ export default async function SkeletonContractPage({
   if (editor === 'workspace-search-overview')
     return (
       <WorkspaceSearchPreview>
-        <PlatformOverviewPageSkeleton />
+        <OverviewLandingSkeleton />
       </WorkspaceSearchPreview>
     )
   if (editor === 'workspace-search-create')

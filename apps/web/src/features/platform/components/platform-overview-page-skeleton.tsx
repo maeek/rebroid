@@ -6,15 +6,16 @@ import { PlatformOverviewLayout } from './platform-overview-layout'
 import { PlatformCapacityContent } from './platform-quick-glance-section'
 import { PlatformRecentAppsContent } from './platform-recent-apps'
 
+const loadingRefresh = (
+  <PlatformPageRefreshButton
+    disabled
+    onRefresh={() => undefined}
+  />
+)
+
 export const PlatformOverviewPageSkeleton = () => (
   <PlatformOverviewLayout
-    actions={
-      <PlatformPageRefreshButton
-        className='size-11'
-        disabled
-        onRefresh={() => undefined}
-      />
-    }
+    actions={loadingRefresh}
     recentApps={<PlatformRecentAppsContent loading />}
     operations={<PlatformOperationsContent snapshot={null} />}
     capacity={<PlatformCapacityContent loading />}
@@ -23,5 +24,8 @@ export const PlatformOverviewPageSkeleton = () => (
 
 // The loading boundary renders before the account's role is available.
 export const OverviewLandingSkeleton = () => (
-  <PlatformOverviewLayout recentApps={<PlatformRecentAppsContent loading />} />
+  <PlatformOverviewLayout
+    actions={loadingRefresh}
+    recentApps={<PlatformRecentAppsContent loading />}
+  />
 )

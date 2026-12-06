@@ -1,18 +1,8 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import {
-  IconAdjustments,
-  IconBook,
-  IconCalendarTime,
-  IconHistory,
-  IconSearch,
-  IconShield,
-  IconWebhook
-} from '@tabler/icons-react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { IconAdjustments, IconBook, IconCalendarTime, IconHistory, IconShield, IconWebhook } from '@tabler/icons-react'
 import { usePathname } from 'next/navigation'
-import { createPortal } from 'react-dom'
-import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { useDialogPayload } from '@/hooks/use-dialog-payload'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
@@ -27,58 +17,6 @@ import {
 import { administrationSections, workspaceDestinations } from '../components/protected-navigation-config'
 import { WorkspaceSearchPopup } from './workspace-search-dialog'
 import type { ShellUser } from '../components/shell-user'
-
-const HeaderControlsContext = createContext<{
-  header: HTMLElement | null
-  setFilterHost: (host: HTMLDivElement | null) => void
-  setShortcutHost: (host: HTMLDivElement | null) => void
-} | null>(null)
-
-export function WorkspaceSearchBar() {
-  const search = useContext(WorkspaceSearchContext)
-  const hosts = useContext(HeaderControlsContext)
-  if (!search || !hosts) return null
-  const { header, setFilterHost, setShortcutHost } = hosts
-  const controls = (
-    <div
-      data-workspace-search-controls=''
-      className='flex shrink-0 items-center gap-1 max-lg:has-[[data-filter-host]:empty]:hidden'
-    >
-      <div className='flex shrink-0 items-center gap-0.5 rounded-full bg-surface-band px-0.5 [&_button]:rounded-full touch:[&_button]:min-h-11 touch:[&_button]:min-w-11'>
-        <div
-          data-filter-host=''
-          ref={setFilterHost}
-          className='empty:hidden'
-        />
-        <Button
-          type='button'
-          variant='ghost'
-          size='icon-header'
-          className='max-lg:hidden'
-          data-workspace-search-trigger=''
-          aria-label='Search workspace'
-          aria-haspopup='dialog'
-          aria-keyshortcuts='Meta+K Control+K'
-          title='Search workspace (⌘K / Ctrl+K)'
-          onClick={() => search.open()}
-        >
-          <IconSearch aria-hidden />
-        </Button>
-      </div>
-      <div
-        ref={setShortcutHost}
-        className='flex items-center empty:hidden'
-      />
-    </div>
-  )
-  return header ? (
-    createPortal(controls, header)
-  ) : (
-    <div className='flex justify-end px-(--page-inline-gutter) pt-(--page-header-top-inset) max-lg:has-[[data-filter-host]:empty]:hidden'>
-      {controls}
-    </div>
-  )
-}
 
 function pageSections(): LocalSearchItem[] {
   const main = document.querySelector('main') ?? document.body
@@ -118,7 +56,7 @@ export function WorkspaceSearchProvider({ children, user }: { children: ReactNod
   const { isFeatureEnabled } = useFeatureFlags()
   const [host, setHost] = useState<HTMLDivElement | null>(null)
   const [shortcutHost, setShortcutHost] = useState<HTMLDivElement | null>(null)
-  const [header, setHeader] = useState<HTMLElement | null>(null)
+  const [header, setHeader] = useState<HTMLElement | null>()
   const [headerSlots] = useState(() => new Set<HTMLElement>())
   const mountHeader = useCallback(
     (node: HTMLDivElement | null) => {
@@ -251,35 +189,36 @@ export function WorkspaceSearchProvider({ children, user }: { children: ReactNod
     navigation: 'page' as const,
     href: item.href
   }))
-  const headerControls = useMemo(() => ({ header, setFilterHost: setHost, setShortcutHost }), [header])
+  const headerControls = useMemo(
+    () => ({ mount: mountHeader, header, setFilterHost: setHost, setShortcutHost }),
+    [header, mountHeader]
+  )
   const drawerSearch = { snapshot, pages }
   return (
     <WorkspaceSearchContext.Provider value={context}>
       <CollapsedShortcutsTarget.Provider value={shortcutHost}>
-        <WorkspaceHeaderContext.Provider value={mountHeader}>
-          <HeaderControlsContext.Provider value={headerControls}>
-            <DrawerSearchContext.Provider value={drawerSearch}>{children}</DrawerSearchContext.Provider>
-            <Dialog
-              key={pathname}
-              open={Boolean(currentSession)}
-              onOpenChange={next => {
-                if (!next) setSession(null)
-              }}
-              onOpenChangeComplete={onOpenChangeComplete}
-            >
-              {payload && payload.pathname === pathname && (
-                <WorkspaceSearchPopup
-                  scopes={payload.scopes}
-                  initialScope={payload.initialScope}
-                  opener={payload.opener}
-                  sections={payload.sections}
-                  pages={pages}
-                  pathname={pathname}
-                  onClose={() => setSession(null)}
-                />
-              )}
-            </Dialog>
-          </HeaderControlsContext.Provider>
+        <WorkspaceHeaderContext.Provider value={headerControls}>
+          <DrawerSearchContext.Provider value={drawerSearch}>{children}</DrawerSearchContext.Provider>
+          <Dialog
+            key={pathname}
+            open={Boolean(currentSession)}
+            onOpenChange={next => {
+              if (!next) setSession(null)
+            }}
+            onOpenChangeComplete={onOpenChangeComplete}
+          >
+            {payload && payload.pathname === pathname && (
+              <WorkspaceSearchPopup
+                scopes={payload.scopes}
+                initialScope={payload.initialScope}
+                opener={payload.opener}
+                sections={payload.sections}
+                pages={pages}
+                pathname={pathname}
+                onClose={() => setSession(null)}
+              />
+            )}
+          </Dialog>
         </WorkspaceHeaderContext.Provider>
       </CollapsedShortcutsTarget.Provider>
     </WorkspaceSearchContext.Provider>

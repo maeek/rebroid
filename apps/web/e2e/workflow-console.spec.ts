@@ -324,14 +324,11 @@ test('mobile workflow keeps core actions visible and fits YAML above the dock', 
     const save = toolbar.getByRole('button', { name: 'Save', exact: true })
     await expect(save).toBeInViewport({ ratio: 1 })
     const saveBox = (await save.boundingBox())!
-    if (width < 640) {
-      const heading = (await toolbar.getByRole('heading', { level: 1 }).boundingBox())!
-      expect(saveBox.y + saveBox.height / 2).toBeCloseTo(heading.y + heading.height / 2)
-      expect(saveBox.x + saveBox.width).toBe(width - 16)
-      expect(saveBox.y).toBeLessThan(actionRow.y)
-    } else {
-      expect(saveBox.y).toBe(actionRow.y)
-    }
+    const heading = (await toolbar.getByRole('heading', { level: 1 }).boundingBox())!
+    const gutter = width < 640 ? 16 : 24
+    expect(saveBox.y + saveBox.height / 2).toBeCloseTo(heading.y + heading.height / 2)
+    expect(saveBox.x + saveBox.width).toBe(width - gutter)
+    expect(saveBox.y).toBeLessThan(actionRow.y)
     await expect(toolbar.getByRole('group', { name: 'Editor mode' })).toBeHidden()
     await expect(toolbar.getByRole('button', { name: 'Draft workflow from prompt' })).toBeHidden()
 
@@ -351,7 +348,6 @@ test('mobile workflow keeps core actions visible and fits YAML above the dock', 
     const dock = page.getByRole('navigation', { name: 'Mobile navigation' })
     const dockBox = (await dock.boundingBox())!
     const toolbarBox = (await toolbar.boundingBox())!
-    const gutter = width < 640 ? 16 : 24
     const box = (await editor.boundingBox())!
     expect(box.x).toBe(toolbarBox.x + gutter)
     expect(box.width).toBe(toolbarBox.width - gutter * 2)

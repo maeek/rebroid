@@ -13,15 +13,17 @@ test('places search at the same edge with and without a grid', async ({ page, is
     page.locator('[data-workspace-search-slot]').getByRole('button', { name: 'Filter & sort' })
   ).toBeVisible()
   expect((await breadcrumb.boundingBox())!.y).toBeCloseTo(originalY)
-  const filterBounds = (await filters.boundingBox())!
   if (isMobile) {
     await expect(search).toBeHidden()
-    expect(filterBounds.height).toBeGreaterThanOrEqual(44)
+    expect((await filters.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     await page.goto('/skeleton-contract-test?editor=workspace-search-create')
     await expect(search).toBeHidden()
     return
   }
+  const shortcuts = page.locator('[data-workspace-search-slot]').getByRole('button', { name: 'Show shortcuts' })
+  await expect(shortcuts).toBeVisible()
   await expect(search).toBeVisible()
+  const filterBounds = (await filters.boundingBox())!
   const bounds = (await search.boundingBox())!
   expect(filterBounds.y + filterBounds.height / 2).toBeCloseTo(bounds.y + bounds.height / 2)
   expect(filterBounds.x + filterBounds.width).toBeLessThanOrEqual(bounds.x)
@@ -30,7 +32,49 @@ test('places search at the same edge with and without a grid', async ({ page, is
     page.locator('[data-workspace-search-slot]').getByRole('button', { name: 'Search workspace' })
   ).toBeVisible()
   await expect(filters).toHaveCount(0)
-  expect(await search.boundingBox()).toEqual(bounds)
+  await expect(shortcuts).toBeVisible()
+  await expect.poll(() => search.boundingBox()).toEqual(bounds)
+  const surface = (await search.locator('..').boundingBox())!
+  expect(surface).toEqual(bounds)
+  expect(surface.width).toBe(surface.height)
+  await page.goto('/skeleton-contract-test?editor=workspace-search-overview')
+  const overviewSearch = page.locator('[data-workspace-search-slot]').getByRole('button', { name: 'Search workspace' })
+  await expect(overviewSearch).toBeVisible()
+  expect((await overviewSearch.boundingBox())!.y).toBe(bounds.y)
+})
+
+test('keeps header controls at their server-rendered height through hydration', async ({
+  browser,
+  page,
+  isMobile,
+  baseURL
+}) => {
+  test.skip(isMobile, 'Workspace search is in the shortcuts drawer on phones')
+  const viewport = { width: 1440, height: 900 }
+  await page.setViewportSize(viewport)
+  const serverPage = await browser.newPage({ baseURL, viewport, javaScriptEnabled: false })
+  try {
+    let firstTop: number | undefined
+    for (const editor of [
+      'workspace-search-overview',
+      'workspace-search',
+      'workspace-search-policies',
+      'workspace-search-device'
+    ]) {
+      const href = '/skeleton-contract-test?editor=' + editor
+      await Promise.all([page.goto(href), serverPage.goto(href)])
+      const searchIn = (view: typeof page) =>
+        view.getByRole('main').getByRole('button', { name: 'Search workspace', exact: true })
+      await expect(page.getByRole('button', { name: 'Show shortcuts', exact: true })).toBeVisible()
+      const initial = await searchIn(serverPage).boundingBox()
+      expect(initial, editor).toBeTruthy()
+      firstTop ??= initial!.y
+      expect(initial!.y, editor).toBe(firstTop)
+      expect((await searchIn(page).boundingBox())!.y, editor).toBe(firstTop)
+    }
+  } finally {
+    await serverPage.close()
+  }
 })
 
 test('keeps the mobile device action reachable with search inside Shortcuts', async ({ page, isMobile }) => {

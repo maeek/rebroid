@@ -7,11 +7,13 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 
 export const PlatformOverviewLayout = ({
   actions,
+  creationActions,
   operations,
   capacity,
   recentApps
 }: {
   actions?: ReactNode
+  creationActions?: ReactNode
   operations?: ReactNode
   capacity?: ReactNode
   recentApps?: ReactNode
@@ -20,6 +22,7 @@ export const PlatformOverviewLayout = ({
     <PageHeader
       title='Overview'
       actions={actions}
+      secondaryActions={creationActions}
     />
     <PageContent className='gap-8'>
       {operations}

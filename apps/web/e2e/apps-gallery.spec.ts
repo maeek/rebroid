@@ -536,20 +536,18 @@ test('Overview and Apps keep the same heading and content edges when switching p
   }
 })
 
-test('overview keeps refresh beside the device actions on narrow screens', async ({ page }) => {
-  await page.goto('/skeleton-contract-test?editor=overview')
+test('overview keeps refresh in the first row as device actions load on narrow screens', async ({ page }) => {
   const overview = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Overview', exact: true }) })
   const create = overview.getByRole('link', { name: 'New virtual device' })
   const connect = overview.getByRole('link', { name: 'Connect device', exact: true })
   const refresh = overview.getByRole('button', { name: 'Refresh' })
-  await expect(create).toHaveAttribute('href', '/devices/new?kind=managed')
-  await expect(connect).toHaveAttribute('href', '/devices/new?kind=external')
-  await expect(refresh).toBeVisible()
-  await page.evaluate(async () => {
-    await document.fonts.ready
-  })
   for (const width of [320, 390, 440]) {
     await page.setViewportSize({ width, height: 900 })
+    await page.goto('/skeleton-contract-test?editor=overview')
+    await expect(create).toHaveAttribute('href', '/devices/new?kind=managed')
+    await expect(connect).toHaveAttribute('href', '/devices/new?kind=external')
+    await expect(refresh).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
     const [createBox, connectBox, refreshBox] = await Promise.all([
       create.boundingBox(),
       connect.boundingBox(),
@@ -557,8 +555,13 @@ test('overview keeps refresh beside the device actions on narrow screens', async
     ])
     const rowCenter = createBox!.y + createBox!.height / 2
     expect(connectBox!.y + connectBox!.height / 2, `Connect device at ${width}px`).toBeCloseTo(rowCenter)
-    expect(refreshBox!.y + refreshBox!.height / 2, `Refresh at ${width}px`).toBeCloseTo(rowCenter)
+    const title = await overview.getByRole('heading', { name: 'Overview', exact: true }).boundingBox()
+    expect(refreshBox!.y + refreshBox!.height / 2).toBeCloseTo(title!.y + title!.height / 2)
+    expect(createBox!.y).toBeGreaterThanOrEqual(refreshBox!.y + refreshBox!.height)
     expect(refreshBox!.x + refreshBox!.width).toBeLessThanOrEqual(width)
+    await page.goto('/skeleton-contract-test?editor=workspace-search-overview')
+    await expect(refresh).toBeDisabled()
+    expect((await refresh.boundingBox())!.y).toBe(refreshBox!.y)
   }
 })
 

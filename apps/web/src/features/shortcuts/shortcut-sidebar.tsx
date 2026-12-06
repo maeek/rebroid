@@ -36,7 +36,9 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
   const pathname = usePathname()
   const isDesktop = useDesktopViewport()
   const contentId = useId()
-  const shortcutHost = useContext(CollapsedShortcutsTarget)
+  // A streamed sidebar can hydrate after the header has already registered its portal.
+  const headerTarget = useContext(CollapsedShortcutsTarget)
+  const shortcutHost = isDesktop ? headerTarget : null
   const [animateRail, setAnimateRail] = useState(false)
   // The mobile drawer and desktop rail have different parents in the shell.
   useEffect(() => {

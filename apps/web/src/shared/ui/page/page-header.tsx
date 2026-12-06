@@ -9,6 +9,7 @@ import styles from './page-toolbar.module.css'
 export const compactPageActionClassName = styles.compactPageAction
 
 type PageHeaderProps = {
+  secondaryActions?: ReactNode
   actions?: ReactNode
   breadcrumbTools?: ReactNode
   breadcrumbRefresh?: ReactNode
@@ -28,6 +29,7 @@ type PageHeaderProps = {
 
 export const PageHeader = ({
   actions,
+  secondaryActions,
   breadcrumbTools,
   breadcrumbRefresh,
   breadcrumbLabel,
@@ -90,15 +92,19 @@ export const PageHeader = ({
     <header
       data-toolbar-row={showBreadcrumbRow ? (desktopOnlyBreadcrumbRow ? 'desktop' : 'always') : undefined}
       className={cn(
-        'shrink-0 px-(--page-inline-gutter) pb-4',
-        showBreadcrumbRow ? 'pt-(--page-header-top-inset)' : 'pt-4',
-        showBreadcrumbRow && desktopOnlyBreadcrumbRow && 'max-lg:pt-4',
+        'shrink-0 px-(--page-inline-gutter) pt-(--page-header-top-inset) pb-4',
         showCompactTitle && styles.compactHeader,
         inlineActions && styles.inlineHeaderActions,
         className
       )}
     >
-      <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-3', styles.headerLayout)}>
+      <div
+        className={cn(
+          'grid grid-cols-[minmax(0,1fr)] gap-3',
+          styles.headerLayout,
+          secondaryActions && '@container/heading'
+        )}
+      >
         {showBreadcrumbRow ? (
           <PageBreadcrumbRow
             className={cn(
@@ -134,6 +140,7 @@ export const PageHeader = ({
           )}
         >
           <PageHeadingRow
+            secondaryActions={secondaryActions}
             actions={
               !showBreadcrumbRow || desktopOnlyBreadcrumbRow ? (
                 <>

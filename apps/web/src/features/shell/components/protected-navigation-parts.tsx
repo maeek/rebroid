@@ -216,10 +216,10 @@ export const NestedNavigationMenu = ({
       ) : (
         <button
           {...toggleProps}
-          className={cn(styles.item, 'w-full min-w-0 pr-3 text-left', toggleActive)}
+          className={cn(styles.item, 'w-full min-w-0 pe-0 text-left', toggleActive)}
         >
           {labelContent}
-          {chevron}
+          <span className={styles.toggleSlot}>{chevron}</span>
         </button>
       )}
       <Visible when={isOpen}>
