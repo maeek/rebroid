@@ -58,31 +58,31 @@ export const permissionDefinitions = [
     id: 'applications:update-apk',
     category: 'apk-management',
     name: 'Update APK',
-    description: 'Upload or replace APK artifacts for owned applications.'
+    description: 'Change the APK on a managed device you own.'
   },
   {
     id: 'applications:upload-apk',
     category: 'apk-management',
     name: 'Upload APK',
-    description: 'Upload APK artifacts into owned application storage.'
+    description: 'Upload Android app packages to your account.'
   },
   {
     id: 'apks:review',
     category: 'apk-management',
-    name: 'Review APK library',
+    name: 'Review APKs across accounts',
     description: 'Review uploaded APKs and their inspection results across all accounts.'
   },
   {
     id: 'apks:delete',
     category: 'apk-management',
     name: 'Delete APK files',
-    description: 'Delete unused APK files and their upload records. Requires Review APK library.'
+    description: 'Delete unused APK files and their upload records. Requires Review APKs across accounts.'
   },
   {
     id: 'apks:block',
     category: 'apk-management',
     name: 'Manage APK blocks',
-    description: 'Block or unblock APK uploads and installs across the platform. Requires Review APK library.'
+    description: 'Block or unblock APK uploads and installs across the platform. Requires Review APKs across accounts.'
   },
   {
     id: 'applications:change-base-image',

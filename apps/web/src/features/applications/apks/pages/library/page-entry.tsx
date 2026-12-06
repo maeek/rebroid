@@ -6,17 +6,18 @@ import { authorizeApkLibraryPage, loadApkLibraryPage } from './page-data.server'
 import { ApkLibraryPageLoading } from './page-skeleton'
 
 export async function ApkLibraryPageEntry() {
-  const canPublish = await authorizeApkLibraryPage()
+  await authorizeApkLibraryPage()
   return (
-    <Suspense fallback={<ApkLibraryPageLoading canPublish={canPublish} />}>
+    <Suspense fallback={<ApkLibraryPageLoading />}>
       <OrchestratorPageBoundary
         load={loadApkLibraryPage}
         fallback={requestId => (
           <PlatformRouteUnavailable
             requestId={requestId}
-            title='APK library'
+            title='APK review'
             description='Could not load uploaded APKs.'
-            section={{ label: 'Administration' }}
+            section={{ label: 'Administration', href: '/admin' }}
+            backAction={{ label: 'Go to devices', href: '/devices' }}
           />
         )}
       >

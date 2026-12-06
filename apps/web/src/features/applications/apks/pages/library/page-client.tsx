@@ -8,11 +8,12 @@ import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatBytes } from '@/lib/format-bytes'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
+import { apkSearchArtwork } from '@/shared/contracts/workspace-search'
 import { isApplicationId } from '@/shared/model/application-id'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { ApkListEmptyState } from '../apk-list-empty-state'
 import { ApkLibraryPageLayout } from './library-page-layout'
 import {
   availableBlockScopes,
@@ -26,10 +27,8 @@ import {
 import { ApkLibraryActionDialog, type PendingLibraryAction } from './ui/library-action-dialog'
 import { ApkLibraryBulkActions } from './ui/library-bulk-actions'
 import { apkLibraryColumns } from './ui/library-columns'
-import { ApkLibraryDropOverlay } from './ui/library-drop-overlay'
 import { ApkLibraryFilter } from './ui/library-filter'
 import { ApkLibraryInspector } from './ui/library-inspector'
-import { ApkLibraryUploadButton, ApkLibraryUploadQueue, useLibraryUploads } from './ui/library-upload-queue'
 import type {
   ApkBlockScope,
   ApkLibraryAction,
@@ -101,15 +100,13 @@ export const ApkLibraryPageClient = ({
       setSelectedIds(current => new Set([...current].filter(id => visibleIds.has(id))))
       setReadError(undefined)
     } catch (error) {
-      setReadError(getDisplayErrorMessage(error, 'Could not refresh the APK library.'))
+      setReadError(getDisplayErrorMessage(error, 'Could not refresh the APK review.'))
     } finally {
       setRefreshing(false)
     }
   }
 
-  const uploads = useLibraryUploads(refresh)
-  const busy = loading || working || refreshing || uploads.pending
-  const uploadDisabled = busy || Boolean(action || inspectedEntry)
+  const busy = loading || working || refreshing
 
   const closeInspector = () => {
     const updated = new URLSearchParams(window.location.search)
@@ -183,151 +180,150 @@ export const ApkLibraryPageClient = ({
   }
 
   return (
-    <ApkLibraryPageLayout
-      actions={
-        data.canPublish ? (
-          <ApkLibraryUploadButton
-            disabled={uploadDisabled}
-            onFiles={uploads.addFiles}
+    <>
+      <DataGridWorkspace
+        renderPage={(toolbar, content) => (
+          <ApkLibraryPageLayout toolbar={toolbar}>
+            <Section
+              surface='plain'
+              contentClassName='gap-4'
+            >
+              {content}
+            </Section>
+          </ApkLibraryPageLayout>
+        )}
+        disabled={busy}
+        search={search}
+        appliedSearch={query}
+        searchScopeLabel='APK review'
+        searchPlaceholder='Search APKs'
+        searchItems={text =>
+          filterLibraryEntries(data.entries, text, status, usage).map(entry => ({
+            key: entry.id,
+            title: entryLabel(entry),
+            artwork: apkSearchArtwork(entry.id),
+            detail: entry.packageName ?? entry.originalName,
+            keywords: [entry.displayName, entry.originalName, entry.packageName, entry.sha256].join(' '),
+            open: () => inspect(entry)
+          }))
+        }
+        onSearchChange={setSearch}
+        onSearch={value => updateFilters({ q: value.trim() })}
+        refresh={
+          <PlatformPageRefreshButton
+            label='Refresh APK review'
+            disabled={loading || working}
+            isRefreshing={refreshing}
+            refreshResult={{ version: data, succeeded: !readError }}
+            onRefresh={() => void refresh()}
           />
-        ) : null
-      }
-    >
-      {data.canPublish ? (
-        <ApkLibraryDropOverlay
-          disabled={uploadDisabled}
-          onFiles={uploads.addFiles}
-        />
-      ) : null}
-      <Section
-        surface='plain'
-        contentClassName='gap-4'
+        }
+        filters={
+          <>
+            <ApkLibraryFilter
+              label='Status'
+              value={status}
+              options={statusFilters}
+              onChange={value => updateFilters({ status: value })}
+            />
+            <ApkLibraryFilter
+              label='Usage'
+              value={usage}
+              options={usageFilters}
+              onChange={value => updateFilters({ usage: value })}
+            />
+          </>
+        }
+        filterTitle='Filter APKs'
+        activeFilters={[
+          ...(status === 'all'
+            ? []
+            : [
+                {
+                  id: 'status',
+                  label: 'Status',
+                  value: statusFilters[status],
+                  onRemove: () => updateFilters({ status: 'all' })
+                }
+              ]),
+          ...(usage === 'all'
+            ? []
+            : [
+                {
+                  id: 'usage',
+                  label: 'Usage',
+                  value: usageFilters[usage],
+                  onRemove: () => updateFilters({ usage: 'all' })
+                }
+              ])
+        ]}
+        onResetFilters={() => updateFilters({ status: 'all', usage: 'all' })}
+        selectedCount={selected.length}
+        stickyMobileSelection
+        bulkActions={
+          canManage ? (
+            <ApkLibraryBulkActions
+              selected={selected}
+              canBlock={data.canBlock && !readError}
+              canDelete={data.canDelete && !readError}
+              disabled={busy}
+              onAction={next => openAction(next, selected)}
+              clear={() => setSelectedIds(new Set())}
+            />
+          ) : null
+        }
+        notice={
+          <>
+            {canManage && filtered.length > maxSelectedApks ? (
+              <p className='text-sm text-foreground-muted'>Select up to {maxSelectedApks} APKs per operation.</p>
+            ) : null}
+            {readError && filtered.length > 0 ? (
+              <Notice
+                tone='warning'
+                title={readError}
+              />
+            ) : null}
+            {result ? (
+              <Notice
+                tone={result.details.length ? 'warning' : 'success'}
+                title={result.message}
+              >
+                {result.details.length ? (
+                  <ul className='list-disc pl-4 [overflow-wrap:anywhere]'>
+                    {result.details.map((detail, index) => (
+                      <li key={`${index}:${detail}`}>{detail}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </Notice>
+            ) : null}
+          </>
+        }
       >
-        {data.canPublish ? <ApkLibraryUploadQueue {...uploads} /> : null}
-        <DataGridWorkspace
-          disabled={busy}
-          search={search}
-          appliedSearch={query}
-          searchPlaceholder='Search APKs'
-          onSearchChange={setSearch}
-          onSearch={value => updateFilters({ q: value.trim() })}
-          refresh={
-            <PlatformPageRefreshButton
-              label='Refresh APK library'
-              disabled={loading || working || uploads.pending}
-              isRefreshing={refreshing}
-              refreshResult={{ version: data, succeeded: !readError }}
-              onRefresh={() => void refresh()}
+        <DataGrid
+          loading={loading ? { selectable: true } : false}
+          columns={apkLibraryColumns}
+          data={filtered}
+          virtualized={{ fillPage: true, label: 'APK review', resetKey: JSON.stringify([query, status, usage]) }}
+          getRowId={getRowId}
+          selection={
+            canManage
+              ? { selectedIds, onSelectedIdsChange: setSelectedIds, disabled: busy, maxSelected: maxSelectedApks }
+              : undefined
+          }
+          rowActivation={{
+            getLabel: entry => `Review ${entryLabel(entry)}`,
+            onActivate: inspect
+          }}
+          emptyState={
+            <ApkListEmptyState
+              readError={readError}
+              title='No APKs to review'
+              description='When someone uploads an Android package, its inspection results appear here.'
             />
           }
-          filters={
-            <>
-              <ApkLibraryFilter
-                label='Status'
-                value={status}
-                options={statusFilters}
-                onChange={value => updateFilters({ status: value })}
-              />
-              <ApkLibraryFilter
-                label='Usage'
-                value={usage}
-                options={usageFilters}
-                onChange={value => updateFilters({ usage: value })}
-              />
-            </>
-          }
-          filterTitle='Filter APKs'
-          activeFilters={[
-            ...(status === 'all'
-              ? []
-              : [
-                  {
-                    id: 'status',
-                    label: 'Status',
-                    value: statusFilters[status],
-                    onRemove: () => updateFilters({ status: 'all' })
-                  }
-                ]),
-            ...(usage === 'all'
-              ? []
-              : [
-                  {
-                    id: 'usage',
-                    label: 'Usage',
-                    value: usageFilters[usage],
-                    onRemove: () => updateFilters({ usage: 'all' })
-                  }
-                ])
-          ]}
-          onResetFilters={() => updateFilters({ status: 'all', usage: 'all' })}
-          selectedCount={selected.length}
-          stickyMobileSelection
-          bulkActions={
-            canManage ? (
-              <ApkLibraryBulkActions
-                selected={selected}
-                canBlock={data.canBlock && !readError}
-                canDelete={data.canDelete && !readError}
-                disabled={busy}
-                onAction={next => openAction(next, selected)}
-                clear={() => setSelectedIds(new Set())}
-              />
-            ) : null
-          }
-          notice={
-            <>
-              {canManage && filtered.length > maxSelectedApks ? (
-                <p className='text-sm text-foreground-muted'>Select up to {maxSelectedApks} APKs per operation.</p>
-              ) : null}
-              {readError ? (
-                <Notice
-                  tone='warning'
-                  title={readError}
-                />
-              ) : null}
-              {result ? (
-                <Notice
-                  tone={result.details.length ? 'warning' : 'success'}
-                  title={result.message}
-                >
-                  {result.details.length ? (
-                    <ul className='list-disc pl-4 [overflow-wrap:anywhere]'>
-                      {result.details.map((detail, index) => (
-                        <li key={`${index}:${detail}`}>{detail}</li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </Notice>
-              ) : null}
-            </>
-          }
-        >
-          <DataGrid
-            loading={loading ? { selectable: true } : false}
-            columns={apkLibraryColumns}
-            data={filtered}
-            virtualized={{ fillPage: true, label: 'APK library', resetKey: JSON.stringify([query, status, usage]) }}
-            getRowId={getRowId}
-            selection={
-              canManage
-                ? { selectedIds, onSelectedIdsChange: setSelectedIds, disabled: busy, maxSelected: maxSelectedApks }
-                : undefined
-            }
-            rowActivation={{
-              getLabel: entry => `Review ${entryLabel(entry)}`,
-              onActivate: inspect
-            }}
-            emptyState={
-              <DataGridEmptyState
-                artwork='package'
-                artworkSize='page'
-                title='No APKs'
-                description='Uploaded APKs appear here after inspection.'
-              />
-            }
-          />
-        </DataGridWorkspace>
-      </Section>
+        />
+      </DataGridWorkspace>
       <ApkLibraryInspector
         entry={action ? null : (inspectedEntry ?? null)}
         close={closeInspector}
@@ -347,6 +343,6 @@ export const ApkLibraryPageClient = ({
         close={() => setAction(null)}
         confirm={() => void runAction()}
       />
-    </ApkLibraryPageLayout>
+    </>
   )
 }

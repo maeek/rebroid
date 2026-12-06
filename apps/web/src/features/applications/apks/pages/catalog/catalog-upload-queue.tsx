@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { IconCheck, IconFile, IconUpload } from '@tabler/icons-react'
+import { IconCheck, IconFile } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Surface } from '@/components/ui/surface'
@@ -10,23 +10,25 @@ import { formatBytes } from '@/lib/format-bytes'
 
 type UploadItem = {
   file: File
-  status: 'queued' | 'uploading' | 'published' | 'failed' | 'skipped'
+  status: 'queued' | 'uploading' | 'saved' | 'failed' | 'skipped'
   progress: number
   error?: string
 }
 
 export const useLibraryUploads = (refresh: () => Promise<void>) => {
   const [items, setItems] = useState<UploadItem[]>([])
+  const [shared, setShared] = useState(false)
   const [pending, setPending] = useState(false)
   const active = useRef<AbortController | null>(null)
 
   useEffect(() => () => active.current?.abort(), [])
 
-  const uploadFiles = async (files: File[]) => {
+  const uploadFiles = async (files: File[], publish: boolean) => {
     if (active.current || !files.length) return
     const controller = new AbortController()
     active.current = controller
     setPending(true)
+    setShared(publish)
     const entries = files.map<UploadItem>(file =>
       file.name.toLowerCase().endsWith('.apk')
         ? { file, status: 'queued', progress: 0 }
@@ -39,7 +41,7 @@ export const useLibraryUploads = (refresh: () => Promise<void>) => {
         setItems(current => current.map((item, position) => (position === index ? { ...item, ...patch } : item)))
       }
     }
-    let published = 0
+    let saved = 0
     try {
       for (const [index, item] of entries.entries()) {
         if (controller.signal.aborted) return
@@ -48,12 +50,12 @@ export const useLibraryUploads = (refresh: () => Promise<void>) => {
         try {
           await uploadApkWithProgress({
             file: item.file,
-            destination: 'library',
+            destination: publish ? 'library' : 'account',
             signal: controller.signal,
             onProgress: progress => update(index, { progress })
           })
-          published += 1
-          update(index, { status: 'published', progress: 100 })
+          saved += 1
+          update(index, { status: 'saved', progress: 100 })
         } catch (error) {
           update(index, {
             status: 'failed',
@@ -61,7 +63,7 @@ export const useLibraryUploads = (refresh: () => Promise<void>) => {
           })
         }
       }
-      if (published && !controller.signal.aborted) await refresh()
+      if (saved && !controller.signal.aborted) await refresh()
     } finally {
       active.current = null
       if (!controller.signal.aborted) setPending(false)
@@ -71,62 +73,33 @@ export const useLibraryUploads = (refresh: () => Promise<void>) => {
   return {
     items,
     pending,
-    addFiles: (files: File[]) => void uploadFiles(files),
+    shared,
+    addFiles: (files: File[], publish = false) => void uploadFiles(files, publish),
     clear: () => setItems([])
   }
-}
-
-export const ApkLibraryUploadButton = ({
-  disabled,
-  onFiles
-}: {
-  disabled: boolean
-  onFiles: (files: File[]) => void
-}) => {
-  const input = useRef<HTMLInputElement>(null)
-  return (
-    <>
-      <input
-        ref={input}
-        type='file'
-        accept='.apk,application/vnd.android.package-archive'
-        aria-label='APK files to share'
-        multiple
-        hidden
-        disabled={disabled}
-        onChange={event => {
-          const files = Array.from(event.currentTarget.files ?? [])
-          event.currentTarget.value = ''
-          if (files.length) onFiles(files)
-        }}
-      />
-      <Button
-        type='button'
-        disabled={disabled}
-        onClick={() => input.current?.click()}
-      >
-        <IconUpload aria-hidden />
-        Upload APKs
-      </Button>
-    </>
-  )
 }
 
 const statusLabels = {
   queued: 'Queued',
   uploading: 'Uploading',
-  published: 'Shared',
+  saved: 'Uploaded',
   failed: 'Failed',
   skipped: 'Skipped'
 }
 
-export const ApkLibraryUploadQueue = ({ items, pending, addFiles, clear }: ReturnType<typeof useLibraryUploads>) => {
+export const ApkLibraryUploadQueue = ({
+  items,
+  pending,
+  shared,
+  addFiles,
+  clear
+}: ReturnType<typeof useLibraryUploads>) => {
   if (!items.length) return null
-  const published = items.filter(item => item.status === 'published').length
+  const saved = items.filter(item => item.status === 'saved').length
   const failed = items.filter(item => item.status === 'failed')
   const skipped = items.filter(item => item.status === 'skipped').length
   const summary = [
-    `${published} of ${items.length} shared`,
+    `${saved} of ${items.length} ${shared ? 'shared' : 'uploaded'}`,
     failed.length ? `${failed.length} failed` : '',
     skipped ? `${skipped} skipped` : ''
   ]
@@ -155,7 +128,12 @@ export const ApkLibraryUploadQueue = ({ items, pending, addFiles, clear }: Retur
                 type='button'
                 variant='outline'
                 size='sm'
-                onClick={() => addFiles(failed.map(item => item.file))}
+                onClick={() =>
+                  addFiles(
+                    failed.map(item => item.file),
+                    shared
+                  )
+                }
               >
                 Retry failed
               </Button>
@@ -177,7 +155,7 @@ export const ApkLibraryUploadQueue = ({ items, pending, addFiles, clear }: Retur
       >
         {items.map(({ file, status, progress, error }, index) => {
           const uploading = status === 'uploading'
-          let label = statusLabels[status]
+          let label = shared && status === 'saved' ? 'Shared' : statusLabels[status]
           if (uploading) label = progress === 100 ? 'Inspecting…' : `Uploading ${progress}%`
           return (
             <li
@@ -185,7 +163,7 @@ export const ApkLibraryUploadQueue = ({ items, pending, addFiles, clear }: Retur
               className='grid gap-1.5 py-2'
             >
               <div className='flex min-w-0 items-center gap-2.5'>
-                {status === 'published' ? (
+                {status === 'saved' ? (
                   <IconCheck
                     aria-hidden
                     className='size-4 shrink-0 text-success'

@@ -7,7 +7,7 @@ type UsageFilter = keyof typeof usageFilters
 
 export const scopeLabels = {
   sha256: 'Exact file (SHA-256)',
-  package: 'Android package name'
+  package: 'All versions of the Android package'
 } as const
 
 export const blockRuleValue = (entry: ApkLibraryEntry, scope: ApkBlockScope) =>

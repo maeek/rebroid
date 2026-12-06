@@ -1,8 +1,8 @@
 import { ApkLibraryPageClient } from './page-client'
 
-export const ApkLibraryPageLoading = ({ canPublish = false }: { canPublish?: boolean } = {}) => (
+export const ApkLibraryPageLoading = () => (
   <ApkLibraryPageClient
-    initialData={{ entries: [], canDelete: false, canBlock: false, canPublish }}
+    initialData={{ entries: [], canDelete: false, canBlock: false }}
     loading
   />
 )

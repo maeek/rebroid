@@ -132,7 +132,7 @@ export const ApkLibraryActionDialog = ({
       ) : null}
       {action === 'block' && apps.size ? (
         <p className='text-sm text-foreground-muted [overflow-wrap:anywhere]'>
-          Apps that will need a replacement for future installs: {Array.from(apps.values()).join(', ')}.
+          Devices that will need a replacement APK for future installs: {Array.from(apps.values()).join(', ')}.
         </p>
       ) : null}
       {action === 'delete' && eligible.length ? (

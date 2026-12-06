@@ -1,11 +1,9 @@
 'use client'
 
-import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useDialogPayload } from '@/hooks/use-dialog-payload'
 import { formatBytes } from '@/lib/format-bytes'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { availableBlockScopes, entryLabel, scopeLabels } from '../model/library-grid'
 import type { ApkLibraryAction, ApkLibraryEntry } from '@/shared/contracts/apk-library'
@@ -79,7 +77,7 @@ export const ApkLibraryInspector = ({
                     ? [
                         {
                           label: 'Used by',
-                          value: displayed.apps.map(app => app.name).join(', ') || 'No apps',
+                          value: displayed.apps.map(app => app.name).join(', ') || 'No devices',
                           fullWidth: true
                         }
                       ]
@@ -150,15 +148,8 @@ export const ApkLibraryInspector = ({
                 />
               ) : null}
             </div>
-            {displayed.selectableUploadId || showBlock || showUnblock || showDelete ? (
+            {showBlock || showUnblock || showDelete ? (
               <div className='flex flex-wrap gap-x-2 gap-y-1 border-t border-surface-border/50 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6'>
-                {displayed.selectableUploadId ? (
-                  <Button asChild>
-                    <Link href={`/apps/new?${new URLSearchParams({ apk: displayed.selectableUploadId })}`}>
-                      {inventoryLabels.fromApk}
-                    </Link>
-                  </Button>
-                ) : null}
                 {showBlock ? (
                   <Button
                     variant='danger-ghost'

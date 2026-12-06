@@ -9,7 +9,7 @@ type UploadApkOptions = {
   file: File
   onProgress?: (progress: number) => void
   signal?: AbortSignal
-  destination?: 'library'
+  destination?: 'library' | 'account'
 }
 
 const requestSavedApk = async (file: File, signal: AbortSignal): Promise<UploadedApk | null> => {

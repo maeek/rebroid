@@ -26,9 +26,11 @@ const readSavedApks = (signal: AbortSignal) => getBff<ApkChoice[]>('/api/bff/apk
 
 export const SavedApkPicker = ({
   disabled,
+  label: triggerLabel = 'Choose APK',
   onChoose
 }: {
   disabled: boolean
+  label?: string
   onChoose: (apk: UploadedApk) => void | Promise<void>
 }) => {
   const [open, setOpen] = useState(false)
@@ -82,7 +84,7 @@ export const SavedApkPicker = ({
           variant='ghost'
           disabled={disabled}
         >
-          Saved APKs
+          {triggerLabel}
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -124,6 +126,7 @@ export const SavedApkPicker = ({
                     description: [
                       apk.originalName !== label ? apk.originalName : null,
                       apk.packageName,
+                      apk.sha256.slice(0, 12),
                       formatBytes(apk.sizeBytes),
                       apk.isShared ? 'Shared library' : null
                     ]

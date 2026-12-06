@@ -67,7 +67,9 @@ export const apkLibraryColumns: ColumnDef<ApkLibraryEntry>[] = [
     size: 120,
     meta: { compactSlot: 'details', label: 'Used by' },
     cell: ({ row: { original: entry } }) => {
-      const usage = entry.apps.length ? `${entry.apps.length} ${entry.apps.length === 1 ? 'app' : 'apps'}` : 'Unused'
+      const usage = entry.apps.length
+        ? `${entry.apps.length} ${entry.apps.length === 1 ? 'device' : 'devices'}`
+        : 'Unused'
       return (
         <>
           <span className={styles.settingsWideOnly}>{entry.sizeBytes === null ? '—' : usage}</span>

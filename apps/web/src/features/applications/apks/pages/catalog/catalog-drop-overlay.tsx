@@ -33,7 +33,7 @@ export const ApkLibraryDropOverlay = ({
       setDragging(true)
     }
     const over = (event: DragEvent) => {
-      if (!event.dataTransfer || !isFileDrag(event)) return
+      if (event.defaultPrevented || !event.dataTransfer || !isFileDrag(event)) return
       event.preventDefault()
       event.dataTransfer.dropEffect = disabled ? 'none' : 'copy'
     }
@@ -89,8 +89,8 @@ export const ApkLibraryDropOverlay = ({
             className='size-7'
           />
         </span>
-        <p className='text-lg font-medium'>Drop APKs to share</p>
-        <p className='max-w-60 text-sm text-foreground-muted'>They’ll appear in Saved APKs for all users.</p>
+        <p className='text-lg font-medium'>Drop APKs to upload</p>
+        <p className='max-w-60 text-sm text-foreground-muted'>Review the files before uploading.</p>
       </Surface>
     </div>,
     document.body

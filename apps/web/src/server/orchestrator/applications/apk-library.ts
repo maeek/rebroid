@@ -5,6 +5,8 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../current-user'
 import { orchestratorApkUploadsClient } from './apk-client'
+import type { ApkChoice } from '@/shared/contracts/apk-library'
+import type { UploadedApk } from '@/shared/contracts/application'
 import type { PermissionId } from '@/shared/permissions/permissions'
 
 const mutation = z.object({
@@ -20,25 +22,13 @@ const forbidden = () =>
     status: 403
   })
 
-export const loadApkLibrary = async ({ includeCreateLinks = true } = {}) => {
-  const { ownerUserId, isPlatformAdmin, permissions } = await getCurrentUserContext()
+export const loadApkLibrary = async () => {
+  const { permissions } = await getCurrentUserContext()
   if (!hasPermission(permissions, 'apks:review')) throw forbidden()
-  const [library, choices] = await Promise.all([
-    orchestratorApkUploadsClient.listLibrary(),
-    includeCreateLinks && hasPermission(permissions, 'applications:create')
-      ? orchestratorApkUploadsClient.listChoices(ownerUserId)
-      : []
-  ])
-  const uploadByHash = new Map(choices.map(choice => [choice.sha256, choice.id]))
   return {
-    entries: library.map(entry => ({
-      ...entry,
-      selectableUploadId:
-        entry.sha256 && entry.sizeBytes !== null && !entry.rules.length ? uploadByHash.get(entry.sha256) : undefined
-    })),
+    entries: await orchestratorApkUploadsClient.listLibrary(),
     canDelete: hasPermission(permissions, 'apks:delete'),
-    canBlock: hasPermission(permissions, 'apks:block'),
-    canPublish: isPlatformAdmin
+    canBlock: hasPermission(permissions, 'apks:block')
   }
 }
 
@@ -70,7 +60,9 @@ export const mutateApkLibrary = async (readInput: () => Promise<unknown>) => {
   return result
 }
 
-export const readSelectableApks = async (selectedId: string | null) => {
+export function readSelectableApks(selectedId: string): Promise<UploadedApk>
+export function readSelectableApks(selectedId: string | null): Promise<UploadedApk | ApkChoice[]>
+export async function readSelectableApks(selectedId: string | null) {
   const user = await getCurrentUserContext()
   const allowed: PermissionId[] = ['applications:create', 'applications:update-apk']
   if (!allowed.some(permission => hasPermission(user.permissions, permission))) throw forbidden()

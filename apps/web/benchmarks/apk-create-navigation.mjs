@@ -1,5 +1,5 @@
 // Build apps/orchestrator and apps/web, then run with Node 24 and the path to the built apps/web.
-// BENCH_OPERATION=picker measures Saved APKs through selection on the create form.
+// BENCH_OPERATION=picker measures Choose APK through selection on the create form.
 /* eslint testing-library/prefer-screen-queries: "off" -- Playwright queries the rendered browser page. */
 import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -188,13 +188,13 @@ try {
           try {
             const page = await context.newPage()
             await page.goto('/apps/new')
-            const open = page.getByRole('button', { name: 'Saved APKs' })
+            const open = page.getByRole('button', { name: 'Choose APK' })
             await open.waitFor()
             await page.evaluate(() =>
               document.addEventListener(
                 'click',
                 e => {
-                  if (e.target.closest('button')?.textContent.trim() === 'Saved APKs') window.pickerStart = e.timeStamp
+                  if (e.target.closest('button')?.textContent.trim() === 'Choose APK') window.pickerStart = e.timeStamp
                 },
                 true
               )
