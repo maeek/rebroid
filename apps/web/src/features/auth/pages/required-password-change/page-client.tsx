@@ -15,13 +15,23 @@ import { AuthPanel } from '@/features/auth/components/auth-panel'
 import { getLandingPath } from '@/hooks/use-desktop-viewport'
 import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
-import { completeRequiredPasswordChangeAction } from '@/server/users/actions/complete-required-password-change-action'
+import {
+  completeRequiredPasswordChangeAction,
+  skipRequiredPasswordChangeAction
+} from '@/server/users/actions/complete-required-password-change-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { authPageHref } from '@/shared/model/auth-return-path'
 
 type RequiredPasswordChangeProps =
   | { loading: true }
-  | { loading?: false; displayName: string; username: string; passwordMinimumLength: number; returnTo?: string }
+  | {
+      loading?: false
+      displayName: string
+      username: string
+      passwordMinimumLength: number
+      returnTo?: string
+      canSkip: boolean
+    }
 
 export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangeProps) => {
   const router = useRouter()
@@ -31,11 +41,33 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [pendingAction, setPendingAction] = useState<'update' | 'skip' | null>(null)
+  const prompt =
+    !props.loading && props.canSkip ? 'set a new password or keep your current one.' : 'set a new password to continue.'
+
+  const continueToConsole = () => {
+    if (props.loading) return
+    router.replace(props.returnTo ?? getLandingPath())
+    router.refresh()
+  }
+
+  const skip = async () => {
+    if (props.loading || !props.canSkip || pendingAction) return
+    setError(null)
+    setPendingAction('skip')
+    try {
+      unwrapActionResult(await skipRequiredPasswordChangeAction())
+      continueToConsole()
+    } catch (skipError) {
+      setError(getDisplayErrorMessage(skipError))
+    } finally {
+      setPendingAction(null)
+    }
+  }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (props.loading || isSubmitting) return
+    if (props.loading || pendingAction) return
     if (!currentPassword || !newPassword || !confirmPassword) {
       setError('Enter your current password and a new password.')
       return
@@ -46,7 +78,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
     }
 
     setError(null)
-    setIsSubmitting(true)
+    setPendingAction('update')
     try {
       unwrapActionResult(await completeRequiredPasswordChangeAction({ currentPassword, newPassword }))
       const signInResult = await signIn('credentials', {
@@ -59,12 +91,11 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
         return
       }
       toast({ title: 'Password updated', variant: 'success' })
-      router.replace(props.returnTo ?? getLandingPath())
-      router.refresh()
+      continueToConsole()
     } catch (submitError) {
       setError(getDisplayErrorMessage(submitError))
     } finally {
-      setIsSubmitting(false)
+      setPendingAction(null)
     }
   }
 
@@ -127,7 +158,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
       {error ? (
         <Notice
           tone='danger'
-          title='Could not change password'
+          title='Could not continue'
           description={error}
         />
       ) : null}
@@ -136,16 +167,28 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
           type='submit'
           size='lg'
           variant={props.loading ? 'secondary' : 'primary'}
-          disabled={props.loading}
-          pending={isSubmitting}
+          disabled={props.loading || pendingAction !== null}
+          pending={pendingAction === 'update'}
           pendingLabel='Updating…'
         >
           Update password
         </MutationButton>
+        {!props.loading && props.canSkip && (
+          <MutationButton
+            type='button'
+            variant='outline'
+            disabled={pendingAction !== null}
+            pending={pendingAction === 'skip'}
+            pendingLabel='Skipping…'
+            onClick={() => void skip()}
+          >
+            Skip password change
+          </MutationButton>
+        )}
         <Button
           type='button'
           variant='ghost'
-          disabled={props.loading || isSubmitting}
+          disabled={props.loading || pendingAction !== null}
           onClick={() => void signOut({ callbackUrl: '/login', redirect: true })}
         >
           <IconLogout className='size-4' />
@@ -158,13 +201,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
   return (
     <AuthPanel
       title='Change password'
-      description={
-        props.loading ? (
-          <Skeleton className='h-5 w-52 max-w-full' />
-        ) : (
-          `${props.displayName}, set a new password to continue.`
-        )
-      }
+      description={props.loading ? <Skeleton className='h-5 w-52 max-w-full' /> : `${props.displayName}, ${prompt}`}
     >
       {props.loading ? <FormLoadingBoundary>{form}</FormLoadingBoundary> : form}
     </AuthPanel>

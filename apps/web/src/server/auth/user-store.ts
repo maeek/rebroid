@@ -1,12 +1,12 @@
-import { defaultAccentColor } from '@/shared/model/theme/accent-color'
 import { readUsersFileFromDatabase, writeUsersFileToDatabase } from '@/server/persistence/users-repository'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 import { createViewerRevocationJob, finishViewerRevocation } from '@/server/users/viewer-revocation-job'
+import { defaultAccentColor } from '@/shared/model/theme/accent-color'
 import { administratorsGroupId } from '@/shared/permissions/effective-access'
 import { reauthorizeApiToken } from './api-tokens'
 import { hashPassword } from './password-hashing'
 import { assertAdministratorForMutation } from './user-admin-guard'
-import { defaultGroups, nowIso } from './user-model'
+import { bootstrapAdminId, defaultGroups, nowIso } from './user-model'
 import type { AccountSessionIdentity } from './session-identity'
 import type { StoredUser, UsersFile } from './user-model'
 import type { ViewerRevocationJob } from '@/server/persistence/web-maintenance-repository'
@@ -20,7 +20,7 @@ const defaultAdminUser = async (): Promise<StoredUser> => {
   }
   const now = nowIso()
   return {
-    id: 'admin',
+    id: bootstrapAdminId,
     username: 'admin',
     name: 'Admin',
     groupIds: [administratorsGroupId],

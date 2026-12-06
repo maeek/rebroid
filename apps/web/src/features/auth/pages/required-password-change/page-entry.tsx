@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { AuthPage } from '@/features/auth/components/auth-page'
 import { getAuthenticatedUser } from '@/server/auth/authorization'
+import { canSkipRequiredPasswordChange } from '@/server/auth/user-model'
 import { getWebSettings } from '@/server/web-settings/store'
 import { safeReturnPath } from '@/shared/model/auth-return-path'
 import { firstSearchParamValue } from '@/shared/model/search-params'
@@ -23,6 +24,7 @@ export const RequiredPasswordChangePageEntry = async ({
       <RequiredPasswordChangePageClient
         displayName={user.name || user.username}
         username={user.username}
+        canSkip={canSkipRequiredPasswordChange(user)}
         returnTo={returnTo}
         passwordMinimumLength={settings.passwordMinimumLength}
       />

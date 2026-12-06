@@ -79,9 +79,9 @@ describe('login card', () => {
   })
 
   it.each([
-    [false, '/apps'],
-    [true, '/platform']
-  ] as const)('opens the viewport landing page after login (desktop: %s)', async (desktop, destination) => {
+    [false, '/devices'],
+    [true, '/devices']
+  ] as const)('opens Devices after login (desktop: %s)', async (desktop, destination) => {
     vi.stubGlobal('matchMedia', () => ({ matches: desktop }))
     vi.mocked(beginLoginAction).mockResolvedValue(successfulAction(false))
     const navigate = vi.fn()

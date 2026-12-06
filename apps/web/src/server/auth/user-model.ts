@@ -33,6 +33,11 @@ export type UsersFile = {
 
 const maxAvatarBytes = 2 * 1024 * 1024
 
+export const bootstrapAdminId = 'admin'
+
+export const canSkipRequiredPasswordChange = (user: Pick<StoredUser, 'id' | 'groupIds'>) =>
+  user.id === bootstrapAdminId && user.groupIds.includes(administratorsGroupId)
+
 export const nowIso = () => new Date().toISOString()
 
 export const validateAvatarDataUrl = (avatarDataUrl: string | null | undefined) => {

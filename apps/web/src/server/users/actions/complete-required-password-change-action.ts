@@ -1,7 +1,7 @@
 'use server'
 
 import { runSafeAction } from '@/server/actions/safe-action'
-import { getAuthenticatedUser } from '@/server/auth/authorization'
+import { getAuthenticatedAccount, getAuthenticatedUser } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
 
 export const completeRequiredPasswordChangeAction = async (input: { currentPassword: string; newPassword: string }) =>
@@ -14,4 +14,13 @@ export const completeRequiredPasswordChangeAction = async (input: { currentPassw
       fallbackMessage: 'Could not change password.',
       logLabel: 'completeRequiredPasswordChangeAction failed'
     }
+  )
+
+export const skipRequiredPasswordChangeAction = async () =>
+  runSafeAction(
+    async () => {
+      const { identity } = await getAuthenticatedAccount()
+      return userService.skipRequiredPasswordChange(identity)
+    },
+    { fallbackMessage: 'Could not skip the password change.', logLabel: 'skipRequiredPasswordChangeAction failed' }
   )

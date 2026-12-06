@@ -29,7 +29,7 @@ const findAuthenticatedAccount = cache(async () => {
   return { user, identity }
 })
 
-const getAuthenticatedAccount = async (response: AuthResponse = 'redirect') =>
+export const getAuthenticatedAccount = async (response: AuthResponse = 'redirect') =>
   (await findAuthenticatedAccount()) ?? accountUnavailable(response, '/login')
 
 const getCurrentAccount = cache(async (response: AuthResponse = 'redirect') => {
@@ -49,7 +49,7 @@ export const requireAdmin = async (response?: 'api') => {
   if (!user.isPlatformAdmin) {
     if (response === 'api')
       throw new PublicActionError('Administrator access is required.', { code: 'forbidden', status: 403 })
-    redirect('/apps')
+    redirect('/devices')
   }
   return user
 }

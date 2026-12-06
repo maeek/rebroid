@@ -22,7 +22,7 @@ it('distinguishes expired sessions, non-admin accounts and admin access for APIs
   >
   vi.mocked(userService.getUserById).mockResolvedValue(account)
   await expect(requireAdmin('api')).rejects.toMatchObject({ code: 'forbidden', status: 403 })
-  await expect(requireAdmin()).rejects.toHaveProperty('digest', expect.stringContaining('/apps'))
+  await expect(requireAdmin()).rejects.toHaveProperty('digest', expect.stringContaining('/devices'))
   vi.mocked(userService.getUserById).mockResolvedValue({ ...account, isPlatformAdmin: true })
   await expect(requireAdmin('api')).resolves.toMatchObject({ id: 'user', isPlatformAdmin: true })
 })

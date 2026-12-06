@@ -1,9 +1,11 @@
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { isCurrentAccountSession } from './account-sessions'
 import { hashPassword, verifyPassword } from './password-hashing'
 import { assertPasswordMeetsPolicy } from './password-policy'
-import { nowIso, toPublicUser } from './user-model'
+import { canSkipRequiredPasswordChange, nowIso, toPublicUser } from './user-model'
 import { mutateUsersFile } from './user-store'
+import type { AccountSessionIdentity } from './session-identity'
 
 const changeOwnPassword = async (id: string, currentPassword: string, newPassword: string) =>
   mutateUsersFile(async file => {
@@ -46,4 +48,16 @@ const completeRequiredPasswordChange = async (id: string, currentPassword: strin
     return toPublicUser(file, user)
   })
 
-export const userPasswordService = { changeOwnPassword, completeRequiredPasswordChange }
+const skipRequiredPasswordChange = (identity: AccountSessionIdentity) =>
+  mutateUsersFile(file => {
+    const user = file.users.find(account => account.id === identity.userId)
+    if (!user || !canSkipRequiredPasswordChange(user) || !isCurrentAccountSession(user, identity)) {
+      throw new PublicActionError('You cannot skip this password change.', { code: 'forbidden', status: 403 })
+    }
+    if (user.passwordChangeRequired) {
+      user.passwordChangeRequired = false
+      user.updatedAt = nowIso()
+    }
+  })
+
+export const userPasswordService = { changeOwnPassword, completeRequiredPasswordChange, skipRequiredPasswordChange }

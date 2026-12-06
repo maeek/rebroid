@@ -6,8 +6,9 @@ import { resetDatabaseForTests } from '@/server/persistence/database'
 import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance-repository'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 import { getWebSettings, saveWebSettings } from '@/server/web-settings/store'
+import { checkAccountSession } from './account-sessions'
 import { encryptMfaSecret } from './mfa-crypto'
-import { completeTestAdministratorSetup } from './test-administrator'
+import { completeTestAdministratorSetup, createTestSessionIdentity } from './test-administrator'
 import { userService } from './user'
 import { mutateUsersFile, readUsersFile } from './user-store'
 
@@ -118,12 +119,35 @@ describe('userService.changeOwnPassword', () => {
     })
   })
 
-  it('allows a short temporary bootstrap password because first-login replacement is mandatory', async () => {
+  it('prompts the bootstrap admin even when the configured initial password is short', async () => {
     process.env.INITIAL_ADMIN_PASSWORD = 'admin'
 
     await expect(userService.authenticate('admin', 'admin')).resolves.toMatchObject({
       passwordChangeRequired: true
     })
+  })
+
+  it('lets the bootstrap admin keep the password and continue in the same live session', async () => {
+    const admin = (await userService.getUserById('admin'))!
+    const identity = createTestSessionIdentity(admin)
+    await expect(userService.skipRequiredPasswordChange({ ...identity, sessionId: 'expired' })).rejects.toMatchObject({
+      code: 'forbidden'
+    })
+    expect(checkAccountSession(identity)).toEqual({ passwordChangeRequired: true })
+
+    await userService.skipRequiredPasswordChange(identity)
+
+    expect(checkAccountSession(identity)).toEqual({ passwordChangeRequired: false })
+    await expect(userService.authenticate('admin', 'initial-admin-password')).resolves.toMatchObject({
+      passwordChangeRequired: false
+    })
+  })
+
+  it.each(['users', 'admins'])('requires an admin-created member of %s to change their password', async group => {
+    const user = await createUser({ username: 'operator', password: 'original-password', groupIds: [group] })
+    const identity = createTestSessionIdentity(user)
+    await expect(userService.skipRequiredPasswordChange(identity)).rejects.toMatchObject({ code: 'forbidden' })
+    expect(checkAccountSession(identity)).toEqual({ passwordChangeRequired: true })
   })
 
   it('completes a required password change and invalidates provisional sessions', async () => {
