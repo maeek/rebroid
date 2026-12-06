@@ -33,7 +33,7 @@ docker compose -f deploy/compose.yaml -f deploy/compose.release.yaml exec web ca
 ```
 
 Open [https://localhost:3443](https://localhost:3443), sign in as `admin` with the initial password,
-and change it when prompted. Keep both Compose files and the tag in subsequent Compose commands.
+and change it or select **Skip password change** to keep it. Keep both Compose files and the tag in subsequent Compose commands.
 For USB devices, append `-f deploy/compose.usb.yaml` as described in
 [External Android devices](#external-android-devices).
 
@@ -57,7 +57,7 @@ Open [https://localhost:3443](https://localhost:3443). The initial build include
 and may take some time. No `.env` file is required for the default deployment: internal secrets
 and a self-signed certificate are generated and persisted in Docker volumes.
 
-Retrieve the initial password, sign in as `admin`, and change it when prompted:
+Retrieve the initial password and sign in as `admin`. At the prompt, change the password or select **Skip password change** to keep it.
 
 ```bash
 docker compose -f deploy/compose.yaml exec web cat /app/data/initial-admin-password
@@ -100,10 +100,10 @@ Deployments upgrading from a host-provided `EXTERNAL_ADB_BROKER_SECRET` switch t
 when all three services are recreated with the updated images and Compose file.
 
 After starting the stack, enable **External devices** under
-**Administration → Feature management**. Turning the flag off retires active attachments and
+**Administration → Platform settings → Feature management**. Turning the flag off retires active attachments and
 keeps registrations available for cleanup.
 
-TCP enrollment defaults to an empty allowlist. In **Administration → External ADB**, use
+TCP enrollment defaults to an empty allowlist. In **Administration → Device infrastructure → Device connections (ADB)**, use
 **Allow network** to approve an IPv4 CIDR such as `10.20.0.0/24`. A range covers every valid
 TCP port in that network. Use `/32` for one IPv4 address. Existing address-and-port entries
 continue to grant access to their exact endpoint. Each confirmed change saves the list.
@@ -178,8 +178,7 @@ The orchestrator runs as `0:0` in Compose so it can open root-owned engine socke
 host-specific group ID. Opening that socket grants control of the rootful engine. The engine
 starts privileged Redroid containers when requested. No Compose service runs in privileged mode.
 The firewall agent uses host networking and `NET_ADMIN` to manage host rules, and communicates
-over a private Unix socket. See the
-[architecture overview](architecture.md) for service ownership and storage.
+over a private Unix socket.
 
 For advanced settings such as `REDROID_COLLECT_BOOT_EVENTS`, `GAPPS_PATCHER_IMAGE`, or
 `SCRCPY_VIDEO_ENCODER`, add a Compose override that sets the variable on the relevant service.
@@ -329,7 +328,7 @@ network its default `WEB_INTERNAL_URL` is `http://web:3101`. A standalone sideca
 corresponding web URL and the shared service secret.
 Deploy web, orchestrator, display sidecar, and edge together when upgrading from token-based viewer
 links. Reopen existing viewers from the app page after the upgrade.
-See [display proxy configuration](display-streaming.md#reverse-proxies) for transport details.
+In Nginx Proxy Manager, turn on WebSocket support for this host.
 
 When upgrading from the UDP range, replace `DISPLAY_WEBRTC_UDP_PORT_RANGE` with
 `DISPLAY_WEBRTC_UDP_PORT` if you use a custom port. For the test stack, use
@@ -394,7 +393,7 @@ Verify Redroid rendering separately for the exact image and driver combination.
    `ls -l /dev/dri/renderD*`. If there is more than one, use
    `ls -l /dev/dri/by-path` and `lspci -k` to match the AMD GPU to its render node.
    If Docker runs in a VM, use the device visible inside that VM.
-2. As a Rebroid administrator, open **Administration → General**.
+2. As a Rebroid administrator, open **Administration → Platform settings → Android defaults**.
    Under **Hardware Acceleration**, choose **Host GPU** and enter the node you
    identified, such as `/dev/dri/renderD128`. Select **Save** at the top of the page and confirm the
    rendering change. The path must name a render node directly under `/dev/dri`.
@@ -430,7 +429,7 @@ are retained. See [rendering troubleshooting](operations.md#android-gpu-renderin
 
 If Android boots after a rendering change and the app reports an ADB connection timeout,
 Rebroid retries the connection to that app. If it still fails, use **Restart sidecar**
-under **Administration → Casting**, then retry the app.
+under **Administration → System health → Display service**, then retry the app.
 Restarting the sidecar interrupts active display sessions.
 
 Docker can skip explicit same-path device mapping checks for privileged containers.
@@ -448,7 +447,7 @@ preserve the requested audio setting. Main-display compatibility retries may use
 Requested resolution, frame rate, and bitrate are not silently reduced. If the viewer reconnects
 repeatedly, check its compatibility diagnostics and the display-sidecar logs.
 
-**Display sidecar restarts.** In **Administration → Casting**, check the Connection panel for the
+**Display sidecar restarts.** In **Administration → System health → Display service**, check the Connection panel for the
 container state, start and finish times, exit code, and whether the process was killed for running out of memory.
 If the UI reports that the restart is unconfirmed, refresh the sidecar status before retrying.
 Administrators can select **View logs** to open the container's Docker **Logs** tab and read its recent output.

@@ -7,22 +7,6 @@
 - Follow [Contributing](CONTRIBUTING.md) for local setup, API contract generation and dependency updates. Use the root workspace and shared catalog for dependency changes.
 - During prerelease, edit the initial SQLite schemas directly. When testing against existing state, follow the [reset procedures](docs/operations.md#stored-state).
 
-## Where to look
-
-| When changing | Read |
-| --- | --- |
-| Service ownership, request paths, state or feature flags | [Architecture](docs/architecture.md) |
-| Domain terminology or an architectural decision | [Domain docs](docs/agents/domain.md) |
-| Lifecycle, provisioning, firewall reconciliation, Docker operations or workflow execution | [Orchestrator architecture](docs/orchestrator-architecture.md) |
-| Device decisions, evidence, provider selection or AI shell escalation | [AI automation](apps/orchestrator/src/automations/ai/README.md) |
-| Viewer transport, media recovery, scrcpy or controls | [Display streaming](docs/display-streaming.md) |
-| External device enrollment, attachment or broker configuration | [Deployment](docs/deployment.md#external-android-devices) and [web security](docs/web-security.md) |
-| Web routes, server actions, BFF reads or browser/server imports | [Web contributor guide](docs/web-contributor-guide.md) |
-| Web UI, interaction or loading states | The relevant sections of the [design system](docs/web-design-system.md). [Operator console](docs/operator-console.md) describes the user-facing workflows. |
-| Permissions, sessions, audit scope, viewer grants or terminal access | [Web security](docs/web-security.md) |
-| Package placement, exports or generated contracts | [Workspace packages](packages/README.md) |
-| Reading, filing or updating GitHub issues | [Issue tracker](docs/agents/issue-tracker.md). Use the [triage labels](docs/agents/triage-labels.md) when mapping roles. |
-
 ## Code placement
 
 - Runtime integrations belong in the owning app. New handwritten packages need two runtime app consumers. Generated API contracts are type-only. App code imports from the owning file. Packages expose explicit public entrypoints.
@@ -42,4 +26,4 @@
 - Keep APK publication, owner records and orphan deletion serialized by content hash. The managed GApps worker runs without root, secrets or the Docker socket. Hold its operation slot through cancellation and cleanup.
 - Use `getCurrentUser()` for protected web operations. The protected routing shell and forced-password-change completion flow may use `getAuthenticatedUser()`. Keep secrets and raw upstream failures out of public results, client bundles and logs.
 
-Update the owning guide when a contract, deployment step or operator workflow changes. Link to the defining code or test for defaults, option lists and component details. Keep a comment when it explains a constraint a maintainer could otherwise miss. [Documentation index](docs/README.md)
+Update the relevant [usage guide](README.md#documentation) when setup or an operator procedure changes. Keep research, proposals and review notes in the ignored `docs/research/` directory. For GitHub issue operations, follow the [issue tracker guide](docs/agents/issue-tracker.md).

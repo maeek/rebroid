@@ -10,7 +10,7 @@ Issues and specs live in GitHub Issues for `maeek/rebroid`. Use `gh` with `--rep
 - Link child tickets with `--parent <parent>` when creating, or with `gh issue edit <parent> --add-sub-issue <child>` afterward. If sub-issues are unavailable, add `Part of #<parent>` to the child body.
 - Record blockers with `--blocked-by <number>,<number>` when creating, or with `gh issue edit <child> --add-blocked-by <blocker>` afterward. If native dependencies are unavailable, put a `Blocked by: #<number>` line at the top of the child body. A ticket is unblocked when every blocker is closed.
 - Count open native blockers with `gh api repos/maeek/rebroid/issues/<number> --jq .issue_dependencies_summary.blocked_by`.
-- Apply or remove labels with `gh issue edit <number> --add-label "<label>"` or `--remove-label "<label>"`. Use [the triage mapping](triage-labels.md).
+- Apply or remove labels with `gh issue edit <number> --add-label "<label>"` or `--remove-label "<label>"`. Triage roles use their matching GitHub label: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, or `wontfix`.
 - Close an issue by posting the explanation with `gh issue comment <number> --body-file <file>`, then running `gh issue close <number>`.
 
 ## Pull requests as a triage surface

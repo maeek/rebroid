@@ -35,18 +35,15 @@ Read the initial administrator password from the web container.
 docker compose -f deploy/compose.yaml exec web cat /app/data/initial-admin-password
 ```
 
-On the host, open [https://localhost:3443](https://localhost:3443). Use the [HTTPS guide](docs/deployment.md#local-https) to trust the generated certificate, then sign in as `admin`. Replace the initial password when prompted.
+On the host, open [https://localhost:3443](https://localhost:3443). Use the [HTTPS guide](docs/deployment.md#local-https) to trust the generated certificate, then sign in as `admin`. Replace the initial password or choose **Skip password change** to keep it.
 
 ### 3. Open your first Android display
 
-1. Go to **All apps → Create app** and give the app a name.
-2. Keep the default Android 14 image. To install an app at first boot, select **Upload APK** and choose its APK file.
-3. Select **Create app** and watch provisioning on the app page. When Android is ready, use the live viewer. On a narrow screen, select **Device** to show it.
+1. Open **Devices → Add device → Create virtual device** and give the device a name.
+2. Review the Android image and outbound access. To install an app at first boot, select its APK.
+3. Create the device and follow provisioning in its overview. When Android is ready, select **Open live screen**.
 
-[See the Create app form](docs/images/create-app.webp)
-
-The console lists managed containers under **Apps**. Enroll external USB phones and TCP VMs
-from **Devices** after enabling the feature in the main Compose deployment.
+To connect an existing USB phone or TCP VM, enable external devices in the main Compose deployment.
 [External Android device setup](docs/deployment.md#external-android-devices)
 
 The viewer accepts ReDroid 13 through 16. Check the [display and audio compatibility notes](docs/deployment.md#redroid-display-streaming-support) before choosing another image.
@@ -71,7 +68,7 @@ Select **YAML** to edit the same workflow as text.
 
 ### Run device tasks and draft workflows with AI
 
-Enable AI in **Administration → Feature management**, then connect a hosted provider or local model server under **Administration → AI**. In a running app’s **AI agent** tab, describe a device task. The agent uses screenshots, Android UI evidence, and optical character recognition (OCR) to decide where to act. [AI provider setup](docs/operations.md#ai-provider-compatibility)
+Enable AI under **Administration → Platform settings → Feature management**, then connect a hosted provider or local model server under **AI providers**. In a running app’s **AI agent** tab, describe a device task. The agent uses screenshots, Android UI evidence, and optical character recognition (OCR) to decide where to act. [AI provider setup](docs/operations.md#ai-provider-compatibility)
 
 With a Planning model configured, select **Draft with AI** in the workflow editor and describe the steps you want. Apply the generated draft to review and edit the steps before saving.
 
@@ -85,10 +82,6 @@ With a Planning model configured, select **Draft with AI** in the workflow edito
 | [Operator console](docs/operator-console.md)   | App lifecycle, profiles, viewer navigation, network policy, and workflows |
 | [Operations](docs/operations.md)               | Diagnostics, stored state, AI providers, and Google Play image patching   |
 | [Display streaming](docs/display-streaming.md) | WebRTC, WebSocket, and viewer troubleshooting                             |
-| [Architecture](docs/architecture.md)           | Service responsibilities, request and media flows, and state ownership    |
-| [Web security](docs/web-security.md)           | Account sessions, permissions, and viewer authorization                   |
-
-[Browse all documentation](docs/README.md)
 
 ## Contributing
 

@@ -1,8 +1,6 @@
 # Contributing
 
-Rebroid is a pnpm/Turbo monorepo. Runtime apps live in `apps/*`; shared libraries and generated
-contracts live in `packages/*`. Read the [architecture overview](docs/architecture.md) before
-changing service boundaries, and [AGENTS.md](AGENTS.md) for repository-specific constraints.
+Rebroid uses pnpm and Turbo. Runtime apps live in `apps/*` and shared packages in `packages/*`. See [AGENTS.md](AGENTS.md) for repository conventions.
 
 ## Local development
 
@@ -62,7 +60,7 @@ issuing CA.
 The orchestrator dev launcher defaults firewall bootstrap to off. API/UI development can run
 without the firewall agent. Testing enforcement requires the agent on a supported Linux host.
 In development the orchestrator provisions a persistent local encryption key for webhook URLs and saved workflow inputs. [Workflow secret keys](docs/operations.md#workflow-secret-keys)
-OCR development is described in its [workspace README](apps/ocr-sidecar/README.md).
+For OCR setup and live display tests, see the [OCR sidecar](apps/ocr-sidecar/README.md) and [display sidecar](apps/display-sidecar/README.md) guides.
 For running the full container stack, use the [deployment guide](docs/deployment.md).
 
 ### External ADB development
@@ -77,8 +75,8 @@ with its own ADB server and keys.
    running web and orchestrator processes after changing their environment.
 2. Run `pnpm dev` from the repository root. For the URL above, check
    `http://127.0.0.1:8001/health/live` to confirm the broker is listening.
-3. In the console, turn on **External devices** under **Administration → Feature management**.
-   Open **Devices → All devices** in the sidebar. The authenticated broker check works without an
+3. In the console, turn on **External devices** under **Administration → Platform settings → Feature management**.
+   Open **Devices** in the sidebar. The authenticated broker check works without an
    attached Android device.
 
 For a local phone, use Android SDK Platform Tools 37 or later for wireless pairing. The development broker uses the host Wi-Fi interface for approved devices. To select a different device LAN, set `EXTERNAL_ADB_DEVICE_INTERFACE` in `apps/display-sidecar/.env`.
@@ -103,18 +101,6 @@ its GitHub package settings and confirm anonymous pulls.
 [GitHub package visibility](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility#configuring-visibility-of-packages-for-your-personal-account)
 
 Use [Run a tagged release](docs/deployment.md#run-a-tagged-release) to install and verify the images.
-
-## Code ownership
-
-Keep runtime integrations, framework adapters, persistence, and environment parsing in their owning
-application. Extract a handwritten package only when at least two runtime apps use the same
-framework-neutral behavior. Generated API contracts are the exception; see the
-[package guide](packages/README.md).
-
-- Web work: [page and data boundaries](docs/web-contributor-guide.md),
-  [design system](docs/web-design-system.md), and [security rules](docs/web-security.md).
-- Orchestrator work: [domain boundaries and lifecycle guarantees](docs/orchestrator-architecture.md).
-- Display work: [protocol and lifecycle invariants](docs/display-streaming.md).
 
 ## Verification
 

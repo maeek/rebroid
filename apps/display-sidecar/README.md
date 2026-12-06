@@ -1,12 +1,5 @@
 # Display sidecar
 
-NestJS service for viewer sessions, ADB controls, and scrcpy H.264/Opus streaming, with a Go/Pion
-WebRTC bridge and an embedded browser viewer. Compose runs separate instances for managed
-runtimes and external devices. Each holds its own bounded session state in memory.
-
-See the [architecture overview](../../docs/architecture.md) and
-[display protocol and recovery rules](../../docs/display-streaming.md).
-
 ## Development
 
 Follow the [local setup](../../CONTRIBUTING.md#local-development), then run from the repository root:
@@ -23,17 +16,7 @@ server artifact. The [Compose image](Dockerfile) bundles the server and WebRTC b
 See [local examples](.env.example) and the [sidecar configuration](src/modules/shared/sidecar-config.service.ts)
 for media ports, session limits and encoder settings.
 
-Internal APIs require a shared secret. The managed sidecar reads `/app/secrets/rebroid-shared-secret`.
-The external ADB broker reads its dedicated credential at `/run/rebroid-external-adb/broker-secret`.
-Compose mounts both read-only. Limit the unauthenticated override to isolated development.
-Viewer URLs carry a display session ID. The sidecar verifies the same-origin account session,
-runtime identity, and capabilities with web before attachment and while transports are active.
-New virtual displays and WebRTC offers require enabled, synchronized state for
-`feature.display-virtual` and `feature.display-webrtc` respectively. The viewer uses WebSocket
-when WebRTC is unavailable under the synchronized feature settings.
-
-The managed sidecar runs as root in Compose. The external ADB broker runs as UID 1000 with
-its own key volume and opt-in USB access. [Broker deployment](../../docs/deployment.md#external-android-devices)
+For external USB and TCP devices, configure the [ADB broker](../../docs/deployment.md#external-android-devices).
 
 ## Verification
 

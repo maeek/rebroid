@@ -4,7 +4,7 @@
 
 Use the [Linux GPU setup guide](deployment.md#android-gpu-rendering-on-linux)
 to configure a render node on the Docker host. Saving records a platform setting.
-The **Hardware Acceleration** section under **Administration → General** shows when recorded runtime
+The **Hardware Acceleration** section under **Administration → Platform settings → Android defaults** shows when recorded runtime
 configuration differs from the saved setting and counts runtimes whose configuration is unknown.
 Verify GPU activity using the renderer reported by Android.
 
@@ -14,9 +14,6 @@ use its container path for another device. If Android fails to boot with GPU
 rendering, select **Software** under **Hardware Acceleration**, save, then use the
 normal stopped application Start flow. This replaces the runtime when needed and
 keeps persistent profile volumes.
-
-Use **Overview** for app and workflow status and **System → Services** for service diagnostics.
-For installation and host requirements, see [Deployment](deployment.md).
 
 ## Health checks
 
@@ -42,32 +39,7 @@ recovery failure. The next authenticated policy command first restores the commi
 
 ## Docker troubleshooting
 
-Open **Administration → Docker** and find **Infrastructure diagnostics** for failures, retries,
-queue depth, and slow operations. Ordinary local engine requests
-log slow work without terminating it; remote HTTP/TCP requests have bounded ordinary request timeouts.
-Archive transfers, image pulls, builds, and exec streams have separate concurrency limits and deadlines.
-For local connections, **Connection** shows the socket path as seen by the orchestrator.
-
-Under **Operation limits**, **Edit limits** configures the orchestrator's Docker client. It offers
-concurrent reads (1–64), concurrent long operations (1–16), slow-operation warnings
-(100–300,000 ms), and long-operation timeouts (1,000–3,600,000 ms). Changes persist in orchestrator
-settings and apply without a restart. Deployment values supply
-the initial defaults. Updating concurrency retains running and queued work; running or already queued
-long operations retain their deadlines. Mutations stay serialized. Runtime-default resets preserve
-these separately managed Docker limits. Remote request timeouts and Docker connection settings remain
-deployment-managed.
-
-The system overview and Docker container details share recent stats samples by container ID for five seconds.
-An overview refresh reports how many running containers contributed when a sweep reaches its deadline
-or some stats reads fail. Stats reads have a bounded queue and a four-second deadline, including time
-spent waiting to start. They yield to ordinary reads such as lifecycle
-inspections. When the configured read limit is greater than one, at least one slot is reserved for ordinary reads.
-
-Docker inventory views and the system overview share bounded summary snapshots for five seconds. The
-overview can use a recent host-wide container list and otherwise asks Docker for managed containers
-only. Docker writes through Rebroid invalidate snapshots, and direct Docker changes appear on the
-next refresh after expiration. Details still inspect the selected object, and lifecycle operations
-use fresh Docker reads.
+Open **Device infrastructure → Docker overview → Infrastructure diagnostics** to check failed requests, retries, queue depth, and slow operations. For a local engine, check the socket path under **Connection**. Use **Operation limits → Edit limits** to adjust concurrency or long-operation timeouts.
 
 On the Linux host, collect evidence around the failure time:
 
@@ -92,7 +64,7 @@ df -i /var/lib/docker
 ### Slow display-network attachment
 
 Boot observation and network attachment overlap. Correlate events by reservation and runtime
-before comparing durations. [Startup ordering](orchestrator-architecture.md#android-startup-and-attachment-timing)
+before comparing durations.
 
 | Where the time goes | What to inspect |
 | --- | --- |
@@ -113,14 +85,6 @@ journalctl --unit docker.service --utc --since "$start_utc" --until "$end_utc"
 docker inspect --format '{{json .NetworkSettings.Networks}}' rebroid-display-sidecar
 docker inspect --format '{{json .NetworkSettings.Ports}}' rebroid-display-sidecar
 ```
-
-## Runtime image previews
-
-Each orchestrator can prepare two runtime image previews at once, with up to sixteen waiting.
-Concurrent requests for the same verified file version share archive and image work. The
-orchestrator keeps up to 8 MiB of encoded previews for 30 seconds, and checks the file version
-and current runtime before returning a preview. Filesystems that report coarse change timestamps
-use fresh previews. Upload, rename, and delete invalidate previews for that runtime.
 
 ## Persistent profile downloads
 
@@ -155,12 +119,6 @@ override the directory.
 The Compose broker owns the separate `external-adb-keys` volume. To keep the configured
 host identity when resetting or replacing the stack, retain that volume. Deleting it requires
 authorizing the new broker key on Android again.
-
-Verified external devices share the owner's open-device quota with managed Redroid devices. An
-external connection reserves a slot while awaiting approval or verification. Disconnecting or
-expiring the attempt releases the slot once the broker confirms detachment. The owner session limit
-and deployment inactivity setting bound idle external attachments. Expiry detaches ADB and leaves
-the phone or VM powered on.
 
 These scripts discover base-stack volumes by name and managed resources by label on the current
 Docker engine. Execution completes resource discovery and validates local removal paths before deleting state.
@@ -241,14 +199,9 @@ and recreate them together. The default Compose stack reads the generated creden
 Forgetting an enrollment removes Rebroid's registration. Revoke Android's debugging authorization
 on the device to remove host-key trust.
 
-The orchestrator's Prometheus endpoint reports attachment operation durations and counts by
-transport, operation, and outcome. It also counts stale viewer and automation requests and managed
-viewer admissions. Compare managed admission results with the streaming matrix during rollout.
-The metric labels omit serials, endpoints, accounts, and attachment IDs.
-
 ## Google Play image patching
 
-Open **Docker → Images → Google Play builder** to build a local Android 13, 14, 15, or 16 image with
+Open **Device infrastructure → Images → Google Play builder** to build a local Android 13, 14, 15, or 16 image with
 Google Play components. The builder patches the official ReDroid base with an x86-64 MindTheGapps
 package built from a pinned GitLab revision. Android 15 uses `vic` and Android 16 uses `baklava`.
 
@@ -289,21 +242,12 @@ Record image IDs, payload validation, duration, disk usage, and peak memory.
 
 ## APK library
 
-Create app and App Configuration let users choose an available APK from their own uploads or
-the shared library. In **Administration → APK library**, an administrator can drop several APKs
-anywhere on the page or use **Upload APKs**. Each file is inspected and published separately.
-Review or retry failures in the upload queue. Published APKs appear under **Saved APKs** for users
-who can create an app or change its APK. [APK library page](../apps/web/src/features/applications/apks/pages/library/page-client.tsx)
+**APK library** (`/apks`) shows your uploads and packages shared for use on managed devices. Authorized operators can choose a file during device creation or when changing a managed device’s APK. Choose **Upload APK** or drop files onto the library to review them before uploading. **Only me** saves the APKs to your account. Administrators can choose **All library users** and confirm with **Upload and share** to make every selected file available to accounts with APK library access. Platform-wide inspection, references, block rules and unused-file deletion are under **Administration → Review and audit → APK review** (`/admin/apk-review`).
 
-When the operator selects a local APK within the [browser's lookup size limit](../apps/web/src/features/applications/apks/upload.ts),
-the console can reuse an available, byte-identical APK already saved to their account. The browser
-sends the SHA-256 hash for the lookup and streams the file if the lookup finds no usable match
-within its deadline.
-Published uploads remain available even when no app uses them. The **Clean orphaned APK files**
-maintenance task removes abandoned transfers and unrecorded files after an hour.
+If an upload fails, check **Max APK size** in platform settings and the request body limit on your reverse proxy. Use the request ID to find the failure in the logs. The response’s `Server-Timing` header reports `apk_transfer` for forwarding the file and `apk_finish` for processing it afterward. [Proxy setup](deployment.md#reverse-proxies-and-media)
 
-In the APK library, a reviewer can search and filter distinct APK files and
-inspect which apps reference them. Grant **Review APK library** to see the inventory, **Delete
+In APK review, a reviewer can search and filter distinct APK files and
+inspect which apps reference them. Grant **Review APKs across accounts** to see the inventory, **Delete
 APK files** to remove unused uploads, and **Manage APK blocks** to change platform-wide rules.
 Reviewers can open an app's APK directly from the filename in its Overview.
 Delete checks application references again before removing a file. Deleting a file preserves
@@ -316,35 +260,9 @@ scopes to make an APK available again.
 
 ## AI provider compatibility
 
-Enable AI in **Administration → Feature management** before opening **Administration → AI**.
-Assign enabled models to **Device control** for device tasks, **Planning** for workflow drafts and
-suggestions, and **Screen understanding** if you want an optional vision model.
+1. Under **Administration → Platform settings**, enable **AI** in **Feature management**, then open **AI providers**.
+2. Add a provider. Supply an API key for OpenAI, choose Ollama for native chat, or use an OpenAI-compatible endpoint for a local model server. The URL must be reachable from the orchestrator.
+3. Select a model ID returned by that endpoint. Assign **Device control** for device tasks, **Planning** for workflow drafts, or **Screen understanding** for optional image interpretation.
+4. Run the provider diagnostic with the assigned model. Device control requires structured output or tool calling. For a vision model, test an image request.
 
-- In **AI → Add provider**, OpenAI starts with the editable `https://api.openai.com/v1`
-  URL and GPT-5.6 Luna configured for planning and device control. Enter your API key and connect.
-  If the project does not list Luna, turn off the starter model and choose another model after
-  connecting. In the workflow editor, **Draft with AI** offers enabled models assigned to Planning.
-- OpenAI workflow drafts use the Responses API with OpenAI's reasoning and sampling defaults.
-  For GPT-5.6 Chat Completions requests that use function tools, Rebroid sends reasoning effort
-  `none` for compatibility. The model's custom instructions still apply.
-- OpenAI workflow drafts stream through Responses with storage disabled. If generated YAML needs
-  repair, Rebroid sends the previous response items and validation feedback in the next request.
-- When the official OpenAI API rejects a model request because of billing or quota, the provider's
-  Connection tab and the providers grid show the observed error. The orchestrator caches the
-  error in memory for that connection until a later model request succeeds or the orchestrator
-  restarts. While either view is visible, the browser reads the cached result from Rebroid every
-  10 seconds using the current admin session. These reads use no additional OpenAI requests or credentials.
-
-- Choose Ollama for native chat or OpenAI-compatible server for llama.cpp, Lemonade, and other
-  compatible servers. Use a URL reachable from the orchestrator. Transport and generation
-  overrides are in the advanced settings.
-- Keep server flavor separate from transport. Automatic detection checks Lemonade before Ollama compatibility endpoints.
-- Use exact model IDs returned by the chosen transport. Do not append `:latest` to `/v1/models` IDs.
-- Controller models need structured output or tool calling. Use the provider diagnostic to test a real
-  controller response and vision request, rather than relying on an HTTP success status.
-- OCR uses one deployment language through `OCR_LANGUAGE`; requests for another language are rejected.
-- Raw shell access is disabled in device chat by default. A permission-checked approval creates one
-  allowlisted follow-up and does not change future run or provider settings.
-
-Model and perception tests use recorded fixtures, never live language or vision providers.
-For display changes, follow the [manual verification matrix](display-streaming.md#manual-verification).
+To run a task, open **AI agent** on a running device and describe the action. To draft a workflow, use **Draft with AI** in the workflow editor and review the steps before saving.
