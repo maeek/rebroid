@@ -25,16 +25,21 @@ export interface UpdateWebhookListener {
 }
 export interface WebhookListener extends Omit<NewWebhookListener, 'secretChanges' | 'workflowRevision'> {
   revision: number
+  needsReview?: boolean
   configuredSecrets: string[]
   id: string
 }
 export interface WebhookEndpoint extends WebhookSettings {
+  affectedWorkflows?: string[]
   id: string
   name: string
   enabled: boolean
   listeners: WebhookListener[]
 }
-export interface WebhookEndpointSummary extends Pick<WebhookEndpoint, 'id' | 'name' | 'enabled' | 'expiresAt'> {
+export interface WebhookEndpointSummary extends Pick<
+  WebhookEndpoint,
+  'id' | 'name' | 'enabled' | 'expiresAt' | 'affectedWorkflows'
+> {
   listenerCount: number
   lastTriggeredAt: string | null
 }
@@ -42,6 +47,7 @@ export interface WebhookDelivery {
   id: string
   createdAt: string
   outcomes: Array<{
+    targetDeviceId?: string
     listenerId: string
     workflowId: string
     runId?: string

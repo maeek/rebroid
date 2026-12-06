@@ -9,7 +9,7 @@ import { StateView } from '@/shared/ui/state-view'
 import type { WebhookDelivery, WebhookListener } from '@/shared/contracts/webhooks'
 import type { ColumnDef } from '@tanstack/react-table'
 
-const statusLabels = {
+export const deliveryStatusLabels = {
   queued: 'Run queued',
   target_busy: 'Target busy',
   invalid_inputs: 'Invalid inputs',
@@ -38,7 +38,11 @@ export function WebhookListenersGrid({
       size: 225,
       enableHiding: false,
       meta: { label: 'Workflow', compactSlot: 'title', skeleton: { kind: 'text' } },
-      cell: ({ getValue }) => <span className='font-medium [overflow-wrap:anywhere]'>{getValue<string>()}</span>
+      cell: ({ getValue, row }) => (
+        <ResourceLink href={'/automations/' + encodeURIComponent(row.original.workflowId)}>
+          {getValue<string>()}
+        </ResourceLink>
+      )
     },
     {
       id: 'target',
@@ -102,10 +106,12 @@ export function WebhookListenersGrid({
 
 export function WebhookDeliveriesGrid({
   deliveries,
+  targetNames,
   workflowNames,
   reviewBindings,
   loading
 }: {
+  targetNames?: ReadonlyMap<string, string>
   deliveries: WebhookDelivery[]
   reviewBindings: (outcome: WebhookDelivery['outcomes'][number]) => ReactNode
   workflowNames: ReadonlyMap<string, string>
@@ -156,7 +162,11 @@ export function WebhookDeliveriesGrid({
                   <span className='font-medium [overflow-wrap:anywhere]'>
                     {workflowNames.get(outcome.workflowId) ?? outcome.workflowId}
                   </span>
-                  <span className='text-xs text-foreground-muted'>{statusLabels[outcome.status]}</span>
+                  <span className='text-xs text-foreground-muted'>
+                    {deliveryStatusLabels[outcome.status]}
+                    {outcome.targetDeviceId &&
+                      ' · ' + (targetNames?.get(outcome.targetDeviceId) ?? outcome.targetDeviceId)}
+                  </span>
                 </div>
                 {outcome.status === 'workflow_changed' && reviewBindings(outcome)}
                 {outcome.runId && (

@@ -54,6 +54,8 @@ test('shows workflow YAML immediately and upgrades an untouched editor', async (
   const release = await holdMonaco(page)
   try {
     await page.goto('/skeleton-contract-test?editor=workflow', { waitUntil: 'domcontentloaded' })
+    // The toolbar is server-rendered before its mode controls are interactive.
+    await expect(page.locator('[data-workflow-toolbar]')).toHaveCSS('--workflow-toolbar-height', /^[1-9]\d*px$/)
     if (isMobile) {
       await page.getByRole('button', { name: 'More workflow actions' }).click()
       await page.getByRole('menuitemradio', { name: 'YAML', exact: true }).click()

@@ -92,7 +92,8 @@ test('workflow workspace remains readable across widths and themes', async ({ pa
     await page.setViewportSize({ width, height: 1000 })
     await page.goto('/skeleton-contract-test?editor=workflow')
     await expect(page.getByRole('heading', { name: 'Daily inventory check' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Back to workflows' })).toHaveAttribute('href', '/automations')
+    const trail = page.getByRole('navigation', { name: 'breadcrumb' })
+    await expect(trail.locator('[aria-current="page"]')).toHaveText('Daily inventory check')
     const moreActions = page.getByRole('button', { name: 'More workflow actions' })
     await expect(moreActions).toBeVisible()
     await expect(page.getByRole('button', { name: 'Workflow details' })).toHaveCount(0)
@@ -391,7 +392,7 @@ test('scheduled targets link to the corresponding managed app or external device
     'href',
     '/devices/external/preview-phone'
   )
-  await expect(page.locator('tbody a[href="/apps/preview-app"]')).toHaveCount(1)
+  await expect(page.locator('tbody a[href="/devices/preview-app"]')).toHaveCount(1)
 })
 
 test('run history uses breadcrumbs and keeps filter chips compact and aligned', async ({ page }) => {
@@ -421,10 +422,6 @@ test('run history uses breadcrumbs and keeps filter chips compact and aligned', 
     const table = (await page.getByRole('table').boundingBox())!
     expect(surface.x).toBe(table.x)
     expect(surface.height).toBeLessThanOrEqual(24)
-    if (width === 390) {
-      const search = (await page.getByRole('searchbox').boundingBox())!
-      expect(surface.x).toBe(search.x)
-    }
     if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
       expect(target.height).toBeGreaterThanOrEqual(44)
     }

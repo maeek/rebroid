@@ -1,12 +1,14 @@
 import { type ReactNode } from 'react'
 import { IconTrash } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
-import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
 import { AutomationGridFilterControls, automationGridFilterSummary } from '../shared/automation-grid-filter-controls'
+import { WorkflowListRefresh } from '../shared/workflow-list-refresh'
 import type { ApplicationName } from '@/shared/contracts/application'
 import type { AutomationsGridPage, AutomationsGridQuery } from '@/shared/contracts/automation'
 
 export const AutomationsTableToolbar = ({
+  renderPage,
   applications,
   automationsPage,
   gridQuery,
@@ -19,6 +21,7 @@ export const AutomationsTableToolbar = ({
   onUpdateGrid,
   children
 }: {
+  renderPage: DataGridPageLayout
   applications: ApplicationName[]
   automationsPage: AutomationsGridPage
   gridQuery: AutomationsGridQuery
@@ -32,9 +35,27 @@ export const AutomationsTableToolbar = ({
   children: ReactNode
 }) => (
   <DataGridWorkspace
+    renderPage={renderPage}
     disabled={busy}
+    refresh={
+      <WorkflowListRefresh
+        label='Refresh workflows'
+        version={automationsPage}
+        disabled={busy}
+      />
+    }
+    appliedSearch={gridQuery.q ?? ''}
     search={search}
     searchPlaceholder='Search workflows'
+    searchItems={() =>
+      automationsPage.items.map(workflow => ({
+        key: workflow.id,
+        title: workflow.name,
+        detail: workflow.description || 'Workflow',
+        keywords: workflow.id,
+        href: '/automations/' + encodeURIComponent(workflow.id)
+      }))
+    }
     onSearchChange={onSearchChange}
     onSearch={onSearchSubmit}
     activeFilters={automationGridFilterSummary({ applications, gridQuery, onUpdateGrid })}

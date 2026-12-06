@@ -172,6 +172,7 @@ export const saveAutomationAction = async (id: string | null, input: SaveAutomat
         ? await orchestratorAutomationsClient.update(user.ownerUserId, id, payload)
         : await orchestratorAutomationsClient.create(user.ownerUserId, payload)
       revalidatePath('/automations')
+      revalidatePath('/automations/' + encodeURIComponent(automation.id))
       recordAutomationAudit(
         user.ownerUserId,
         id ? 'automation.update' : 'automation.create',

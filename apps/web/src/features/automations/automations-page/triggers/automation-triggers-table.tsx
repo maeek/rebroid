@@ -24,12 +24,22 @@ import type { AutomationTag } from '@rebroid/automation-core/definition'
 import type { CellContext, ColumnDef, OnChangeFn, SortingState } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
-const triggerEmptyState = (missingApps: boolean, missingWorkflows: boolean, canCreateApp: boolean) => {
+export function EmptySchedules({
+  missingApps,
+  missingWorkflows,
+  canCreateApp
+}: {
+  missingApps: boolean
+  missingWorkflows: boolean
+  canCreateApp: boolean
+}) {
   let action: StateViewAction | undefined
   if (missingWorkflows) action = { label: 'New workflow', href: '/automations/create' }
   else if (missingApps)
-    action = canCreateApp ? { label: inventoryLabels.create, href: '/apps/new' } : { label: 'View apps', href: '/apps' }
-  let description = 'Schedule a workflow to run automatically.'
+    action = canCreateApp
+      ? { label: inventoryLabels.create, href: '/devices/new?kind=managed' }
+      : { label: 'View devices', href: '/devices' }
+  let description = 'Choose a workflow, a device and a time to run it.'
   if (missingApps && missingWorkflows) description = 'A schedule needs a workflow and a target device.'
   else if (missingWorkflows) description = 'Create a workflow before adding a schedule.'
   else if (missingApps) description = 'Choose a target you own to run the workflow on a schedule.'
@@ -89,11 +99,8 @@ export function AutomationTriggersTable({
   applicationById,
   automationById,
   busyId,
-  canCreateApp,
   disabled = false,
   loading = false,
-  missingApps,
-  missingWorkflows,
   selectedIds,
   sorting,
   triggers,
@@ -112,11 +119,8 @@ export function AutomationTriggersTable({
   applicationById: Map<string, ApplicationName & { external?: boolean }>
   automationById: Map<string, AutomationOption>
   busyId: string | null
-  canCreateApp: boolean
   disabled?: boolean
   loading?: boolean
-  missingApps: boolean
-  missingWorkflows: boolean
   selectedIds: Set<string>
   sorting: SortingState
   triggers: AutomationTrigger[]
@@ -191,7 +195,7 @@ export function AutomationTriggersTable({
                 href={
                   application?.external
                     ? externalDeviceHref(trigger.targetDeviceId)
-                    : `/apps/${encodeURIComponent(trigger.targetDeviceId)}`
+                    : `/devices/${encodeURIComponent(trigger.targetDeviceId)}`
                 }
                 className='truncate'
               >
@@ -314,7 +318,6 @@ export function AutomationTriggersTable({
           onSelectedIdsChange
         }}
         minWidth='72rem'
-        emptyState={triggerEmptyState(missingApps, missingWorkflows, canCreateApp)}
         rowContextMenu={row => {
           const hasBulkSelection = selectedIds.has(row.original.id) && selectedIds.size > 1
           return (

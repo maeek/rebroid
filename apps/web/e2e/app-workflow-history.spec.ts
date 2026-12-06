@@ -1,4 +1,5 @@
 import { expect, test, type WebSocketRoute } from '@playwright/test'
+import { filterGrid } from './filter-grid'
 
 const id = '76e85cb0-135b-4ca0-9782-bcb7233b4672'
 const run = {
@@ -22,7 +23,7 @@ const run = {
   stepResults: []
 }
 
-test('app run history refresh stays beside search while the request is pending', async ({ page }) => {
+test('app run history refresh stays beside filters while the request is pending', async ({ page }) => {
   const history = '**/api/bff/devices/preview-app/workflow-runs?*'
   let holdRefresh: Promise<void> | undefined
   await page.route(history, async route => {
@@ -35,14 +36,14 @@ test('app run history refresh stays beside search while the request is pending',
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/skeleton-contract-test?editor=app-resource&view=workflows')
     await expect(page.getByText('No workflow runs yet')).toBeVisible()
-    const search = page.getByRole('searchbox', { name: 'Search workflows or run IDs' })
+    const filters = page.getByRole('button', { name: 'Filters', exact: true })
     const refresh = page.getByRole('button', { name: 'Refresh', exact: true })
     await expect(refresh).toBeEnabled()
-    const searchBox = (await search.boundingBox())!
+    const filterBox = (await filters.boundingBox())!
     const refreshBox = (await refresh.boundingBox())!
     expect(refreshBox).toMatchObject({ width: 44, height: 44 })
-    expect(refreshBox.x).toBeGreaterThanOrEqual(searchBox.x + searchBox.width)
-    expect(refreshBox.y + refreshBox.height / 2).toBeCloseTo(searchBox.y + searchBox.height / 2)
+    expect(refreshBox.x).toBeGreaterThanOrEqual(filterBox.x + filterBox.width)
+    expect(refreshBox.y + refreshBox.height / 2).toBeCloseTo(filterBox.y + filterBox.height / 2)
     await expect(refresh).toHaveText('')
 
     const request = Promise.withResolvers<void>()
@@ -52,7 +53,7 @@ test('app run history refresh stays beside search while the request is pending',
       await expect(refresh).toHaveAttribute('aria-busy', 'true')
       await expect(refresh).toBeDisabled()
       expect(await refresh.boundingBox()).toEqual(refreshBox)
-      expect(await search.boundingBox()).toEqual(searchBox)
+      expect(await filters.boundingBox()).toEqual(filterBox)
       await expect(refresh.locator('svg')).toHaveCSS('animation-name', 'spin')
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await expect(refresh.locator('svg')).toHaveCSS('animation-name', 'none')
@@ -113,9 +114,7 @@ test('app run history survives reload and opens summary and events beside the sa
   await expectDevicePane()
   await device.evaluate(element => element.setAttribute('data-workflow-test-mounted', 'true'))
   const link = page.getByRole('link', { name: 'Check inventory', exact: true })
-  const search = page.getByPlaceholder('Search workflows or run IDs')
-  await search.fill('inventory')
-  await search.press('Enter')
+  await filterGrid(page, 'inventory')
   await link.click()
   await expect(page).toHaveURL(new RegExp(`[?&]run=${id}`))
   await expect(page.getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true')
@@ -131,7 +130,7 @@ test('app run history survives reload and opens summary and events beside the sa
   await expectDevicePane()
   await page.getByRole('button', { name: 'Run history', exact: true }).click()
   await expect(link).toBeFocused()
-  await expect(search).toHaveValue('inventory')
+  await expect(page.getByRole('group', { name: 'Active filters' })).toContainText('inventory')
 
   await page.goBack()
   await expect(page).toHaveURL(previous)

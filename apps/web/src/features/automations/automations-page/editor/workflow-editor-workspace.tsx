@@ -1,13 +1,13 @@
 'use client'
 
 import { useEffect, useRef, type ReactNode } from 'react'
-import { IconArrowBackUp, IconArrowForwardUp, IconChevronLeft } from '@tabler/icons-react'
-import Link from 'next/link'
+import { IconArrowBackUp, IconArrowForwardUp } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { EditableTitle } from '@/shared/ui/page/editable-title'
-import { pageBackButtonClassName } from '@/shared/ui/page/page-breadcrumbs'
+import { PageBreadcrumbs } from '@/shared/ui/page/page-breadcrumbs'
 import { PageContent } from '@/shared/ui/page/page-layout'
+import { WorkspaceSearchSlot } from '@/shared/ui/workspace-search/header-slot'
 import { handleEditorHistoryShortcut, type useAutomationEditorHistory } from './use-automation-editor-history'
 import styles from './workflow-editor-workspace.module.css'
 
@@ -70,31 +70,25 @@ export const WorkflowEditorWorkspace = ({
       >
         <div
           data-workflow-title=''
-          className='flex min-w-0 items-start gap-0.5 lg:flex-[1_1_15rem]'
+          className='min-w-0 lg:flex-1'
         >
-          <Button
-            asChild
-            variant='ghost'
-            size='icon-md'
-            className={pageBackButtonClassName}
-          >
-            <Link
-              href='/automations'
-              aria-label='Back to workflows'
-              title='Back to workflows'
-            >
-              <IconChevronLeft aria-hidden />
-            </Link>
-          </Button>
-          <div className='flex min-h-(--page-header-control-size) min-w-0 flex-1 items-center'>
-            <h1 className='min-w-0 flex-1 text-lg font-medium [overflow-wrap:anywhere] max-sm:truncate'>
-              <EditableTitle
-                title={title}
-                label='Workflow name'
-                onRename={disabled || yamlOpen ? undefined : onRename}
-              />
-            </h1>
-          </div>
+          <PageBreadcrumbs
+            items={[{ label: 'Workflows', href: '/automations' }, { label: title }]}
+            className='lg:mt-0 [&>ol]:min-h-(--page-header-control-size) [&>ol]:flex-nowrap [&>ol]:items-center'
+            currentContent={
+              <span
+                role='heading'
+                aria-level={1}
+                className='block min-w-0 max-w-full truncate'
+              >
+                <EditableTitle
+                  title={title}
+                  label='Workflow name'
+                  onRename={disabled || yamlOpen ? undefined : onRename}
+                />
+              </span>
+            }
+          />
         </div>
 
         <div
@@ -163,6 +157,7 @@ export const WorkflowEditorWorkspace = ({
           </div>
           <div className={cn('flex items-center gap-2', styles.controls)}>{actions}</div>
         </div>
+        <WorkspaceSearchSlot className='hidden shrink-0 lg:block' />
       </header>
       <PageContent
         className={cn(

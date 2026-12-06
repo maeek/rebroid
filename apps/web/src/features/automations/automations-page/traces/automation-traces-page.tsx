@@ -10,13 +10,16 @@ import { externalDeviceHref } from '@/shared/model/applications/external-device-
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { WorkflowRunSummaryPanel } from '@/shared/ui/automation/workflow-run-summary-panel'
+import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
+import { deliveryStatusLabels } from '../../pages/webhooks/editor-grids'
 import { RunWorkflowOnDevice } from '../shared/run-workflow-on-device'
 import { AutomationRunTrace } from './automation-run-trace'
 import { AutomationTracesSection } from './automation-traces-section'
+import type { WorkflowStarts } from '../editor/types'
 import type { ApplicationName } from '@/shared/contracts/application'
 import type {
   Automation,
@@ -27,6 +30,9 @@ import type {
 
 export function AutomationTracesPage({
   applications,
+  source,
+  catalogDisabled = false,
+  deliveries,
   automation,
   runs,
   gridQuery,
@@ -36,6 +42,9 @@ export function AutomationTracesPage({
   selectedRunId,
   loading = false
 }: {
+  deliveries?: WorkflowStarts['deliveries'] | null
+  catalogDisabled?: boolean
+  source?: { name: string; href: string }
   applications: ApplicationName[]
   automation: Pick<Automation, 'id' | 'name'> | null
   canRun?: boolean
@@ -62,7 +71,7 @@ export function AutomationTracesPage({
     ['unauthenticated', 'forbidden', 'not_found'].includes(detail.error.failure.code)
   const selectedRun = accessLost || !initialRun ? undefined : detail.data
   const editorHref = automation ? `/automations/${encodeURIComponent(automation.id)}` : undefined
-  const historyHref = automation ? workflowTraceHref(automation.id) : '/automations'
+  const historyHref = automation ? workflowTraceHref(automation.id) : '/automations/runs'
   const trail = [
     { label: 'Workflows', href: '/automations' },
     { label: automation?.name ?? 'Workflow', href: editorHref }
@@ -77,7 +86,12 @@ export function AutomationTracesPage({
           trail={
             automation || loading
               ? [...trail, { label: 'Run history', href: historyHref }]
-              : [{ label: 'Active workflow runs', href: activeWorkflowRunsHref }]
+              : [
+                  {
+                    label: catalogDisabled ? 'Active workflow runs' : 'All runs',
+                    href: catalogDisabled ? activeWorkflowRunsHref : '/automations/runs'
+                  }
+                ]
           }
           title={
             selectedRun ? (
@@ -108,6 +122,17 @@ export function AutomationTracesPage({
           }
         />
         <PageContent>
+          {source ? (
+            <p className='text-sm'>
+              Started by <ResourceLink href={source.href}>{source.name}</ResourceLink>
+            </p>
+          ) : (
+            (selectedRun?.automationTriggerId || selectedRun?.webhookEndpointId) && (
+              <p className='break-all text-sm text-foreground-muted'>
+                Recorded source · {selectedRun.automationTriggerId ?? selectedRun.webhookEndpointId}
+              </p>
+            )
+          )}
           {loading ? (
             <WorkflowRunSummaryPanel
               loading
@@ -155,7 +180,64 @@ export function AutomationTracesPage({
         actions={canRun && automation ? <RunWorkflowOnDevice workflow={automation} /> : undefined}
         breadcrumbLabel='Run history'
       />
-      <PageContent className='grid gap-6 pt-2'>
+      <PageContent className='grid gap-6'>
+        {deliveries === null && <p role='status'>Recent webhook deliveries could not be loaded.</p>}
+        {automation && deliveries?.length ? (
+          <details className='rounded-control border border-surface-border p-3'>
+            <summary className='cursor-pointer font-medium'>Recent webhook deliveries ({deliveries.length})</summary>
+            <ul className='mt-2 divide-y divide-surface-border'>
+              {deliveries.map(delivery => (
+                <li
+                  key={delivery.id}
+                  className='grid gap-1 py-2'
+                >
+                  <div>
+                    <ResourceLink href={'/automations/webhooks/' + encodeURIComponent(delivery.endpointId)}>
+                      {delivery.endpointName}
+                    </ResourceLink>{' '}
+                    ·{' '}
+                    <DateTimeValue
+                      compact
+                      value={delivery.createdAt}
+                    />
+                  </div>
+                  {delivery.outcomes.map(outcome => (
+                    <div
+                      key={outcome.listenerId}
+                      className='flex flex-wrap gap-x-2 text-sm'
+                    >
+                      {outcome.runId ? (
+                        <ResourceLink href={workflowTraceHref(automation.id, outcome.runId)}>
+                          Run queued · Open run
+                        </ResourceLink>
+                      ) : (
+                        <span>Request received, no run started · {deliveryStatusLabels[outcome.status]}</span>
+                      )}
+                      {outcome.targetDeviceId && (
+                        <span>
+                          {applications.find(app => app.id === outcome.targetDeviceId)?.name ?? outcome.targetDeviceId}
+                        </span>
+                      )}
+                      {outcome.status === 'workflow_changed' && canRun && (
+                        <ResourceLink
+                          href={
+                            '/automations/' +
+                            encodeURIComponent(automation.id) +
+                            '?reviewListener=' +
+                            encodeURIComponent(outcome.listenerId)
+                          }
+                        >
+                          Review inputs
+                        </ResourceLink>
+                      )}
+                    </div>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+
         <AutomationTracesSection
           loading={loading}
           applications={applications}

@@ -1,12 +1,22 @@
 import { notFound } from 'next/navigation'
 import { runSafeAction } from '@/server/actions/safe-action'
+import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
 import {
   listPermittedAutomationCommands,
   requireAutomationUser
 } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
+import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
+import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
+import { orchestratorScheduledTasksClient } from '@/server/orchestrator/scheduled-tasks/client'
 import { hasPermission } from '@/shared/permissions/permissions'
+import {
+  toTriggerApplication,
+  toTriggerExternalDevice
+} from '../../automations-page/triggers/automation-trigger-resource-options'
+import type { WorkflowStarts } from '../../automations-page/editor/types'
+import type { Automation } from '@/shared/contracts/automation'
 
 const getWorkflow = async (ownerUserId: string, id: string) => {
   try {
@@ -17,15 +27,77 @@ const getWorkflow = async (ownerUserId: string, id: string) => {
   }
 }
 
+async function loadWorkflowStarts(
+  user: Awaited<ReturnType<typeof requireAutomationUser>>,
+  workflow: Automation
+): Promise<WorkflowStarts> {
+  const owner = user.ownerUserId
+  const [schedules, endpoints, deliveries, apps, external, latestRows] = await Promise.all([
+    orchestratorAutomationsClient.listTriggers(owner),
+    webhookClient.list(owner),
+    webhookClient.workflowDeliveries(owner, workflow.id),
+    listVisibleApplications(),
+    listExternalWorkflowDevices(user),
+    orchestratorAutomationsClient.listRunHistory(owner, workflow.id, 1)
+  ])
+  const recent = latestRows[0]
+  const latest = recent
+    ? await orchestratorAutomationsClient.getRun(owner, recent.id).catch(error => {
+        if (error instanceof OrchestratorRequestError && error.status === 404) return null
+        throw error
+      })
+    : null
+  const scopedSchedules = schedules.filter(item => item.automationId === workflow.id)
+  const zone = scopedSchedules.length
+    ? await orchestratorScheduledTasksClient
+        .preview('0 0 * * *')
+        .then(value => value.timeZone)
+        .catch(() => null)
+    : null
+  return {
+    schedules: scopedSchedules,
+    endpoints: endpoints.map(endpoint => ({
+      ...endpoint,
+      listeners: endpoint.listeners.filter(listener => listener.workflowId === workflow.id)
+    })),
+    deliveries,
+    targets: [
+      ...apps.filter(app => app.ownerUserId === owner).map(toTriggerApplication),
+      ...external.filter(device => device.transport !== 'usb' || user.isPlatformAdmin).map(toTriggerExternalDevice)
+    ],
+    latest: latest && {
+      id: latest.id,
+      trigger: latest.trigger,
+      status: latest.status,
+      targetDeviceId: latest.targetDeviceId,
+      automationTriggerId: latest.automationTriggerId,
+      createdAt: latest.createdAt
+    },
+    failedStep: latest?.stepResults.find(step => step.status === 'failed')?.stepId,
+    schedulerTimeZone: zone,
+    canStart: hasPermission(user.permissions, 'applications:start'),
+    canSwitchProfile: hasPermission(user.permissions, 'applications:switch-profile')
+  }
+}
+
 export const loadWorkflowEditor = (id?: string) =>
   runSafeAction(
     async () => {
       const user = await requireAutomationUser('automations:manage')
       const initialAutomation = id === undefined ? null : await getWorkflow(user.ownerUserId, id)
+      const [initialCommands, starts] = await Promise.all([
+        listPermittedAutomationCommands(user),
+        initialAutomation
+          ? runSafeAction(() => loadWorkflowStarts(user, initialAutomation), {
+              logLabel: 'Load workflow triggers and latest run'
+            })
+          : undefined
+      ])
       return {
         initialAutomation,
+        starts,
         canRun: hasPermission(user.permissions, 'automations:run'),
-        initialCommands: await listPermittedAutomationCommands(user),
+        initialCommands,
         draftOwnerUserId: id === undefined ? user.ownerUserId : undefined,
         canUseAi: hasPermission(user.permissions, 'automations:run-ai'),
         canManageAi: user.isPlatformAdmin

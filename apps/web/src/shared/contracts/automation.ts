@@ -98,6 +98,7 @@ export type WorkflowRunHistoryPage = OrchestratorApiSchemas['WorkflowRunHistoryP
 export interface AutomationRun {
   id: string
   automationId: string
+  webhookEndpointId?: string
   automationTriggerId: string | null
   ownerUserId: string
   targetDeviceId: string

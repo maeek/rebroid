@@ -27,7 +27,13 @@ import { WebhookChangeDialog, WebhookUrlDialog, type Issued } from './webhook-ac
 import { webhookHref } from './webhook-href'
 import type { WebhookEndpoint, WebhookMethod } from '@/shared/contracts/webhooks'
 
-export function CreateWebhookDialog({ disabled = false }: { disabled?: boolean }) {
+export function CreateWebhookDialog({
+  disabled = false,
+  onCreated
+}: {
+  disabled?: boolean
+  onCreated?: (endpoint: WebhookEndpoint) => void
+}) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
@@ -64,13 +70,20 @@ export function CreateWebhookDialog({ disabled = false }: { disabled?: boolean }
         }}
       >
         <DialogTrigger asChild>
-          <Button disabled={disabled}>Create webhook</Button>
+          <Button
+            disabled={disabled}
+            variant={onCreated ? 'secondary' : 'primary'}
+          >
+            {onCreated ? 'Create new webhook' : 'Create webhook'}
+          </Button>
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Create webhook</DialogTitle>
             <DialogDescription>
-              Give the event source a name. You can add workflows as listeners after creation.
+              {onCreated
+                ? 'Name the endpoint to get a URL for your sender.'
+                : 'Give the event source a name. You can add workflows as listeners after creation.'}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -133,9 +146,11 @@ export function CreateWebhookDialog({ disabled = false }: { disabled?: boolean }
         </DialogContent>
       </Dialog>
       <WebhookUrlDialog
+        continueLabel={onCreated ? 'Continue setup' : undefined}
         url={issued ? new URL('/hooks/' + encodeURIComponent(issued.capability), window.location.origin).href : ''}
         onClose={() => {
-          if (issued) router.push(webhookHref(issued.endpoint.id))
+          if (issued && onCreated) onCreated(issued.endpoint)
+          else if (issued) router.push(webhookHref(issued.endpoint.id))
           setIssued(null)
           router.refresh()
         }}
@@ -235,8 +250,10 @@ export function RemoveListener({
   endpointId,
   listenerId,
   name,
-  compact = false
+  compact = false,
+  label = 'Remove listener'
 }: {
+  label?: string
   endpointId: string
   listenerId: string
   name: string
@@ -245,7 +262,6 @@ export function RemoveListener({
   const router = useRouter()
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
-  const label = 'Remove listener'
   return (
     <>
       {compact ? (

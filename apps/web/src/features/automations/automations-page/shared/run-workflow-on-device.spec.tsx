@@ -16,7 +16,7 @@ const workflow = { id: 'my-workflow', name: 'Check inventory' }
 beforeEach(() => vi.resetAllMocks())
 
 it.each([
-  ['managed', '/apps/phone?view=workflows&launchWorkflow=my-workflow'],
+  ['managed', '/devices/phone?view=workflows&launchWorkflow=my-workflow'],
   ['external', '/devices/external/phone?view=workflows&launchWorkflow=my-workflow']
 ])('opens the %s run form only after the operator chooses a target', async (kind, href) => {
   vi.mocked(getBff).mockResolvedValue({ workflows: [workflow], targets: [{ id: 'phone', name: 'Shop phone', kind }] })
@@ -30,7 +30,7 @@ it.each([
   const dialog = within(await screen.findByRole('dialog', { name: 'Run on device' }))
   expect(dialog.getByRole('button', { name: 'Review run' })).toBeDisabled()
   fireEvent.click(await dialog.findByRole('combobox', { name: /Target device/ }))
-  fireEvent.click(await screen.findByRole('option', { name: 'Shop phone' }))
+  fireEvent.click(await screen.findByRole('option', { name: /^Shop phone/ }))
   expect(push).not.toHaveBeenCalled()
   fireEvent.click(dialog.getByRole('button', { name: 'Review run' }))
   expect(push).toHaveBeenCalledExactlyOnceWith(href)

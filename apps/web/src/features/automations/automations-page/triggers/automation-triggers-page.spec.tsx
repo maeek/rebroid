@@ -48,6 +48,7 @@ describe('Triggers editor workflow', () => {
     render(<AutomationTriggersPreview />)
     fireEvent.click(screen.getByRole('button', { name: 'Name' }))
     const first = new URL(push.mock.lastCall![0], 'https://rebroid.test')
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
     const search = screen.getByPlaceholderText('Search schedules')
     fireEvent.change(search, { target: { value: 'nightly' } })
     fireEvent.keyDown(search, { key: 'Enter' })
@@ -97,8 +98,8 @@ describe('Triggers editor workflow', () => {
   })
 
   it.each([
-    [true, inventoryLabels.create, '/apps/new'],
-    [false, 'View apps', '/apps']
+    [true, inventoryLabels.create, '/devices/new?kind=managed'],
+    [false, 'View devices', '/devices']
   ])('offers the missing app prerequisite with create permission %s', (canCreateApp, label, href) => {
     render(
       <AutomationTriggersPage

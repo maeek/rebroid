@@ -20,7 +20,7 @@ import {
 } from './webhook-action-dialogs'
 import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
 
-type ActionTarget = Pick<WebhookEndpoint, 'id' | 'name' | 'enabled'>
+type ActionTarget = Pick<WebhookEndpoint, 'id' | 'name' | 'enabled' | 'affectedWorkflows'>
 export type WebhookMenuAction = {
   label: string
   select: () => void
@@ -67,7 +67,13 @@ export function useWebhookActions(enabled: boolean, finalFocus: FinalFocus, inEd
   }
 
   function actionsFor(endpoint: ActionTarget): WebhookMenuAction[] {
-    const confirm = (action: WebhookChange): WebhookMenuAction => ({ ...action, select: () => setChange(action) })
+    const scope = endpoint.affectedWorkflows?.length
+      ? ` Affected workflows: ${endpoint.affectedWorkflows.join(', ')}.`
+      : ''
+    const confirm = (action: WebhookChange): WebhookMenuAction => ({
+      ...action,
+      select: () => setChange({ ...action, description: action.description + scope })
+    })
     return [
       { label: 'Copy link', disabled: !enabled, clipboard: true, select: () => void copy(endpoint.id) },
       ...(!inEditor ? [{ label: 'Rename webhook', disabled: !enabled, select: () => setRename(endpoint) }] : []),

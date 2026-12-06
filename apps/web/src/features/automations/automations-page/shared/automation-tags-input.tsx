@@ -89,7 +89,7 @@ export function AutomationTagsInput({
             <PopoverTrigger asChild>
               <button
                 type='button'
-                className='flex max-w-full items-center gap-1 rounded-control border border-white/20 px-2 py-1 text-xs font-medium shadow-xs transition hover:ring-2 hover:ring-ring/35'
+                className='flex max-w-full items-center gap-1 rounded-full border border-white/20 px-2 py-1 text-xs font-medium shadow-xs transition hover:ring-2 hover:ring-ring/35'
                 style={automationTagStyle(tag.color)}
               >
                 <span className='truncate'>{tag.name}</span>
@@ -167,7 +167,7 @@ function TagEditor({
         </div>
         <button
           type='button'
-          className='rounded-control p-1 text-foreground-muted hover:bg-surface-band/70 hover:text-foreground'
+          className='rounded-full p-1 text-foreground-muted hover:bg-surface-band/70 hover:text-foreground'
           aria-label='Close tag settings'
           onClick={onClose}
         >

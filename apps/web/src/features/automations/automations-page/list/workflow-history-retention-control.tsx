@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useTransition } from 'react'
-import { IconHistory } from '@tabler/icons-react'
+import { useRef, useState, useTransition } from 'react'
+import { IconDots, IconHistory } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -10,9 +10,9 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
-  DialogTrigger
+  DialogTitle
 } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
@@ -20,18 +20,18 @@ import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
 import { toast } from '@/hooks/use-toast'
 import { saveWorkflowHistoryRetentionAction } from '@/server/orchestrator/scheduled-tasks/actions'
 import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/scheduled-task'
-import { SettingsActionButton } from '@/shared/ui/actions/settings-action-button'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { WorkflowHistoryRetention } from '@/shared/contracts/scheduled-task'
 
-export const WorkflowHistoryRetentionControl = ({ initial }: { initial: ActionResult<WorkflowHistoryRetention> }) => {
+export const WorkflowHistoryRetentionControl = ({ initial }: { initial?: ActionResult<WorkflowHistoryRetention> }) => {
+  const menuButton = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [days, setDays] = useState('')
   const [saveError, setSaveError] = useState<string>()
   const [saving, startSaving] = useTransition()
 
   const save = () => {
-    if (!initial.ok || saving) return
+    if (!initial?.ok || saving) return
     setSaveError(undefined)
     startSaving(async () => {
       try {
@@ -51,23 +51,38 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial: ActionRe
   return (
     <Dialog
       open={open}
-      onOpenChange={nextOpen => {
-        if (saving) return
-        if (nextOpen) {
-          if (initial.ok) setDays(String(initial.data.retentionDays))
-          setSaveError(undefined)
-        }
-        setOpen(nextOpen)
+      onOpenChange={next => {
+        if (!saving) setOpen(next)
       }}
     >
-      <DialogTrigger asChild>
-        <SettingsActionButton
-          label='Run history retention'
-          desktopIcon={IconHistory}
-          size='md'
-        />
-      </DialogTrigger>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            ref={menuButton}
+            variant='ghost'
+            size='icon-header'
+            aria-label='Workflow options'
+            title='Workflow options'
+            disabled={!initial}
+          >
+            <IconDots aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align='end'>
+          <DropdownMenuItem
+            onSelect={() => {
+              if (initial?.ok) setDays(String(initial.data.retentionDays))
+              setSaveError(undefined)
+              setOpen(true)
+            }}
+          >
+            <IconHistory aria-hidden />
+            Run history retention
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <DialogContent
+        finalFocus={menuButton}
         className='sm:max-w-md'
         showCloseButton={!saving}
       >
@@ -77,7 +92,7 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial: ActionRe
             The built-in maintenance task removes older completed workflow runs across the platform on its schedule.
           </DialogDescription>
         </DialogHeader>
-        {initial.ok ? (
+        {initial?.ok ? (
           <form
             className='grid gap-6'
             onSubmit={event => {
@@ -126,9 +141,11 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial: ActionRe
             </DialogFooter>
           </form>
         ) : (
-          <Notice tone='danger'>
-            {initial.error.message} Request ID {initial.requestId}.
-          </Notice>
+          initial && (
+            <Notice tone='danger'>
+              {initial.error.message} Request ID {initial.requestId}.
+            </Notice>
+          )
         )}
       </DialogContent>
     </Dialog>

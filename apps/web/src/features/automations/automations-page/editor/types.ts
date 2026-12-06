@@ -4,6 +4,8 @@ import type { ApplicationName } from '@/shared/contracts/application'
 import type {
   Automation,
   AutomationCommand,
+  AutomationTrigger,
+  AutomationRun,
   AutomationOption,
   AutomationsGridPage,
   AutomationsGridQuery,
@@ -12,6 +14,7 @@ import type {
   WorkflowDeviceName
 } from '@/shared/contracts/automation'
 import type { WorkflowHistoryRetention } from '@/shared/contracts/scheduled-task'
+import type { WebhookDelivery, WebhookEndpoint } from '@/shared/contracts/webhooks'
 
 export interface AutomationsListPageProps {
   loading?: boolean
@@ -23,7 +26,23 @@ export interface AutomationsListPageProps {
   canManageHistoryRetention?: boolean
 }
 
+export interface WorkflowStarts {
+  schedules: AutomationTrigger[]
+  endpoints: WebhookEndpoint[]
+  deliveries: Array<WebhookDelivery & { endpointId: string; endpointName: string }>
+  targets: TriggerApplication[]
+  latest: Pick<
+    AutomationRun,
+    'id' | 'trigger' | 'status' | 'targetDeviceId' | 'automationTriggerId' | 'createdAt'
+  > | null
+  failedStep?: string
+  schedulerTimeZone: string | null
+  canStart: boolean
+  canSwitchProfile: boolean
+}
+
 export interface AutomationEditorPageProps {
+  starts?: ActionResult<WorkflowStarts>
   initialAutomation?: Automation | null
   draftOwnerUserId?: string
   initialCommands: AutomationCommand[]

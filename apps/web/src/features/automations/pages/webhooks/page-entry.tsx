@@ -38,6 +38,7 @@ export async function WebhooksPageEntry({ searchParams }: { searchParams: Promis
     return (
       <AutomationPageUnavailable
         title='Webhooks'
+        triggerType='webhooks'
         requestId={result.requestId}
       />
     )
@@ -63,7 +64,7 @@ export async function WebhookEditorPageEntry({ params }: { params: Promise<{ id:
       ])
       const canRun = enabled && hasPermission(user.permissions, 'automations:run')
       const [workflows, managed, external, deliveries] = await Promise.all([
-        canRun ? orchestratorAutomationsClient.listOptions(user.ownerUserId) : [],
+        orchestratorAutomationsClient.listOptions(user.ownerUserId),
         canRun ? listVisibleApplications() : [],
         canRun ? listExternalWorkflowDevices(user) : [],
         webhookClient.deliveries(user.ownerUserId, id)

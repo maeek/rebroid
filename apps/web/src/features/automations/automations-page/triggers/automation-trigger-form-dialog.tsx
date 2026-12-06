@@ -350,6 +350,11 @@ export function AutomationTriggerFormDialog({
                   </div>
                 </fieldset>
               </div>
+              {selectedWorkflow && selectedApplication && form.enabled && (
+                <p className='text-sm text-foreground-muted'>
+                  This schedule will run {selectedWorkflow.name} on {selectedApplication.name}.
+                </p>
+              )}
               <DialogFooter className='shrink-0'>
                 <Button
                   type='button'

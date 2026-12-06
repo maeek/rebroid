@@ -126,7 +126,7 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
                 variant='ghost'
                 type='button'
                 aria-label={`Edit input ${input.key}`}
-                className='h-auto min-h-9 w-full justify-start gap-2 rounded-control bg-surface-band/65 px-3 py-2 text-left touch:min-h-11'
+                className='h-auto min-h-9 w-full justify-start gap-2 bg-surface-band/65 px-3 py-2 text-left touch:min-h-11'
                 onClick={event => edit(input, event.currentTarget)}
               >
                 {input.type === 'secret' ? (

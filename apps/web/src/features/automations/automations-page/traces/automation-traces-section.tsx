@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { parseAutomationGridSort } from '@rebroid/automation-core/grid-sort'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
@@ -8,15 +8,17 @@ import { FormField } from '@/components/ui/form-field'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
+import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
-import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { WorkflowListRefresh } from '../shared/workflow-list-refresh'
 import type { ApplicationName } from '@/shared/contracts/application'
 import type {
   AutomationRunHistoryRow,
@@ -58,18 +60,24 @@ const stepProgressLabel = (run: AutomationRunHistoryRow) => {
 }
 
 export function AutomationTracesSection({
+  renderPage,
+  emptyState,
   applications,
   runs,
   workflowId,
+  workflowNames,
   total = runs.length,
   gridQuery = {},
   loading = false
 }: {
+  renderPage?: DataGridPageLayout
+  emptyState?: ReactNode
   loading?: boolean
   applications: ApplicationName[]
   runs: AutomationRunHistoryRow[]
   total?: number
   gridQuery?: WorkflowRunHistoryQuery
+  workflowNames?: Record<string, string>
   workflowId?: string
 }) {
   const pathname = usePathname()
@@ -117,6 +125,11 @@ export function AutomationTracesSection({
         meta: { compactSlot: 'title', label: 'Run', skeleton: { kind: 'stacked' } },
         cell: ({ row }) => (
           <div className={`grid justify-items-start gap-1 ${styles.settingsStack}`}>
+            {workflowNames && (
+              <ResourceLink href={'/automations/' + encodeURIComponent(row.original.automationId)}>
+                {workflowNames[row.original.automationId] ?? row.original.automationId}
+              </ResourceLink>
+            )}
             <ResourceLink href={workflowTraceHref(workflowId ?? row.original.automationId, row.original.id)}>
               Run {row.original.id.slice(0, 8)}
             </ResourceLink>
@@ -149,7 +162,7 @@ export function AutomationTracesSection({
                 href={
                   row.original.targetKind === 'external'
                     ? externalDeviceHref(row.original.targetDeviceId)
-                    : `/apps/${encodeURIComponent(row.original.targetDeviceId)}`
+                    : appResourceHref(row.original.targetDeviceId)
                 }
               >
                 {application?.name ?? row.original.targetDeviceId}
@@ -202,154 +215,189 @@ export function AutomationTracesSection({
         )
       }
     ],
-    [applicationById, workflowId]
+    [applicationById, workflowId, workflowNames]
   )
 
-  return (
+  const workspace = (
+    <DataGridWorkspace
+      renderPage={renderPage}
+      appliedSearch={grid.query.q ?? ''}
+      refresh={
+        renderPage && (
+          <WorkflowListRefresh
+            label='Refresh runs'
+            version={runs}
+            disabled={loading}
+          />
+        )
+      }
+      disabled={loading}
+      search={grid.search}
+      searchPlaceholder='Search runs, targets, or errors'
+      searchScopeLabel='Run history'
+      searchItems={() =>
+        runs.map(run => ({
+          key: run.id,
+          title: 'Run ' + run.id,
+          detail: [
+            workflowNames?.[run.automationId],
+            applicationById.get(run.targetDeviceId)?.name ?? run.targetDeviceId,
+            run.status
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          href: workflowTraceHref(run.automationId, run.id)
+        }))
+      }
+      onSearchChange={grid.setSearch}
+      onSearch={grid.onSearch}
+      filters={
+        <>
+          <FormField
+            label='Status'
+            layout='vertical'
+          >
+            <Select
+              value={statusFilter}
+              onValueChange={setStatusFilter}
+            >
+              <SelectTrigger className='w-full'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='all'>Any status</SelectItem>
+                {['queued', 'running', 'success', 'failed', 'canceled'].map(value => (
+                  <SelectItem
+                    key={value}
+                    value={value}
+                  >
+                    {value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+          <FormField
+            label='Source'
+            layout='vertical'
+          >
+            <Select
+              value={sourceFilter}
+              onValueChange={setSourceFilter}
+            >
+              <SelectTrigger className='w-full'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='all'>Any source</SelectItem>
+                {['manual', 'schedule', 'webhook', 'api'].map(value => (
+                  <SelectItem
+                    key={value}
+                    value={value}
+                  >
+                    {value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+          <FormField
+            label='Target'
+            layout='vertical'
+          >
+            <Select
+              value={targetFilter}
+              onValueChange={setTargetFilter}
+            >
+              <SelectTrigger className='w-full'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='all'>Any target</SelectItem>
+                {applications.map(application => (
+                  <SelectItem
+                    key={application.id}
+                    value={application.id}
+                  >
+                    {application.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+        </>
+      }
+      activeFilters={[
+        ...(statusFilter !== 'all'
+          ? [{ id: 'status', label: 'Status', value: statusFilter, onRemove: () => setStatusFilter('all') }]
+          : []),
+        ...(sourceFilter !== 'all'
+          ? [{ id: 'source', label: 'Source', value: sourceFilter, onRemove: () => setSourceFilter('all') }]
+          : []),
+        ...(targetFilter !== 'all'
+          ? [
+              {
+                id: 'target',
+                label: 'Target',
+                value: applicationById.get(targetFilter)?.name ?? targetFilter,
+                onRemove: () => setTargetFilter('all')
+              }
+            ]
+          : [])
+      ]}
+      onResetFilters={() => applyFilters({ status: undefined, trigger: undefined, targetDeviceId: undefined })}
+    >
+      {emptyState ?? (
+        <>
+          <DataGrid
+            loading={loading}
+            columns={columns}
+            data={runs}
+            totalItems={total}
+            pageIndex={(gridQuery.page ?? 1) - 1}
+            pageSize={pageSize}
+            getRowId={run => run.id}
+            sorting={grid.sorting}
+            onSortingChange={grid.onSortingChange}
+            minWidth='72rem'
+            emptyState={
+              <DataGridEmptyState
+                artwork='activity'
+                title={
+                  gridQuery.q || gridQuery.trigger || gridQuery.targetDeviceId || gridQuery.status
+                    ? 'No matching runs'
+                    : 'No runs yet'
+                }
+                description={
+                  gridQuery.q || gridQuery.trigger || gridQuery.targetDeviceId || gridQuery.status
+                    ? 'Change your search or filters to find another run.'
+                    : 'Run this workflow on a device to record its first execution.'
+                }
+              />
+            }
+          />
+          <DataGridPagination
+            loading={loading}
+            itemLabels={{ singular: 'run', plural: 'runs' }}
+            totalItems={total}
+            pageIndex={(gridQuery.page ?? 1) - 1}
+            pageSize={pageSize}
+            onPageIndexChange={grid.onPageIndexChange}
+            onPageSizeChange={grid.onPageSizeChange}
+          />
+        </>
+      )}
+    </DataGridWorkspace>
+  )
+  return renderPage ? (
+    workspace
+  ) : (
     <Section
       surface='plain'
       aria-label='Workflow executions'
-      description='Search all retained runs for this workflow. Select a run to inspect its steps and recorded events.'
+      description='Select a run to inspect its steps and recorded events.'
     >
-      <DataGridWorkspace
-        disabled={loading}
-        search={grid.search}
-        searchPlaceholder='Search runs, targets, or errors'
-        onSearchChange={grid.setSearch}
-        onSearch={grid.onSearch}
-        filters={
-          <>
-            <FormField
-              label='Status'
-              layout='vertical'
-            >
-              <Select
-                value={statusFilter}
-                onValueChange={setStatusFilter}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>Any status</SelectItem>
-                  {['queued', 'running', 'success', 'failed', 'canceled'].map(value => (
-                    <SelectItem
-                      key={value}
-                      value={value}
-                    >
-                      {value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormField>
-            <FormField
-              label='Source'
-              layout='vertical'
-            >
-              <Select
-                value={sourceFilter}
-                onValueChange={setSourceFilter}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>Any source</SelectItem>
-                  {['manual', 'schedule', 'webhook', 'api'].map(value => (
-                    <SelectItem
-                      key={value}
-                      value={value}
-                    >
-                      {value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormField>
-            <FormField
-              label='Target'
-              layout='vertical'
-            >
-              <Select
-                value={targetFilter}
-                onValueChange={setTargetFilter}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>Any target</SelectItem>
-                  {applications.map(application => (
-                    <SelectItem
-                      key={application.id}
-                      value={application.id}
-                    >
-                      {application.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormField>
-          </>
-        }
-        activeFilters={[
-          ...(statusFilter !== 'all'
-            ? [{ id: 'status', label: 'Status', value: statusFilter, onRemove: () => setStatusFilter('all') }]
-            : []),
-          ...(sourceFilter !== 'all'
-            ? [{ id: 'source', label: 'Source', value: sourceFilter, onRemove: () => setSourceFilter('all') }]
-            : []),
-          ...(targetFilter !== 'all'
-            ? [
-                {
-                  id: 'target',
-                  label: 'Target',
-                  value: applicationById.get(targetFilter)?.name ?? targetFilter,
-                  onRemove: () => setTargetFilter('all')
-                }
-              ]
-            : [])
-        ]}
-        onResetFilters={() => applyFilters({ status: undefined, trigger: undefined, targetDeviceId: undefined })}
-      >
-        <DataGrid
-          loading={loading}
-          columns={columns}
-          data={runs}
-          totalItems={total}
-          pageIndex={(gridQuery.page ?? 1) - 1}
-          pageSize={pageSize}
-          getRowId={run => run.id}
-          sorting={grid.sorting}
-          onSortingChange={grid.onSortingChange}
-          minWidth='72rem'
-          emptyState={
-            <DataGridEmptyState
-              artwork='activity'
-              title={
-                gridQuery.q || gridQuery.trigger || gridQuery.targetDeviceId || gridQuery.status
-                  ? 'No matching runs'
-                  : 'No runs yet'
-              }
-              description={
-                gridQuery.q || gridQuery.trigger || gridQuery.targetDeviceId || gridQuery.status
-                  ? 'Change your search or filters to find another run.'
-                  : 'Run this workflow on a device to record its first execution.'
-              }
-            />
-          }
-        />
-        <DataGridPagination
-          loading={loading}
-          itemLabels={{ singular: 'run', plural: 'runs' }}
-          totalItems={total}
-          pageIndex={(gridQuery.page ?? 1) - 1}
-          pageSize={pageSize}
-          onPageIndexChange={grid.onPageIndexChange}
-          onPageSizeChange={grid.onPageSizeChange}
-        />
-      </DataGridWorkspace>
+      {workspace}
     </Section>
   )
 }

@@ -81,6 +81,11 @@ export function DeliverySettings({ endpoint, disabled = false }: { endpoint?: We
         ) : (
           <Skeleton className='h-14 w-full' />
         )}
+        {endpoint?.affectedWorkflows?.length ? (
+          <p className='text-sm text-foreground-muted'>
+            These settings apply to {endpoint.affectedWorkflows.join(', ')}.
+          </p>
+        ) : null}
         <fieldset
           disabled={disabled || pending || !endpoint}
           className='grid min-w-0 gap-x-form-column gap-y-5 @min-[40rem]/settings:grid-cols-2'

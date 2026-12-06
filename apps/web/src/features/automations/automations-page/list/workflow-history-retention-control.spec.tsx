@@ -13,7 +13,8 @@ describe('workflow run history retention control', () => {
       .mockResolvedValueOnce(actionOk({ retentionDays: 14, enabled: false }))
     render(<WorkflowHistoryRetentionControl initial={actionOk({ retentionDays: 7, enabled: false })} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Run history retention' }))
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Workflow options' }), { key: 'ArrowDown' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Run history retention' }))
     const dialog = await screen.findByRole('dialog', { name: 'Workflow run history retention' })
     const days = within(dialog).getByRole('spinbutton', { name: 'Retention days' })
     const save = within(dialog).getByRole('button', { name: 'Save retention' })

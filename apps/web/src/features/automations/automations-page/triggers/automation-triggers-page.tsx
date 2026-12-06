@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { parseAutomationGridSort } from '@rebroid/automation-core/grid-sort'
 import { IconPlus } from '@tabler/icons-react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -24,6 +24,7 @@ import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { buildAutomationTagCatalog } from '../shared/automation-tags'
 import { buildAutomationGridHref } from '../shared/grid-query-utils'
+import { TriggerTypeNavigation } from '../shared/trigger-type-navigation'
 import { AutomationTriggerFormDialog } from './automation-trigger-form-dialog'
 import {
   applyTriggerTargetApplication,
@@ -33,7 +34,7 @@ import {
   triggerFormSavePayload,
   triggerFormUpdatePayload
 } from './automation-triggers-page-model'
-import { AutomationTriggersTable } from './automation-triggers-table'
+import { AutomationTriggersTable, EmptySchedules } from './automation-triggers-table'
 import { AutomationTriggersToolbar } from './automation-triggers-toolbar'
 import type { TriggerFormState } from './automation-trigger-types'
 import type { AutomationTriggersPageProps } from '../editor/types'
@@ -49,7 +50,23 @@ function scheduleDraftValues(form: TriggerFormState) {
   }
 }
 
+export type InlineScheduleActions = {
+  create: () => void
+  edit: (schedule: AutomationTrigger) => void
+  toggle: (schedule: AutomationTrigger, enabled: boolean) => Promise<void>
+  remove: (schedule: AutomationTrigger) => void
+  busy: boolean
+}
+
+const InlineScheduleContext = createContext<InlineScheduleActions | null>(null)
+export function useInlineScheduleActions() {
+  const actions = useContext(InlineScheduleContext)
+  if (!actions) throw new Error('Inline schedule controls require the schedule editor.')
+  return actions
+}
+
 export function AutomationTriggersPage({
+  inline,
   initialApplications,
   initialAutomations,
   triggersPage,
@@ -58,7 +75,7 @@ export function AutomationTriggersPage({
   canRun = false,
   canCreateApp = false,
   loading = false
-}: AutomationTriggersPageProps) {
+}: AutomationTriggersPageProps & { inline?: React.ReactNode }) {
   const router = useRouter()
   const createRequested = useSearchParams()?.get('create') === '1'
   const [form, setForm] = useState<TriggerFormState | null>(null)
@@ -329,31 +346,20 @@ export function AutomationTriggersPage({
     }
   }
 
+  const { q, tag, status, targetDeviceId, enabled, lastRun } = committedQuery
+  const filtered = Boolean(q || tag || status || targetDeviceId || enabled || (lastRun && lastRun !== 'all'))
+  const empty = !loading && !filtered && triggersPage.total === 0
   const busy = loading || saving || busyId !== null || bulkPending !== null
 
   return (
-    <StandardPage
-      gridToolbar
-      className='gap-2'
-    >
-      <CompactPageHeader
-        section={{ label: 'Automations' }}
-        title='Schedules'
-        description='Run a workflow automatically on a target device.'
-        actions={
-          canCreate || loading ? (
-            <Button
-              disabled={!canCreate || busy}
-              onClick={() => openCreate()}
-            >
-              <IconPlus className='size-4' />
-              New schedule
-            </Button>
-          ) : undefined
-        }
-      />
-
-      <PageContent className='grid gap-4 pt-2'>
+    <>
+      {inline ? (
+        <InlineScheduleContext.Provider
+          value={{ create: () => openCreate(), edit: openEdit, toggle: toggleEnabled, remove: setPendingDelete, busy }}
+        >
+          {inline}
+        </InlineScheduleContext.Provider>
+      ) : (
         <AutomationTriggersToolbar
           applications={initialApplications}
           tags={triggersPage.facets.tags}
@@ -368,41 +374,78 @@ export function AutomationTriggersPage({
           onDelete={() => setBulkDeleteOpen(true)}
           onDisable={() => void updateSelectedEnabled(false)}
           onEnable={() => void updateSelectedEnabled(true)}
+
+          triggersPage={triggersPage}
+          renderPage={(toolbar, content) => (
+            <StandardPage gridToolbar>
+              <CompactPageHeader
+                section={{ label: 'Automations' }}
+                title='Schedules'
+                description='Run a workflow automatically on a target device.'
+                breadcrumbTools={toolbar}
+                actions={
+                  <>
+                    {canCreate || loading ? (
+                      <Button
+                        disabled={!canCreate || busy}
+                        onClick={() => openCreate()}
+                      >
+                        <IconPlus className='size-4' />
+                        New schedule
+                      </Button>
+                    ) : undefined}
+                  </>
+                }
+              />
+
+              <PageContent className='grid gap-4'>
+                <TriggerTypeNavigation page='schedules' />
+                {content}
+              </PageContent>
+            </StandardPage>
+          )}
         >
-          <AutomationTriggersTable
-            loading={loading}
-            missingApps={targetApps.length === 0}
-            missingWorkflows={initialAutomations.length === 0}
-            canCreateApp={canCreateApp}
-            applicationById={applicationById}
-            automationById={automationById}
-            busyId={busyId}
-            disabled={busy}
-            selectedIds={selectedIds}
-            sorting={grid.sorting}
-            triggers={triggersPage.items}
-            triggerRuns={triggerRuns}
-            onDelete={setPendingDelete}
-            onDeleteSelected={() => setBulkDeleteOpen(true)}
-            onDisableSelected={() => updateSelectedEnabled(false)}
-            onEdit={openEdit}
-            onEnableSelected={() => updateSelectedEnabled(true)}
-            onRun={canRun ? runNow : undefined}
-            onSelectedIdsChange={grid.setSelectedIds}
-            onSortingChange={grid.onSortingChange}
-            onToggleEnabled={toggleEnabled}
-            toggleFeedback={toggleFeedback}
-          />
-          <DataGridPagination
-            loading={loading}
-            totalItems={triggersPage.total}
-            pageIndex={triggersPage.page - 1}
-            pageSize={triggersPage.pageSize}
-            onPageIndexChange={grid.onPageIndexChange}
-            onPageSizeChange={grid.onPageSizeChange}
-          />
+          {empty ? (
+            <EmptySchedules
+              missingApps={targetApps.length === 0}
+              missingWorkflows={initialAutomations.length === 0}
+              canCreateApp={canCreateApp}
+            />
+          ) : (
+            <>
+              <AutomationTriggersTable
+                loading={loading}
+                applicationById={applicationById}
+                automationById={automationById}
+                busyId={busyId}
+                disabled={busy}
+                selectedIds={selectedIds}
+                sorting={grid.sorting}
+                triggers={triggersPage.items}
+                triggerRuns={triggerRuns}
+                onDelete={setPendingDelete}
+                onDeleteSelected={() => setBulkDeleteOpen(true)}
+                onDisableSelected={() => updateSelectedEnabled(false)}
+                onEdit={openEdit}
+                onEnableSelected={() => updateSelectedEnabled(true)}
+                onRun={canRun ? runNow : undefined}
+                onSelectedIdsChange={grid.setSelectedIds}
+                onSortingChange={grid.onSortingChange}
+                onToggleEnabled={toggleEnabled}
+                toggleFeedback={toggleFeedback}
+              />
+              <DataGridPagination
+                loading={loading}
+                totalItems={triggersPage.total}
+                pageIndex={triggersPage.page - 1}
+                pageSize={triggersPage.pageSize}
+                onPageIndexChange={grid.onPageIndexChange}
+                onPageSizeChange={grid.onPageSizeChange}
+              />
+            </>
+          )}
         </AutomationTriggersToolbar>
-      </PageContent>
+      )}
 
       <ConfirmMutationDialog
         open={Boolean(pendingDelete)}
@@ -465,6 +508,6 @@ export function AutomationTriggersPage({
         onUpdateForm={updater => setForm(current => (current ? updater(current) : current))}
         onUpdateTargetApplication={updateTargetApplication}
       />
-    </StandardPage>
+    </>
   )
 }

@@ -24,10 +24,12 @@ export type Issued = { endpoint: WebhookEndpoint; capability: string }
 export type FinalFocus = ComponentProps<typeof DialogContent>['finalFocus']
 export function WebhookUrlDialog({
   url,
+  continueLabel = 'Done',
   onClose,
   finalFocus
 }: {
   url: string
+  continueLabel?: string
   onClose: () => void
   finalFocus?: FinalFocus
 }) {
@@ -49,7 +51,7 @@ export function WebhookUrlDialog({
             value={url}
             label='Copy URL'
           />
-          <Button onClick={onClose}>Done</Button>
+          <Button onClick={onClose}>{continueLabel}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

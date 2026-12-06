@@ -138,6 +138,12 @@ export function AppWorkflowRunHistory({
   const items = query.data?.items ?? []
   const total = query.data?.total ?? 0
   const error = query.error
+  const searchHit = (run: ApplicationWorkflowRunRow) => ({
+    key: run.id,
+    title: run.automationName ?? 'Deleted workflow',
+    detail: `Run ${run.id} · ${run.status}`,
+    open: () => onOpen(run.id)
+  })
 
   const refresh = async () => {
     setRefreshing(true)
@@ -159,6 +165,14 @@ export function AppWorkflowRunHistory({
         search={searchDraft}
         appliedSearch={search}
         searchPlaceholder='Search workflows or run IDs'
+        searchScopeLabel='Device run history'
+        searchItems={() => items.map(searchHit)}
+        searchRemoteItems={async (q, signal) => {
+          if (!endpoint || !enabled || loading) return []
+          const searchParams = new URLSearchParams({ page: '0', pageSize: '8', q })
+          const matches = await getBff<ApplicationWorkflowRunPage>(`${endpoint}?${searchParams}`, signal)
+          return matches.items.map(searchHit)
+        }}
         onSearchChange={value => setSearchDraft(value.slice(0, 200))}
         onSearch={value => {
           setSearch(value.trim())

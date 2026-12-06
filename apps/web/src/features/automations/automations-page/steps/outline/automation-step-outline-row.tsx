@@ -115,7 +115,7 @@ export function AutomationStepOutlineRow({
           <button
             type='button'
             ref={setActivatorNodeRef}
-            className='flex size-8 touch-none cursor-grab items-center justify-center rounded-control text-foreground-muted hover:bg-surface-band/60 active:cursor-grabbing'
+            className='flex size-8 touch-none cursor-grab items-center justify-center rounded-full text-foreground-muted hover:bg-surface-band/60 active:cursor-grabbing'
             data-reorder-focus='drag'
             aria-label='Drag step'
             {...attributes}

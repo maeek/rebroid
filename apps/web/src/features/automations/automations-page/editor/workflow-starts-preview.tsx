@@ -1,0 +1,85 @@
+import { actionOk } from '@/shared/actions/action-result'
+import { applicationPreview } from '@/shared/testing/application-preview'
+import { previewWorkflow } from '@/shared/testing/automation-preview'
+import { previewTrigger } from '../triggers/automation-triggers-preview'
+import { AutomationEditorPage } from './automation-editor-page'
+import type { WorkflowStarts } from './types'
+
+export const previewWorkflowStarts: WorkflowStarts = {
+  schedules: [{ ...previewTrigger, nextRunAt: '2026-11-08T08:00:00Z' }],
+  targets: [applicationPreview, { id: 'lab-phone', name: 'Lab B', transport: 'tcp', verified: true }],
+  endpoints: [
+    {
+      id: 'release',
+      name: 'Release published',
+      enabled: true,
+      expiresAt: null,
+      allowedMethods: ['POST'],
+      affectedWorkflows: [previewWorkflow.name, 'Deploy build'],
+      listeners: [
+        {
+          id: 'release-listener',
+          workflowId: previewWorkflow.id,
+          targetDeviceId: 'lab-phone',
+          startPolicy: 'require-running',
+          mappings: { version: '/release/tag' },
+          revision: 1,
+          configuredSecrets: [],
+          needsReview: true
+        }
+      ]
+    }
+  ],
+  deliveries: [
+    {
+      endpointId: 'release',
+      endpointName: 'Release published',
+      id: 'delivery',
+      createdAt: '2026-11-07T10:00:00Z',
+      outcomes: [
+        {
+          listenerId: 'release-listener',
+          workflowId: previewWorkflow.id,
+          targetDeviceId: 'lab-phone',
+          status: 'workflow_changed'
+        }
+      ]
+    }
+  ],
+  latest: {
+    id: 'morning-run',
+    trigger: 'schedule',
+    status: 'failed',
+    targetDeviceId: applicationPreview.id,
+    automationTriggerId: previewTrigger.id,
+    createdAt: '2026-11-07T09:00:00Z'
+  },
+  failedStep: 'wait_for_sign_in',
+  schedulerTimeZone: 'Europe/Warsaw',
+  canStart: true,
+  canSwitchProfile: true
+}
+export function WorkflowStartsPreview({ empty = false }: { empty?: boolean }) {
+  const workflow = {
+    ...previewWorkflow,
+    inputRevision: 1,
+    definition: {
+      ...previewWorkflow.definition,
+      spec: { ...previewWorkflow.definition.spec, inputs: [{ key: 'version', type: 'text' as const }] }
+    }
+  }
+  return (
+    <AutomationEditorPage
+      initialAutomation={workflow}
+      starts={actionOk(
+        empty
+          ? { ...previewWorkflowStarts, schedules: [], endpoints: [], deliveries: [], latest: null }
+          : previewWorkflowStarts
+      )}
+      canRun
+      canUseAi={false}
+      canManageAi={false}
+      initialCommands={[]}
+    />
+  )
+}

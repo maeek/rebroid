@@ -45,11 +45,13 @@ import { useAutomationEditorSelection } from './use-automation-editor-selection'
 import { downloadWorkflowYaml, useAutomationWorkflowFiles } from './use-automation-workflow-files'
 import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
 import { WorkflowInputsProvider } from './workflow-input-settings'
+import { WorkflowStartSection } from './workflow-starts'
 import type { AutomationEditorPageProps } from './types'
 import type { Automation } from '@/shared/contracts/automation'
 
 export function AutomationEditorPage({
   initialAutomation,
+  starts,
   draftOwnerUserId,
   initialCommands,
   canUseAi,
@@ -306,7 +308,7 @@ export function AutomationEditorPage({
                     if (open && hasUnsavedChanges) void save([], true)
                     else setReviewRunOpen(open)
                   }}
-                  label={hasUnsavedChanges ? 'Save and review run' : 'Run on device…'}
+                  label={hasUnsavedChanges ? 'Save and review run' : 'Run now'}
                   disabled={busy || draft.switchingToVisual || (hasUnsavedChanges && !draft.canSave)}
                   onNavigate={navigation.requestNavigation}
                 />
@@ -353,6 +355,14 @@ export function AutomationEditorPage({
         onToggleYaml={toggleYamlEditor}
         history={history}
       >
+        {starts && automation && (
+          <WorkflowStartSection
+            workflow={automation}
+            starts={starts}
+            canRun={canRun}
+            dirty={hasUnsavedChanges}
+          />
+        )}
         {yamlOpen ? (
           <AutomationYamlEditorSection
             yaml={yamlDraft}

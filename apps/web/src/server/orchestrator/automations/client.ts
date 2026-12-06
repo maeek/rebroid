@@ -98,8 +98,15 @@ export const orchestratorAutomationsClient = {
     return emptyRequest<AutomationRunHistoryRow[]>(`/automations/${encodePathSegment(id)}/run-history?${query}`)
   },
 
-  searchRunHistory(ownerUserId: string, id: string, input: WorkflowRunHistoryQuery, matchingTargetIds: string[]) {
-    return jsonRequest<WorkflowRunHistoryPage>(`/automations/${encodePathSegment(id)}/run-history/search`, 'POST', {
+  searchRunHistory(
+    ownerUserId: string,
+    id: string | undefined,
+    input: WorkflowRunHistoryQuery,
+    matchingTargetIds: string[]
+  ) {
+    const path =
+      id === undefined ? '/automations/runs/history/search' : `/automations/${encodePathSegment(id)}/run-history/search`
+    return jsonRequest<WorkflowRunHistoryPage>(path, 'POST', {
       ...input,
       ownerUserId,
       matchingTargetIds
@@ -175,6 +182,10 @@ export const orchestratorAutomationsClient = {
     return emptyRequest<OrchestratorApiSchemas['ActiveAutomationRunDto'][]>(
       `/automations/runs/active?${ownerQuery(ownerUserId)}`
     )
+  },
+
+  listTriggers(ownerUserId: string) {
+    return emptyRequest<AutomationTrigger[]>(`/automations/triggers?${ownerQuery(ownerUserId)}`)
   },
 
   listTriggersGrid(ownerUserId: string, input: AutomationTriggersGridQuery = {}) {

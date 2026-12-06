@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { isWorkflowRun, workflowCatalogIsDisabled } from '@/server/orchestrator/automations/active-workflow-runs-query'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
+import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
 import { listWorkflowDeviceNames } from '@/server/orchestrator/automations/workflow-device-options'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
@@ -25,7 +26,7 @@ export const loadAutomationTracesPageData = async (
   })
   if (
     !automation &&
-    (!catalogDisabled || selectedRunId === undefined || !hasPermission(user.permissions, 'automations:run'))
+    (selectedRunId === undefined || (catalogDisabled && !hasPermission(user.permissions, 'automations:run')))
   )
     notFound()
 
@@ -54,7 +55,35 @@ export const loadAutomationTracesPageData = async (
       ? await orchestratorAutomationsClient.searchRunHistory(user.ownerUserId, id, query, matchingTargetIds)
       : undefined
 
+  const deliveries =
+    automation && selectedRunId === undefined
+      ? await webhookClient.workflowDeliveries(user.ownerUserId, id).catch(() => null)
+      : []
+  let source: { name: string; href: string } | undefined
+  if (automation && selectedRun?.automationTriggerId && selectedRun.trigger === 'schedule') {
+    const schedule = await orchestratorAutomationsClient
+      .getTrigger(user.ownerUserId, selectedRun.automationTriggerId)
+      .catch(error => {
+        if (error instanceof OrchestratorRequestError && error.status === 404) return null
+        throw error
+      })
+    if (schedule?.automationId === id)
+      source = {
+        name: schedule.name,
+        href: '/automations/' + encodeURIComponent(id) + '#schedule-' + encodeURIComponent(schedule.id)
+      }
+  }
+  if (automation && selectedRun?.trigger === 'webhook' && selectedRun.webhookEndpointId) {
+    const endpoint = await webhookClient.get(user.ownerUserId, selectedRun.webhookEndpointId).catch(error => {
+      if (error instanceof OrchestratorRequestError && error.status === 404) return null
+      throw error
+    })
+    if (endpoint) source = { name: endpoint.name, href: '/automations/webhooks/' + encodeURIComponent(endpoint.id) }
+  }
   return {
+    deliveries,
+    catalogDisabled,
+    source,
     applications,
     canRun: hasPermission(user.permissions, 'automations:run'),
     automation: automation && { id: automation.id, name: automation.name },

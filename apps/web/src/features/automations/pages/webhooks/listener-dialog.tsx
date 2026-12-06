@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { IconPencil } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -46,8 +46,18 @@ export const WebhookListenerDialog = ({
   canStart,
   canSwitchProfile,
   listener,
+  fixedWorkflow,
+  endpointName,
+  endpointPicker,
+  onAdded,
+  openInitially = false,
   review = false
 }: {
+  openInitially?: boolean
+  fixedWorkflow?: AutomationOption
+  endpointName?: string
+  endpointPicker?: ReactNode
+  onAdded?: () => void
   review?: boolean
   listener?: WebhookListener
   endpointId: string
@@ -57,10 +67,10 @@ export const WebhookListenerDialog = ({
   canSwitchProfile: boolean
 }) => {
   const router = useRouter()
-  const [open, setOpen] = useState(false)
-  const [editing, setEditing] = useState<WebhookListener>()
-  const [workflow, setWorkflow] = useState<AutomationOption>()
-  const [deviceId, setDeviceId] = useState('')
+  const [open, setOpen] = useState(openInitially)
+  const [editing, setEditing] = useState<WebhookListener | undefined>(openInitially ? listener : undefined)
+  const [workflow, setWorkflow] = useState<AutomationOption | undefined>(openInitially ? fixedWorkflow : undefined)
+  const [deviceId, setDeviceId] = useState(openInitially ? (listener?.targetDeviceId ?? '') : '')
   const [bindings, setBindings] = useState(() => listenerDraft(listener))
   const [start, setStart] = useState(false)
   const [pinProfile, setPinProfile] = useState(false)
@@ -82,7 +92,7 @@ export const WebhookListenerDialog = ({
     if (pending) return
     if (next) {
       setEditing(listener)
-      setWorkflow(workflows.find(item => item.id === listener?.workflowId))
+      setWorkflow(fixedWorkflow ?? workflows.find(item => item.id === listener?.workflowId))
       selectTarget(listener?.targetDeviceId ?? '')
       setBindings(listenerDraft(listener))
       setError('')
@@ -91,7 +101,7 @@ export const WebhookListenerDialog = ({
     setOpen(next)
   }
   async function submit() {
-    if (workflow?.inputRevision === undefined || (!listener && !device)) return
+    if (!endpointId || workflow?.inputRevision === undefined || (!listener && !device)) return
     setPending(true)
     setError('')
     try {
@@ -136,12 +146,14 @@ export const WebhookListenerDialog = ({
       setBindings({})
       setOpen(false)
       router.refresh()
+      if (!editing) onAdded?.()
     } catch (failure) {
       setError(getDisplayErrorMessage(failure))
     } finally {
       setPending(false)
     }
   }
+  const addLabel = endpointPicker ? 'Add webhook trigger' : 'Add listener'
   return (
     <Dialog
       open={open}
@@ -157,31 +169,35 @@ export const WebhookListenerDialog = ({
             aria-label={review ? undefined : 'Edit bindings'}
             title={review ? undefined : 'Edit bindings'}
           >
-            {review ? 'Review bindings' : <IconPencil aria-hidden='true' />}
+            {review ? fixedWorkflow ? 'Review inputs' : 'Review bindings' : <IconPencil aria-hidden='true' />}
           </Button>
         ) : (
           <Button
             type='button'
-            variant='secondary'
+            variant={endpointPicker ? 'outline' : 'secondary'}
+            size={endpointPicker ? 'sm' : 'md'}
           >
-            Add listener
+            {endpointPicker ? 'Incoming webhook' : 'Add listener'}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className='max-h-[85dvh] overflow-y-auto sm:max-w-xl'>
         <DialogHeader>
-          <DialogTitle>{listener ? 'Edit listener bindings' : 'Add listener'}</DialogTitle>
+          <DialogTitle>{listener ? 'Edit listener bindings' : addLabel}</DialogTitle>
           <DialogDescription>
             {listener ? (
               <>
                 Review the inputs for {workflow?.name ?? listener.workflowId} on{' '}
                 {device?.name ?? listener.targetDeviceId}. Save bindings for future deliveries.
               </>
+            ) : endpointPicker ? (
+              `Choose the webhook and the device that will run ${fixedWorkflow?.name}.`
             ) : (
               'Choose what runs when this endpoint receives an event.'
             )}
           </DialogDescription>
         </DialogHeader>
+        {endpointPicker}
         <form
           className='grid gap-4'
           onSubmit={event => {
@@ -191,21 +207,23 @@ export const WebhookListenerDialog = ({
         >
           {!listener && (
             <>
-              <FormField
-                layout='vertical'
-                label='Workflow'
-                required
-              >
-                <SingleSelectCombobox
-                  options={workflows.map(triggerWorkflowOption)}
-                  value={workflow?.id ?? ''}
-                  onValueChange={id => {
-                    setWorkflow(workflows.find(item => item.id === id))
-                    setBindings({})
-                  }}
-                  placeholder='Choose a workflow'
-                />
-              </FormField>
+              {!fixedWorkflow && (
+                <FormField
+                  layout='vertical'
+                  label='Workflow'
+                  required
+                >
+                  <SingleSelectCombobox
+                    options={workflows.map(triggerWorkflowOption)}
+                    value={workflow?.id ?? ''}
+                    onValueChange={id => {
+                      setWorkflow(workflows.find(item => item.id === id))
+                      setBindings({})
+                    }}
+                    placeholder='Choose a workflow'
+                  />
+                </FormField>
+              )}
               <FormField
                 layout='vertical'
                 label='Target device'
@@ -264,6 +282,11 @@ export const WebhookListenerDialog = ({
               onChange={setBindings}
             />
           )}
+          {!listener && workflow && device && endpointName && (
+            <p className='text-sm'>
+              When {endpointName} receives a request, run {workflow.name} on {device.name}.
+            </p>
+          )}
           {error && (
             <p
               role='alert'
@@ -285,9 +308,9 @@ export const WebhookListenerDialog = ({
               pending={pending}
               pendingLabel='Saving…'
               type='submit'
-              disabled={workflow?.inputRevision === undefined || (!listener && !device)}
+              disabled={!endpointId || workflow?.inputRevision === undefined || (!listener && !device)}
             >
-              {listener ? 'Save bindings' : 'Add listener'}
+              {listener ? 'Save bindings' : addLabel}
             </MutationButton>
           </DialogFooter>
         </form>

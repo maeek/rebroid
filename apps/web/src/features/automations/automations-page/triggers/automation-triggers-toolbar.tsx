@@ -4,15 +4,18 @@ import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
 import { AutomationGridFilterControls, automationGridFilterSummary } from '../shared/automation-grid-filter-controls'
 import { allFilterValue } from '../shared/grid-query-utils'
+import { WorkflowListRefresh } from '../shared/workflow-list-refresh'
 import type { ApplicationName } from '@/shared/contracts/application'
-import type { AutomationTriggersGridQuery } from '@/shared/contracts/automation'
+import type { AutomationTriggersGridPage, AutomationTriggersGridQuery } from '@/shared/contracts/automation'
 
 export const AutomationTriggersToolbar = ({
+  renderPage,
   applications,
   tags,
+  triggersPage,
   gridQuery,
   search,
   selectedCount,
@@ -26,8 +29,10 @@ export const AutomationTriggersToolbar = ({
   onEnable,
   children
 }: {
+  renderPage: DataGridPageLayout
   applications: ApplicationName[]
   tags: string[]
+  triggersPage: AutomationTriggersGridPage
   gridQuery: AutomationTriggersGridQuery
   search: string
   selectedCount: number
@@ -42,9 +47,26 @@ export const AutomationTriggersToolbar = ({
   children: ReactNode
 }) => (
   <DataGridWorkspace
+    renderPage={renderPage}
     disabled={disabled}
+    refresh={
+      <WorkflowListRefresh
+        label='Refresh schedules'
+        version={triggersPage}
+        disabled={disabled}
+      />
+    }
+    appliedSearch={gridQuery.q ?? ''}
     search={search}
     searchPlaceholder='Search schedules'
+    searchItems={() =>
+      triggersPage.items.map(schedule => ({
+        key: schedule.id,
+        title: schedule.name,
+        detail: schedule.description || 'Schedule',
+        href: `/automations/${encodeURIComponent(schedule.automationId)}#schedule-${encodeURIComponent(schedule.id)}`
+      }))
+    }
     onSearchChange={onSearchChange}
     onSearch={onSearchSubmit}
     activeFilters={automationGridFilterSummary({ applications, gridQuery, onUpdateGrid })}

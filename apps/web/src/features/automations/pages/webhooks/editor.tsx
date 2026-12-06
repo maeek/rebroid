@@ -138,6 +138,7 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
                 <>
                   {canRun && (
                     <WebhookListenerDialog
+                      review={listener.needsReview}
                       endpointId={endpoint.id}
                       listener={listener}
                       {...{ workflows, targets, canStart, canSwitchProfile }}
@@ -174,6 +175,7 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
         >
           <WebhookDeliveriesGrid
             deliveries={deliveries}
+            targetNames={targetNames}
             reviewBindings={outcome => {
               const listener = listenersById.get(outcome.listenerId)
               if (!listener || listener.workflowId !== outcome.workflowId) {

@@ -11,6 +11,9 @@ vi.mock('@/server/orchestrator/applications/application-gallery-query', () => ({
 vi.mock('@/server/orchestrator/automations/client', () => ({
   orchestratorAutomationsClient: { get: vi.fn(), getRun: vi.fn(), searchRunHistory: vi.fn() }
 }))
+vi.mock('@/server/orchestrator/automations/webhook-client', () => ({
+  webhookClient: { workflowDeliveries: () => Promise.resolve([]) }
+}))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 beforeEach(() => {
   vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({ id: 'workflow' } as Awaited<

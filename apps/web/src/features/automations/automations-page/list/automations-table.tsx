@@ -31,6 +31,7 @@ import type {
   AutomationsGridQuery,
   WorkflowDeviceName
 } from '@/shared/contracts/automation'
+import type { DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
 import type { AutomationTag } from '@rebroid/automation-core/definition'
 import type { ColumnDef } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
@@ -54,12 +55,14 @@ const workflowStepLabel = (count: number) => {
 }
 
 export function AutomationsTable({
+  renderPage,
   applications,
   canRun = false,
   automationsPage,
   gridQuery: committedQuery,
   loading = false
 }: {
+  renderPage: DataGridPageLayout
   loading?: boolean
   canRun?: boolean
   applications: WorkflowDeviceName[]
@@ -243,9 +246,14 @@ export function AutomationsTable({
     [targetsById]
   )
 
+  const { q, tag, status, targetDeviceId, lastRun } = committedQuery
+  const filtered = Boolean(q || tag || status || targetDeviceId || (lastRun && lastRun !== 'all'))
+  const empty = !loading && !filtered && automationsPage.total === 0
+
   return (
-    <div className='grid gap-4'>
+    <>
       <AutomationsTableToolbar
+        renderPage={renderPage}
         applications={applications}
         automationsPage={automationsPage}
         gridQuery={grid.query}
@@ -257,102 +265,105 @@ export function AutomationsTable({
         onSearchSubmit={grid.onSearch}
         onUpdateGrid={grid.pushGridParams}
       >
-        <DataGrid
-          loading={loading}
-          columns={columns}
-          data={automationsPage.items}
-          totalItems={automationsPage.total}
-          pageIndex={automationsPage.page - 1}
-          pageSize={automationsPage.pageSize}
-          getRowId={automation => automation.id}
-          sorting={grid.sorting}
-          onSortingChange={grid.onSortingChange}
-          selection={{
-            disabled: busy || loading,
-            selectedIds,
-            onSelectedIdsChange: grid.setSelectedIds
-          }}
-          minWidth='60rem'
-          emptyState={
-            <DataGridEmptyState
-              headingLevel={2}
-              artwork='workflow'
-              artworkSize='page'
-              title='No workflows yet'
-              description='Create a workflow to reuse a sequence of device actions.'
-            />
-          }
-          rowContextMenu={row => {
-            const hasBulkSelection = selectedIds.has(row.original.id) && selectedAutomations.length > 1
-            return (
-              <>
-                {hasBulkSelection ? (
-                  <ContextMenuItem
-                    className='text-danger focus:text-danger'
-                    disabled={busy}
-                    onSelect={() => setBulkDeleteOpen(true)}
-                  >
-                    <IconTrash className='size-4' />
-                    Delete selected ({selectedAutomations.length})
-                  </ContextMenuItem>
-                ) : null}
-                {canRun && (
-                  <ContextMenuItem
-                    disabled={busy}
-                    onSelect={() => chooseDevice(row.original)}
+        {empty ? (
+          <DataGridEmptyState
+            headingLevel={2}
+            artwork='workflow'
+            artworkSize='page'
+            title='No workflows yet'
+            description='Create a workflow to reuse a sequence of device actions.'
+          />
+        ) : (
+          <>
+            <DataGrid
+              loading={loading}
+              columns={columns}
+              data={automationsPage.items}
+              totalItems={automationsPage.total}
+              pageIndex={automationsPage.page - 1}
+              pageSize={automationsPage.pageSize}
+              getRowId={automation => automation.id}
+              sorting={grid.sorting}
+              onSortingChange={grid.onSortingChange}
+              selection={{
+                disabled: busy || loading,
+                selectedIds,
+                onSelectedIdsChange: grid.setSelectedIds
+              }}
+              minWidth='60rem'
+              rowContextMenu={row => {
+                const hasBulkSelection = selectedIds.has(row.original.id) && selectedAutomations.length > 1
+                return (
+                  <>
+                    {hasBulkSelection ? (
+                      <ContextMenuItem
+                        className='text-danger focus:text-danger'
+                        disabled={busy}
+                        onSelect={() => setBulkDeleteOpen(true)}
+                      >
+                        <IconTrash className='size-4' />
+                        Delete selected ({selectedAutomations.length})
+                      </ContextMenuItem>
+                    ) : null}
+                    {canRun && (
+                      <ContextMenuItem
+                        disabled={busy}
+                        onSelect={() => chooseDevice(row.original)}
+                      >
+                        <IconPlayerPlay className='size-4' />
+                        Run on device…
+                      </ContextMenuItem>
+                    )}
+                    <ContextMenuItem
+                      disabled={busy}
+                      onSelect={() => router.push(`/automations/${encodeURIComponent(row.original.id)}/traces`)}
+                    >
+                      <IconActivityHeartbeat className='size-4' />
+                      Run history
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      className='text-danger focus:text-danger'
+                      disabled={busy}
+                      onSelect={() => setPendingDelete(row.original)}
+                    >
+                      <IconTrash className='size-4' />
+                      Delete
+                    </ContextMenuItem>
+                  </>
+                )
+              }}
+              rowQuickAction={({ original }) =>
+                canRun ? (
+                  <RowActionButton
+                    label={`Run ${original.name} on device…`}
+                    disabled={busy || loading}
+                    onClick={() => chooseDevice(original)}
                   >
                     <IconPlayerPlay className='size-4' />
-                    Run on device…
-                  </ContextMenuItem>
-                )}
-                <ContextMenuItem
-                  disabled={busy}
-                  onSelect={() => router.push(`/automations/${encodeURIComponent(row.original.id)}/traces`)}
-                >
-                  <IconActivityHeartbeat className='size-4' />
-                  Run history
-                </ContextMenuItem>
-                <ContextMenuItem
-                  className='text-danger focus:text-danger'
-                  disabled={busy}
-                  onSelect={() => setPendingDelete(row.original)}
-                >
-                  <IconTrash className='size-4' />
-                  Delete
-                </ContextMenuItem>
-              </>
-            )
-          }}
-          rowQuickAction={({ original }) =>
-            canRun ? (
-              <RowActionButton
-                label={`Run ${original.name} on device…`}
-                disabled={busy || loading}
-                onClick={() => chooseDevice(original)}
-              >
-                <IconPlayerPlay className='size-4' />
-              </RowActionButton>
-            ) : (
-              <RowActionButton
-                asChild
-                label={`Run history for ${original.name}`}
-              >
-                <Link href={`/automations/${encodeURIComponent(original.id)}/traces`}>
-                  <IconActivityHeartbeat className='size-4' />
-                </Link>
-              </RowActionButton>
-            )
-          }
-        />
-        <DataGridPagination
-          loading={loading}
-          itemLabels={{ singular: 'workflow', plural: 'workflows' }}
-          totalItems={automationsPage.total}
-          pageIndex={automationsPage.page - 1}
-          pageSize={automationsPage.pageSize}
-          onPageIndexChange={grid.onPageIndexChange}
-          onPageSizeChange={grid.onPageSizeChange}
-        />
+                  </RowActionButton>
+                ) : (
+                  <RowActionButton
+                    asChild
+                    label={`Run history for ${original.name}`}
+                  >
+                    <Link href={`/automations/${encodeURIComponent(original.id)}/traces`}>
+                      <IconActivityHeartbeat className='size-4' />
+                    </Link>
+                  </RowActionButton>
+                )
+              }
+            />
+            <DataGridPagination
+              loading={loading}
+              itemLabels={{ singular: 'workflow', plural: 'workflows' }}
+              totalItems={automationsPage.total}
+              pageIndex={automationsPage.page - 1}
+              pageSize={automationsPage.pageSize}
+              onPageIndexChange={grid.onPageIndexChange}
+              onPageSizeChange={grid.onPageSizeChange}
+            />
+          </>
+        )}
       </AutomationsTableToolbar>
 
       <Dialog
@@ -393,6 +404,6 @@ export function AutomationsTable({
           void deleteMany(selectedAutomations)
         }}
       />
-    </div>
+    </>
   )
 }

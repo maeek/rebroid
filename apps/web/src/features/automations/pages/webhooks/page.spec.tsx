@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { expect, it, vi } from 'vitest'
 import { renameWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
+import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
 import { WebhooksPage, WebhooksPageSkeleton } from './page'
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
@@ -11,7 +12,7 @@ vi.mock('@/server/orchestrator/automations/webhook-actions', () => ({
   renameWebhookAction: vi.fn()
 }))
 
-it('opens the selected endpoint and searches the inventory without losing its rows', () => {
+it('opens the selected endpoint and searches the inventory without losing its rows', async () => {
   render(
     <WebhooksPage
       enabled
@@ -38,17 +39,14 @@ it('opens the selected endpoint and searches the inventory without losing its ro
   fireEvent.keyDown(release, { key: 'Enter' })
   expect(push).toHaveBeenCalledWith('/automations/webhooks/release')
 
-  const search = screen.getByRole('searchbox', { name: 'Search webhooks' })
-  fireEvent.change(search, { target: { value: 'absent' } })
-  fireEvent.keyDown(search, { key: 'Enter' })
+  await filterGridByText('absent')
   expect(screen.getByRole('heading', { name: 'No matching results' })).toBeVisible()
   fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Clear search' }))
   const upload = screen.getByRole('row', { name: 'Open Upload' })
   expect(upload).toHaveTextContent('Expired')
   expect(within(upload).getByText('3')).toBeVisible()
   expect(within(upload).getByRole('time')).toHaveAttribute('datetime', '2026-03-19T13:00:00Z')
-  fireEvent.change(search, { target: { value: 'expired' } })
-  fireEvent.keyDown(search, { key: 'Enter' })
+  await filterGridByText('expired')
   expect(screen.queryByRole('row', { name: 'Open Release' })).toBeNull()
   expect(screen.getByRole('row', { name: 'Open Upload' })).toBeVisible()
 })
@@ -56,7 +54,7 @@ it('opens the selected endpoint and searches the inventory without losing its ro
 it('shows the empty inventory only after loading and respects the workflow feature state', () => {
   const { rerender } = render(<WebhooksPageSkeleton />)
   expect(screen.queryByRole('heading', { name: 'No webhooks yet' })).toBeNull()
-  expect(screen.getByRole('searchbox', { name: 'Search webhooks' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Filters' })).toBeDisabled()
   rerender(
     <WebhooksPage
       endpoints={[]}

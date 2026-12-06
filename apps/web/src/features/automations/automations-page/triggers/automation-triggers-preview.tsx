@@ -24,7 +24,7 @@ export const previewTrigger: AutomationTrigger = {
   updatedAt: '2026-11-07T10:00:00Z'
 }
 const applications = [applicationPreview, { ...applicationPreview, id: 'reports-app', name: 'Reports worker' }]
-export const AutomationTriggersPreview = () => (
+export const AutomationTriggersPreview = ({ empty = false }: { empty?: boolean }) => (
   <AutomationTriggersPage
     canRun
     initialApplications={applications}
@@ -42,8 +42,8 @@ export const AutomationTriggersPreview = () => (
       }
     ]}
     triggersPage={{
-      items: [previewTrigger],
-      total: 1,
+      items: empty ? [] : [previewTrigger],
+      total: empty ? 0 : 1,
       page: 1,
       pageSize: 20,
       facets: { tags: ['nightly', 'smoke'], targetDeviceIds: [applicationPreview.id] }

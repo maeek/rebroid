@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
@@ -51,7 +52,7 @@ export const ActiveWorkflowRunsGrid = ({
             href={
               run.targetKind === 'external'
                 ? externalDeviceHref(run.targetDeviceId)
-                : `/apps/${encodeURIComponent(run.targetDeviceId)}`
+                : appResourceHref(run.targetDeviceId)
             }
           >
             {targets[run.targetDeviceId] ?? 'Open device'}
@@ -97,6 +98,15 @@ export const ActiveWorkflowRunsGrid = ({
       search={search}
       appliedSearch={appliedSearch}
       searchPlaceholder='Search active runs'
+      searchItems={() =>
+        runs.map(run => ({
+          key: run.id,
+          title: run.workflowName ?? 'Run ' + run.id,
+          detail: [targets[run.targetDeviceId] ?? run.targetDeviceId, run.status].join(' · '),
+          keywords: run.id,
+          href: workflowTraceHref(run.automationId, run.id)
+        }))
+      }
       onSearchChange={setSearch}
       onSearch={setAppliedSearch}
       disabled={loading}

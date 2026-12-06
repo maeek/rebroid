@@ -34,8 +34,22 @@ export async function AutomationTracesPageEntry({
         />
       )}
     >
-      {({ applications, automation, runs, gridQuery, total, selectedRun, canRun }) => (
+      {({
+        applications,
+        automation,
+        runs,
+        gridQuery,
+        total,
+        selectedRun,
+        canRun,
+        source,
+        deliveries,
+        catalogDisabled
+      }) => (
         <AutomationTracesPage
+          catalogDisabled={catalogDisabled}
+          source={source}
+          deliveries={deliveries}
           canRun={canRun}
           applications={applications}
           automation={automation}

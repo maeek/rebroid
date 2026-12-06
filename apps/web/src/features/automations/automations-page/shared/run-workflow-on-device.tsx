@@ -159,7 +159,7 @@ function WorkflowDeviceChoices({
         <Button
           type='button'
           variant='outline'
-          onClick={() => navigate('/apps')}
+          onClick={() => navigate('/devices?source=managed')}
         >
           {inventoryLabels.managed}
         </Button>
@@ -167,7 +167,7 @@ function WorkflowDeviceChoices({
           <Button
             type='button'
             variant='outline'
-            onClick={() => navigate('/devices')}
+            onClick={() => navigate('/devices?source=external')}
           >
             {inventoryLabels.external}
           </Button>
@@ -188,6 +188,7 @@ function WorkflowDeviceChoices({
           options={targets.map(item => ({
             value: item.kind + ':' + item.id,
             label: item.name,
+            description: item.description ?? item.id,
             group: item.kind === 'managed' ? inventoryLabels.managed : inventoryLabels.external
           }))}
         />

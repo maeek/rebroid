@@ -13,6 +13,7 @@ export async function AutomationTriggersPageEntry({
     return (
       <AutomationPageUnavailable
         title='Schedules'
+        triggerType='schedules'
         requestId={result.requestId}
       />
     )

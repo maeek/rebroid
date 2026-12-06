@@ -36,6 +36,10 @@ export const webhookClient = {
     jsonRequest<WebhookEndpoint>(path(owner, [id, 'listeners', listener]), 'PATCH', input),
   removeListener: (owner: string, id: string, listener: string) =>
     request<WebhookEndpoint>(path(owner, [id, 'listeners', listener]), { method: 'DELETE' }),
+  workflowDeliveries: (owner: string, workflowId: string) =>
+    emptyRequest<Array<WebhookDelivery & { endpointId: string; endpointName: string }>>(
+      path(owner, ['workflows', workflowId, 'deliveries'])
+    ),
   deliveries: (owner: string, id: string) => emptyRequest<WebhookDelivery[]>(path(owner, [id, 'deliveries'])),
   deliver: (capability: string, raw: string, idempotencyKey: string | undefined, requestId: string, method: string) =>
     jsonRequest<{ deliveryId: string }>(

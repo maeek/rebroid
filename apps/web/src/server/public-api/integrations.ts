@@ -12,8 +12,8 @@ import {
   updateWebhookListenerAction,
   removeWebhookListenerAction
 } from '@/server/orchestrator/automations/webhook-actions'
-import { saveShortcutAction, deleteShortcutAction } from '@/server/shortcuts/actions'
-import { readShortcuts } from '@/server/shortcuts/queries'
+import { saveShortcutAction, deleteWorkflowShortcutAction } from '@/server/shortcuts/actions'
+import { readWorkflowShortcuts } from '@/server/shortcuts/queries'
 import { webhookMethods } from '@/shared/contracts/webhooks'
 import { workflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
 import { actionData, resource } from './operation'
@@ -143,7 +143,7 @@ export const integrationOperations = [
     async ({ params }) => actionData(listWebhookDeliveriesAction(params.id))
   ),
   workflows.get('/shortcuts', 'List personal workflow shortcuts', { response: z.array(shortcutView) }, async () =>
-    readShortcuts('all')
+    readWorkflowShortcuts()
   ),
   workflows.post(
     '/shortcuts',
@@ -162,6 +162,6 @@ export const integrationOperations = [
     '/shortcuts/{id}',
     'Delete a shortcut at its current revision',
     { response: z.null(), body: z.strictObject({ revision: z.int().positive() }) },
-    async ({ params }, body) => actionData(deleteShortcutAction(params.id, body.revision))
+    async ({ params }, body) => actionData(deleteWorkflowShortcutAction(params.id, body.revision))
   )
 ]
