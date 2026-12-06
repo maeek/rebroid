@@ -3,6 +3,9 @@ import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import {
   workflowShortcutInput,
+  deviceShortcutInput,
+  type SavedShortcut,
+  type DeviceShortcutInput,
   type ShortcutIdentity,
   type ShortcutScope,
   type WorkflowShortcut,
@@ -22,18 +25,20 @@ interface ShortcutRow {
   updated_at: string
 }
 
-function decode(row: ShortcutRow): WorkflowShortcut {
+function decode(row: ShortcutRow): SavedShortcut {
   if (row.schema_version !== 1) throw new Error('Unsupported shortcut version')
-  return {
-    ...workflowShortcutInput.parse(JSON.parse(row.settings)),
+  const input: unknown = JSON.parse(row.settings)
+  const metadata = {
     id: row.id,
-    schemaVersion: 1,
+    schemaVersion: 1 as const,
     revision: row.revision,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-    targetName: row.target_name,
-    workflowName: row.workflow_name
+    targetName: row.target_name
   }
+  if (input && typeof input === 'object' && 'kind' in input && input.kind === 'device')
+    return { ...deviceShortcutInput.parse(input), ...metadata }
+  return { ...workflowShortcutInput.parse(input), ...metadata, workflowName: row.workflow_name }
 }
 
 const lists = new WeakMap<
@@ -82,6 +87,30 @@ export function saveShortcut(
   labels: Pick<WorkflowShortcut, 'targetName' | 'workflowName'>,
   existing?: ShortcutIdentity
 ) {
+  const saved = writeShortcut(owner, input, labels.targetName, labels.workflowName, existing)
+  if (saved.kind === 'device') throw changed()
+  return saved
+}
+
+export function saveDeviceShortcut(
+  owner: string,
+  input: DeviceShortcutInput,
+  targetName: string,
+  existing?: ShortcutIdentity
+) {
+  // Existing web databases require a non-null workflow_name even for navigation-only bookmarks.
+  const saved = writeShortcut(owner, input, targetName, '', existing)
+  if (saved.kind !== 'device') throw changed()
+  return saved
+}
+
+function writeShortcut(
+  owner: string,
+  input: WorkflowShortcutInput | DeviceShortcutInput,
+  targetName: string,
+  workflowName: string,
+  existing?: ShortcutIdentity
+) {
   const db = getDatabase()
   const settings = JSON.stringify(input)
   const now = new Date().toISOString()
@@ -90,9 +119,20 @@ export function saveShortcut(
       .prepare<unknown[], ShortcutRow>(
         `UPDATE workflow_shortcuts
       SET settings = ?, target_name = ?, workflow_name = ?, updated_at = ?, revision = revision + 1
-      WHERE user_id = ? AND id = ? AND revision = ? RETURNING *`
+      WHERE user_id = ? AND id = ? AND revision = ?
+        AND COALESCE(json_extract(settings, '$.kind'), 'workflow') = ?
+      RETURNING *`
       )
-      .get(settings, labels.targetName, labels.workflowName, now, owner, existing.id, existing.revision)
+      .get(
+        settings,
+        targetName,
+        workflowName,
+        now,
+        owner,
+        existing.id,
+        existing.revision,
+        'kind' in input ? input.kind : 'workflow'
+      )
     if (!row) throw changed()
     return decode(row)
   }
@@ -102,7 +142,7 @@ export function saveShortcut(
     (id, user_id, settings, target_name, workflow_name, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`
     )
-    .get(randomUUID(), owner, settings, labels.targetName, labels.workflowName, now, now)
+    .get(randomUUID(), owner, settings, targetName, workflowName, now, now)
   if (!row) throw new Error('Shortcut insert did not return a row')
   return decode(row)
 }

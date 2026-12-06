@@ -239,7 +239,7 @@ export function ShortcutRow({
     }
   }
   return (
-    <li className='min-w-0 py-1'>
+    <li className='min-w-0 py-0.5'>
       <ShortcutItemButton
         {...actions}
         buttonRef={runButton}

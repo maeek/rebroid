@@ -1,0 +1,32 @@
+'use client'
+
+import { useRef } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { appResourceHref } from '@/shared/model/applications/app-resource-links'
+import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { ShortcutItemButton, type ShortcutItemActions } from './shortcut-item-button'
+import type { DeviceShortcut } from '@/shared/contracts/workflow-shortcut'
+
+export function DeviceShortcutRow({ shortcut, ...actions }: ShortcutItemActions & { shortcut: DeviceShortcut }) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const router = useRouter()
+  const pathname = usePathname()
+  const managed = shortcut.target.kind === 'managed'
+  const href = (managed ? appResourceHref : externalDeviceHref)(shortcut.target.targetDeviceId)
+  const kind = managed ? 'Virtual device' : 'External device'
+  return (
+    <li className='min-w-0 py-0.5'>
+      <ShortcutItemButton
+        {...actions}
+        buttonRef={ref}
+        href={href}
+        current={pathname === href}
+        name={shortcut.name}
+        summary={shortcut.name === shortcut.targetName ? kind : kind + ' · ' + shortcut.targetName}
+        busy={false}
+        revoked={false}
+        onRun={() => router.push(href)}
+      />
+    </li>
+  )
+}

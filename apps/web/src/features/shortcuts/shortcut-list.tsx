@@ -1,39 +1,51 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { IconCirclePlus, IconPencil, IconTrash, IconX } from '@tabler/icons-react'
 import dynamic from 'next/dynamic'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { deleteShortcutsAction } from '@/server/shortcuts/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { DeviceShortcutRow } from './device-shortcut-row'
 import { ShortcutRow } from './shortcut-row'
 import { ShortcutHeaderAction } from './shortcut-sidebar'
 import type { ActionResult } from '@/shared/actions/action-result'
-import type { ShortcutScope, WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
+import type {
+  DeviceShortcut,
+  SavedShortcut,
+  ShortcutScope,
+  WorkflowShortcut
+} from '@/shared/contracts/workflow-shortcut'
 
 const emptyDescription: Record<ShortcutScope, string> = {
-  managed: 'Save a workflow with its target app to run it here.',
-  external: 'Save a workflow with its target device to run it here.',
-  all: 'Save a workflow with its target app or device to run it here.'
+  managed: 'Pin a virtual device for quick access.',
+  external: 'Pin an external device for quick access.',
+  all: 'Pin an app or device for quick access.'
 }
 
 const deniedCodes = ['unauthenticated', 'forbidden', 'not_found']
 const ShortcutEditor = dynamic(() => import('./shortcut-editor').then(module => module.ShortcutEditor))
+const DeviceShortcutEditor = dynamic(() =>
+  import('./device-shortcut-editor').then(module => module.DeviceShortcutEditor)
+)
 export function ShortcutList({
   scope,
   ownerId,
   initial,
+  canRunWorkflows = true,
   canStart,
   canPinProfile
 }: {
   scope: ShortcutScope
   ownerId: string
-  initial: ActionResult<WorkflowShortcut[]>
+  initial: ActionResult<SavedShortcut[]>
+  canRunWorkflows?: boolean
   canStart: boolean
   canPinProfile: boolean
 }) {
@@ -43,13 +55,18 @@ export function ShortcutList({
   const [loading, setLoading] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [fullyLoaded, setFullyLoaded] = useState(initial.ok && initial.data.length < (scope === 'all' ? 5 : 3))
-  const [editing, setEditing] = useState<{ shortcut?: WorkflowShortcut; trigger: HTMLButtonElement } | null>(null)
+  const [editing, setEditing] = useState<
+    | (({ kind: 'device'; shortcut?: DeviceShortcut } | { kind: 'workflow'; shortcut?: WorkflowShortcut }) & {
+        trigger: HTMLElement
+      })
+    | null
+  >(null)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const [removal, setRemoval] = useState<WorkflowShortcut[] | null>(null)
+  const [removal, setRemoval] = useState<SavedShortcut[] | null>(null)
   const [removing, setRemoving] = useState(false)
   const [removeError, setRemoveError] = useState('')
   const [removeStale, setRemoveStale] = useState(false)
-  const removeTrigger = useRef<HTMLButtonElement | null>(null)
+  const removeTrigger = useRef<HTMLElement | null>(null)
   const request = useRef<AbortController | null>(null)
   const previous = useRef(initial)
   useEffect(() => () => request.current?.abort(), [])
@@ -79,7 +96,7 @@ export function ShortcutList({
     const query = new URLSearchParams({ scope })
     if (!expand) query.set('limit', String(limit + 1))
     try {
-      const result = await getBff<WorkflowShortcut[]>(`/api/bff/shortcuts?${query}`, controller.signal)
+      const result = await getBff<SavedShortcut[]>(`/api/bff/shortcuts?${query}`, controller.signal)
       if (controller.signal.aborted) return
       setItems(result)
       setFullyLoaded(expand || result.length <= limit)
@@ -101,11 +118,23 @@ export function ShortcutList({
   function toggle(id: string) {
     setSelectedIds(current => (current.includes(id) ? current.filter(value => value !== id) : [...current, id]))
   }
-  function confirmRemoval(targets: WorkflowShortcut[], trigger: HTMLButtonElement) {
+  function confirmRemoval(targets: SavedShortcut[], trigger: HTMLElement) {
     removeTrigger.current = trigger
     setRemoveError('')
     setRemoveStale(false)
     setRemoval(targets)
+  }
+  function edit(shortcut: SavedShortcut, trigger: HTMLElement) {
+    setEditing(
+      shortcut.kind === 'device' ? { kind: 'device', shortcut, trigger } : { kind: 'workflow', shortcut, trigger }
+    )
+  }
+  function save(saved: SavedShortcut) {
+    setItems(current =>
+      current.some(item => item.id === saved.id)
+        ? current.map(item => (item.id === saved.id ? saved : item))
+        : [...current, saved]
+    )
   }
   async function remove() {
     if (!removal || removing) return
@@ -130,20 +159,41 @@ export function ShortcutList({
       setRemoving(false)
     }
   }
+  const addControl = (
+    <RowActionButton
+      ref={addButton}
+      size='icon-header'
+      hidden={selecting}
+      label='New shortcut'
+      className='text-foreground-muted'
+      disabled={!!error}
+      onClick={canRunWorkflows ? undefined : event => setEditing({ kind: 'device', trigger: event.currentTarget })}
+    >
+      <IconCirclePlus aria-hidden />
+    </RowActionButton>
+  )
   return (
     <div className='flex min-w-0 flex-col'>
       <ShortcutHeaderAction>
-        <RowActionButton
-          ref={addButton}
-          size='icon-md'
-          hidden={selecting}
-          label='New shortcut'
-          className='text-foreground-muted'
-          disabled={!!error}
-          onClick={event => setEditing({ trigger: event.currentTarget })}
-        >
-          <IconCirclePlus aria-hidden />
-        </RowActionButton>
+        {canRunWorkflows ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>{addControl}</DropdownMenuTrigger>
+            <DropdownMenuContent align='end'>
+              <DropdownMenuItem
+                onSelect={() => addButton.current && setEditing({ kind: 'device', trigger: addButton.current })}
+              >
+                Open an app or device
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() => addButton.current && setEditing({ kind: 'workflow', trigger: addButton.current })}
+              >
+                Run a workflow
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          addControl
+        )}
         {selecting && (
           <div
             data-shortcut-selection
@@ -159,15 +209,15 @@ export function ShortcutList({
             </span>
             {selected.length === 1 && (
               <RowActionButton
-                size='icon-md'
+                size='icon-header'
                 label='Edit shortcut'
-                onClick={event => setEditing({ shortcut: selected[0], trigger: event.currentTarget })}
+                onClick={event => edit(selected[0], event.currentTarget)}
               >
                 <IconPencil aria-hidden />
               </RowActionButton>
             )}
             <RowActionButton
-              size='icon-md'
+              size='icon-header'
               variant='danger-ghost'
               label='Remove selected shortcuts'
               onClick={event => confirmRemoval(selected, event.currentTarget)}
@@ -175,7 +225,7 @@ export function ShortcutList({
               <IconTrash aria-hidden />
             </RowActionButton>
             <RowActionButton
-              size='icon-md'
+              size='icon-header'
               label='Clear selection'
               onClick={() => {
                 setSelectedIds([])
@@ -206,19 +256,30 @@ export function ShortcutList({
       ) : null}
       {items.length > 0 ? (
         <ul>
-          {visible.map(shortcut => (
-            <ShortcutRow
-              key={shortcut.id}
-              shortcut={shortcut}
-              ownerId={ownerId}
-              selected={selectedIds.includes(shortcut.id)}
-              selecting={selecting}
-              onToggle={() => toggle(shortcut.id)}
-              onRemove={trigger => confirmRemoval([shortcut], trigger)}
-              onStale={() => void reload(expanded)}
-              onEdit={trigger => setEditing({ shortcut, trigger })}
-            />
-          ))}
+          {visible.map(shortcut => {
+            const rowActions = {
+              selected: selectedIds.includes(shortcut.id),
+              selecting,
+              onToggle: () => toggle(shortcut.id),
+              onRemove: (trigger: HTMLElement) => confirmRemoval([shortcut], trigger),
+              onEdit: (trigger: HTMLElement) => edit(shortcut, trigger)
+            }
+            return shortcut.kind === 'device' ? (
+              <DeviceShortcutRow
+                key={shortcut.id}
+                shortcut={shortcut}
+                {...rowActions}
+              />
+            ) : (
+              <ShortcutRow
+                key={shortcut.id}
+                shortcut={shortcut}
+                ownerId={ownerId}
+                onStale={() => void reload(expanded)}
+                {...rowActions}
+              />
+            )
+          })}
         </ul>
       ) : null}
       {!error && (!fullyLoaded || items.length > limit) ? (
@@ -241,7 +302,7 @@ export function ShortcutList({
       <ConfirmMutationDialog
         open={!!removal}
         title={removal?.length === 1 ? `Remove “${removal[0].name}”?` : `Remove ${removal?.length} shortcuts?`}
-        description='This removes the selected shortcuts from My shortcuts. Their workflows and run history stay available.'
+        description='This removes the selected shortcuts from My shortcuts.'
         confirmLabel={removal?.length === 1 ? 'Remove shortcut' : 'Remove shortcuts'}
         pendingLabel='Removing…'
         pending={removing}
@@ -253,25 +314,40 @@ export function ShortcutList({
           if (!open) setRemoval(null)
         }}
       />
-      {editing ? (
-        <ShortcutEditor
-          scope={scope}
-          shortcut={editing.shortcut}
-          onStale={() => void reload(expanded)}
-          canStart={canStart}
-          canPinProfile={canPinProfile}
-          finalFocus={() => (editing.trigger.isConnected ? editing.trigger : addButton.current)}
-          onClose={() => setEditing(null)}
-          onSave={saved =>
-            setItems(current =>
-              current.some(item => item.id === saved.id)
-                ? current.map(item => (item.id === saved.id ? saved : item))
-                : [...current, saved]
-            )
-          }
-          onRemove={id => setItems(current => current.filter(item => item.id !== id))}
-        />
-      ) : null}
+      <Suspense
+        fallback={
+          <span
+            className='sr-only'
+            role='status'
+          >
+            Opening shortcut editor…
+          </span>
+        }
+      >
+        {editing?.kind === 'device' && (
+          <DeviceShortcutEditor
+            shortcut={editing.shortcut}
+            scope={scope}
+            onSave={save}
+            onClose={() => setEditing(null)}
+            onStale={() => void reload(expanded)}
+            finalFocus={() => (editing.trigger.isConnected ? editing.trigger : addButton.current)}
+          />
+        )}
+        {editing?.kind === 'workflow' ? (
+          <ShortcutEditor
+            scope={scope}
+            shortcut={editing.shortcut}
+            onStale={() => void reload(expanded)}
+            canStart={canStart}
+            canPinProfile={canPinProfile}
+            finalFocus={() => (editing.trigger.isConnected ? editing.trigger : addButton.current)}
+            onClose={() => setEditing(null)}
+            onSave={save}
+            onRemove={id => setItems(current => current.filter(item => item.id !== id))}
+          />
+        ) : null}
+      </Suspense>
     </div>
   )
 }

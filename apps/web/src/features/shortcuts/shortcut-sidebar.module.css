@@ -3,16 +3,35 @@
 }
 
 @media (min-width: 64rem) {
-  :global([data-slot='protected-shell']):has(> .rail) {
+  .rail,
+  .rail ~ main {
     --shortcuts-width: clamp(17rem, 19vw, 22rem);
+    --shortcuts-duration: 0ms;
   }
 
-  :global([data-slot='protected-shell']):has(> .rail[data-collapsed='true']) {
-    --shortcuts-width: 3rem;
+  .rail[data-motion],
+  .rail[data-motion] ~ main {
+    --shortcuts-duration: 150ms;
   }
 
-  :global([data-slot='protected-shell']):has(> .rail) > main {
+  .rail[data-collapsed='true']:not([data-header-toggle]),
+  .rail[data-collapsed='true']:not([data-header-toggle]) ~ main {
+    --shortcuts-width: calc(var(--page-header-control-size) + 2 * var(--shell-sidebar-inset));
+  }
+
+  .rail[hidden] {
+    display: none;
+  }
+
+  .rail[hidden] ~ main {
+    padding-inline-end: 0;
+  }
+
+  .rail ~ main {
     padding-inline-end: calc(var(--shortcuts-width) + var(--shell-sidebar-inset));
+    transition-property: padding-left, padding-inline-end;
+    transition-duration: var(--shell-sidebar-duration), var(--shortcuts-duration);
+    transition-timing-function: var(--ease-out);
   }
 
   .rail {
@@ -24,6 +43,7 @@
     flex-direction: column;
     inline-size: var(--shortcuts-width);
     border-radius: var(--shape-panel);
+    corner-shape: var(--shape-curve);
     background-color: hsl(var(--surface-navigation));
   }
 
@@ -32,17 +52,43 @@
     flex: none;
     align-items: center;
     justify-content: space-between;
-    min-block-size: 3rem;
+    min-block-size: var(--page-header-control-size);
+    padding-block: var(--page-header-top-inset);
     padding-inline: 1.25rem 0.75rem;
   }
 
-  .rail[data-collapsed='true'] .header {
+  .rail[data-collapsed='true']:not([data-header-toggle]) .header {
     justify-content: center;
     padding-inline: 0;
   }
 
-  .rail[data-collapsed='true'] {
-    inset-block-end: auto;
+  .rail:not([data-header-toggle]) {
+    transition:
+      inline-size var(--shortcuts-duration) var(--ease-out),
+      background-color var(--shortcuts-duration) var(--ease-out);
+  }
+
+  .rail[data-collapsed='true']:not([data-header-toggle]) {
+    background-color: transparent;
+    pointer-events: none;
+  }
+
+  .rail[data-collapsed='true']:not([data-header-toggle]) button {
+    pointer-events: auto;
+  }
+
+  .rail[data-header-toggle] {
+    transition: opacity var(--shortcuts-duration) var(--ease-out);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rail ~ main,
+    .rail[data-collapsed] {
+      transition: none;
+    }
   }
 
   .body {

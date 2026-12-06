@@ -69,6 +69,7 @@ export type WorkflowShortcutInput = z.infer<typeof workflowShortcutInput>
 export type ShortcutIdentity = z.infer<typeof shortcutIdentity>
 
 export interface WorkflowShortcut extends WorkflowShortcutInput, ShortcutIdentity {
+  kind?: 'workflow'
   schemaVersion: 1
   createdAt: string
   updatedAt: string
@@ -76,8 +77,23 @@ export interface WorkflowShortcut extends WorkflowShortcutInput, ShortcutIdentit
   workflowName: string
 }
 
+export const deviceShortcutInput = z.strictObject({
+  kind: z.literal('device'),
+  name: label(60),
+  target: z.strictObject({ kind: z.enum(['managed', 'external']), targetDeviceId: resourceId })
+})
+export type DeviceShortcutInput = z.infer<typeof deviceShortcutInput>
+export interface DeviceShortcut extends DeviceShortcutInput, ShortcutIdentity {
+  schemaVersion: 1
+  createdAt: string
+  updatedAt: string
+  targetName: string
+}
+export type SavedShortcut = WorkflowShortcut | DeviceShortcut
+export type ShortcutDeviceOption = { kind: 'managed' | 'external'; id: string; name: string; description?: string }
+
 export interface ShortcutOptions {
   canBrowseExternal: boolean
   workflows: RunnableAutomationOption[]
-  targets: { kind: 'managed' | 'external'; id: string; name: string }[]
+  targets: ShortcutDeviceOption[]
 }

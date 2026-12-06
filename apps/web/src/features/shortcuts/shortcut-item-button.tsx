@@ -3,13 +3,15 @@
 import { useRef, type RefObject } from 'react'
 import {
   IconCheck,
-  IconDotsVertical,
+  IconDots,
+  IconDeviceMobile,
   IconPencil,
   IconPlayerPlayFilled,
   IconSquare,
   IconSquareCheck,
   IconTrash
 } from '@tabler/icons-react'
+import Link from 'next/link'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
@@ -20,12 +22,14 @@ export interface ShortcutItemActions {
   selected: boolean
   selecting: boolean
   onToggle: () => void
-  onEdit: (trigger: HTMLButtonElement) => void
-  onRemove: (trigger: HTMLButtonElement) => void
+  onEdit: (trigger: HTMLElement) => void
+  onRemove: (trigger: HTMLElement) => void
 }
 
 export function ShortcutItemButton({
   buttonRef,
+  href,
+  current = false,
   name,
   summary,
   busy,
@@ -37,6 +41,8 @@ export function ShortcutItemButton({
   onRemove,
   onRun
 }: ShortcutItemActions & {
+  href?: string
+  current?: boolean
   buttonRef: RefObject<HTMLButtonElement | null>
   name: string
   summary: string
@@ -44,20 +50,23 @@ export function ShortcutItemButton({
   revoked: boolean
   onRun: () => void
 }) {
+  const linkRef = useRef<HTMLAnchorElement>(null)
+  const rowRef: RefObject<HTMLElement | null> = href && !selecting ? linkRef : buttonRef
   const menuButton = useRef<HTMLButtonElement>(null)
   const menuLabel = `Actions for ${name}`
   const pointerType = useRef('')
   const held = useRef(false)
   const selectionIcon = selected ? IconCheck : IconSquare
-  const Icon = selecting ? selectionIcon : IconPlayerPlayFilled
-  const menuItems = (trigger: RefObject<HTMLButtonElement | null>) => (
+  const actionIcon = href ? IconDeviceMobile : IconPlayerPlayFilled
+  const Icon = selecting ? selectionIcon : actionIcon
+  const menuItems = (trigger: RefObject<HTMLElement | null>) => (
     <>
       <ContextMenuItem
         disabled={revoked}
         onSelect={onRun}
       >
-        <IconPlayerPlayFilled aria-hidden />
-        Run
+        {href ? <IconDeviceMobile aria-hidden /> : <IconPlayerPlayFilled aria-hidden />}
+        {href ? 'Open' : 'Run'}
       </ContextMenuItem>
       <ContextMenuItem onSelect={() => trigger.current && onEdit(trigger.current)}>
         <IconPencil aria-hidden />
@@ -76,6 +85,32 @@ export function ShortcutItemButton({
       </ContextMenuItem>
     </>
   )
+  const content = (
+    <>
+      <span
+        className={cn(
+          'pointer-events-none grid size-6 shrink-0 place-items-center rounded-full',
+          selected ? 'bg-primary text-primary-foreground' : 'text-foreground-muted',
+          current && !selecting && 'text-primary'
+        )}
+      >
+        <Icon
+          aria-hidden
+          className='size-4'
+        />
+      </span>
+      <span className='pointer-events-none grid min-w-0 gap-0.5'>
+        <span className='truncate text-sm font-medium leading-5'>{name}</span>
+        <span className='text-xs leading-4 text-foreground-muted [overflow-wrap:anywhere]'>{summary}</span>
+      </span>
+    </>
+  )
+  const rowClassName = cn(
+    focusRingClassName,
+    'flex min-h-11 w-full min-w-0 select-none items-center gap-2 rounded-control py-1.5 ps-2 pe-11 text-start transition-colors hover:bg-surface-band/70 disabled:cursor-default',
+    current && !selecting && 'bg-surface-band',
+    selected && 'bg-accent hover:bg-accent'
+  )
   return (
     <div className='group/shortcut relative'>
       <ContextMenu
@@ -93,57 +128,67 @@ export function ShortcutItemButton({
         }}
       >
         <ContextMenuTrigger asChild>
-          <button
-            ref={buttonRef}
-            type='button'
-            className={cn(
-              focusRingClassName,
-              'flex min-h-14 w-full min-w-0 select-none items-center gap-3 rounded-control py-2 ps-1.5 pe-11 text-start hover:bg-control-hover disabled:cursor-default',
-              selected && 'bg-accent hover:bg-accent'
-            )}
-            disabled={busy}
-            aria-disabled={(!selecting && revoked) || undefined}
-            aria-pressed={selecting ? selected : undefined}
-            aria-label={selecting ? `Select ${name}` : `Run ${name}. ${summary}`}
-            onPointerDown={event => {
-              pointerType.current = event.pointerType
-              held.current = false
-            }}
-            onKeyDown={() => {
-              pointerType.current = ''
-              held.current = false
-            }}
-            onClick={() => {
-              if (held.current) {
+          {href && !selecting ? (
+            <Link
+              ref={linkRef}
+              href={href}
+              aria-current={current ? 'page' : undefined}
+              className={rowClassName}
+              title={name}
+              aria-label={'Open ' + name + '. ' + summary}
+              onPointerDown={event => {
+                pointerType.current = event.pointerType
                 held.current = false
-                return
-              }
-              if (selecting) onToggle()
-              else if (!revoked) onRun()
-            }}
-          >
-            <span
-              className={cn(
-                'pointer-events-none grid size-8 shrink-0 place-items-center rounded-control',
-                selected ? 'bg-primary text-primary-foreground' : 'bg-accent text-accent-foreground'
-              )}
+              }}
+              onKeyDown={() => {
+                pointerType.current = ''
+                held.current = false
+              }}
+              onClick={event => {
+                if (held.current) {
+                  event.preventDefault()
+                  held.current = false
+                }
+              }}
             >
-              <Icon
-                aria-hidden
-                className='size-4'
-              />
-            </span>
-            <span className='pointer-events-none grid min-w-0 gap-0.5'>
-              <span className='text-sm font-medium leading-5 [overflow-wrap:anywhere]'>{name}</span>
-              <span className='text-xs leading-4 text-foreground-muted [overflow-wrap:anywhere]'>{summary}</span>
-            </span>
-          </button>
+              {content}
+            </Link>
+          ) : (
+            <button
+              ref={buttonRef}
+              type='button'
+              className={rowClassName}
+              title={name}
+              disabled={busy}
+              aria-disabled={(!selecting && revoked) || undefined}
+              aria-pressed={selecting ? selected : undefined}
+              aria-label={selecting ? `Select ${name}` : `Run ${name}. ${summary}`}
+              onPointerDown={event => {
+                pointerType.current = event.pointerType
+                held.current = false
+              }}
+              onKeyDown={() => {
+                pointerType.current = ''
+                held.current = false
+              }}
+              onClick={() => {
+                if (held.current) {
+                  held.current = false
+                  return
+                }
+                if (selecting) onToggle()
+                else if (!revoked) onRun()
+              }}
+            >
+              {content}
+            </button>
+          )}
         </ContextMenuTrigger>
         <ContextMenuContent
           aria-label={menuLabel}
-          finalFocus={buttonRef}
+          finalFocus={() => rowRef.current}
         >
-          {menuItems(buttonRef)}
+          {menuItems(rowRef)}
         </ContextMenuContent>
       </ContextMenu>
       {!selecting && (
@@ -153,15 +198,15 @@ export function ShortcutItemButton({
               ref={menuButton}
               disabled={busy}
               label={menuLabel}
-              className='pointer-events-none absolute end-0 top-1/2 -translate-y-1/2 text-foreground-muted opacity-0 group-hover/shortcut:pointer-events-auto group-hover/shortcut:opacity-100 group-has-[:focus-visible]/shortcut:pointer-events-auto group-has-[:focus-visible]/shortcut:opacity-100 aria-expanded:pointer-events-auto aria-expanded:opacity-100 motion-reduce:transition-none'
+              className='pointer-events-none absolute end-0.5 top-1/2 -translate-y-1/2 text-foreground-muted opacity-0 group-hover/shortcut:pointer-events-auto group-hover/shortcut:opacity-100 group-has-[:focus-visible]/shortcut:pointer-events-auto group-has-[:focus-visible]/shortcut:opacity-100 aria-expanded:pointer-events-auto aria-expanded:opacity-100 touch:pointer-events-auto touch:opacity-100 motion-reduce:transition-none'
             >
-              <IconDotsVertical aria-hidden />
+              <IconDots aria-hidden />
             </RowActionButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align='end'
             aria-label={menuLabel}
-            finalFocus={() => menuButton.current ?? buttonRef.current}
+            finalFocus={() => menuButton.current ?? rowRef.current}
           >
             {menuItems(menuButton)}
           </DropdownMenuContent>

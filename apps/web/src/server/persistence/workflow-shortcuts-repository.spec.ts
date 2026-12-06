@@ -2,9 +2,20 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { workflowShortcutInput, type WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
+import {
+  deviceShortcutInput,
+  workflowShortcutInput,
+  type DeviceShortcutInput,
+  type WorkflowShortcutInput
+} from '@/shared/contracts/workflow-shortcut'
 import { getDatabase, resetDatabaseForTests } from './database'
-import { deleteShortcuts, getShortcut, listShortcuts, saveShortcut } from './workflow-shortcuts-repository'
+import {
+  deleteShortcuts,
+  getShortcut,
+  listShortcuts,
+  saveDeviceShortcut,
+  saveShortcut
+} from './workflow-shortcuts-repository'
 
 const settings: WorkflowShortcutInput = {
   name: 'Show shop card',
@@ -69,4 +80,34 @@ it('rejects forged ownership, unknown settings and managed controls on external 
   expect(valid({ target: { ...settings.target, kind: 'external' } })).toBe(false)
   expect(valid({ presentation: 'execute-shell' })).toBe(false)
   expect(workflowShortcutInput.parse({ ...settings, name: '  Checkout  ' }).name).toBe('Checkout')
+})
+
+it('interleaves device and workflow shortcuts, locks their kinds and deletes mixed selections atomically', () => {
+  const values: DeviceShortcutInput = {
+    kind: 'device',
+    name: 'Stockroom phone',
+    target: { kind: 'managed', targetDeviceId: 'phone' }
+  }
+  const workflow = saveShortcut('first', settings, labels)
+  const device = saveDeviceShortcut('first', values, 'Phone')
+  getDatabase().prepare("UPDATE workflow_shortcuts SET created_at='2025-01-01' WHERE id=?").run(workflow.id)
+  resetDatabaseForTests()
+  expect(listShortcuts('first', 'all').map(item => item.id)).toEqual([workflow.id, device.id])
+  expect(getShortcut('first', device)).toEqual(device)
+  expect(device).not.toHaveProperty('automationId')
+  expect(device).not.toHaveProperty('workflowName')
+  expect(listShortcuts('second', 'all')).toEqual([])
+  expect(() => saveShortcut('first', settings, labels, device)).toThrow('changed')
+  expect(() => saveDeviceShortcut('first', values, 'Phone', workflow)).toThrow('changed')
+  expect(() => saveDeviceShortcut('second', values, 'Phone', device)).toThrow('changed')
+  const renamed = saveDeviceShortcut('first', { ...values, name: 'My phone' }, 'Latest phone', device)
+  expect(renamed).toMatchObject({ id: device.id, revision: 2, createdAt: device.createdAt, targetName: 'Latest phone' })
+  expect(() => deleteShortcuts('first', [workflow, device])).toThrow('changed')
+  expect(getShortcut('first', workflow).id).toBe(workflow.id)
+  deleteShortcuts('first', [workflow, renamed])
+  expect(listShortcuts('first', 'all')).toEqual([])
+  expect(deviceShortcutInput.safeParse({ ...values, automationId: 'workflow' }).success).toBe(false)
+  expect(
+    deviceShortcutInput.safeParse({ ...values, target: { ...values.target, startPolicy: 'start-if-needed' } }).success
+  ).toBe(false)
 })

@@ -70,7 +70,10 @@ it('allows one activation, follows its terminal outcome and opens the viewer aft
   })
   expect(button).toBeDisabled()
   expect(state.push).not.toHaveBeenCalled()
-  expect(screen.getByRole('link', { name: 'View run' })).toHaveAttribute('href', '/apps/selgros?view=workflows&run=run')
+  expect(screen.getByRole('link', { name: 'View run' })).toHaveAttribute(
+    'href',
+    '/devices/selgros?view=workflows&run=run'
+  )
   state.status = 'success'
   rerender(
     <ShortcutRow

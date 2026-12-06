@@ -1,27 +1,36 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { usePathname } from 'next/navigation'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { galleryPreviewApplications } from '@/features/applications/list/apps-gallery-preview-data'
 import { AppsInventory } from '@/features/applications/list/apps-list'
 import { getBff } from '@/lib/http/bff'
-import { deleteShortcutsAction, runShortcutAction, saveShortcutAction } from '@/server/shortcuts/actions'
+import {
+  deleteShortcutsAction,
+  runShortcutAction,
+  saveDeviceShortcutAction,
+  saveShortcutAction
+} from '@/server/shortcuts/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
+import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
 import { ShortcutEditor } from './shortcut-editor'
 import { ShortcutList } from './shortcut-list'
 import type { WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
 
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
+  usePathname: vi.fn(),
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams()
 }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/shortcuts/actions', () => ({
   saveShortcutAction: vi.fn(),
+  saveDeviceShortcutAction: vi.fn(),
   deleteShortcutAction: vi.fn(),
   deleteShortcutsAction: vi.fn(),
   runShortcutAction: vi.fn()
@@ -200,9 +209,7 @@ it('keeps the shortcut available when app search hides its target', async () => 
       />
     </QueryClientProvider>
   )
-  fireEvent.change(screen.getByPlaceholderText(`Search ${inventoryLabels.managed.toLowerCase()}`), {
-    target: { value: 'no such app' }
-  })
+  await filterGridByText('no such app')
   expect(await screen.findByText(`No matching ${inventoryLabels.managed.toLowerCase()}`)).toBeVisible()
   expect(screen.getByRole('button', { name: /^Run Show shop card/ })).toBeEnabled()
   expect(getBff).not.toHaveBeenCalled()
@@ -259,3 +266,47 @@ it.each(['managed', 'external'] as const)(
     expect(JSON.stringify(vi.mocked(saveShortcutAction).mock.calls)).not.toContain('do-not-save')
   }
 )
+
+it.each(['managed', 'external'] as const)('saves and opens a %s bookmark without workflows', async kind => {
+  const href = kind === 'managed' ? '/devices/phone' : '/devices/external/phone'
+  vi.mocked(usePathname).mockReturnValue(href)
+  const target = { kind, id: 'phone', name: 'Lab phone' }
+  vi.mocked(getBff).mockResolvedValue([target])
+  const bookmark = {
+    kind: 'device' as const,
+    id: 'bookmark',
+    target: { kind, targetDeviceId: 'phone' },
+    name: 'Lab phone',
+    targetName: 'Lab phone',
+    revision: 1,
+    schemaVersion: 1 as const,
+    createdAt: '',
+    updatedAt: ''
+  }
+  vi.mocked(saveDeviceShortcutAction).mockResolvedValue(actionOk(bookmark))
+  render(
+    <ShortcutList
+      scope='all'
+      ownerId='me'
+      canStart={false}
+      canPinProfile={false}
+      canRunWorkflows={false}
+      initial={actionOk([])}
+    />
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'New shortcut' }))
+  const dialog = await screen.findByRole('dialog', { name: 'New device shortcut' })
+  const picker = within(dialog).getByRole('combobox')
+  await waitFor(() => expect(picker).toBeEnabled())
+  fireEvent.click(picker)
+  fireEvent.click(await screen.findByRole('option', { name: 'Lab phone' }))
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save shortcut' }))
+  const link = await screen.findByRole('link', { name: /Open Lab phone/ })
+  expect(link).toHaveAttribute('href', href)
+  expect(link).toHaveAttribute('aria-current', 'page')
+  expect(saveDeviceShortcutAction).toHaveBeenCalledWith(
+    { kind: 'device', name: 'Lab phone', target: { kind, targetDeviceId: 'phone' } },
+    undefined
+  )
+  expect(runShortcutAction).not.toHaveBeenCalled()
+})

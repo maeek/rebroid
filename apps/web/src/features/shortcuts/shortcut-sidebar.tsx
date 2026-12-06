@@ -1,15 +1,21 @@
 'use client'
 
-import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { IconBookmarks, IconLayoutSidebarRightCollapse, IconLayoutSidebarRightExpand, IconX } from '@tabler/icons-react'
 import { usePathname } from 'next/navigation'
 import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
 import { RowActionButton } from '@/components/ui/row-actions'
+import { WorkspaceSearchContent } from '@/features/shell/search/workspace-search-dialog'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
+import { cn } from '@/lib/utils'
 import { parseSidebarCollapsed, shortcutsCollapsedCookie } from '@/shared/model/settings/sidebar-preference'
+import { destinationClassName, MobileNavigationLabel } from '@/shared/ui/page/mobile-navigation-label'
+import { CollapsedShortcutsTarget } from '@/shared/ui/workspace-search/header-slot'
+import { DrawerSearchContext, type WorkspaceSearchSession } from '@/shared/ui/workspace-search/search-context'
 import styles from './shortcut-sidebar.module.css'
+import motion from '@/features/shell/search/workspace-search-motion.module.css'
 
 const HeaderSlot = createContext<HTMLDivElement | null | undefined>(undefined)
 
@@ -22,11 +28,16 @@ export function ShortcutHeaderAction({ children }: { children: ReactNode }) {
 export function ShortcutSidebar({ children, initialCollapsed }: { children: ReactNode; initialCollapsed: boolean }) {
   const [collapsed, setCollapsed] = useState(initialCollapsed)
   const [open, setOpen] = useState(false)
+  const search = useContext(DrawerSearchContext)
+  const [session, setSession] = useState<WorkspaceSearchSession | null>(null)
+  const searchInput = useRef<HTMLInputElement>(null)
   const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null)
   const body = <HeaderSlot.Provider value={headerSlot}>{children}</HeaderSlot.Provider>
   const pathname = usePathname()
   const isDesktop = useDesktopViewport()
   const contentId = useId()
+  const shortcutHost = useContext(CollapsedShortcutsTarget)
+  const [animateRail, setAnimateRail] = useState(false)
   // The mobile drawer and desktop rail have different parents in the shell.
   useEffect(() => {
     const preference = document.cookie.split('; ').find(cookie => cookie.startsWith(shortcutsCollapsedCookie + '='))
@@ -37,18 +48,25 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
     return (
       <Drawer
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={next => {
+          if (next) setSession(search?.snapshot() ?? null)
+          setOpen(next)
+        }}
       >
-        <DrawerTrigger className='flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-control text-xs font-medium text-foreground-muted focus-visible:outline-ring data-[popup-open]:text-primary'>
-          <span className='grid h-6 w-10 place-items-center'>
-            <IconBookmarks
-              aria-hidden
-              className='size-5'
-            />
-          </span>
-          Shortcuts
+        <DrawerTrigger className={destinationClassName}>
+          <MobileNavigationLabel
+            icon={IconBookmarks}
+            label='Shortcuts'
+          />
         </DrawerTrigger>
-        <DrawerContent className='max-h-[85dvh] border-0 bg-surface-navigation'>
+        <DrawerContent
+          backdropClassName={motion.backdrop}
+          className={cn(
+            motion.drawer,
+            'max-h-[85dvh] border-0 bg-surface-navigation',
+            session && search && 'h-[min(26rem,75dvh)]'
+          )}
+        >
           <div className='group flex items-center justify-between px-5 pb-2'>
             <DrawerTitle className='me-auto group-has-[[data-shortcut-selection]]:sr-only'>My shortcuts</DrawerTitle>
             <div
@@ -56,7 +74,7 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
               className='has-[[data-shortcut-selection]]:flex-1'
             />
             <Button
-              size='icon-md'
+              size='icon-header'
               variant='ghost'
               className='group-has-[[data-shortcut-selection]]:hidden'
               aria-label='Close shortcuts'
@@ -65,55 +83,77 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
               <IconX aria-hidden />
             </Button>
           </div>
-          <div className='min-h-0 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]'>
-            {body}
+          <div className='flex min-h-0 flex-col overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]'>
+            {session && search ? (
+              <WorkspaceSearchContent
+                {...session}
+                pages={search.pages}
+                input={searchInput}
+                shortcuts={children ? body : <p className='text-sm text-foreground-muted'>No saved shortcuts yet.</p>}
+                onClose={() => setOpen(false)}
+              />
+            ) : (
+              body
+            )}
           </div>
         </DrawerContent>
       </Drawer>
     )
   }
+  if (!children) return null
   const label = collapsed ? 'Show shortcuts' : 'Hide shortcuts'
   const ToggleIcon = collapsed ? IconLayoutSidebarRightExpand : IconLayoutSidebarRightCollapse
-  return (
-    <aside
-      className={styles.rail}
-      data-collapsed={collapsed}
-      aria-label='My shortcuts'
+  const toggle = (
+    <RowActionButton
+      size='icon-header'
+      label={label}
+      className={shortcutHost ? 'rounded-full bg-surface-band' : undefined}
+      aria-expanded={!collapsed}
+      aria-controls={contentId}
+      onClick={() => {
+        const next = !collapsed
+        setAnimateRail(true)
+        setCollapsed(next)
+        const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+        document.cookie = `${shortcutsCollapsedCookie}=${next}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
+      }}
     >
-      <div className={'group ' + styles.header}>
-        {!collapsed && (
-          <h2 className='me-auto font-medium group-has-[[data-shortcut-selection]]:sr-only'>My shortcuts</h2>
-        )}
-        <div
-          ref={setHeaderSlot}
-          className='has-[[data-shortcut-selection]]:flex-1'
-          hidden={collapsed}
-        />
-        <RowActionButton
-          size='icon-md'
-          label={label}
-          aria-expanded={!collapsed}
-          aria-controls={contentId}
-          onClick={() => {
-            const next = !collapsed
-            setCollapsed(next)
-            const secure = window.location.protocol === 'https:' ? '; Secure' : ''
-            document.cookie = `${shortcutsCollapsedCookie}=${next}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
-          }}
-        >
-          <ToggleIcon
-            aria-hidden
-            className='size-5'
-          />
-        </RowActionButton>
-      </div>
-      <div
-        id={contentId}
-        hidden={collapsed}
-        className={styles.body}
+      <ToggleIcon aria-hidden />
+    </RowActionButton>
+  )
+  return (
+    <>
+      {shortcutHost && createPortal(toggle, shortcutHost)}
+      <aside
+        className={styles.rail}
+        data-collapsed={collapsed}
+        data-header-toggle={shortcutHost ? '' : undefined}
+        data-motion={animateRail || undefined}
+        hidden={collapsed && Boolean(shortcutHost)}
+        aria-label='My shortcuts'
       >
-        {body}
-      </div>
-    </aside>
+        <div className={'group ' + styles.header}>
+          <h2
+            className='me-auto font-medium group-has-[[data-shortcut-selection]]:sr-only'
+            hidden={collapsed}
+          >
+            My shortcuts
+          </h2>
+          <div
+            ref={setHeaderSlot}
+            className='has-[[data-shortcut-selection]]:flex-1'
+            hidden={collapsed}
+          />
+          {!shortcutHost && toggle}
+        </div>
+        <div
+          id={contentId}
+          hidden={collapsed}
+          className={styles.body}
+        >
+          {body}
+        </div>
+      </aside>
+    </>
   )
 }
