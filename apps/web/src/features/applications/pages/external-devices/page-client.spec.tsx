@@ -1,6 +1,9 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { StrictMode, type ReactElement } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render as renderView, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { sendBff } from '@/lib/http/bff'
+import { ActionResultError } from '@/shared/actions/action-result'
 import { externalDeviceBffPath, type ExternalDevice } from '@/shared/contracts/external-device'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { DeviceDetailShell, DeviceSectionLoading } from './device-detail-layout'
@@ -14,6 +17,12 @@ vi.mock('@/hooks/use-desktop-viewport', async importOriginal => ({
   useDesktopViewport: () => true
 }))
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn(), getBff: vi.fn() }))
+const render = (view: ReactElement) => {
+  const client = new QueryClient()
+  return renderView(view, {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  })
+}
 const { replace, searchParams } = vi.hoisted(() => ({ replace: vi.fn(), searchParams: new URLSearchParams() }))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn(), replace }),
@@ -324,6 +333,10 @@ describe('external devices console', () => {
         ...vm,
         connection: { ...disconnected, state: 'awaiting_verification', attemptId }
       })
+      vi.mocked(sendBff).mockResolvedValueOnce({
+        ...vm,
+        connection: { ...disconnected, state: 'awaiting_verification', attemptId }
+      })
       fireEvent.click(screen.getByRole('button', { name: 'Retry connection' }))
       expect(await screen.findByRole('heading', { name: 'Verify your phone' })).toBeVisible()
       expect(screen.queryByRole('alert')).toBeNull()
@@ -367,6 +380,51 @@ describe('external devices console', () => {
 
   it('opens the verified viewer after a Shell code when notification delivery is unconfirmed', async () => {
     const waiting = { ...vm, connection: { ...disconnected, state: 'awaiting_verification' as const, attemptId } }
+    vi.mocked(sendBff).mockRejectedValueOnce(new Error('Lost acknowledgement'))
+    render(
+      <StrictMode>
+        <ExternalDetailConnection
+          initial={waiting}
+          enabled
+          canEnroll
+          canUse
+          owned
+        />
+      </StrictMode>
+    )
+    const input = screen.getByRole('textbox', { name: 'Verification code' })
+    const progress = screen.getByRole('list', { name: 'Device setup progress' })
+    expect(within(progress).getByRole('listitem', { current: 'step' })).toHaveTextContent('Verify')
+    expect(input).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Open live screen' })).toBeNull()
+    expect(
+      vi.mocked(sendBff).mock.calls.filter(([, body]) => (body as { proof?: string }).proof === 'phone_code')
+    ).toHaveLength(1)
+    expect(await screen.findByText(/Delivery could not be confirmed/)).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Resend code' })).toBeEnabled()
+    expect(input).toHaveFocus()
+    vi.mocked(sendBff).mockResolvedValueOnce({
+      ...waiting,
+      connection: { ...waiting.connection, state: 'ready', attachmentId: 'verified-attachment' }
+    })
+    fireEvent.change(input, { target: { value: '001234' } })
+    expect(sendBff).toHaveBeenLastCalledWith(path, { action: 'verify', proof: 'phone_code', attemptId, code: '001234' })
+    expect(await screen.findByRole('link', { name: 'Open live screen' })).toHaveAttribute(
+      'href',
+      `/devices/external/${vm.id}?attachment=verified-attachment`
+    )
+    expect(screen.queryByRole('list', { name: 'Device setup progress' })).toBeNull()
+  })
+
+  it('checks a pasted code once after delivery and lets the operator correct a rejected code', async () => {
+    const waiting = { ...vm, connection: { ...disconnected, state: 'awaiting_verification' as const, attemptId } }
+    const notification = Promise.withResolvers<ExternalDevice>()
+    vi.mocked(sendBff)
+      .mockReturnValueOnce(notification.promise)
+      .mockRejectedValueOnce(
+        new ActionResultError({ code: 'conflict', status: 409, message: 'Conflict', requestId: 'test' })
+      )
+      .mockResolvedValueOnce(waiting)
     render(
       <ExternalDetailConnection
         initial={waiting}
@@ -376,33 +434,40 @@ describe('external devices console', () => {
         owned
       />
     )
-    const input = screen.getByRole('textbox', { name: 'Code from the Rebroid notification' })
-    const progress = screen.getByRole('list', { name: 'Device setup progress' })
-    expect(within(progress).getByRole('listitem', { current: 'step' })).toHaveTextContent('Verify')
-    expect(input).toBeVisible()
-    expect(screen.queryByRole('link', { name: 'Open live screen' })).toBeNull()
-    vi.mocked(sendBff).mockRejectedValueOnce(new Error('Lost acknowledgement'))
-    fireEvent.click(screen.getByRole('button', { name: 'Send code to phone' }))
-    expect(await screen.findByText(/Delivery could not be confirmed/)).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Send code again' })).toBeEnabled()
-    expect(input).toHaveFocus()
-    vi.mocked(sendBff).mockResolvedValueOnce({
-      ...waiting,
-      connection: { ...waiting.connection, state: 'ready', attachmentId: 'verified-attachment' }
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Verification code' })
+    fireEvent.paste(input, { clipboardData: { getData: () => '010 203' } })
+    expect(input).toHaveValue('010203')
+    expect(sendBff).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      notification.resolve(waiting)
+      await notification.promise
     })
-    fireEvent.change(input, { target: { value: '001234' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Verify phone' }))
-    expect(sendBff).toHaveBeenLastCalledWith(path, { action: 'verify', proof: 'phone_code', attemptId, code: '001234' })
-    expect(await screen.findByRole('link', { name: 'Open live screen' })).toHaveAttribute(
-      'href',
-      `/devices/external/${vm.id}?attachment=verified-attachment`
-    )
-    expect(screen.queryByRole('list', { name: 'Device setup progress' })).toBeNull()
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input.selectionStart).toBe(0)
+    expect(input.selectionEnd).toBe(6)
+    expect(sendBff).toHaveBeenNthCalledWith(2, path, {
+      action: 'verify',
+      attemptId,
+      proof: 'phone_code',
+      code: '010203'
+    })
+    vi.mocked(sendBff).mockResolvedValueOnce(waiting)
+    fireEvent.click(screen.getByRole('button', { name: 'Resend code' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled())
+    expect(sendBff).toHaveBeenCalledTimes(4)
+    vi.mocked(sendBff).mockResolvedValueOnce({
+      ...vm,
+      connection: { ...waiting.connection, state: 'ready', attachmentId: 'verified' }
+    })
+    fireEvent.change(input, { target: { value: '010204' } })
+    expect(await screen.findByRole('link', { name: 'Open live screen' })).toBeVisible()
+    expect(sendBff).toHaveBeenCalledTimes(5)
   })
 
   it('verifies a TCP connection and forgets its registration after disconnecting', async () => {
     const waiting = { ...disconnected, state: 'awaiting_verification', attemptId }
     vi.mocked(sendBff)
+      .mockResolvedValueOnce({ ...vm, connection: waiting })
       .mockResolvedValueOnce({ ...vm, connection: waiting })
       .mockResolvedValueOnce({ challenge: 'one-time-challenge', fingerprint: null, androidPromptObserved: false })
       .mockResolvedValueOnce({ ...vm, connection: { ...waiting, state: 'ready', attachmentId: 'new-attachment' } })
@@ -419,6 +484,7 @@ describe('external devices console', () => {
       />
     )
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+    await screen.findByText('Notification sent.')
     fireEvent.click(await screen.findByText('Other verification methods'))
     fireEvent.click(screen.getByRole('button', { name: 'Show VM or Android prompt instructions' }))
     expect(await screen.findByText('one-time-challenge')).toBeVisible()

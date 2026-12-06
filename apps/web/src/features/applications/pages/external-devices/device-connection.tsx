@@ -1,8 +1,9 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { externalDeviceChallengePath, isExternalAdbTcpEndpoint } from '@rebroid/android-application-core/android-device'
 import { IconDots } from '@tabler/icons-react'
+import { useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -71,10 +72,22 @@ export function ExternalDeviceConnection({
   onChange: (device: ExternalDevice) => void
   onForget: () => void
 }) {
+  const queryClient = useQueryClient()
   const [newEndpoint, setNewEndpoint] = useState<string>()
   const [delivery, setDelivery] = useState<'sent' | 'unconfirmed'>()
   const [code, setCode] = useState('')
+  const [codeError, setCodeError] = useState<string>()
   const codeInput = useRef<HTMLInputElement>(null)
+  const sentForAttempt = useRef<string | null>(null)
+  const submittedCode = useRef<string | null>(null)
+  const active = useRef(false)
+  const busy = useRef(false)
+  useEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+    }
+  }, [])
   const [{ pending, error, failedAction, requestId, forgetting, verification }, setInteraction] =
     useState<ExternalDeviceInteraction>({})
   const updateInteraction = (patch: ExternalDeviceInteraction) => setInteraction(current => ({ ...current, ...patch }))
@@ -109,7 +122,7 @@ export function ExternalDeviceConnection({
     help =
       device.transport === 'usb'
         ? 'Confirm that this is the USB device you just connected or approved.'
-        : `On ${device.name}, open the “Rebroid device verification” notification from Shell. Enter its six digits.`
+        : `Look for “Rebroid device verification” in the Shell notifications on ${device.name}.`
   } else if (ready) {
     title = `${device.name} is connected`
     help = device.transport === 'usb' ? 'Verified over USB.' : 'Verified over TCP.'
@@ -122,8 +135,10 @@ export function ExternalDeviceConnection({
       : 'The device owner can connect and open the viewer.'
   const path = `${externalDeviceBffPath}/${encodeURIComponent(device.id)}`
   const run = async (action: string, proof?: ExternalDeviceVerificationProof, phoneCode?: string) => {
-    if (pending) return
-    const operation = proof === 'phone_code' && !phoneCode ? 'send-code' : action
+    if (busy.current) return
+    busy.current = true
+    if (phoneCode) setCodeError(undefined)
+    const operation = action === 'request-code' || (proof === 'phone_code' && !phoneCode) ? 'send-code' : action
     updateInteraction({ pending: operation, error: undefined, failedAction: undefined, requestId: undefined })
     try {
       if (action === 'instructions') {
@@ -140,7 +155,19 @@ export function ExternalDeviceConnection({
         action === 'verify'
           ? { action, attemptId, proof, code: phoneCode }
           : { action, ...(action === 'connect' && newEndpoint !== undefined && { endpoint: newEndpoint.trim() }) }
-      const changed = await sendBff<ExternalDevice>(path, body)
+      // A route refresh can remount Verify while the first notification is in flight.
+      const changed =
+        action === 'request-code'
+          ? await queryClient.fetchQuery({
+              queryKey: ['external-device-code-delivery', device.id, attemptId],
+              queryFn: () => sendBff<ExternalDevice>(path, { action: 'verify', attemptId, proof: 'phone_code' }),
+              staleTime: Infinity,
+              gcTime: 120_000,
+              retry: false,
+              networkMode: 'always'
+            })
+          : await sendBff<ExternalDevice>(path, body)
+      if (!active.current) return
       if (action === 'connect') {
         if (changed.connection.state === 'offline' || changed.connection.state === 'disconnected') {
           updateInteraction({ failedAction: 'connect' })
@@ -155,6 +182,7 @@ export function ExternalDeviceConnection({
       }
       onChange(changed)
     } catch (cause) {
+      if (!active.current) return
       const conflict = cause instanceof ActionResultError && cause.failure.status === 409
       let message =
         cause instanceof ActionResultError
@@ -164,31 +192,57 @@ export function ExternalDeviceConnection({
       if (phoneCode && conflict) {
         message = 'Verification did not complete. Check the six digits in the Shell notification and try again.'
       }
-      if (action === 'verify' && conflict) {
+      if ((action === 'verify' || action === 'request-code') && conflict) {
         // The attempt may have expired while the user was reading the phone.
         const current = await sendBff<ExternalDevice>(path, { action: 'refresh' }).catch(() => undefined)
+        if (!active.current) return
         if (current) {
           onChange(current)
           if (current.connection.state !== state || current.connection.attemptId !== attemptId) return
         }
       }
+      if (phoneCode && conflict) codeInput.current?.select()
       if (uncertainDelivery) setDelivery('unconfirmed')
+      else if (phoneCode) setCodeError(message)
       else
         updateInteraction({
-          failedAction: action,
+          failedAction: operation,
           error: message,
           requestId: cause instanceof ActionResultError ? cause.failure.requestId : undefined
         })
     } finally {
-      updateInteraction({ pending: undefined })
-      if (operation === 'send-code') codeInput.current?.focus()
+      busy.current = false
+      if (active.current) updateInteraction({ pending: undefined })
     }
   }
+  const sendCode = useEffectEvent(() => {
+    if (busy.current || sentForAttempt.current === attemptId) return
+    sentForAttempt.current = attemptId
+    if (document.activeElement === document.body) codeInput.current?.focus()
+    void run('request-code')
+  })
+  useEffect(() => {
+    if (phoneVerification && !pending) sendCode()
+  }, [phoneVerification, attemptId, pending])
+
+  const submitCompletedCode = useEffectEvent(() => {
+    if (busy.current || submittedCode.current === code) return
+    submittedCode.current = code
+    void run('verify', 'phone_code', code)
+  })
+  useEffect(() => {
+    if (phoneVerification && !pending && /^\d{6}$/.test(code)) submitCompletedCode()
+  }, [phoneVerification, pending, code])
+  let codeStatus = ''
+  if (pending === 'verify') codeStatus = 'Verifying code…'
+  else if (pending === 'send-code') codeStatus = 'Sending code…'
+  else if (delivery === 'unconfirmed') codeStatus = 'Delivery could not be confirmed. Enter the code if it arrived.'
+  else if (delivery === 'sent') codeStatus = 'Notification sent.'
   const button = (action: string, label: string, proof?: ExternalDeviceVerificationProof, primary = false) => (
     <MutationButton
       type='button'
       variant={primary ? 'primary' : 'outline'}
-      pending={pending === (proof === 'phone_code' ? 'send-code' : action)}
+      pending={pending === action}
       pendingLabel='Working…'
       disabled={Boolean(pending)}
       onClick={() => void run(action, proof)}
@@ -300,40 +354,53 @@ export function ExternalDeviceConnection({
               className={styles.codeForm}
               onSubmit={event => {
                 event.preventDefault()
-                if (!pending && /^\d{6}$/.test(code)) void run('verify', 'phone_code', code)
+                if (codeError && /^\d{6}$/.test(code)) void run('verify', 'phone_code', code)
               }}
             >
               <FormField
-                label='Code from the Rebroid notification'
+                label='Verification code'
+                description='Enter or paste all six digits to verify automatically.'
+                error={codeError}
                 layout='vertical'
               >
                 <VerificationCodeInput
                   ref={codeInput}
                   value={code}
-                  onCodeChange={setCode}
+                  readOnly={pending === 'verify'}
+                  onCodeChange={next => {
+                    if (next === code) return
+                    submittedCode.current = null
+                    setCode(next)
+                    setCodeError(undefined)
+                  }}
                 />
               </FormField>
-              <div className={styles.actions}>
-                <MutationButton
-                  type='submit'
-                  disabled={Boolean(pending) || !/^\d{6}$/.test(code)}
-                  pending={pending === 'verify'}
-                  pendingLabel='Verifying…'
-                >
-                  Verify phone
-                </MutationButton>
-                {button('verify', delivery ? 'Send code again' : 'Send code to phone', 'phone_code')}
-              </div>
-              {delivery ? (
+              <div className={styles.codeFeedback}>
                 <span
                   role='status'
                   className='text-sm text-foreground-muted'
                 >
-                  {delivery === 'sent'
-                    ? `Check the Shell notification on ${device.name}.`
-                    : 'Delivery could not be confirmed. You can still enter the code if it arrived.'}
+                  {codeStatus}
                 </span>
-              ) : null}
+                {codeError && (
+                  <Button
+                    type='submit'
+                    variant='outline'
+                    disabled={Boolean(pending)}
+                  >
+                    Try again
+                  </Button>
+                )}
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='sm'
+                  disabled={Boolean(pending)}
+                  onClick={() => void run('verify', 'phone_code')}
+                >
+                  Resend code
+                </Button>
+              </div>
             </form>
           ) : null}
           {enabled && canOpen && disconnected && (

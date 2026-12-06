@@ -88,7 +88,7 @@
 }
 .codeField {
   position: relative;
-  inline-size: min(100%, 18rem);
+  inline-size: min(100%, 19.5rem);
   container-type: inline-size;
   direction: ltr;
   font:
@@ -98,16 +98,32 @@
 .codeSlots {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
+  border: 1px solid hsl(var(--control-border));
+  border-radius: 0.75rem;
+  background: hsl(var(--control));
+  overflow: hidden;
 }
 .codeSlots span {
   position: relative;
   display: grid;
   place-items: center;
-  height: 2.75rem;
-  margin-inline: 0.125rem;
-  background: hsl(var(--control));
-  border: 1px solid hsl(var(--control-border));
-  border-radius: 0.5rem;
+  height: 3rem;
+}
+.codeSlots span + span {
+  border-inline-start: 1px solid hsl(var(--control-border));
+}
+.codeField:focus-within .codeSlots {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
+.codeField:has([aria-invalid='true']) .codeSlots {
+  border-color: hsl(var(--danger));
+}
+.codeFeedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 .codeField input {
   position: absolute;
@@ -121,10 +137,8 @@
   letter-spacing: calc(100cqi / 6 - 1ch);
   cursor: text;
 }
-.codeField:focus-within [data-selected],
 .codeField:focus-within [data-caret] {
-  outline: 2px solid hsl(var(--primary));
-  outline-offset: -2px;
+  background: hsl(var(--primary) / 0.1);
 }
 .codeField:focus-within [data-selected] {
   background: Highlight;

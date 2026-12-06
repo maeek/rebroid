@@ -123,7 +123,7 @@ test('external verification accepts pasted codes and native keyboard edits in on
   const submissions: string[] = []
   await page.route('**/api/bff/devices/external/*', route => {
     const body = route.request().postDataJSON() as { action: string; code?: string }
-    const ready = body.action === 'verify'
+    const ready = body.action === 'verify' && body.code !== undefined
     if (ready && body.code !== undefined) submissions.push(body.code)
     return route.fulfill({
       json: {
@@ -144,27 +144,25 @@ test('external verification accepts pasted codes and native keyboard edits in on
   })
   await page.goto('/skeleton-contract-test?editor=external-connect-check')
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
-  const input = page.getByRole('textbox', { name: 'Code from the Rebroid notification' })
-  const verify = page.getByRole('button', { name: 'Verify phone' })
+  const input = page.getByRole('textbox', { name: 'Verification code' })
+  await expect(page.getByText('Notification sent.')).toBeVisible()
   await input.focus()
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.evaluate(() => navigator.clipboard.writeText('001 234'))
+  await page.evaluate(() => navigator.clipboard.writeText('001 23'))
   await input.press('ControlOrMeta+v')
-  await expect(input).toHaveValue('001234')
+  await expect(input).toHaveValue('00123')
   await input.press('ArrowLeft')
   await input.press('Backspace')
-  await expect(input).toHaveValue('00124')
-  await expect(verify).toBeDisabled()
+  await expect(input).toHaveValue('0013')
+  expect(submissions).toEqual([])
   await input.press('Shift+ArrowLeft')
   await input.press('7')
   await input.press('ArrowRight')
   await input.press('8')
-  await expect(input).toHaveValue('001748')
-  await input.press('Tab')
-  await expect(verify).toBeFocused()
-  await verify.press('Enter')
+  await expect(input).toHaveValue('00738')
+  await input.press('9')
   await expect(page.getByText('Lab phone is connected')).toBeVisible()
-  expect(submissions).toEqual(['001748'])
+  expect(submissions).toEqual(['007389'])
   await expect(page.getByRole('list', { name: 'Device setup progress' })).toHaveCount(0)
 })
 

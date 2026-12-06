@@ -5,7 +5,7 @@ import styles from './connection-setup.module.css'
 
 type VerificationCodeProps = Pick<
   ComponentPropsWithRef<'input'>,
-  'id' | 'aria-describedby' | 'aria-invalid' | 'ref'
+  'id' | 'aria-describedby' | 'aria-invalid' | 'ref' | 'readOnly'
 > & {
   value: string
   onCodeChange: (value: string) => void
@@ -61,6 +61,10 @@ export function VerificationCodeInput({ value, onCodeChange, ...inputProps }: Ve
           syncSelection(input)
         }}
         onPaste={event => {
+          if (inputProps.readOnly) {
+            event.preventDefault()
+            return
+          }
           const pasted = event.clipboardData.getData('text')
           const digits = pasted.replace(/[^0-9]/g, '')
           if (digits === pasted) return
