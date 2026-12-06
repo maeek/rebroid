@@ -253,6 +253,8 @@ export class AndroidApplicationsRepository
         ...applicationNavigationColumns,
         containerImage: true,
         apkPackageName: true,
+        uploadedApkId: true,
+        apkOriginalName: true,
         updatedAt: true,
       },
       where: query.ownerUserId ? { ownerUserId: query.ownerUserId } : {},

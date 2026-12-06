@@ -2751,6 +2751,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/automations/runs/history/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AutomationsController_searchOwnerRunHistory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow-webhooks/workflows/{workflowId}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkflowWebhooksController_workflowDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3523,6 +3555,7 @@ export interface components {
             lifecycleStage: "queued" | "image_checking" | "image_pulling" | "volume_creating" | "network_creating" | "orchestrator_network_connecting" | "container_creating" | "container_starting" | "android_booting" | "apk_installing" | "ready" | "stopping" | "stopped" | "removing" | "removed" | "error";
             containerImage: string;
             apkPackageName: string | null;
+            apkLabel?: string | null;
             /** Format: date-time */
             updatedAt: string;
         };
@@ -4138,6 +4171,7 @@ export interface components {
             error?: string | null;
         };
         AutomationRunDto: {
+            webhookEndpointId?: string;
             id: string;
             automationId: string;
             automationTriggerId: string | null;
@@ -4325,6 +4359,7 @@ export interface components {
             pageSize: number;
         };
         ApplicationWorkflowRunDto: {
+            webhookEndpointId?: string;
             id: string;
             automationId: string;
             automationTriggerId: string | null;
@@ -8565,7 +8600,9 @@ export interface operations {
                             id: string;
                             revision: number;
                             configuredSecrets: string[];
+                            needsReview?: boolean;
                         }[];
+                        affectedWorkflows?: string[];
                     }[];
                 };
             };
@@ -8623,7 +8660,9 @@ export interface operations {
                                 id: string;
                                 revision: number;
                                 configuredSecrets: string[];
+                                needsReview?: boolean;
                             }[];
+                            affectedWorkflows?: string[];
                         };
                         capability: string;
                     };
@@ -8668,6 +8707,7 @@ export interface operations {
                         enabled: boolean;
                         /** Format: date-time */
                         expiresAt: string | null;
+                        affectedWorkflows?: string[];
                         listenerCount: number;
                         /** Format: date-time */
                         lastTriggeredAt: string | null;
@@ -8720,7 +8760,9 @@ export interface operations {
                             id: string;
                             revision: number;
                             configuredSecrets: string[];
+                            needsReview?: boolean;
                         }[];
+                        affectedWorkflows?: string[];
                     };
                 };
             };
@@ -8802,7 +8844,9 @@ export interface operations {
                             id: string;
                             revision: number;
                             configuredSecrets: string[];
+                            needsReview?: boolean;
                         }[];
+                        affectedWorkflows?: string[];
                     };
                 };
             };
@@ -8897,7 +8941,9 @@ export interface operations {
                             id: string;
                             revision: number;
                             configuredSecrets: string[];
+                            needsReview?: boolean;
                         }[];
+                        affectedWorkflows?: string[];
                     };
                 };
             };
@@ -8955,7 +9001,9 @@ export interface operations {
                             id: string;
                             revision: number;
                             configuredSecrets: string[];
+                            needsReview?: boolean;
                         }[];
+                        affectedWorkflows?: string[];
                     };
                 };
             };
@@ -9006,7 +9054,9 @@ export interface operations {
                                 id: string;
                                 revision: number;
                                 configuredSecrets: string[];
+                                needsReview?: boolean;
                             }[];
+                            affectedWorkflows?: string[];
                         };
                         capability: string;
                     };
@@ -9094,7 +9144,9 @@ export interface operations {
                             id: string;
                             revision: number;
                             configuredSecrets: string[];
+                            needsReview?: boolean;
                         }[];
+                        affectedWorkflows?: string[];
                     };
                 };
             };
@@ -9145,7 +9197,9 @@ export interface operations {
                             id: string;
                             revision: number;
                             configuredSecrets: string[];
+                            needsReview?: boolean;
                         }[];
+                        affectedWorkflows?: string[];
                     };
                 };
             };
@@ -9212,7 +9266,9 @@ export interface operations {
                             id: string;
                             revision: number;
                             configuredSecrets: string[];
+                            needsReview?: boolean;
                         }[];
+                        affectedWorkflows?: string[];
                     };
                 };
             };
@@ -9241,6 +9297,7 @@ export interface operations {
                         id: string;
                         createdAt: string;
                         outcomes: {
+                            targetDeviceId?: string;
                             /** Format: uuid */
                             listenerId: string;
                             workflowId: string;
@@ -10382,6 +10439,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WirelessPairingResultDto"];
+                };
+            };
+        };
+    };
+    AutomationsController_searchOwnerRunHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowRunHistoryQueryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunHistoryPageDto"];
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_workflowDeliveries: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path: {
+                workflowId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        createdAt: string;
+                        outcomes: {
+                            targetDeviceId?: string;
+                            /** Format: uuid */
+                            listenerId: string;
+                            workflowId: string;
+                            /** Format: uuid */
+                            runId?: string;
+                            /** @enum {string} */
+                            status: "queued" | "target_busy" | "invalid_inputs" | "workflow_changed" | "unavailable";
+                        }[];
+                        endpointId: string;
+                        endpointName: string;
+                    }[];
                 };
             };
         };

@@ -162,6 +162,35 @@ it('records each listener outcome, reserves each free target once and replays th
   }
 });
 
+it('preserves the workflow and target of a skipped delivery after disconnection and isolates the owning account', async () => {
+  const { db, workflow, service, repo, endpoint, capability, listen } =
+    await fixture();
+  try {
+    const connected = await listen('lab-b');
+    await service.deliver(capability, '');
+    await repo.removeListener('owner', endpoint.id, connected.listeners[0].id);
+    const evidence = await repo.workflowDeliveries('owner', workflow.id);
+    expect(evidence).toMatchObject([
+      {
+        endpointId: endpoint.id,
+        outcomes: [
+          {
+            workflowId: workflow.id,
+            targetDeviceId: 'lab-b',
+            status: 'invalid_inputs',
+          },
+        ],
+      },
+    ]);
+    expect(await repo.workflowDeliveries('other', workflow.id)).toEqual([]);
+    expect(await repo.workflowDeliveries('owner', 'other-workflow')).toEqual(
+      [],
+    );
+  } finally {
+    await db.destroy();
+  }
+});
+
 it('accepts empty deliveries, isolates missing inputs, and rolls back admissions if the delivery cannot commit', async () => {
   const { db, repo, service, endpoint, capability, listen, runner } =
     await fixture();
@@ -246,6 +275,7 @@ it('lists owner summaries, fetches one detail, and retains the last accepted del
       name: endpoint.name,
       enabled: true,
       listenerCount: 1,
+      affectedWorkflows: ['Release'],
       expiresAt: null,
       lastTriggeredAt: null,
     };

@@ -141,6 +141,9 @@ class AutomationStepResultDto {
 }
 
 export class AutomationRunDto {
+  @ApiPropertyOptional()
+  webhookEndpointId?: string;
+
   @ApiProperty()
   id!: string;
 

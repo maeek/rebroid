@@ -44,16 +44,20 @@ export class AndroidApplicationGalleryRowDto extends AndroidApplicationNavigatio
   @ApiProperty({ type: String, nullable: true })
   apkPackageName!: string | null;
 
+  @ApiProperty({ type: String, nullable: true, required: false })
+  apkLabel?: string | null;
+
   @ApiProperty({ format: 'date-time' })
   updatedAt!: string;
 
   static override fromEntity(
-    app: AndroidApplication,
+    app: AndroidApplication & { apkLabel?: string | null },
   ): AndroidApplicationGalleryRowDto {
     return {
       ...super.fromEntity(app),
       containerImage: app.containerImage,
       apkPackageName: app.apkPackageName,
+      apkLabel: app.apkLabel ?? null,
       updatedAt: app.updatedAt.toISOString(),
     };
   }

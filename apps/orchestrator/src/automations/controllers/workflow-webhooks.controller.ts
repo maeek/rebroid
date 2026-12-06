@@ -58,6 +58,7 @@ const responseListener = webhookListenerSchema
     id: z.uuid(),
     revision: z.number().int(),
     configuredSecrets: z.array(z.string()),
+    needsReview: z.boolean().optional(),
   });
 const endpointSchema = z.object({
   id: z.uuid(),
@@ -66,6 +67,7 @@ const endpointSchema = z.object({
   allowedMethods: allowedMethodsSchema,
   expiresAt: webhookExpirySchema,
   listeners: z.array(responseListener),
+  affectedWorkflows: z.array(z.string()).optional(),
 });
 const endpointSummarySchema = endpointSchema
   .omit({ listeners: true, allowedMethods: true })
@@ -78,6 +80,7 @@ const issuedSchema = z.object({
   capability: z.string(),
 });
 const outcomeSchema = z.object({
+  targetDeviceId: z.string().optional(),
   listenerId: z.uuid(),
   workflowId: z.string(),
   runId: z.uuid().optional(),
@@ -244,6 +247,20 @@ export class WorkflowWebhooksController {
     @Param('listenerId') listenerId: string,
   ) {
     return this.repo.removeListener(q.ownerUserId, id, listenerId);
+  }
+  @ApiOkResponse({
+    schema: describeSchema(
+      deliveryViewSchema
+        .extend({ endpointId: z.string(), endpointName: z.string() })
+        .array(),
+    ),
+  })
+  @Get('workflows/:workflowId/deliveries')
+  workflowDeliveries(
+    @Query() q: AutomationOwnerDto,
+    @Param('workflowId') workflowId: string,
+  ) {
+    return this.repo.workflowDeliveries(q.ownerUserId, workflowId);
   }
   @ApiOkResponse({ schema: describeSchema(deliveryViewSchema.array()) })
   @Get(':id/deliveries')

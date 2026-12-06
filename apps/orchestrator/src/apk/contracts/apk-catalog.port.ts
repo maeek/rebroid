@@ -14,6 +14,7 @@ export const availableToApkOwner = (
 ) => apk.isShared || apk.ownerUserId === ownerUserId;
 
 export interface ApkCatalogPort {
+  displayLabels(ids: string[]): Promise<Map<string, string>>;
   get(id: string): Promise<UploadedApkReference>;
   withReference<T>(
     id: string,

@@ -65,6 +65,7 @@ describe('application network policy', () => {
               findForList: async () => [{ ...app }],
             } as never,
             new AndroidAppsStatusService(),
+            { displayLabels: async () => new Map<string, string>() },
           ),
         },
         { provide: AndroidAppsLifecycleService, useValue: {} },

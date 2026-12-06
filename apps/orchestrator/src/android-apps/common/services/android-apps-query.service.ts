@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import {
+  APK_CATALOG,
+  type ApkCatalogPort,
+} from '../../../apk/contracts/apk-catalog.port';
 import { throwNotFound } from '../../../common/not-found';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
@@ -25,6 +29,8 @@ export class AndroidAppsQueryService {
   constructor(
     private readonly applications: AndroidApplicationsRepository,
     private readonly status: AndroidAppsStatusService,
+    @Inject(APK_CATALOG)
+    private readonly apkCatalog: Pick<ApkCatalogPort, 'displayLabels'>,
   ) {}
 
   async listStored(query: ListAndroidApplicationsDto) {
@@ -32,8 +38,22 @@ export class AndroidAppsQueryService {
     return apps.map((app) => this.status.decorateApplication(app));
   }
 
-  listGallery(query: ListAndroidApplicationsDto) {
-    return this.applications.findForGallery(query);
+  async listGallery(query: ListAndroidApplicationsDto) {
+    const apps = await this.applications.findForGallery(query);
+    const ids = [
+      ...new Set(
+        apps.flatMap((app) => (app.uploadedApkId ? [app.uploadedApkId] : [])),
+      ),
+    ];
+    const labels = await this.apkCatalog.displayLabels(ids);
+    return apps.map((app) =>
+      Object.assign(app, {
+        apkLabel:
+          (app.uploadedApkId && labels.get(app.uploadedApkId)) ||
+          app.apkOriginalName ||
+          null,
+      }),
+    );
   }
 
   async listNavigation(query: ListAndroidApplicationNavigationDto) {

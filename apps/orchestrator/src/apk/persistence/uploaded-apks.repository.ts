@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 import { UploadedApk } from '../entities/uploaded-apk.entity';
 
 const choiceColumns = [
@@ -35,6 +35,19 @@ export class UploadedApksRepository {
 
   remove(upload: UploadedApk) {
     return this.uploadedApks.remove(upload);
+  }
+
+  async displayLabels(ids: string[]) {
+    const labels = new Map<string, string>();
+    for (let offset = 0; offset < ids.length; offset += 500) {
+      const rows = await this.uploadedApks.find({
+        select: { id: true, displayName: true, originalName: true },
+        where: { id: In(ids.slice(offset, offset + 500)) },
+      });
+      for (const row of rows)
+        labels.set(row.id, row.displayName || row.originalName);
+    }
+    return labels;
   }
 
   findById(id: string) {

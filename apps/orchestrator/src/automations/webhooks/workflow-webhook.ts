@@ -103,6 +103,7 @@ export function listenerConfig(
   };
 }
 export interface WebhookOutcome {
+  targetDeviceId?: string;
   listenerId: string;
   workflowId: string;
   status:

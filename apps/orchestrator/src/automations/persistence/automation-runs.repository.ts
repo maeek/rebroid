@@ -90,10 +90,12 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
       .getMany();
   }
 
-  private historyQuery(ownerUserId: string, automationId: string) {
-    return this.runs
-      .createQueryBuilder('run')
-      .where({ ownerUserId, automationId })
+  private historyQuery(ownerUserId: string, automationId?: string) {
+    const query = this.runs.createQueryBuilder('run').where({ ownerUserId });
+    if (automationId !== undefined)
+      query.andWhere('run.automationId = :automationId', { automationId });
+    else query.andWhere(`NOT ${adHocRunKind}`);
+    return query
       .select([
         'run.id',
         'run.automationId',
@@ -133,7 +135,10 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
     );
   }
 
-  async searchHistory(automationId: string, input: WorkflowRunHistoryQueryDto) {
+  async searchHistory(
+    automationId: string | undefined,
+    input: WorkflowRunHistoryQueryDto,
+  ) {
     const query = this.historyQuery(input.ownerUserId, automationId);
     if (input.status)
       query.andWhere('run.status = :status', { status: input.status });

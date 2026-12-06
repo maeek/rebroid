@@ -38,6 +38,7 @@ describe('application summary query', () => {
                 findViewerRuntime,
               } as unknown as AndroidApplicationsRepository,
               new AndroidAppsStatusService(),
+              { displayLabels: async () => new Map<string, string>() },
             ),
             { listSummaries, listNavigation },
           ),

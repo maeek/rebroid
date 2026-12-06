@@ -196,7 +196,9 @@ describe('committed application changes', () => {
     });
     const status = new AndroidAppsStatusService();
     const applications = new AndroidApplicationsRepository(rows);
-    const queries = new AndroidAppsQueryService(applications, status);
+    const queries = new AndroidAppsQueryService(applications, status, {
+      displayLabels: async () => new Map<string, string>(),
+    });
     const docker = {
       getContainerRuntimeState: jest
         .fn()

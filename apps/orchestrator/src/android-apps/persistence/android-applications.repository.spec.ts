@@ -122,6 +122,13 @@ describe('Android application runtime observations', () => {
             containerImage: 'fixture',
             networkName: `private-network-${index}`,
             volumeName: `private-volume-${index}`,
+            uploadedApkId:
+              index === 0
+                ? 'owned-upload'
+                : index === 3
+                  ? 'other-upload'
+                  : null,
+            apkOriginalName: 'scanner.apk',
             apkFilePath: '/private/test.apk',
             networkPolicyAllowCidrs: '[]',
             savedProfilesJson: '[]',
@@ -129,9 +136,26 @@ describe('Android application runtime observations', () => {
       ),
     );
     const status = new AndroidAppsStatusService();
-    const queries = new AndroidAppsQueryService(repository, status);
+    const displayLabels = jest.fn(
+      async (ids: string[]) =>
+        new Map(
+          ids
+            .filter((id) => id === 'owned-upload')
+            .map((id) => [id, 'Warehouse scanner'] as const),
+        ),
+    );
+    const queries = new AndroidAppsQueryService(repository, status, {
+      displayLabels,
+    });
     const gallery = await queries.listGallery({ ownerUserId: 'owner' });
     expect(gallery).toHaveLength(5);
+    expect(displayLabels).toHaveBeenCalledWith(['owned-upload']);
+    expect(gallery.find((row) => row.id === rows[0].id)?.apkLabel).toBe(
+      'Warehouse scanner',
+    );
+    expect(gallery.find((row) => row.id === rows[1].id)?.apkLabel).toBe(
+      'scanner.apk',
+    );
     expect(gallery.map(({ name }) => name)).not.toContain('App 0');
     for (const galleryRow of gallery) {
       expect(galleryRow.updatedAt).toBeInstanceOf(Date);
@@ -245,6 +269,7 @@ describe('Android application runtime observations', () => {
     const query = new AndroidAppsQueryService(
       repository,
       new AndroidAppsStatusService(),
+      { displayLabels: async () => new Map<string, string>() },
     );
     const result = await query.listSummaries({
       ownerUserId: 'owner',

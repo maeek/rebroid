@@ -322,6 +322,14 @@ export class AutomationsController {
   }
 
   @RequiresFeature('feature.workflows')
+  @Post('runs/history/search')
+  @HttpCode(200)
+  @ApiOkResponse({ type: WorkflowRunHistoryPageDto })
+  searchOwnerRunHistory(@Body() query: WorkflowRunHistoryQueryDto) {
+    return this.automations.searchRunHistory(undefined, query);
+  }
+
+  @RequiresFeature('feature.workflows')
   @Get('triggers')
   @ApiOkResponse({ type: AutomationTriggerDto, isArray: true })
   listTriggers(@Query('ownerUserId') ownerUserId: string) {

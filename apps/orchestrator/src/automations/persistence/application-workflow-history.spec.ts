@@ -128,6 +128,10 @@ it('pages persisted workflow runs by owner and app, retaining deleted workflow r
   const otherApp = await save({ targetDeviceId: 'other-app' });
   const otherOwner = await save({ ownerUserId: 'other-owner' });
   const adHoc = await save({ automationId: 'ephemeral-ai-fixture' });
+  const allRuns = await runs.searchHistory(undefined, { ownerUserId: 'owner' });
+  expect(allRuns.items.map(({ run }) => run.id).sort()).toEqual(
+    [completed.id, failed.id, otherApp.id].sort(),
+  );
   for (const [index, status] of ['success', 'failed', 'skipped'].entries()) {
     await db.query(
       'INSERT INTO automation_run_step_results (runId, sequence, resultJson) VALUES (?, ?, ?)',

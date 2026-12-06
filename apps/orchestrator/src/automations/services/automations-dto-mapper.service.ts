@@ -69,6 +69,9 @@ export class AutomationsDtoMapper {
     return {
       ...this.runFields(run),
       automationTriggerId: run.automationTriggerId,
+      ...(run.webhookEndpointId && {
+        webhookEndpointId: run.webhookEndpointId,
+      }),
       ownerUserId: run.ownerUserId,
       stepResults: JSON.parse(
         run.stepResultsJson ?? '[]',

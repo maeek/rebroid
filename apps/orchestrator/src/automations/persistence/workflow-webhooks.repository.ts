@@ -43,6 +43,7 @@ type ListenerView = SavedListenerConfig & {
   id: string;
   revision: number;
   configuredSecrets: string[];
+  needsReview: boolean;
 };
 interface ListenerRow {
   id: string;
@@ -57,6 +58,9 @@ interface ListenerViewRow extends Pick<
 > {
   endpointId: string;
   configuredKeysJson: string;
+  definitionHash: string;
+  definitionJson: string;
+  workflowName: string;
 }
 
 function readListener({ configJson, ...binding }: ListenerRow): StoredListener {
@@ -161,18 +165,24 @@ export class WorkflowWebhooksRepository {
       endpoints.map(({ id }) => [id, [] as ListenerView[]]),
     );
     const rows = await db.query<ListenerViewRow[]>(
-      `SELECT id, endpointId, revision, configJson,
-         (SELECT json_group_array(key) FROM json_each(inputSecretsJson)) AS configuredKeysJson
-       FROM workflow_webhook_listeners
+      `SELECT listener.id, endpointId, revision, configJson, definitionHash, workflow.definitionJson, workflow.name AS workflowName,
+         (SELECT json_group_array(key) FROM json_each(listener.inputSecretsJson)) AS configuredKeysJson
+       FROM workflow_webhook_listeners listener JOIN automations workflow ON workflow.id=listener.workflowId
        WHERE endpointId IN (SELECT value FROM json_each(?))
-       ORDER BY endpointId, rowid`,
+       ORDER BY endpointId, listener.rowid`,
       [JSON.stringify([...listeners.keys()])],
     );
+    const affectedNames = new Map<string, Set<string>>();
     for (const row of rows) {
+      const names = affectedNames.get(row.endpointId) ?? new Set<string>();
+      names.add(row.workflowName);
+      affectedNames.set(row.endpointId, names);
       listeners.get(row.endpointId)!.push({
         ...listenerConfig(JSON.parse(row.configJson) as SavedListenerConfig),
         id: row.id,
         revision: row.revision,
+        needsReview:
+          row.definitionHash !== hashWebhookValue(row.definitionJson),
         configuredSecrets: JSON.parse(row.configuredKeysJson) as string[],
       });
     }
@@ -184,6 +194,7 @@ export class WorkflowWebhooksRepository {
         expiresAt: isoTime(expiresAt),
         allowedMethods: JSON.parse(allowedMethodsJson) as WebhookMethod[],
         listeners: listeners.get(id)!,
+        affectedWorkflows: [...(affectedNames.get(id) ?? [])],
       }),
     );
   }
@@ -207,22 +218,33 @@ export class WorkflowWebhooksRepository {
     const rows = await this.db.query<
       Array<
         Pick<WebhookEndpointRow, 'id' | 'name' | 'enabled' | 'expiresAt'> & {
+          workflowNamesJson: string;
           listenerCount: number;
           lastTriggeredAt: number | null;
         }
       >
     >(
       `SELECT w.id, w.name, w.enabled, w.expiresAt, w.lastTriggeredAt,
-         (SELECT COUNT(*) FROM workflow_webhook_listeners l WHERE l.endpointId=w.id) AS listenerCount
+         (SELECT COUNT(*) FROM workflow_webhook_listeners l WHERE l.endpointId=w.id) AS listenerCount,
+         (SELECT json_group_array(DISTINCT a.name) FROM workflow_webhook_listeners l JOIN automations a ON a.id=l.workflowId WHERE l.endpointId=w.id) AS workflowNamesJson
        FROM workflow_webhooks w WHERE w.ownerUserId=? ORDER BY w.rowid`,
       [owner],
     );
-    return rows.map(({ enabled, expiresAt, lastTriggeredAt, ...endpoint }) => ({
-      ...endpoint,
-      enabled: Boolean(enabled),
-      expiresAt: isoTime(expiresAt),
-      lastTriggeredAt: isoTime(lastTriggeredAt),
-    }));
+    return rows.map(
+      ({
+        enabled,
+        expiresAt,
+        lastTriggeredAt,
+        workflowNamesJson,
+        ...endpoint
+      }) => ({
+        ...endpoint,
+        enabled: Boolean(enabled),
+        expiresAt: isoTime(expiresAt),
+        lastTriggeredAt: isoTime(lastTriggeredAt),
+        affectedWorkflows: JSON.parse(workflowNamesJson) as string[],
+      }),
+    );
   }
 
   get(owner: string, id: string) {
@@ -588,6 +610,30 @@ export class WorkflowWebhooksRepository {
       [createdAt, endpointId, owner, Date.now()],
     );
     if (!updated.length) throw new NotFoundException('Webhook unavailable.');
+  }
+
+  async workflowDeliveries(owner: string, workflowId: string) {
+    const rows = await this.db.query<
+      Array<DeliveryRow & { endpointId: string; endpointName: string }>
+    >(
+      `SELECT d.id,d.createdAt,d.outcomesJson,d.endpointId,e.name AS endpointName
+       FROM workflow_webhook_deliveries d JOIN workflow_webhooks e ON e.id=d.endpointId AND e.ownerUserId=d.ownerUserId
+       WHERE d.ownerUserId=? AND d.createdAt>=? AND EXISTS (
+         SELECT 1 FROM json_each(d.outcomesJson) x WHERE json_extract(x.value,'$.workflowId')=?
+       ) ORDER BY d.createdAt DESC,d.rowid DESC LIMIT 50`,
+      [owner, Date.now() - day, workflowId],
+    );
+    return rows.map(
+      ({ id, createdAt, endpointId, endpointName, outcomesJson }) => ({
+        id,
+        createdAt: new Date(createdAt).toISOString(),
+        endpointId,
+        endpointName,
+        outcomes: (JSON.parse(outcomesJson) as WebhookOutcome[]).filter(
+          (outcome) => outcome.workflowId === workflowId,
+        ),
+      }),
+    );
   }
 
   deliveries(owner: string, id: string) {

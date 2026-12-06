@@ -46,6 +46,10 @@ export class ApkCatalogService implements ApkCatalogPort {
     private readonly policy: ApkBlockPolicyService,
   ) {}
 
+  displayLabels(ids: string[]) {
+    return this.uploadedApks.displayLabels(ids);
+  }
+
   upload(request: MultipartUploadRequest, ownerUserId?: string | null) {
     return this.receiveUpload(request, {
       ownerUserId: ownerUserId?.trim() || null,

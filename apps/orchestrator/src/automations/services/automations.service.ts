@@ -432,8 +432,11 @@ export class AutomationsService {
     );
   }
 
-  async searchRunHistory(id: string, input: WorkflowRunHistoryQueryDto) {
-    await this.queries.getEntity(input.ownerUserId, id);
+  async searchRunHistory(
+    id: string | undefined,
+    input: WorkflowRunHistoryQueryDto,
+  ) {
+    if (id !== undefined) await this.queries.getEntity(input.ownerUserId, id);
     const page = await this.runs.searchHistory(id, input);
     return {
       ...page,

@@ -217,6 +217,7 @@ export class WorkflowWebhooksService {
   ): Promise<Candidate> {
     const identity = {
       listenerId: listener.id,
+      targetDeviceId: listener.targetDeviceId,
       workflowId: listener.workflowId,
     };
     const workflow = await this.workflows.findByOwnerAndId(
