@@ -28,6 +28,10 @@ browser ──HTTPS──▶ edge (nginx)
 
 Services authenticate to each other with a shared secret that the orchestrator generates in the `shared-secrets` volume. Browsers talk only to the edge: ordinary requests go through `web`, while viewer media, workflow event streams and terminals are routed directly to the owning service after `web` authorizes them.
 
+### Console design
+
+UI work in `apps/web` follows [`apps/web/DESIGN.md`](apps/web/DESIGN.md) for tokens, components and visual rules, and [`apps/web/PRODUCT.md`](apps/web/PRODUCT.md) for who the console serves and the scenes it must work in. Tokens live in `apps/web/src/app/globals.css` and shared primitives in `apps/web/src/components/ui`. Update `DESIGN.md` when you change a token or a shared component's look. Check UI changes in light, dark and OLED themes, with a non-default accent, and on a phone-width viewport.
+
 ## Local development
 
 You need Node.js 24 (24.9 or later) with pnpm through Corepack. The display sidecar's WebRTC bridge needs Go, and running real Android containers needs a native Linux host with a rootful engine and binder support. UI and API work runs on macOS too.
