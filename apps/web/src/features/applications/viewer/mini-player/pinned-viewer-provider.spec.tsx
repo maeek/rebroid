@@ -19,10 +19,6 @@ vi.mock('@/features/applications/viewer/display/display-viewer-shell/hooks/use-d
 vi.mock('@/server/orchestrator/applications/actions/runtime/viewer-actions', () => ({
   sendApplicationViewerControlAction: vi.fn()
 }))
-vi.mock('@/server/orchestrator/applications/actions/runtime/clipboard-actions', () => ({
-  getApplicationClipboardAction: vi.fn(),
-  setApplicationClipboardAction: vi.fn()
-}))
 
 const displaySize = { width: 1080, height: 2340 }
 const surface = {

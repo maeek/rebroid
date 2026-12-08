@@ -44,7 +44,6 @@ export type ApplicationRuntimeFileDownload = OrchestratorApiSchemas['Application
 export type CreateApplicationRuntimeDirectoryInput = OrchestratorApiSchemas['CreateApplicationRuntimeDirectoryDto']
 export type RenameApplicationRuntimeFileInput = OrchestratorApiSchemas['RenameApplicationRuntimeFileDto']
 export type DeleteApplicationRuntimeFileResult = OrchestratorApiSchemas['DeleteApplicationRuntimeFileDto']
-export type ApplicationClipboard = OrchestratorApiSchemas['ApplicationClipboardDto']
 export type ApplicationScreenshot = OrchestratorApiSchemas['ApplicationScreenshotDto']
 export type ApplicationRuntimeSnapshot = OrchestratorApiSchemas['ApplicationRuntimeSnapshotDto']
 export type ApplicationViewerControlCommand = OrchestratorApiSchemas['ApplicationViewerControlDto']['command']

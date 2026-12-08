@@ -4,7 +4,6 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { emptyRequest, jsonRequest, OrchestratorRequestError, responseRequest, streamRequest } from '../request'
 import { applicationPath } from './application-path'
 import type {
-  ApplicationClipboard,
   ApplicationLog,
   ApplicationRuntimeFile,
   ApplicationRuntimeFileDownload,
@@ -102,14 +101,6 @@ export const orchestratorAppRuntimeClient = {
       }
       throw error
     })
-  },
-
-  getClipboard(id: string) {
-    return emptyRequest<ApplicationClipboard>(`${applicationPath(id)}/runtime/clipboard`)
-  },
-
-  setClipboard(id: string, text: string) {
-    return jsonRequest<ApplicationClipboard>(`${applicationPath(id)}/runtime/clipboard`, 'PUT', { text })
   },
 
   captureScreenshot(id: string) {
