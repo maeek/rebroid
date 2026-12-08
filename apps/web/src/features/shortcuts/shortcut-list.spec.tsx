@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { galleryPreviewApplications } from '@/features/applications/list/apps-gallery-preview-data'
-import { AppsInventory } from '@/features/applications/list/apps-list'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { InventoryPreview } from '@/features/applications/pages/devices/inventory-preview'
 import { getBff } from '@/lib/http/bff'
 import {
   deleteShortcutsAction,
@@ -12,20 +12,17 @@ import {
   saveShortcutAction
 } from '@/server/shortcuts/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
-import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
-import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
-import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
 import { ShortcutEditor } from './shortcut-editor'
 import { ShortcutList } from './shortcut-list'
 import type { WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
 
+const navigation = vi.hoisted(() => ({ params: new URLSearchParams() }))
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   usePathname: vi.fn(),
-  useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams()
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => navigation.params
 }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/shortcuts/actions', () => ({
@@ -57,7 +54,10 @@ const records = [
     name
   }))
 ]
-beforeEach(() => vi.resetAllMocks())
+beforeEach(() => {
+  vi.resetAllMocks()
+  navigation.params = new URLSearchParams()
+})
 
 it('shows two app shortcuts, loads more on demand and applies fresh server state on return', async () => {
   vi.mocked(getBff).mockResolvedValue(records)
@@ -188,29 +188,23 @@ it('saves an external-device preset with no managed startup or profile fields', 
   expect(runWorkflow).not.toHaveBeenCalled()
 })
 
-it('keeps the shortcut available when app search hides its target', async () => {
-  const app = toAppGalleryItem({ ...galleryPreviewApplications[1], name: 'Selgros' })
+it('keeps the shortcut available when device search hides its target', async () => {
+  navigation.params = new URLSearchParams({ q: 'no such app' })
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <ShortcutList
-        ownerId='me'
-        scope='managed'
-        canStart
-        canPinProfile
-        initial={actionOk([first])}
-      />
-      <AppsInventory
-        canCreate={false}
-        canFilterByOwner={false}
-        yourApps={[app]}
-        currentOwnerUserId='me'
-        appsLoadedAt={Date.now()}
-        initialSettings={defaultOrchestratorUiSettings}
-      />
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { enabled: false } } })}>
+      <TooltipProvider>
+        <ShortcutList
+          ownerId='me'
+          scope='managed'
+          canStart
+          canPinProfile
+          initial={actionOk([first])}
+        />
+        <InventoryPreview />
+      </TooltipProvider>
     </QueryClientProvider>
   )
-  await filterGridByText('no such app')
-  expect(await screen.findByText(`No matching ${inventoryLabels.managed.toLowerCase()}`)).toBeVisible()
+  expect(await screen.findByText('No matching devices')).toBeVisible()
   expect(screen.getByRole('button', { name: /^Run Show shop card/ })).toBeEnabled()
   expect(getBff).not.toHaveBeenCalled()
 })
