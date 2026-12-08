@@ -1,0 +1,215 @@
+/* A phone silhouette whose screen follows the device: lit while running, dimmed when idle, dark when off.
+   The bezel and screen stay dark in every theme, like real hardware. */
+.frame {
+  position: relative;
+  box-sizing: border-box;
+  inline-size: var(--device-frame-width, 7.5rem);
+  max-inline-size: 100%;
+  aspect-ratio: var(--device-frame-ratio, 9 / 19);
+  padding: 4px;
+  border-radius: 1.375rem;
+  background: #24272d;
+  /* Narrow phone columns shrink the frame, so the status text scales with it. */
+  container-type: inline-size;
+  box-shadow:
+    inset 0 0 0 1px #3a3e47,
+    0 10px 18px -12px rgb(0 0 0 / 55%);
+  transition:
+    transform 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+
+.frame[data-state='live'] {
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--success) / 55%),
+    0 0 0 3px hsl(var(--success) / 10%),
+    0 10px 18px -12px rgb(0 0 0 / 55%);
+}
+
+.screen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  block-size: 100%;
+  overflow: hidden;
+  border-radius: 1.125rem;
+  background: #0c0d10;
+  isolation: isolate;
+}
+
+.backdrop {
+  position: absolute;
+  inset: -25%;
+  z-index: 0;
+  opacity: 0.45;
+  filter: blur(18px) saturate(1.1);
+  transition:
+    opacity 200ms ease-out,
+    filter 200ms ease-out;
+}
+
+.backdrop > * {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.frame[data-state='idle'] .backdrop {
+  opacity: 0.24;
+  filter: blur(18px) saturate(0.55);
+}
+
+.frame[data-state='off'] .backdrop {
+  display: none;
+}
+
+.media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.media > img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: #6b7079;
+  transition: opacity 200ms ease-out;
+}
+
+.frame[data-state='idle'] .content {
+  opacity: 0.6;
+}
+
+.camera {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  z-index: 2;
+  inline-size: 6px;
+  block-size: 6px;
+  margin-inline-start: -3px;
+  border-radius: 50%;
+  background: #000;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
+}
+
+.chip {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-inline-size: calc(100% - 10px);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 62%);
+  color: #c9ccd3;
+  font-size: clamp(0.5625rem, 9.5cqi, 0.6875rem);
+  line-height: 1rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  backdrop-filter: blur(6px);
+}
+
+.chipLabel {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dot {
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: #8a8f99;
+}
+
+@container (max-width: 6.25rem) {
+  .chip {
+    padding-inline: 6px;
+  }
+
+  .dot {
+    display: none;
+  }
+}
+
+.chip[data-tone='success'] {
+  color: #7ee8b4;
+}
+.chip[data-tone='success'] .dot {
+  background: #3ecf8e;
+}
+.chip[data-tone='warning'] {
+  color: #f3cd7a;
+}
+.chip[data-tone='warning'] .dot {
+  background: #f0b440;
+}
+.chip[data-tone='danger'] {
+  color: #ff9a9a;
+}
+.chip[data-tone='danger'] .dot {
+  background: #ff6b6b;
+}
+.chip[data-tone='info'] {
+  color: #9cc3ff;
+}
+.chip[data-tone='info'] .dot {
+  background: #5b9dff;
+}
+
+.add {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  inline-size: var(--device-frame-width, 7.5rem);
+  max-inline-size: 100%;
+  aspect-ratio: 9 / 19;
+  border: 1.5px dashed hsl(var(--foreground) / 20%);
+  border-radius: 1.375rem;
+  color: hsl(var(--foreground-muted));
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-align: center;
+  padding-inline: 0.5rem;
+  transition:
+    border-color 160ms ease-out,
+    color 160ms ease-out,
+    background-color 160ms ease-out;
+}
+
+:where(a:hover, a:focus-visible) > .add {
+  border-color: hsl(var(--primary) / 60%);
+  color: hsl(var(--primary));
+  background-color: hsl(var(--primary) / 5%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(a:hover, a:focus-visible) .frame {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame,
+  .backdrop,
+  .content,
+  .add {
+    transition: none;
+  }
+}

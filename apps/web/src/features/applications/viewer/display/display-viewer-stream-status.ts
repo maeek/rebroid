@@ -24,7 +24,7 @@ export const frameAcknowledgementLabels = {
   sent: 'Sent'
 } as const satisfies Record<FrameAcknowledgementStatus, string>
 
-const statusCodes = new Set<ViewerStreamStatusCode>([
+const statusCodes = new Set<unknown>([
   'audio-disabled',
   'reconnecting',
   'first-frame-timeout',
@@ -32,141 +32,103 @@ const statusCodes = new Set<ViewerStreamStatusCode>([
   'session-expired',
   'session-ready',
   'stream-error'
-])
+] satisfies ViewerStreamStatusCode[])
+const statusSeverities = new Set<unknown>(['info', 'warning', 'error'] satisfies ViewerStreamStatusSeverity[])
+const renderers = new Set<unknown>(['webrtc-video', 'chromium-webcodecs', 'firefox-mse', 'webcodecs-webgl2-fallback'])
+const decoderPreferences = new Set<unknown>(['hardware', 'software', 'native'])
 
-const statusSeverities = new Set<ViewerStreamStatusSeverity>(['info', 'warning', 'error'])
+type Check = (value: unknown) => boolean
+const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object'
+const isString = (value: unknown): value is string => typeof value === 'string'
+const isBoolean: Check = value => typeof value === 'boolean'
+const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value)
+const isPositiveInteger = (value: unknown) => Number.isSafeInteger(value) && (value as number) > 0
+const isTransport: Check = value => value === 'webrtc' || value === 'websocket'
+const optional = (value: unknown, check: Check) => value === undefined || check(value)
+const fields = (record: Record<string, unknown>, keys: readonly string[], check: Check) =>
+  keys.every(key => check(record[key]))
+const optionalFields = (record: Record<string, unknown>, keys: readonly string[], check: Check) =>
+  keys.every(key => optional(record[key], check))
+const matches =
+  (pattern: RegExp): Check =>
+  value =>
+    isString(value) && pattern.test(value)
 
-export const isDisplayFrameSize = (value: unknown): value is DisplayFrameSize => {
-  if (!value || typeof value !== 'object') return false
-  const { width, height } = value as Record<string, unknown>
-  return (
-    typeof width === 'number' &&
-    Number.isSafeInteger(width) &&
-    width > 0 &&
-    typeof height === 'number' &&
-    Number.isSafeInteger(height) &&
-    height > 0
-  )
-}
+export const isDisplayFrameSize = (value: unknown): value is DisplayFrameSize =>
+  isRecord(value) && isPositiveInteger(value.width) && isPositiveInteger(value.height)
 
 const isDisplaySizePresentation = (value: unknown): value is DisplaySizePresentation => {
-  if (!value || typeof value !== 'object') return false
-  const { previous, current, elapsedMs } = value as Record<string, unknown>
+  if (!isRecord(value)) return false
+  const { previous, current } = value
   return (
     isDisplayFrameSize(previous) &&
     isDisplayFrameSize(current) &&
     (previous.width !== current.width || previous.height !== current.height) &&
-    (elapsedMs === undefined || (typeof elapsedMs === 'number' && Number.isFinite(elapsedMs) && elapsedMs >= 0))
+    optional(value.elapsedMs, elapsedMs => isFiniteNumber(elapsedMs) && elapsedMs >= 0)
   )
 }
 
 const isViewerFrameObservation = (value: unknown): value is ViewerFrameObservation => {
-  if (!value || typeof value !== 'object') return false
-  const { connectAt, presentedAt } = value as Record<string, unknown>
+  if (!isRecord(value)) return false
+  const { connectAt, presentedAt } = value
   return (
-    typeof connectAt === 'number' &&
-    Number.isFinite(connectAt) &&
+    isFiniteNumber(connectAt) &&
     connectAt > 0 &&
-    typeof presentedAt === 'number' &&
-    Number.isFinite(presentedAt) &&
+    isFiniteNumber(presentedAt) &&
     presentedAt <= 8.64e15 &&
     presentedAt >= connectAt
   )
 }
 
 export const isDisplayViewerStreamStatus = (value: unknown): value is ViewerStreamStatusMessage => {
-  if (!value || typeof value !== 'object') {
-    return false
-  }
-
-  const record = value as Record<string, unknown>
+  if (!isRecord(value)) return false
+  const { code, sessionId, closeCode } = value
   return (
-    record.type === viewerStreamStatusMessageType &&
-    typeof record.code === 'string' &&
-    statusCodes.has(record.code as ViewerStreamStatusCode) &&
-    typeof record.severity === 'string' &&
-    statusSeverities.has(record.severity as ViewerStreamStatusSeverity) &&
-    typeof record.blocking === 'boolean' &&
-    typeof record.message === 'string' &&
-    ((record.code !== 'session-expired' && record.code !== 'session-ready') ||
-      (typeof record.sessionId === 'string' && record.sessionId.length > 0)) &&
-    (record.consumerAttemptId === undefined ||
-      (typeof record.consumerAttemptId === 'string' && /^[a-z0-9-]{1,64}$/i.test(record.consumerAttemptId))) &&
-    (record.failureStage === undefined ||
-      (typeof record.failureStage === 'string' && /^[a-z0-9-]{1,48}$/i.test(record.failureStage))) &&
-    (record.closeCode === undefined ||
-      (typeof record.closeCode === 'number' &&
-        Number.isInteger(record.closeCode) &&
-        record.closeCode >= 1000 &&
-        record.closeCode <= 4999)) &&
-    (record.startup === undefined || isViewerFrameObservation(record.startup)) &&
-    (record.transport === undefined || record.transport === 'webrtc' || record.transport === 'websocket')
+    value.type === viewerStreamStatusMessageType &&
+    statusCodes.has(code) &&
+    statusSeverities.has(value.severity) &&
+    isBoolean(value.blocking) &&
+    isString(value.message) &&
+    ((code !== 'session-expired' && code !== 'session-ready') || (isString(sessionId) && sessionId.length > 0)) &&
+    optional(value.consumerAttemptId, matches(/^[a-z0-9-]{1,64}$/i)) &&
+    optional(value.failureStage, matches(/^[a-z0-9-]{1,48}$/i)) &&
+    (closeCode === undefined ||
+      (Number.isInteger(closeCode) && Number(closeCode) >= 1000 && Number(closeCode) <= 4999)) &&
+    optional(value.startup, isViewerFrameObservation) &&
+    optional(value.transport, isTransport)
   )
 }
 
-const optionalFiniteNumber = (value: unknown) =>
-  value === undefined || (typeof value === 'number' && Number.isFinite(value))
-
-const isEffectiveProfile = (value: unknown) => {
-  if (!value || typeof value !== 'object') {
-    return false
-  }
-  const profile = value as Record<string, unknown>
-  return (
-    (profile.transport === 'webrtc' || profile.transport === 'websocket') &&
-    typeof profile.codec === 'string' &&
-    typeof profile.maxSize === 'number' &&
-    Number.isFinite(profile.maxSize) &&
-    typeof profile.maxFps === 'number' &&
-    Number.isFinite(profile.maxFps) &&
-    typeof profile.bitrate === 'number' &&
-    Number.isFinite(profile.bitrate) &&
-    typeof profile.iFrameInterval === 'number' &&
-    Number.isFinite(profile.iFrameInterval) &&
-    typeof profile.audio === 'boolean' &&
-    (profile.control === undefined || typeof profile.control === 'boolean') &&
-    (profile.tunnel === undefined || typeof profile.tunnel === 'string') &&
-    (profile.actualEncoder === undefined || typeof profile.actualEncoder === 'string') &&
-    optionalFiniteNumber(profile.width) &&
-    optionalFiniteNumber(profile.height) &&
-    optionalFiniteNumber(profile.pixelRate) &&
-    (profile.h264ProfileLevelId === undefined || typeof profile.h264ProfileLevelId === 'string') &&
-    (profile.negotiatedH264ProfileLevelId === undefined || typeof profile.negotiatedH264ProfileLevelId === 'string') &&
-    (profile.sourceAttemptId === undefined || typeof profile.sourceAttemptId === 'string')
+const isEffectiveProfile = (value: unknown) =>
+  isRecord(value) &&
+  isTransport(value.transport) &&
+  isString(value.codec) &&
+  fields(value, ['maxSize', 'maxFps', 'bitrate', 'iFrameInterval'], isFiniteNumber) &&
+  isBoolean(value.audio) &&
+  optional(value.control, isBoolean) &&
+  optionalFields(value, ['width', 'height', 'pixelRate'], isFiniteNumber) &&
+  optionalFields(
+    value,
+    ['tunnel', 'actualEncoder', 'h264ProfileLevelId', 'negotiatedH264ProfileLevelId', 'sourceAttemptId'],
+    isString
   )
-}
 
-export const isDisplayViewerStreamMetrics = (value: unknown): value is ViewerStreamMetricsMessage => {
-  if (!value || typeof value !== 'object') {
-    return false
-  }
-
-  const record = value as Record<string, unknown>
-  return (
-    record.type === viewerStreamMetricsMessageType &&
-    record.version === 4 &&
-    (record.transport === 'webrtc' || record.transport === 'websocket') &&
-    record.fps === undefined &&
-    record.latencyMs === undefined &&
-    optionalViewerStreamMetricFields.every(field => optionalFiniteNumber(record[field])) &&
-    (record.displaySizePresentation === undefined || isDisplaySizePresentation(record.displaySizePresentation)) &&
-    (record.renderer === 'webrtc-video' ||
-      record.renderer === 'chromium-webcodecs' ||
-      record.renderer === 'firefox-mse' ||
-      record.renderer === 'webcodecs-webgl2-fallback') &&
-    (record.decoderPreference === undefined ||
-      record.decoderPreference === 'hardware' ||
-      record.decoderPreference === 'software' ||
-      record.decoderPreference === 'native') &&
-    (record.h264ProfileLevelId === undefined || typeof record.h264ProfileLevelId === 'string') &&
-    (record.negotiatedH264ProfileLevelId === undefined || typeof record.negotiatedH264ProfileLevelId === 'string') &&
-    (record.sourceAttemptId === undefined || typeof record.sourceAttemptId === 'string') &&
-    (record.consumerAttemptId === undefined || typeof record.consumerAttemptId === 'string') &&
-    (record.frameAcknowledgement === undefined ||
-      (typeof record.frameAcknowledgement === 'string' &&
-        Object.hasOwn(frameAcknowledgementLabels, record.frameAcknowledgement))) &&
-    isEffectiveProfile(record.effectiveProfile) &&
-    typeof record.collectedAt === 'number' &&
-    Number.isFinite(record.collectedAt)
-  )
-}
+export const isDisplayViewerStreamMetrics = (value: unknown): value is ViewerStreamMetricsMessage =>
+  isRecord(value) &&
+  value.type === viewerStreamMetricsMessageType &&
+  value.version === 4 &&
+  isTransport(value.transport) &&
+  value.fps === undefined &&
+  value.latencyMs === undefined &&
+  optionalFields(value, optionalViewerStreamMetricFields, isFiniteNumber) &&
+  optional(value.displaySizePresentation, isDisplaySizePresentation) &&
+  renderers.has(value.renderer) &&
+  optional(value.decoderPreference, preference => decoderPreferences.has(preference)) &&
+  optionalFields(
+    value,
+    ['h264ProfileLevelId', 'negotiatedH264ProfileLevelId', 'sourceAttemptId', 'consumerAttemptId'],
+    isString
+  ) &&
+  optional(value.frameAcknowledgement, ack => isString(ack) && Object.hasOwn(frameAcknowledgementLabels, ack)) &&
+  isEffectiveProfile(value.effectiveProfile) &&
+  isFiniteNumber(value.collectedAt)

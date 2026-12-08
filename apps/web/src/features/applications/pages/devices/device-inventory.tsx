@@ -20,8 +20,8 @@ import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
 import { AvailabilityNotice } from '../external-devices/availability-notice'
-import { DeviceTile } from '../external-devices/device-gallery'
-import styles from '../external-devices/device-gallery.module.css'
+import { ExternalDeviceInventoryTile } from '../external-devices/device-gallery'
+import { AddDeviceTile } from './add-device-tile'
 import {
   addDeviceAction,
   deviceAction,
@@ -154,7 +154,8 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
     canConnect: external?.canConnect === true,
     externalEnabled: external?.availability.enabled === true
   }
-  const add = addDeviceAction(managed.canCreate, access.canEnroll && access.externalEnabled && !externalError)
+  const canConnectMore = access.canEnroll && access.externalEnabled && !externalError
+  const add = addDeviceAction(managed.canCreate, canConnectMore)
   const retryInventory = () =>
     retry(async () => {
       router.refresh()
@@ -213,13 +214,13 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
       )
     if (device.kind === 'external')
       return (
-        <DeviceTile
+        <ExternalDeviceInventoryTile
           key={device.id + ':' + (device.connection.attachmentId ?? '')}
           device={device}
           canUse={owned && access.canConnect && access.externalEnabled}
           canPreview={!!external?.canPreview}
           identifier={identifier}
-          inventoryAction={{ label: primary.label, href: primary.href! }}
+          primaryAction={primary.href ? { label: primary.label, href: primary.href } : undefined}
         />
       )
     const match = packageMatch(device, filters.query)
@@ -229,10 +230,11 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
         className='min-w-0'
       >
         <AppsListItem
-          launcher
           liveScreenHref={primary.label === 'Open live screen' ? primary.href : null}
-          as='div'
           app={device}
+          detail={
+            identifier ? [device.apkLabel ?? device.apkPackageName, identifier].filter(Boolean).join(' · ') : undefined
+          }
           showOwner={!owned}
           canClone={managed.canCreate && !owned}
           canStart={owned && managed.canStart}
@@ -240,8 +242,14 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
           canDelete={managed.canDelete}
           canViewSnapshot={owned && managed.canViewSnapshots}
         />
-        {identifier && <p className='mt-1 px-1 text-center text-xs text-foreground-muted'>{identifier}</p>}
-        {match && <p className='break-all px-1 text-center text-xs text-foreground-muted'>{match}</p>}
+        {match && (
+          <p
+            className='truncate px-1.5 text-center text-xs text-foreground-muted'
+            title={match}
+          >
+            {match}
+          </p>
+        )}
       </li>
     )
   }
@@ -435,11 +443,14 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
                   <h2 className='font-medium'>Virtual devices</h2>
                 )}
                 {gallery ? (
-                  <AppGalleryGrid
-                    launcher
-                    label='Virtual devices'
-                  >
+                  <AppGalleryGrid label='Virtual devices'>
                     {managedRows.slice(managedPage.start, managedPage.end).map(renderDevice)}
+                    {managed.canCreate && managedPage.page === managedPage.total && (
+                      <AddDeviceTile
+                        href='/devices/new?kind=managed'
+                        label='New virtual device'
+                      />
+                    )}
                   </AppGalleryGrid>
                 ) : (
                   <ul className='divide-y divide-surface-border rounded-panel border border-surface-border bg-surface-panel'>
@@ -452,19 +463,27 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
             {externalRows.length > 0 && (
               <section
                 aria-label='External devices'
-                className={styles.gallery}
+                className='@container/gallery grid min-w-0 gap-3'
               >
                 <h2 className='font-medium'>External devices</h2>
-                <ul
-                  aria-label='External devices'
-                  className={
-                    gallery
-                      ? styles.track + ' ' + styles.inventoryTrack
-                      : 'divide-y divide-surface-border rounded-panel border border-surface-border bg-surface-panel'
-                  }
-                >
-                  {externalRows.slice(externalPage.start, externalPage.end).map(renderDevice)}
-                </ul>
+                {gallery ? (
+                  <AppGalleryGrid label='External devices'>
+                    {externalRows.slice(externalPage.start, externalPage.end).map(renderDevice)}
+                    {canConnectMore && externalPage.page === externalPage.total && (
+                      <AddDeviceTile
+                        href='/devices/new?kind=external'
+                        label='Connect a phone'
+                      />
+                    )}
+                  </AppGalleryGrid>
+                ) : (
+                  <ul
+                    aria-label='External devices'
+                    className='divide-y divide-surface-border rounded-panel border border-surface-border bg-surface-panel'
+                  >
+                    {externalRows.slice(externalPage.start, externalPage.end).map(renderDevice)}
+                  </ul>
+                )}
                 {pagination('External devices', externalPage)}
               </section>
             )}

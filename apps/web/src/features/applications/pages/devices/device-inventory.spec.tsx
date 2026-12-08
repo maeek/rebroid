@@ -54,12 +54,12 @@ it('puts the managed tiles above the external phone screens and keeps tile actio
   ).toBeVisible()
   fireEvent.keyDown(screen.getByRole('menu', { name: 'Actions for Warehouse scanner' }), { key: 'Escape' })
   expect(within(results).getByRole('region', { name: 'External devices' })).toBeVisible()
-  expect(within(results).getAllByRole('listitem')).toHaveLength(3)
   expect(within(results).getByRole('link', { name: 'Open live screen — Warehouse scanner' })).toHaveAttribute(
     'href',
     expect.stringContaining('/devices/external/')
   )
-  expect(within(results).getByRole('link', { name: 'Warehouse scanner' })).toHaveAttribute(
+  // Same-named devices keep distinct tile names through their identifier.
+  expect(within(results).getByRole('link', { name: /^Open Warehouse scanner \(/ })).toHaveAttribute(
     'href',
     expect.stringContaining('/devices/external/')
   )

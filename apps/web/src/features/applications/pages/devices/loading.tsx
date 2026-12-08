@@ -10,8 +10,6 @@ import { AppGalleryGrid } from '@/shared/ui/app-icon/app-gallery-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import { DeviceTileSkeleton } from '../external-devices/device-gallery'
-import styles from '../external-devices/device-gallery.module.css'
 
 const noop = () => {}
 export function DevicesLoading() {
@@ -75,11 +73,13 @@ export function DevicesLoading() {
                 <Skeleton className='h-(--page-header-control-size) w-20' />
               </div>
               {gallery ? (
-                <AppGalleryGrid
-                  launcher
-                  label='Virtual devices'
-                >
-                  <AppGalleryCard launcher />
+                <AppGalleryGrid label='Virtual devices'>
+                  {[0, 1, 2].map(position => (
+                    <AppGalleryCard
+                      key={position}
+                      launcher
+                    />
+                  ))}
                 </AppGalleryGrid>
               ) : (
                 <Skeleton className='h-16' />
@@ -89,16 +89,18 @@ export function DevicesLoading() {
           {source !== 'managed' && (
             <section
               aria-label='External devices'
-              className={styles.gallery}
+              className='@container/gallery grid min-w-0 gap-3'
             >
               <h2 className='font-medium'>External devices</h2>
               {gallery ? (
-                <ul
-                  aria-hidden
-                  className={styles.track + ' ' + styles.inventoryTrack}
-                >
-                  <DeviceTileSkeleton />
-                </ul>
+                <AppGalleryGrid label='External devices'>
+                  {[0, 1, 2].map(position => (
+                    <AppGalleryCard
+                      key={position}
+                      launcher
+                    />
+                  ))}
+                </AppGalleryGrid>
               ) : (
                 <Skeleton className='h-16' />
               )}

@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
-import { IconDeviceMobileOff, IconPhoto } from '@tabler/icons-react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { IconDeviceMobile, IconPlugConnectedX } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Skeleton } from '@/components/ui/skeleton'
+import { focusRingClassName } from '@/components/ui/surface'
 import { sendBff } from '@/lib/http/bff'
+import { cn } from '@/lib/utils'
 import {
   externalDeviceBffPath,
   type ExternalDevice,
@@ -17,29 +19,37 @@ import {
   externalDeviceViewerHref
 } from '@/shared/model/applications/external-device-links'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import {
+  DeviceFrame,
+  DeviceFrameSkeleton,
+  type DeviceFrameState,
+  type DeviceFrameStatus
+} from '@/shared/ui/device-frame/device-frame'
 import styles from './device-gallery.module.css'
 
-export function DeviceTile({
-  device,
-  canUse,
-  canPreview,
-  inventoryAction,
-  identifier
-}: {
-  device: ExternalDevice
-  canUse: boolean
+const frameStatus: Record<ExternalDevice['connection']['state'], DeviceFrameStatus> = {
+  disconnected: { label: 'Disconnected', tone: 'warning' },
+  connecting: { label: 'Connecting…', tone: 'info' },
+  awaiting_android_approval: { label: 'Approve on phone', tone: 'info' },
+  awaiting_usb_replug: { label: 'Replug USB', tone: 'warning' },
+  awaiting_verification: { label: 'Verify', tone: 'info' },
+  ready: { label: 'Connected', tone: 'success' },
+  offline: { label: 'Offline', tone: 'warning' }
+}
+
+const transportLabel: Record<ExternalDevice['transport'], string> = { usb: 'USB', tcp: 'Wi-Fi' }
+
+/** Captures the phone's screen while its tile is on screen, debounced so scrolling past doesn't request it. */
+function useScreenPreview(
+  node: RefObject<HTMLElement | null>,
+  deviceId: string,
+  attachmentId: string | null,
   canPreview: boolean
-  inventoryAction?: { label: string; href: string }
-  identifier?: string
-}) {
-  const statusId = useId()
-  const attachmentId = canUse && device.connection.state === 'ready' ? device.connection.attachmentId : null
-  const tile = useRef<HTMLAnchorElement>(null)
+) {
   const [preview, setPreview] = useState<string>()
-  const [imageRatio, setImageRatio] = useState<number>()
   useEffect(() => {
-    const node = tile.current
-    if (!node || !canPreview || !attachmentId || typeof IntersectionObserver === 'undefined') return
+    const element = node.current
+    if (!element || !canPreview || !attachmentId || typeof IntersectionObserver === 'undefined') return
     let controller: AbortController | undefined
     let timer: ReturnType<typeof setTimeout>
     const observer = new IntersectionObserver(([entry]) => {
@@ -51,10 +61,9 @@ export function DeviceTile({
       }
       const capture = new AbortController()
       controller = capture
-      // Debounce the capture so scrolling past a phone doesn't request its screen.
       timer = setTimeout(() => {
         void sendBff<ExternalDeviceScreenshot>(
-          `${externalDeviceBffPath}/${encodeURIComponent(device.id)}`,
+          `${externalDeviceBffPath}/${encodeURIComponent(deviceId)}`,
           { action: 'screenshot', attachmentId },
           'POST',
           capture.signal
@@ -65,24 +74,170 @@ export function DeviceTile({
           .catch(() => undefined)
       }, 250)
     })
-    observer.observe(node)
+    observer.observe(element)
     return () => {
       clearTimeout(timer)
       controller?.abort()
       observer.disconnect()
     }
-  }, [device.id, attachmentId, canPreview])
+  }, [node, deviceId, attachmentId, canPreview])
+  return [preview, setPreview] as const
+}
+
+function ExternalDeviceFrame({
+  device,
+  preview,
+  onPreviewError,
+  onPreviewLoad
+}: {
+  device: ExternalDevice
+  preview?: string
+  onPreviewError: () => void
+  onPreviewLoad?: (ratio: number) => void
+}) {
+  const state = device.connection.state
+  const offline = state === 'disconnected' || state === 'offline'
+  let frameState: DeviceFrameState = 'idle'
+  if (state === 'ready') frameState = 'live'
+  else if (offline) frameState = 'off'
+  return (
+    <DeviceFrame
+      state={frameState}
+      status={{ ...frameStatus[state], title: externalDeviceStatusLabel[state] }}
+      media={
+        preview ? (
+          <img
+            src={preview}
+            alt={`Screen preview of ${device.name}`}
+            onLoad={event => {
+              const { naturalWidth, naturalHeight } = event.currentTarget
+              if (naturalWidth && naturalHeight) onPreviewLoad?.(naturalWidth / naturalHeight)
+            }}
+            onError={onPreviewError}
+          />
+        ) : undefined
+      }
+    >
+      {preview ? null : offline ? (
+        <IconPlugConnectedX
+          aria-hidden
+          className='size-6'
+          stroke={1.5}
+        />
+      ) : (
+        <IconDeviceMobile
+          aria-hidden
+          className='size-6'
+          stroke={1.5}
+        />
+      )}
+    </DeviceFrame>
+  )
+}
+
+/** The inventory tile: the same frame, name and detail line as a virtual device. */
+export function ExternalDeviceInventoryTile({
+  device,
+  canUse,
+  canPreview,
+  primaryAction,
+  identifier
+}: {
+  device: ExternalDevice
+  canUse: boolean
+  canPreview: boolean
+  primaryAction?: { label: string; href: string }
+  identifier?: string
+}) {
+  const statusId = useId()
+  const attachmentId = canUse && device.connection.state === 'ready' ? device.connection.attachmentId : null
+  const tile = useRef<HTMLAnchorElement>(null)
+  const [preview, setPreview] = useScreenPreview(tile, device.id, attachmentId, canPreview)
+  const detail = [transportLabel[device.transport], identifier].filter(Boolean).join(' · ')
+  const deviceHref = externalDeviceHref(device.id)
+  const quickAction = primaryAction && primaryAction.href !== deviceHref ? primaryAction : undefined
+  return (
+    <li
+      data-external-device={device.id}
+      className='group/launcher relative min-w-0 rounded-panel'
+    >
+      <Link
+        ref={tile}
+        href={deviceHref}
+        prefetch={false}
+        aria-label={identifier ? `Open ${device.name} (${identifier})` : `Open ${device.name}`}
+        aria-describedby={statusId}
+        className={cn(focusRingClassName, 'block rounded-panel touch:select-none')}
+      >
+        <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
+          <ExternalDeviceFrame
+            device={device}
+            preview={canPreview && attachmentId ? preview : undefined}
+            onPreviewError={() => setPreview(undefined)}
+          />
+          <span
+            className='mt-2.5 line-clamp-2 w-full text-sm leading-5 font-medium [overflow-wrap:anywhere]'
+            title={device.name}
+          >
+            {device.name}
+          </span>
+          <span
+            className='block h-4 w-full truncate text-xs leading-4 text-foreground-muted'
+            title={detail}
+          >
+            {detail}
+          </span>
+          <span
+            id={statusId}
+            className='sr-only'
+          >
+            {externalDeviceStatusLabel[device.connection.state]}
+          </span>
+        </div>
+      </Link>
+      {quickAction ? (
+        <div className='pointer-events-none absolute inset-x-1.5 top-3 flex justify-center opacity-0 transition-opacity group-hover/launcher:opacity-100 focus-within:opacity-100 motion-reduce:transition-none [@media(hover:none)]:hidden'>
+          <div className='flex aspect-[9/19] w-(--device-frame-width,7.5rem) max-w-full items-center justify-center'>
+            <Link
+              href={quickAction.href}
+              prefetch={false}
+              aria-label={`${quickAction.label} — ${device.name}`}
+              className={cn(
+                focusRingClassName,
+                'pointer-events-auto inline-flex h-8 items-center rounded-full bg-white px-3 text-sm font-medium text-black shadow-floating hover:bg-white/90'
+              )}
+            >
+              {quickAction.label.replace(/…$/, '')}
+            </Link>
+          </div>
+        </div>
+      ) : null}
+    </li>
+  )
+}
+
+export function DeviceTile({
+  device,
+  canUse,
+  canPreview
+}: {
+  device: ExternalDevice
+  canUse: boolean
+  canPreview: boolean
+}) {
+  const statusId = useId()
+  const attachmentId = canUse && device.connection.state === 'ready' ? device.connection.attachmentId : null
+  const tile = useRef<HTMLAnchorElement>(null)
+  const [preview, setPreview] = useScreenPreview(tile, device.id, attachmentId, canPreview)
+  const [imageRatio, setImageRatio] = useState<number>()
   const size = device.connection.displaySize
   const ratio = imageRatio ?? (size ? size.width / size.height : undefined)
   const offline = ['disconnected', 'offline'].includes(device.connection.state)
-  const Placeholder = offline ? IconDeviceMobileOff : IconPhoto
   const connectionHref = externalDeviceHref(device.id, 'connection')
   let action = 'Connection details'
   if (attachmentId) action = 'Open live screen'
   else if (canUse && offline) action = 'Connect…'
-  const actionHref =
-    inventoryAction?.href ?? (attachmentId ? externalDeviceViewerHref(device.id, attachmentId) : connectionHref)
-  const actionLabel = inventoryAction?.label ?? action
+  const actionHref = attachmentId ? externalDeviceViewerHref(device.id, attachmentId) : connectionHref
   return (
     <li
       data-external-device={device.id}
@@ -93,66 +248,30 @@ export function DeviceTile({
         ref={tile}
         href={actionHref}
         prefetch={false}
-        aria-label={`${actionLabel} — ${device.name}`}
+        aria-label={`${action} — ${device.name}`}
         aria-describedby={statusId}
         className={styles.tile}
       >
-        <div className={styles.frame}>
-          {preview && canPreview && attachmentId ? (
-            <img
-              src={preview}
-              alt={`Screen preview of ${device.name}`}
-              onLoad={event => {
-                const { naturalWidth, naturalHeight } = event.currentTarget
-                if (naturalWidth && naturalHeight) setImageRatio(naturalWidth / naturalHeight)
-              }}
-              onError={() => setPreview(undefined)}
-            />
-          ) : (
-            <Placeholder
-              aria-hidden
-              size={24}
-              stroke={1.5}
-            />
-          )}
-        </div>
-        {inventoryAction ? null : (
-          <span
-            className={styles.name}
-            title={device.name}
-          >
-            {device.name}
-          </span>
-        )}
-        {inventoryAction ? null : (
-          <>
-            <span
-              id={statusId}
-              className={styles.status}
-            >
-              {externalDeviceStatusLabel[device.connection.state]}
-            </span>
-          </>
-        )}
+        <ExternalDeviceFrame
+          device={device}
+          preview={canPreview && attachmentId ? preview : undefined}
+          onPreviewError={() => setPreview(undefined)}
+          onPreviewLoad={setImageRatio}
+        />
+        <span
+          className={styles.name}
+          title={device.name}
+        >
+          {device.name}
+        </span>
+        <span className={styles.status}>{transportLabel[device.transport]}</span>
+        <span
+          id={statusId}
+          className='sr-only'
+        >
+          {externalDeviceStatusLabel[device.connection.state]}
+        </span>
       </Link>
-      {inventoryAction && (
-        <div className={styles.caption}>
-          <Link
-            className={styles.name}
-            title={device.name}
-            href={externalDeviceHref(device.id)}
-          >
-            {device.name}
-          </Link>
-          <span
-            id={statusId}
-            className={styles.status}
-          >
-            {externalDeviceStatusLabel[device.connection.state]}
-          </span>
-          {identifier && <span className={styles.status}>{identifier}</span>}
-        </div>
-      )}
       {attachmentId && (
         <Link
           href={connectionHref}
@@ -171,7 +290,7 @@ export function DeviceTileSkeleton() {
   return (
     <li className={styles.item}>
       <div className={styles.tile}>
-        <Skeleton className={styles.screenPlaceholder} />
+        <DeviceFrameSkeleton />
         <Skeleton
           as='span'
           className={`${styles.name} h-4 w-20 max-w-full`}

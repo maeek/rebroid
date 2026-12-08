@@ -5,12 +5,14 @@ export const InventoryPreview = ({
   partial = false,
   outage = false,
   empty = false,
-  enrollOnly = false
+  enrollOnly = false,
+  snapshots = false
 }: {
   empty?: boolean
   outage?: boolean
   partial?: boolean
   enrollOnly?: boolean
+  snapshots?: boolean
 }) => (
   <DeviceInventory
     managed={{
@@ -18,7 +20,8 @@ export const InventoryPreview = ({
       orchestratorError: outage ? 'Unavailable' : null,
       appsLoadedAt: outage ? undefined : 1,
       apps: empty ? [] : inventoryPreviewManaged.apps,
-      canCreate: !enrollOnly
+      canCreate: !enrollOnly,
+      canViewSnapshots: snapshots
     }}
     externalError={partial || outage}
     external={
