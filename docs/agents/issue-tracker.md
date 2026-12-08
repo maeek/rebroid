@@ -1,6 +1,6 @@
 # GitHub issue tracker
 
-Issues and specs live in GitHub Issues for `maeek/rebroid`. Use `gh` with `--repo maeek/rebroid` for issue operations. Use explicit `repos/maeek/rebroid/…` paths for `gh api` calls. Prefix shell commands with `rtk`.
+Issues and specs live in GitHub Issues for `maeek/rebroid`. Use `gh` with `--repo maeek/rebroid` for issue operations. Use explicit `repos/maeek/rebroid/…` paths for `gh api` calls. Prefix shell commands with `rtk` when it is installed. Create, edit, label, assign, comment on or close issues only when the user asks.
 
 ## Issue operations
 

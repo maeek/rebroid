@@ -1,5 +1,7 @@
 # Display sidecar
 
+Streams Android screens to browsers. It runs ADB and scrcpy against each device, relays video and audio over WebSocket or through the Go WebRTC bridge in [`webrtc-bridge`](webrtc-bridge), and forwards input. The same image runs as `display-sidecar` for virtual devices and as `external-adb` for USB and TCP devices.
+
 ## Development
 
 Follow the [local setup](../../CONTRIBUTING.md#local-development), then run from the repository root:
@@ -8,41 +10,55 @@ Follow the [local setup](../../CONTRIBUTING.md#local-development), then run from
 ./apps/display-sidecar/dev.sh
 ```
 
-The launcher builds the service and viewer. Live streaming needs an ADB target and the scrcpy
-server artifact. The [Compose image](Dockerfile) bundles the server and WebRTC bridge.
-
-## Configuration and access
-
-See [local examples](.env.example) and the [sidecar configuration](src/modules/shared/sidecar-config.service.ts)
-for media ports, session limits and encoder settings.
-
-For external USB and TCP devices, configure the [ADB broker](../../docs/deployment.md#external-android-devices).
-
-## Verification
+Live streaming needs an ADB target and the scrcpy server artifact; the [Dockerfile](Dockerfile) bundles both the server and the WebRTC bridge. Settings are parsed in [sidecar-config.service.ts](src/modules/shared/sidecar-config.service.ts).
 
 ```bash
 pnpm --filter @rebroid/display-sidecar typecheck
 pnpm --filter @rebroid/display-sidecar test
-pnpm --filter @rebroid/display-sidecar build
+cd apps/display-sidecar/webrtc-bridge && go test ./...
 ```
-
-Run `go test ./...` from `apps/display-sidecar/webrtc-bridge` for bridge changes.
-For changes to ADB or scrcpy lifecycle ordering, follow the [Redroid verification requirements](../../docs/display-streaming.md#protected-scrcpy-lifecycle).
 
 ### Android text entry
 
-The automation text command uses Android key events first. When Android cannot map
-the text to key events, the sidecar pushes a temporary UI Automator helper to the
-device. It inserts text at the selection in the focused editable field and checks
-the value Android reports. The helper requires an unmasked field and a known
-selection when it contains text. It leaves the clipboard and IME alone.
+Text input uses Android key events first. When Android cannot map the text, the sidecar pushes a small UI Automator helper ([android-input](android-input)) that inserts text into the focused field without touching the clipboard or IME. To rebuild it locally, set `ANDROID_HOME` to an SDK with Platform 35 and Build Tools 35.0.0, put JDK 21 on the path, and run `sh apps/display-sidecar/android-input/build.sh`. To run the device regression, focus a text field containing only `rebroid-input-test`, set `REBROID_INPUT_TEST_SERIAL` to the device's ADB serial and run the test suite.
 
-To run the device regression, focus a test text field containing only
-`rebroid-input-test`, set `REBROID_INPUT_TEST_SERIAL` to its ADB serial, and run
-the sidecar test suite. It checks exact Unicode insertion and cursor placement.
+## Protected scrcpy lifecycle
 
-Docker compiles `android-input/FocusedTextInput.java` in a dedicated build stage
-and copies the DEX jar into the runtime image. For local device testing, set
-`ANDROID_HOME` to an SDK with Platform 35 and Build Tools 35.0.0. With JDK 21
-on the path, run `sh apps/display-sidecar/android-input/build.sh` from the
-repository root. Its output goes under the ignored `dist/android-input/` directory.
+ADB commands, listener registration, socket acquisition (video, then audio, then control), process launch, retry and cleanup are order-sensitive. Do not reorder or merge these steps for style. A consumer disconnect releases only its own transport and must not stop the source's ADB connection or scrcpy process.
+
+Each capture attempt uploads a temporary scrcpy JAR to `/data/local/tmp` with a signed `rebroid-scrcpy-*` name; the sidecar removes it when the source stops, and the broker cleans up leftovers when a device is verified again.
+
+Changes to this ordering require a manual run against real ReDroid and external devices. Record the before and after results in the pull request.
+
+## Manual verification
+
+Use a native Linux host with a rootful engine and binder support. Record the host, engine, Android image, scrcpy version, requested and effective stream profiles, relevant logs and results.
+
+| Area      | Coverage                                                                                                                                                                               |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Android   | ReDroid 13–16 images and a physical phone over USB and TCP. First frame and input work.                                                                                                |
+| Transport | WebRTC and WebSocket, in Chromium and Firefox, directly and through the edge.                                                                                                          |
+| Media     | Video with audio on and off; audible output; toggling and reopening.                                                                                                                   |
+| Input     | Touch, keyboard (including non-ASCII text), clipboard, scrolling, pinch, ADB fallback.                                                                                                 |
+| Lifecycle | Two viewers on one device, closing one, closing the last and waiting out the 30-second grace period, failed startup, unplugging during capture, ADB server restart, broker recreation. |
+| Cleanup   | No new `/data/local/tmp/rebroid-scrcpy-*.jar` files remain after the scenarios above.                                                                                                  |
+| Access    | Revoking permissions or the account session during a stream ends control and media.                                                                                                    |
+| Rotation  | Portrait to landscape and back keeps touch mapping correct on each transport.                                                                                                          |
+
+To exercise the ADB transport fixture with the built image:
+
+```bash
+docker run --rm --pull=never --platform linux/amd64 --network none -i \
+  --entrypoint node localhost/rebroid/display-sidecar:local --input-type=module \
+  < apps/display-sidecar/scripts/adb-transport-spike.mjs
+```
+
+### WebRTC capacity benchmark
+
+From `apps/display-sidecar/webrtc-bridge`:
+
+```bash
+WEBRTC_BENCH_PEERS=8,32,64,96 go test -run '^TestWebRTCCapacity$' -v -count=1
+```
+
+Set `WEBRTC_BENCH_LINK=remote` to simulate a shared 32 Mbps link with 15 ms latency, and `WEBRTC_BENCH_SECONDS` to change the measured duration.

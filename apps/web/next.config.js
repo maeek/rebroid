@@ -19,6 +19,8 @@ const nextConfig = {
   // disabled so same-origin viewer routes do not trigger redirect loops.
   skipTrailingSlashRedirect: true,
   experimental: {
+    // Keep `next dev` from writing CLI upgrade instructions into AGENTS.md.
+    agentUpgrade: false,
     proxyClientMaxBodySize: '4mb',
     serverActions: {
       bodySizeLimit: process.env.NEXT_SERVER_ACTIONS_BODY_SIZE_LIMIT || '4mb'

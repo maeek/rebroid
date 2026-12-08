@@ -2,10 +2,17 @@
 
 ## Development and verification
 
-- Prefix shell commands with `rtk`. Use Node.js 24 and pnpm through Corepack.
+- Prefix shell commands with `rtk` when it is installed. Use Node.js 24 and pnpm through Corepack.
 - Run the owning workspace's check for a local change. Use `pnpm check` from the root for cross-app changes. Report any relevant checks you could not run.
-- Follow [Contributing](CONTRIBUTING.md) for local setup, API contract generation and dependency updates. Use the root workspace and shared catalog for dependency changes.
-- During prerelease, edit the initial SQLite schemas directly. When testing against existing state, follow the [reset procedures](docs/operations.md#stored-state).
+- Follow [Contributing](CONTRIBUTING.md) for architecture, local setup, API contract generation and dependency updates. Use the root workspace and shared catalog for dependency changes.
+- During prerelease, edit the initial SQLite schemas directly instead of adding migrations.
+
+## Safety
+
+- Ask before running anything that deletes state: the reset scripts with `--execute`, `docker compose down -v`, or removing volumes, containers, networks or images. The reset scripts act on every Rebroid resource the current engine can see, not only this checkout's.
+- Do not start, stop or reconfigure a deployed Rebroid stack, the host firewall or the container engine unless asked. Use the [test stack](CONTRIBUTING.md#local-development) for container testing, and never on a host with an active deployment.
+- Never commit or print secrets, generated credentials, `.env` files, local databases or private APKs. Use test values in `.env.example` files.
+- Create, edit, comment on or close GitHub issues and pull requests only when the user asks.
 
 ## Code placement
 
@@ -22,8 +29,13 @@
 - Firewall changes share the per-app policy gate. Guard restricted startup before Docker starts. Preserve protection until policy installation succeeds or the runtime is confirmed stopped or removed. A bulk replacement requires complete inventory. Stage changes before applying host rules, commit the forwarding jump and chains atomically, and recover from the last committed rules after rollback failure.
 - Preserve the identity and ordering of workflow runs and events through cancellation, replay and restart. Reauthorize the account, commands and target before preparation. Bind mutating AI actions to fresh evidence. Raw AI shell access requires a separately authorized one-run allowlist.
 - Gate new work on the owning feature's effective state. Preserve the feature's disable policy, permission checks, revocation and cleanup paths. Account changes commit pending viewer revocation with the access change. Verify the initiating session and capabilities again after minting a viewer grant.
-- The display sidecar owns scrcpy sources. A consumer disconnect releases its own transport. Changes to ADB or scrcpy startup, socket acquisition, retry or cleanup ordering require the [manual Redroid verification](docs/display-streaming.md#protected-scrcpy-lifecycle).
+- The display sidecar owns scrcpy sources. A consumer disconnect releases its own transport. Changes to ADB or scrcpy startup, socket acquisition, retry or cleanup ordering require the [manual ReDroid verification](apps/display-sidecar/README.md#protected-scrcpy-lifecycle).
 - Keep APK publication, owner records and orphan deletion serialized by content hash. The managed GApps worker runs without root, secrets or the Docker socket. Hold its operation slot through cancellation and cleanup.
 - Use `getCurrentUser()` for protected web operations. The protected routing shell and forced-password-change completion flow may use `getAuthenticatedUser()`. Keep secrets and raw upstream failures out of public results, client bundles and logs.
 
-Update the relevant [usage guide](README.md#documentation) when setup or an operator procedure changes. Keep research, proposals and review notes in the ignored `docs/research/` directory. For GitHub issue operations, follow the [issue tracker guide](docs/agents/issue-tracker.md).
+## Documentation
+
+- `README.md` and `docs/` are for people running Rebroid: setup, configuration, usage and troubleshooting. Keep them short and free of implementation details. Update the relevant [guide](README.md#documentation) when setup, configuration or an operator procedure changes.
+- Architecture and development detail belongs in `CONTRIBUTING.md` or the owning app's `README.md`.
+- Keep research, proposals and review notes in the ignored `docs/research/` directory.
+- For GitHub issue operations, follow the [issue tracker guide](docs/agents/issue-tracker.md).

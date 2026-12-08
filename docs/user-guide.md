@@ -1,0 +1,114 @@
+# User guide
+
+A tour of the Rebroid console. What you see depends on your account's permissions; administrators see everything.
+
+Press **⌘K** (**Ctrl+K** on Windows and Linux) on any page to search pages, devices and workflows. On a phone, use **Shortcuts** in the bottom navigation.
+
+## Virtual devices
+
+1. Open **Devices → Add device → Create virtual device** and give it a name.
+2. Review the Android image and outbound network access. Expand **Customize** for more options. To install an app at first boot, select an APK.
+3. Create the device and follow provisioning on its overview. When Android is ready, choose **Open live screen**.
+
+To start from an APK you already uploaded, open **APK library**, select it and choose **Create device with this APK**.
+
+**Profiles.** A device keeps its Android data in a profile. Persistent profiles survive stops; temporary profiles are discarded. The stop confirmation tells you which data will be lost.
+
+**Files.** Use the device's **Files** tab to upload and download files. It opens in Android's Downloads folder.
+
+**Recovery.** If Start or Restart cannot recover a device, stop it and choose **Runtime actions → Recreate runtime**. This replaces the container and network and keeps profiles and settings.
+
+**Clean up on stop.** Under **Administration → Platform settings → Android defaults → App cleanup**, enable **Clean up Docker resources when an app stops** to remove the container and network every time a device stops. Persistent profiles are kept.
+
+## Live viewer
+
+- **Input.** Click or touch to interact. Turn on **Keyboard capture** to type with your own keyboard layout.
+- **Clipboard.** With keyboard capture on, **⌘V**/**Ctrl+V** pastes local text into Android and **⌘C**/**Ctrl+C** copies Android's selection to your browser. **Device clipboard** in the toolbar transfers text manually.
+- **Streaming settings.** Switch between WebRTC and WebSocket, change quality, enable **Sound capture**, and see stream diagnostics.
+- **Mini-player.** On desktop, the screen follows you in a mini-player as you move between pages.
+
+If the picture freezes or keeps reconnecting, see [Viewer problems](operations.md#viewer-problems).
+
+## External Android devices
+
+An administrator must first enable and configure [external devices](deployment.md#external-android-devices).
+
+1. Choose **Devices → Add device → Connect existing device**.
+2. Pair the device:
+   - **Wireless (Android 11+).** On the phone, open **Developer options → Wireless debugging → Pair device with QR code** and scan the code. If that fails, choose **Pairing code** in Rebroid and use **Pair device with pairing code** on the phone.
+   - **TCP address.** For older devices and VMs, choose **Enter TCP address manually**. The address must be in an approved network; administrators can choose **Allow this device address** in the dialog.
+   - **USB.** An administrator selects a phone on an approved USB port. Approve debugging on the phone.
+3. Verify the device. Rebroid sends a notification with a six-digit code to the phone; enter it within two minutes. For a VM, choose **Other verification methods** and follow the instructions.
+4. Choose **Open live screen**.
+
+Opening the viewer does not wake the screen or sync the clipboard. If the device's address or port changes, disconnect and choose **Connection → Use a new address or port**. **Device actions (…) → Forget device** removes the registration; revoke debugging authorization on the phone to remove its trust in Rebroid.
+
+## APK library
+
+**APK library** lists your uploads and APKs shared with you. Choose **Upload APK** or drop files on the page. **Only me** keeps an APK private; administrators can choose **All library users** to share it.
+
+If an upload fails, check **Max APK size** in platform settings and your reverse proxy's request size limit.
+
+Reviewers with the relevant permissions can inspect every APK, delete unused files and block an exact file (SHA-256) or a whole package name under **Administration → Review and audit → APK review**.
+
+## Workflows
+
+![Visual editor showing a workflow’s step sequence and the settings for one step](images/workflow-editor.webp)
+
+1. Open **Workflows → New workflow**.
+2. In **Visual editor**, choose **Add step** and pick from the catalog. Select a step to configure it; drag to reorder. Switch to **YAML** to edit the same workflow as text.
+3. Choose **Save**, then **Run on device…** and pick a device.
+
+The run opens with a summary and an event timeline. **Run history** lists earlier runs with their step results, OCR previews and errors.
+
+**Common steps.** `android.waitForText` and `android.tapText` wait for and tap an on-screen label (exact match by default; set `match: contains` for partial matches). `vision.locate` finds text drawn on screen; only tap its coordinates when the outcome is `found`.
+
+**Inputs.** Choose **Add input** above **Step sequence** to declare a value, such as a text input `releaseName`, then choose **Use variable** on a step field to use it. Secret inputs are write-only and stored encrypted.
+
+**Import and export.** **Export workflow** downloads YAML that you can import on another installation.
+
+### Schedules
+
+Open **Schedules → New schedule**, or **More workflow actions → Schedule workflow…** from a workflow, and pick the workflow, target device and time. **Start app if needed** starts a stopped virtual device before the run. External devices must be connected and verified when the run starts.
+
+### Incoming webhooks
+
+1. Open **All triggers → Incoming webhooks** and create an endpoint. Copy its URL into the sending service.
+2. Add a listener for each workflow to run, with its target device and inputs. A listener can map values from the JSON body to inputs, for example `/release/tag` to `releaseName`.
+3. In **Webhook details**, choose the allowed HTTP methods and an optional expiry. Allowing GET means simply opening the URL triggers the workflows.
+
+Send an `Idempotency-Key` header to make retries safe. Rotating the URL invalidates the old one for every listener.
+
+### AI
+
+Once an administrator has [configured an AI provider](operations.md#ai-providers):
+
+- Open a running device's **AI agent** tab and describe a task. The agent uses screenshots, Android UI data and OCR to act.
+- In the workflow editor, choose **Draft with AI**, describe the steps, and apply the draft to review it before saving.
+
+### Run history retention
+
+Finished runs are kept for seven days by default. Administrators can change this with **Run history retention** on the **Workflows** page.
+
+## API tokens
+
+Accounts with **Use personal API tokens** can create tokens under **Account → Security**. Send `Authorization: Bearer <token>` to `/api/public/v1`. **API reference** in the account menu opens an interactive API explorer for your installation.
+
+## Outbound network access
+
+Each device's **Network** tab controls where Android can connect:
+
+- **Approved destinations only** allows Rebroid itself and platform defaults. Add other IPv4 addresses or CIDR ranges under **Additional IPv4 destinations**.
+- **Unrestricted** allows all outbound traffic and requires the matching permission.
+
+**Save network access** applies the policy to a running device immediately. If enforcement cannot be confirmed, use **Retry enforcement**. Administrators see every device's policy under **Administration → Device infrastructure → Firewall**, where **Sync all rules** reapplies them.
+
+## Container terminal
+
+Administrators can open a shell in a running Android container under **Administration → Device infrastructure → Containers → Terminal**. Shells close after five minutes without input or 30 minutes in total. ReDroid containers are privileged, so a shell there can reach the host.
+
+## Accounts and security
+
+- **Account → Security** changes your password, sets up MFA and recovery codes, and signs out other sessions.
+- **Administration → Users & groups** manages accounts. Permissions are granted through groups; a user's **Permissions** tab shows which group grants each one.
+- **Administration → Review and audit → Audit log** records sign-ins and administrative actions.

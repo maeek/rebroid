@@ -1,268 +1,127 @@
 # Operations
 
-## Android GPU rendering
+Commands below use the base Compose file. Add any overlays you deployed with, such as `-f deploy/compose.release.yaml`.
 
-Use the [Linux GPU setup guide](deployment.md#android-gpu-rendering-on-linux)
-to configure a render node on the Docker host. Saving records a platform setting.
-The **Hardware Acceleration** section under **Administration → Platform settings → Android defaults** shows when recorded runtime
-configuration differs from the saved setting and counts runtimes whose configuration is unknown.
-Verify GPU activity using the renderer reported by Android.
+## Health and logs
 
-If Start reports a device mapping problem, check that the configured render node
-exists on the Docker daemon's host and that a deployment device mapping does not
-use its container path for another device. If Android fails to boot with GPU
-rendering, select **Software** under **Hardware Acceleration**, save, then use the
-normal stopped application Start flow. This replaces the runtime when needed and
-keeps persistent profile volumes.
+**Administration → System health → Service status** shows the state of every service. For the managed display service and the external device broker, **View logs** opens the container's recent output.
 
-## Health checks
-
-Compose publishes the edge's HTTPS port and the display sidecar's WebRTC media port.
-Use the internal service network or a local development listener for internal HTTP checks.
-
-| Service         | Endpoint                                                | Meaning                                              |
-| --------------- | ------------------------------------------------------- | ---------------------------------------------------- |
-| Edge            | `/edge-health`                                          | HTTPS ingress liveness.                              |
-| Web             | `/login`                                                | Web container health check.                         |
-| Orchestrator    | `/health/live`                                          | Process liveness.                                    |
-| Orchestrator    | `/health/ready`                                         | Required Docker dependency readiness.                |
-| Orchestrator    | `/api/v1/diagnostics` and `/api/v1/diagnostics/summary` | Authenticated full and shallow diagnostics.          |
-| Orchestrator    | `/api/v1/metrics` and `/api/v1/metrics/docker`          | Authenticated metrics and Docker access diagnostics. |
-| Display sidecar | `/health/live` and `/health/ready`                      | Process health.                                      |
-| Firewall agent  | `/v1/health` on the private Unix socket                 | Committed firewall policy readiness.                 |
-| OCR sidecar     | `/health/live` and `/health`                            | Liveness and model readiness.                        |
-
-The orchestrator and display container health checks use liveness. The OCR container health check
-uses model readiness and becomes healthy after warmup.
-If a firewall update cannot be saved and rollback also fails, firewall health reports the
-recovery failure. The next authenticated policy command first restores the committed rules.
-
-## Docker troubleshooting
-
-Open **Device infrastructure → Docker overview → Infrastructure diagnostics** to check failed requests, retries, queue depth, and slow operations. For a local engine, check the socket path under **Connection**. Use **Operation limits → Edit limits** to adjust concurrency or long-operation timeouts.
-
-On the Linux host, collect evidence around the failure time:
+From the host:
 
 ```bash
-curl --unix-socket /var/run/docker.sock http://localhost/_ping
-docker version
+docker compose -f deploy/compose.yaml ps
+docker compose -f deploy/compose.yaml logs --tail 200 orchestrator
+```
+
+Service names are `edge`, `web`, `orchestrator`, `display-sidecar`, `external-adb`, `ocr-sidecar` and `firewall-agent`. The only health endpoint exposed on the host is `https://<host>:3443/edge-health`. The OCR service becomes healthy only after its models have loaded, which can take a few minutes on first start.
+
+## Troubleshooting
+
+### Android does not start
+
+- Check the device's **Diagnostics** tab for logs and **Startup timings**.
+- If the container exits immediately, check binder support with the [ReDroid host checks](deployment.md#redroid-host-checks).
+- If you enabled GPU rendering, switch back to **Software** under **Administration → Platform settings → Android defaults** and start the device again.
+- If Android boots but ADB times out, use **Restart display service** under **Administration → Device infrastructure → Managed display service** (this interrupts open viewers) and retry.
+- If Start and Restart both fail, stop the device and choose **Runtime actions → Recreate runtime**.
+
+### Viewer problems
+
+Open **Streaming settings** in the viewer to see the transport, Android image and latest stream error.
+
+- **Works locally but not remotely.** Check WebSocket support on your proxy and UDP reachability for WebRTC. See [Reverse proxy](deployment.md#reverse-proxy).
+- **Frozen picture or repeated reconnects.** Switch transport between WebRTC and WebSocket in **Streaming settings**. Check `display-sidecar` (or `external-adb`) logs around the time of the failure.
+- **`h264_profile_incompatible` on an external device.** The phone's encoder produced a format the browser cannot play over WebRTC. Use **WebSocket**.
+- **No audio.** Make sure the app is playing sound and **Sound capture** is on. Android 11 and older external devices do not support audio capture.
+- **Choppy video on the viewing machine.** Check that hardware video decoding is enabled in the browser.
+
+### Container engine problems
+
+Open **Administration → Device infrastructure → Docker overview → Infrastructure diagnostics** to see failed and slow requests. **Operation limits → Edit limits** adjusts concurrency and timeouts. On the host:
+
+```bash
 docker info
-journalctl -xu docker.service --since "15 minutes ago"
+journalctl -u docker.service --since "15 minutes ago"
 df -h /var/lib/docker
-df -i /var/lib/docker
 ```
 
-| Evidence                               | Next check                                                 |
-| -------------------------------------- | ---------------------------------------------------------- |
-| Slow requests without a daemon restart | Image builds, transfers, cleanup, and competing host work. |
-| Daemon restart or OOM                  | Docker service and kernel logs, host memory limits.        |
-| Disk or inode exhaustion               | Engine storage capacity before retrying.                   |
-| Failure after an engine update         | Engine version and API compatibility.                      |
-| Android exits immediately              | [ReDroid host checks](deployment.md#redroid-host-checks).  |
-| Viewer reconnects repeatedly           | [Display diagnostics](display-streaming.md#diagnostics).   |
+Slow or failing engine requests usually come from a full disk, an engine restart, memory pressure or heavy image builds on the same host.
 
-### Slow display-network attachment
+### APK uploads fail
 
-Boot observation and network attachment overlap. Correlate events by reservation and runtime
-before comparing durations.
+Check **Max APK size** in platform settings and the request body limit on any reverse proxy (at least 513 MiB for 512 MB APKs). The error shown in the console includes a request ID you can search for in the `web` and `orchestrator` logs.
 
-| Where the time goes | What to inspect |
-| --- | --- |
-| Android boot | In `android_boot_probe`, compare property readiness and runtime liveness for the same observation. Queue time precedes dispatch. `android_boot_observation_settled` marks the end of boot observation even if attachment is still draining. |
-| Sidecar attachment | In `Android network attachment completed`, compare sidecar preparation, `dockerMutationQueueMs`, `networkConnectMs` and convergence time. A reused attachment issues no connect request. |
-| ADB after boot | `display_sidecar_adb_preparation` records whether the transport was reused or reconnected, which preparation steps ran, and how long they took. |
+## Backups
 
-For guest boot phase detail, enable `REDROID_COLLECT_BOOT_EVENTS=true` on the orchestrator
-and inspect `android_boot_guest_events`. Collection is best effort and independent of readiness.
+Rebroid's state lives in Docker volumes. To back up, stop the stack and copy these volumes (their names are prefixed with the Compose project name, `deploy_` by default):
 
-If the Docker request itself is slow, inspect the daemon log between the recorded dispatch and
-settlement times (set `start_utc` and `end_utc` below). Look for gateway changes, port remapping, firewall lock waits and competing
-network operations. Compare the sidecar’s network membership and published ports before and
-after a controlled start. Limit inspect output to those fields because the full record can contain secrets.
+| Volume                 | Contents                                                     |
+| ---------------------- | ------------------------------------------------------------ |
+| `web-data`             | Accounts, sessions, MFA key, device icons, TLS certificate.  |
+| `orchestrator-data`    | Devices, workflows, run history, settings.                   |
+| `orchestrator-keys`    | Keyring for workflow secrets and webhook URLs.               |
+| `orchestrator-uploads` | Uploaded APKs.                                               |
+| `shared-secrets`       | Internal service secrets.                                    |
+| `external-adb-keys`    | The broker's ADB identity, trusted by your external devices. |
 
-```bash
-journalctl --unit docker.service --utc --since "$start_utc" --until "$end_utc"
-docker inspect --format '{{json .NetworkSettings.Networks}}' rebroid-display-sidecar
-docker inspect --format '{{json .NetworkSettings.Ports}}' rebroid-display-sidecar
-```
-
-## Persistent profile downloads
-
-Uploads to a stopped profile require the engine's volume mountpoint to be accessible inside
-the orchestrator. The default Compose deployment exposes the engine socket and keeps profile
-mountpoints on the engine host. Start the profile to transfer files through its running container.
-When the mountpoint is accessible, the orchestrator creates the Android Downloads directory inside
-it and publishes each file after the upload finishes. An offline upload and a saved-profile
-deletion targeting the same volume return a conflict for the later operation. Retry it after
-the first operation finishes. Transfers to other volumes can continue.
-
-Ordinary Start uses the stored volume name for the active profile. Saved-profile selection and
-offline Downloads derive the volume name from the resource prefix, application name, profile
-name, and first eight characters of the application ID. A rename that changes the normalized
-application name can therefore change the volume those operations select. Existing volumes
-keep their original names and contents.
+Android profile data is stored in separate volumes created per device, prefixed with `rebroid-`. Back up `web-data`, `orchestrator-data` and `orchestrator-keys` together; they reference each other.
 
 ## Stored state
 
-Web and orchestrator initialize fresh databases at startup. Prerelease schemas have no in-place upgrade path.
-The webhook and API token release changes both initial schemas. Installations that predate this release must back up their state and follow the [full reset](#full-reset) before upgrading.
-Shared APK publication adds a column to the [initial orchestrator schema](../apps/orchestrator/src/database/migrations/1800000009000-initialize-sqlite-schema.ts).
-For an existing prerelease database without that column, see the [orchestrator reset](#orchestrator-reset).
-For installations that already have webhooks, the orchestrator adds the last-triggered timestamp on startup using retained delivery receipts. When the old receipts have expired, the table shows **No recorded delivery** until the next accepted event.
-Existing endpoints keep POST and have no expiration. A webhook originally stored with only a URL digest continues to work with its existing URL. To enable **Copy link** for that endpoint, explicitly rotate the URL once and update the sender.
-Personal workflow shortcut settings live in the web database. The orchestrator stores their
-accepted runs, invocation keys and events. Back up both databases together when preserving shortcuts and their history.
-When resetting an existing installation, stop writes and take a restorable backup. Preview the
-affected paths and engine resources with the operator before supplying `--execute`.
-The web service stores device icons under `data/device-icons`. Set `WEB_DEVICE_ICONS_PATH` to
-override the directory.
-The Compose broker owns the separate `external-adb-keys` volume. To keep the configured
-host identity when resetting or replacing the stack, retain that volume. Deleting it requires
-authorizing the new broker key on Android again.
+While Rebroid is in pre-release, databases are created with the current schema on first start and are **not migrated** between versions. If a new version refuses to start with an unsupported schema error, back up and reset the affected state.
 
-These scripts discover base-stack volumes by name and managed resources by label on the current
-Docker engine. Execution completes resource discovery and validates local removal paths before deleting state.
-Review the dry run before executing on a host with other Rebroid deployments.
-The test overlay uses different state volume names. To discard its Compose volumes, run
-`docker compose -f deploy/compose.yaml -f deploy/compose.test.yaml down --volumes` with the same
-project name used to start it. This deletes the test stack's accounts, databases, and generated
-credentials. Managed Android containers, networks, and profile volumes are separate engine resources.
-
-### Workflow secret keys
-
-The Compose orchestrator stores the workflow encryption keyring in the `orchestrator-keys` volume at `/app/workflow-secrets/input-keys`. In development the orchestrator uses `apps/orchestrator/data/workflow-secrets/input-keys`. On first use the orchestrator generates a key if the database has no encrypted values. If an installation with encrypted values loses its keyring, restore the original keyring from backup. Both deployments support `WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE`. Back up the keyring securely alongside the orchestrator database and restore both to recover webhook URLs and saved workflow, schedule and webhook input secrets. For an independent orchestrator process, provide `WORKFLOW_INPUT_ENCRYPTION_KEYS` as a comma-separated list of 64-digit hexadecimal keys.
-
-To rotate, prepend a new random 32-byte key to the keyring, retain the previous keys and restart the orchestrator. New secret writes use the first key. Keep old keys available until all affected secrets have been replaced and any backups that rely on them have expired. [Orchestrator entrypoint](../apps/orchestrator/docker-entrypoint.sh) · [Secret envelope implementation](../apps/orchestrator/src/automations/definition/secret-envelope.ts)
+The reset scripts need Node.js on the host. They run as a dry run first; review the list, then repeat with `--execute`. They find Compose volumes by name and Rebroid-managed resources by label, so check the dry run carefully on a host with more than one deployment. If you run release images, set `RESET_HELPER_IMAGE` to your orchestrator image, for example `ghcr.io/maeek/rebroid/orchestrator:v0.1.0`.
 
 ### Orchestrator reset
 
-This removes the orchestrator database, uploads/build contexts, and Rebroid-managed runtime
-containers, networks, volumes, and managed images. It preserves web data, shared secrets,
-the orchestrator settings file, and external ADB keys. External device registrations stored in
-the orchestrator database must be enrolled again.
+Removes the orchestrator database, uploaded APKs and all Rebroid-managed containers, networks, profile volumes and images. Keeps accounts, secrets, settings and the broker's ADB keys. External devices must be enrolled again.
 
 ```bash
 docker compose -f deploy/compose.yaml stop orchestrator
-pnpm reset:orchestrator-state
-pnpm reset:orchestrator-state -- --execute
+node scripts/reset-orchestrator-state.mjs
+node scripts/reset-orchestrator-state.mjs --execute
 docker compose -f deploy/compose.yaml up -d orchestrator
 ```
 
-For local development, stop the orchestrator process instead of the Compose service. The reset
-supports local paths and Compose volumes; `DATABASE_PATH`, `UPLOADS_DIR`, and `RESET_HELPER_IMAGE`
-can override discovery. The next startup creates the current schema.
-
 ### Full reset
 
-Use this when web state also needs a clean schema. It removes local web/orchestrator state,
-uploads, app profile data, device registrations, and Compose state volumes. This includes web
-accounts, device icons and history, generated secrets, and the broker's ADB keys. The reset also
-removes the default local development broker key directory. Environment files and bind-mounted
-secrets are preserved.
+Also removes accounts, generated secrets and the broker's ADB keys. You get a new initial administrator password, and external devices must approve the new ADB key.
 
 ```bash
 docker compose -f deploy/compose.yaml down
-pnpm reset:all-state
-pnpm reset:all-state -- --execute
+node scripts/reset-all-state.mjs
+node scripts/reset-all-state.mjs --execute
 docker compose -f deploy/compose.yaml up -d
 ```
 
-Stop local development processes as well. `docker compose down -v` removes the selected
-project's Compose volumes, including web state and generated credentials. The full reset script
-also handles local state and discovers labeled runtime resources outside Compose.
+## Workflow secret keys
 
-### Android device rollout and rollback
+Secret workflow inputs and webhook URLs are encrypted with a keyring stored in the `orchestrator-keys` volume at `/app/workflow-secrets/input-keys`. It is created automatically. If you lose it, encrypted values cannot be recovered, so back it up with the orchestrator database.
 
-Deploy the web, orchestrator, display image, edge, and main Compose configuration from the same
-revision. The broker and managed display service use the same image with separate configuration
-and storage. Verify a fresh installation with the external feature off, then configure and enable
-the broker and confirm the private readiness check and Casting status. Use the test Compose overlay
-or a dedicated engine to keep the rehearsal away from an existing deployment's named resources.
+To rotate, add a new random 32-byte key (64 hex digits) at the start of the comma-separated keyring, keep the old keys, and restart the orchestrator. New values use the first key. Remove an old key only after every value encrypted with it has been replaced and backups that need it have expired.
 
-Keep a restorable copy of the previous service images, Compose configuration, database volumes,
-uploads, managed profile data, and secrets. Roll back the services and their matching state
-together. Verify the backup can be restored before deleting the original volumes. Complete the
-[native Linux streaming matrix](display-streaming.md#manual-verification) before declaring
-physical USB, TCP VM, or managed Redroid viewing verified.
+## External ADB key rotation
 
-### External ADB key rotation
+**Broker ADB key** (trusted by your phones and VMs):
 
-Turn off the External devices feature and let attachments retire. Stop and remove the broker container,
-then back up its key volume using restricted access. Delete only the `external-adb-keys` volume
-for the intended Compose project and recreate the service with the main file. Revoke the previous
-debugging authorization on the phones or guests and approve the new broker key on each target.
-Re-enable external devices and verify each attachment. To rotate the generated service credential,
-stop the broker, orchestrator, and web, remove only `external-adb/broker-secret` from the project's
-shared secrets volume, then start those services. The orchestrator generates a replacement.
-Deployments with an explicit service-level credential override rotate it on all three services
-and recreate them together. The default Compose stack reads the generated credential.
-Forgetting an enrollment removes Rebroid's registration. Revoke Android's debugging authorization
-on the device to remove host-key trust.
+1. Turn off **External devices** under **Administration → Platform settings → Feature management**.
+2. Back up and then delete the `external-adb-keys` volume, and recreate the broker with `docker compose -f deploy/compose.yaml up -d external-adb`.
+3. On each device, revoke USB debugging authorizations and approve the new key.
+4. Turn **External devices** back on and verify each device.
 
-## Google Play image patching
+**Broker service secret:** stop `external-adb`, `orchestrator` and `web`, delete `external-adb/broker-secret` from the `shared-secrets` volume, then start them again. The orchestrator generates a new one.
 
-Open **Device infrastructure → Images → Google Play builder** to build a local Android 13, 14, 15, or 16 image with
-Google Play components. The builder patches the official ReDroid base with an x86-64 MindTheGapps
-package built from a pinned GitLab revision. Android 15 uses `vic` and Android 16 uses `baklava`.
+## Google Play images
 
-| Requirement   | Value                            |
-| ------------- | -------------------------------- |
-| Host          | Linux amd64, rootful Docker.     |
-| Free storage  | At least 10 GB.                  |
-| Docker memory | At least 3 GB; 4 GB recommended. |
-| CPU           | 2 CPUs recommended.              |
+Under **Administration → Device infrastructure → Images → Google Play builder** you can build an Android 13, 14, 15 or 16 image with Google Play components. The builder patches the official ReDroid image with [MindTheGapps](https://github.com/MindTheGapps) in an unprivileged worker container. It needs at least 10 GB free disk and 3 GB of memory for Docker. Only one build runs at a time.
 
-Only one patch job runs at a time. The non-root worker has no Docker socket, host paths, or app
-secrets. The pulled image digest, source revision, and package checksum are recorded; extraction
-and APK/XML validation complete before the final image is accepted.
+Built images stay on your host. Google sign-in, Play Protect certification and Play Integrity are not guaranteed.
 
-Patched images start ReDroid's `/init` directly with the base image's boot arguments and
-`ro.setupwizard.mode=DISABLED`. To recover an app whose container logs report
-`exec /usr/local/bin/rebroid-gapps-entrypoint: no such file or directory`, rebuild its Google Play
-image using the same tag, then choose **Runtime actions → Recreate runtime** on the errored app.
-Recreating the runtime keeps the app's profile volumes.
+If a device with a Google Play image shows a black home screen or fails to start after an update, rebuild the image with the same tag, stop the device and choose **Runtime actions → Recreate runtime**. Profiles are kept.
 
-Android 15 and 16 images pair the upstream x86-64 Play Services APK with the
-compatible, checksum-verified Google Services Framework from MindTheGapps' Android 13
-source. If Home is black and ADB logcat reports `Failed to find provider com.google.android.gsf.gservices`,
-rebuild the Google Play image with the same tag, stop the affected app, and choose
-**Runtime actions → Recreate runtime**.
+## AI providers
 
-Canceling removes the worker and temporary files while retaining verified cache entries. A patch
-job interrupted by restart is marked failed. A retry can reuse the cache. Under **Package cache**,
-**Clear cache** removes verified packages for the selected Android version. The **Custom builder**
-remains available for Dockerfile workflows.
-
-APK dependency analysis is advisory: it can suggest a matching Google Play image without rejecting
-an otherwise valid upload. Built images are local; Rebroid does not redistribute patched images
-or guarantee Google login, Play Protect certification, or Play Integrity compatibility.
-
-For builder changes, run `pnpm test:gapps-patcher` and manually build the affected Android versions.
-Record image IDs, payload validation, duration, disk usage, and peak memory.
-
-## APK library
-
-**APK library** (`/apks`) shows your uploads and packages shared for use on managed devices. Authorized operators can choose a file during device creation or when changing a managed device’s APK. Choose **Upload APK** or drop files onto the library to review them before uploading. **Only me** saves the APKs to your account. Administrators can choose **All library users** and confirm with **Upload and share** to make every selected file available to accounts with APK library access. Platform-wide inspection, references, block rules and unused-file deletion are under **Administration → Review and audit → APK review** (`/admin/apk-review`).
-
-If an upload fails, check **Max APK size** in platform settings and the request body limit on your reverse proxy. Use the request ID to find the failure in the logs. The response’s `Server-Timing` header reports `apk_transfer` for forwarding the file and `apk_finish` for processing it afterward. [Proxy setup](deployment.md#reverse-proxies-and-media)
-
-In APK review, a reviewer can search and filter distinct APK files and
-inspect which apps reference them. Grant **Review APKs across accounts** to see the inventory, **Delete
-APK files** to remove unused uploads, and **Manage APK blocks** to change platform-wide rules.
-Reviewers can open an app's APK directly from the filename in its Overview.
-Delete checks application references again before removing a file. Deleting a file preserves
-matching block rules, which remain visible through the **Blocked** status filter.
-
-**Exact file (SHA-256)** matches a single binary. **Android package name** matches every
-version and signer of that package. Both scopes apply to uploads, reuse, and future managed
-APK installations. Previously installed APKs stay on their devices. Unblock the applicable
-scopes to make an APK available again.
-
-## AI provider compatibility
-
-1. Under **Administration → Platform settings**, enable **AI** in **Feature management**, then open **AI providers**.
-2. Add a provider. Supply an API key for OpenAI, choose Ollama for native chat, or use an OpenAI-compatible endpoint for a local model server. The URL must be reachable from the orchestrator.
-3. Select a model ID returned by that endpoint. Assign **Device control** for device tasks, **Planning** for workflow drafts, or **Screen understanding** for optional image interpretation.
-4. Run the provider diagnostic with the assigned model. Device control requires structured output or tool calling. For a vision model, test an image request.
-
-To run a task, open **AI agent** on a running device and describe the action. To draft a workflow, use **Draft with AI** in the workflow editor and review the steps before saving.
+1. Enable **AI** under **Administration → Platform settings → Feature management**.
+2. Open **AI providers** and add a provider: OpenAI with an API key, Ollama, or any OpenAI-compatible endpoint. The URL must be reachable from the orchestrator container.
+3. Pick a model and assign it a role: **Device control** for the device agent, **Planning** for workflow drafts, and optionally **Screen understanding** for image interpretation.
+4. Run the provider diagnostic. Device control needs a model with structured output or tool calling; screen understanding needs a vision model.
