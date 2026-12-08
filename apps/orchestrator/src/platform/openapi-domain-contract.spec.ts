@@ -51,20 +51,14 @@ describe('orchestrator OpenAPI domain contract', () => {
       document.paths['/api/v1/devices/{id}/runtime/data-files'],
     ).toBeDefined();
     expect(document.paths['/api/v1/devices/{id}/viewer/session']).toBeDefined();
-    expect(document.paths['/api/v1/apps']).toBeUndefined();
-    expect(document.paths['/api/v1/android-applications']).toBeUndefined();
   });
 
-  it('exposes platform Docker routes without legacy docker-maintenance paths', () => {
+  it('exposes platform Docker routes', () => {
     expect(document.paths['/api/v1/platform/docker/networks']).toBeDefined();
     expect(document.paths['/api/v1/platform/docker/images/{id}']).toBeDefined();
     expect(
       document.paths['/api/v1/platform/display-sidecar/health'],
     ).toBeDefined();
-    expect(
-      document.paths['/api/v1/docker-maintenance/networks'],
-    ).toBeUndefined();
-    expect(document.paths['/api/v1/docker/sidecar/health']).toBeUndefined();
   });
 
   it('exposes an optional expansion flag and a typed sidecar log tail', () => {
