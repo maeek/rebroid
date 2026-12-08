@@ -60,7 +60,6 @@ export const inAdministration = (path: string) =>
   ['/admin', '/platform', '/runtime', '/security', '/system'].some(root => isNavigationDestinationActive(path, root))
 
 export function workspaceDestinationActive(path: string, href: string) {
-  if (href === '/devices') return ['/devices', '/apps'].some(root => isNavigationDestinationActive(path, root))
   if (href === '/admin') return inAdministration(path)
   return isNavigationDestinationActive(path, href)
 }

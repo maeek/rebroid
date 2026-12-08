@@ -1,5 +1,6 @@
 import { IconDeviceMobile, IconPlayerPlayFilled, IconPlayerStopFilled, IconTrash, IconX } from '@tabler/icons-react'
 import Link from 'next/link'
+import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
 import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
@@ -8,10 +9,9 @@ import { useAppsListContext } from './apps-list-context'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 
 export const AppsListItem = ({
-  as,
-  launcher = false,
   liveScreenHref,
   app,
+  detail,
   showOwner = false,
   canClone = false,
   canStart,
@@ -19,10 +19,10 @@ export const AppsListItem = ({
   canDelete,
   canViewSnapshot = false
 }: {
-  as?: 'li' | 'div'
-  launcher?: boolean
   liveScreenHref?: string | null
   app: AppGalleryItem
+  /** Overrides the line under the name, which defaults to the APK label. */
+  detail?: string
   showOwner?: boolean
   canClone?: boolean
   canStart: boolean
@@ -34,11 +34,10 @@ export const AppsListItem = ({
     useAppsListContext()
   const busy = isAppInProgress(app.status, app.lifecycleStage) || isBulkWorking
 
-  const noun = launcher ? 'device' : 'app'
   return (
     <AppGalleryCard
-      as={as}
-      launcher={launcher}
+      as='div'
+      launcher
       app={{
         id: app.id,
         name: app.name,
@@ -46,6 +45,7 @@ export const AppsListItem = ({
         status: app.status,
         statusLabel: getAppStatusLabel(app.status, app.lifecycleStage),
         ownerDisplayName: showOwner ? (app.ownerDisplayName ?? 'Unknown owner') : null,
+        detail: detail ?? app.apkLabel ?? app.apkPackageName,
         canClone,
         canViewSnapshot
       }}
@@ -59,6 +59,20 @@ export const AppsListItem = ({
           : undefined
       }
       onSelect={canStop || canDelete ? () => startManaging(app.id) : undefined}
+      quickAction={
+        (app.running ? canStop : canStart) && !busy ? (
+          <Button
+            type='button'
+            size='sm'
+            aria-label={`${app.running ? 'Stop' : 'Start'} ${app.name}`}
+            className='rounded-full border-0 bg-white px-3 text-black shadow-floating hover:bg-white/90'
+            onClick={() => (app.running ? openPendingAppAction({ action: 'stop', app }) : void startApp(app))}
+          >
+            {app.running ? <IconPlayerStopFilled aria-hidden /> : <IconPlayerPlayFilled aria-hidden />}
+            {app.running ? 'Stop' : 'Start'}
+          </Button>
+        ) : undefined
+      }
       actions={
         <>
           {liveScreenHref && (
@@ -79,7 +93,7 @@ export const AppsListItem = ({
               onClick={() => (app.running ? openPendingAppAction({ action: 'stop', app }) : void startApp(app))}
             >
               {app.running ? <IconPlayerStopFilled className='size-4' /> : <IconPlayerPlayFilled className='size-4' />}
-              {app.running ? `Stop ${noun}…` : `Start ${noun}`}
+              {app.running ? 'Stop device…' : 'Start device'}
             </DropdownMenuItem>
           ) : null}
           {canDelete ? (
@@ -89,7 +103,7 @@ export const AppsListItem = ({
               onClick={() => openPendingAppAction({ action: 'delete', app })}
             >
               {app.status === 'provisioning' ? <IconX className='size-4' /> : <IconTrash className='size-4' />}
-              {app.status === 'provisioning' ? 'Cancel and delete…' : `Delete ${noun}…`}
+              {app.status === 'provisioning' ? 'Cancel and delete…' : 'Delete device…'}
             </DropdownMenuItem>
           ) : null}
         </>

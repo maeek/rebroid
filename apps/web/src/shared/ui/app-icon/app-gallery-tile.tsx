@@ -1,13 +1,20 @@
+'use client'
+
+import { useState } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
+import { getAppStatusTone } from '@/shared/model/applications/app-status-label'
+import { resolveAppIconUrl } from '@/shared/model/media/image-url'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
+import { DeviceFrame, DeviceFrameSkeleton, type DeviceFrameState } from '@/shared/ui/device-frame/device-frame'
+import { getHslColorFromCharCode } from '@/utils/hsl-from-text'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 
 export type AppGalleryCardData = Pick<
   RecentApp,
   'id' | 'name' | 'icon' | 'status' | 'statusLabel' | 'ownerDisplayName' | 'canClone' | 'canViewSnapshot'
-> & { href?: string; connectionHref?: string; kindLabel?: string }
+> & { href?: string; connectionHref?: string; kindLabel?: string; detail?: string | null }
 
 function RecentDeviceArtwork({ app }: { app: AppGalleryCardData }) {
   if (app.connectionHref) return <ExternalDeviceArtwork className='size-10' />
@@ -68,54 +75,66 @@ export const AppGalleryTile = ({ app }: { app?: AppGalleryCardData }) => (
   </div>
 )
 
+const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1)
+
+const frameStateFor = (status: AppGalleryCardData['status']): DeviceFrameState => {
+  if (status === 'running') return 'live'
+  if (status === 'removed') return 'off'
+  return 'idle'
+}
+
+/** The app icon, blurred, tints the screen; text icons use their generated colour instead. */
+function AppScreenBackdrop({ app }: { app: AppGalleryCardData }) {
+  const [failed, setFailed] = useState(false)
+  if (app.icon && !failed)
+    return (
+      <img
+        src={resolveAppIconUrl(app.icon)}
+        alt=''
+        draggable={false}
+        onError={() => setFailed(true)}
+      />
+    )
+  return <span style={{ display: 'block', backgroundColor: getHslColorFromCharCode(app.name, '70%', '45%') }} />
+}
+
 export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
+  if (!app)
+    return (
+      <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2'>
+        <DeviceFrameSkeleton />
+        <Skeleton className='mt-2.5 h-4 w-20 max-w-full' />
+        <Skeleton className='mt-1.5 h-3 w-14 max-w-full' />
+      </div>
+    )
+  const statusLabel = capitalize(app.statusLabel ?? app.status ?? '')
+  const tone = app.status ? getAppStatusTone(app.status, app.statusLabel) : 'neutral'
+  const detail = app.ownerDisplayName ?? app.detail
   return (
-    <div className='flex w-full min-w-0 flex-col items-center rounded-panel px-1.5 pt-5 pb-2 text-center'>
-      {app ? (
+    <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
+      <DeviceFrame
+        state={frameStateFor(app.status)}
+        status={statusLabel ? { label: statusLabel, tone } : undefined}
+        backdrop={<AppScreenBackdrop app={app} />}
+      >
         <AppIcon
           appName={app.name}
           icon={app.icon}
-          className='size-14 shrink-0 text-lg'
+          className='size-[min(3rem,42cqi)] shrink-0 text-[min(1rem,14cqi)] shadow-[0_6px_14px_-6px_rgb(0_0_0/60%)]'
         />
-      ) : (
-        <Skeleton className='size-14 rounded-[24%]' />
-      )}
-      {app ? (
-        <>
-          <span
-            className='mt-2 block w-full truncate text-sm font-medium leading-5'
-            title={app.name}
-          >
-            {app.name}
-          </span>
-          <span className='flex h-5 max-w-full items-center justify-center'>
-            {app.status && (
-              <AppStatusIndicator
-                variant='text'
-                status={app.status}
-                label={app.statusLabel ?? app.status}
-              />
-            )}
-          </span>
-          {app.ownerDisplayName && (
-            <span
-              className='block w-full truncate text-xs text-foreground-muted'
-              title={app.ownerDisplayName}
-            >
-              {app.ownerDisplayName}
-            </span>
-          )}
-        </>
-      ) : (
-        <>
-          <div className='mt-2 grid h-5 place-items-center'>
-            <Skeleton className='h-3 w-16' />
-          </div>
-          <div className='grid h-5 place-items-center'>
-            <Skeleton className='h-2.5 w-10' />
-          </div>
-        </>
-      )}
+      </DeviceFrame>
+      <span
+        className='mt-2.5 line-clamp-2 w-full text-sm leading-5 font-medium [overflow-wrap:anywhere]'
+        title={app.name}
+      >
+        {app.name}
+      </span>
+      <span
+        className='block h-4 w-full truncate text-xs leading-4 text-foreground-muted'
+        title={detail ?? undefined}
+      >
+        {detail}
+      </span>
     </div>
   )
 }

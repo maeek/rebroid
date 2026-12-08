@@ -49,29 +49,31 @@ it('reads the published icon after upload and replacement and sees removal', asy
 
 it('probes only published metadata in a sparse gallery and sees writes and removals between reads', async () => {
   const ids = Array.from({ length: 64 }, (_, i) => 'app-' + i)
-  const [custom, legacy, missingFile, corrupt] = ids
+  const [custom, unversioned, missingFile, corrupt] = ids
+  const revision = 'a'.repeat(32)
   const url = await setStoredAppIcon(custom, 'data:image/png;base64,AA==')
-  await writeFile(join(storage, legacy + '.json'), JSON.stringify({ icon: 'data:image/png;base64,AQ==' }))
+  await writeFile(join(storage, unversioned + '.json'), JSON.stringify({ icon: 'data:image/png;base64,AQ==' }))
   await writeFile(
     join(storage, missingFile + '.json'),
     JSON.stringify({
-      icon: '/api/device-icons/' + missingFile,
-      fileName: missingFile + '.png',
-      mimeType: 'image/png'
+      icon: `/api/device-icons/${missingFile}?v=${revision}`,
+      fileName: `${missingFile}.${revision}.png`,
+      mimeType: 'image/png',
+      revision
     })
   )
   await writeFile(join(storage, corrupt + '.json'), 'invalid')
   vi.mocked(readFile).mockClear()
   const icons = await getStoredAppIcons(ids)
   expect(icons.get(custom)).toBe(url)
-  expect(icons.get(legacy)).toMatch(/^\/api\/device-icons\/app-1\?v=/)
+  expect(icons.get(unversioned)).toBeNull()
   expect(icons.get(missingFile)).toBeNull()
   expect(icons.get(corrupt)).toBeNull()
   expect(
     vi
       .mocked(readFile)
       .mock.calls.every(([path]) =>
-        [custom, legacy, missingFile, corrupt].some(id => path === join(storage, id + '.json'))
+        [custom, unversioned, missingFile, corrupt].some(id => path === join(storage, id + '.json'))
       )
   ).toBe(true)
   await removeStoredAppIcon(custom)
@@ -128,21 +130,6 @@ it('keeps the previous image readable if publication fails', async () => {
   await expect(readdir(storage)).resolves.toHaveLength(2)
 })
 
-it('reads and clones icons saved before versioned URLs', async () => {
-  const appId = 'legacy-app'
-  const url = `/api/device-icons/${appId}`
-  await writeFile(
-    join(storage, `${appId}.json`),
-    JSON.stringify({ icon: url, fileName: `${appId}.png`, mimeType: 'image/png' })
-  )
-  await writeFile(join(storage, `${appId}.png`), Buffer.from([1]))
-
-  await expect(getStoredAppIcon(appId)).resolves.toBe(url)
-  const cloned = await cloneStoredAppIcon(appId, 'cloned-app')
-  expect(cloned).toMatch(/^\/api\/device-icons\/cloned-app\?v=/)
-  await expect(readStoredAppIcon('cloned-app')).resolves.toMatchObject({ buffer: Buffer.from([1]) })
-})
-
 it('reads the next published revision if the previous file disappears during the read', async () => {
   const appId = 'replaced-icon'
   await setStoredAppIcon(appId, 'data:image/png;base64,AA==')
@@ -155,13 +142,13 @@ it('reads the next published revision if the previous file disappears during the
   await expect(readStoredAppIcon(appId)).resolves.toMatchObject({ buffer: Buffer.from([1]) })
 })
 
-it('clones an inline legacy icon and preserves a newer target icon', async () => {
-  await writeFile(join(storage, 'legacy-inline.json'), JSON.stringify({ icon: 'data:image/png;base64,AQ==' }))
-  await expect(cloneStoredAppIcon('legacy-inline', 'new-app')).resolves.toMatch(/^\/api\/device-icons\/new-app\?v=/)
+it('clones an icon and preserves a newer target icon', async () => {
+  await setStoredAppIcon('source', 'data:image/png;base64,AQ==')
+  await expect(cloneStoredAppIcon('source', 'new-app')).resolves.toMatch(/^\/api\/device-icons\/new-app\?v=/)
   await expect(readStoredAppIcon('new-app')).resolves.toMatchObject({ buffer: Buffer.from([1]) })
 
   const replacement = await setStoredAppIcon('new-app', 'data:image/png;base64,Ag==')
-  await expect(cloneStoredAppIcon('legacy-inline', 'new-app')).resolves.toBeNull()
+  await expect(cloneStoredAppIcon('source', 'new-app')).resolves.toBeNull()
   await expect(getStoredAppIcon('new-app')).resolves.toBe(replacement)
 })
 

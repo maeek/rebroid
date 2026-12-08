@@ -38,6 +38,7 @@ const apps = ['Alpha', 'Beta', 'Gamma'].map(name => ({
 const Fixture = ({ action }: { action: BulkAction }) => {
   const { contextValue } = useAppsListController({
     yourApps: apps,
+    inventoryFilter: () => true,
     canStop: true,
     canDelete: true,
     currentOwnerUserId: 'preview-owner',

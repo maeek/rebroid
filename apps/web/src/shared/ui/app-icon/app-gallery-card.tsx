@@ -139,7 +139,8 @@ const AppGalleryLink = ({
         }}
         className={cn(
           focusRingClassName,
-          'block rounded-panel transition-colors hover:bg-surface-band touch:select-none'
+          'block rounded-panel transition-colors touch:select-none',
+          !launcher && 'hover:bg-surface-band'
         )}
       >
         {children}
@@ -190,7 +191,8 @@ export const AppGalleryCard = ({
   disabled = false,
   selection,
   onSelect,
-  actions
+  actions,
+  quickAction
 }: {
   as?: 'li' | 'div'
   launcher?: boolean
@@ -199,6 +201,8 @@ export const AppGalleryCard = ({
   selection?: CardSelection
   onSelect?: () => void
   actions?: ReactNode
+  /** A launcher's main action, such as Start, shown over the device screen on hover or focus. */
+  quickAction?: ReactNode
 }) => {
   const focusSelection = useRef(false)
   const label = app?.ownerDisplayName ? `${app.name} · ${app.ownerDisplayName}` : (app?.name ?? '')
@@ -264,7 +268,7 @@ export const AppGalleryCard = ({
   return (
     <Container
       className={cn(
-        launcher ? 'rounded-panel' : panelSurfaceClassName,
+        launcher ? 'group/launcher rounded-panel' : panelSurfaceClassName,
         'relative min-w-0',
         selection?.selected && 'bg-accent'
       )}
@@ -272,6 +276,14 @@ export const AppGalleryCard = ({
       data-row-actions-scope
     >
       {content}
+      {launcher && app && !selection && quickAction ? (
+        // Sits over the frame's screen; a sibling of the tile link so the two controls never nest.
+        <div className='pointer-events-none absolute inset-x-1.5 top-3 flex justify-center opacity-0 transition-opacity group-hover/launcher:opacity-100 focus-within:opacity-100 motion-reduce:transition-none [@media(hover:none)]:hidden'>
+          <div className='flex aspect-[9/19] w-(--device-frame-width,7.5rem) max-w-full items-center justify-center'>
+            <div className='pointer-events-auto'>{quickAction}</div>
+          </div>
+        </div>
+      ) : null}
     </Container>
   )
 }

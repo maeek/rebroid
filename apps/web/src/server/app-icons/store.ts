@@ -15,8 +15,7 @@ const storagePath = (fileName: string) => {
     : join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'device-icons', fileName)
 }
 const iconPath = (appId: string) => storagePath(`${safeId(appId)}.json`)
-const iconUrl = (appId: string, revision?: string) =>
-  `/api/device-icons/${encodeURIComponent(appId)}${revision ? `?v=${revision}` : ''}`
+const iconUrl = (appId: string, revision: string) => `/api/device-icons/${encodeURIComponent(appId)}?v=${revision}`
 
 type StoredIconMetadata = {
   icon?: unknown
@@ -32,7 +31,7 @@ const iconWrites = new KeyedSerialQueue()
 const revisionPattern = /^[a-f0-9]{32}$/
 
 const getRevision = (metadata: StoredIconMetadata) =>
-  typeof metadata.revision === 'string' && revisionPattern.test(metadata.revision) ? metadata.revision : undefined
+  typeof metadata.revision === 'string' && revisionPattern.test(metadata.revision) ? metadata.revision : null
 
 const unlinkIfPresent = (path: string) =>
   unlink(path).catch((error: NodeJS.ErrnoException) => {
@@ -63,24 +62,13 @@ const readMetadata = async (appId: string): Promise<StoredIconMetadata | null> =
   }
 }
 
-const publishedIconUrl = async (appId: string, metadata: StoredIconMetadata | null) => {
-  if (!metadata || metadata.icon !== iconUrl(appId, getRevision(metadata))) return null
-  const file = storedIconFile(appId, metadata)
-  if (!file) return null
-  const details = await stat(file.path).catch(() => null)
-  return details?.isFile() && details.size > 0 ? metadata.icon : null
-}
-
 // Page reads and Server Actions can load separate module instances. Read the published metadata from disk.
 export const getStoredAppIcon = async (appId: string) => {
   const metadata = await readMetadata(appId)
-  if (typeof metadata?.icon !== 'string' || !metadata.icon.startsWith('data:')) return publishedIconUrl(appId, metadata)
-
-  return iconWrites.run(iconPath(appId), async () => {
-    const current = await readMetadata(appId)
-    if (typeof current?.icon !== 'string' || !current.icon.startsWith('data:')) return publishedIconUrl(appId, current)
-    return writeStoredAppIcon(appId, parseIconDataUrl(current.icon), current)
-  })
+  const file = storedIconFile(appId, metadata)
+  if (!metadata || !file || metadata.icon !== iconUrl(appId, file.revision)) return null
+  const details = await stat(file.path).catch(() => null)
+  return details?.isFile() && details.size > 0 ? metadata.icon : null
 }
 
 // A gallery can contain thousands of defaults. Bound the directory walk by the cost of probing its visible IDs.
@@ -181,7 +169,7 @@ export const removeStoredAppIcon = (appId: string) => {
     const iconFiles = files.filter(
       name =>
         name.startsWith(prefix) &&
-        /^(?:(?:[a-f0-9]{32}\.)?(?:png|jpg|webp)|json\.[a-f0-9]{32}\.tmp)$/.test(name.slice(prefix.length))
+        /^(?:[a-f0-9]{32}\.(?:png|jpg|webp)|json\.[a-f0-9]{32}\.tmp)$/.test(name.slice(prefix.length))
     )
     await Promise.all(iconFiles.map(name => unlinkIfPresent(storagePath(name))))
   })
@@ -198,19 +186,15 @@ const storedIconFile = (appId: string, metadata: StoredIconMetadata | null) => {
   const extension = iconExtensions.get(metadata.mimeType)
   if (!extension) return null
   const revision = getRevision(metadata)
-  const fileName = `${safeId(appId)}${revision ? `.${revision}` : ''}.${extension}`
-  return metadata.fileName === fileName ? { path: storagePath(fileName), mimeType: metadata.mimeType } : null
+  if (!revision) return null
+  const fileName = `${safeId(appId)}.${revision}.${extension}`
+  return metadata.fileName === fileName ? { path: storagePath(fileName), mimeType: metadata.mimeType, revision } : null
 }
 
 export const readStoredAppIcon = async (appId: string): Promise<IconData | null> => {
   // Another web bundle can replace the published revision between the two reads.
   for (let attempt = 0; attempt < 2; attempt++) {
-    const metadata = await readMetadata(appId)
-    if (typeof metadata?.icon === 'string' && metadata.icon.startsWith('data:')) {
-      const data = parseIconDataUrl(metadata.icon)
-      return data && data.buffer.length <= maxIconBytes ? data : null
-    }
-    const file = storedIconFile(appId, metadata)
+    const file = storedIconFile(appId, await readMetadata(appId))
     if (!file) return null
     try {
       return { mimeType: file.mimeType, buffer: await readFile(file.path) }

@@ -1,6 +1,5 @@
-import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'next/navigation'
 import { getAppsRefreshIntervalMs } from '@/features/applications/domain/refresh'
 import {
   applyGalleryPowerAcknowledgement,
@@ -28,16 +27,10 @@ import {
 } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
-import {
-  appGalleryStatusParam,
-  parseAppGalleryStatus,
-  type AppsGalleryStatus
-} from '@/shared/model/applications/app-gallery-status'
-import { sortApps, type AppsListSortMode } from '@/shared/model/applications/app-sort'
+import { compareAppNames } from '@/shared/model/applications/app-sort'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
-import { filterGalleryApps, type AppsGalleryOwnership } from '../model/apps-gallery-filter'
 import type { AppsListContextValue, BulkAction, BulkAppProgress, PendingAppAction } from './apps-list-context'
 import type { AppGalleryItem, ApplicationGalleryRow } from '@/shared/contracts/application-gallery'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -56,7 +49,7 @@ export const useAppsListController = ({
   canDelete: boolean
   currentOwnerUserId: string
   orchestratorError?: string | null
-  inventoryFilter?: (app: AppGalleryItem) => boolean
+  inventoryFilter: (app: AppGalleryItem) => boolean
   yourApps: AppGalleryItem[]
   appsLoadedAt?: number
   initialSettings: OrchestratorUiSettings
@@ -65,13 +58,6 @@ export const useAppsListController = ({
   const [apps, setApps] = useState(yourApps)
   const [isManaging, setIsManaging] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
-  const [search, setSearch] = useState('')
-  const searchParams = useSearchParams()
-  const [statusFilter, setOptimisticStatus] = useOptimistic(
-    parseAppGalleryStatus(searchParams?.get(appGalleryStatusParam))
-  )
-  const [ownershipFilter, setOwnershipFilter] = useState<AppsGalleryOwnership>('all')
-  const [sortMode, setSortMode] = useState<AppsListSortMode>('name-asc')
   const [bulkAction, setBulkAction] = useState<BulkAction | null>(null)
   const [pendingAppAction, setPendingAppAction] = useState<PendingAppAction | null>(null)
   const [bulkProgress, setBulkProgress] = useState<BulkAppProgress | null>(null)
@@ -81,16 +67,6 @@ export const useAppsListController = ({
   const hiddenRemovingIdsRef = useRef<Set<string>>(new Set())
   const settings = useOrchestratorUiSettings(initialSettings)
   const refreshIntervalMs = getAppsRefreshIntervalMs(apps, settings.appListRefreshIntervalSeconds * 1000)
-
-  const setStatusFilter = (status: AppsGalleryStatus) => {
-    const url = new URL(window.location.href)
-    if (status === 'all') url.searchParams.delete(appGalleryStatusParam)
-    else url.searchParams.set(appGalleryStatusParam, status)
-    startTransition(() => {
-      setOptimisticStatus(status)
-      window.history.replaceState(null, '', url)
-    })
-  }
 
   useEffect(() => {
     setSelectedIds(current => retainVisibleSelectedIds(apps, current))
@@ -238,15 +214,8 @@ export const useAppsListController = ({
 
   const accessDenied =
     queryError instanceof ActionResultError && ['unauthenticated', 'forbidden'].includes(queryError.failure.code)
-  const sortedApps = useMemo(() => (accessDenied ? [] : sortApps(apps, sortMode)), [accessDenied, apps, sortMode])
-  const visibleApps = useMemo(() => {
-    if (inventoryFilter) return sortedApps.filter(inventoryFilter)
-    const scopedApps =
-      ownershipFilter === 'all'
-        ? sortedApps
-        : sortedApps.filter(app => (app.ownerUserId === currentOwnerUserId) === (ownershipFilter === 'mine'))
-    return filterGalleryApps(scopedApps, search, statusFilter)
-  }, [currentOwnerUserId, sortedApps, search, statusFilter, ownershipFilter, inventoryFilter])
+  const sortedApps = useMemo(() => (accessDenied ? [] : apps.toSorted(compareAppNames)), [accessDenied, apps])
+  const visibleApps = useMemo(() => sortedApps.filter(inventoryFilter), [sortedApps, inventoryFilter])
   const visibleSelectedIds = retainVisibleSelectedIds(visibleApps, selectedIds)
   const { activeBulkApps, deletableSelectedApps, stoppableSelectedApps } = deriveAppsListSelection({
     apps: visibleApps,
@@ -359,14 +328,12 @@ export const useAppsListController = ({
     removeDataOnDelete: settings.removeDataOnDelete,
     selectedIds: visibleSelectedIds,
     selectionCount: visibleSelectedIds.size,
-    setSortMode,
     startApp,
     startManaging: initialId => {
       setSelectedIds(initialId ? new Set([initialId]) : new Set())
       setIsManaging(true)
     },
     stopApp,
-    sortMode,
     stoppableSelectedCount: stoppableSelectedApps.length,
     toggleSelected,
     clearSelection,
@@ -378,12 +345,6 @@ export const useAppsListController = ({
     visibleApps,
     refreshManaged,
     managedUnavailable: refreshError || (Boolean(orchestratorError) && refreshedApps === undefined),
-    search,
-    setSearch,
-    statusFilter,
-    setStatusFilter,
-    ownershipFilter,
-    setOwnershipFilter,
     contextValue,
     hasApps: sortedApps.length > 0
   }

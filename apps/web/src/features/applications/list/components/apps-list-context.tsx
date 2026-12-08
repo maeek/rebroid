@@ -1,6 +1,5 @@
 import { createContext, useContext } from 'react'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
-import type { AppsListSortMode } from '@/shared/model/applications/app-sort'
 
 export type BulkAction = 'stop' | 'delete'
 export type PendingAppAction = { action: BulkAction; app: AppGalleryItem }
@@ -33,11 +32,9 @@ export type AppsListContextValue = {
   removeDataOnDelete: boolean
   selectedIds: Set<string>
   selectionCount: number
-  setSortMode: (sortMode: AppsListSortMode) => void
   startApp: (app: AppGalleryItem) => Promise<void>
   startManaging: (initialId?: string) => void
   stopApp: (app: AppGalleryItem) => Promise<void>
-  sortMode: AppsListSortMode
   stoppableSelectedCount: number
   toggleSelected: (id: string) => void
   selectAll: () => void

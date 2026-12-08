@@ -50,7 +50,7 @@ export const AppViewerDeleteAction = ({
       unwrapActionResult(await requestApplicationDeletionAction(app.id, settings.removeDataOnDelete))
       notifyRecentAppsUpdated()
       setOpen(false)
-      router.push('/apps')
+      router.push('/devices')
     } catch (error) {
       toast({
         title: isProvisioning ? 'Could not cancel app provisioning' : 'Could not delete app',
