@@ -283,6 +283,24 @@ export class ScrcpyService implements OnModuleDestroy {
       );
     });
 
+    const logPrefix = `[scrcpy:${options.udid}:${options.sessionId}]`;
+    const backoff = (durationMs?: number) => {
+      const next = planScrcpyRestartBackoff(restartAttempt, durationMs);
+      restartAttempt = next.attempt;
+      return next.delayMs;
+    };
+    const reconnect = async (cause: string, durationMs?: number) => {
+      const delayMs = backoff(durationMs);
+      this.logger.debug(
+        `${logPrefix} restarting display stream after${cause}; delayMs=${delayMs}`,
+      );
+      this.sendJson(options.sink, {
+        type: "reconnecting",
+        message: "Reconnecting live display...",
+      });
+      await this.delay(delayMs);
+    };
+
     while (!clientClosed && options.sink.isOpen()) {
       try {
         const result = await this.streamRawVideoAttempt(
@@ -292,10 +310,7 @@ export class ScrcpyService implements OnModuleDestroy {
           },
         );
         stopCurrentAttempt = null;
-
-        if (clientClosed || !options.sink.isOpen()) {
-          return;
-        }
+        if (clientClosed || !options.sink.isOpen()) return;
 
         streamedOnce = true;
         const restart = planScrcpyRestart(
@@ -308,7 +323,7 @@ export class ScrcpyService implements OnModuleDestroy {
           this.streamSessions.markAudioDisabled(effectiveOptions.sessionId);
           this.sendCompatibilityStatus(options.sink, effectiveOptions);
           this.logger.debug(
-            `[scrcpy:${options.udid}:${options.sessionId}] Android audio configuration failed; retrying with video only`,
+            `${logPrefix} Android audio configuration failed; retrying with video only`,
           );
           this.sendJson(options.sink, {
             type: "audio-disabled",
@@ -316,73 +331,51 @@ export class ScrcpyService implements OnModuleDestroy {
               "Android audio capture failed; continuing with video only.",
           });
         }
-        const { attempt, delayMs } = planScrcpyRestartBackoff(
-          restartAttempt,
-          result.durationMs,
-        );
-        restartAttempt = attempt;
-        this.logger.debug(
-          `[scrcpy:${options.udid}:${options.sessionId}] restarting display stream after: ${result.reason}; delayMs=${delayMs}`,
-        );
-        this.sendJson(options.sink, {
-          type: "reconnecting",
-          message: "Reconnecting live display...",
-        });
-        await this.delay(delayMs);
+        await reconnect(`: ${result.reason}`, result.durationMs);
       } catch (error) {
         stopCurrentAttempt = null;
         if (clientClosed || !options.sink.isOpen()) return;
-
-        if (!streamedOnce) {
-          const diagnostics = await this.collectCompatibilityProbe(
-            options.udid,
-            `scrcpy:${options.udid}:${options.sessionId}`,
-          ).catch(() => compatibilityProbe);
-          if (clientClosed || !options.sink.isOpen()) return;
-          const retry = planScrcpyInitialRetry(
-            effectiveOptions,
-            this.errorMessage(error),
-            diagnostics,
-          );
-          if (!retry) throw error;
-
-          effectiveOptions = retry.options;
-          if (retry.disablesAudio) {
-            this.streamSessions.markAudioDisabled(effectiveOptions.sessionId);
-          }
-          const { attempt, delayMs } = planScrcpyRestartBackoff(restartAttempt);
-          restartAttempt = attempt;
-          this.logger.debug(
-            `[scrcpy:${options.udid}:${options.sessionId}] initial display stream setup failed: ${this.errorMessage(error)}; retrying with ${retry.description}; delayMs=${delayMs}`,
-          );
-          if (retry.disablesAudio) {
-            this.sendJson(options.sink, {
-              type: "audio-disabled",
-              message:
-                "Android could not configure the audio stream; continuing with video only.",
-            });
-          }
-          this.sendCompatibilityStatus(options.sink, effectiveOptions, {
-            message: compatibilityProbeSummary(diagnostics),
-            diagnostic: latestCompatibilityDiagnostic(diagnostics),
-          });
-          this.sendJson(options.sink, {
-            type: "reconnecting",
-            message: retry.reconnectMessage,
-            diagnostic: latestCompatibilityDiagnostic(diagnostics),
-          });
-          await this.delay(delayMs);
+        if (streamedOnce) {
+          await reconnect(` setup failure: ${this.errorMessage(error)}`);
           continue;
         }
 
-        const { attempt, delayMs } = planScrcpyRestartBackoff(restartAttempt);
-        restartAttempt = attempt;
-        this.logger.debug(
-          `[scrcpy:${options.udid}:${options.sessionId}] restarting display stream after setup failure: ${this.errorMessage(error)}; delayMs=${delayMs}`,
+        const diagnostics = await this.collectCompatibilityProbe(
+          options.udid,
+          `scrcpy:${options.udid}:${options.sessionId}`,
+        ).catch(() => compatibilityProbe);
+        if (clientClosed || !options.sink.isOpen()) return;
+        const retry = planScrcpyInitialRetry(
+          effectiveOptions,
+          this.errorMessage(error),
+          diagnostics,
         );
+        if (!retry) throw error;
+
+        effectiveOptions = retry.options;
+        if (retry.disablesAudio) {
+          this.streamSessions.markAudioDisabled(effectiveOptions.sessionId);
+        }
+        const delayMs = backoff();
+        this.logger.debug(
+          `${logPrefix} initial display stream setup failed: ${this.errorMessage(error)}; retrying with ${retry.description}; delayMs=${delayMs}`,
+        );
+        if (retry.disablesAudio) {
+          this.sendJson(options.sink, {
+            type: "audio-disabled",
+            message:
+              "Android could not configure the audio stream; continuing with video only.",
+          });
+        }
+        const diagnostic = latestCompatibilityDiagnostic(diagnostics);
+        this.sendCompatibilityStatus(options.sink, effectiveOptions, {
+          message: compatibilityProbeSummary(diagnostics),
+          diagnostic,
+        });
         this.sendJson(options.sink, {
           type: "reconnecting",
-          message: "Reconnecting live display...",
+          message: retry.reconnectMessage,
+          diagnostic,
         });
         await this.delay(delayMs);
       }
@@ -452,47 +445,29 @@ export class ScrcpyService implements OnModuleDestroy {
     options: ScrcpyStreamOptions,
     registerStop: (stop: () => Promise<void>) => void,
   ): Promise<ScrcpyAttemptResult> {
-    if (this.config.externalAdbEnabled) {
-      return this.streamRawVideoAttemptWithTunnel(options, registerStop, "forward");
-    }
-    if (
-      this.config.scrcpyTunnelMode === "reverse" ||
-      this.config.scrcpyTunnelMode === "direct" ||
-      this.config.scrcpyTunnelMode === "forward"
-    ) {
-      return this.streamRawVideoAttemptWithTunnel(
-        options,
-        registerStop,
-        this.config.scrcpyTunnelMode,
-      );
+    const mode = this.config.externalAdbEnabled
+      ? "forward"
+      : this.config.scrcpyTunnelMode;
+    if (mode) {
+      return this.streamRawVideoAttemptWithTunnel(options, registerStop, mode);
     }
 
     // Preserve the known-good startup path. Reverse tunneling changes scrcpy
     // server/socket timing enough to break some Redroid starts, so it remains
     // an explicit SCRCPY_TUNNEL_MODE=reverse override rather than auto-first.
-    const modes: ScrcpyTunnelMode[] = ["direct", "forward"];
-    let lastError: unknown;
-
-    for (const mode of modes) {
-      try {
-        return await this.streamRawVideoAttemptWithTunnel(
-          options,
-          registerStop,
-          mode,
-        );
-      } catch (error) {
-        lastError = error;
-        if (!options.sink.isOpen() || mode === modes[modes.length - 1]) {
-          throw error;
-        }
-
-        this.logger.debug(
-          `[scrcpy:${options.udid}:${options.sessionId}] ${mode} tunnel failed, falling back to next tunnel: ${this.errorMessage(error)}`,
-        );
-      }
+    try {
+      return await this.streamRawVideoAttemptWithTunnel(
+        options,
+        registerStop,
+        "direct",
+      );
+    } catch (error) {
+      if (!options.sink.isOpen()) throw error;
+      this.logger.debug(
+        `[scrcpy:${options.udid}:${options.sessionId}] direct tunnel failed, falling back to next tunnel: ${this.errorMessage(error)}`,
+      );
     }
-
-    throw lastError;
+    return this.streamRawVideoAttemptWithTunnel(options, registerStop, "forward");
   }
 
   private async streamRawVideoAttemptWithTunnel(
@@ -500,16 +475,20 @@ export class ScrcpyService implements OnModuleDestroy {
     registerStop: (stop: () => Promise<void>) => void,
     tunnelMode: ScrcpyTunnelMode,
   ): Promise<ScrcpyAttemptResult> {
+    const { sessionId, sink, udid } = options;
     const scid = this.createScid();
     const socketName = `scrcpy_${scid}`;
+    const localSocket = `localabstract:${socketName}`;
     // scrcpy unlinks its own classpath. Concurrent captures need separate files.
     const serverJar = scrcpyServerJar(
-      options.udid,
+      udid,
       this.config.externalAdbEnabled ? this.config.sharedSecret : undefined,
     );
+    const logPrefix = `scrcpy:${udid}:${scid}`;
+    const startedAt = Date.now();
+    const videoStats = new ScrcpyVideoPacketStats();
     let serverPushStarted = false;
     let localPort = 0;
-    const logPrefix = `scrcpy:${options.udid}:${scid}`;
     let reverseAcceptor: ReverseSocketAcceptor | null = null;
     let directConnection: DirectAdbConnection | null = null;
     let serverLaunch: ScrcpyServerLaunch | null = null;
@@ -519,8 +498,6 @@ export class ScrcpyService implements OnModuleDestroy {
     let liveness: ScrcpyStreamLiveness | null = null;
     let heartbeatTimer: NodeJS.Timeout | null = null;
     let bytesForwarded = 0;
-    const videoStats = new ScrcpyVideoPacketStats();
-    const startedAt = Date.now();
     let forwardActive = false;
     let reverseActive = false;
     let released = false;
@@ -528,89 +505,90 @@ export class ScrcpyService implements OnModuleDestroy {
     let launcherFailure: Error | null = null;
     let actualEncoder =
       this.config.scrcpyVideoEncoder ?? "scrcpy-android-mediacodec";
-    const activeSource = this.sources.get(options.sessionId);
-    const source =
-      activeSource?.stream === options.sink ? activeSource : undefined;
+    const activeSource = this.sources.get(sessionId);
+    const source = activeSource?.stream === sink ? activeSource : undefined;
     const ownsSource = () =>
-      source !== undefined && this.sources.get(options.sessionId) === source;
+      source !== undefined && this.sources.get(sessionId) === source;
+    const assertOwnsSource = () => {
+      if (!ownsSource()) throw new Error("Display source was replaced.");
+    };
+    const markControlUnavailable = () => {
+      this.controlUnavailableSessions.add(sessionId);
+      this.queuedControlMessages.discard(sessionId);
+    };
+    const background = (operation: Promise<unknown>, label: string) =>
+      this.runInBackground(operation, `[${logPrefix}] ${label}`);
+    const removeTunnel = async (
+      kind: string,
+      remove: () => Promise<unknown>,
+      stage: string,
+    ) => {
+      try {
+        await remove();
+      } catch (error) {
+        this.logger.debug(
+          `[${logPrefix}] adb ${kind} cleanup skipped${stage}: ${this.errorMessage(error)}`,
+        );
+      }
+    };
+    const removeTunnels = async (stage = "") => {
+      if (forwardActive) {
+        const port = localPort;
+        await removeTunnel("forward", () => this.adb.removeForward(udid, port), stage);
+        forwardActive = false;
+      }
+      if (reverseActive) {
+        await removeTunnel("reverse", () => this.adb.removeReverse(udid, localSocket), stage);
+        reverseActive = false;
+      }
+    };
     source?.stream.setActualEncoder(actualEncoder);
 
     const cleanup = async (reason = "display stream stopped") => {
-      if (released) {
-        return;
-      }
+      if (released) return;
       released = true;
       source?.stream.invalidateVideoBootstrap();
       if (source) this.clearVideoReset(source);
 
       this.logger.debug(
-        `[${logPrefix}] closing scrcpy attempt: ${reason}; bytes=${bytesForwarded}; mediaPackets=${videoStats.mediaPackets}; keyframes=${videoStats.keyFrames}; configPackets=${videoStats.configPackets}; durationMs=${Date.now() - startedAt}; sinkOpen=${options.sink.isOpen()}; queues=${JSON.stringify(options.sink.snapshot())}`,
+        `[${logPrefix}] closing scrcpy attempt: ${reason}; bytes=${bytesForwarded}; mediaPackets=${videoStats.mediaPackets}; keyframes=${videoStats.keyFrames}; configPackets=${videoStats.configPackets}; durationMs=${Date.now() - startedAt}; sinkOpen=${sink.isOpen()}; queues=${JSON.stringify(sink.snapshot())}`,
       );
-
       if (this.shouldCollectDeviceDiagnostics(reason)) {
-        this.runInBackground(
-          this.maybeLogDeviceDiagnostics(options.udid, logPrefix, reason),
-          `[${logPrefix}] device diagnostics`,
+        background(
+          this.maybeLogDeviceDiagnostics(udid, logPrefix, reason),
+          "device diagnostics",
         );
       }
 
       streamSocket?.destroy();
       audioSocket?.destroy();
       controlSocket?.destroy();
-      if (heartbeatTimer) {
-        clearInterval(heartbeatTimer);
-        heartbeatTimer = null;
-      }
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
       liveness?.stop();
       liveness = null;
       directConnection?.destroy();
       if (ownsSource()) {
-        this.controlSockets.delete(options.sessionId);
-        this.controlUnavailableSessions.delete(options.sessionId);
+        this.controlSockets.delete(sessionId);
+        this.controlUnavailableSessions.delete(sessionId);
       }
       serverLaunch?.process.kill("SIGTERM");
       if (serverLaunch?.detached) {
-        this.runInBackground(
-          this.stopDetachedServer(options.udid, scid, logPrefix),
-          `[${logPrefix}] detached server cleanup`,
+        background(
+          this.stopDetachedServer(udid, scid, logPrefix),
+          "detached server cleanup",
         );
       }
-
-      if (forwardActive) {
-        try {
-          await this.adb.removeForward(options.udid, localPort);
-        } catch (error) {
-          this.logger.debug(
-            `[${logPrefix}] adb forward cleanup skipped: ${this.errorMessage(error)}`,
-          );
-        }
-      }
-
-      if (reverseActive) {
-        try {
-          await this.adb.removeReverse(
-            options.udid,
-            `localabstract:${socketName}`,
-          );
-        } catch (error) {
-          this.logger.debug(
-            `[${logPrefix}] adb reverse cleanup skipped: ${this.errorMessage(error)}`,
-          );
-        }
-      }
-
+      await removeTunnels();
       await reverseAcceptor?.close();
       if (serverPushStarted) {
         // Also remove partial uploads and jars whose server never started.
-        await this.adb
-          .shell(options.udid, ["rm", "-f", serverJar], 3_000)
-          .catch(() => {
-            this.logger.warn(
-              `[${logPrefix}] Could not confirm removal of temporary scrcpy server ${serverJar}`,
-            );
-          });
+        await this.adb.shell(udid, ["rm", "-f", serverJar], 3_000).catch(() => {
+          this.logger.warn(
+            `[${logPrefix}] Could not confirm removal of temporary scrcpy server ${serverJar}`,
+          );
+        });
       }
-
       resolveAttempt?.({
         reason,
         durationMs: Date.now() - startedAt,
@@ -619,233 +597,175 @@ export class ScrcpyService implements OnModuleDestroy {
     };
 
     try {
-      if (!ownsSource()) throw new Error("Display source was replaced.");
-      this.controlUnavailableSessions.delete(options.sessionId);
-      await this.adb.ensureConnected(options.udid);
-      if (!ownsSource()) throw new Error("Display source was replaced.");
+      assertOwnsSource();
+      this.controlUnavailableSessions.delete(sessionId);
+      await this.adb.ensureConnected(udid);
+      assertOwnsSource();
       serverPushStarted = true;
-      await this.adb.pushFile(
-        options.udid,
-        this.config.scrcpyServerPath,
-        serverJar,
-      );
-      if (!ownsSource()) throw new Error("Display source was replaced.");
+      await this.adb.pushFile(udid, this.config.scrcpyServerPath, serverJar);
+      assertOwnsSource();
       if (tunnelMode === "reverse") {
         reverseAcceptor = await this.createReverseSocketAcceptor();
         localPort = reverseAcceptor.port;
-        await this.adb.reverse(
-          options.udid,
-          `localabstract:${socketName}`,
-          `tcp:${localPort}`,
-        );
+        await this.adb.reverse(udid, localSocket, `tcp:${localPort}`);
         reverseActive = true;
       } else if (tunnelMode === "forward") {
         localPort = await this.getAvailablePort();
-        await this.adb.forward(
-          options.udid,
-          localPort,
-          `localabstract:${socketName}`,
-        );
+        await this.adb.forward(udid, localPort, localSocket);
         forwardActive = true;
       }
 
-      if (!ownsSource()) throw new Error("Display source was replaced.");
-      serverLaunch = this.startServer(
+      assertOwnsSource();
+      const launch = this.startServer(
         options,
         scid,
         socketName,
         tunnelMode,
         serverJar,
       );
-      this.pipeServerLogs(serverLaunch.process, logPrefix, (line) => {
-        const match = line.match(/(?:video\s+)?encoder:\s*([^,;]+)/i);
-        if (!match?.[1]) {
-          return;
-        }
-        actualEncoder = match[1].trim().slice(0, 160);
+      serverLaunch = launch;
+      this.pipeServerLogs(launch.process, logPrefix, (line) => {
+        const encoder = line.match(/(?:video\s+)?encoder:\s*([^,;]+)/i)?.[1];
+        if (!encoder) return;
+        actualEncoder = encoder.trim().slice(0, 160);
         source?.stream.setActualEncoder(actualEncoder);
-        this.sendJson(options.sink, {
-          type: "encoder",
-          name: actualEncoder,
-        });
+        this.sendJson(sink, { type: "encoder", name: actualEncoder });
       });
-      if (serverLaunch.detached) {
-        serverLaunch.process.once("close", (code, signal) => {
-          if (!code) {
-            return;
-          }
-
+      if (launch.detached) {
+        launch.process.once("close", (code, signal) => {
+          if (!code) return;
           const reason = `display server launcher exited with code ${code}${signal ? ` signal ${signal}` : ""}`;
           launcherFailure = new Error(reason);
-          this.runInBackground(
-            this.maybeLogDeviceDiagnostics(options.udid, logPrefix, reason),
-            `[${logPrefix}] launcher diagnostics`,
+          background(
+            this.maybeLogDeviceDiagnostics(udid, logPrefix, reason),
+            "launcher diagnostics",
           );
-          if (resolveAttempt && !released) {
-            this.runInBackground(cleanup(reason), `[${logPrefix}] cleanup`);
-          }
+          if (resolveAttempt && !released) background(cleanup(reason), "cleanup");
         });
       }
       if (tunnelMode === "direct") {
         directConnection = await this.connectToDirectAdbConnection(
-          options.udid,
+          udid,
           logPrefix,
         );
       }
 
-      const connectedVideo =
-        tunnelMode === "reverse"
-          ? {
-              socket: await reverseAcceptor!.acceptSocket(
-                REVERSE_SOCKET_ACCEPT_TIMEOUT_MS,
-              ),
-              initialPayload: Buffer.alloc(0),
-            }
-          : tunnelMode === "direct"
-            ? await this.connectToDirectAdbVideoSocket(
-                directConnection!,
-                socketName,
-                () => launcherFailure,
-              )
-            : await this.connectToForwardedVideoSocket(
-                localPort,
-                () => launcherFailure,
-              );
-      streamSocket = connectedVideo.socket;
+      // Sockets are acquired in scrcpy's order: video, then audio, then control.
+      const openAuxiliarySocket = async (
+        label: "audio" | "control",
+      ): Promise<ScrcpySocket> => {
+        if (tunnelMode === "reverse") {
+          return reverseAcceptor!.acceptSocket(REVERSE_SOCKET_ACCEPT_TIMEOUT_MS);
+        }
+        if (tunnelMode === "direct") {
+          return this.connectToDirectAdbSocket(
+            directConnection!,
+            socketName,
+            label,
+            AUXILIARY_SOCKET_CONNECT_TIMEOUT_MS,
+          );
+        }
+        const connected = await this.connectToForwardedSocket(localPort, {
+          timeoutMs: AUXILIARY_SOCKET_CONNECT_TIMEOUT_MS,
+        });
+        return connected.socket;
+      };
+      let connectedVideo: ForwardedVideoSocket;
+      if (tunnelMode === "reverse") {
+        connectedVideo = {
+          socket: await reverseAcceptor!.acceptSocket(
+            REVERSE_SOCKET_ACCEPT_TIMEOUT_MS,
+          ),
+          initialPayload: Buffer.alloc(0),
+        };
+      } else if (tunnelMode === "direct") {
+        connectedVideo = await this.connectToDirectAdbVideoSocket(
+          directConnection!,
+          socketName,
+          () => launcherFailure,
+        );
+      } else {
+        connectedVideo = await this.connectToForwardedSocket(localPort, {
+          handshake: true,
+          shouldAbort: () => launcherFailure,
+        });
+      }
+      const videoSocket = connectedVideo.socket;
+      streamSocket = videoSocket;
       if (options.audio) {
-        audioSocket = await this.connectOptionalSocket(
-          logPrefix,
-          "audio",
-          async () =>
-            tunnelMode === "reverse"
-              ? await reverseAcceptor!.acceptSocket(
-                  REVERSE_SOCKET_ACCEPT_TIMEOUT_MS,
-                )
-              : tunnelMode === "direct"
-                ? await this.connectToDirectAdbSocket(
-                    directConnection!,
-                    socketName,
-                    "audio",
-                    AUXILIARY_SOCKET_CONNECT_TIMEOUT_MS,
-                  )
-                : await this.connectToForwardedSocket(
-                    localPort,
-                    AUXILIARY_SOCKET_CONNECT_TIMEOUT_MS,
-                  ),
+        audioSocket = await this.connectOptionalSocket(logPrefix, "audio", () =>
+          openAuxiliarySocket("audio"),
         );
       }
       if (this.streamControlEnabled(options)) {
         controlSocket = await this.connectOptionalSocket(
           logPrefix,
           "control",
-          async () =>
-            tunnelMode === "reverse"
-              ? await reverseAcceptor!.acceptSocket(
-                  REVERSE_SOCKET_ACCEPT_TIMEOUT_MS,
-                )
-              : tunnelMode === "direct"
-                ? await this.connectToDirectAdbSocket(
-                    directConnection!,
-                    socketName,
-                    "control",
-                    AUXILIARY_SOCKET_CONNECT_TIMEOUT_MS,
-                  )
-                : await this.connectToForwardedSocket(
-                    localPort,
-                    AUXILIARY_SOCKET_CONNECT_TIMEOUT_MS,
-                  ),
+          () => openAuxiliarySocket("control"),
         );
         if (controlSocket) {
           controlSocket.setNoDelay(true);
           controlSocket.on("data", () => undefined);
         } else if (ownsSource()) {
-          this.controlUnavailableSessions.add(options.sessionId);
-          this.queuedControlMessages.discard(options.sessionId);
+          markControlUnavailable();
         }
       } else if (this.config.scrcpyControlChannel && ownsSource()) {
-        this.controlUnavailableSessions.add(options.sessionId);
-        this.queuedControlMessages.discard(options.sessionId);
+        markControlUnavailable();
       }
 
-      if (forwardActive) {
-        await this.adb.removeForward(options.udid, localPort).catch((error) => {
-          this.logger.debug(
-            `[${logPrefix}] adb forward cleanup skipped after connect: ${this.errorMessage(error)}`,
-          );
-        });
-        forwardActive = false;
-      }
-      if (reverseActive) {
-        await this.adb
-          .removeReverse(options.udid, `localabstract:${socketName}`)
-          .catch((error) => {
-            this.logger.debug(
-              `[${logPrefix}] adb reverse cleanup skipped after connect: ${this.errorMessage(error)}`,
-            );
-          });
-        reverseActive = false;
-      }
+      await removeTunnels(" after connect");
       await reverseAcceptor?.stopAccepting();
-      if (!ownsSource()) throw new Error("Display source was replaced.");
-      if (streamSocket.destroyed) {
+      assertOwnsSource();
+      if (videoSocket.destroyed) {
         throw new Error("scrcpy video socket closed during startup.");
       }
 
-      const activeControl = controlSocket
+      const activeControl: ActiveControlSocket | null = controlSocket
         ? {
             socket: controlSocket,
-            udid: options.udid,
+            udid,
             stopAttempt: cleanup,
             captureReady: false,
             resetDispatchPending: false,
           }
         : null;
       if (activeControl) {
-        this.controlSockets.set(options.sessionId, activeControl);
-        this.flushQueuedControlMessages(options.sessionId);
+        this.controlSockets.set(sessionId, activeControl);
+        this.flushQueuedControlMessages(sessionId);
       }
       if (options.audio && !audioSocket) {
-        this.streamSessions.markAudioDisabled(options.sessionId);
-        this.sendJson(options.sink, {
+        this.streamSessions.markAudioDisabled(sessionId);
+        this.sendJson(sink, {
           type: "audio-disabled",
           message:
             "The scrcpy audio connection could not be established; continuing with video only.",
         });
       }
       options.onActivity?.();
-      if (!ownsSource()) throw new Error("Display source was replaced.");
+      assertOwnsSource();
 
-      this.sendJson(options.sink, {
+      const profile = {
+        codec: options.codec,
+        maxSize: options.maxSize,
+        maxFps: options.maxFps,
+        bitrate: options.bitrate,
+        iFrameInterval: options.iFrameInterval ?? 1,
+        audio: options.audio,
+        control: this.streamControlEnabled(options),
+      };
+      this.sendJson(sink, {
         type: "ready",
         adapter: "scrcpy-server-v4-rbd1",
         protocolVersion: 1,
         codec: options.codec,
         encoder: actualEncoder,
         scrcpyVersion: this.config.scrcpyVersion,
-        sessionId: options.sessionId,
-        udid: options.udid,
-        requestedProfile: options.requestedProfile ?? {
-          codec: options.codec,
-          maxSize: options.maxSize,
-          maxFps: options.maxFps,
-          bitrate: options.bitrate,
-          iFrameInterval: options.iFrameInterval ?? 1,
-          audio: options.audio,
-          control: this.streamControlEnabled(options),
-        },
-        effectiveProfile: {
-          codec: options.codec,
-          maxSize: options.maxSize,
-          maxFps: options.maxFps,
-          bitrate: options.bitrate,
-          iFrameInterval: options.iFrameInterval ?? 1,
-          audio: options.audio,
-          control: this.streamControlEnabled(options),
-          tunnel: tunnelMode,
-        },
-        sourceAttemptId: this.sources.get(options.sessionId)?.stream
-          .sourceAttemptId,
-        encoderResetCount: this.sources.get(options.sessionId)?.resetCount ?? 0,
+        sessionId,
+        udid,
+        requestedProfile: options.requestedProfile ?? profile,
+        effectiveProfile: { ...profile, tunnel: tunnelMode },
+        sourceAttemptId: this.sources.get(sessionId)?.stream.sourceAttemptId,
+        encoderResetCount: this.sources.get(sessionId)?.resetCount ?? 0,
         downgradeReason:
           options.compatibilityMode === "normal"
             ? null
@@ -854,7 +774,7 @@ export class ScrcpyService implements OnModuleDestroy {
 
       heartbeatTimer = setInterval(() => {
         options.onActivity?.();
-        this.sendJson(options.sink, { type: "heartbeat" });
+        this.sendJson(sink, { type: "heartbeat" });
       }, STREAM_HEARTBEAT_INTERVAL_MS);
       heartbeatTimer.unref?.();
 
@@ -862,83 +782,62 @@ export class ScrcpyService implements OnModuleDestroy {
         options.onActivity?.();
         videoStats.record(packet);
         const { configPackets, mediaPackets, keyFrames } = videoStats;
+        const bytes = packet.data.byteLength;
         if (packet.config && configPackets === 1) {
           this.logger.debug(
-            `[${logPrefix}] first video config packet received; bytes=${packet.data.byteLength}`,
+            `[${logPrefix}] first video config packet received; bytes=${bytes}`,
           );
         }
         // A control socket can open before scrcpy initializes the capture.
-        if (
-          activeControl &&
-          !activeControl.captureReady &&
-          configPackets > 0 &&
-          !packet.config &&
-          packet.keyFrame
-        ) {
+        if (activeControl && configPackets > 0 && !packet.config && packet.keyFrame) {
           activeControl.captureReady = true;
         }
         if (
           source &&
           activeControl &&
-          this.controlSockets.get(options.sessionId) === activeControl
+          this.controlSockets.get(sessionId) === activeControl
         ) {
           this.observeVideoReset(source, packet);
         }
-        if (!packet.config && mediaPackets === 1) {
-          this.logger.debug(
-            `[${logPrefix}] first video media packet received; keyFrame=${packet.keyFrame}; bytes=${packet.data.byteLength}`,
-          );
-        }
-        if (!packet.config && packet.keyFrame && keyFrames === 1) {
-          this.logger.debug(
-            `[${logPrefix}] first video keyframe received; bytes=${packet.data.byteLength}; configPrepended=false`,
-          );
-        }
         if (!packet.config) {
+          if (mediaPackets === 1) {
+            this.logger.debug(
+              `[${logPrefix}] first video media packet received; keyFrame=${packet.keyFrame}; bytes=${bytes}`,
+            );
+          }
+          if (packet.keyFrame && keyFrames === 1) {
+            this.logger.debug(
+              `[${logPrefix}] first video keyframe received; bytes=${bytes}; configPrepended=false`,
+            );
+          }
           liveness?.recordVideoPacket(packet);
         }
-        const chunk = packet.data;
-        if (!chunk.length) {
-          return;
-        }
-        if (options.sink.isOpen()) {
-          bytesForwarded += chunk.byteLength;
-          options.sink.writeVideo(packet, (error?: Error) => {
-            if (error) {
-              this.runInBackground(
-                cleanup(`display video send failed: ${error.message}`),
-                `[${logPrefix}] video sink cleanup`,
-              );
-            }
-          });
-        }
+        if (!bytes || !sink.isOpen()) return;
+        bytesForwarded += bytes;
+        sink.writeVideo(packet, (error?: Error) => {
+          if (error) {
+            background(
+              cleanup(`display video send failed: ${error.message}`),
+              "video sink cleanup",
+            );
+          }
+        });
       };
       const disableAudio = (reason: string) => {
-        if (!audioSocket) {
-          return;
-        }
-        this.streamSessions.markAudioDisabled(options.sessionId);
+        if (!audioSocket) return;
+        this.streamSessions.markAudioDisabled(sessionId);
         this.logger.debug(`[${logPrefix}] ${reason}; continuing video only`);
-        this.sendJson(options.sink, {
-          type: "audio-disabled",
-          message: reason,
-        });
+        this.sendJson(sink, { type: "audio-disabled", message: reason });
         audioSocket.destroy();
         audioSocket = null;
       };
       const forwardAudioPayload = (packet: ScrcpyAudioPacket) => {
         options.onActivity?.();
-        if (!options.sink.isOpen() || !audioSocket) {
-          return;
-        }
+        if (!sink.isOpen() || !audioSocket) return;
         bytesForwarded += packet.data.byteLength;
-        const done = (error?: Error) => {
-          if (error) {
-            disableAudio(`display audio send failed: ${error.message}`);
-            return;
-          }
-        };
-        options.sink.writeAudio(packet, done);
+        sink.writeAudio(packet, (error?: Error) => {
+          if (error) disableAudio(`display audio send failed: ${error.message}`);
+        });
       };
 
       this.logger.log(
@@ -949,86 +848,63 @@ export class ScrcpyService implements OnModuleDestroy {
         resolveAttempt = resolve;
         registerStop(cleanup);
         liveness = new ScrcpyStreamLiveness({
-          onTimeout: (reason) => {
-            this.runInBackground(cleanup(reason), `[${logPrefix}] cleanup`);
-          },
+          onTimeout: (reason) => background(cleanup(reason), "cleanup"),
         });
         liveness.start();
 
-        if (options.audio) {
-          const videoParser = new ScrcpyPacketParser({
-            expectedCodec: SCRCPY_CODEC_H264,
-            allowSessionPackets: true,
-            onPacket: forwardVideoPayload,
+        const videoParser = new ScrcpyPacketParser({
+          expectedCodec: SCRCPY_CODEC_H264,
+          allowSessionPackets: true,
+          onPacket: forwardVideoPayload,
+        });
+        videoParser.push(connectedVideo.initialPayload);
+        videoSocket.on("data", (chunk: Buffer) => {
+          try {
+            videoParser.push(chunk);
+          } catch (error) {
+            background(
+              cleanup(`invalid video stream: ${this.errorMessage(error)}`),
+              "video parser cleanup",
+            );
+          }
+        });
+        if (audioSocket) {
+          const audioParser = new ScrcpyPacketParser({
+            expectedCodec: SCRCPY_CODEC_OPUS,
+            allowSessionPackets: false,
+            onPacket: forwardAudioPayload,
+            onDisabled: () => disableAudio("Android audio capture is unavailable"),
           });
-          const audioParser = audioSocket
-            ? new ScrcpyPacketParser({
-                expectedCodec: SCRCPY_CODEC_OPUS,
-                allowSessionPackets: false,
-                onPacket: forwardAudioPayload,
-                onDisabled: () => {
-                  disableAudio("Android audio capture is unavailable");
-                },
-              })
-            : null;
-          videoParser.push(connectedVideo.initialPayload);
-          streamSocket?.on("data", (chunk: Buffer) => {
+          audioSocket.on("data", (chunk: Buffer) => {
             try {
-              videoParser.push(chunk);
-            } catch (error) {
-              this.runInBackground(
-                cleanup(`invalid video stream: ${this.errorMessage(error)}`),
-                `[${logPrefix}] video parser cleanup`,
-              );
-            }
-          });
-          audioSocket?.on("data", (chunk: Buffer) => {
-            try {
-              audioParser?.push(chunk);
+              audioParser.push(chunk);
             } catch (error) {
               disableAudio(`invalid audio stream: ${this.errorMessage(error)}`);
             }
           });
-          audioSocket?.resume();
-        } else {
-          const videoParser = new ScrcpyPacketParser({
-            expectedCodec: SCRCPY_CODEC_H264,
-            allowSessionPackets: true,
-            onPacket: forwardVideoPayload,
-          });
-          videoParser.push(connectedVideo.initialPayload);
-          streamSocket?.on("data", (chunk: Buffer) => {
-            try {
-              videoParser.push(chunk);
-            } catch (error) {
-              this.runInBackground(
-                cleanup(`invalid video stream: ${this.errorMessage(error)}`),
-                `[${logPrefix}] video parser cleanup`,
-              );
-            }
-          });
+          audioSocket.resume();
         }
-        streamSocket?.resume();
+        videoSocket.resume();
         let controlReadBuffer = Buffer.alloc(0);
         controlSocket?.on("data", (chunk: Buffer) => {
           controlReadBuffer = this.forwardDeviceControlMessages(
-            options.sink,
-            options.sessionId,
+            sink,
+            sessionId,
             controlReadBuffer,
             chunk,
           );
         });
 
-        streamSocket?.once("close", () => {
-          this.runInBackground(
+        videoSocket.once("close", () => {
+          background(
             cleanup("display stream socket closed"),
-            `[${logPrefix}] stream socket close cleanup`,
+            "stream socket close cleanup",
           );
         });
-        streamSocket?.once("error", (error) => {
-          this.runInBackground(
+        videoSocket.once("error", (error) => {
+          background(
             cleanup(`display stream socket failed: ${error.message}`),
-            `[${logPrefix}] stream socket error cleanup`,
+            "stream socket error cleanup",
           );
         });
         audioSocket?.once("error", (error) => {
@@ -1036,40 +912,28 @@ export class ScrcpyService implements OnModuleDestroy {
             `[${logPrefix}] audio stream socket failed: ${error.message}`,
           );
         });
-        controlSocket?.once("close", () => {
-          if (released || !ownsSource()) {
-            return;
-          }
-          this.controlSockets.delete(options.sessionId);
+        const onControlLost = (detail: string) => {
+          if (released || !ownsSource()) return;
+          this.controlSockets.delete(sessionId);
           if (source) this.clearVideoReset(source);
-          this.controlUnavailableSessions.add(options.sessionId);
-          this.queuedControlMessages.discard(options.sessionId);
+          markControlUnavailable();
           this.logger.debug(
-            `[${logPrefix}] display control socket closed; continuing video with ADB control fallback`,
+            `[${logPrefix}] display control ${detail}; continuing video with ADB control fallback`,
           );
-        });
-        controlSocket?.once("error", (error) => {
-          if (released || !ownsSource()) {
-            return;
-          }
-          this.controlSockets.delete(options.sessionId);
-          if (source) this.clearVideoReset(source);
-          this.controlUnavailableSessions.add(options.sessionId);
-          this.queuedControlMessages.discard(options.sessionId);
-          this.logger.debug(
-            `[${logPrefix}] display control socket failed: ${error.message}; continuing video with ADB control fallback`,
-          );
-        });
-        if (!serverLaunch?.detached) {
-          serverLaunch?.process.once("close", (code, signal) => {
-            if (!released) {
-              const reason = `display server exited with code ${code ?? 0}${signal ? ` signal ${signal}` : ""}`;
-              this.runInBackground(
-                this.maybeLogDeviceDiagnostics(options.udid, logPrefix, reason),
-                `[${logPrefix}] server exit diagnostics`,
-              );
-              this.runInBackground(cleanup(reason), `[${logPrefix}] cleanup`);
-            }
+        };
+        controlSocket?.once("close", () => onControlLost("socket closed"));
+        controlSocket?.once("error", (error) =>
+          onControlLost(`socket failed: ${error.message}`),
+        );
+        if (!launch.detached) {
+          launch.process.once("close", (code, signal) => {
+            if (released) return;
+            const reason = `display server exited with code ${code ?? 0}${signal ? ` signal ${signal}` : ""}`;
+            background(
+              this.maybeLogDeviceDiagnostics(udid, logPrefix, reason),
+              "server exit diagnostics",
+            );
+            background(cleanup(reason), "cleanup");
           });
         }
       });
@@ -1187,48 +1051,24 @@ export class ScrcpyService implements OnModuleDestroy {
     ];
 
     const detached = this.shouldLaunchDetached(tunnelMode);
-    if (detached) {
-      const innerCommand = [
-        `CLASSPATH=${this.shellQuote(serverClasspath)}`,
-        ...serverCommand.map((part) => this.shellQuote(part)),
-      ].join(" ");
-      const launcher = `trap '' HUP; ${innerCommand} </dev/null >/dev/null 2>&1 &`;
-      const command = ["-s", options.udid, "shell", launcher];
-      this.logger.debug(
-        `[scrcpy:${options.udid}:${socketName}] ${command.join(" ")}`,
-      );
-      return {
-        process: this.adb.spawnAdb(command),
-        detached: true,
-      };
-    }
-
-    const command = [
-      "-s",
-      options.udid,
-      "shell",
-      `CLASSPATH=${serverClasspath}`,
-      ...serverCommand,
-    ];
-
+    const quoted = [
+      `CLASSPATH=${this.shellQuote(serverClasspath)}`,
+      ...serverCommand.map((part) => this.shellQuote(part)),
+    ].join(" ");
+    const shellCommand = detached
+      ? [`trap '' HUP; ${quoted} </dev/null >/dev/null 2>&1 &`]
+      : [`CLASSPATH=${serverClasspath}`, ...serverCommand];
+    const command = ["-s", options.udid, "shell", ...shellCommand];
     this.logger.debug(
       `[scrcpy:${options.udid}:${socketName}] ${command.join(" ")}`,
     );
-    return {
-      process: this.adb.spawnAdb(command),
-      detached: false,
-    };
+    return { process: this.adb.spawnAdb(command), detached };
   }
 
   private shouldLaunchDetached(tunnelMode: ScrcpyTunnelMode) {
-    if (this.config.externalAdbEnabled) return false;
-    if (this.config.scrcpyServerLaunchMode === "shell") {
-      return false;
-    }
-    if (this.config.scrcpyServerLaunchMode === "detached") {
-      return true;
-    }
-    return tunnelMode !== "reverse";
+    const launchMode = this.config.scrcpyServerLaunchMode;
+    if (this.config.externalAdbEnabled || launchMode === "shell") return false;
+    return launchMode === "detached" || tunnelMode !== "reverse";
   }
 
   private async stopDetachedServer(
@@ -1258,152 +1098,72 @@ export class ScrcpyService implements OnModuleDestroy {
     logPrefix: string,
     onLine?: (line: string) => void,
   ) {
-    child.stderr.on("data", (chunk: Buffer) => {
-      for (const line of chunk.toString("utf8").split(/\r?\n/)) {
-        if (line.trim()) {
+    for (const stream of [child.stderr, child.stdout]) {
+      stream.on("data", (chunk: Buffer) => {
+        for (const line of chunk.toString("utf8").split(/\r?\n/)) {
+          if (!line.trim()) continue;
           onLine?.(line.trim());
           this.logger.debug(`[${logPrefix}] ${line}`);
         }
-      }
-    });
-
-    child.stdout.on("data", (chunk: Buffer) => {
-      for (const line of chunk.toString("utf8").split(/\r?\n/)) {
-        if (line.trim()) {
-          onLine?.(line.trim());
-          this.logger.debug(`[${logPrefix}] ${line}`);
-        }
-      }
-    });
+      });
+    }
   }
 
-  private connectToForwardedVideoSocket(
+  /**
+   * Retries a forwarded TCP connection until it opens. With `handshake`, it
+   * waits for scrcpy's dummy byte, which proves Android accepted the socket.
+   */
+  private connectToForwardedSocket(
     port: number,
-    shouldAbort: () => Error | null = () => null,
+    {
+      timeoutMs = SOCKET_CONNECT_TIMEOUT_MS,
+      handshake = false,
+      shouldAbort = () => null,
+    }: {
+      timeoutMs?: number;
+      handshake?: boolean;
+      shouldAbort?: () => Error | null;
+    } = {},
   ) {
     const startedAt = Date.now();
+    const timedOut = () =>
+      new Error(`Timed out connecting to scrcpy socket on ${LOCALHOST}:${port}`);
 
     return new Promise<ForwardedVideoSocket>((resolve, reject) => {
       const tryConnect = () => {
         const abortError = shouldAbort();
-        if (abortError) {
-          reject(abortError);
-          return;
-        }
+        if (abortError) return reject(abortError);
 
         const socket = new Socket();
         let settled = false;
-
-        const fail = (error?: Error) => {
-          if (settled) {
-            return;
-          }
+        const fail = (error: Error) => {
+          if (settled) return;
           settled = true;
           socket.destroy();
-
-          if (Date.now() - startedAt >= SOCKET_CONNECT_TIMEOUT_MS) {
-            reject(
-              error ??
-                new Error(
-                  `Timed out connecting to scrcpy socket on ${LOCALHOST}:${port}`,
-                ),
-            );
-            return;
-          }
-
-          setTimeout(tryConnect, 100);
+          if (Date.now() - startedAt >= timeoutMs) reject(error);
+          else setTimeout(tryConnect, SCRCPY_CONNECT_RETRY_DELAY_MS);
         };
 
-        socket.once("data", (chunk: Buffer) => {
-          if (settled) {
-            return;
-          }
+        socket.once(handshake ? "data" : "connect", (chunk?: Buffer) => {
+          if (settled) return;
           settled = true;
           // The parser takes over after auxiliary sockets and tunnel cleanup.
-          socket.pause();
+          if (handshake) socket.pause();
           socket.setTimeout(0);
           resolve({
             socket,
-            // scrcpy writes one dummy byte once the Android local socket is really accepted.
-            initialPayload: chunk.subarray(1),
+            initialPayload: chunk?.subarray(1) ?? Buffer.alloc(0),
           });
         });
         socket.once("close", () =>
           fail(
             new Error(
-              `scrcpy socket closed before handshake on ${LOCALHOST}:${port}`,
+              `scrcpy socket closed before ${handshake ? "handshake" : "connect"} on ${LOCALHOST}:${port}`,
             ),
           ),
         );
         socket.once("error", fail);
-        socket.setTimeout(1_000, () =>
-          fail(
-            new Error(
-              `Timed out connecting to scrcpy socket on ${LOCALHOST}:${port}`,
-            ),
-          ),
-        );
-        socket.connect(port, LOCALHOST);
-      };
-
-      tryConnect();
-    });
-  }
-
-  private connectToForwardedSocket(
-    port: number,
-    timeoutMs = SOCKET_CONNECT_TIMEOUT_MS,
-  ) {
-    const startedAt = Date.now();
-
-    return new Promise<Socket>((resolve, reject) => {
-      const tryConnect = () => {
-        const socket = new Socket();
-        let settled = false;
-
-        const fail = (error?: Error) => {
-          if (settled) {
-            return;
-          }
-          settled = true;
-          socket.destroy();
-
-          if (Date.now() - startedAt >= timeoutMs) {
-            reject(
-              error ??
-                new Error(
-                  `Timed out connecting to scrcpy socket on ${LOCALHOST}:${port}`,
-                ),
-            );
-            return;
-          }
-
-          setTimeout(tryConnect, 100);
-        };
-
-        socket.once("connect", () => {
-          if (settled) {
-            return;
-          }
-          settled = true;
-          socket.setTimeout(0);
-          resolve(socket);
-        });
-        socket.once("close", () =>
-          fail(
-            new Error(
-              `scrcpy socket closed before connect on ${LOCALHOST}:${port}`,
-            ),
-          ),
-        );
-        socket.once("error", fail);
-        socket.setTimeout(Math.min(1_000, timeoutMs), () =>
-          fail(
-            new Error(
-              `Timed out connecting to scrcpy socket on ${LOCALHOST}:${port}`,
-            ),
-          ),
-        );
+        socket.setTimeout(Math.min(1_000, timeoutMs), () => fail(timedOut()));
         socket.connect(port, LOCALHOST);
       };
 

@@ -60,6 +60,29 @@ function errorFrom(value: unknown): Error {
   return value instanceof Error ? value : new Error(String(value));
 }
 
+function queueSnapshot(
+  queue: readonly { packet: ScrcpyPacket | ScrcpyAudioPacket }[],
+  droppedFrames: number,
+  awaitingKeyFrame: boolean,
+): MediaQueueSnapshot {
+  const media = queue.filter(({ packet }) => !packet.config);
+  const first = media[0]?.packet.timestampUs;
+  const last = media.at(-1)?.packet.timestampUs;
+  return {
+    queuedFrames: media.length,
+    queuedBytes: queue.reduce(
+      (total, { packet }) => total + packet.data.byteLength,
+      0,
+    ),
+    queueDepthMs:
+      first !== undefined && last !== undefined && last >= first
+        ? Number(last - first) / 1_000
+        : 0,
+    droppedFrames,
+    awaitingKeyFrame,
+  };
+}
+
 export class GopAwareVideoQueue {
   private queue: PendingVideoPacket[] = [];
   private cachedConfig: ScrcpyPacket | null = null;
@@ -143,22 +166,7 @@ export class GopAwareVideoQueue {
   }
 
   snapshot(): MediaQueueSnapshot {
-    const mediaPackets = this.queue.filter(({ packet }) => !packet.config);
-    const first = mediaPackets[0]?.packet.timestampUs;
-    const last = mediaPackets.at(-1)?.packet.timestampUs;
-    return {
-      queuedFrames: mediaPackets.length,
-      queuedBytes: this.queue.reduce(
-        (total, { packet }) => total + packet.data.byteLength,
-        0,
-      ),
-      queueDepthMs:
-        first !== undefined && last !== undefined && last >= first
-          ? Number(last - first) / 1_000
-          : 0,
-      droppedFrames: this.droppedFrames,
-      awaitingKeyFrame: this.awaitingKeyFrame,
-    };
+    return queueSnapshot(this.queue, this.droppedFrames, this.awaitingKeyFrame);
   }
 
   private enqueueResync(
@@ -342,22 +350,7 @@ export class BoundedAudioQueue {
   }
 
   snapshot(): MediaQueueSnapshot {
-    const mediaPackets = this.queue.filter(({ packet }) => !packet.config);
-    const first = mediaPackets[0]?.packet.timestampUs;
-    const last = mediaPackets.at(-1)?.packet.timestampUs;
-    return {
-      queuedFrames: mediaPackets.length,
-      queuedBytes: this.queue.reduce(
-        (total, { packet }) => total + packet.data.byteLength,
-        0,
-      ),
-      queueDepthMs:
-        first !== undefined && last !== undefined && last >= first
-          ? Number(last - first) / 1_000
-          : 0,
-      droppedFrames: this.droppedFrames,
-      awaitingKeyFrame: false,
-    };
+    return queueSnapshot(this.queue, this.droppedFrames, false);
   }
 
   private trimToLatency(): void {

@@ -92,8 +92,9 @@ test(
     t.after(() => server.close());
     await once(server, "listening");
     const accepted = once(server, "connection");
-    const handshake = scrcpy["connectToForwardedVideoSocket"](
+    const handshake = scrcpy["connectToForwardedSocket"](
       (server.address() as AddressInfo).port,
+      { handshake: true },
     );
     const [device] = await accepted;
     t.after(() => device.destroy());
