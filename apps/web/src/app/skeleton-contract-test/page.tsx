@@ -10,8 +10,6 @@ import { AppLoadingDisplayContext } from '@/features/applications/detail/app-loa
 import { AppPageSkeleton, AppProfilesPageSkeleton } from '@/features/applications/detail/app-page-skeleton'
 import { AppResourcePreview } from '@/features/applications/detail/app-resource-preview'
 import { appResourcePreviewFeatures } from '@/features/applications/detail/app-resource-preview-data'
-import { AppsGalleryPreview, GalleryShortcutsPreview } from '@/features/applications/list/apps-gallery-preview'
-import { AppsPageSkeleton } from '@/features/applications/list/apps-page-skeleton'
 import { AddDeviceChooser } from '@/features/applications/pages/devices/add-device-chooser'
 import { InventoryPreview } from '@/features/applications/pages/devices/inventory-preview'
 import { inventoryPreviewExternal } from '@/features/applications/pages/devices/inventory-preview-data'
@@ -92,6 +90,7 @@ import {
 } from '@/features/settings/users/user-page-skeletons'
 import { ConsoleShellPreview } from '@/features/shell/components/console-shell-preview'
 import { ShortcutSidebar } from '@/features/shortcuts/shortcut-sidebar'
+import { ShortcutsPreview } from '@/features/shortcuts/shortcuts-preview'
 import { actionOk } from '@/shared/actions/action-result'
 import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/scheduled-task'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
@@ -265,10 +264,9 @@ export default async function SkeletonContractPage({
       </main>
     )
   if (editor === 'startup-timings') return <StartupTimingsPreview />
-  if (editor === 'apps-gallery') return <AppsGalleryPreview />
   const previewShortcuts = async (empty = false, large = false) => (
     <ShortcutSidebar initialCollapsed={parseSidebarCollapsed((await cookies()).get(shortcutsCollapsedCookie)?.value)}>
-      <GalleryShortcutsPreview
+      <ShortcutsPreview
         empty={empty}
         large={large}
       />
@@ -277,11 +275,12 @@ export default async function SkeletonContractPage({
   if (editor === 'apps-shortcuts-empty' || editor === 'apps-shortcuts-saved' || editor === 'apps-shortcuts-large') {
     const large = editor === 'apps-shortcuts-large'
     return (
-      <ConsoleShellPreview shortcuts={await previewShortcuts(editor === 'apps-shortcuts-empty', large)}>
-        <AppsGalleryPreview
-          large={large}
-          sparse={!large}
-        />
+      <ConsoleShellPreview
+        manifest={inventoryPreviewManifest}
+        canEnrollExternalDevices
+        shortcuts={await previewShortcuts(editor === 'apps-shortcuts-empty', large)}
+      >
+        <InventoryPreview />
       </ConsoleShellPreview>
     )
   }
@@ -301,18 +300,21 @@ export default async function SkeletonContractPage({
     editor === 'device-inventory-partial' ||
     editor === 'device-inventory-enroll' ||
     editor === 'device-inventory-empty' ||
-    editor === 'device-inventory-empty-partial'
+    editor === 'device-inventory-empty-partial' ||
+    editor === 'device-inventory-snapshot'
   )
     return (
       <ConsoleShellPreview
         manifest={inventoryPreviewManifest}
         canEnrollExternalDevices
+        enableQueries={editor === 'device-inventory-snapshot'}
       >
         <InventoryPreview
           empty={editor.startsWith('device-inventory-empty')}
           outage={editor.endsWith('-outage')}
           partial={editor === 'device-inventory-partial' || editor === 'device-inventory-empty-partial'}
           enrollOnly={editor === 'device-inventory-enroll'}
+          snapshots={editor === 'device-inventory-snapshot'}
         />
       </ConsoleShellPreview>
     )
@@ -403,17 +405,6 @@ export default async function SkeletonContractPage({
         />
       </ConsoleShellPreview>
     )
-  if (editor === 'apps-gallery-shell')
-    return (
-      <ConsoleShellPreview
-        manifest={inventoryPreviewManifest}
-        canEnrollExternalDevices
-        shortcuts={await previewShortcuts()}
-      >
-        <AppsGalleryPreview />
-      </ConsoleShellPreview>
-    )
-  if (editor === 'apps-gallery-large') return <AppsGalleryPreview large />
   if (editor === 'containers-large' || editor === 'workspace-search-containers') {
     const Shell = editor === 'workspace-search-containers' ? WorkspaceSearchPreview : ConsoleShellPreview
     const items = Array.from({ length: 240 }, (_, index) => {
@@ -450,8 +441,6 @@ export default async function SkeletonContractPage({
       </Shell>
     )
   }
-  if (editor === 'apps-gallery-snapshot') return <AppsGalleryPreview withSnapshot />
-  if (editor === 'apps-gallery-loading') return <AppsPageSkeleton />
   if (editor === 'overview')
     return (
       <ConsoleShellPreview
