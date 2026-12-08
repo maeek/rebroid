@@ -66,7 +66,6 @@ export const UserEditPage = ({
       setDraft(next)
       setSavedDraft(next)
       saveFeedback.confirmSaved(JSON.stringify(next))
-      toast({ title: 'User saved', variant: 'success' })
       router.refresh()
     } catch (error) {
       toast({

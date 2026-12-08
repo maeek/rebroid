@@ -83,7 +83,6 @@ export const PlatformRuntimeForm = ({
       setForm({ settings: saved, savedSettings: saved })
       saveFeedback.confirmSaved(JSON.stringify(saved))
       setRenderingSaveOpen(false)
-      toast({ title: 'Settings saved', variant: 'success' })
     } catch (error) {
       toast({
         title: 'Could not save settings',

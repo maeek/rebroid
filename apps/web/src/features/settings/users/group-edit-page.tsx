@@ -45,7 +45,6 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
       setDraft(next)
       setSavedDraft(next)
       saveFeedback.confirmSaved(JSON.stringify(next))
-      toast({ title: 'Group saved', variant: 'success' })
       router.refresh()
     } catch (error) {
       toast({

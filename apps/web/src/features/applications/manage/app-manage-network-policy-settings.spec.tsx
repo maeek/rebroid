@@ -62,7 +62,9 @@ describe('App network policy settings', () => {
       networkPolicyAllowCidrs: cidrs
     })
     expect(applyNetworkPolicyAction).not.toHaveBeenCalled()
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }))
+    // The save button confirms inline and the timing badge stays visible, so no toast repeats them.
+    expect(toast).not.toHaveBeenCalled()
+    expect(screen.getByText('On next start')).toBeVisible()
   })
 
   it('clears the saved destinations when the list is emptied', async () => {

@@ -89,7 +89,6 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
       const savedSettings = result.services[serviceId]
       setForm({ draft: savedSettings, saved: savedSettings })
       saveFeedback.confirmSaved(JSON.stringify(savedSettings))
-      toast({ title: `${serviceName} settings saved`, variant: 'success' })
       refresh()
     } catch (error) {
       toast({

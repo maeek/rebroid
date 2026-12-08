@@ -247,7 +247,7 @@ export function AutomationEditorPage({
       yamlOpen,
       yamlDraft: yamlOpen ? saved.yaml : ''
     })
-    toast({ title: wasNew ? 'Workflow created' : 'Workflow updated', variant: 'success' })
+    if (wasNew) toast({ title: 'Workflow created', variant: 'success' })
     if (review) setReviewRunOpen(true)
     if (wasNew) {
       afterClosingBackEntry(() => router.replace(`/automations/${saved.id}`))

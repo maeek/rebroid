@@ -310,7 +310,6 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
       setProvider(nextProvider)
       saveFeedback.confirmSaved(JSON.stringify(nextProvider))
       setSavedProvider(saved)
-      toast({ title: 'AI provider updated', variant: 'success' })
       if (saved.id !== initialProvider.id) {
         afterClosingBackEntry(() => router.replace(`/platform/ai/${encodeURIComponent(saved.id)}`))
       } else {

@@ -80,11 +80,7 @@ export const AppManageNetworkPolicySettings = ({
         setFailure({ message: state.description, requestId: result.requestId, saved: Boolean(input) })
       } else {
         if (input) saveFeedback.confirmSaved(`${next.networkPolicyEnabled}:${next.networkPolicyAllowCidrs.join('\n')}`)
-        toast({
-          title: input ? 'Network access saved' : 'Firewall rules refreshed',
-          description: state.description,
-          variant: 'success'
-        })
+        else toast({ title: 'Firewall rules refreshed', description: state.description, variant: 'success' })
       }
     } catch (error) {
       const details = error instanceof ActionResultError ? error.failure : undefined

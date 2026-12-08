@@ -42,7 +42,6 @@ export const ProfilePhotoSettings = ({
       setDraftAvatar(user.avatarDataUrl)
       saveFeedback.confirmSaved(user.avatarDataUrl)
       onSaved()
-      toast({ title: 'Profile photo saved', variant: 'success' })
     } catch (error) {
       toast({ title: 'Could not save profile photo', description: getDisplayErrorMessage(error), variant: 'danger' })
     } finally {

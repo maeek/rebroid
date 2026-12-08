@@ -152,7 +152,6 @@ export const AppManage = () => {
         }
       }
       saveFeedback.confirmSaved(JSON.stringify(appManageDraftFromApp(savedApp)))
-      toast({ title: 'App saved', variant: 'success' })
       router.refresh()
     } catch (error) {
       toast({

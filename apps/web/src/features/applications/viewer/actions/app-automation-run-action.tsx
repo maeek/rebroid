@@ -111,12 +111,14 @@ export const AppAutomationRunAction = ({
         toast({ title: 'Could not run workflow', description: staleRunInputsMessage, variant: 'danger' })
         return
       }
-      toast({
-        title: 'Workflow queued',
-        description: `Run ${result.id.slice(0, 8)} was added to the queue.`,
-        variant: 'success'
-      })
-      onRunStarted?.(result, selectedWorkflow.name)
+      // A caller that opens the run already shows its status, so the toast is only for callers that stay put.
+      if (onRunStarted) onRunStarted(result, selectedWorkflow.name)
+      else
+        toast({
+          title: 'Workflow queued',
+          description: `Run ${result.id.slice(0, 8)} was added to the queue.`,
+          variant: 'success'
+        })
       setOpen(false)
     } catch (error) {
       toast({

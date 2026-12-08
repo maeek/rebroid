@@ -41,7 +41,6 @@ export const ConsoleDefaultsPageClient = ({
       setSettings(saved)
       setCommitted(saved)
       saveFeedback.confirmSaved(JSON.stringify(saved))
-      toast({ title: 'Console defaults saved', variant: 'success' })
     } catch (error) {
       toast({
         title: 'Could not save settings',
