@@ -78,7 +78,7 @@ export function ProtectedNavigation({
         onNavigate={onNavigate}
       />
       <ul className={styles.list}>
-        {link({ ...items[0], name: 'All devices' }, pathname === '/devices' || pathname === '/apps')}
+        {link({ ...items[0], name: 'All devices' }, pathname === '/devices')}
         {recentAppsQuery?.data
           ?.filter(app => !app.connectionHref || isFeatureEnabled('feature.external-devices'))
           .map(app => (

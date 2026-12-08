@@ -91,7 +91,7 @@ const mockPoll = (data?: OrchestratorHealth, error?: Error) =>
 
 describe('platform health navigation', () => {
   beforeEach(() => {
-    navigation.pathname = '/apps'
+    navigation.pathname = '/devices'
   })
 
   it('shows one global status and links to the affected service within Administration', async () => {

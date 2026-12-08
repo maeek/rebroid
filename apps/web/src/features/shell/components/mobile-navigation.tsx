@@ -15,6 +15,8 @@ import { destinationClassName, MobileNavigationLabel } from '@/shared/ui/page/mo
 import navigationStyles from './mobile-navigation.module.css'
 import { AccountAvatar } from './navigation-controls/account-details'
 import { MobileAccount } from './navigation-controls/mobile-account'
+import { NotificationBell, NotificationUnreadDot } from './navigation-controls/notification-bell'
+import { navigationPopupPositions } from './navigation-controls/popup-position'
 import { ProtectedNavigation, type RecentAppsQuery } from './protected-navigation'
 import { workspaceDestinations, workspaceDestinationActive } from './protected-navigation-config'
 import type { ShellUser } from './shell-user'
@@ -140,12 +142,13 @@ export const MobileNavigation = ({
         <DrawerTrigger
           data-more-trigger
           type='button'
-          className={destinationClassName}
+          className={cn(destinationClassName, 'relative')}
         >
           <MobileNavigationLabel
             icon={IconDots}
             label='More'
           />
+          <NotificationUnreadDot className='top-1.5 left-1/2 ms-2.5' />
         </DrawerTrigger>
         <DrawerContent className='max-h-[85dvh] border-0 bg-surface-navigation lg:hidden'>
           <div className='flex min-h-0 flex-col'>
@@ -177,11 +180,15 @@ export const MobileNavigation = ({
                   ? 'Manage your preferences, theme, and sign-in.'
                   : 'Navigate between devices, workflows and account settings.'}
               </DrawerDescription>
+              <NotificationBell
+                popupPosition={navigationPopupPositions.drawer}
+                className='ml-auto size-11'
+              />
               <Button
                 type='button'
                 variant='ghost'
                 size='icon-md'
-                className='ml-auto size-11'
+                className='size-11'
                 aria-label='Close navigation'
                 onClick={close}
               >
