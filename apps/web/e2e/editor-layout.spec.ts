@@ -175,16 +175,11 @@ test('real create form starts with name and uses a normal page header', async ({
   await page.screenshot({ path: test.info().outputPath('rebroid-create-scrolled.png') })
 })
 
-test('create app aligns with the Apps action on mobile in ready and loading states', async ({ page }) => {
+test('create app keeps its action in the mobile breadcrumb row in ready and loading states', async ({ page }) => {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 900 })
     const layouts = []
     for (const loading of [false, true]) {
-      await page.goto(`/skeleton-contract-test?editor=apps-gallery${loading ? '-loading' : ''}`)
-      const appsAction = page.getByRole(loading ? 'button' : 'link', { name: inventoryLabels.create, exact: true })
-      const appsActionBox = (await appsAction.boundingBox())!
-      const appsHeader = (await appsAction.locator('xpath=ancestor::header').boundingBox())!
-
       await page.goto(`/skeleton-contract-test?editor=app${loading ? '-loading' : ''}`)
       const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
       await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText(inventoryLabels.create)
@@ -200,11 +195,7 @@ test('create app aligns with the Apps action on mobile in ready and loading stat
       expect(action.x).toBeGreaterThanOrEqual(nav.x + nav.width)
       expect(width - action.x - action.width).toBe(16)
       expect(nav.y - header.y).toBe(12)
-      expect(action.x - header.x).toBe(appsActionBox.x - appsHeader.x)
-      expect(action.y - header.y).toBe(appsActionBox.y - appsHeader.y)
-      expect(action.width).toBe(appsActionBox.width)
       expect(action.height).toBe(44)
-      expect(action.height).toBe(appsActionBox.height)
       await expect(submit).toHaveCSS('border-block-start-width', '1px')
       await expect(submit).toHaveCSS('border-block-end-width', '1px')
       expect(await submit.evaluate(button => (button as HTMLButtonElement).form instanceof HTMLFormElement)).toBe(true)

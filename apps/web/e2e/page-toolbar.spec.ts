@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { filterGrid } from './filter-grid'
 
 for (const width of [320, 390, 768, 1440]) {
@@ -34,7 +33,7 @@ for (const width of [320, 390, 768, 1440]) {
       'console-defaults',
       'app'
     ]
-    if (width >= 1024) editors.push('apps-gallery', 'app-resource', 'app-resource-loading')
+    if (width >= 1024) editors.push('device-inventory', 'app-resource', 'app-resource-loading')
 
     const { inset, controlHeight } = await page.evaluate(viewportWidth => {
       const styles = getComputedStyle(document.documentElement)
@@ -500,7 +499,6 @@ test('settings actions switch between a mobile cog and a desktop label', async (
 test('list pages keep text filtering in their filter sheet', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   for (const [editor, label] of [
-    ['apps-gallery', `Search ${inventoryLabels.managed.toLowerCase()}`],
     ['workflows', 'Search workflows'],
     ['apk-library-empty', 'Search APKs'],
     ['workflow-webhooks-empty', 'Search webhooks'],

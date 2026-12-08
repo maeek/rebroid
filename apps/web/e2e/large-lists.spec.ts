@@ -1,6 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
-import { filterGrid } from './filter-grid'
 
 test('Docker inventory fills the available page and navigates the virtual rows', async ({
   page,
@@ -100,28 +98,6 @@ test('virtualizes a folder and reaches unmounted files with the keyboard', async
   await expect(last).toBeFocused()
   await last.press('Home')
   await expect(first).toBeFocused()
-})
-
-test('virtualizes the app gallery and can search cards beyond the scroll window', async ({ page }) => {
-  await page.goto('/skeleton-contract-test?editor=apps-gallery-large')
-  const gallery = page.getByRole('region', { name: `${inventoryLabels.managed} scroll area`, exact: true })
-  const cards = gallery.getByRole('listitem')
-  const first = gallery.getByRole('link', { name: 'Open Device 0001', exact: true })
-  const last = gallery.getByRole('link', { name: 'Open Device 1000', exact: true })
-
-  await expect(first).toBeInViewport()
-  await expect(last).toHaveCount(0)
-  expect(await cards.count()).toBeLessThan(80)
-  const originalY = await gallery.evaluate(node => node.scrollTop)
-  await gallery.evaluate(node => (node.scrollTop = node.scrollHeight))
-  await expect(last).toBeInViewport()
-  await expect(first).toHaveCount(0)
-  expect(await gallery.evaluate(node => node.scrollTop)).toBeGreaterThan(originalY)
-  expect(await cards.count()).toBeLessThan(80)
-
-  await filterGrid(page, 'Device 0500')
-  await expect(page.getByRole('link', { name: 'Open Device 0500', exact: true })).toBeVisible()
-  await expect(gallery).toHaveCount(0)
 })
 
 test('virtualizes workflow steps and events without losing failure navigation or expanded events', async ({ page }) => {

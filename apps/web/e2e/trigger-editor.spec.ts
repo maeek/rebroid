@@ -5,7 +5,7 @@ test('mobile Back protects a schedule draft and returns to the previous page aft
   isMobile
 }) => {
   test.skip(!isMobile, 'Mobile navigation registers dialogs in browser history.')
-  const previous = '/skeleton-contract-test?editor=apps-gallery'
+  const previous = '/skeleton-contract-test?editor=device-inventory'
   const schedules = '/skeleton-contract-test?editor=triggers'
   await page.goto(previous)
   await page.goto(schedules)

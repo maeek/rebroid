@@ -1,4 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test'
+import { galleryPreviewApplications } from '../src/features/applications/list/apps-gallery-preview-data'
+import { actionOk } from '../src/shared/actions/action-result'
 
 const expectActionsSideBySide = async (first: Locator, second: Locator) => {
   await expect(first).toBeInViewport({ ratio: 1 })
@@ -166,16 +168,25 @@ test('app stop and delete confirmations fit a narrow screen with a long app name
   await page.route('**/api/bff/devices/stop-impact', route =>
     route.fulfill({ json: { ok: true, requestId: 'stop-impact', data: { 'gallery-app-1': 'temporary-lost' } } })
   )
-  await page.goto('/skeleton-contract-test?editor=apps-gallery-snapshot')
+  await page.route('**/api/bff/devices', route =>
+    route.fulfill({
+      json: actionOk(
+        galleryPreviewApplications.map((app, index) =>
+          index === 1 ? { ...app, status: 'running', lifecycleStage: 'ready' } : app
+        )
+      )
+    })
+  )
+  await page.goto('/skeleton-contract-test?editor=device-inventory-snapshot')
   const appName = 'Warehouse scanner with a very long application name'
-  const trigger = page.getByRole('button', { name: `Actions for ${appName}`, exact: false })
+  const trigger = page.getByRole('link', { name: `Open ${appName}`, exact: true })
 
   for (const [verb, impact] of [
     ['Stop', /Stopping deletes the temporary profile/],
     ['Delete', /Permanently delete the app and saved profile data/]
   ] as const) {
-    await trigger.press('Enter')
-    await page.getByRole('menuitem', { name: `${verb} app…`, exact: true }).click()
+    await trigger.click({ button: 'right' })
+    await page.getByRole('menuitem', { name: `${verb} device…`, exact: true }).click()
     const dialog = page.getByRole('dialog', { name: `${verb} ${appName}?` })
     await expect(dialog).toHaveAccessibleDescription(impact)
     const cancel = dialog.getByRole('button', { name: 'Cancel' })
