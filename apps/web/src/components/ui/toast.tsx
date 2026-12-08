@@ -2,10 +2,11 @@
 
 import * as React from 'react'
 import { Toast as ToastPrimitives } from '@base-ui/react/toast'
-import { IconX } from '@tabler/icons-react'
+import { IconAlertTriangle, IconCheck, IconInfoCircle, IconX, type Icon } from '@tabler/icons-react'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { floatingSurfaceClassName, semanticToneClassNames } from '@/components/ui/surface'
+import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
+import styles from './toast.module.css'
 
 const ToastProvider = ToastPrimitives.Provider
 
@@ -15,52 +16,30 @@ const ToastViewport = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Viewport
     ref={ref}
-    className={cn(
-      'pointer-events-none fixed right-0 bottom-(--console-bottom-inset) z-100 flex max-h-dvh w-full flex-col gap-3 p-4 sm:right-4 sm:bottom-[calc(var(--console-bottom-inset)+1rem)] md:max-w-105',
-      className
-    )}
+    className={cn(styles.viewport, className)}
     {...props}
   />
 ))
 ToastViewport.displayName = 'ToastViewport'
 
-const toastMotionClassName = cn(
-  'opacity-100 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0',
-  'motion-safe:[transform:translateY(0)] motion-safe:data-[starting-style]:[transform:translateY(4px)] motion-safe:data-[ending-style]:[transform:translateY(4px)]',
-  '[transition:opacity_140ms_ease-out,transform_140ms_ease-out] motion-reduce:[transition:none]'
-)
-
-const toastVariants = cva(
-  'group pointer-events-auto relative isolate flex w-full items-start justify-between gap-3 overflow-hidden rounded-panel p-4 pr-10 shadow-emphasis',
-  {
-    variants: {
-      variant: {
-        neutral: cn(floatingSurfaceClassName, 'border-primary/35'),
-        info: cn(floatingSurfaceClassName, semanticToneClassNames.info),
-        success: cn(floatingSurfaceClassName, semanticToneClassNames.success),
-        warning: cn(floatingSurfaceClassName, semanticToneClassNames.warning),
-        danger: cn(floatingSurfaceClassName, 'danger text-foreground', semanticToneClassNames.danger)
-      }
-    },
-    defaultVariants: {
-      variant: 'neutral'
-    }
-  }
-)
-
+// The surface stays opaque in every tone so the text reads the same over any page or device stream;
+// only the icon chip carries the tone.
 const Toast = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Root>,
-  React.ComponentPropsWithoutRef<typeof ToastPrimitives.Root> & VariantProps<typeof toastVariants>
->(({ className, variant, ...props }, ref) => {
-  return (
-    <ToastPrimitives.Root
-      ref={ref}
-      data-tone={variant ?? 'neutral'}
-      className={cn(toastVariants({ variant }), toastMotionClassName, className)}
-      {...props}
-    />
-  )
-})
+  React.ComponentPropsWithoutRef<typeof ToastPrimitives.Root> & VariantProps<typeof toastIconVariants>
+>(({ className, variant, swipeDirection = ['up', 'right'], ...props }, ref) => (
+  <ToastPrimitives.Root
+    ref={ref}
+    data-tone={variant ?? 'neutral'}
+    swipeDirection={swipeDirection}
+    className={cn(
+      styles.toast,
+      'group pointer-events-auto rounded-panel border border-surface-border/60 bg-surface-elevated text-foreground shadow-floating',
+      className
+    )}
+    {...props}
+  />
+))
 Toast.displayName = 'Toast'
 
 const ToastContent = React.forwardRef<
@@ -69,11 +48,53 @@ const ToastContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Content
     ref={ref}
-    className={cn('grid min-w-0 flex-1 gap-1 pr-2 [overflow-wrap:anywhere]', className)}
+    className={cn(styles.content, 'relative flex h-full items-start gap-3 overflow-hidden p-3 pr-11', className)}
     {...props}
   />
 ))
 ToastContent.displayName = 'ToastContent'
+
+const toastIconVariants = cva('flex size-7 shrink-0 items-center justify-center rounded-full', {
+  variants: {
+    variant: {
+      neutral: 'bg-primary/16 text-primary',
+      info: 'bg-info/16 text-info',
+      success: 'bg-success/16 text-success',
+      warning: 'bg-warning/18 text-warning',
+      danger: 'bg-danger/16 text-danger'
+    }
+  },
+  defaultVariants: {
+    variant: 'neutral'
+  }
+})
+
+const toastIcons: Record<NonNullable<VariantProps<typeof toastIconVariants>['variant']>, Icon> = {
+  neutral: IconInfoCircle,
+  info: IconInfoCircle,
+  success: IconCheck,
+  warning: IconAlertTriangle,
+  danger: IconAlertTriangle
+}
+
+const ToastIcon = ({ variant }: VariantProps<typeof toastIconVariants>) => {
+  const Glyph = toastIcons[variant ?? 'neutral']
+  return (
+    <span
+      aria-hidden='true'
+      className={toastIconVariants({ variant })}
+    >
+      <Glyph className='size-4' />
+    </span>
+  )
+}
+
+const ToastBody = ({ className, ...props }: React.ComponentProps<'div'>) => (
+  <div
+    className={cn('grid min-w-0 flex-1 gap-0.5 pt-0.5 [overflow-wrap:anywhere]', className)}
+    {...props}
+  />
+)
 
 const ToastClose = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Close>,
@@ -84,16 +105,35 @@ const ToastClose = React.forwardRef<
     aria-label='Close'
     aria-hidden={false}
     className={cn(
-      'absolute right-3 top-3 z-10 rounded-full p-1 text-foreground-muted opacity-70 motion-reduce:transition-none transition-[background-color,color,opacity] hover:bg-surface-band/80 hover:text-foreground focus:opacity-100 focus:bg-surface-band/80 focus:text-foreground focus:outline-none focus:ring-1 group-hover:opacity-100 group-[.danger]:text-danger group-[.danger]:hover:bg-danger/16 group-[.danger]:hover:text-danger group-[.danger]:focus:ring-danger/60',
+      'touch-control absolute right-2 top-2 z-10 inline-flex size-8 items-center justify-center rounded-control text-foreground-muted transition-colors hover:bg-control-hover hover:text-foreground motion-reduce:transition-none',
+      focusRingClassName,
       className
     )}
     {...props}
   >
-    <IconX className='size-4' />
-    <span className='sr-only'>Close</span>
+    <IconX
+      aria-hidden='true'
+      className='size-4'
+    />
   </ToastPrimitives.Close>
 ))
 ToastClose.displayName = 'ToastClose'
+
+const ToastAction = React.forwardRef<
+  React.ElementRef<typeof ToastPrimitives.Action>,
+  React.ComponentPropsWithoutRef<typeof ToastPrimitives.Action>
+>(({ className, ...props }, ref) => (
+  <ToastPrimitives.Action
+    ref={ref}
+    className={cn(
+      'touch-control -mx-1.5 mt-1 inline-flex h-7 w-fit items-center rounded-control px-1.5 text-sm font-medium text-primary transition-colors hover:bg-primary/10 motion-reduce:transition-none',
+      focusRingClassName,
+      className
+    )}
+    {...props}
+  />
+))
+ToastAction.displayName = 'ToastAction'
 
 const ToastTitle = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Title>,
@@ -101,7 +141,7 @@ const ToastTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Title
     ref={ref}
-    className={cn('text-sm font-medium tracking-wide [&+p]:text-xs', className)}
+    className={cn('text-sm leading-5 font-medium', className)}
     {...props}
   />
 ))
@@ -113,10 +153,35 @@ const ToastDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Description
     ref={ref}
-    className={cn('text-sm leading-5 text-foreground-muted group-[.danger]:text-foreground', className)}
+    className={cn('text-sm leading-5 text-foreground-muted', className)}
     {...props}
   />
 ))
 ToastDescription.displayName = 'ToastDescription'
 
-export { ToastProvider, ToastViewport, Toast, ToastContent, ToastTitle, ToastDescription, ToastClose }
+const ToastCount = ({ count }: { count: number }) =>
+  count > 0 ? (
+    <span
+      aria-hidden='true'
+      className={cn(
+        styles.count,
+        'pointer-events-none absolute right-3 bottom-2 text-xs tabular-nums text-foreground-muted'
+      )}
+    >
+      +{count}
+    </span>
+  ) : null
+
+export {
+  ToastProvider,
+  ToastViewport,
+  Toast,
+  ToastContent,
+  ToastIcon,
+  ToastBody,
+  ToastTitle,
+  ToastDescription,
+  ToastAction,
+  ToastClose,
+  ToastCount
+}

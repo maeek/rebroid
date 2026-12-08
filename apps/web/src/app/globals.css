@@ -575,6 +575,18 @@
   --app-viewer-height: calc(100svh - 9rem);
 }
 
+/* Toasts sit at the top-right of the content column, clear of a device viewer docked beside it. */
+@media (width >= 64rem) {
+  :root:has(.app-device-pane:not([data-viewer-placement='top'])) {
+    --toast-main-width: calc(100vw - 18.5rem);
+    --toast-inset-right: calc(max(16rem, (var(--toast-main-width) - 1.5rem) * 0.4) + 2.5rem);
+  }
+
+  :root:has(.app-device-pane:not([data-viewer-placement='top'])):has(.main-layout[data-sidebar-collapsed='true']) {
+    --toast-main-width: calc(100vw - 4.5rem);
+  }
+}
+
 @media (width < 64rem) {
   .app-device-layout {
     --app-device-row-gap: 0.75rem;

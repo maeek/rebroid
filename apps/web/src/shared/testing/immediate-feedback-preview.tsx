@@ -100,6 +100,31 @@ export const ImmediateFeedbackPreview = () => {
               <Button onClick={() => toast({ title: 'Settings saved', variant: 'success', timeout: 0 })}>
                 Show toast
               </Button>
+              <Button
+                onClick={() =>
+                  toast({
+                    title: "Couldn't stop the run",
+                    description: 'The device stopped responding. Try again.',
+                    variant: 'danger',
+                    action: { label: 'Retry', onClick: () => undefined }
+                  })
+                }
+              >
+                Show error toast
+              </Button>
+              <Button
+                onClick={() =>
+                  toast({
+                    title: 'Image build finished',
+                    description: 'android-14 is ready to use.',
+                    variant: 'success',
+                    timeout: 0,
+                    action: { label: 'View image', onClick: () => undefined }
+                  })
+                }
+              >
+                Show action toast
+              </Button>
             </div>
           </Section>
         </PageContent>

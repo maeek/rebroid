@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
+import { resetNotificationInbox, useNotificationInbox } from '@/shared/model/notifications/notification-inbox'
 import { Toaster } from './toaster'
 
 describe('Toast', () => {
@@ -33,7 +34,7 @@ describe('Toast', () => {
     await waitFor(() => expect(screen.queryByText('Ready')).toBeNull())
   })
 
-  it('uses the authoritative success surface tone', () => {
+  it('keeps an opaque surface and carries the tone in the icon', () => {
     render(<Toaster />)
     act(() => {
       toast({ title: 'Saved', variant: 'success', timeout: 0 })
@@ -41,6 +42,37 @@ describe('Toast', () => {
 
     const toastElement = screen.getByTestId('toast-success')
     expect(toastElement).toHaveAttribute('data-tone', 'success')
-    expect(toastElement).toHaveClass('data-[tone=success]:!bg-success/14')
+    expect(toastElement).toHaveClass('bg-surface-elevated')
+    expect(toastElement.className).not.toMatch(/bg-success/)
+  })
+
+  it('runs its action and closes', async () => {
+    render(<Toaster />)
+    const onClick = vi.fn()
+    act(() => {
+      toast({ title: 'Image ready', action: { label: 'View image', onClick } })
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'View image' }))
+    expect(onClick).toHaveBeenCalledOnce()
+    await waitFor(() => expect(screen.queryByText('Image ready')).toBeNull())
+  })
+
+  it('records errors in the notification inbox once', () => {
+    resetNotificationInbox()
+    window.sessionStorage.clear()
+    const { result } = renderHook(() => useNotificationInbox())
+    act(() => {
+      toast({ title: 'Could not stop the run', description: 'The device stopped responding.', variant: 'danger' })
+      toast({ title: 'Could not stop the run', description: 'The device stopped responding.', variant: 'danger' })
+      toast({ title: 'Saved', variant: 'success' })
+    })
+
+    expect(result.current.unread).toBe(1)
+    expect(result.current.items[0]).toMatchObject({
+      title: 'Could not stop the run',
+      description: 'The device stopped responding.',
+      tone: 'danger'
+    })
   })
 })

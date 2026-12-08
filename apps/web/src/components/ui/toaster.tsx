@@ -2,9 +2,13 @@
 
 import {
   Toast,
+  ToastAction,
+  ToastBody,
   ToastClose,
   ToastContent,
+  ToastCount,
   ToastDescription,
+  ToastIcon,
   ToastProvider,
   ToastTitle,
   ToastViewport
@@ -27,11 +31,12 @@ export function Toaster() {
 
 function ToastList() {
   const { toasts } = useToast()
+  const hiddenBehindFront = toasts.filter(item => item.transitionStatus !== 'ending' && !item.limited).length - 1
 
   return (
     <>
-      {toasts.map(currentToast => {
-        const { id, title, description } = currentToast
+      {toasts.map((currentToast, index) => {
+        const { id, title, description, actionProps } = currentToast
         const variant = currentToast.data?.variant ?? 'neutral'
 
         return (
@@ -42,14 +47,21 @@ function ToastList() {
             variant={variant}
           >
             <ToastContent>
-              <Visible when={title}>
-                <ToastTitle>{title}</ToastTitle>
-              </Visible>
-              <Visible when={description}>
-                <ToastDescription>{description}</ToastDescription>
-              </Visible>
+              <ToastIcon variant={variant} />
+              <ToastBody>
+                <Visible when={title}>
+                  <ToastTitle>{title}</ToastTitle>
+                </Visible>
+                <Visible when={description}>
+                  <ToastDescription>{description}</ToastDescription>
+                </Visible>
+                <Visible when={actionProps}>
+                  <ToastAction />
+                </Visible>
+              </ToastBody>
+              <ToastClose />
+              {index === 0 ? <ToastCount count={hiddenBehindFront} /> : null}
             </ToastContent>
-            <ToastClose />
           </Toast>
         )
       })}

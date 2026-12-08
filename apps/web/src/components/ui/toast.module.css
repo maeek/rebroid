@@ -1,0 +1,112 @@
+.viewport {
+  position: fixed;
+  z-index: 100;
+  top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  right: var(--toast-inset-right, 1rem);
+  width: min(24rem, calc(100vw - 1rem));
+  outline: none;
+}
+
+@media (width < 40rem) {
+  .viewport {
+    top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+    right: 0.5rem;
+    left: 0.5rem;
+    width: auto;
+  }
+}
+
+/* Toasts stack from the top: newest in front, older ones peek out below until the viewport is hovered or focused. */
+.toast {
+  --gap: 0.5rem;
+  --peek: 0.5rem;
+  --scale: max(0, 1 - (var(--toast-index) * 0.05));
+  --shrink: calc(1 - var(--scale));
+  --height: var(--toast-frontmost-height, var(--toast-height));
+  --offset-y: calc(var(--toast-offset-y) + (var(--toast-index) * var(--gap)) + var(--toast-swipe-movement-y));
+
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: calc(100 - var(--toast-index));
+  height: var(--height);
+  transform-origin: top center;
+  transform: translateX(var(--toast-swipe-movement-x))
+    translateY(calc(var(--toast-swipe-movement-y) + (var(--toast-index) * var(--peek)) + (var(--shrink) * var(--height))))
+    scale(var(--scale));
+  transition:
+    transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms ease-out,
+    height 150ms ease-out;
+  user-select: none;
+}
+
+.toast::after {
+  /* Keeps the stack expanded while the pointer crosses the gap between toasts. */
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: calc(var(--gap) + 1px);
+}
+
+.toast[data-expanded] {
+  height: var(--toast-height);
+  transform: translateX(var(--toast-swipe-movement-x)) translateY(var(--offset-y));
+}
+
+.toast[data-starting-style],
+.toast[data-ending-style] {
+  opacity: 0;
+  transform: translateY(-120%);
+}
+
+.toast[data-ending-style][data-swipe-direction='up'] {
+  transform: translateY(calc(var(--toast-swipe-movement-y) - 120%));
+}
+
+.toast[data-ending-style][data-swipe-direction='right'] {
+  transform: translateX(calc(var(--toast-swipe-movement-x) + 120%)) translateY(var(--offset-y));
+}
+
+.toast[data-limited] {
+  opacity: 0;
+}
+
+.toast[data-swiping] {
+  transition: none;
+}
+
+.content {
+  transition: opacity 200ms ease-out;
+}
+
+.content[data-behind] {
+  opacity: 0;
+}
+
+.content[data-expanded] {
+  opacity: 1;
+}
+
+.count {
+  transition: opacity 150ms ease-out;
+}
+
+.toast[data-expanded] .count {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .content,
+  .count {
+    transition: opacity 120ms linear;
+  }
+
+  .toast[data-starting-style],
+  .toast[data-ending-style] {
+    transform: translateY(var(--offset-y));
+  }
+}
