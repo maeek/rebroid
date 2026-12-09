@@ -4,7 +4,7 @@ import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 type EffectiveFeatureStatus = {
   kind: 'unavailable' | 'sync-failed' | 'restart-required' | 'waiting' | 'off' | 'active' | 'applying'
   label:
-    'Unavailable' | 'Sync failed' | 'Restart required' | 'Waiting for display service' | 'Off' | 'Active' | 'Applying'
+    'Unavailable' | 'Sync failed' | 'Restart required' | 'Turning on…' | 'Turning off…' | 'Off' | 'Active' | 'Applying'
   tone: StatusBadgeTone
   description: string
 }
@@ -15,7 +15,7 @@ export const getEffectiveFeatureStatus = (feature: FeatureFlagState): EffectiveF
       kind: 'unavailable',
       label: 'Unavailable',
       tone: 'neutral',
-      description: 'This deployment does not support the feature.'
+      description: 'Not supported by this deployment.'
     }
   }
   if (feature.syncStatus === 'failed') {
@@ -40,9 +40,9 @@ export const getEffectiveFeatureStatus = (feature: FeatureFlagState): EffectiveF
   if (feature.owner === 'display' && feature.syncStatus === 'pending') {
     return {
       kind: 'waiting',
-      label: 'Waiting for display service',
+      label: feature.enabled ? 'Turning on…' : 'Turning off…',
       tone: 'warning',
-      description: 'The configuration is saved and is waiting for the display service to acknowledge it.'
+      description: 'Saved. Waiting for the managed display service to apply it.'
     }
   }
   if (feature.syncStatus === 'applied' && feature.enabled === feature.effective) {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { ConsoleDefaultsFields } from './console-defaults-fields'
@@ -7,45 +7,56 @@ import { ConsoleDefaultsFields } from './console-defaults-fields'
 const Settings = () => {
   const [settings, setSettings] = useState(defaultOrchestratorUiSettings)
   return (
-    <>
-      <ConsoleDefaultsFields
-        settings={settings}
-        onSettingsChange={patch => setSettings(current => ({ ...current, ...patch }))}
-      />
-    </>
+    <ConsoleDefaultsFields
+      settings={settings}
+      onSettingsChange={patch => setSettings(current => ({ ...current, ...patch }))}
+    />
   )
 }
 
 describe('Console defaults fields', () => {
-  it('preserves focus while changing streaming quality and keeps the helper text associated', () => {
+  it('preserves focus while changing the bitrate and keeps the helper text associated', () => {
     render(<Settings />)
     const bitrate = screen.getByRole('spinbutton', { name: 'Bitrate' })
     bitrate.focus()
     fireEvent.change(bitrate, { target: { value: '12' } })
     expect(bitrate).toHaveFocus()
     expect(bitrate).toHaveValue(12)
-    expect(bitrate).toHaveAccessibleDescription('Stream bitrate in Mbps.')
+    expect(bitrate).toHaveAccessibleDescription(/Custom\. The preset uses 16 Mbps\./)
     expect(screen.getByRole('spinbutton', { name: 'List refresh interval' })).toHaveAccessibleDescription(
-      'Controls how often app lists refresh automatically across the frontend.'
+      'Shorter intervals add load on the orchestrator.'
     )
   })
 
-  it('keeps known field descriptions and section headings visible during loading without enabling edits', () => {
+  it('sets the bitrate from the chosen preset and can return a custom bitrate to the preset', () => {
+    render(<Settings />)
+    const bitrate = screen.getByRole('spinbutton', { name: 'Bitrate' })
+    fireEvent.click(screen.getByRole('radio', { name: 'Bandwidth saver' }))
+    expect(screen.getByRole('radio', { name: 'Bandwidth saver' })).toBeChecked()
+    expect(bitrate).toHaveValue(1.5)
+    expect(bitrate).toHaveAccessibleDescription(/Set by the preset/)
+    fireEvent.change(bitrate, { target: { value: '4' } })
+    expect(bitrate).toHaveAccessibleDescription(/The preset uses 1.5 Mbps/)
+    fireEvent.click(screen.getByRole('button', { name: 'Use preset bitrate' }))
+    expect(bitrate).toHaveValue(1.5)
+  })
+
+  it('keeps section headings and descriptions visible during loading without enabling edits', () => {
     const onChange = vi.fn()
     render(
-      <>
-        <ConsoleDefaultsFields
-          settings={defaultOrchestratorUiSettings}
-          onSettingsChange={onChange}
-          loading
-        />
-      </>
+      <ConsoleDefaultsFields
+        settings={defaultOrchestratorUiSettings}
+        onSettingsChange={onChange}
+        loading
+      />
     )
-    expect(screen.getByRole('region', { name: 'Frontend defaults' })).toBeVisible()
-    expect(screen.getByText('Controls how often app lists refresh automatically across the frontend.')).toBeVisible()
-    expect(screen.getByRole('combobox', { name: 'Preset' })).toBeDisabled()
-    expect(screen.getByRole('switch', { name: 'Enable sound' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('region', { name: 'Stream quality' })).toBeVisible()
+    expect(within(screen.getByRole('region', { name: 'Lists' })).getByText('List refresh interval')).toBeVisible()
+    expect(screen.getByText('Shorter intervals add load on the orchestrator.')).toBeVisible()
+    expect(screen.queryByRole('radio')).toBeNull()
+    expect(screen.queryByRole('switch')).toBeNull()
     expect(screen.queryByRole('spinbutton')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Restore defaults…' })).toBeDisabled()
     expect(onChange).not.toHaveBeenCalled()
   })
 })

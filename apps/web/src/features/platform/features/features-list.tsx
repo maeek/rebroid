@@ -1,0 +1,124 @@
+'use client'
+
+import { createElement } from 'react'
+import { IconArrowRight } from '@tabler/icons-react'
+import { MutationSwitch } from '@/components/ui/mutation-switch'
+import { Skeleton } from '@/components/ui/skeleton'
+import { StatusBadge } from '@/components/ui/status-badge'
+import { cn } from '@/lib/utils'
+import { ResourceLink } from '@/shared/ui/resource-link'
+import { SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
+import { featureDestination, featureIcon, featureLabel, groupFeaturesForDisplay } from './feature-presentation'
+import { getEffectiveFeatureStatus } from './feature-status'
+import type { FeatureFlagKey, FeatureFlagState } from '@/shared/contracts/feature-flags'
+
+type FeatureRowProps = {
+  feature: FeatureFlagState
+  pendingKey: string | null
+  savedKey?: string | null
+  loading: boolean
+  onUpdate: (key: FeatureFlagKey, enabled: boolean) => Promise<void>
+}
+
+const FeatureRow = ({ feature, pendingKey, savedKey, loading, onUpdate }: FeatureRowProps) => {
+  const label = featureLabel(feature.key)
+  const status = getEffectiveFeatureStatus(feature)
+  // Healthy states need no badge; only exceptions are called out.
+  const exceptional = status.kind !== 'active' && status.kind !== 'off'
+  const destination = featureDestination(feature)
+  return (
+    <div
+      id={feature.key}
+      className={cn(
+        'grid min-w-0 scroll-mt-[calc(var(--console-top-inset)+2rem)] items-center gap-x-4 gap-y-2 px-5 py-4 max-sm:px-4 touch:py-5',
+        'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"icon_text_link_switch"]',
+        '@max-[34rem]/settings-panel:grid-cols-[minmax(0,1fr)_auto] @max-[34rem]/settings-panel:[grid-template-areas:"text_switch"_"link_link"]'
+      )}
+    >
+      <span
+        aria-hidden='true'
+        className={cn(
+          'flex size-9 shrink-0 items-center justify-center rounded-control [grid-area:icon] @max-[34rem]/settings-panel:hidden',
+          feature.supported ? 'bg-primary/10 text-primary' : 'bg-control text-foreground-muted'
+        )}
+      >
+        {createElement(featureIcon(feature.key), { className: 'size-5' })}
+      </span>
+      <div className='grid min-w-0 gap-1 [grid-area:text]'>
+        <div className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'>
+          <span
+            className={cn('font-medium', !feature.supported && 'text-foreground-muted')}
+            title={feature.key}
+          >
+            {label}
+          </span>
+          {!loading && exceptional ? <StatusBadge tone={status.tone}>{status.label}</StatusBadge> : null}
+        </div>
+        <p className='text-xs leading-5 text-foreground-muted touch:text-sm/5'>
+          {!loading && exceptional ? status.description : feature.description}
+          {!loading && !feature.mutable && feature.supported ? ' Set by the deployment.' : null}
+        </p>
+      </div>
+      {destination && !loading ? (
+        <ResourceLink
+          href={destination.href}
+          className='inline-flex min-h-8 items-center gap-1.5 justify-self-end text-sm whitespace-nowrap [grid-area:link] @max-[34rem]/settings-panel:justify-self-start'
+        >
+          {destination.label}
+          <IconArrowRight
+            aria-hidden='true'
+            className='size-4 shrink-0'
+          />
+        </ResourceLink>
+      ) : null}
+      <div className='flex justify-end [grid-area:switch] @max-[34rem]/settings-panel:self-start @max-[34rem]/settings-panel:pt-0.5'>
+        {loading ? <Skeleton className='h-5 w-9 rounded-full' /> : null}
+        {!loading && feature.supported ? (
+          <MutationSwitch
+            checked={feature.enabled}
+            disabled={!feature.mutable || pendingKey !== null}
+            pending={pendingKey === feature.key}
+            success={savedKey === feature.key}
+            aria-label={`${feature.enabled ? 'Disable' : 'Enable'} ${label}`}
+            onCheckedChange={enabled => void onUpdate(feature.key, enabled)}
+          />
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+export const FeaturesList = ({
+  features,
+  pendingKey,
+  savedKey,
+  onUpdate,
+  loading = false
+}: {
+  features: FeatureFlagState[]
+  pendingKey: string | null
+  savedKey?: string | null
+  onUpdate: (key: FeatureFlagKey, enabled: boolean) => Promise<void>
+  loading?: boolean
+}) => (
+  <SettingsSections>
+    {groupFeaturesForDisplay(features).map(group => (
+      <SettingsSection
+        key={group.id}
+        title={group.title}
+        description={group.description}
+      >
+        {group.features.map(feature => (
+          <FeatureRow
+            key={feature.key}
+            feature={feature}
+            pendingKey={pendingKey}
+            savedKey={savedKey}
+            loading={loading}
+            onUpdate={onUpdate}
+          />
+        ))}
+      </SettingsSection>
+    ))}
+  </SettingsSections>
+)

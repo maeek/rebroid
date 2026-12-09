@@ -1,10 +1,10 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { StatusBadge } from '@/components/ui/status-badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Visible } from '@/components/ui/visible'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { ApplicationReference } from '@/shared/ui/application-reference'
+import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import {
   firewallAccessLabel,
   firewallAllowlistDisplay,
@@ -105,12 +105,12 @@ export const firewallPolicyColumns: ColumnDef<FirewallPolicyApplication>[] = [
     cell: ({ row }) => {
       const state = firewallPolicyEnforcement(row.original)
       return (
-        <StatusBadge
+        <DataGridStatus
           tone={state.tone}
           title={state.description}
         >
           {state.label}
-        </StatusBadge>
+        </DataGridStatus>
       )
     }
   }

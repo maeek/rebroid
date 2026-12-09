@@ -1,3 +1,15 @@
+import {
+  IconBrandDocker,
+  IconCast,
+  IconDeviceMobileShare,
+  IconFlame,
+  IconGauge,
+  IconRobot,
+  IconScan,
+  IconSparkles,
+  IconVideo,
+  type Icon
+} from '@tabler/icons-react'
 import type { FeatureFlagKey, FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 const featureLabelsInDisplayOrder = {
@@ -12,13 +24,66 @@ const featureLabelsInDisplayOrder = {
   'feature.resource-quota': 'Resource quota'
 } satisfies Record<FeatureFlagKey, string>
 
+const featureGroups = [
+  {
+    id: 'automation',
+    title: 'Automation',
+    description: 'Workflows and the AI and perception features they use.',
+    keys: ['feature.workflows', 'feature.ai', 'feature.ocr']
+  },
+  {
+    id: 'devices',
+    title: 'Devices and streaming',
+    description: 'How devices are connected and shown in the viewer.',
+    keys: ['feature.display-virtual', 'feature.display-webrtc', 'feature.external-devices']
+  },
+  {
+    id: 'platform',
+    title: 'Platform',
+    description: 'Images, network policy and per-user limits.',
+    keys: ['feature.image-builder', 'feature.firewall', 'feature.resource-quota']
+  }
+] as const satisfies readonly { id: string; title: string; description: string; keys: readonly FeatureFlagKey[] }[]
+
+const featureIcons = {
+  'feature.workflows': IconRobot,
+  'feature.ai': IconSparkles,
+  'feature.ocr': IconScan,
+  'feature.display-virtual': IconCast,
+  'feature.display-webrtc': IconVideo,
+  'feature.external-devices': IconDeviceMobileShare,
+  'feature.image-builder': IconBrandDocker,
+  'feature.firewall': IconFlame,
+  'feature.resource-quota': IconGauge
+} satisfies Record<FeatureFlagKey, Icon>
+
 const displayRanks = new Map(Object.keys(featureLabelsInDisplayOrder).map((key, index) => [key, index]))
 const displayRank = (key: FeatureFlagKey) => displayRanks.get(key) ?? displayRanks.size
 
 export const featureLabel = (key: FeatureFlagKey) => featureLabelsInDisplayOrder[key]
 
-export const orderFeaturesForDisplay = (features: readonly FeatureFlagState[]) =>
+export const featureIcon = (key: FeatureFlagKey) => featureIcons[key]
+
+const orderFeaturesForDisplay = (features: readonly FeatureFlagState[]) =>
   features.toSorted((left, right) => displayRank(left.key) - displayRank(right.key))
+
+/** Groups features for display; features outside the known groups are listed last under Other. */
+export const groupFeaturesForDisplay = (features: readonly FeatureFlagState[]) => {
+  const ordered = orderFeaturesForDisplay(features)
+  const grouped = featureGroups
+    .map(group => ({
+      id: group.id,
+      title: group.title,
+      description: group.description,
+      features: ordered.filter(feature => (group.keys as readonly FeatureFlagKey[]).includes(feature.key))
+    }))
+    .filter(group => group.features.length > 0)
+  const known = new Set<FeatureFlagKey>(featureGroups.flatMap(group => group.keys))
+  const other = ordered.filter(feature => !known.has(feature.key))
+  return other.length
+    ? [...grouped, { id: 'other', title: 'Other', description: 'Additional platform capabilities.', features: other }]
+    : grouped
+}
 
 export const featureDestination = (feature: FeatureFlagState) => {
   if (!feature.supported) return null

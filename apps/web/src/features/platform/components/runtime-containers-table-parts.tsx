@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Visible } from '@/components/ui/visible'
 import { cn } from '@/lib/utils'
 import { ApplicationReference } from '@/shared/ui/application-reference'
-import { DataGridId } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridId, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformContainer } from '@/shared/contracts/platform'
 import type { ColumnDef } from '@tanstack/react-table'
@@ -60,6 +60,17 @@ const ContainerNameCell = ({
   )
 }
 
+/** The container state as a dot and a word, for grid cells. */
+export const ContainerStateStatus = ({ state }: { state: string }) => (
+  <DataGridStatus
+    tone={stateTone(state)}
+    pulse={state === 'restarting'}
+    className='capitalize'
+  >
+    {state}
+  </DataGridStatus>
+)
+
 export const ContainerStateBadge = ({ state }: { state: string }) => (
   <StatusBadge
     tone={stateTone(state)}
@@ -71,15 +82,9 @@ export const ContainerStateBadge = ({ state }: { state: string }) => (
 
 const containerName = (container: PlatformContainer) => container.names[0] ?? container.shortId
 
-/** State groups in lifecycle order: what is up first, then what needs attention. */
-export const containerStateGroups = ['Running', 'Restarting', 'Paused', 'Created', 'Exited', 'Dead'] as const
-
-export const containerStateGroup = (container: PlatformContainer) =>
-  container.state ? container.state.charAt(0).toUpperCase() + container.state.slice(1) : 'Unknown'
-
 /**
  * Leave out what the view already says on every row: `showManaged` is off while the list is scoped to
- * Rebroid-managed containers, and `showState` while rows are grouped or filtered by state.
+ * Rebroid-managed containers, and `showState` while the list is filtered by state.
  */
 export const createContainerColumns = ({
   showManaged = true,
@@ -106,7 +111,7 @@ export const createContainerColumns = ({
           header: 'State',
           size: 128,
           meta: { label: 'State', mobile: 'trailing', skeleton: { kind: 'badge' } },
-          cell: ({ row }) => <ContainerStateBadge state={row.original.state} />
+          cell: ({ row }) => <ContainerStateStatus state={row.original.state} />
         } satisfies ColumnDef<PlatformContainer>
       ]
     : []),

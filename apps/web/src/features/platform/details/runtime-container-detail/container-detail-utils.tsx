@@ -1,4 +1,3 @@
-import { IconLoader2, IconRefresh } from '@tabler/icons-react'
 import { formatPlatformBytes, formatPlatformDate } from '@/shared/ui/platform/platform-detail-parts'
 import type { PlatformContainerDetails, PlatformContainerStats } from '@/shared/contracts/platform'
 
@@ -62,9 +61,6 @@ export const isStatsRefreshDisabled = (
   containerState: PlatformContainerDetails['container']['state'],
   isRefreshingStats: boolean
 ) => containerState !== 'running' || isRefreshingStats
-
-export const getRefreshIcon = (isRefreshingStats: boolean) =>
-  isRefreshingStats ? <IconLoader2 className='size-4 animate-spin' /> : <IconRefresh className='size-4' />
 
 export const getRelatedImageTags = (relatedImage?: PlatformContainerDetails['relatedImage']) =>
   relatedImage?.repoTags.join(', ') || relatedImage?.shortId || 'unknown'

@@ -55,9 +55,9 @@ describe('runtime inventory loading geometry', () => {
   it('uses the real container columns without a duplicate actions column', () => {
     render(<RuntimeContainersPageLoading />)
 
-    expectLoadingGrid('1224px', ['Container', 'Image', 'Application', 'Networks'])
+    expectLoadingGrid('1352px', ['Container', 'State', 'Image', 'Application', 'Networks'])
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerContainers')
-    expect(screen.getAllByRole('columnheader')).toHaveLength(7)
+    expect(screen.getAllByRole('columnheader')).toHaveLength(8)
   })
 
   it('uses the real network columns and derived width', () => {

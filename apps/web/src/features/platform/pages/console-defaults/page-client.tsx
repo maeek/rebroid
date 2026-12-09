@@ -1,18 +1,17 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { useState } from 'react'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { pickGeneralUiSettings, type GeneralUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { resetGeneralUiSettings, saveGeneralUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
-import { EditorPage } from '@/shared/ui/page/editor-page'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
-import { PageContent } from '@/shared/ui/page/page-layout'
+import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { ResourceLink } from '@/shared/ui/resource-link'
+import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { ConsoleDefaultsFields } from './ui/console-defaults-fields'
 
@@ -28,10 +27,10 @@ export const ConsoleDefaultsPageClient = ({
   const [isSaving, setIsSaving] = useState(false)
   const saveFeedback = useSaveFeedback(JSON.stringify(settings))
   const [resetOpen, setResetOpen] = useState(false)
-  const resetTrigger = useRef<HTMLButtonElement>(null)
-  const dirty = Object.keys(settings).some(
+  const changeCount = Object.keys(settings).filter(
     key => settings[key as keyof GeneralUiSettings] !== committed[key as keyof GeneralUiSettings]
-  )
+  ).length
+  const dirty = changeCount > 0
 
   const saveSettings = async () => {
     saveFeedback.resetSaveFeedback()
@@ -76,56 +75,40 @@ export const ConsoleDefaultsPageClient = ({
       value={settings}
       baseline={loading ? undefined : committed}
     >
-      <EditorPage className='gap-2'>
+      <StandardPage className='gap-2'>
         <CompactPageHeader
-          inlineActions
           section={{ label: 'Administration', href: '/admin' }}
           title='Console defaults'
-          description='Default list refresh and streaming settings for all users.'
-          actions={
+          description={
             <>
-              <Button
-                variant='ghost'
-                aria-label='Restore defaults'
-                className='max-sm:px-2'
-                disabled={loading || isSaving}
-                ref={resetTrigger}
-                onClick={() => setResetOpen(true)}
-              >
-                <span>
-                  Restore<span className='max-sm:hidden'> defaults</span>
-                </span>
-              </Button>
-              <MutationButton
-                disabled={loading || !dirty}
-                pending={isSaving}
-                pendingLabel='Saving…'
-                success={saveFeedback.saved}
-                onClick={() => void saveSettings()}
-              >
-                <span>
-                  Save<span className='max-sm:sr-only'> defaults</span>
-                </span>
-              </MutationButton>
+              Starting viewer and list settings for everyone. Android app settings are in{' '}
+              <ResourceLink href='/platform/runtime'>Android defaults</ResourceLink>.
             </>
           }
         />
         <PageContent>
           <fieldset
             disabled={loading || isSaving}
-            className='grid min-w-0 gap-4'
+            className='min-w-0'
           >
             <ConsoleDefaultsFields
               settings={settings}
               onSettingsChange={patch => setSettings(current => ({ ...current, ...patch }))}
+              onRestore={() => setResetOpen(true)}
               loading={loading}
             />
           </fieldset>
+          <UnsavedChangesBar
+            changeCount={loading ? 0 : changeCount}
+            saving={isSaving && !resetOpen}
+            saved={saveFeedback.saved}
+            onSave={() => void saveSettings()}
+            onDiscard={() => setSettings(committed)}
+          />
         </PageContent>
         <ConfirmMutationDialog
           open={resetOpen}
           onOpenChange={setResetOpen}
-          finalFocus={resetTrigger}
           title='Restore console defaults?'
           description='This restores the default app list refresh interval and streaming settings for everyone.'
           confirmLabel='Restore defaults'
@@ -134,7 +117,7 @@ export const ConsoleDefaultsPageClient = ({
           tone='warning'
           onConfirm={() => void resetSettings()}
         />
-      </EditorPage>
+      </StandardPage>
       <UnsavedChangesGuard
         dirty={!loading && dirty}
         onDiscard={() => setSettings(committed)}

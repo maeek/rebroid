@@ -83,6 +83,7 @@ const mockPoll = (data?: OrchestratorHealth, error?: Error) =>
   vi.mocked(usePollingQuery).mockImplementation(key => ({
     data: key === 'orchestrator:health' ? data : undefined,
     error: key === 'orchestrator:health' ? error : undefined,
+    dataUpdatedAt: 0,
     isLoading: false,
     isValidating: false,
     replaceData: vi.fn(),

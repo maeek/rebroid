@@ -3,9 +3,9 @@
 import { useMemo, useState } from 'react'
 import { IconArrowRight } from '@tabler/icons-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { StatusBadge } from '@/components/ui/status-badge'
 import { cn } from '@/lib/utils'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
@@ -94,13 +94,12 @@ export const ServicesGrid = ({
           const note = serviceHealthNote(service)
           return (
             <div className='grid justify-items-start gap-1'>
-              <StatusBadge
-                className='w-fit whitespace-nowrap'
+              <DataGridStatus
                 tone={service.state.tone}
                 title={service.state.description}
               >
                 {service.state.label}
-              </StatusBadge>
+              </DataGridStatus>
               {note ? (
                 <span className={cn('line-clamp-2 text-xs text-foreground-muted', styles.settingsWideOnly)}>
                   {note}

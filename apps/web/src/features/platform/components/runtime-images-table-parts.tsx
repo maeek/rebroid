@@ -26,7 +26,10 @@ const ImageNameCell = ({ image }: { image: PlatformImage }) => {
         <TooltipContent className='max-w-sm break-all'>{name}</TooltipContent>
       </Tooltip>
       <div className='truncate text-xs text-foreground-muted'>{secondary || image.shortId}</div>
-      <RuntimeImageBadges image={image} />
+      <RuntimeImageBadges
+        image={image}
+        max={2}
+      />
     </div>
   )
 }

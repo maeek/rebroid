@@ -1,15 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { IconCheck, IconLoader2, IconRefresh } from '@tabler/icons-react'
 import { ActionStateContent } from '@/components/ui/action-state-content'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useConfirmedFeedback } from '@/hooks/use-confirmed-feedback'
+import { useRefreshConfirmation, type RefreshResult } from '@/hooks/use-refresh-confirmation'
 import { cn } from '@/lib/utils'
 import actionMotion from '@/components/ui/action-motion.module.css'
-
-export type RefreshResult = { version: unknown; succeeded: boolean }
 
 export const PlatformPageRefreshButton = ({
   isRefreshing,
@@ -26,19 +23,10 @@ export const PlatformPageRefreshButton = ({
   refreshResult?: RefreshResult
   className?: string
 }) => {
-  const { confirmation, confirm, reset } = useConfirmedFeedback<boolean>()
-  const [attempt, setAttempt] = useState<{ version: unknown } | null>(null)
-  const version = refreshResult?.version
-  const succeeded = refreshResult?.succeeded
-  useEffect(() => {
-    if (!attempt || isRefreshing) return
-    // A finished transition can still contain stale data or an error fallback.
-    if (version !== attempt.version && succeeded) confirm(true)
-    setAttempt(null)
-  }, [attempt, isRefreshing, version, succeeded, confirm])
+  const { confirmed, begin } = useRefreshConfirmation(Boolean(isRefreshing), refreshResult)
   let state = 'idle'
   if (isRefreshing) state = 'pending'
-  else if (confirmation) state = 'confirmed'
+  else if (confirmed) state = 'confirmed'
   return (
     <>
       <Tooltip>
@@ -53,8 +41,7 @@ export const PlatformPageRefreshButton = ({
             aria-busy={isRefreshing || undefined}
             disabled={disabled || isRefreshing}
             onClick={() => {
-              reset()
-              setAttempt({ version })
+              begin()
               onRefresh()
             }}
           >
@@ -98,14 +85,14 @@ export const PlatformPageRefreshButton = ({
             </span>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>{confirmation && !isRefreshing ? 'Updated' : label}</TooltipContent>
+        <TooltipContent>{confirmed ? 'Updated' : label}</TooltipContent>
       </Tooltip>
       <span
         aria-live='polite'
         aria-atomic='true'
         className='sr-only'
       >
-        {confirmation && !isRefreshing ? 'Updated' : ''}
+        {confirmed ? 'Updated' : ''}
       </span>
     </>
   )

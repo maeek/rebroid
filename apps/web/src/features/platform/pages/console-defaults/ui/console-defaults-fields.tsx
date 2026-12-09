@@ -1,124 +1,220 @@
 'use client'
 
-import { FormField } from '@/components/ui/form-field'
-import { NumberSliderField } from '@/components/ui/number-slider-field'
-import { Section } from '@/components/ui/section'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Button } from '@/components/ui/button'
+import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
+import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
+import { Skeleton } from '@/components/ui/skeleton'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { Switch } from '@/components/ui/switch'
-import { ViewerBitrateField } from '@/shared/ui/settings/viewer-bitrate-field'
+import {
+  viewerStreamingPresetBitrates,
+  type ViewerStreamingPreset
+} from '@/shared/model/settings/viewer-streaming-preset'
+import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import type { GeneralUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+
+const presetOptions = [
+  { value: 'low-latency', label: 'Low latency' },
+  { value: 'balanced', label: 'Balanced' },
+  { value: 'high-quality', label: 'High quality' },
+  { value: 'bandwidth-saver', label: 'Bandwidth saver' }
+] as const satisfies readonly { value: ViewerStreamingPreset; label: string }[]
+
+const fixedStreamFacts = ['Native resolution', '60 fps', 'Keyframe every second'] as const
+
+const presetBitrate = (preset: ViewerStreamingPreset) => viewerStreamingPresetBitrates[preset]
+
+const roundToHalf = (value: number) => Math.round(value * 2) / 2
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 export const ConsoleDefaultsFields = ({
   settings,
   onSettingsChange,
+  onRestore,
   loading = false
 }: {
   settings: GeneralUiSettings
   onSettingsChange: (patch: Partial<GeneralUiSettings>) => void
+  onRestore?: () => void
   loading?: boolean
-}) => (
-  <>
-    <Section
-      surface='plain'
-      orientation='vertical'
-      title='Frontend defaults'
-      headingSpacing='default'
-    >
-      <FormField
-        label='List refresh interval'
-        field='appListRefreshIntervalSeconds'
-        description='Controls how often app lists refresh automatically across the frontend.'
-        layout='vertical'
+}) => {
+  const recommendedBitrate = presetBitrate(settings.defaultViewerPreset)
+  const customBitrate = settings.defaultViewerBitrateMbps !== recommendedBitrate
+  return (
+    <SettingsSections>
+      <SettingsSection
+        title='Stream quality'
+        description='Starting quality for new viewer sessions. Users can change it in their viewer.'
       >
-        <NumberSliderField
-          loading={loading}
-          showSlider={false}
-          value={String(settings.appListRefreshIntervalSeconds)}
-          min={2}
-          max={120}
-          inputSuffix='seconds'
-          suffix='s'
-          onValueChange={value =>
-            onSettingsChange({
-              appListRefreshIntervalSeconds: Number.isFinite(Number(value))
-                ? Number(value)
-                : settings.appListRefreshIntervalSeconds
-            })
-          }
-        />
-      </FormField>
-    </Section>
-    <Section
-      surface='plain'
-      orientation='vertical'
-      title='Streaming defaults'
-      description='Interactive video always requests the native display at 60 fps with a one-second IDR interval.'
-      headingSpacing='default'
-    >
-      <div className='grid gap-4'>
-        <FormField
+        <SettingsField
           label='Preset'
           field='defaultViewerPreset'
-          description='Default quality profile for new viewer sessions.'
-          layout='vertical'
+          description='Choosing a preset also sets its bitrate.'
         >
-          <Select
-            value={settings.defaultViewerPreset}
-            disabled={loading}
-            onValueChange={value =>
-              onSettingsChange({
-                defaultViewerPreset:
-                  value === 'low-latency' ||
-                  value === 'balanced' ||
-                  value === 'high-quality' ||
-                  value === 'bandwidth-saver'
-                    ? value
-                    : 'balanced'
-              })
-            }
-          >
-            <SelectTrigger className='w-full'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='low-latency'>Low latency</SelectItem>
-              <SelectItem value='balanced'>Balanced</SelectItem>
-              <SelectItem value='high-quality'>High quality</SelectItem>
-              <SelectItem value='bandwidth-saver'>Bandwidth saver</SelectItem>
-            </SelectContent>
-          </Select>
-        </FormField>
-        <ViewerBitrateField
+          {loading ? (
+            <SegmentedControlPlaceholder
+              options={presetOptions}
+              className='max-sm:grid max-sm:w-full max-sm:grid-cols-2'
+            />
+          ) : (
+            <SegmentedControl
+              aria-label='Preset'
+              className='max-sm:grid max-sm:w-full max-sm:grid-cols-2'
+              value={settings.defaultViewerPreset}
+              options={presetOptions}
+              onValueChange={defaultViewerPreset =>
+                onSettingsChange({
+                  defaultViewerPreset,
+                  defaultViewerBitrateMbps: presetBitrate(defaultViewerPreset)
+                })
+              }
+            />
+          )}
+        </SettingsField>
+        <SettingsField
+          label='Bitrate'
           field='defaultViewerBitrateMbps'
-          loading={loading}
-          value={String(settings.defaultViewerBitrateMbps)}
-          onValueChange={value => onSettingsChange({ defaultViewerBitrateMbps: Number(value) })}
+          description={
+            customBitrate
+              ? `Custom. The preset uses ${recommendedBitrate} Mbps.`
+              : 'Set by the preset. Change it to use a custom bitrate.'
+          }
+          labelAction={
+            customBitrate && !loading ? (
+              <Button
+                type='button'
+                variant='link'
+                size='sm'
+                className='h-auto p-0 text-xs'
+                onClick={() => onSettingsChange({ defaultViewerBitrateMbps: recommendedBitrate })}
+              >
+                Use preset bitrate
+              </Button>
+            ) : undefined
+          }
+        >
+          {loading ? (
+            <Skeleton className='touch-control h-9 w-28' />
+          ) : (
+            <NumericUnitInput
+              className='w-28'
+              type='number'
+              unit='Mbps'
+              min={1}
+              max={32}
+              step={0.5}
+              value={settings.defaultViewerBitrateMbps}
+              onChange={event => {
+                const bitrate = event.target.valueAsNumber
+                if (Number.isFinite(bitrate)) onSettingsChange({ defaultViewerBitrateMbps: bitrate })
+              }}
+              onBlur={() =>
+                onSettingsChange({
+                  defaultViewerBitrateMbps: clamp(roundToHalf(settings.defaultViewerBitrateMbps), 1, 32)
+                })
+              }
+            />
+          )}
+        </SettingsField>
+        <SettingsItem
+          description={
+            <span className='flex flex-wrap items-center gap-2'>
+              <span>Always</span>
+              {fixedStreamFacts.map(fact => (
+                <StatusBadge key={fact}>{fact}</StatusBadge>
+              ))}
+            </span>
+          }
         />
-      </div>
-      <FormField
-        label='Enable keyboard in fullscreen'
-        field='defaultViewerKeyboardCaptureEnabled'
-        description='Fullscreen viewer sessions start with keyboard input captured.'
-        layout='vertical'
+      </SettingsSection>
+
+      <SettingsSection
+        title='Viewer starts with'
+        description='Per-session defaults. Users can switch these in the viewer.'
       >
-        <Switch
-          disabled={loading}
-          checked={settings.defaultViewerKeyboardCaptureEnabled}
-          onCheckedChange={checked => onSettingsChange({ defaultViewerKeyboardCaptureEnabled: checked })}
-        />
-      </FormField>
-      <FormField
-        label='Enable sound'
-        field='defaultViewerSoundEnabled'
-        description='Request audio when the viewer stream supports it.'
-        layout='vertical'
+        <SettingsField
+          label='Keyboard captured in fullscreen'
+          field='defaultViewerKeyboardCaptureEnabled'
+          description='Shortcuts go to the device instead of the browser while in fullscreen.'
+        >
+          {loading ? (
+            <Skeleton className='h-5 w-9 rounded-full' />
+          ) : (
+            <Switch
+              checked={settings.defaultViewerKeyboardCaptureEnabled}
+              onCheckedChange={checked => onSettingsChange({ defaultViewerKeyboardCaptureEnabled: checked })}
+            />
+          )}
+        </SettingsField>
+        <SettingsField
+          label='Sound on'
+          field='defaultViewerSoundEnabled'
+          description='Requested only when the stream supports audio.'
+        >
+          {loading ? (
+            <Skeleton className='h-5 w-9 rounded-full' />
+          ) : (
+            <Switch
+              checked={settings.defaultViewerSoundEnabled}
+              onCheckedChange={checked => onSettingsChange({ defaultViewerSoundEnabled: checked })}
+            />
+          )}
+        </SettingsField>
+      </SettingsSection>
+
+      <SettingsSection
+        title='Lists'
+        description='How the console keeps device and run lists current.'
       >
-        <Switch
-          disabled={loading}
-          checked={settings.defaultViewerSoundEnabled}
-          onCheckedChange={checked => onSettingsChange({ defaultViewerSoundEnabled: checked })}
-        />
-      </FormField>
-    </Section>
-  </>
-)
+        <SettingsField
+          label='List refresh interval'
+          field='appListRefreshIntervalSeconds'
+          description='Shorter intervals add load on the orchestrator.'
+        >
+          {loading ? (
+            <Skeleton className='touch-control h-9 w-28' />
+          ) : (
+            <NumericUnitInput
+              className='w-28'
+              type='number'
+              unit='seconds'
+              min={2}
+              max={120}
+              value={settings.appListRefreshIntervalSeconds}
+              onChange={event => {
+                const seconds = event.target.valueAsNumber
+                if (Number.isFinite(seconds)) onSettingsChange({ appListRefreshIntervalSeconds: seconds })
+              }}
+              onBlur={() =>
+                onSettingsChange({
+                  appListRefreshIntervalSeconds: clamp(Math.round(settings.appListRefreshIntervalSeconds), 2, 120)
+                })
+              }
+            />
+          )}
+        </SettingsField>
+      </SettingsSection>
+
+      <SettingsSection
+        title='Reset'
+        description='Return every value on this page to its built-in default.'
+      >
+        <SettingsItem
+          title='Restore console defaults'
+          description='Discards unsaved edits and immediately restores these settings for everyone.'
+        >
+          <Button
+            type='button'
+            variant='ghost'
+            size='sm'
+            disabled={loading || !onRestore}
+            onClick={onRestore}
+          >
+            Restore defaults…
+          </Button>
+        </SettingsItem>
+      </SettingsSection>
+    </SettingsSections>
+  )
+}

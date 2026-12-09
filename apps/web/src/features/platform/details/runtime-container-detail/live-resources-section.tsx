@@ -1,6 +1,7 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
+import { IconRefresh } from '@tabler/icons-react'
+import { MutationButton } from '@/components/ui/mutation-button'
 import { Visible } from '@/components/ui/visible'
 import { useContainerDetailContext } from '@/features/platform/details/runtime-container-detail/container-detail-context'
 import {
@@ -10,10 +11,10 @@ import {
   formatStatsSample,
   getCpuStatsHint,
   getMemoryStatsHint,
-  getRefreshIcon,
   isStatsRefreshDisabled
 } from '@/features/platform/details/runtime-container-detail/container-detail-utils'
 import { usePollingQuery } from '@/hooks/use-polling-query'
+import { useRefreshConfirmation } from '@/hooks/use-refresh-confirmation'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getPlatformContainerStatsAction } from '@/server/orchestrator/platform/container-actions'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
@@ -26,6 +27,7 @@ export const LiveResourcesSection = () => {
   const {
     data: stats,
     error,
+    dataUpdatedAt,
     isValidating: isRefreshingStats,
     mutate: refreshStats
   } = usePollingQuery<PlatformContainerStats>(
@@ -33,6 +35,10 @@ export const LiveResourcesSection = () => {
     () => getPlatformContainerStatsAction(container.id),
     { enabled: containerState === 'running', intervalMs: containerStatsRefreshIntervalMs }
   )
+  const refreshConfirmation = useRefreshConfirmation(isRefreshingStats, {
+    version: dataUpdatedAt,
+    succeeded: !error
+  })
   const statsError = error ? getDisplayErrorMessage(error, 'Could not collect live container stats.') : null
 
   return (
@@ -45,16 +51,26 @@ export const LiveResourcesSection = () => {
           <h3 className='font-medium'>Live resources</h3>
           <p className='mt-1 text-sm text-foreground-muted'>Docker stats sampled for this container.</p>
         </div>
-        <Button
+        <MutationButton
           type='button'
           variant='secondary'
           size='sm'
           disabled={isStatsRefreshDisabled(containerState, isRefreshingStats)}
-          onClick={() => void refreshStats()}
+          pending={isRefreshingStats}
+          pendingLabel='Refresh'
+          success={refreshConfirmation.confirmed}
+          successLabel='Updated'
+          onClick={() => {
+            refreshConfirmation.begin()
+            void refreshStats()
+          }}
         >
-          {getRefreshIcon(isRefreshingStats)}
+          <IconRefresh
+            aria-hidden
+            className='size-4'
+          />
           Refresh
-        </Button>
+        </MutationButton>
       </div>
       <Visible when={statsError}>
         <div className='rounded-panel border border-danger/(--feedback-border-opacity) bg-danger/10 p-3 text-sm text-danger'>

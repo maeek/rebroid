@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { Notice } from '@/components/ui/notice'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
@@ -9,22 +10,38 @@ import { updateFeatureFlagsAction } from '@/server/orchestrator/settings/actions
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import { FeaturesGrid } from './features-grid'
-import type { FeatureFlagKey, FeatureFlagManifest } from '@/shared/contracts/feature-flags'
+import { ResourceLink } from '@/shared/ui/resource-link'
+import { getEffectiveFeatureStatus } from './feature-status'
+import { FeaturesList } from './features-list'
+import type { FeatureFlagKey, FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 const FeaturesPageLayout = ({ children }: { children: ReactNode }) => (
-  <StandardPage
-    gridToolbar
-    className='gap-2'
-  >
+  <StandardPage className='gap-2'>
     <PageHeader
       section={{ label: 'Administration', href: '/admin' }}
       title='Feature management'
-      description='Changes save immediately. Availability shows what the service has applied.'
+      description='Turn platform capabilities on or off. Each switch applies immediately.'
     />
     <PageContent>{children}</PageContent>
   </StandardPage>
 )
+
+const DisplayServiceWaitingNotice = ({ features }: { features: FeatureFlagState[] }) => {
+  const waiting = features.filter(feature => getEffectiveFeatureStatus(feature).kind === 'waiting').length
+  if (!waiting) return null
+  return (
+    <Notice
+      tone='warning'
+      title={
+        waiting === 1
+          ? '1 change is waiting for the managed display service'
+          : `${waiting} changes are waiting for the managed display service`
+      }
+      description='They apply as soon as the service is reachable and acknowledges them.'
+      actions={<ResourceLink href='/platform/casting'>Open display service</ResourceLink>}
+    />
+  )
+}
 
 export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlagManifest }) => {
   const router = useRouter()
@@ -59,7 +76,8 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
   )
   return (
     <FeaturesPageLayout>
-      <FeaturesGrid
+      <DisplayServiceWaitingNotice features={manifest.features} />
+      <FeaturesList
         features={manifest.features}
         pendingKey={pendingKey}
         savedKey={savedId}
@@ -73,7 +91,7 @@ export const FeaturesPageLoading = () => {
   const { manifest } = useFeatureFlags()
   return (
     <FeaturesPageLayout>
-      <FeaturesGrid
+      <FeaturesList
         features={manifest?.features ?? []}
         pendingKey={null}
         onUpdate={() => Promise.resolve()}

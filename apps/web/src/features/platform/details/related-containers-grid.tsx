@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { IconEye } from '@tabler/icons-react'
 import Link from 'next/link'
 import { ContextMenuItem } from '@/components/ui/context-menu'
-import { ContainerStateBadge } from '@/features/platform/components/runtime-containers-table-parts'
+import { ContainerStateStatus } from '@/features/platform/components/runtime-containers-table-parts'
 import { ApplicationReference } from '@/shared/ui/application-reference'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -60,7 +60,7 @@ export const RelatedContainersGrid = ({
         header: 'State',
         size: 128,
         meta: { compactSlot: 'status', label: 'State', skeleton: { kind: 'badge' } },
-        cell: ({ row }) => <ContainerStateBadge state={row.original.state} />
+        cell: ({ row }) => <ContainerStateStatus state={row.original.state} />
       },
       {
         id: 'relation',

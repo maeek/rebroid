@@ -20,7 +20,7 @@ import {
   canRunBulkContainerAction,
   selectVisibleOrphanedContainerIds
 } from './runtime-containers-section-model'
-import { containerStateGroup, containerStateGroups, createContainerColumns } from './runtime-containers-table-parts'
+import { createContainerColumns } from './runtime-containers-table-parts'
 import { RuntimeContainerFilters } from './runtime-grid-filter-controls'
 import { createInventoryFilters } from './runtime-grid-query-utils'
 import type { PlatformContainersGridResult, PlatformContainersGridQuery } from '@/shared/contracts/platform'
@@ -67,10 +67,11 @@ export const RuntimeContainersSection = ({
   }
 
   const ownership = query.ownership ?? 'managed'
-  // Rows are grouped by state, or filtered to one, so a state column would repeat its heading on every row.
+  // A column that repeats the active filter on every row says nothing: hide it while that filter is set.
+  const stateFiltered = Boolean(gridQuery.state)
   const columns = useMemo(
-    () => createContainerColumns({ showManaged: ownership !== 'managed', showState: false }),
-    [ownership]
+    () => createContainerColumns({ showManaged: ownership !== 'managed', showState: !stateFiltered }),
+    [ownership, stateFiltered]
   )
   const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformContainersGridQuery>(pushGridParams)
   add('state', 'State', gridQuery.state || undefined, undefined)
@@ -168,8 +169,6 @@ export const RuntimeContainersSection = ({
             data={containersGrid.items}
             virtualized={{ fillPage: true, label: 'Docker containers', resetKey: JSON.stringify(gridQuery) }}
             getRowId={container => container.id}
-            getRowGroupLabel={gridQuery.state ? undefined : containerStateGroup}
-            rowGroupOrder={containerStateGroups}
             rowQuickAction={row =>
               row.original.state === 'running' ? (
                 <RowActionButton

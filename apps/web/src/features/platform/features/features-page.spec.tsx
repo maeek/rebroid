@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { updateFeatureFlagsAction } from '@/server/orchestrator/settings/actions'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
-import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
 import { getEffectiveFeatureStatus } from './feature-status'
 import { FeaturesPage, FeaturesPageLoading } from './features-page'
 import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
@@ -94,7 +93,7 @@ describe('FeaturesPage', () => {
     ])
   })
 
-  it('keeps known feature metadata and row geometry while hiding unknown values during loading', () => {
+  it('keeps known feature names and descriptions while hiding controls during loading', () => {
     render(
       <FeatureFlagsProvider manifest={manifest}>
         <FeaturesPageLoading />
@@ -102,25 +101,21 @@ describe('FeaturesPage', () => {
     )
     expect(screen.getByText('OCR perception', { exact: true })).toBeVisible()
     expect(screen.getByText('Experimental virtual display sessions.')).toBeVisible()
-    expect(screen.getAllByTestId('data-grid-skeleton-row')).toHaveLength(manifest.features.length)
-    for (const name of ['Feature', 'Enabled', 'Availability', 'Manage'])
-      expect(screen.getByRole('columnheader', { name })).toBeVisible()
     expect(screen.queryByRole('switch')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Filters' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Filters' })).toBeNull()
     expect(screen.queryByText(/Configuration revision/)).toBeNull()
     expect(updateFeatureFlagsAction).not.toHaveBeenCalled()
   })
 
-  it('renders feature flags in the shared data grid workspace', () => {
+  it('lists features in groups with their management links', () => {
     render(<FeaturesPage initialManifest={manifest} />)
 
-    expect(screen.getByRole('button', { name: 'Filters' })).toBeEnabled()
-    expect(screen.getByRole('columnheader', { name: /Feature/ })).toBeTruthy()
-    expect(screen.getByRole('columnheader', { name: /Enabled/ })).toBeTruthy()
-    expect(screen.getByRole('columnheader', { name: /Availability/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Filters' })).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Automation' })).getByText('OCR perception')).toBeVisible()
+    expect(
+      within(screen.getByRole('region', { name: 'Devices and streaming' })).getByText('Virtual displays')
+    ).toBeVisible()
     expect(screen.queryByText(/Configuration revision/)).toBeNull()
-    expect(screen.getByRole('row', { name: /OCR perception/ })).toBeTruthy()
-    expect(screen.getByRole('row', { name: /Virtual displays/ })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Feature management', level: 1 })).toBeVisible()
     const breadcrumb = screen.getByRole('navigation', { name: 'breadcrumb' })
     expect(within(breadcrumb).getByRole('link', { name: 'Administration' })).toBeVisible()
@@ -128,13 +123,47 @@ describe('FeaturesPage', () => {
     expect(within(breadcrumb).queryByRole('link', { name: 'Services' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Connection settings' })).toHaveAttribute('href', '/platform/ocr')
     expect(screen.getByRole('switch', { name: 'Enable Virtual displays' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByText(/Set by the deployment\./)).toBeVisible()
+  })
+
+  it('shows a status only when a feature is not in its normal state', () => {
+    render(<FeaturesPage initialManifest={manifest} />)
+    const automation = within(screen.getByRole('region', { name: 'Automation' }))
+    expect(automation.queryByText('Active')).toBeNull()
+    expect(automation.getByText('OCR-backed automation perception.')).toBeVisible()
+    const devices = within(screen.getByRole('region', { name: 'Devices and streaming' }))
+    expect(devices.getByText('Restart required')).toBeVisible()
+    expect(devices.getByText(/A service restart is required to apply this state\./)).toBeVisible()
+  })
+
+  it('names the direction of a pending display change and links to the display service', () => {
+    render(
+      <FeaturesPage
+        initialManifest={{
+          ...manifest,
+          features: [
+            createFeature({
+              key: 'feature.display-webrtc',
+              owner: 'display',
+              enabled: false,
+              effective: true,
+              syncStatus: 'pending'
+            })
+          ]
+        }}
+      />
+    )
+    expect(screen.getByText('Turning off…')).toBeVisible()
+    expect(screen.getByText('1 change is waiting for the managed display service')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Open display service' })).toHaveAttribute('href', '/platform/casting')
   })
 
   it.each([
     [{ supported: false }, 'Unavailable'],
     [{ syncStatus: 'failed' }, 'Sync failed'],
     [{ syncStatus: 'restart_required' }, 'Restart required'],
-    [{ owner: 'display', syncStatus: 'pending', effective: false }, 'Waiting for display service'],
+    [{ owner: 'display', syncStatus: 'pending', effective: false }, 'Turning on…'],
+    [{ owner: 'display', syncStatus: 'pending', enabled: false }, 'Turning off…'],
     [{ enabled: false, effective: false }, 'Off'],
     [{ effective: true }, 'Active'],
     [{ effective: false, syncStatus: 'pending' }, 'Applying']
@@ -142,24 +171,7 @@ describe('FeaturesPage', () => {
     expect(getEffectiveFeatureStatus(createFeature({ key: 'feature.ocr', ...overrides })).label).toBe(label)
   })
 
-  it('filters the feature table by text from the filter sheet', async () => {
-    render(<FeaturesPage initialManifest={manifest} />)
-
-    await filterGridByText('virtual')
-
-    expect(screen.queryByRole('row', { name: /OCR perception/ })).toBeNull()
-    expect(screen.getByRole('row', { name: /Virtual displays/ })).toBeTruthy()
-  })
-
-  it('preserves sorting by the requested enabled state', () => {
-    render(<FeaturesPage initialManifest={manifest} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Enabled' }))
-    expect(screen.getAllByRole('row')[1]).toHaveTextContent('Virtual displays')
-    fireEvent.click(screen.getByRole('button', { name: 'Enabled' }))
-    expect(screen.getAllByRole('row')[1]).toHaveTextContent('OCR perception')
-  })
-
-  it('updates a mutable feature from its table switch', async () => {
+  it('updates a mutable feature from its switch', async () => {
     const updatedManifest: FeatureFlagManifest = {
       revision: 8,
       features: [{ ...manifest.features[0], revision: 8, enabled: false, effective: false }]
@@ -180,7 +192,7 @@ describe('FeaturesPage', () => {
     })
     expect(refresh).toHaveBeenCalledOnce()
     expect(screen.getByRole('switch', { name: 'Enable OCR perception' })).not.toBeChecked()
-    expect(within(screen.getByRole('row', { name: /OCR perception/ })).queryByRole('link')).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Automation' })).queryByRole('link')).toBeNull()
     expect(screen.queryByText(/Configuration revision/)).toBeNull()
   })
 
@@ -208,7 +220,7 @@ describe('FeaturesPage', () => {
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Disable OCR perception' })).toBeChecked())
   })
 
-  it('hides links for unsupported features and keeps unsupported and deployment-managed switches read-only', () => {
+  it('hides links and switches for unsupported features and keeps deployment-managed switches read-only', () => {
     render(
       <FeaturesPage
         initialManifest={{
@@ -220,13 +232,13 @@ describe('FeaturesPage', () => {
         }}
       />
     )
-    fireEvent.click(screen.getByRole('switch', { name: 'Enable OCR perception' }))
+    expect(screen.queryByRole('switch', { name: /OCR perception/ })).toBeNull()
     fireEvent.click(screen.getByRole('switch', { name: 'Enable Virtual displays' }))
     expect(updateFeatureFlagsAction).not.toHaveBeenCalled()
-    expect(screen.getByRole('switch', { name: 'Enable OCR perception' })).not.toBeChecked()
-    const ocrRow = within(screen.getByRole('row', { name: /OCR perception/ }))
-    expect(ocrRow.getByText('Unavailable', { exact: true })).toBeVisible()
-    expect(ocrRow.queryByRole('link')).toBeNull()
+    const automation = within(screen.getByRole('region', { name: 'Automation' }))
+    expect(automation.getByText('Unavailable', { exact: true })).toBeVisible()
+    expect(automation.getByText('Not supported by this deployment.')).toBeVisible()
+    expect(automation.queryByRole('link')).toBeNull()
     expect(screen.getByRole('link', { name: 'View sessions' })).toBeVisible()
   })
 

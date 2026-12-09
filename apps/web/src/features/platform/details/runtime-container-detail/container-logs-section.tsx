@@ -92,6 +92,7 @@ export const ContainerLogsContent = ({
         loading={loading}
         log={logs}
         isRefreshing={isRefreshingLogs}
+        refreshResult={{ version: logs, succeeded: !failure }}
         onRefresh={refreshLogs}
         emptyMessage={failure ? 'Log output is unavailable.' : 'No logs returned for this container.'}
         collectedAtPrefix='Recent Docker logs collected at'
