@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { getBff } from '@/lib/http/bff'
@@ -12,8 +12,10 @@ import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useAppendedPages } from '@/shared/ui/data-grid/use-appended-pages'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
+import { usePhoneViewport } from '@/shared/ui/use-phone-viewport'
 import { workflowRunDuration, workflowRunIsActive, workflowRunTriggerLabels } from './app-workflow-run-presentation'
 import type { RefreshResult } from '@/hooks/use-refresh-confirmation'
 import type {
@@ -122,10 +124,16 @@ export function AppWorkflowRunHistory({
   const [page, setPage] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
   const [refreshResult, setRefreshResult] = useState<RefreshResult>()
-  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize), q: search })
+  const queryClient = useQueryClient()
+  const runsPage = (pageIndex: number) => ({
+    queryKey: ['application-workflow-runs', endpoint, pageIndex, pageSize, search],
+    queryFn: ({ signal }: { signal: AbortSignal }) => {
+      const params = new URLSearchParams({ page: String(pageIndex), pageSize: String(pageSize), q: search })
+      return getBff<ApplicationWorkflowRunPage>(`${endpoint}?${params}`, signal)
+    }
+  })
   const query = useQuery({
-    queryKey: ['application-workflow-runs', endpoint, page, pageSize, search],
-    queryFn: ({ signal }) => getBff<ApplicationWorkflowRunPage>(`${endpoint}?${params}`, signal),
+    ...runsPage(page),
     enabled: Boolean(endpoint && enabled && !loading),
     refetchInterval: current => {
       const runs = current.state.data?.items
@@ -137,6 +145,18 @@ export function AppWorkflowRunHistory({
   const pending = loading || query.isLoading
   const items = query.data?.items ?? []
   const total = query.data?.total ?? 0
+  // Phones load later pages as the list scrolls instead of paging.
+  const pages = useAppendedPages({
+    enabled: usePhoneViewport() && Boolean(endpoint && enabled && !loading),
+    queryKey: ['application-workflow-runs', endpoint, search],
+    firstPage: items,
+    pageIndex: page,
+    pageSize,
+    total,
+    getId: run => run.id,
+    fetchPage: (pageIndex, signal) => runsPage(pageIndex).queryFn({ signal }),
+    itemLabel: 'runs'
+  })
   const error = query.error
   const searchHit = (run: ApplicationWorkflowRunRow) => ({
     key: run.id,
@@ -166,7 +186,7 @@ export function AppWorkflowRunHistory({
         appliedSearch={search}
         searchPlaceholder='Search workflows or run IDs'
         searchScopeLabel='Device run history'
-        searchItems={() => items.map(searchHit)}
+        searchItems={() => pages.rows.map(searchHit)}
         searchRemoteItems={async (q, signal) => {
           if (!endpoint || !enabled || loading) return []
           const searchParams = new URLSearchParams({ page: '0', pageSize: '8', q })
@@ -199,7 +219,8 @@ export function AppWorkflowRunHistory({
       >
         <DataGrid
           columns={runColumns(href, onOpen)}
-          data={items}
+          data={pages.rows}
+          loadMore={pages.loadMore}
           getRowId={run => run.id}
           minWidth='36rem'
           loading={pending}
@@ -223,13 +244,18 @@ export function AppWorkflowRunHistory({
             )
           }
         />
-        {pending || total > 0 || page > 0 ? (
+        {!pages.loadMore && (pending || total > 0 || page > 0) ? (
           <DataGridPagination
             loading={pending}
             pageIndex={page}
             pageSize={pageSize}
             totalItems={total}
             onPageIndexChange={setPage}
+            onPrefetchPage={pageIndex => {
+              // Repeated hovers reuse a recent fetch; opening the page still refreshes it in the background.
+              if (endpoint && enabled && !loading)
+                void queryClient.prefetchQuery({ ...runsPage(pageIndex), staleTime: 15_000 })
+            }}
           />
         ) : null}
       </DataGridWorkspace>

@@ -161,7 +161,8 @@ export const ActivityEventsDataTable = () => {
       fillPage
       loading={loading}
       columns={columns}
-      data={result.events}
+      data={controller.rows}
+      loadMore={controller.loadMore}
       totalItems={result.total}
       pageIndex={result.page - 1}
       pageSize={result.pageSize}

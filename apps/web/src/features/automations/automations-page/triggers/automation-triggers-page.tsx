@@ -25,6 +25,7 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { buildAutomationTagCatalog } from '../shared/automation-tags'
 import { buildAutomationGridHref } from '../shared/grid-query-utils'
 import { TriggerTypeNavigation } from '../shared/trigger-type-navigation'
+import { useAutomationGridPages } from '../shared/use-automation-grid-pages'
 import { AutomationTriggerFormDialog } from './automation-trigger-form-dialog'
 import {
   applyTriggerTargetApplication,
@@ -89,8 +90,14 @@ export function AutomationTriggersPage({
   const mutationPending = useRef(false)
   const [bulkPending, setBulkPending] = useState<'enable' | 'disable' | 'delete' | null>(null)
   const [saving, setSaving] = useState(false)
+  const pages = useAutomationGridPages({
+    endpoint: '/api/bff/automations/triggers',
+    page: triggersPage,
+    gridQuery: committedQuery,
+    itemLabel: 'schedules'
+  })
   const grid = useResourceGridController({
-    items: triggersPage.items,
+    items: pages.rows,
     gridQuery: committedQuery,
     pageSize: triggersPage.pageSize,
     parseSort: sort => parseAutomationGridSort(sort, 'triggers'),
@@ -421,7 +428,8 @@ export function AutomationTriggersPage({
                 disabled={busy}
                 selectedIds={selectedIds}
                 sorting={grid.sorting}
-                triggers={triggersPage.items}
+                triggers={pages.rows}
+                loadMore={pages.loadMore}
                 triggerRuns={triggerRuns}
                 onDelete={setPendingDelete}
                 onDeleteSelected={() => setBulkDeleteOpen(true)}
@@ -434,13 +442,16 @@ export function AutomationTriggersPage({
                 onToggleEnabled={toggleEnabled}
                 toggleFeedback={toggleFeedback}
               />
-              <DataGridPagination
-                loading={loading}
-                totalItems={triggersPage.total}
-                pageIndex={triggersPage.page - 1}
-                pageSize={triggersPage.pageSize}
-                onPageIndexChange={grid.onPageIndexChange}
-              />
+              {pages.loadMore ? null : (
+                <DataGridPagination
+                  loading={loading}
+                  totalItems={triggersPage.total}
+                  pageIndex={triggersPage.page - 1}
+                  pageSize={triggersPage.pageSize}
+                  onPageIndexChange={grid.onPageIndexChange}
+                  onPrefetchPage={grid.prefetchPage}
+                />
+              )}
             </>
           )}
         </AutomationTriggersToolbar>

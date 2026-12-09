@@ -74,6 +74,14 @@ export const useResourceGridController = <TItem extends { id: string }, TQuery e
       submit(current => ({ ...current, q: value.trim() || undefined, ...resetPage }), { search: value }),
     onSortingChange,
     onPageIndexChange: (pageIndex: number) => pushGridParams({ page: pageIndex + 1 } as Partial<TQuery>),
+    // A full prefetch loads the page's data, so "Next" opens at once; the visit right after a hover is fresh enough.
+    prefetchPage: (pageIndex: number) =>
+      router.prefetch(
+        buildHref({ gridQuery: { ...query, page: pageIndex + 1 }, pageSize: pageSize ?? 20, patch: {} }),
+        {
+          kind: 'full'
+        }
+      ),
     deselectItems: (ids: ReadonlySet<string>) =>
       setSelectedIds(current => new Set([...current].filter(id => !ids.has(id)))),
     refresh: () => router.refresh()

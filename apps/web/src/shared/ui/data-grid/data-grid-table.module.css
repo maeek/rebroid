@@ -87,6 +87,18 @@
   padding-inline-start: 1rem;
 }
 
+/* While selecting on touch, rows take round marks sized for a thumb, like a native list in edit mode. */
+.panel[data-touch-select][data-selecting] :is(td, th)[data-select-cell] [role='checkbox'] {
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 9999px;
+}
+
+.panel[data-touch-select][data-selecting] :is(td, th)[data-select-cell] [role='checkbox'] svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
 @container settings-grid (width < 44rem) {
   .panel[data-touch-select]:not([data-selecting]) .settings tr:has(> [data-column-id='__select']) {
     grid-template-columns: [main] minmax(0, 1fr) [end] fit-content(40cqi) [actions] auto;

@@ -1,7 +1,11 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook as renderHookBase } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { useActivityEventsController } from './use-activity-events-controller'
 import type { ActivityEventsTableProps } from './activity-types'
+
+const renderHook = ((callback: Parameters<typeof renderHookBase>[0], options?: Parameters<typeof renderHookBase>[1]) =>
+  renderHookBase(callback, { wrapper: QueryClientWrapper, ...options })) as typeof renderHookBase
 
 const { push } = vi.hoisted(() => ({ push: vi.fn<(url: string, options: { scroll: boolean }) => void>() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }))

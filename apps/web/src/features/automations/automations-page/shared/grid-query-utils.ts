@@ -3,7 +3,7 @@ import type { AutomationTriggersGridQuery } from '@/shared/contracts/automation'
 export const allFilterValue = 'all'
 
 export function buildAutomationGridHref(
-  path: '/automations' | '/automations/triggers',
+  path: '/automations' | '/automations/triggers' | '/api/bff/automations/workflows' | '/api/bff/automations/triggers',
   {
     gridQuery,
     pageSize,

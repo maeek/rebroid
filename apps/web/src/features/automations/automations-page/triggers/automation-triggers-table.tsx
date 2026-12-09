@@ -19,6 +19,7 @@ import { WorkflowRunResult } from '../shared/workflow-run-result'
 import { getScheduleCron } from './automation-trigger-utils'
 import type { ApplicationName } from '@/shared/contracts/application'
 import type { AutomationOption, AutomationRun, AutomationTrigger } from '@/shared/contracts/automation'
+import type { DataGridLoadMore } from '@/shared/ui/data-grid/data-grid-load-more'
 import type { StateViewAction } from '@/shared/ui/state-view'
 import type { AutomationTag } from '@rebroid/automation-core/definition'
 import type { CellContext, ColumnDef, OnChangeFn, SortingState } from '@tanstack/react-table'
@@ -101,6 +102,7 @@ export function AutomationTriggersTable({
   busyId,
   disabled = false,
   loading = false,
+  loadMore,
   selectedIds,
   sorting,
   triggers,
@@ -121,6 +123,8 @@ export function AutomationTriggersTable({
   busyId: string | null
   disabled?: boolean
   loading?: boolean
+  /** On phones, later pages load as the list scrolls. */
+  loadMore?: DataGridLoadMore
   selectedIds: Set<string>
   sorting: SortingState
   triggers: AutomationTrigger[]
@@ -305,6 +309,7 @@ export function AutomationTriggersTable({
         loading={loading}
         columns={columns}
         data={triggers}
+        loadMore={loadMore}
         totalItems={triggers.length}
         pageIndex={0}
         pageSize={triggers.length || 20}

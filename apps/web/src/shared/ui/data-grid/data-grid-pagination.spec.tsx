@@ -47,4 +47,36 @@ describe('DataGridPagination', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
     expect(onPageIndexChange).toHaveBeenCalledExactlyOnceWith(2)
   })
+
+  it('asks for the next page when the pointer or focus reaches Next, but not on the last page', () => {
+    const onPrefetchPage = vi.fn()
+    const { rerender } = render(
+      <DataGridPagination
+        pageIndex={1}
+        pageSize={20}
+        totalItems={70}
+        onPageIndexChange={vi.fn()}
+        onPrefetchPage={onPrefetchPage}
+      />
+    )
+
+    const next = screen.getByRole('button', { name: 'Next page' })
+    fireEvent.pointerEnter(next)
+    fireEvent.focus(next)
+    expect(onPrefetchPage).toHaveBeenCalledTimes(2)
+    expect(onPrefetchPage).toHaveBeenLastCalledWith(2)
+
+    onPrefetchPage.mockClear()
+    rerender(
+      <DataGridPagination
+        pageIndex={3}
+        pageSize={20}
+        totalItems={70}
+        onPageIndexChange={vi.fn()}
+        onPrefetchPage={onPrefetchPage}
+      />
+    )
+    fireEvent.pointerEnter(screen.getByRole('button', { name: 'Next page' }))
+    expect(onPrefetchPage).not.toHaveBeenCalled()
+  })
 })

@@ -52,4 +52,28 @@ describe('DataGrid render budget', () => {
     expect(within(row).getByRole('checkbox')).toBeChecked()
     expect([...renders.keys()]).toEqual(['row-3'])
   })
+
+  it('redraws only the row whose data changed when the list refreshes', () => {
+    const { rerender } = render(
+      <DataGrid
+        columns={columns}
+        data={items}
+        getRowId={getRowId}
+      />
+    )
+    renders.clear()
+
+    // A refresh returns a new list; TanStack Query keeps the unchanged rows as the same objects.
+    const refreshed = items.map(item => (item.id === 'row-5' ? { ...item, name: 'Item 5 renamed' } : item))
+    rerender(
+      <DataGrid
+        columns={columns}
+        data={refreshed}
+        getRowId={getRowId}
+      />
+    )
+
+    expect(screen.getByText('Item 5 renamed')).toBeInTheDocument()
+    expect([...renders.keys()]).toEqual(['row-5'])
+  })
 })

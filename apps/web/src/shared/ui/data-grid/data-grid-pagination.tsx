@@ -10,6 +10,7 @@ export function DataGridPagination({
   totalItems,
   itemLabels = { singular: 'result', plural: 'results' },
   onPageIndexChange,
+  onPrefetchPage,
   loading = false
 }: {
   pageIndex: number
@@ -17,6 +18,8 @@ export function DataGridPagination({
   totalItems: number
   itemLabels?: { singular: string; plural: string }
   onPageIndexChange: (pageIndex: number) => void
+  /** Called when the pointer or focus reaches "Next", so the next page can load before the click. */
+  onPrefetchPage?: (pageIndex: number) => void
   loading?: boolean
 }) {
   if (!loading && totalItems === 0) return null
@@ -25,6 +28,8 @@ export function DataGridPagination({
   const showNavigation = loading || pageCount > 1
   const firstItem = pageIndex * pageSize + 1
   const lastItem = Math.min((pageIndex + 1) * pageSize, totalItems)
+  const hasNext = !loading && pageIndex < pageCount - 1
+  const prefetchNext = hasNext && onPrefetchPage ? () => onPrefetchPage(pageIndex + 1) : undefined
   const summary =
     pageCount === 1
       ? `${totalItems} ${totalItems === 1 ? itemLabels.singular : itemLabels.plural}`
@@ -57,7 +62,9 @@ export function DataGridPagination({
               variant='ghost'
               size='icon-md'
               aria-label='Next page'
-              disabled={loading || pageIndex >= pageCount - 1}
+              disabled={!hasNext}
+              onPointerEnter={prefetchNext}
+              onFocus={prefetchNext}
               onClick={() => onPageIndexChange(Math.min(pageIndex + 1, pageCount - 1))}
             >
               <IconChevronRight className='size-4' />

@@ -23,7 +23,7 @@ import type { AuditEvent, AuditSearchHit } from '@/shared/contracts/audit'
 
 const ActivityEventsContent = () => {
   const controller = useActivityController()
-  const { application, filters, loading, result, sorting } = useActivityData()
+  const { application, filters, loading, sorting } = useActivityData()
   const inspectHit = async (id: number) => {
     const params = new URLSearchParams({ id: String(id) })
     if (application) params.set('deviceId', application.id)
@@ -56,7 +56,7 @@ const ActivityEventsContent = () => {
           searchLabel='Search actor, action, resource, or details'
           searchScopeLabel={application ? 'Device activity' : 'Audit log'}
           searchItems={() =>
-            result.events.map(event => ({
+            controller.rows.map(event => ({
               key: String(event.id),
               title: auditActionLabel(event.action),
               detail: [auditActorLabel(event), auditTargetLabel(event), event.createdAt].join(' · '),

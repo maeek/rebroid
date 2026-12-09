@@ -23,6 +23,7 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import { AutomationTagBadge } from '../shared/automation-tag-badge'
 import { buildAutomationGridHref } from '../shared/grid-query-utils'
 import { WorkflowDevicePicker } from '../shared/run-workflow-on-device'
+import { useAutomationGridPages } from '../shared/use-automation-grid-pages'
 import { WorkflowRunDetailsLink, WorkflowRunStatus } from '../shared/workflow-run-result'
 import { AutomationsTableToolbar } from './automations-table-toolbar'
 import type {
@@ -70,8 +71,14 @@ export function AutomationsTable({
   gridQuery: AutomationsGridQuery
 }) {
   const router = useRouter()
+  const pages = useAutomationGridPages({
+    endpoint: '/api/bff/automations/workflows',
+    page: automationsPage,
+    gridQuery: committedQuery,
+    itemLabel: 'workflows'
+  })
   const grid = useResourceGridController({
-    items: automationsPage.items,
+    items: pages.rows,
     gridQuery: committedQuery,
     pageSize: automationsPage.pageSize,
     parseSort: sort => parseAutomationGridSort(sort, 'workflows'),
@@ -278,7 +285,8 @@ export function AutomationsTable({
               fillPage
               loading={loading}
               columns={columns}
-              data={automationsPage.items}
+              data={pages.rows}
+              loadMore={pages.loadMore}
               totalItems={automationsPage.total}
               pageIndex={automationsPage.page - 1}
               pageSize={automationsPage.pageSize}
@@ -353,14 +361,17 @@ export function AutomationsTable({
                 )
               }
             />
-            <DataGridPagination
-              loading={loading}
-              itemLabels={{ singular: 'workflow', plural: 'workflows' }}
-              totalItems={automationsPage.total}
-              pageIndex={automationsPage.page - 1}
-              pageSize={automationsPage.pageSize}
-              onPageIndexChange={grid.onPageIndexChange}
-            />
+            {pages.loadMore ? null : (
+              <DataGridPagination
+                loading={loading}
+                itemLabels={{ singular: 'workflow', plural: 'workflows' }}
+                totalItems={automationsPage.total}
+                pageIndex={automationsPage.page - 1}
+                pageSize={automationsPage.pageSize}
+                onPageIndexChange={grid.onPageIndexChange}
+                onPrefetchPage={grid.prefetchPage}
+              />
+            )}
           </>
         )}
       </AutomationsTableToolbar>

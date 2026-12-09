@@ -1,8 +1,12 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render as renderBase, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { purgeAllAuditEventsAction } from '@/server/audit/actions'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { ActivityEventsTable } from './activity-events-table'
 import { previewActivityProps } from './activity-preview-data'
+
+const render = (ui: Parameters<typeof renderBase>[0], options?: Parameters<typeof renderBase>[1]) =>
+  renderBase(ui, { wrapper: QueryClientWrapper, ...options })
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
 vi.mock('@/server/audit/actions', () => ({ purgeAllAuditEventsAction: vi.fn(), saveAuditRetentionAction: vi.fn() }))

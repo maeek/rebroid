@@ -1,10 +1,13 @@
 import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
+import { getBff } from '@/lib/http/bff'
 import { serializeSortParam } from '@/shared/model/search-params'
+import { useAppendedPages } from '@/shared/ui/data-grid/use-appended-pages'
 import { useRoutedGridQuery } from '@/shared/ui/data-grid/use-routed-grid-query'
+import { usePhoneViewport } from '@/shared/ui/use-phone-viewport'
 import { activityFilterEntries, compactActivityParams } from './activity-format'
 import type { ActivityEventsTableProps } from './activity-types'
-import type { AuditFilterValues } from '@/shared/contracts/audit'
+import type { AuditEventPage, AuditFilterValues } from '@/shared/contracts/audit'
 import type { SortingState } from '@tanstack/react-table'
 
 type QueryPatch = Partial<AuditFilterValues> & { page?: number; pageSize?: number; sort?: string }
@@ -28,13 +31,16 @@ export const useActivityQuery = ({
     : '/security/audit-log'
   const appScope = application ? { resourceType: 'device', resourceId: application.id } : {}
 
-  const hrefFor = (query: ActivityQuery) => {
-    const params = compactActivityParams({
+  const paramsFor = (query: ActivityQuery) =>
+    compactActivityParams({
       ...query,
       from: dateQueryValue(query.from, '00:00:00.000Z'),
       to: dateQueryValue(query.to, '23:59:59.999Z'),
       sort: query.sort === defaultSort ? undefined : query.sort
     })
+
+  const hrefFor = (query: ActivityQuery) => {
+    const params = paramsFor(query)
     if (application) {
       params.set('view', 'activity')
       params.delete('resourceType')
@@ -54,6 +60,32 @@ export const useActivityQuery = ({
     hrefFor,
     searchFrom: next => next.search,
     navigate: href => router.push(href, { scroll: false })
+  })
+
+  // Phones load later pages as the log scrolls, from the filters and sort the server rendered.
+  const committed: ActivityQuery = {
+    ...filters,
+    ...appScope,
+    sort: serializeSortParam(sorting),
+    page: result.page,
+    pageSize: result.pageSize
+  }
+  const pages = useAppendedPages({
+    enabled: usePhoneViewport() && !loading,
+    queryKey: ['activity', paramsFor({ ...committed, page: 1 }).toString()],
+    firstPage: result.events,
+    pageIndex: result.page - 1,
+    pageSize: result.pageSize,
+    total: result.total,
+    getId: event => String(event.id),
+    fetchPage: async (pageIndex, signal) => {
+      const page = await getBff<AuditEventPage>(
+        `/api/bff/activity?${paramsFor({ ...committed, page: pageIndex + 1 })}`,
+        signal
+      )
+      return { items: page.events, total: page.total }
+    },
+    itemLabel: 'events'
   })
 
   const pushParams = (patch: QueryPatch) => {
@@ -80,6 +112,11 @@ export const useActivityQuery = ({
     isNavigating,
     localFilters: { ...query, search: searchDraft },
     pushParams,
+    rows: pages.rows,
+    loadMore: pages.loadMore,
+    prefetchPage: (pageIndex: number) => {
+      if (!loading) router.prefetch(hrefFor({ ...query, ...appScope, page: pageIndex + 1 }), { kind: 'full' })
+    },
     resetFilters,
     removeFilter: (key: keyof AuditFilterValues) => {
       if (application && ['resourceType', 'resourceId'].includes(key)) return

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render as renderBase, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import {
@@ -11,9 +11,13 @@ import { actionOk, actionError } from '@/shared/actions/action-result'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { previewWorkflowOption } from '@/shared/testing/automation-preview'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { AutomationTriggersPage } from './automation-triggers-page'
 import { AutomationTriggersPreview, previewTrigger } from './automation-triggers-preview'
 import type { AutomationRun } from '@/shared/contracts/automation'
+
+const render = (ui: Parameters<typeof renderBase>[0], options?: Parameters<typeof renderBase>[1]) =>
+  renderBase(ui, { wrapper: QueryClientWrapper, ...options })
 
 const push = vi.fn<(href: string) => void>()
 

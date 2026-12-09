@@ -114,8 +114,8 @@ type DataGridRowCellsProps<TData> = {
 }
 
 /**
- * A row's cells, redrawn only when the row, its columns, their widths or its own selection change. TanStack keeps
- * the row and cell objects until the data or columns change, so selecting one row leaves the others alone.
+ * A row's cells, redrawn only when the row's data, its columns, their widths or its own selection change, so selecting
+ * one row or polling a list leaves the other rows alone.
  */
 const DataGridRowCellsBase = <TData,>({
   cells,
@@ -178,10 +178,22 @@ const DataGridRowCellsBase = <TData,>({
   )
 }
 
+/**
+ * Cells match when they show the same row data through the same columns. A poll that changes one row rebuilds every
+ * TanStack row object, but TanStack Query keeps unchanged rows identical, so only the changed row redraws.
+ */
+const sameCells = <TData,>(previous: Cell<TData, unknown>[], next: Cell<TData, unknown>[]) =>
+  previous === next ||
+  (previous.length === next.length &&
+    previous.every(
+      (cell, index) =>
+        cell.row.original === next[index]?.row.original && cell.column.columnDef === next[index]?.column.columnDef
+    ))
+
 const DataGridRowCells = memo(
   DataGridRowCellsBase,
   (previous, next) =>
-    previous.cells === next.cells &&
+    sameCells(previous.cells, next.cells) &&
     previous.titleColumnId === next.titleColumnId &&
     previous.settingsLayout === next.settingsLayout &&
     previous.widthsKey === next.widthsKey &&
