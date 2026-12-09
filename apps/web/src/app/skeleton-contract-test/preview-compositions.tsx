@@ -10,7 +10,7 @@ import { GeneralSettingsForm } from '@/features/settings/general/general-setting
 import { PreferencesGeneralPageSkeleton } from '@/features/settings/general/pages/preferences-general/preferences-general-page-skeleton'
 import { PreferencesSecurityPageClient } from '@/features/settings/security/pages/preferences-security/page-client'
 import { PreferencesSecurityPageSkeleton } from '@/features/settings/security/pages/preferences-security/page-skeleton'
-import { SystemResourceCharts } from '@/features/settings/system/system-resource-charts'
+import { SystemVitals } from '@/features/settings/system/system-vitals'
 import { previewUsers } from '@/features/settings/users/users-preview-data'
 import { UsersSettings } from '@/features/settings/users/users-settings'
 import { defaultOrchestratorUiSettings, pickGeneralUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -74,16 +74,42 @@ export const AppActivityPreview = () => (
 )
 
 export const ResourceChartsPreview = ({ loading }: { loading: boolean }) => (
-  <SystemResourceCharts
+  <SystemVitals
+    statsLoading={loading}
+    resourcesLoading={loading}
     stats={{
+      hostname: 'rebroid-host',
+      platform: 'linux',
+      architecture: 'x64',
+      cpu: 'Example CPU',
+      cpuCores: 8,
+      cpuUsagePercent: 40,
+      loadAverage: 2.5,
       totalMemoryBytes: 24 * 1024 ** 3,
-      freeMemoryBytes: 1024 ** 3,
-      cpuUsagePercentLast50Entrires: [
-        ['2026-11-07T12:00:00Z', 20],
-        ['2026-11-07T12:00:05Z', 40]
-      ]
+      availableMemoryBytes: 1024 ** 3,
+      uptimeSeconds: 900_000,
+      osRelease: '6.8.0-45-generic',
+      nodeVersion: '24.4.0',
+      timeZone: 'Europe/Warsaw',
+      addresses: [{ name: 'eth0', address: '192.168.1.20', cidr: '192.168.1.20/24', family: 'IPv4' }],
+      cpuHistory: Array.from({ length: 50 }, (_, index): [string, number] => [
+        new Date(Date.UTC(2026, 10, 7, 12, 0, index)).toISOString(),
+        30 + ((index * 17) % 40)
+      ])
     }}
-    loading={loading}
+    resources={{
+      hostMemoryBytes: 24 * 1024 ** 3,
+      hostCpuCores: 8,
+      dockerRootAvailableBytes: 212 * 1024 ** 3,
+      containersTotal: 3,
+      containersRunning: 1,
+      containersStopped: 2,
+      managedContainersCpuUsagePercent: 12,
+      managedContainersMemoryUsageBytes: 3 * 1024 ** 3,
+      containerStatsCollectedAt: '2026-11-07T12:00:50Z',
+      containerStatsSampled: 1,
+      containers: []
+    }}
   />
 )
 

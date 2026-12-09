@@ -53,6 +53,7 @@ import { SkeletonContractFixture } from '@/features/platform/components/skeleton
 import { FirewallPageClient } from '@/features/platform/pages/firewall/page-client'
 import { FirewallPageLoading } from '@/features/platform/pages/firewall/page-loading'
 import { ImageBuilderPreview } from '@/features/platform/pages/runtime-image-builder/image-builder-preview'
+import { ServicesInventorySkeleton } from '@/features/platform/services/services-page-skeleton'
 import {
   FeaturesPreview,
   OcrServiceSettingsPreview,
@@ -76,7 +77,6 @@ import { RuntimeSettingsPreview } from '@/features/settings/orchestrator/runtime
 import { ScheduledTasksPageSkeleton } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-page-skeleton'
 import { ScheduledTasksPreview } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-preview'
 import { SystemResourcesContent } from '@/features/settings/system/system-resources-content'
-import { SystemResourcesPageSkeleton } from '@/features/settings/system/system-resources-page-skeleton'
 import { GroupsSettings } from '@/features/settings/users/groups-settings'
 import { UserEditorPreview } from '@/features/settings/users/user-editor-preview'
 import {
@@ -547,7 +547,7 @@ export default async function SkeletonContractPage({
   if (editor === 'activity') return <AuditLogPreview />
   if (editor === 'activity-loading') return <ActivityPageSkeleton />
   if (editor === 'display-sessions-loading') return <CastingPageLoading />
-  if (editor === 'resources-loading') return <SystemResourcesPageSkeleton />
+  if (editor === 'resources-loading') return <ServicesInventorySkeleton />
   if (editor === 'users-list-loading') return <UsersPageSkeleton />
   if (editor === 'groups-list-loading') return <GroupsPageSkeleton />
   if (editor === 'user-loading') return <UserEditPageSkeleton />
