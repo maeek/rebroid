@@ -165,6 +165,7 @@ export const RuntimeFileList = ({
         accessorKey: 'sizeBytes',
         header: 'Size',
         size: 100,
+        meta: { kind: 'bytes' },
         cell: ({ row: { original: entry } }) => (
           <span className='text-foreground-muted'>
             {entry.type === 'directory' && entry.itemCount === null ? '—' : runtimeFileEntryDetail(entry)}

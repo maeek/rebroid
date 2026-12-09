@@ -22,8 +22,7 @@ import type {
 import type { ColumnDef } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
-const pageSizeOptions = [10, 25, 50]
-const initialPageSize = 25
+const pageSize = 25
 
 const runColumns = (
   href: (id: string) => string,
@@ -119,7 +118,6 @@ export function AppWorkflowRunHistory({
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
-  const [pageSize, setPageSize] = useState(initialPageSize)
   const [refreshing, setRefreshing] = useState(false)
   const [refreshResult, setRefreshResult] = useState<RefreshResult>()
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize), q: search })
@@ -228,13 +226,8 @@ export function AppWorkflowRunHistory({
             loading={pending}
             pageIndex={page}
             pageSize={pageSize}
-            pageSizeOptions={pageSizeOptions}
             totalItems={total}
             onPageIndexChange={setPage}
-            onPageSizeChange={size => {
-              setPageSize(size)
-              setPage(0)
-            }}
           />
         ) : null}
       </DataGridWorkspace>
