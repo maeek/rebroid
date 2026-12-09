@@ -195,7 +195,7 @@ test('create app keeps its action in the mobile breadcrumb row in ready and load
       expect(action.x).toBeGreaterThanOrEqual(nav.x + nav.width)
       expect(width - action.x - action.width).toBe(16)
       expect(nav.y - header.y).toBe(12)
-      expect(action.height).toBe(44)
+      expect(action.height).toBe(36)
       await expect(submit).toHaveCSS('border-block-start-width', '1px')
       await expect(submit).toHaveCSS('border-block-end-width', '1px')
       expect(await submit.evaluate(button => (button as HTMLButtonElement).form instanceof HTMLFormElement)).toBe(true)
@@ -241,7 +241,7 @@ test('phone editors reserve the top-right primary action while loading', async (
           expect(title.width).toBeLessThanOrEqual(1)
           expect(save.y + save.height / 2).toBeCloseTo(nav.y + nav.height / 2)
           expect(save.x + save.width).toBeCloseTo(width - 16)
-          expect(save.height).toBe(44)
+          expect(save.height).toBe(36)
           boxes.push({ top: save.y - nav.y, width: save.width })
         } else {
           expect(title.width).toBeGreaterThan(1)

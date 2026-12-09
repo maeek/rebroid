@@ -30,7 +30,7 @@ test('known orchestrator outages produce one warning and no dependent Docker req
   await expect(page.getByRole('status')).toHaveAttribute('data-tone', 'warning')
   await expect(page.getByRole('status')).toContainText('Unknown')
   await expect(page.getByRole('region', { name: 'Operation limits' })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: 'Infrastructure diagnostics' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Docker activity' })).toHaveCount(0)
   await expect(page.locator('.root').getByRole('alert')).toHaveCount(0)
   await page.getByRole('button', { name: 'Refresh' }).click()
   await expect(page.getByRole('button', { name: 'Refresh' })).toBeEnabled()
@@ -145,7 +145,8 @@ test('overview hides unavailable cards, recovers, and retains data on subsequent
   await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled()
   unavailable = true
   await page.getByRole('button', { name: 'Refresh', exact: true }).click()
-  await expect(page.getByText('Couldn’t refresh', { exact: true })).toBeVisible()
+  // Queries retry twice before reporting the failure.
+  await expect(page.getByText('Couldn’t refresh', { exact: true })).toBeVisible({ timeout: 15000 })
   await expect(page.getByText('Capacity could not be refreshed')).toBeVisible({ timeout: 15000 })
   await expect(page.getByText('12.0%')).toBeVisible()
   await expect(page.getByText('All clear', { exact: true })).toBeVisible()

@@ -137,7 +137,7 @@ test('platform subpage loaders retain their own destination and chrome', async (
     ['features-loading', 'Feature management', 'OCR perception'],
     ['ai-list-loading', 'AI', 'Providers'],
     ['display-sessions-loading', 'Managed display service', 'Managed display connection'],
-    ['resources-loading', 'System overview', 'Host system']
+    ['resources-loading', 'System health', 'Docker storage']
   ] as const
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
@@ -239,7 +239,7 @@ test('nested Services loaders show their own sections and remain inert', async (
         ])
         await expect(page.getByRole('heading', { name: 'Operation limits', exact: true })).toBeVisible()
         await expect(page.getByRole('button', { name: 'Edit limits' })).toBeDisabled()
-        await expect(page.getByRole('heading', { name: 'Infrastructure diagnostics' })).toBeVisible()
+        await expect(page.getByRole('region', { name: 'Docker activity' })).toBeVisible()
       } else {
         await expect(page.getByRole('heading', { name: 'Connection' })).toBeVisible()
       }

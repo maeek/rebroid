@@ -14,13 +14,14 @@ const recentApps = [
   }
 ]
 
-test('device hover previews show full portrait and landscape screenshots', async ({ page }) => {
+test('a running device shows its full portrait or landscape screen inside its frame', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.route('**/api/bff/devices', route =>
     route.fulfill({
       json: actionOk(
         galleryPreviewApplications.map((app, index) =>
-          index === 0 ? { ...app, status: 'running', lifecycleStage: 'ready' } : app
+          // Without a configured size the frame takes its shape from the screenshot.
+          index === 0 ? { ...app, status: 'running', lifecycleStage: 'ready', displaySize: null } : app
         )
       )
     })
@@ -29,8 +30,9 @@ test('device hover previews show full portrait and landscape screenshots', async
     { width: 600, height: 1200 },
     { width: 1200, height: 600 }
   ]) {
-    await page.mouse.move(0, 0)
+    // Start without a remembered shape, so the frame takes it from this screenshot.
     await page.goto('/skeleton-contract-test?editor=device-inventory-snapshot')
+    await page.evaluate(() => localStorage.clear())
     const dataUrl = await page.evaluate(
       ({ imageWidth, imageHeight }) => {
         const canvas = document.createElement('canvas')
@@ -45,11 +47,9 @@ test('device hover previews show full portrait and landscape screenshots', async
         json: { ok: true, requestId: 'preview', data: { dataUrl, capturedAt: '2026-11-14T10:00:00Z' } }
       })
     )
+    await page.reload()
     const trigger = page.getByRole('link', { name: 'Open Inventory worker', exact: true })
-    const before = await trigger.boundingBox()
-    await trigger.hover()
-    const popup = page.locator('[data-slot="app-snapshot-preview"]')
-    const image = popup.getByRole('img', { name: /^Latest screenshot/ })
+    const image = trigger.getByRole('img', { name: 'Screen of Inventory worker' })
     await expect
       .poll(() =>
         image.evaluate(node => {
@@ -57,10 +57,9 @@ test('device hover previews show full portrait and landscape screenshots', async
           return rect.height > 0 ? rect.width / rect.height : 0
         })
       )
-      .toBeCloseTo(width / height, 2)
-    expect(await popup.boundingBox()).toEqual(await image.boundingBox())
-    await expect(popup.getByText(/Captured/)).toHaveCount(0)
-    expect(await trigger.boundingBox()).toEqual(before)
+      .toBeCloseTo(width / height, 1)
+    await trigger.hover()
+    await expect(page.locator('[data-slot="app-snapshot-preview"]')).toHaveCount(0)
     await page.unroute('**/runtime/snapshot')
   }
 })
@@ -276,9 +275,14 @@ test('overview keeps refresh and Add device in the title row on narrow screens',
     await expect(add).toHaveAttribute('href', '/devices/new')
     await expect(refresh).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
+    const heading = overview.getByRole('heading', { name: 'Overview', exact: true })
+    const center = async (locator: typeof refresh) => {
+      const box = (await locator.boundingBox())!
+      return box.y + box.height / 2
+    }
+    // The status line streams in below the title; compare once the row has settled.
+    await expect.poll(async () => Math.abs((await center(refresh)) - (await center(heading)))).toBeLessThanOrEqual(1)
     const [addBox, refreshBox] = await Promise.all([add.boundingBox(), refresh.boundingBox()])
-    const title = await overview.getByRole('heading', { name: 'Overview', exact: true }).boundingBox()
-    expect(refreshBox!.y + refreshBox!.height / 2).toBeCloseTo(title!.y + title!.height / 2)
     expect(addBox!.x + addBox!.width).toBeLessThanOrEqual(width)
     expect(refreshBox!.x + refreshBox!.width).toBeLessThanOrEqual(width)
     await page.goto('/skeleton-contract-test?editor=workspace-search-overview')

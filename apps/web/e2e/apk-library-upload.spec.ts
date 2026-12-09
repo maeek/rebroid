@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { hitArea } from './touch-target'
 
 test('APK library has one upload action and confirms the audience before transferring files', async ({
   page,
@@ -14,7 +15,8 @@ test('APK library has one upload action and confirms the audience before transfe
   const header = page.locator('header')
   const upload = header.getByRole('button', { name: 'Upload APK', exact: true })
   await expect(header.getByRole('button', { name: /upload|publish/i })).toHaveCount(1)
-  await expect(upload).toHaveCSS('height', isMobile ? '44px' : '36px')
+  await expect(upload).toHaveCSS('height', '36px')
+  if (isMobile) expect((await hitArea(upload)).height).toBeGreaterThanOrEqual(44)
   expect((await upload.boundingBox())!.y).toBeGreaterThan(
     (await header.getByRole('button', { name: 'Refresh APK library' }).boundingBox())!.y
   )

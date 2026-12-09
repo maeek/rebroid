@@ -97,7 +97,7 @@ test('Docker failures stay compact and offer scoped recovery', async ({ page }) 
       }, theme)
       expect((await limitsError.boundingBox())!.height).toBeLessThan(200)
       expect((await metricsError.boundingBox())!.height).toBeLessThan(200)
-      await expect(page.getByRole('heading', { name: 'Infrastructure diagnostics', exact: true })).toBeInViewport()
+      await expect(page.getByRole('region', { name: 'Docker activity' })).toBeInViewport()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
     }
   }
@@ -179,36 +179,28 @@ test('Docker diagnostics retain timestamped data when a refresh fails', async ({
   })
   await page.setViewportSize({ width: 320, height: 915 })
   await page.goto('/skeleton-contract-test?editor=service-docker')
-  const chart = page.getByRole('region', { name: 'Operation events between samples' })
+  const chart = page.getByRole('region', { name: 'Problems', exact: true })
   await expect(chart.getByText('Collecting samples…')).toBeVisible()
   const refresh = page.getByRole('button', { name: 'Refresh', exact: true })
   await refresh.click()
   await expect(chart.getByText('Errors', { exact: true })).toBeVisible()
   await expect(chart.getByText('Timeouts', { exact: true })).toBeVisible()
-  const aggregates = page.getByRole('region', { name: 'Per-operation aggregates' })
-  await expect(aggregates.getByRole('columnheader', { name: 'Timeouts' })).toBeVisible()
-  await expect(aggregates.getByRole('cell', { name: '4', exact: true })).toBeVisible()
+  const aggregates = page.getByRole('region', { name: 'Operations', exact: true })
+  await expect(aggregates.getByRole('columnheader', { name: 'Problems' })).toBeVisible()
+  await expect(aggregates.getByRole('cell', { name: '1 error · 4 timeouts · 2 retries · 1 slow' })).toBeVisible()
+  await expect(aggregates.getByRole('cell', { name: '15', exact: true })).toBeVisible()
 
-  const diagnostics = page.getByRole('region', { name: 'Infrastructure diagnostics', exact: true })
-  const recent = diagnostics.getByRole('region', { name: 'Recent failures, timeouts, and slow operations' })
+  const diagnostics = page.getByRole('region', { name: 'Docker activity' })
+  const recent = diagnostics.getByRole('region', { name: 'Recent problems' })
   await expect(recent.getByRole('cell', { name: failureDetail })).toHaveText(failureDetail)
   for (const width of [320, 412, 768, 1440]) {
     await page.setViewportSize({ width, height: 915 })
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), `${width}px`).toBe(width)
-    const charts = diagnostics.locator('[data-chart]')
+    const charts = diagnostics.locator('[data-sample-bars]')
     await expect(charts).toHaveCount(2)
     for (const plot of await charts.all()) {
-      await expect
-        .poll(
-          () =>
-            plot.evaluate(node => {
-              const plotBox = node.getBoundingClientRect()
-              const canvas = node.querySelector('svg.recharts-surface')?.getBoundingClientRect()
-              return plotBox.right <= innerWidth && canvas !== undefined && canvas.right <= plotBox.right
-            }),
-          `${width}px chart fits its panel`
-        )
-        .toBe(true)
+      const box = (await plot.boundingBox())!
+      expect(box.x + box.width, `${width}px chart fits the viewport`).toBeLessThanOrEqual(width)
     }
   }
   await page.setViewportSize({ width: 320, height: 915 })

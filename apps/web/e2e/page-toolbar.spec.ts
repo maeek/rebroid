@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { filterGrid } from './filter-grid'
+import { hitArea } from './touch-target'
 
 for (const width of [320, 390, 768, 1440]) {
   test(`breadcrumb position is consistent across page headers at ${width}px`, async ({ page }) => {
@@ -366,7 +367,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await first.check()
     const bulk = page.getByRole('group', { name: 'Selection actions' })
     await expect(bulk).toContainText('1 selected')
-    await expect(bulk).toHaveCSS('animation-duration', reducedMotion === 'reduce' ? '0s' : '0.14s')
+    await expect(bulk).toHaveCSS('animation-duration', reducedMotion === 'reduce' ? '0s' : '0.2s')
     await expect(toolbar.getByRole('button', { name: /^Filters/ })).toBeVisible()
     await bulk.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)))
     await second.check()
@@ -403,7 +404,10 @@ test('schedule filters stay in the header and selection actions stay next to the
   await page.getByRole('checkbox', { name: 'Select current page' }).uncheck()
 
   await page.setViewportSize({ width: 390, height: 900 })
-  expect((await filters.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  // A mouse needs no 44px target; touch screens extend the 36px pill.
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches))
+    expect((await hitArea(filters)).height).toBeGreaterThanOrEqual(44)
+  else expect((await filters.boundingBox())!.height).toBe(36)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
 
@@ -477,8 +481,10 @@ test('settings actions switch between a mobile cog and a desktop label', async (
     const cog = action.locator('.tabler-icon-settings')
     await expect(cog).toBeVisible()
     await expect(text).toBeHidden()
-    await expect(action).toHaveCSS('width', '44px')
-    await expect(action).toHaveCSS('height', '44px')
+    await expect(action).toHaveCSS('width', '36px')
+    await expect(action).toHaveCSS('height', '36px')
+    if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches))
+      expect((await hitArea(action)).height).toBeGreaterThanOrEqual(44)
     if (dialogName) {
       await action.press('Enter')
       const dialog = page.getByRole('dialog', { name: dialogName })

@@ -15,7 +15,7 @@ test('declares a workflow input at a step field and reuses it by name', async ({
     : page.getByRole('complementary', { name: 'Step configuration' })
   const message = inspector.getByRole('textbox', { name: 'Message' })
   await message.fill('Fixed message')
-  const picker = inspector.getByRole('button', { name: 'Use variable for Message' })
+  const picker = inspector.getByRole('button', { name: 'Use input or output for Message' })
   if (isMobile) await page.setViewportSize({ width: 320, height: 720 })
   await picker.click()
   await page.getByRole('button', { name: 'Add workflow input', exact: true }).click()
@@ -33,6 +33,12 @@ test('declares a workflow input at a step field and reuses it by name', async ({
   await expect(inspector.getByText('releaseName', { exact: true })).toBeVisible()
   await inspector.getByRole('button', { name: 'Use a fixed value for Message' }).click()
   await expect(message).toHaveValue('Fixed message')
+  // The new input is a chip under the field: one tap binds it, the unlink button restores the fixed value.
+  await inspector.getByRole('button', { name: 'Use input releaseName for Message' }).click()
+  await expect(inspector.getByRole('button', { name: 'Change source for Message' })).toBeVisible()
+  await inspector.getByRole('button', { name: 'Use a fixed value for Message' }).click()
+  await expect(message).toHaveValue('Fixed message')
+  if (!isMobile) await expect(inputs.getByRole('button', { name: 'Edit input releaseName' })).toBeVisible()
   if (isMobile) await page.setViewportSize({ width: 390, height: 844 })
   await picker.click()
   const search = page.getByRole('combobox', { name: 'Search sources for Message' })
@@ -193,8 +199,8 @@ test('workflow toolbar stays visible and covers steps during scroll', async ({ p
   if (!isMobile) {
     const inspector = page.getByRole('complementary', { name: 'Step configuration' })
     const header = (await toolbar.boundingBox())!
-    expect((await inspector.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height)
-    await expect.poll(() => inspector.evaluate(element => innerHeight - element.getBoundingClientRect().bottom)).toBe(8)
+    // The panel sits pinned just under the toolbar while the long sequence scrolls.
+    await expect.poll(async () => (await inspector.boundingBox())!.y).toBe(header.y + header.height + 8)
 
     const handles = sequence.getByRole('button', { name: 'Drag step' })
     const from = (await handles.nth(10).boundingBox())!
@@ -212,9 +218,7 @@ test('workflow toolbar stays visible and covers steps during scroll', async ({ p
   }
 })
 
-test('workflow inspector fills the desktop viewport beside workflow inputs and the unboxed sequence', async ({
-  page
-}) => {
+test('workflow inspector fits its content beside workflow inputs and the unboxed sequence', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=workflow')
   const sequence = page.getByRole('region', { name: 'Step sequence' })
   await expect(sequence).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
@@ -223,13 +227,13 @@ test('workflow inspector fills the desktop viewport beside workflow inputs and t
   const inspector = page.getByRole('complementary', { name: 'Step configuration' })
   for (const height of [720, 1000]) {
     await page.setViewportSize({ width: 1440, height })
-    await expect.poll(() => inspector.evaluate(element => innerHeight - element.getBoundingClientRect().bottom)).toBe(8)
     const sequenceBox = (await sequence.boundingBox())!
     const inspectorBox = (await inspector.boundingBox())!
     const inputsBox = (await page.getByRole('region', { name: 'Workflow inputs' }).boundingBox())!
     expect(inputsBox.y).toBe(inspectorBox.y)
     expect(inputsBox.y + inputsBox.height).toBeLessThanOrEqual(sequenceBox.y)
-    expect(sequenceBox.height).toBeLessThan(inspectorBox.height)
+    // A short form gets a short panel instead of an empty, viewport-tall box.
+    expect(inspectorBox.y + inspectorBox.height).toBeLessThan(height - 120)
   }
 })
 
@@ -430,7 +434,8 @@ test('run history uses breadcrumbs and keeps filter chips compact and aligned', 
 test('step actions preserve selection, ordering and keyboard catalog choice', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/skeleton-contract-test?editor=workflow')
-  await page.getByRole('button', { name: 'Move step down', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Edit step 1: Device control', exact: true }).focus()
+  await page.keyboard.press('Alt+ArrowDown')
   await expect(page.getByRole('button', { name: 'Edit step 1: Wait for a duration', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Edit step 2: Device control', exact: true }).click()
   const inspector = page.getByRole('complementary', { name: 'Step configuration' })
@@ -525,7 +530,8 @@ test('workflow history restores step moves and metadata edits', async ({ page })
   const undo = page.getByRole('button', { name: 'Undo', exact: true })
   const redo = page.getByRole('button', { name: 'Redo', exact: true })
   await expect(undo).toBeDisabled()
-  await page.getByRole('button', { name: 'Move step down', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Edit step 1: Device control', exact: true }).focus()
+  await page.keyboard.press('Alt+ArrowDown')
   await expect(page.getByRole('button', { name: 'Edit step 1: Wait for a duration', exact: true })).toBeVisible()
   await undo.click()
   await expect(page.getByRole('button', { name: 'Edit step 1: Device control', exact: true })).toBeVisible()
@@ -828,4 +834,47 @@ test('loading workflow does not capture global paste shortcuts', async ({ page }
     return event.defaultPrevented
   })
   expect(intercepted).toBe(false)
+})
+
+test('a step can be inserted between two steps and lands where the dialog says', async ({ page, isMobile }) => {
+  await page.goto('/skeleton-contract-test?editor=workflow')
+  const sequence = page.getByRole('region', { name: 'Step sequence' })
+  await sequence.getByRole('button', { name: 'Insert step before Wait for a duration', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Insert step before Wait for a duration' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Paste block before Wait for a duration' })).toBeVisible()
+  await page.keyboard.type('Write to run log')
+  await page.keyboard.press('Enter')
+  await expect(dialog).toHaveCount(0)
+  if (isMobile) {
+    // Phones open the new step's settings sheet so it can be configured right away.
+    await expect(page.getByRole('dialog', { name: 'Edit step' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+  const inserted = sequence.getByRole('button', { name: 'Edit step 2: Write to run log', exact: true })
+  await expect(inserted).toHaveAttribute('aria-pressed', 'true')
+  await expect(sequence.getByRole('button', { name: 'Edit step 3: Wait for a duration', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(sequence.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true })).toBeVisible()
+})
+
+test('the step sequence and step settings resize from the keyboard and keep their width', async ({
+  page,
+  isMobile
+}) => {
+  test.skip(isMobile, 'The panes stack below 1280px.')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/skeleton-contract-test?editor=workflow')
+  const sequence = page.getByRole('region', { name: 'Step sequence' })
+  const resizer = page.getByRole('separator', { name: 'Resize step sequence and step settings' })
+  const before = (await sequence.boundingBox())!.width
+  await resizer.focus()
+  for (let index = 0; index < 5; index++) await page.keyboard.press('ArrowRight')
+  await expect(resizer).toHaveAttribute('aria-valuenow', '48')
+  await expect.poll(async () => (await sequence.boundingBox())!.width).toBeGreaterThan(before + 80)
+  await page.reload()
+  await expect(resizer).toHaveAttribute('aria-valuenow', '48')
+  await resizer.press('Enter')
+  await expect(resizer).toHaveAttribute('aria-valuenow', '38')
 })

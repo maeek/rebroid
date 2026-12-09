@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { hitArea } from './touch-target'
 
 test('places search at the same edge with and without a grid', async ({ page, isMobile }) => {
   const search = page.getByRole('button', { name: 'Search workspace', exact: true })
@@ -15,7 +16,7 @@ test('places search at the same edge with and without a grid', async ({ page, is
   expect((await breadcrumb.boundingBox())!.y).toBeCloseTo(originalY)
   if (isMobile) {
     await expect(search).toBeHidden()
-    expect((await filters.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    expect((await hitArea(filters)).height).toBeGreaterThanOrEqual(44)
     await page.goto('/skeleton-contract-test?editor=workspace-search-create')
     await expect(search).toBeHidden()
     return

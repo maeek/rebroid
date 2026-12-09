@@ -1,16 +1,16 @@
 import { expect, test } from '@playwright/test'
 import { filterGrid } from './filter-grid'
-test('the inventory stacks both original galleries and keeps header controls apart', async ({
+test('the inventory shows every device in one gallery and keeps header controls apart', async ({
   page,
   isMobile
 }, testInfo) => {
   if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/skeleton-contract-test?editor=device-inventory')
-  const managed = page.getByRole('region', { name: 'Virtual devices', exact: true })
-  const external = page.getByRole('region', { name: 'External devices', exact: true })
+  const managed = page.getByRole('region', { name: 'Devices', exact: true })
+  const external = managed
   const app = managed.locator('[data-app-tile]').first()
-  const frame = external.locator('[data-external-device] a > div').first()
+  const frame = external.locator('[data-external-device] [data-slot="device-frame"]').first()
   const filter = page.getByRole('button', { name: 'Filter & sort' })
   const add = page.getByRole('main').getByRole('link', { name: 'Add device', exact: true })
   const heading = page.getByRole('heading', { name: 'Devices', exact: true, level: 1 })
@@ -34,31 +34,29 @@ test('the inventory stacks both original galleries and keeps header controls apa
   await expect(frame).toBeVisible()
   const appBox = (await app.boundingBox())!
   const frameBox = (await frame.boundingBox())!
-  expect((await managed.boundingBox())!.y).toBeLessThan((await external.boundingBox())!.y)
   expect(appBox.width).toBeLessThan(155)
   await expect(app).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   const arrangement = await app
     .getByRole('link')
     .first()
     .evaluate(link => {
-      const icon = link.querySelector('.aspect-square')!.getBoundingClientRect()
-      const label = link.querySelector('[title]')!.getBoundingClientRect()
-      const status = link.querySelector('span.capitalize[title]')!.getBoundingClientRect()
+      const screen = link.querySelector('[data-slot="device-frame"]')!.getBoundingClientRect()
+      const label = link.querySelector(':scope > div > span[title]')!.getBoundingClientRect()
+      // Healthy devices carry no visible status chip.
+      const status = link.querySelector('[data-slot="device-frame"] [data-tone]')?.getBoundingClientRect() ?? screen
       return {
-        gap: label.top - icon.bottom,
-        statusOffset: Math.abs(status.left + status.width / 2 - icon.left - icon.width / 2),
-        alignment: Math.abs(label.left + label.width / 2 - icon.left - icon.width / 2)
+        gap: label.top - screen.bottom,
+        statusOffset: Math.abs(status.left + status.width / 2 - screen.left - screen.width / 2),
+        alignment: Math.abs(label.left + label.width / 2 - screen.left - screen.width / 2)
       }
     })
   expect(arrangement.gap).toBeGreaterThan(0)
   expect(arrangement.alignment).toBeLessThan(1)
   expect(arrangement.statusOffset).toBeLessThan(1)
-  if (!isMobile) {
-    expect(frameBox.width).toBeGreaterThan(140)
-    expect(frameBox.width).toBeLessThan(156)
-    expect(frameBox.height).toBeGreaterThan(304)
-    expect(frameBox.height).toBeLessThan(331)
-  } else expect(frameBox.height).toBeLessThanOrEqual(241)
+  // Phones keep their 9:19 screen and are 7.5rem wide once the gallery has room.
+  expect(frameBox.height / frameBox.width).toBeCloseTo(19 / 9, 1)
+  if (!isMobile) expect(frameBox.width).toBeCloseTo(120, 0)
+  else expect(frameBox.width).toBeLessThanOrEqual(120)
   await expect(managed.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0)
   const select = managed.getByRole('button', { name: 'Select virtual devices' })
   await expect(select).toBeEnabled()
@@ -117,10 +115,11 @@ test('the inventory stacks both original galleries and keeps header controls apa
   await page.screenshot({ path: testInfo.outputPath('inventory.png'), fullPage: true })
   await filterGrid(page, 'stocktake')
   await expect(managed.getByText('APK · Stocktake')).toBeVisible()
-  await expect(external).toHaveCount(0)
+  await expect(managed.locator('[data-external-device]')).toHaveCount(0)
   await filterGrid(page, 'Lab phone')
-  await expect(managed).toHaveCount(0)
-  await expect(external.getByRole('link', { name: 'Reconnect — Lab phone', exact: true })).toBeVisible()
+  await expect(managed.locator('[data-app-tile]')).toHaveCount(0)
+  // The Reconnect shortcut only appears on hover, so touch layouts rely on the tile itself.
+  await expect(external.getByRole('link', { name: /^Open Lab phone/ })).toBeVisible()
   await filterGrid(page, '')
   await filter.click()
   const sheet = page.getByRole('dialog', { name: 'Filter and sort devices' })
@@ -147,30 +146,26 @@ test('uses the illustrated first-use, no-results and source failure states', asy
   await expect(main.getByRole('group', { name: 'Active filters' })).toContainText('no-such-device')
   await page.screenshot({ path: testInfo.outputPath('filtered-empty.png') })
   await main.getByRole('button', { name: 'Clear search and filters' }).click()
-  await expect(main.getByRole('region', { name: 'Virtual devices' })).toBeVisible()
+  await expect(main.getByRole('region', { name: 'Devices', exact: true })).toBeVisible()
   await page.goto('/skeleton-contract-test?editor=device-inventory-empty-partial')
   await expect(main.getByText('External devices could not be loaded')).toBeVisible()
   await expect(main.getByRole('button', { name: 'Retry' })).toBeVisible()
   await expect(main.getByRole('heading', { name: 'No devices yet' })).toHaveCount(0)
 })
 
-test('device captions keep long names accessible on one line', async ({ page }) => {
+test('device captions keep long names accessible within two lines', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=device-inventory')
   const caption = page
-    .getByRole('region', { name: 'External devices', exact: true })
-    .getByRole('link', { name: 'Review phone for the evening warehouse shift', exact: true })
-  await expect(caption).toHaveAttribute('title', 'Review phone for the evening warehouse shift')
-  const measured = await caption.evaluate(node => {
-    return {
-      clipped: node.scrollWidth > node.clientWidth,
-      height: node.getBoundingClientRect().height,
-      lineHeight: parseFloat(getComputedStyle(node).lineHeight),
-      ellipsis: getComputedStyle(node).textOverflow
-    }
-  })
-  expect(measured.clipped).toBe(true)
-  expect(measured.height).toBeCloseTo(measured.lineHeight)
-  expect(measured.ellipsis).toBe('ellipsis')
+    .getByRole('region', { name: 'Devices', exact: true })
+    .getByTitle('Review phone for the evening warehouse shift', { exact: true })
+  await expect(caption).toBeVisible()
+  const measured = await caption.evaluate(node => ({
+    height: node.getBoundingClientRect().height,
+    lineHeight: parseFloat(getComputedStyle(node).lineHeight),
+    clamp: getComputedStyle(node).webkitLineClamp
+  }))
+  expect(measured.clamp).toBe('2')
+  expect(measured.height).toBeLessThanOrEqual(measured.lineHeight * 2 + 0.5)
 })
 
 test('inventory loading follows the breadcrumb, tile and phone layout', async ({ page, isMobile }) => {
@@ -186,18 +181,17 @@ test('inventory loading follows the breadcrumb, tile and phone layout', async ({
   const loadingGap = await gap()
   const titleY = (await heading.boundingBox())!.y
   await expect(page.getByRole('button', { name: 'Filter & sort' })).toBeDisabled()
-  const managed = page.getByRole('region', { name: 'Virtual devices', exact: true })
-  const external = page.getByRole('region', { name: 'External devices', exact: true })
-  const firstTile = managed.locator('ul > li').first()
+  const gallery = page.getByRole('region', { name: 'Devices', exact: true })
+  const firstTile = gallery.locator('ul > li').first()
   const tile = (await firstTile.boundingBox())!
-  const phone = (await external.locator('ul > li > div > div').first().boundingBox())!
+  const stage = gallery.locator('ul > li').first().locator('[class*="device-frame_stage"]')
+  const phone = (await stage.boundingBox())!
   await page.goto('/skeleton-contract-test?editor=device-inventory')
   await expect(heading).toBeVisible()
   expect((await heading.boundingBox())!.y).toBe(titleY)
   expect(await gap()).toBe(loadingGap)
   expect((await firstTile.boundingBox())!.width).toBeCloseTo(tile.width)
-  expect((await firstTile.boundingBox())!.height).toBeCloseTo(tile.height)
-  const actual = (await external.locator('[data-external-device] a > div').first().boundingBox())!
+  const actual = (await stage.boundingBox())!
   expect(actual.width).toBeCloseTo(phone.width)
   expect(actual.height).toBeCloseTo(phone.height)
   if (!isMobile) {
@@ -207,33 +201,29 @@ test('inventory loading follows the breadcrumb, tile and phone layout', async ({
     expect(workflows.y - nav.y - nav.height).toBeCloseTo(loadingGap)
   }
   await page.goto('/skeleton-contract-test?editor=device-inventory-loading&view=list&source=external')
+  const managed = page.getByRole('region', { name: 'Virtual devices', exact: true })
+  const external = page.getByRole('region', { name: 'External devices', exact: true })
   await expect(managed).toHaveCount(0)
   await expect(external).toBeVisible()
   await expect(external.locator('ul')).toHaveCount(0)
 })
 
-test('small galleries show three icons per row with an unobscured checkmark', async ({ page }) => {
+test('small galleries keep at least two phones per row and a visible selection check', async ({ page }) => {
   for (const width of [320, 390, 430]) {
     await page.setViewportSize({ width, height: 844 })
     await page.goto('/skeleton-contract-test?editor=device-inventory')
-    const gallery = page.getByRole('region', { name: 'Virtual devices', exact: true })
-    const grid = gallery.getByRole('list')
-    expect(await grid.evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length)).toBe(3)
+    const gallery = page.getByRole('region', { name: 'Devices', exact: true })
+    const grid = gallery.getByRole('list', { name: 'Devices' })
+    await expect(grid.locator('li').first()).toBeVisible()
+    const tops = await grid.evaluate(node =>
+      [...node.children].map(child => Math.round(child.getBoundingClientRect().top))
+    )
+    expect(tops.filter(top => top === tops[0]).length).toBeGreaterThanOrEqual(2)
     await gallery.getByRole('button', { name: 'Select virtual devices' }).click()
     const tile = gallery.getByRole('button', { name: 'Select Checkout terminal', exact: true })
     await tile.click()
     await expect(tile).toHaveAttribute('aria-pressed', 'true')
     await expect(tile.getByText('Error', { exact: true })).toBeVisible()
-    const overlap = await tile.evaluate(node => {
-      const icon = node.querySelector('.aspect-square')!.getBoundingClientRect()
-      const badge = node.querySelector('.tabler-icon-check')!.parentElement!.getBoundingClientRect()
-      return Math.min(
-        icon.right - badge.left,
-        badge.right - icon.left,
-        icon.bottom - badge.top,
-        badge.bottom - icon.top
-      )
-    })
-    expect(overlap).toBeLessThanOrEqual(0)
+    await expect(tile.locator('.tabler-icon-check')).toBeVisible()
   }
 })

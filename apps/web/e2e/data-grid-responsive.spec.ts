@@ -36,7 +36,7 @@ test('audit and app activity align event rows and controls without horizontal sc
         page.getByRole('button', { name: 'Refresh', exact: true }).boundingBox(),
         page.getByRole('link', { name: 'Export CSV' }).boundingBox()
       ])
-      expect(refresh).toMatchObject({ y: search!.y, width: 44, height: search!.height })
+      expect(refresh).toMatchObject({ y: search!.y, width: 36, height: search!.height })
       expect(exportButton).toMatchObject({ y: search!.y, width: refresh!.width, height: refresh!.height })
     }
     expect(await table.locator('..').evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0)
@@ -263,10 +263,15 @@ test('Docker keeps the column chooser in the grid header at every viewport size'
   const columns = header.getByRole('button', { name: 'Toggle columns' })
   const scope = page.getByRole('combobox', { name: 'Docker inventory scope' })
   const refresh = page.getByRole('button', { name: 'Refresh', exact: true })
-  const icons = [filters.locator('svg'), columns.locator('svg'), scope.locator('svg'), refresh.locator('svg')]
+  const icons = [
+    filters.locator('svg'),
+    columns.locator('svg'),
+    scope.locator('svg'),
+    refresh.locator('[data-active="true"] svg')
+  ]
   for (const width of isMobile ? [390] : [1440, 768]) {
     await page.setViewportSize({ width, height: 900 })
-    const target = width >= 1024 ? '36px' : '44px'
+    const target = '36px'
     for (const control of [filters, columns, scope, refresh]) await expect(control).toHaveCSS('height', target)
     for (const control of [columns, refresh]) await expect(control).toHaveCSS('width', target)
     for (const icon of icons) {

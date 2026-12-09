@@ -5,12 +5,15 @@ test('the desktop account menu links directly to Preferences and Security', asyn
   await page.goto('/skeleton-contract-test?editor=console-shell')
   const controls = page.getByRole('group', { name: 'Navigation controls', exact: true })
   const account = controls.getByRole('button', { name: /^Account(?::|$)/ })
-  await expect(controls.getByRole('button')).toHaveCount(1)
+  // Account and the notifications bell.
+  await expect(controls.getByRole('button')).toHaveCount(2)
   await expect(controls).toHaveCSS('border-top-width', '0px')
   await account.click()
   const menu = page.getByRole('menu')
   await expect(menu).toHaveCSS('border-top-width', '0px')
   await expect(menu).toHaveAttribute('data-side', 'top')
+  // Menus scale in from 0.96; measure once they settle.
+  await menu.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)))
   const anchor = (await account.boundingBox())!
   const popup = (await menu.boundingBox())!
   expect(popup.x).toBeCloseTo(anchor.x, 0)

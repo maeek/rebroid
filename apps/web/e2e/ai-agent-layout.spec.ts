@@ -1,7 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
-import type { WebSocketRoute } from '@playwright/test'
+import type { Page, WebSocketRoute } from '@playwright/test'
+
+// Below 48rem of content the viewer stacks above the tab instead of squeezing beside it (see use-side-viewer-fits).
+const viewerBeside = async (page: Page) => {
+  const frame = (await page.getByRole('complementary', { name: 'Android device' }).boundingBox())!
+  const sections = (await page.getByRole('navigation', { name: 'App sections' }).boundingBox())!
+  return frame.x >= sections.x + sections.width - 1
+}
 
 const viewerLayoutButton = /^Move viewer to /
 
@@ -141,12 +148,19 @@ test('shared app chrome stays fixed when switching between diagnostics and AI ag
       'aria-current',
       'page'
     )
-    const original = await Promise.all([
-      heading.boundingBox(),
-      navigation.boundingBox(),
-      frame.boundingBox(),
-      settings.boundingBox()
-    ])
+    const measure = () =>
+      Promise.all([heading.boundingBox(), navigation.boundingBox(), frame.boundingBox(), settings.boundingBox()])
+    // Take the baseline once the first render has settled: two reads a frame apart must agree.
+    let original = await measure()
+    await expect
+      .poll(async () => {
+        await page.evaluate(() => new Promise(requestAnimationFrame))
+        const next = await measure()
+        const same = JSON.stringify(next) === JSON.stringify(original)
+        original = next
+        return same
+      })
+      .toBe(true)
     for (const view of ['ai-agent', 'diagnostics', 'ai-agent']) {
       await page.evaluate(next => {
         history.pushState(null, '', `/skeleton-contract-test?editor=agent&view=${next}`)
@@ -154,22 +168,29 @@ test('shared app chrome stays fixed when switching between diagnostics and AI ag
       await expect(
         navigation.getByRole('link', { name: view === 'ai-agent' ? 'AI agent' : 'Diagnostics', exact: true })
       ).toHaveAttribute('aria-current', 'page')
-      const current = await Promise.all([
-        heading.boundingBox(),
-        navigation.boundingBox(),
-        frame.boundingBox(),
-        settings.boundingBox()
-      ])
-      for (let index = 0; index < original.length; index++) {
-        for (const dimension of ['x', 'y', 'width', 'height'] as const)
-          expect(
-            Math.abs(current[index]![dimension] - original[index]![dimension]),
-            `${width} ${view} element ${index} ${dimension}`
-          ).toBeLessThanOrEqual(1)
-      }
+      // The new tab's content streams in; compare once it has settled.
+      await expect
+        .poll(async () => {
+          const current = await measure()
+          return Math.max(
+            ...current.flatMap((box, index) =>
+              (['x', 'y', 'width', 'height'] as const).map(dimension =>
+                Math.abs(box![dimension] - original[index]![dimension])
+              )
+            )
+          )
+        }, `${width} ${view} chrome moved`)
+        .toBeLessThanOrEqual(1)
       if (view === 'ai-agent') {
-        await expect(page.getByRole('textbox', { name: 'Message the device agent' })).toBeVisible()
-        expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1)
+        const composer = page.getByRole('textbox', { name: 'Message the device agent' })
+        if (await viewerBeside(page)) {
+          await expect(composer).toBeVisible()
+          expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1)
+        } else {
+          await composer.scrollIntoViewIfNeeded()
+          await expect(composer).toBeInViewport()
+          await page.evaluate(() => scrollTo(0, 0))
+        }
       }
     }
   }
@@ -187,7 +208,7 @@ test('agent chat fits the viewport and keeps its composer reachable', async ({ p
     await expect(composer).toBeFocused()
     await expect(composer).not.toHaveValue('')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-    if (width >= 1024) {
+    if (width >= 1024 && (await viewerBeside(page))) {
       expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1)
       const dock = (await page.getByTestId('ai-agent-composer-dock').boundingBox())!
       expect(900 - dock.y - dock.height).toBeCloseTo(16, 0)

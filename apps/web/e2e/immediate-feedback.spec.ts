@@ -73,15 +73,17 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     const notice = page.getByTestId('toast-success')
     await expect(notice).toHaveCount(1)
     await expect(notice).toHaveCSS('opacity', '1')
-    await expect(notice).toHaveCSS('transition-duration', reducedMotion === 'reduce' ? '0s' : '0.14s, 0.14s')
+    await expect(notice).toHaveCSS('transition-duration', reducedMotion === 'reduce' ? '0.12s' : '0.4s, 0.3s, 0.15s')
     if (reducedMotion === 'reduce') {
-      await expect(notice).toHaveCSS('transform', 'none')
+      // Only the stacking offset remains, which is zero for the front toast.
+      await expect(notice).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
       await expect(notice).not.toHaveAttribute('data-slide-started')
     } else {
       await expect(notice).toHaveAttribute('data-slide-started', 'true')
     }
     expect(await button.boundingBox()).toEqual(original)
-    await expect(notice.getByRole('button', { name: 'Close' })).toHaveCSS('opacity', '0.7')
+    // Close stays visible in muted text instead of fading.
+    await expect(notice.getByRole('button', { name: 'Close' })).toHaveCSS('opacity', '1')
     await notice.getByRole('button', { name: 'Close' }).click()
     await expect(notice).toHaveCount(0)
   })

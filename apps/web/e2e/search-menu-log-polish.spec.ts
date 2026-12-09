@@ -44,12 +44,22 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.emulateMedia({ reducedMotion })
     await page.goto('/skeleton-contract-test?editor=search-menu-log')
     const trigger = page.getByRole('button', { name: 'Resource actions' })
-    const bounds = await trigger.boundingBox()
+    // Measure once content above the trigger has settled: two reads a frame apart must agree.
+    let bounds = await trigger.boundingBox()
+    await expect
+      .poll(async () => {
+        await page.evaluate(() => new Promise(requestAnimationFrame))
+        const next = await trigger.boundingBox()
+        const same = JSON.stringify(next) === JSON.stringify(bounds)
+        bounds = next
+        return same
+      })
+      .toBe(true)
     await trigger.focus()
     await page.keyboard.press('Enter')
     const menu = page.getByRole('menu')
     await expect(menu).toBeVisible()
-    await expect(menu).toHaveCSS('transition-property', reducedMotion === 'reduce' ? 'none' : 'opacity, filter')
+    await expect(menu).toHaveCSS('transition-property', reducedMotion === 'reduce' ? 'none' : 'opacity, filter, scale')
     await expect(menu).toHaveCSS('transform', 'none')
     await page.keyboard.press('Escape')
     await expect(menu).toBeHidden()
@@ -61,7 +71,12 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(menu).toBeHidden()
     await expect(trigger).toBeFocused()
     const select = page.getByRole('combobox', { name: 'Preview choice' })
-    const selectBounds = await select.boundingBox()
+    // Document coordinates: Playwright may scroll an option into view before tapping it.
+    const documentBox = async () => {
+      const box = (await select.boundingBox())!
+      return { ...box, y: box.y + (await page.evaluate(() => scrollY)) }
+    }
+    const selectBounds = await documentBox()
     await select.click()
     const list = page.locator('[data-slot="select-content"]')
     await expect(list).toHaveCSS('transition-duration', reducedMotion === 'reduce' ? '0s' : '0.12s')
@@ -70,7 +85,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.getByRole('option', { name: 'Second', exact: true }).click()
     await expect(select).toHaveText('Second')
     await expect(select).toBeFocused()
-    expect(await select.boundingBox()).toEqual(selectBounds)
+    expect(await documentBox()).toEqual(selectBounds)
   })
 
   test(`live logs preserve reading position and resume following (${reducedMotion})`, async ({ page }) => {

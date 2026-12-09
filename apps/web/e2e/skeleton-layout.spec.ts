@@ -194,38 +194,18 @@ test('filter backdrop fades out without flashing and restores focus', async ({ p
   }
 })
 
-test('memory chart stays centered and contained beside CPU history', async ({ page }) => {
+test('system vitals stay contained and readable at every width', async ({ page }) => {
   await page.goto('/skeleton-contract-test')
   await page.getByRole('button', { name: 'Toggle state' }).click()
-  const memory = page.getByRole('region', { name: 'Host memory', exact: true })
+  const cards = ['CPU', 'Memory', 'Docker storage'].map(name => page.getByRole('region', { name, exact: true }))
   for (const width of [390, 768, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1000 })
-    const chart = memory.locator('[data-chart]')
-    await chart.scrollIntoViewIfNeeded()
-    await expect(chart.locator('svg.recharts-surface')).toBeVisible()
-    const content = await chart.locator('..').boundingBox()
-    const frame = await chart.boundingBox()
-    expect(Math.abs(frame!.x + frame!.width / 2 - (content!.x + content!.width / 2))).toBeLessThanOrEqual(1)
-    expect(Math.abs(frame!.y + frame!.height / 2 - (content!.y + content!.height / 2))).toBeLessThanOrEqual(1)
-    expect(frame!.width).toBeLessThanOrEqual(content!.width)
-    await expect
-      .poll(() =>
-        chart.evaluate(node => {
-          const sector = node.querySelector('.recharts-radial-bar-sector')
-          if (!sector) return false
-          const chartFrame = node.getBoundingClientRect()
-          const ring = sector.getBoundingClientRect()
-          return (
-            ring.width > 0 &&
-            ring.height > 0 &&
-            ring.x >= chartFrame.x &&
-            ring.y >= chartFrame.y &&
-            ring.right <= chartFrame.right &&
-            ring.bottom <= chartFrame.bottom
-          )
-        })
-      )
-      .toBe(true)
-    await memory.screenshot({ path: `/tmp/rebroid-memory-alignment-${width}-${test.info().project.name}.png` })
+    await expect(cards[1]).toContainText('96%')
+    await expect(cards[1]).toContainText('High')
+    await expect(cards[0].getByRole('img', { name: /^CPU over the last 50 seconds/ })).toBeVisible()
+    const cardBoxes = await Promise.all(cards.map(card => card.boundingBox()))
+    const rows = new Set(cardBoxes.map(box => Math.round(box!.y)))
+    expect(rows.size).toBe(width >= 1024 ? 1 : 2)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)
   }
 })

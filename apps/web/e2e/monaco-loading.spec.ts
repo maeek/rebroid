@@ -16,41 +16,33 @@ const holdMonaco = async (page: Page) => {
   return load.resolve
 }
 
-test('keeps Dockerfile editing and the selection through a slow Monaco load', async ({ page }, testInfo) => {
+test('previews the Dockerfile while Monaco loads, then swaps in place', async ({ page }, testInfo) => {
   const release = await holdMonaco(page)
   try {
     await page.goto('/skeleton-contract-test?editor=builder-custom-idle', { waitUntil: 'domcontentloaded' })
     const surface = page.getByLabel('Dockerfile editor', { exact: true })
-    const field = surface.getByRole('textbox', { name: 'Dockerfile', exact: true })
     await expect(surface.getByRole('status')).toHaveText('Loading editor…')
-    await expect(field).toHaveValue(/^FROM /)
-    await expect(field).toBeEditable()
+    await expect(surface).toHaveAttribute('aria-busy', 'true')
+    await expect(surface).toContainText('FROM ')
+    await expect(surface.getByRole('textbox')).toHaveCount(0)
     const initialHeight = (await surface.boundingBox())?.height
     await surface.screenshot({ path: testInfo.outputPath('dockerfile-loading.png'), animations: 'disabled' })
-    const draft = `${await field.inputValue()}\n# draft on slow connection`
-    await field.fill(draft)
-    await field.evaluate((node: HTMLTextAreaElement) => {
-      const start = node.value.lastIndexOf('slow')
-      node.setSelectionRange(start, start + 'slow'.length)
-    })
 
     release('complete')
-    const upgrade = surface.getByRole('button', { name: 'Use advanced editor' })
-    await expect(upgrade).toBeVisible()
-    await expect(field).toBeFocused()
-    await expect(field).toHaveValue(draft)
-    await upgrade.click()
     const monaco = surface.locator('.monaco-editor')
     await expect(monaco).toBeVisible()
-    await page.keyboard.insertText('fast')
-    await expect(monaco.locator('.view-lines')).toContainText('# draft on fast connection')
+    await expect(surface.getByRole('status')).toHaveCount(0)
+    await monaco.locator('.view-lines').click()
+    await page.keyboard.press('ControlOrMeta+End')
+    await page.keyboard.insertText('\n# draft')
+    await expect(monaco.locator('.view-lines')).toContainText('# draft')
     expect((await surface.boundingBox())?.height).toBe(initialHeight)
   } finally {
     release('complete')
   }
 })
 
-test('shows workflow YAML immediately and upgrades an untouched editor', async ({ page, isMobile }) => {
+test('previews workflow YAML immediately and swaps in Monaco', async ({ page, isMobile }) => {
   const release = await holdMonaco(page)
   try {
     await page.goto('/skeleton-contract-test?editor=workflow', { waitUntil: 'domcontentloaded' })
@@ -64,16 +56,17 @@ test('shows workflow YAML immediately and upgrades an untouched editor', async (
     }
     const surface = page.getByLabel('Automation YAML editor', { exact: true })
     await expect(surface.getByRole('status')).toHaveText('Loading editor…')
-    await expect(surface.getByRole('textbox', { name: 'Automation YAML', exact: true })).toHaveValue(/apiVersion:/)
+    await expect(surface).toContainText('apiVersion:')
     release('complete')
     await expect(surface.locator('.monaco-editor')).toBeVisible()
-    await expect(surface.getByRole('status')).toHaveText('Advanced editor')
+    await expect(surface).not.toHaveAttribute('aria-busy', 'true')
+    await expect(surface.getByRole('button', { name: /plain text|advanced editor/i })).toHaveCount(0)
   } finally {
     release('complete')
   }
 })
 
-test('keeps step YAML edits while Monaco is loading', async ({ page, isMobile }) => {
+test('edits step YAML in Monaco once it loads', async ({ page, isMobile }) => {
   const release = await holdMonaco(page)
   try {
     await page.goto('/skeleton-contract-test?editor=workflow')
@@ -89,13 +82,15 @@ test('keeps step YAML edits while Monaco is loading', async ({ page, isMobile })
     }).toPass({ timeout: 5_000 })
     await inspector.getByRole('button', { name: 'Edit YAML', exact: true }).click()
     const surface = inspector.getByLabel('Step input YAML editor', { exact: true })
-    const field = surface.getByRole('textbox', { name: 'Step input YAML', exact: true })
     await expect(surface.getByRole('status')).toHaveText('Loading editor…')
-    await expect(field).toHaveValue('durationMs: 1000')
-    await field.fill('durationMs: 2000')
+    await expect(surface).toContainText('durationMs: 1000')
     release('complete')
-    await surface.getByRole('button', { name: 'Use advanced editor' }).click()
-    await expect(surface.locator('.view-lines')).toContainText('2000')
+    const lines = surface.locator('.view-lines')
+    await expect(lines).toBeVisible()
+    await lines.click()
+    await page.keyboard.press('ControlOrMeta+A')
+    await page.keyboard.insertText('durationMs: 2000')
+    await expect(lines).toContainText('2000')
     await inspector.getByRole('button', { name: 'Edit visually', exact: true }).click()
     await expect(inspector.getByRole('spinbutton', { name: 'Duration (s)' })).toHaveValue('2')
   } finally {
@@ -103,22 +98,17 @@ test('keeps step YAML edits while Monaco is loading', async ({ page, isMobile })
   }
 })
 
-test('keeps edits and focus when Monaco cannot download', async ({ page }) => {
+test('falls back to an editable text field when Monaco cannot download', async ({ page }) => {
   const release = await holdMonaco(page)
   try {
     await page.goto('/skeleton-contract-test?editor=builder-custom-idle', { waitUntil: 'domcontentloaded' })
     const surface = page.getByLabel('Dockerfile editor', { exact: true })
-    const field = surface.getByRole('textbox', { name: 'Dockerfile', exact: true })
     await expect(surface.getByRole('status')).toHaveText('Loading editor…')
-    await expect(field).toBeEditable()
-    const draft = `${await field.inputValue()}\n# still editing`
-    await field.fill(draft)
-    await expect(field).toHaveValue(draft)
     release('fail')
-    await expect(surface.getByRole('status')).toHaveText('Advanced editor unavailable · Plain text')
-    await expect(field).toBeFocused()
-    await expect(field).toHaveValue(draft)
-    await field.fill(`${draft}\n# more edits`)
+    await expect(surface.getByRole('status')).toContainText('could not load')
+    const field = surface.getByRole('textbox', { name: 'Dockerfile', exact: true })
+    await expect(field).toHaveValue(/^FROM /)
+    await field.fill(`${await field.inputValue()}\n# more edits`)
     await expect(field).toHaveValue(/# more edits$/)
   } finally {
     release('complete')

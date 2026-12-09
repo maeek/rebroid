@@ -41,7 +41,7 @@ test('app run history refresh stays beside filters while the request is pending'
     await expect(refresh).toBeEnabled()
     const filterBox = (await filters.boundingBox())!
     const refreshBox = (await refresh.boundingBox())!
-    expect(refreshBox).toMatchObject({ width: 44, height: 44 })
+    expect(refreshBox).toMatchObject({ width: 36, height: 36 })
     expect(refreshBox.x).toBeGreaterThanOrEqual(filterBox.x + filterBox.width)
     expect(refreshBox.y + refreshBox.height / 2).toBeCloseTo(filterBox.y + filterBox.height / 2)
     await expect(refresh).toHaveText('')
@@ -54,15 +54,15 @@ test('app run history refresh stays beside filters while the request is pending'
       await expect(refresh).toBeDisabled()
       expect(await refresh.boundingBox()).toEqual(refreshBox)
       expect(await filters.boundingBox()).toEqual(filterBox)
-      await expect(refresh.locator('svg')).toHaveCSS('animation-name', 'spin')
+      await expect(refresh.locator('.tabler-icon-loader-2')).toHaveCSS('animation-name', 'spin')
       await page.emulateMedia({ reducedMotion: 'reduce' })
-      await expect(refresh.locator('svg')).toHaveCSS('animation-name', 'none')
+      await expect(refresh.locator('.tabler-icon-loader-2')).toHaveCSS('animation-name', 'none')
     } finally {
       request.resolve()
       holdRefresh = undefined
     }
     await expect(refresh).toBeEnabled()
-    await expect(refresh.locator('svg')).toHaveAttribute('data-refresh-state', 'confirmed')
+    await expect(refresh.locator('[data-refresh-state]')).toHaveAttribute('data-refresh-state', 'confirmed')
     expect(await refresh.boundingBox()).toEqual(refreshBox)
   }
 })

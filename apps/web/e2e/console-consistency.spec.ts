@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
+import { hitArea } from './touch-target'
 
 const widths = [390, 768, 1440, 2048]
 
@@ -94,7 +95,8 @@ test('the mobile navigation drawer follows a touch drag and dismisses', async ({
   expect(await page.getByRole('main').evaluate(element => getComputedStyle(element.parentElement!).paddingBottom)).toBe(
     `${reservedSpace}px`
   )
-  await expect(page.getByRole('region', { name: 'Notifications' })).toHaveCSS('bottom', `${reservedSpace}px`)
+  // Toasts stack from the top on phones, clear of the bottom navigation.
+  await expect(page.getByRole('region', { name: 'Notifications' })).toHaveCSS('top', '8px')
   const more = navigation.getByRole('button', { name: 'More', exact: true })
   await more.tap()
 
@@ -140,6 +142,7 @@ test('phone headers keep actions together and form controls inside the viewport'
     const title = (await page.getByRole('heading', { name: 'Docker', exact: true }).boundingBox())!
     const breadcrumbs = (await page.getByRole('navigation', { name: 'breadcrumb' }).boundingBox())!
     const refresh = (await page.getByRole('button', { name: 'Refresh', exact: true }).boundingBox())!
+    const refreshHit = await hitArea(page.getByRole('button', { name: 'Refresh', exact: true }))
     expect(refresh.x).toBeGreaterThan(breadcrumbs.x)
     expect(refresh.y).toBeLessThan(breadcrumbs.y + breadcrumbs.height)
     expect(refresh.y + refresh.height).toBeGreaterThan(breadcrumbs.y)
@@ -154,9 +157,9 @@ test('phone headers keep actions together and form controls inside the viewport'
     const field = (await registry.boundingBox())!
     expect(field.x + field.width).toBeLessThanOrEqual(width - 16)
     if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
-      expect(refresh.width).toBeGreaterThanOrEqual(44)
-      expect(refresh.height).toBeGreaterThanOrEqual(44)
-      expect(save.height).toBeGreaterThanOrEqual(44)
+      expect(refreshHit.width).toBeGreaterThanOrEqual(44)
+      expect(refreshHit.height).toBeGreaterThanOrEqual(44)
+      expect((await hitArea(page.getByRole('button', { name: 'Save', exact: true }))).height).toBeGreaterThanOrEqual(44)
       expect(field.height).toBeGreaterThanOrEqual(44)
       await expect(registry).toHaveCSS('font-size', '16px')
       await expect(page.locator('label[for="runtime-image-registry"]')).toHaveCSS('font-size', '16px')

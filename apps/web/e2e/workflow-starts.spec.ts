@@ -3,18 +3,21 @@ import { filterGrid } from './filter-grid'
 
 test('manages a schedule and one webhook connection from the named workflow', async ({ page }, testInfo) => {
   await page.goto('/skeleton-contract-test?editor=workflow-starts')
-  const starts = page.getByRole('region', { name: 'Workflow activity' })
+  const starts = page.getByRole('region', { name: 'When it runs' })
   if ((page.viewportSize()?.width ?? Infinity) < 640) {
-    const run = (await page.getByRole('button', { name: 'Run now', exact: true }).boundingBox())!
+    const runNow = page.getByRole('button', { name: 'Run now', exact: true })
+    await expect(runNow).toBeVisible()
+    const run = (await runNow.boundingBox())!
     const more = (await page.getByRole('button', { name: 'More workflow actions' }).boundingBox())!
     expect(more.y).toBe(run.y)
     expect(more.x - run.x - run.width).toBeCloseTo(8, 0)
   }
   await expect(starts.getByRole('heading', { name: 'When it runs' })).toBeVisible()
-  await expect(starts.getByRole('link', { name: 'failed at wait_for_sign_in' })).toHaveAttribute(
-    'href',
-    /run=morning-run/
-  )
+  const sequence = page.getByRole('region', { name: 'Step sequence' })
+  await expect(sequence.getByRole('status')).toContainText('Last run failed')
+  await expect(sequence.getByRole('link', { name: 'View run' })).toHaveAttribute('href', /run=morning-run/)
+  await expect(page.getByRole('img', { name: 'Last run: Failed in 30.0 s' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Last run: Passed in 420 ms' })).toBeVisible()
   await expect(starts.getByText('Release published', { exact: true })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('workflow-detail.png'), animations: 'disabled' })
   await starts.getByRole('button', { name: 'Edit schedule' }).click()
@@ -26,18 +29,36 @@ test('manages a schedule and one webhook connection from the named workflow', as
   await starts.getByRole('button', { name: 'Remove from this workflow' }).click()
   await expect(page.getByRole('dialog', { name: 'Remove from this workflow' })).toContainText('Daily inventory check')
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await starts.getByRole('button', { name: 'Add trigger' }).click()
-  await starts.getByRole('button', { name: 'Incoming webhook' }).click()
+  const chooser = page.getByRole('dialog', { name: 'Add trigger' })
+  await chooser.getByRole('button', { name: /^Schedule/ }).click()
+  await expect(page.getByRole('dialog', { name: 'New schedule' })).toBeVisible()
+  await expect(
+    page.getByRole('dialog', { name: 'New schedule' }).getByRole('combobox', { name: /Workflow/ })
+  ).toHaveCount(0)
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await starts.getByRole('button', { name: 'Add trigger' }).click()
+  await chooser.getByRole('button', { name: /^Incoming webhook/ }).click()
+  // The same dialog continues with the webhook form; nothing stacks on top of it.
   const form = page.getByRole('dialog', { name: 'Add webhook trigger' })
-  const add = form.getByRole('button', { name: 'Add webhook trigger' })
+  await expect(form).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await expect(form.getByRole('radio', { name: 'Use an existing webhook' })).toBeChecked()
+  const add = form.getByRole('button', { name: 'Add trigger', exact: true })
   await expect(add).toBeDisabled()
-  await form.getByRole('combobox', { name: /Webhook endpoint/ }).click()
+  await form.getByRole('combobox', { name: /Webhook/ }).click()
   await page.getByRole('option', { name: 'Release published' }).click()
   await expect(add).toBeDisabled()
   await form.getByRole('combobox', { name: /Target device/ }).click()
   await page.getByRole('option', { name: /Lab B/ }).click()
   await expect(add).toBeEnabled()
-  await expect(form).toContainText('When Release published receives a request, run Daily inventory check on Lab B.')
+  await form.getByRole('radio', { name: 'Create a new webhook' }).click()
+  await expect(form.getByRole('textbox', { name: /Webhook name/ })).toHaveValue('Daily inventory check webhook')
+  await expect(form.getByRole('button', { name: 'Create webhook and add trigger' })).toBeEnabled()
+  await form.getByRole('button', { name: 'Back' }).click()
+  await expect(page.getByRole('dialog', { name: 'Add trigger' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)
 })
 
@@ -73,8 +94,8 @@ test('shows an illustration and a single next action in each empty workflow coll
 
 test('keeps empty trigger and run summaries alongside the editable workflow', async ({ page }, testInfo) => {
   await page.goto('/skeleton-contract-test?editor=workflow-starts-empty')
-  const activity = page.getByRole('region', { name: 'Workflow activity' })
-  await expect(activity.getByText('No runs yet')).toBeVisible()
+  const activity = page.getByRole('region', { name: 'When it runs' })
+  await expect(page.getByText(/^Last run/)).toHaveCount(0)
   await expect(activity.getByText('Add a schedule or webhook to start this workflow automatically.')).toBeVisible()
   await expect(activity.getByRole('link', { name: 'Run history' })).toHaveCount(0)
   await expect(activity.locator('img')).toHaveCount(0)
