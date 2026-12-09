@@ -10,22 +10,19 @@ import {
 import { PlatformRuntimePageClient } from './pages/platform-runtime/page-client'
 import { PlatformRuntimeForm } from './platform-runtime-form'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
 
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/shared/model/settings/use-orchestrator-ui-settings', () => ({
   saveOrchestratorUiSettings: vi.fn(),
   resetOrchestratorUiSettings: vi.fn()
 }))
-vi.mock('@/server/orchestrator/docker-maintenance/actions', () => ({
-  pruneAllDockerResourcesAction: vi.fn(),
-  pruneContainersAction: vi.fn(),
-  pruneImagesAction: vi.fn(),
-  pruneNetworksAction: vi.fn(),
-  pruneVolumesAction: vi.fn()
-}))
 
 const initialSettings = { ...defaultOrchestratorUiSettings, removeDataOnDelete: false }
+const saveButton = () => screen.getByRole('button', { name: 'Save changes' })
+const querySaveButton = () => screen.queryByRole('button', { name: 'Save changes' })
+const discardButton = () => screen.getByRole('button', { name: 'Discard' })
+
 const renderForm = () =>
   render(
     <PlatformRuntimeForm
@@ -47,7 +44,7 @@ describe('Runtime defaults workflow', () => {
     rerender(<PlatformRuntimePageClient data={null} />)
     expect(registry).toHaveValue('registry.example')
     expect(registry).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(saveButton()).toBeDisabled()
     expect(screen.getByText('Runtime defaults could not be refreshed')).toBeVisible()
     rerender(
       <PlatformRuntimePageClient data={{ ...data, initialSettings: { ...initialSettings, maxApkUploadSizeMb: 128 } }} />
@@ -55,22 +52,24 @@ describe('Runtime defaults workflow', () => {
     expect(registry).toHaveValue('registry.example')
     expect(registry).toBeEnabled()
     expect(screen.getByLabelText('Max APK size')).toHaveValue(128)
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    expect(saveButton()).toBeEnabled()
   })
 
   it('shows rendering settings in the defaults form and lets users discard local changes', async () => {
     renderForm()
     const registry = await screen.findByLabelText('Image registry')
     const form = screen.getByRole('form', { name: 'Runtime defaults' })
-    const hardware = within(form).getByRole('region', { name: 'Hardware Acceleration' })
-    expect(within(hardware).getByRole('combobox', { name: 'Rendering mode' })).toHaveTextContent('Software (default)')
+    const rendering = within(form).getByRole('region', { name: 'Rendering' })
+    expect(within(rendering).getByRole('radio', { name: 'Software' })).toBeChecked()
     expect(screen.queryByRole('region', { name: 'Connection' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(screen.queryByRole('region', { name: 'Unsaved changes' })).toBeNull()
     fireEvent.change(registry, { target: { value: 'registry.example:5000' } })
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
+    expect(screen.getByRole('region', { name: 'Unsaved changes' })).toHaveTextContent('1 unsaved change')
+    expect(saveButton()).toBeEnabled()
+    fireEvent.click(discardButton())
     expect(registry).toHaveValue('')
     expect(registry).not.toHaveAccessibleDescription(/Unsaved change/)
+    expect(querySaveButton()).toBeNull()
     expect(saveOrchestratorUiSettings).not.toHaveBeenCalled()
     expect(resetOrchestratorUiSettings).not.toHaveBeenCalled()
   })
@@ -78,18 +77,20 @@ describe('Runtime defaults workflow', () => {
   it('saves stop cleanup independently of the deletion policy', async () => {
     vi.mocked(saveOrchestratorUiSettings).mockResolvedValue({ ...initialSettings, removeRuntimeOnStop: true })
     renderForm()
-    const cleanup = screen.getByRole('region', { name: 'App cleanup' })
-    const toggle = within(cleanup).getByRole('switch', { name: 'Clean up Docker resources when an app stops' })
+    const lifecycle = screen.getByRole('region', { name: 'Lifecycle' })
+    const toggle = within(lifecycle).getByRole('switch', { name: 'Free Docker resources when an app stops' })
     expect(toggle).not.toBeChecked()
     expect(toggle).toHaveAccessibleDescription(/Persistent profiles are kept/)
     fireEvent.click(toggle)
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(saveButton())
     await waitFor(() =>
       expect(saveOrchestratorUiSettings).toHaveBeenCalledExactlyOnceWith({ removeRuntimeOnStop: true })
     )
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled())
+    expect(await screen.findByText('Changes saved')).toBeVisible()
+    expect(querySaveButton()).toBeNull()
     expect(toggle).toBeChecked()
-    expect(within(cleanup).getByRole('switch', { name: 'Remove app data on delete' })).not.toBeChecked()
+    const dangerZone = screen.getByRole('region', { name: 'Danger zone' })
+    expect(within(dangerZone).getByRole('switch', { name: 'Delete app data when an app is removed' })).not.toBeChecked()
   })
 
   it('saves runtime defaults without resending hidden service settings', async () => {
@@ -100,11 +101,11 @@ describe('Runtime defaults workflow', () => {
     expect(limit).toHaveAccessibleDescription(/Unsaved change/)
     fireEvent.submit(screen.getByRole('form', { name: 'Runtime defaults' }))
     await waitFor(() => expect(saveOrchestratorUiSettings).toHaveBeenCalledWith({ maxApkUploadSizeMb: 256 }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled())
+    expect(await screen.findByText('Changes saved')).toBeVisible()
     expect(limit).toHaveValue(256)
     expect(limit).not.toHaveAccessibleDescription(/Unsaved change/)
     fireEvent.change(limit, { target: { value: '300' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
+    fireEvent.click(discardButton())
     expect(limit).toHaveValue(256)
   })
 
@@ -122,9 +123,34 @@ describe('Runtime defaults workflow', () => {
     else fireEvent.keyDown(image, { key: 'Enter' })
 
     expect(image).toHaveValue(defaultContainerImage)
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(saveButton())
     await waitFor(() => expect(saveOrchestratorUiSettings).toHaveBeenCalledExactlyOnceWith({ defaultContainerImage }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled())
+    expect(await screen.findByText('Changes saved')).toBeVisible()
+  })
+
+  it('enters the inactivity timeout in minutes and saves it in seconds', async () => {
+    vi.mocked(saveOrchestratorUiSettings).mockResolvedValue({
+      ...initialSettings,
+      defaultInactivityTimeoutSeconds: 1800
+    })
+    renderForm()
+    const timeout = screen.getByRole('spinbutton', { name: 'Stop inactive apps after' })
+    expect(timeout).toHaveValue(initialSettings.defaultInactivityTimeoutSeconds / 60)
+    fireEvent.change(timeout, { target: { value: '30' } })
+    fireEvent.click(saveButton())
+    await waitFor(() =>
+      expect(saveOrchestratorUiSettings).toHaveBeenCalledExactlyOnceWith({ defaultInactivityTimeoutSeconds: 1800 })
+    )
+  })
+
+  it('points Docker cleanup to maintenance tasks instead of running it here', () => {
+    renderForm()
+    const cleanup = screen.getByRole('region', { name: 'Docker cleanup' })
+    expect(within(cleanup).getByRole('link', { name: 'Open maintenance tasks' })).toHaveAttribute(
+      'href',
+      '/platform/scheduler'
+    )
+    expect(screen.queryByRole('button', { name: /Clean up/ })).toBeNull()
   })
 
   it('validates the GPU device and saves rendering and app defaults in one request', async () => {
@@ -139,28 +165,25 @@ describe('Runtime defaults workflow', () => {
       )
       .mockResolvedValueOnce({ ...initialSettings, androidRendering, maxApkUploadSizeMb: 256 })
     renderForm()
-    const mode = screen.getByRole('combobox', { name: 'Rendering mode' })
-    const save = screen.getByRole('button', { name: 'Save' })
     expect(screen.queryByRole('textbox', { name: /GPU render device/ })).toBeNull()
-    expect(screen.getByText(/1 differ from the saved setting and 1 have no recorded configuration/)).toBeVisible()
+    expect(screen.getByText('1 runtime needs a restart')).toBeVisible()
+    expect(screen.getByText('1 runtime not recorded')).toBeVisible()
 
-    fireEvent.click(mode)
-    const host = await screen.findByRole('option', { name: 'Host GPU' })
-    fireEvent.pointerDown(host, { pointerType: 'mouse' })
-    fireEvent.click(host)
+    fireEvent.click(screen.getByRole('radio', { name: 'Host GPU' }))
     const device = await screen.findByRole('textbox', { name: /GPU render device/ })
-    expect(save).toBeDisabled()
+    expect(saveButton()).toBeDisabled()
     fireEvent.change(device, { target: { value: '/dev/sda' } })
     expect(device).toHaveAttribute('aria-invalid', 'true')
-    expect(save).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Discard changes' })).toBeEnabled()
+    expect(saveButton()).toBeDisabled()
+    expect(discardButton()).toBeEnabled()
     fireEvent.submit(screen.getByRole('form', { name: 'Runtime defaults' }))
     expect(saveOrchestratorUiSettings).not.toHaveBeenCalled()
 
     fireEvent.change(device, { target: { value: androidRendering.renderDevice } })
     const limit = screen.getByRole('spinbutton', { name: 'Max APK size' })
     fireEvent.change(limit, { target: { value: '256' } })
-    fireEvent.click(save)
+    expect(screen.getByRole('region', { name: 'Unsaved changes' })).toHaveTextContent('2 unsaved changes')
+    fireEvent.click(saveButton())
     const dialog = await screen.findByRole('dialog', { name: 'Save Android rendering changes?' })
     expect(dialog).toHaveAccessibleDescription(/Stop and start affected Redroid apps.*clear temporary data/)
     const recovery = within(dialog).getByText(/Restart display service/)
@@ -172,21 +195,21 @@ describe('Runtime defaults workflow', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(device).toHaveValue(androidRendering.renderDevice)
     expect(saveOrchestratorUiSettings).not.toHaveBeenCalled()
-    fireEvent.click(save)
-    const confirm = await screen.findByRole('button', { name: 'Save changes' })
+    fireEvent.click(saveButton())
+    const confirm = await screen.findByRole('button', { name: 'Save rendering change' })
     fireEvent.click(confirm)
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' })))
     expect(device).toHaveValue(androidRendering.renderDevice)
     expect(limit).toHaveValue(256)
     fireEvent.click(confirm)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(save).toBeDisabled()
     expect(saveOrchestratorUiSettings).toHaveBeenNthCalledWith(2, { androidRendering, maxApkUploadSizeMb: 256 })
-    expect(screen.getByText(/0 differ from the saved setting and 1 have no recorded configuration/)).toBeVisible()
-    expect(screen.getByText('Hardware rendering is unverified.')).toBeVisible()
+    expect(screen.queryByText('1 runtime needs a restart')).toBeNull()
+    expect(screen.getByText('1 runtime not recorded')).toBeVisible()
+    expect(screen.getByText(/Hardware rendering is unverified\./)).toBeVisible()
 
     fireEvent.change(device, { target: { value: '/dev/dri/renderD129' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
+    fireEvent.click(discardButton())
     expect(device).toHaveValue(androidRendering.renderDevice)
   })
 
@@ -207,21 +230,22 @@ describe('Runtime defaults workflow', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' })))
     expect(registry).toHaveValue('registry.example')
     expect(registry).toHaveAccessibleDescription(/Unsaved change/)
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    expect(saveButton()).toBeEnabled()
   })
 
   it('restores defaults only after explaining the service scope and confirming', async () => {
     vi.mocked(resetOrchestratorUiSettings).mockResolvedValue(initialSettings)
     renderForm()
     await screen.findByLabelText('Image registry')
-    fireEvent.click(screen.getByRole('button', { name: 'Restore defaults…' }))
+    const dangerZone = screen.getByRole('region', { name: 'Danger zone' })
+    fireEvent.click(within(dangerZone).getByRole('button', { name: 'Restore defaults…' }))
     const dialog = await screen.findByRole('dialog', { name: 'Restore runtime defaults?' })
     expect(dialog).toHaveAccessibleDescription(/service connections/)
     expect(resetOrchestratorUiSettings).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Restore defaults' }))
     await waitFor(() => expect(resetOrchestratorUiSettings).toHaveBeenCalledOnce())
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(screen.getByRole('switch', { name: 'Remove app data on delete' })).not.toBeChecked()
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: 'Delete app data when an app is removed' })).not.toBeChecked()
+    expect(querySaveButton()).toBeNull()
   })
 })

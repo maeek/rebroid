@@ -47,7 +47,7 @@ const webSettings = z.object({
   appListRefreshIntervalSeconds: z.int().min(2).max(120),
   removeDataOnDelete: z.boolean(),
   defaultViewerPreset: z.enum(['low-latency', 'balanced', 'high-quality', 'bandwidth-saver']),
-  defaultViewerBitrateMbps: z.int().min(1).max(32),
+  defaultViewerBitrateMbps: z.number().multipleOf(0.5).min(1).max(32),
   defaultViewerKeyboardCaptureEnabled: z.boolean(),
   defaultViewerSoundEnabled: z.boolean(),
   aiContextualSuggestionsEnabled: z.boolean(),

@@ -6,7 +6,6 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { PlatformRuntimeFieldsSection } from '@/features/settings/orchestrator/platform-runtime-fields-section'
-import { PlatformRuntimeMaintenanceSection } from '@/features/settings/orchestrator/platform-runtime-maintenance-section'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
@@ -15,6 +14,8 @@ import {
   resetOrchestratorUiSettings,
   saveOrchestratorUiSettings
 } from '@/shared/model/settings/use-orchestrator-ui-settings'
+import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
+import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { PlatformRuntimePageLayout } from './platform-runtime-page-layout'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { OrchestratorUiSettings, RuntimeUiSettingsPatch } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -74,6 +75,8 @@ export const PlatformRuntimeForm = ({
     }))
   }, [initialSettings])
 
+  const discardChanges = () => setForm(current => ({ ...current, settings: current.savedSettings }))
+
   const saveSettings = async () => {
     if (isBusy || !hasChanges || !renderingValid) return
     saveFeedback.resetSaveFeedback()
@@ -114,14 +117,7 @@ export const PlatformRuntimeForm = ({
   }
 
   return (
-    <PlatformRuntimePageLayout
-      isSaving={operation === 'save'}
-      saved={saveFeedback.saved}
-      disabled={isBusy}
-      hasChanges={hasChanges}
-      saveDisabled={!renderingValid}
-      onDiscard={() => setForm(current => ({ ...current, settings: current.savedSettings }))}
-    >
+    <PlatformRuntimePageLayout>
       {unavailable ? (
         <Notice
           tone='warning'
@@ -146,6 +142,7 @@ export const PlatformRuntimeForm = ({
         savedRenderingSettings={savedSettings.androidRendering}
         appliedRenderingSettings={appliedRenderingSettings}
         disabled={isBusy}
+        onRestore={() => setRestoreOpen(true)}
         onSettingsChange={changes =>
           setForm(current => ({ ...current, settings: { ...current.settings, ...changes } }))
         }
@@ -159,9 +156,18 @@ export const PlatformRuntimeForm = ({
           }
         }}
       />
-      <PlatformRuntimeMaintenanceSection
+      <UnsavedChangesBar
+        changeCount={Object.keys(patch).length}
+        saving={operation === 'save'}
+        saved={saveFeedback.saved}
         disabled={isBusy}
-        onRestore={() => setRestoreOpen(true)}
+        saveDisabled={!renderingValid}
+        form='runtime-defaults-form'
+        onDiscard={discardChanges}
+      />
+      <UnsavedChangesGuard
+        dirty={hasChanges}
+        onDiscard={discardChanges}
       />
       <ConfirmMutationDialog
         open={renderingSaveOpen}
@@ -173,7 +179,7 @@ export const PlatformRuntimeForm = ({
           content:
             'If an app cannot connect to ADB after starting, use Restart display service in Administration → Casting, then retry the app. Restarting the sidecar interrupts active display sessions.'
         }}
-        confirmLabel='Save changes'
+        confirmLabel='Save rendering change'
         confirmDisabled={isBusy || !patch.androidRendering || !renderingValid}
         tone='warning'
         pending={operation === 'save'}
