@@ -24,7 +24,8 @@ beforeEach(() => {
     items: [],
     total: 0,
     page: 1,
-    pageSize: 50
+    pageSize: 50,
+    nextCursor: null
   })
   vi.mocked(getCurrentUserContext).mockResolvedValue({
     ownerUserId: 'owner',

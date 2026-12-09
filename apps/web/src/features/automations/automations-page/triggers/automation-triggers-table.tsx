@@ -303,6 +303,7 @@ export function AutomationTriggersTable({
   return (
     <TriggerSwitchContext.Provider value={{ busyId, disabled, toggleFeedback, onToggleEnabled }}>
       <DataGrid
+        fillPage
         loading={loading}
         columns={columns}
         data={triggers}

@@ -9,6 +9,7 @@ import { runRouteHandler } from '@/server/http/route-handler'
 import { parseBoundedRouteJson } from '@/server/http/route-input'
 import { assertAutomationPermission } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
+import { searchWorkflowRunHistory } from '@/server/orchestrator/automations/run-history-search'
 import { listWorkflowDeviceNames } from '@/server/orchestrator/automations/workflow-device-options'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
@@ -94,15 +95,7 @@ async function workflowItems(path: string, params: PageParams, user: User): Prom
   }
   const workflowId = workflowHistoryPath.exec(path)?.[1]
   const targets = await listWorkflowDeviceNames(user)
-  const matchingTargetIds = params.q
-    ? targets.filter(target => target.name.toLowerCase().includes(params.q.toLowerCase())).map(target => target.id)
-    : []
-  const { items } = await orchestratorAutomationsClient.searchRunHistory(
-    user.ownerUserId,
-    workflowId,
-    historyQueryFromSearchParams(params),
-    matchingTargetIds
-  )
+  const { items } = await searchWorkflowRunHistory(user, workflowId, historyQueryFromSearchParams(params), targets)
   const targetNames = new Map(targets.map(target => [target.id, target.name]))
   return items.map(run => ({
     area: 'Runs',

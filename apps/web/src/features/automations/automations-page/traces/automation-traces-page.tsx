@@ -37,6 +37,7 @@ export function AutomationTracesPage({
   runs,
   gridQuery,
   total,
+  nextCursor,
   canRun = false,
   initialRun,
   selectedRunId,
@@ -51,6 +52,7 @@ export function AutomationTracesPage({
   loading?: boolean
   gridQuery?: WorkflowRunHistoryQuery
   total?: number
+  nextCursor?: string | null
   runs: AutomationRunHistoryRow[]
   initialRun?: AutomationRun
   selectedRunId?: string
@@ -244,6 +246,7 @@ export function AutomationTracesPage({
           runs={runs}
           gridQuery={gridQuery}
           total={total}
+          nextCursor={nextCursor}
           workflowId={automation?.id}
         />
       </PageContent>

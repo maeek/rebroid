@@ -18,6 +18,7 @@ export function AllRunsContent({
   workflowNames = {},
   runs = [],
   total,
+  nextCursor,
   gridQuery = {},
   loading = false
 }: {
@@ -25,6 +26,7 @@ export function AllRunsContent({
   workflowNames?: Record<string, string>
   runs?: AutomationRunHistoryRow[]
   total?: number
+  nextCursor?: string | null
   gridQuery?: WorkflowRunHistoryQuery
   loading?: boolean
 }) {
@@ -37,6 +39,7 @@ export function AllRunsContent({
       workflowNames={workflowNames}
       runs={runs}
       total={total}
+      nextCursor={nextCursor}
       gridQuery={gridQuery}
       loading={loading}
       emptyState={

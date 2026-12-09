@@ -13,12 +13,12 @@ import { externalDeviceHref } from '@/shared/model/applications/external-device-
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { WorkflowListRefresh } from '../shared/workflow-list-refresh'
+import { useRunHistoryPages } from './use-run-history-pages'
 import type { ApplicationName } from '@/shared/contracts/application'
 import type {
   AutomationRunHistoryRow,
@@ -67,6 +67,7 @@ export function AutomationTracesSection({
   workflowId,
   workflowNames,
   total = runs.length,
+  nextCursor,
   gridQuery = {},
   loading = false
 }: {
@@ -76,6 +77,7 @@ export function AutomationTracesSection({
   applications: ApplicationName[]
   runs: AutomationRunHistoryRow[]
   total?: number
+  nextCursor?: string | null
   gridQuery?: WorkflowRunHistoryQuery
   workflowNames?: Record<string, string>
   workflowId?: string
@@ -90,7 +92,9 @@ export function AutomationTracesSection({
     parseSort: value => parseAutomationGridSort(value, 'runs'),
     buildHref: ({ gridQuery: query }) => {
       const params = new URLSearchParams(searchParams.toString())
-      for (const key of ['page', 'pageSize', 'q', 'status', 'trigger', 'targetDeviceId', 'sort'] as const) {
+      // Later runs load by cursor as the list scrolls, so the address never names a page.
+      params.delete('page')
+      for (const key of ['pageSize', 'q', 'status', 'trigger', 'targetDeviceId', 'sort'] as const) {
         const value = query[key]
         if (value === undefined) params.delete(key)
         else params.set(key, String(value))
@@ -98,6 +102,7 @@ export function AutomationTracesSection({
       return `${pathname}?${params.toString()}`
     }
   })
+  const history = useRunHistoryPages({ firstPage: runs, nextCursor, total, workflowId, query: gridQuery })
   const {
     status: statusFilter = 'all',
     trigger: sourceFilter = 'all',
@@ -350,12 +355,11 @@ export function AutomationTracesSection({
       {emptyState ?? (
         <>
           <DataGrid
+            fillPage
             loading={loading}
             columns={columns}
-            data={runs}
-            totalItems={total}
-            pageIndex={(gridQuery.page ?? 1) - 1}
-            pageSize={pageSize}
+            data={history.rows}
+            loadMore={history.loadMore}
             getRowId={run => run.id}
             sorting={grid.sorting}
             onSortingChange={grid.onSortingChange}
@@ -375,15 +379,6 @@ export function AutomationTracesSection({
                 }
               />
             }
-          />
-          <DataGridPagination
-            loading={loading}
-            itemLabels={{ singular: 'run', plural: 'runs' }}
-            totalItems={total}
-            pageIndex={(gridQuery.page ?? 1) - 1}
-            pageSize={pageSize}
-            onPageIndexChange={grid.onPageIndexChange}
-            onPageSizeChange={grid.onPageSizeChange}
           />
         </>
       )}

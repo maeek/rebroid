@@ -440,7 +440,6 @@ export function AutomationTriggersPage({
                 pageIndex={triggersPage.page - 1}
                 pageSize={triggersPage.pageSize}
                 onPageIndexChange={grid.onPageIndexChange}
-                onPageSizeChange={grid.onPageSizeChange}
               />
             </>
           )}

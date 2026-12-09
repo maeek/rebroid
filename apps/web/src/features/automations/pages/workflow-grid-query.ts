@@ -26,8 +26,9 @@ export const workflowGridQueryFromSearchParams = (searchParams: WorkflowGridSear
 const runStatuses = new Set<AutomationRunStatus>(['queued', 'running', 'success', 'failed', 'canceled'])
 const runSources = new Set<AutomationRunTrigger>(['manual', 'schedule', 'webhook', 'api'])
 
+// Run history loads further pages by cursor, so the server always renders the first page.
 export const historyQueryFromSearchParams = (params: WorkflowGridSearchParams): WorkflowRunHistoryQuery => ({
-  ...paginationFromSearchParams({ ...params, pageSize: params.pageSize ?? '50' }),
+  pageSize: paginationFromSearchParams({ ...params, pageSize: params.pageSize ?? '50' }).pageSize,
   q: firstSearchParamValue(params.q)?.trim().slice(0, 200) || undefined,
   sort: firstSearchParamValue(params.sort)?.slice(0, 200) || undefined,
   targetDeviceId: firstSearchParamValue(params.targetDeviceId)?.slice(0, 120) || undefined,

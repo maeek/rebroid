@@ -276,6 +276,7 @@ export function AutomationsTable({
         ) : (
           <>
             <DataGrid
+              fillPage
               loading={loading}
               columns={columns}
               data={automationsPage.items}
@@ -360,7 +361,6 @@ export function AutomationsTable({
               pageIndex={automationsPage.page - 1}
               pageSize={automationsPage.pageSize}
               onPageIndexChange={grid.onPageIndexChange}
-              onPageSizeChange={grid.onPageSizeChange}
             />
           </>
         )}

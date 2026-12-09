@@ -1,5 +1,6 @@
 import { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
+import { searchWorkflowRunHistory } from '@/server/orchestrator/automations/run-history-search'
 import { listWorkflowDeviceNames } from '@/server/orchestrator/automations/workflow-device-options'
 import { requireFeature } from '@/server/orchestrator/features'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
@@ -18,16 +19,7 @@ export async function AllRunsPageEntry({ searchParams }: { searchParams: Promise
           listWorkflowDeviceNames(user),
           orchestratorAutomationsClient.listOptions(user.ownerUserId)
         ])
-        const search = query.q?.toLowerCase()
-        const matchingTargets = search
-          ? targets.filter(target => target.name.toLowerCase().includes(search)).map(target => target.id)
-          : []
-        const page = await orchestratorAutomationsClient.searchRunHistory(
-          user.ownerUserId,
-          undefined,
-          query,
-          matchingTargets
-        )
+        const page = await searchWorkflowRunHistory(user, undefined, query, targets)
         return { targets, workflows, page }
       }}
       fallback={requestId => (
@@ -45,6 +37,7 @@ export async function AllRunsPageEntry({ searchParams }: { searchParams: Promise
           workflowNames={Object.fromEntries(workflows.map(item => [item.id, item.name]))}
           runs={page.items}
           total={page.total}
+          nextCursor={page.nextCursor}
           gridQuery={{ ...query, page: page.page, pageSize: page.pageSize }}
         />
       )}

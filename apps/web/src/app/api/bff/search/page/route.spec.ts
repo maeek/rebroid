@@ -72,7 +72,7 @@ describe('page-scoped search', () => {
     expect(sources.searchRunHistory).toHaveBeenCalledWith(
       'signed-in',
       'w',
-      expect.objectContaining({ q: 'scanner', status: 'success', page: 1 }),
+      expect.objectContaining({ q: 'scanner', status: 'success', pageSize: 8 }),
       ['dev']
     )
   })

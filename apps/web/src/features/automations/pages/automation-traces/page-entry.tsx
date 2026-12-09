@@ -40,6 +40,7 @@ export async function AutomationTracesPageEntry({
         runs,
         gridQuery,
         total,
+        nextCursor,
         selectedRun,
         canRun,
         source,
@@ -56,6 +57,7 @@ export async function AutomationTracesPageEntry({
           runs={runs}
           gridQuery={gridQuery}
           total={total}
+          nextCursor={nextCursor}
           initialRun={selectedRun}
           selectedRunId={run}
         />
