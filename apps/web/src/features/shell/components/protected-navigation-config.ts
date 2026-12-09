@@ -83,7 +83,6 @@ const adminSections: NavigationGroup[] = [
     healthId: 'system',
     items: [
       { name: 'Service status', href: '/platform/services', Icon: IconPlugConnected, healthId: 'system' },
-      { name: 'Host and container capacity', href: '/system/resources', Icon: IconChartHistogram },
       { name: 'Operations overview', href: '/platform', Icon: IconChartHistogram }
     ]
   },

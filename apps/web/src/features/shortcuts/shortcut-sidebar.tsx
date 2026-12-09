@@ -12,7 +12,7 @@ import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { cn } from '@/lib/utils'
 import { parseSidebarCollapsed, shortcutsCollapsedCookie } from '@/shared/model/settings/sidebar-preference'
 import { destinationClassName, MobileNavigationLabel } from '@/shared/ui/page/mobile-navigation-label'
-import { CollapsedShortcutsTarget } from '@/shared/ui/workspace-search/header-slot'
+import { CollapsedShortcutsTarget, WorkspaceHeaderContext } from '@/shared/ui/workspace-search/header-slot'
 import { DrawerSearchContext, type WorkspaceSearchSession } from '@/shared/ui/workspace-search/search-context'
 import styles from './shortcut-sidebar.module.css'
 import motion from '@/features/shell/search/workspace-search-motion.module.css'
@@ -39,6 +39,9 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
   // A streamed sidebar can hydrate after the header has already registered its portal.
   const headerTarget = useContext(CollapsedShortcutsTarget)
   const shortcutHost = isDesktop ? headerTarget : null
+  // Until the page header has registered (or reported none), CSS lays out as if the toggle already sits there.
+  const headerHosts = useContext(WorkspaceHeaderContext)
+  const pending = !shortcutHost && headerHosts !== null && headerHosts.header !== null
   const [animateRail, setAnimateRail] = useState(false)
   // The mobile drawer and desktop rail have different parents in the shell.
   useEffect(() => {
@@ -130,6 +133,7 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
         className={styles.rail}
         data-collapsed={collapsed}
         data-header-toggle={shortcutHost ? '' : undefined}
+        data-pending={pending || undefined}
         data-motion={animateRail || undefined}
         hidden={collapsed && Boolean(shortcutHost)}
         aria-label='My shortcuts'

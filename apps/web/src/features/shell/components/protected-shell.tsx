@@ -23,12 +23,15 @@ export const ProtectedShell = ({
   shortcuts,
   user,
   initialSidebarCollapsed = false,
+  initialRecentApps,
   pollNavigation = true
 }: {
   children: ReactNode
   shortcuts?: ReactNode
   user: ShellUser
   initialSidebarCollapsed?: boolean
+  /** Rendered with the page so the navigation's device list does not push the sections below it on load. */
+  initialRecentApps?: RecentApp[]
   pollNavigation?: boolean
 }) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(initialSidebarCollapsed)
@@ -37,7 +40,7 @@ export const ProtectedShell = ({
   const recentAppsQuery = usePollingQuery<RecentApp[]>(
     'navigation:recent-apps',
     () => getBff<RecentApp[]>('/api/bff/shell/recent-devices'),
-    { enabled: pollNavigation, intervalMs: isDesktop === true ? 5000 : null }
+    { enabled: pollNavigation, intervalMs: isDesktop === true ? 5000 : null, initialData: initialRecentApps }
   )
   const { mutate: refreshRecentApps } = recentAppsQuery
 
@@ -65,6 +68,7 @@ export const ProtectedShell = ({
       />
       <MobileNavigation
         shortcuts={isDesktop === false ? shortcuts : undefined}
+        shortcutsPending={isDesktop === null && Boolean(shortcuts)}
         user={user}
         pollNavigation={pollNavigation}
         recentAppsQuery={recentAppsQuery}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState, useTransition, type CSSProperties, type ReactNode } from 'react'
-import { IconArrowLeft, IconChevronRight, IconDots, IconLoader2, IconX } from '@tabler/icons-react'
+import { IconArrowLeft, IconBookmarks, IconChevronRight, IconDots, IconLoader2, IconX } from '@tabler/icons-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,7 @@ export const MobileNavigation = ({
   user,
   isDesktop,
   shortcuts,
+  shortcutsPending = false,
   recentAppsQuery,
   pollNavigation
 }: {
@@ -34,6 +35,8 @@ export const MobileNavigation = ({
   recentAppsQuery: RecentAppsQuery
   pollNavigation: boolean
   shortcuts?: ReactNode
+  /** Hold the Shortcuts tab's place until the viewport is known, so the other tabs do not slide over. */
+  shortcutsPending?: boolean
 }) => {
   const [open, setOpen] = useState(false)
   const [showAccount, setShowAccount] = useState(false)
@@ -79,7 +82,7 @@ export const MobileNavigation = ({
       aria-label='Mobile navigation'
       style={
         {
-          '--destination-count': destinations.length + (shortcuts ? 2 : 1),
+          '--destination-count': destinations.length + (shortcuts || shortcutsPending ? 2 : 1),
           '--route-index': Math.max(0, activeIndex)
         } as CSSProperties
       }
@@ -124,6 +127,17 @@ export const MobileNavigation = ({
         )
       })}
       {shortcuts}
+      {shortcutsPending && !shortcuts ? (
+        <span
+          aria-hidden='true'
+          className={destinationClassName}
+        >
+          <MobileNavigationLabel
+            icon={IconBookmarks}
+            label='Shortcuts'
+          />
+        </span>
+      ) : null}
       <Drawer
         open={open}
         onOpenChange={(nextOpen, event) => {

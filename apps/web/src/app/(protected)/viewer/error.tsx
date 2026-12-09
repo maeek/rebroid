@@ -4,7 +4,7 @@ import { StateView } from '@/shared/ui/state-view'
 
 export default function ViewerErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <main className='flex min-h-screen items-center justify-center overflow-hidden bg-black p-6'>
+    <main className='flex min-h-dvh items-center justify-center overflow-hidden bg-black p-6'>
       <StateView
         scope='immersive'
         kind='error'

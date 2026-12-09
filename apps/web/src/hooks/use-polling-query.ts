@@ -5,11 +5,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 type PollingQueryKey = string | readonly unknown[] | null
 
-interface UsePollingQueryOptions<Error = unknown> {
+interface UsePollingQueryOptions<Data, Error = unknown> {
   enabled?: boolean
   intervalMs?: number | null
   onError?: (error: Error) => void
   revalidateOnMount?: boolean
+  /** Server-rendered data, so the first paint already has it. Still revalidated on mount. */
+  initialData?: Data
 }
 
 export const pollingQueryKey = (key: PollingQueryKey) => ['polling-query', key || null] as const
@@ -17,7 +19,13 @@ export const pollingQueryKey = (key: PollingQueryKey) => ['polling-query', key |
 export const usePollingQuery = <Data, Error = unknown>(
   key: PollingQueryKey,
   fetcher: (context: { signal: AbortSignal }) => Promise<Data>,
-  { enabled = true, intervalMs = null, onError, revalidateOnMount = true }: UsePollingQueryOptions<Error> = {}
+  {
+    enabled = true,
+    intervalMs = null,
+    onError,
+    revalidateOnMount = true,
+    initialData
+  }: UsePollingQueryOptions<Data, Error> = {}
 ) => {
   const queryClient = useQueryClient()
   const queryKey = pollingQueryKey(key)
@@ -30,7 +38,8 @@ export const usePollingQuery = <Data, Error = unknown>(
     enabled: active,
     refetchInterval: intervalMs ?? false,
     refetchIntervalInBackground: false,
-    refetchOnMount: revalidateOnMount ? 'always' : false
+    refetchOnMount: revalidateOnMount ? 'always' : false,
+    initialData
   })
   const { refetch } = query
 

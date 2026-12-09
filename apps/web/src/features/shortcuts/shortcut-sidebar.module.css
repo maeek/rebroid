@@ -23,6 +23,22 @@
     display: none;
   }
 
+  /* Before hydration the page header has not handed its slot over yet. Lay out as if the toggle were already there:
+     no collapsed rail, no toggle in the rail, and the header keeps the toggle's place, so nothing moves on arrival. */
+  :global(body:has([data-workspace-search-slot])) .rail[data-pending][data-collapsed='true'] {
+    display: none;
+  }
+
+  :global(body:has([data-workspace-search-slot])) .rail[data-pending][data-collapsed='true'] ~ main {
+    padding-inline-end: 0;
+  }
+
+  :global(body:has([data-workspace-search-slot])) .rail[data-pending] .header > [data-slot='button'] {
+    display: none;
+  }
+
+  /* The header keeps the toggle's place too: see [data-shortcut-host] in globals.css. */
+
   .rail[hidden] ~ main {
     padding-inline-end: 0;
   }

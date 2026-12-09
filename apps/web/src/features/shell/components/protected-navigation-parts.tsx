@@ -206,12 +206,14 @@ export const NestedNavigationMenu = ({
               <NavigationHealth status={status} />
             </Link>
           </NavigationHealthHint>
-          <button
-            {...toggleProps}
-            className={cn(styles.toggleButton, toggleActive)}
-          >
-            {chevron}
-          </button>
+          {items.length > 0 && (
+            <button
+              {...toggleProps}
+              className={cn(styles.toggleButton, toggleActive)}
+            >
+              {chevron}
+            </button>
+          )}
         </div>
       ) : (
         <button
@@ -222,7 +224,7 @@ export const NestedNavigationMenu = ({
           <span className={styles.toggleSlot}>{chevron}</span>
         </button>
       )}
-      <Visible when={isOpen}>
+      <Visible when={isOpen && items.length > 0}>
         <ul
           id={listId}
           className={styles.nestedList}
