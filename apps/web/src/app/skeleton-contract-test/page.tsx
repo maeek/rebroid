@@ -100,6 +100,7 @@ import {
 import { ActionFeedbackPreview } from '@/shared/testing/action-feedback-preview'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { previewWorkflow, previewWorkflowGridRow } from '@/shared/testing/automation-preview'
+import { DataGridPerformancePreview } from '@/shared/testing/data-grid-performance-preview'
 import { FeedbackPreview } from '@/shared/testing/feedback-preview'
 import { FieldFeedbackPreview } from '@/shared/testing/field-feedback-preview'
 import { ImmediateFeedbackPreview } from '@/shared/testing/immediate-feedback-preview'
@@ -131,12 +132,25 @@ export default async function SkeletonContractPage({
     workflows?: string
     display?: string
     workflowName?: string
+    grouped?: string
+    rows?: string
+    mode?: string
+    fail?: string
   }>
 }) {
   if (process.env.ENABLE_SKELETON_CONTRACT_ROUTE !== '1') notFound()
 
   const params = await searchParams
   const { editor, workflows, recentApps, display, workflowName } = params
+  if (editor === 'grid-performance')
+    return (
+      <DataGridPerformancePreview
+        grouped={params.grouped === '1'}
+        count={Math.min(Math.max(Number(params.rows) || 10_000, 1), 50_000)}
+        infinite={params.mode === 'infinite'}
+        failPage={Number(params.fail) || undefined}
+      />
+    )
   if (editor === 'workspace-search-overview')
     return (
       <WorkspaceSearchPreview>

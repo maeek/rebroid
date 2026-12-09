@@ -535,6 +535,34 @@
   }
 }
 
+/*
+ * A page's main grid is as tall as its rows, up to the space left on the screen: past that its rows scroll
+ * inside the panel, so the pager stays in view. The page is exactly the screen's height, every wrapper between
+ * it and the grid may shrink, and nothing grows, so a short list never leaves an empty panel. Unlayered so it
+ * wins over the wrappers' own display utilities.
+ */
+[data-slot='standard-page']:has([data-grid-viewport='fill']) {
+  block-size: var(--console-content-height);
+}
+
+[data-slot='standard-page'] :where(div, section):has([data-grid-viewport='fill']) {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+[data-slot='standard-page'] > :has([data-grid-viewport='fill']) {
+  padding-block-end: 1rem;
+}
+
+[data-grid-viewport='fill'] {
+  flex: 0 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+  overflow-anchor: none;
+}
+
 /* NProgress sets an inline transition on all properties. Keep accent changes immediate. */
 #nprogress .bar {
   transition-property: transform, margin-left !important;
