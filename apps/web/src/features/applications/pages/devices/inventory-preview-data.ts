@@ -44,6 +44,8 @@ export const inventoryPreviewExternal: ExternalDevice[] = [
     attachmentId: index === 0 || index === 3 ? '00000000-0000-4000-8000-000000000004' : null,
     attemptId: index === 2 ? '00000000-0000-4000-8000-000000000008' : null,
     observedAt: null,
-    failure: null
+    failure: null,
+    // A landscape VM shows how wide screens take two gallery columns.
+    displaySize: index === 2 ? { width: 1920, height: 1080 } : undefined
   }
 }))

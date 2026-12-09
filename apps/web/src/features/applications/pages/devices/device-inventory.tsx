@@ -19,9 +19,10 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
+import { ConnectDeviceLink, connectDeviceHref } from '../../connect-device/connect-device-dialog'
 import { AvailabilityNotice } from '../external-devices/availability-notice'
-import { ExternalDeviceInventoryTile } from '../external-devices/device-gallery'
 import { AddDeviceTile } from './add-device-tile'
+import { ExternalDeviceInventoryTile } from './external-device-tile'
 import {
   addDeviceAction,
   deviceAction,
@@ -308,10 +309,17 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
           <>
             {add && (
               <Button asChild>
-                <Link href={add.href}>
-                  <IconPlus aria-hidden />
-                  {add.label}
-                </Link>
+                {add.href === connectDeviceHref ? (
+                  <ConnectDeviceLink>
+                    <IconPlus aria-hidden />
+                    {add.label}
+                  </ConnectDeviceLink>
+                ) : (
+                  <Link href={add.href}>
+                    <IconPlus aria-hidden />
+                    {add.label}
+                  </Link>
+                )}
               </Button>
             )}
           </>
@@ -471,7 +479,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
                     {externalRows.slice(externalPage.start, externalPage.end).map(renderDevice)}
                     {canConnectMore && externalPage.page === externalPage.total && (
                       <AddDeviceTile
-                        href='/devices/new?kind=external'
+                        href={connectDeviceHref}
                         label='Connect a phone'
                       />
                     )}

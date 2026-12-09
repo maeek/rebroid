@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { IconChevronRight } from '@tabler/icons-react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -7,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateIllustration } from '@/shared/ui/state-illustration'
+import { ConnectDeviceLink } from '../../connect-device/connect-device-dialog'
 import artwork from './virtual-device-artwork.module.css'
 
 const paths = [
@@ -53,6 +55,28 @@ const VirtualDeviceArtwork = () => (
   </span>
 )
 
+/** Each card opens its setup; connecting a phone opens the dialog over this page. */
+const AddDeviceChooserLink = ({ kind, children }: { kind: (typeof paths)[number]['kind']; children: ReactNode }) => {
+  const props = {
+    'aria-labelledby': `add-device-${kind}`,
+    'aria-describedby': `add-device-${kind}-description`,
+    className: cn(
+      cardClass,
+      focusRingClassName,
+      'group hover:border-control-border-strong/50 hover:bg-surface-band motion-safe:transition-colors'
+    ),
+    children
+  }
+  return kind === 'external' ? (
+    <ConnectDeviceLink {...props} />
+  ) : (
+    <Link
+      href={`/devices/new?kind=${kind}`}
+      {...props}
+    />
+  )
+}
+
 export const AddDeviceChooser = ({ loading = false }: { loading?: boolean }) => (
   <StandardPage>
     <PageHeader
@@ -84,16 +108,9 @@ export const AddDeviceChooser = ({ loading = false }: { loading?: boolean }) => 
               <Skeleton className='size-4' />
             </div>
           ) : (
-            <Link
+            <AddDeviceChooserLink
               key={path.kind}
-              aria-labelledby={`add-device-${path.kind}`}
-              aria-describedby={`add-device-${path.kind}-description`}
-              href={`/devices/new?kind=${path.kind}`}
-              className={cn(
-                cardClass,
-                focusRingClassName,
-                'group hover:border-control-border-strong/50 hover:bg-surface-band motion-safe:transition-colors'
-              )}
+              kind={path.kind}
             >
               <span className={artworkClass}>
                 <span className='block w-full min-w-0 max-w-72'>
@@ -125,7 +142,7 @@ export const AddDeviceChooser = ({ loading = false }: { loading?: boolean }) => 
                 aria-hidden
                 className='size-4 text-foreground-muted group-hover:text-foreground'
               />
-            </Link>
+            </AddDeviceChooserLink>
           )
         )}
       </div>

@@ -1,11 +1,40 @@
 /* A phone silhouette whose screen follows the device: lit while running, dimmed when idle, dark when off.
    The bezel and screen stay dark in every theme, like real hardware. */
+/* The stage is as tall as a portrait phone at the gallery's frame width. A frame fits the stage by its own screen shape:
+   tall phones fill the height, landscape screens fill the width and stand on the same bottom edge. */
+.stage {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--device-stage-max-width, 100%);
+  block-size: var(--device-stage-height, calc(var(--device-frame-width, 7.5rem) * 19 / 9));
+  margin-inline: auto;
+  container-type: size;
+}
+
+[data-device-orientation='landscape'] .stage {
+  /* About two phones wide, so a tablet reads as bigger without dwarfing the row. */
+  --device-stage-max-width: calc(2 * var(--device-frame-width, 7.5rem) + 2.5rem);
+}
+
+.frame,
+.slot,
+.add {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: min(100cqw, calc(100cqh * var(--device-frame-ratio, 9 / 19)));
+  aspect-ratio: var(--device-frame-ratio, 9 / 19);
+}
+
+.slot {
+  position: relative;
+}
+
 .frame {
   position: relative;
-  box-sizing: border-box;
-  inline-size: var(--device-frame-width, 7.5rem);
-  max-inline-size: 100%;
-  aspect-ratio: var(--device-frame-ratio, 9 / 19);
   padding: 4px;
   border-radius: 1.375rem;
   background: #24272d;
@@ -66,10 +95,10 @@
 .media {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
 }
 
-.media > img {
+.media img {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
@@ -100,6 +129,13 @@
   border-radius: 50%;
   background: #000;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
+}
+
+[data-device-orientation='landscape'] .camera {
+  top: 50%;
+  left: 7px;
+  margin-block-start: -3px;
+  margin-inline-start: 0;
 }
 
 .chip {
@@ -172,14 +208,11 @@
 }
 
 .add {
+  --device-frame-ratio: 9 / 19;
   display: grid;
   place-items: center;
   align-content: center;
   gap: 0.5rem;
-  box-sizing: border-box;
-  inline-size: var(--device-frame-width, 7.5rem);
-  max-inline-size: 100%;
-  aspect-ratio: 9 / 19;
   border: 1.5px dashed hsl(var(--foreground) / 20%);
   border-radius: 1.375rem;
   color: hsl(var(--foreground-muted));
@@ -190,17 +223,19 @@
   transition:
     border-color 160ms ease-out,
     color 160ms ease-out,
-    background-color 160ms ease-out;
+    background-color 160ms ease-out,
+    transform 160ms ease-out;
 }
 
-:where(a:hover, a:focus-visible) > .add {
+:where(a:hover, a:focus-visible, button:hover, button:focus-visible) .add {
   border-color: hsl(var(--primary) / 60%);
   color: hsl(var(--primary));
   background-color: hsl(var(--primary) / 5%);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :where(a:hover, a:focus-visible) .frame {
+  :where(a:hover, a:focus-visible) .frame,
+  :where(a:hover, a:focus-visible, button:hover, button:focus-visible) .add {
     transform: translateY(-2px);
   }
 }

@@ -4,7 +4,6 @@ import { CreateAppPageLoading } from '@/features/applications/create/create-app-
 import { CreateAppPageEntry } from '@/features/applications/pages/create-app/page-entry'
 import { AddDeviceChooser } from '@/features/applications/pages/devices/add-device-chooser'
 import { addDeviceAction } from '@/features/applications/pages/devices/inventory-model'
-import { RegisterDevicePageEntry } from '@/features/applications/pages/register-device/page-entry'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { firstSearchParamValue } from '@/shared/model/search-params'
@@ -30,7 +29,8 @@ export default async function AddDevicePage({
           />
         </Suspense>
       )
-    if (kind === 'external' && canEnroll) return <RegisterDevicePageEntry />
+    // Connecting a phone happens in a dialog over the inventory, so an old or new-tab link lands there.
+    if (kind === 'external' && canEnroll) redirect('/devices?connect=external')
     redirect('/devices')
   }
   const action = addDeviceAction(canCreate, canEnroll)
