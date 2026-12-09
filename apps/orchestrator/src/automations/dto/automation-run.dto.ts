@@ -9,6 +9,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -251,6 +252,16 @@ export class WorkflowRunHistoryQueryDto extends PickType(
   @IsString({ each: true })
   @MaxLength(128, { each: true })
   matchingTargetIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      'The nextCursor of the previous page. Pages after the first exclude runs that started later; page is ignored.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  @Matches(/^[A-Za-z0-9_-]+$/)
+  cursor?: string;
 }
 
 export class WorkflowRunHistoryPageDto {
@@ -262,6 +273,12 @@ export class WorkflowRunHistoryPageDto {
   page!: number;
   @ApiProperty()
   pageSize!: number;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Pass as cursor to read the next page; null on the last page.',
+  })
+  nextCursor!: string | null;
 }
 
 export class AutomationAiRunHistoryDto {

@@ -18536,13 +18536,19 @@
           },
           "pageSize": {
             "type": "number"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as cursor to read the next page; null on the last page."
           }
         },
         "required": [
           "items",
           "total",
           "page",
-          "pageSize"
+          "pageSize",
+          "nextCursor"
         ]
       },
       "WorkflowRunHistoryQueryDto": {
@@ -18600,6 +18606,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "cursor": {
+            "description": "The nextCursor of the previous page. Pages after the first exclude runs that started later; page is ignored.",
+            "type": "string"
           }
         },
         "required": [

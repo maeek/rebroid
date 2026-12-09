@@ -8,6 +8,7 @@ import {
   AutomationRunTrigger,
 } from '../entities/automation-run.entity';
 import { AutomationRunsRepository } from './automation-runs.repository';
+import { decodeRunHistoryCursor } from './run-history-cursor';
 
 let db: SerializedSqliteDataSource;
 let runs: AutomationRunsRepository;
@@ -100,6 +101,40 @@ it('searches and pages retained workflow history beyond the first fifty runs', a
   expect(page.total).toBe(61);
   expect(page.items).toHaveLength(11);
   expect(page.items.at(-1)?.run.id).toBe(failed.id);
+});
+
+it('continues from a cursor without repeating rows when new runs start between pages', async () => {
+  const repository = db.getRepository(AutomationRun);
+  const run = (index: number) => ({
+    automationId: 'workflow',
+    ownerUserId: 'owner',
+    targetDeviceId: 'device',
+    trigger: AutomationRunTrigger.Manual,
+    status: AutomationRunStatus.Success,
+    createdAt: new Date(Date.UTC(2026, 0, 1, 0, index)),
+  });
+  await repository.insert(Array.from({ length: 25 }, (_, index) => run(index)));
+  const scope = { ownerUserId: 'owner', pageSize: 10 };
+
+  const seen: string[] = [];
+  let page = await runs.searchHistory('workflow', scope);
+  expect(page).toMatchObject({ total: 25, page: 1 });
+  seen.push(...page.items.map(({ run: item }) => item.id));
+  let newer = 100;
+  while (page.nextCursor) {
+    // Newer runs sort first, so plain offsets would repeat rows on the next page.
+    await repository.insert([run(newer++), run(newer++)]);
+    const cursor = decodeRunHistoryCursor(page.nextCursor);
+    page = await runs.searchHistory('workflow', scope, cursor);
+    expect(page.total).toBe(25);
+    seen.push(...page.items.map(({ run: item }) => item.id));
+  }
+
+  expect(seen).toHaveLength(25);
+  expect(new Set(seen).size).toBe(25);
+  expect(page.page).toBe(3);
+  const fresh = await runs.searchHistory('workflow', scope);
+  expect(fresh.total).toBe(25 + (newer - 100));
 });
 
 it('pages persisted workflow runs by owner and app, retaining deleted workflow runs and excluding ad hoc AI', async () => {

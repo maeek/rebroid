@@ -18,6 +18,10 @@ import {
   AutomationRun,
   AutomationRunStatus,
 } from '../entities/automation-run.entity';
+import {
+  encodeRunHistoryCursor,
+  type RunHistoryCursor,
+} from './run-history-cursor';
 
 const adHocAiPattern = `${adHocAiAutomationIdPrefix}%`;
 // The run-kind expression is also a key in SQLite's per-device history indexes.
@@ -138,8 +142,14 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
   async searchHistory(
     automationId: string | undefined,
     input: WorkflowRunHistoryQueryDto,
+    cursor?: RunHistoryCursor,
   ) {
-    const query = this.historyQuery(input.ownerUserId, automationId);
+    // Every page reads the snapshot the first one saw, so runs that start meanwhile cannot shift the offset.
+    const before = cursor?.before ?? (await this.latestRowid());
+    const query = this.historyQuery(input.ownerUserId, automationId).andWhere(
+      'run.rowid <= :before',
+      { before },
+    );
     if (input.status)
       query.andWhere('run.status = :status', { status: input.status });
     if (input.trigger)
@@ -157,10 +167,10 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
       );
     const total = await query.getCount();
     const pageSize = input.pageSize ?? 50;
-    const page = Math.min(
-      input.page ?? 1,
-      Math.max(1, Math.ceil(total / pageSize)),
-    );
+    const page = cursor
+      ? Math.floor(cursor.offset / pageSize) + 1
+      : Math.min(input.page ?? 1, Math.max(1, Math.ceil(total / pageSize)));
+    const offset = cursor?.offset ?? (page - 1) * pageSize;
     const columns: Record<string, string> = {
       startedAt: 'julianday(coalesce(run.startedAt, run.createdAt))',
       trigger: 'run.trigger',
@@ -173,12 +183,22 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
       query.addOrderBy(columns[id], desc ? 'DESC' : 'ASC');
     }
     const items = await this.historyRows(
-      query
-        .addOrderBy('run.rowid', 'DESC')
-        .limit(pageSize)
-        .offset((page - 1) * pageSize),
+      query.addOrderBy('run.rowid', 'DESC').limit(pageSize).offset(offset),
     );
-    return { items, total, page, pageSize };
+    const loaded = offset + items.length;
+    const nextCursor =
+      items.length > 0 && loaded < total
+        ? encodeRunHistoryCursor({ before, offset: loaded })
+        : null;
+    return { items, total, page, pageSize, nextCursor };
+  }
+
+  private async latestRowid() {
+    const row = await this.runs
+      .createQueryBuilder('run')
+      .select('max(run.rowid)', 'latest')
+      .getRawOne<{ latest: number | null }>();
+    return row?.latest ?? 0;
   }
 
   private async historyRows(query: SelectQueryBuilder<AutomationRun>) {

@@ -60,6 +60,7 @@ import { AutomationTargetApplicationService } from './automation-target-applicat
 import { AutomationTriggersService } from './automation-triggers.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
+import { decodeRunHistoryCursor } from '../persistence/run-history-cursor';
 
 @Injectable()
 export class AutomationsService {
@@ -436,8 +437,14 @@ export class AutomationsService {
     id: string | undefined,
     input: WorkflowRunHistoryQueryDto,
   ) {
+    const cursor =
+      input.cursor === undefined
+        ? undefined
+        : decodeRunHistoryCursor(input.cursor);
+    if (input.cursor !== undefined && !cursor)
+      throw new BadRequestException('The run history cursor is not valid.');
     if (id !== undefined) await this.queries.getEntity(input.ownerUserId, id);
-    const page = await this.runs.searchHistory(id, input);
+    const page = await this.runs.searchHistory(id, input, cursor);
     return {
       ...page,
       items: page.items.map(({ run, ...counts }) =>

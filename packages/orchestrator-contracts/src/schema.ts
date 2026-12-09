@@ -5062,6 +5062,8 @@ export interface components {
             total: number;
             page: number;
             pageSize: number;
+            /** @description Pass as cursor to read the next page; null on the last page. */
+            nextCursor: string | null;
         };
         WorkflowRunHistoryQueryDto: {
             /** @example user_123 */
@@ -5082,6 +5084,8 @@ export interface components {
             trigger?: "manual" | "api" | "schedule" | "webhook";
             /** @description Visible devices whose display names match the search. */
             matchingTargetIds?: string[];
+            /** @description The nextCursor of the previous page. Pages after the first exclude runs that started later; page is ignored. */
+            cursor?: string;
         };
         WirelessPairingDto: {
             /** @enum {string} */
