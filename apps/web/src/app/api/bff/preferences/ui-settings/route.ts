@@ -18,7 +18,7 @@ import { defaultImageReferenceSchema } from '@/shared/contracts/ui-settings'
 const generalSettingsSchema = z.object({
   appListRefreshIntervalSeconds: z.number().int().min(2).max(120),
   defaultViewerPreset: z.enum(['low-latency', 'balanced', 'high-quality', 'bandwidth-saver']),
-  defaultViewerBitrateMbps: z.number().int().min(1).max(32),
+  defaultViewerBitrateMbps: z.number().multipleOf(0.5).min(1).max(32),
   defaultViewerMaxFps: z.number().int().min(1).max(120),
   defaultViewerMaxSize: z.number().int().min(0).max(4096),
   defaultViewerIFrameInterval: z.number().int().min(1).max(30),

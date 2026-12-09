@@ -32,6 +32,12 @@ const numberInRange = (value: unknown, fallback: number, minimum: number, maximu
   return Math.min(maximum, Math.max(minimum, Math.trunc(parsed)))
 }
 
+const halfStepInRange = (value: unknown, fallback: number, minimum: number, maximum: number) => {
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed)) return fallback
+  return Math.min(maximum, Math.max(minimum, Math.round(parsed * 2) / 2))
+}
+
 const normalize = (value: Partial<WebSettings>): WebSettings => ({
   appListRefreshIntervalSeconds: numberInRange(
     value.appListRefreshIntervalSeconds,
@@ -48,7 +54,7 @@ const normalize = (value: Partial<WebSettings>): WebSettings => ({
     value.defaultViewerPreset === 'bandwidth-saver'
       ? value.defaultViewerPreset
       : defaultWebSettings.defaultViewerPreset,
-  defaultViewerBitrateMbps: numberInRange(
+  defaultViewerBitrateMbps: halfStepInRange(
     value.defaultViewerBitrateMbps,
     defaultWebSettings.defaultViewerBitrateMbps,
     1,

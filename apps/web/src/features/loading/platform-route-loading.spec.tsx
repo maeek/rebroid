@@ -42,8 +42,8 @@ describe('platform destination loading states', () => {
   })
 
   it.each([
-    ['runtime', PlatformRuntimePageSkeleton, 'Android defaults', 'Image defaults', 'AdministrationAndroid defaults'],
-    ['scheduler', ScheduledTasksPageSkeleton, 'Maintenance tasks', 'Task', 'SystemMaintenance tasks'],
+    ['runtime', PlatformRuntimePageSkeleton, 'Android defaults', 'Runtime image', 'AdministrationAndroid defaults'],
+    ['scheduler', ScheduledTasksPageSkeleton, 'Maintenance tasks', 'Task', 'AdministrationMaintenance tasks'],
     ['features', FeaturesPageLoading, 'Feature management', 'OCR perception', 'AdministrationFeature management'],
     ['connections', PlatformServicesPageSkeleton, 'System health', 'Connection', 'AdministrationSystem health'],
     ['providers', AiProvidersPageSkeleton, 'AI', 'Providers', 'AdministrationAI'],
