@@ -2,6 +2,8 @@ import { IconCheck } from '@tabler/icons-react'
 import { Badge } from '@/components/ui/badge'
 import { StateTransition } from '@/components/ui/state-transition'
 import { cn } from '@/lib/utils'
+import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
+import type { StatusBadgeTone } from '@/components/ui/status-badge'
 import type { AutomationRunStatus } from '@/shared/contracts/automation'
 
 type AutomationRunDisplayStatus = AutomationRunStatus | 'canceling'
@@ -42,16 +44,43 @@ const statusPresentation: Record<
   }
 }
 
+const statusTone = {
+  queued: 'neutral',
+  running: 'info',
+  success: 'success',
+  failed: 'danger',
+  canceled: 'neutral',
+  canceling: 'warning'
+} as const satisfies Record<AutomationRunDisplayStatus, StatusBadgeTone>
+
 export const AutomationRunStatusBadge = ({
   status,
   runId,
+  appearance = 'badge',
   className
 }: {
   status: AutomationRunDisplayStatus
   runId: string
+  /** `dot` is the quieter form for grid cells. */
+  appearance?: 'badge' | 'dot'
   className?: string
 }) => {
   const presentation = statusPresentation[status]
+  if (appearance === 'dot')
+    return (
+      <StateTransition
+        state={status}
+        identity={runId}
+      >
+        <DataGridStatus
+          tone={statusTone[status]}
+          pulse={status === 'running' || status === 'canceling'}
+          className={className}
+        >
+          {presentation.label}
+        </DataGridStatus>
+      </StateTransition>
+    )
 
   return (
     <Badge

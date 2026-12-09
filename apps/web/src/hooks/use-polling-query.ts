@@ -66,6 +66,7 @@ export const usePollingQuery = <Data, Error = unknown>(
   return {
     data: query.data,
     error: query.error ?? undefined,
+    dataUpdatedAt: query.dataUpdatedAt,
     isLoading: query.isLoading,
     isValidating: query.isFetching,
     mutate,

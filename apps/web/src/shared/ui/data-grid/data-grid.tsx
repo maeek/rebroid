@@ -29,8 +29,11 @@ declare module '@tanstack/react-table' {
     showCompactLabel?: boolean
     /** Phone placement: the row's title, a muted line under it, the end of the first line, or left out. */
     mobile?: 'title' | 'subtitle' | 'trailing' | 'hidden'
-    /** Numbers and sizes right-align with tabular figures; IDs are monospaced and muted. */
-    kind?: 'text' | 'number' | 'bytes' | 'id'
+    /**
+     * Numbers and sizes right-align with tabular figures; IDs are monospaced and muted; times, statuses and
+     * tags keep to one line. Render them with `DataGridTime`, `DataGridStatus`, `DataGridTags` and `DataGridId`.
+     */
+    kind?: 'text' | 'number' | 'bytes' | 'id' | 'time' | 'status' | 'tags'
     skeleton?: DataGridCellSkeleton
     rowQuickAction?: (row: Row<TData>) => ReactNode
   }
@@ -84,8 +87,6 @@ export type DataGridProps<TData> = {
   getRowId: (row: TData) => string
   /** Group rows by label. Supplied rows also determine the groups and placeholder counts during loading. */
   getRowGroupLabel?: (row: TData) => string
-  /** Group labels in display order; groups not listed follow in the order their first row appears. */
-  rowGroupOrder?: readonly string[]
   onPageIndexChange?: (pageIndex: number) => void
   sorting?: SortingState
   onSortingChange?: OnChangeFn<SortingState>
@@ -122,7 +123,6 @@ export function DataGrid<TData>({
   pageSize = Math.max(data.length, 1),
   getRowId,
   getRowGroupLabel,
-  rowGroupOrder,
   sorting = [],
   onSortingChange,
   columnVisibility,
@@ -229,7 +229,6 @@ export function DataGrid<TData>({
         selection={selection}
         getRowId={getRowId}
         getRowGroupLabel={getRowGroupLabel}
-        rowGroupOrder={rowGroupOrder}
         emptyState={emptyState}
         rowContextMenu={rowContextMenu}
         rowActivation={rowActivation}

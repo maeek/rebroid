@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { DataGrid } from './data-grid'
+import { DataGridEmptyContext } from './data-grid-empty-state'
 import type { ColumnDef } from '@tanstack/react-table'
 
 type TestRow = { id: string; name: string; state: string }
@@ -38,7 +39,6 @@ const Grid = ({
       data={rows}
       getRowId={row => row.id}
       getRowGroupLabel={grouped ? row => (row.state === 'running' ? 'Running' : 'Exited') : undefined}
-      rowGroupOrder={['Running', 'Exited']}
       selection={{ selectedIds, onSelectedIdsChange: setSelectedIds }}
       rowContextMenu={row => <ContextMenuItem onSelect={() => onSelect(row.original.id)}>Restart</ContextMenuItem>}
     />
@@ -89,15 +89,31 @@ describe('DataGrid keyboard', () => {
     expect(click).toHaveBeenCalledOnce()
   })
 
-  it('shows groups in the given order and skips their headers', () => {
+  it('counts each group and skips group headings when moving between rows', () => {
     render(<Grid grouped />)
     const headers = screen.getAllByRole('rowheader')
-    expect(headers.map(cell => cell.textContent)).toEqual(['Running', 'Exited'])
-    const [running, exited] = dataRows()
-    expect(running).toHaveTextContent('Bravo')
-    running.focus()
-    fireEvent.keyDown(running, { key: 'ArrowDown' })
-    expect(exited).toHaveFocus()
+    expect(headers.map(cell => cell.textContent)).toEqual(['Exited2', 'Running1'])
+    const [, charlie, bravo] = dataRows()
+    expect(charlie).toHaveTextContent('Charlie')
+    charlie.focus()
+    fireEvent.keyDown(charlie, { key: 'ArrowDown' })
+    expect(bravo).toHaveFocus()
+  })
+
+  it('clears the selection on the first Escape and the search on the next', () => {
+    const clearSearch = vi.fn()
+    render(
+      <DataGridEmptyContext.Provider value={{ hasSearch: true, hasFilters: false, disabled: false, clearSearch }}>
+        <Grid initial={new Set(['a'])} />
+      </DataGridEmptyContext.Provider>
+    )
+    const [alpha] = dataRows()
+    alpha.focus()
+    fireEvent.keyDown(alpha, { key: 'Escape' })
+    expect(within(alpha).getByRole('checkbox')).not.toBeChecked()
+    expect(clearSearch).not.toHaveBeenCalled()
+    fireEvent.keyDown(alpha, { key: 'Escape' })
+    expect(clearSearch).toHaveBeenCalledOnce()
   })
 })
 

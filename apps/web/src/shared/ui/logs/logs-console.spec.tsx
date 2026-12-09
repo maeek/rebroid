@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { LogsConsole } from './logs-console'
@@ -24,6 +25,47 @@ describe('LogsConsole', () => {
     expect(within(output).queryByRole('img', { hidden: true })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('Ready\n<img>'))
+  })
+
+  it('confirms a requested refresh only when fresh logs arrive', () => {
+    const Harness = () => {
+      const [pending, setPending] = useState(false)
+      const [result, setResult] = useState({ log: { collectedAt: '2026-11-08T10:00:00Z', output: 'old' }, ok: true })
+      return (
+        <>
+          <LogsConsole
+            emptyMessage='No logs'
+            log={result.log}
+            isRefreshing={pending}
+            refreshResult={{ version: result.log, succeeded: result.ok }}
+            onRefresh={() => setPending(true)}
+          />
+          <button
+            onClick={() => {
+              setResult(current => ({ ...current, ok: false }))
+              setPending(false)
+            }}
+          >
+            Fail
+          </button>
+          <button
+            onClick={() => {
+              setResult({ log: { collectedAt: '2026-11-08T10:01:00Z', output: 'new' }, ok: true })
+              setPending(false)
+            }}
+          >
+            Complete
+          </button>
+        </>
+      )
+    }
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Fail' }))
+    expect(screen.queryByRole('button', { name: 'Updated' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Complete' }))
+    expect(screen.getByRole('button', { name: 'Updated' })).toHaveAttribute('data-feedback', 'success')
   })
 
   it('preserves refresh controls and keeps following output opt-in', () => {

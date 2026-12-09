@@ -1,6 +1,8 @@
 import {
   Fragment,
+  memo,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -12,7 +14,7 @@ import {
   type RefObject
 } from 'react'
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
-import { flexRender, type Row, type Table as ReactTable } from '@tanstack/react-table'
+import { flexRender, type Cell, type Row, type Table as ReactTable } from '@tanstack/react-table'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { panelSurfaceClassName } from '@/components/ui/surface'
@@ -21,7 +23,7 @@ import { cn } from '@/lib/utils'
 import { useCoarsePointer } from '@/shared/ui/use-coarse-pointer'
 import { useListVirtualizer } from '@/shared/ui/use-list-virtualizer'
 import { DataGridColumnResize } from './data-grid-column-resize'
-import { DataGridEmptyState } from './data-grid-empty-state'
+import { DataGridEmptyState, DataGridEmptyContext } from './data-grid-empty-state'
 import { DataGridFilteredFooter } from './data-grid-filtered-footer'
 import { DataGridLoadMoreFooter, type DataGridLoadMore } from './data-grid-load-more'
 import { DataGridRowSheet } from './data-grid-row-sheet'
@@ -56,7 +58,6 @@ type DataGridTableProps<TData> = {
   selection?: DataGridSelectionState
   getRowId: (row: TData) => string
   getRowGroupLabel?: (row: TData) => string
-  rowGroupOrder?: readonly string[]
   emptyState?: ReactNode
   rowContextMenu?: (row: Row<TData>) => ReactNode
   rowActivation?: DataGridRowActivation<TData>
@@ -101,13 +102,96 @@ const isNestedInteractiveTarget = (target: EventTarget | null, row: HTMLTableRow
   return interactiveTarget !== null && interactiveTarget !== row
 }
 
-type GridEntry<TData> = { kind: 'group'; key: string; label: string } | { kind: 'row'; key: string; row: Row<TData> }
+type DataGridRowCellsProps<TData> = {
+  cells: Cell<TData, unknown>[]
+  titleColumnId: string | undefined
+  settingsLayout: boolean
+  getColumnPixelWidth: (column: Cell<TData, unknown>['column']) => number
+  /** Column widths, so a resize redraws rows while a stable width function doesn't have to be. */
+  widthsKey: string
+  /** What the row's checkbox shows: its own state and whether the selection is locked or full. */
+  selectionKey: string
+}
 
-const flattenRowGroups = <TData,>(
-  rows: Row<TData>[],
-  getLabel: ((row: TData) => string) | undefined,
-  order: readonly string[] | undefined
-) => {
+/**
+ * A row's cells, redrawn only when the row, its columns, their widths or its own selection change. TanStack keeps
+ * the row and cell objects until the data or columns change, so selecting one row leaves the others alone.
+ */
+const DataGridRowCellsBase = <TData,>({
+  cells,
+  titleColumnId,
+  settingsLayout,
+  getColumnPixelWidth
+}: DataGridRowCellsProps<TData>) => {
+  'use no memo'
+
+  return (
+    <>
+      {cells.map(cell => (
+        <TableCell
+          key={cell.id}
+          role={settingsLayout ? 'cell' : undefined}
+          data-compact-slot={getCompactSlot(cell.column.columnDef.meta)}
+          data-kind={cell.column.columnDef.meta?.kind}
+          data-mobile={cell.column.columnDef.meta?.mobile}
+          data-column-id={settingsLayout ? cell.column.id : undefined}
+          data-select-cell={cell.column.id === '__select' || undefined}
+          data-row-menu-cell={cell.column.id === '__row_menu' || undefined}
+          data-grid-title={cell.column.id === titleColumnId || undefined}
+          className={cn(
+            'overflow-hidden py-2 align-middle',
+            cell.column.id === '__select' || cell.column.id === '__spacer'
+              ? 'px-0'
+              : cell.column.id === '__row_menu'
+                ? 'px-2 text-center'
+                : 'px-4'
+          )}
+          style={{
+            width: getColumnPixelWidth(cell.column),
+            maxWidth: getColumnPixelWidth(cell.column)
+          }}
+        >
+          <div
+            className={cn(
+              'min-w-0 overflow-hidden',
+              cell.column.id === '__select' && 'flex min-h-10 w-8 items-center justify-end overflow-visible',
+              cell.column.id === '__row_menu' && 'flex min-h-10 items-center justify-end overflow-visible',
+              cell.column.columnDef.meta?.cellContentClassName
+            )}
+          >
+            {cell.column.columnDef.meta?.label &&
+            ['details', 'status'].includes(getCompactSlot(cell.column.columnDef.meta) ?? '') ? (
+              <span
+                className={cn(
+                  cell.column.columnDef.meta.showCompactLabel ? 'me-1 text-xs text-foreground-muted' : 'sr-only',
+                  styles.settingsOnly
+                )}
+              >
+                {cell.column.columnDef.meta.label}{' '}
+              </span>
+            ) : null}
+            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+          </div>
+        </TableCell>
+      ))}
+    </>
+  )
+}
+
+const DataGridRowCells = memo(
+  DataGridRowCellsBase,
+  (previous, next) =>
+    previous.cells === next.cells &&
+    previous.titleColumnId === next.titleColumnId &&
+    previous.settingsLayout === next.settingsLayout &&
+    previous.widthsKey === next.widthsKey &&
+    previous.selectionKey === next.selectionKey
+) as typeof DataGridRowCellsBase
+
+type GridEntry<TData> =
+  { kind: 'group'; key: string; label: string; count: number } | { kind: 'row'; key: string; row: Row<TData> }
+
+const flattenRowGroups = <TData,>(rows: Row<TData>[], getLabel: ((row: TData) => string) | undefined) => {
   const list: GridEntry<TData>[] = []
   const indexById = new Map<string, number>()
   if (!getLabel) {
@@ -124,14 +208,9 @@ const flattenRowGroups = <TData,>(
     if (group) group.push(row)
     else groups.set(label, [row])
   }
-  // Listed groups come first in their given order; the rest follow in the order their first row appears.
-  const rank = (label: string) => {
-    const index = order?.indexOf(label) ?? -1
-    return index === -1 ? Infinity : index
-  }
-  const ordered = [...groups].sort(([a], [b]) => rank(a) - rank(b))
-  for (const [label, groupRows] of ordered) {
-    list.push({ kind: 'group', key: `group:${label}`, label })
+  // Groups follow the order their first row appears in.
+  for (const [label, groupRows] of groups) {
+    list.push({ kind: 'group', key: `group:${label}`, label, count: groupRows.length })
     for (const row of groupRows) {
       indexById.set(row.id, list.length)
       list.push({ kind: 'row', key: row.id, row })
@@ -177,7 +256,6 @@ export const DataGridTable = <TData,>({
   selection,
   getRowId,
   getRowGroupLabel,
-  rowGroupOrder,
   emptyState,
   rowContextMenu,
   rowActivation,
@@ -200,10 +278,7 @@ export const DataGridTable = <TData,>({
   const preferredDensity = useGridDensity()
   const density = densityOverride ?? preferredDensity
   // Group headers and rows share one flat list, so grouped grids can be windowed like flat ones.
-  const entries = useMemo(
-    () => flattenRowGroups(rows, getRowGroupLabel, rowGroupOrder),
-    [rows, getRowGroupLabel, rowGroupOrder]
-  )
+  const entries = useMemo(() => flattenRowGroups(rows, getRowGroupLabel), [rows, getRowGroupLabel])
   const windowed = Boolean(virtualized && !loading && entries.list.length > 32)
   const headerRef = useRef<HTMLTableSectionElement>(null)
   const [headerHeight, setHeaderHeight] = useState(0)
@@ -211,6 +286,7 @@ export const DataGridTable = <TData,>({
   const [menuId, setMenuId] = useState<string>()
   const [sheet, setSheet] = useState<{ id: string; open: boolean }>()
   const [selectMode, setSelectMode] = useState(false)
+  const emptyContext = useContext(DataGridEmptyContext)
   const [pendingFocusId, setPendingFocusId] = useState<string>()
   const requestedId = focusRow?.id
   const pinnedIndices = useMemo(
@@ -283,6 +359,13 @@ export const DataGridTable = <TData,>({
   }, [pendingFocusId, entries, tableContainerRef, virtualItems])
 
   const settingsLayout = table.getAllLeafColumns().some(column => getCompactSlot(column.columnDef.meta) === 'title')
+  const widthsKey = table
+    .getVisibleLeafColumns()
+    .map(column => getColumnPixelWidth(column))
+    .join(',')
+  const selectionLimitReached = selection ? selection.selectedIds.size >= (selection.maxSelected ?? Infinity) : false
+  const rowSelectionKey = (id: string) =>
+    selection ? `${selection.selectedIds.has(id)}:${Boolean(selection.disabled)}:${selectionLimitReached}` : ''
   // The title column carries the row's name and link; other columns stay quiet so it reads first.
   const visibleColumns = table.getVisibleLeafColumns()
   const titleColumnId = (
@@ -465,6 +548,11 @@ export const DataGridTable = <TData,>({
             event.stopPropagation()
             selection?.onSelectedIdsChange(new Set())
             setSelectMode(false)
+          } else if (event.key === 'Escape' && emptyContext?.hasSearch) {
+            // With nothing selected, the next Escape clears the search.
+            event.preventDefault()
+            event.stopPropagation()
+            emptyContext.clearSearch()
           } else if (event.key === '/') {
             event.preventDefault()
             window.dispatchEvent(new CustomEvent('rebroid-open-workspace-search'))
@@ -475,53 +563,14 @@ export const DataGridTable = <TData,>({
           }
         }}
       >
-        {row.getVisibleCells().map(cell => (
-          <TableCell
-            key={cell.id}
-            role={settingsLayout ? 'cell' : undefined}
-            data-compact-slot={getCompactSlot(cell.column.columnDef.meta)}
-            data-kind={cell.column.columnDef.meta?.kind}
-            data-mobile={cell.column.columnDef.meta?.mobile}
-            data-column-id={settingsLayout ? cell.column.id : undefined}
-            data-select-cell={cell.column.id === '__select' || undefined}
-            data-row-menu-cell={cell.column.id === '__row_menu' || undefined}
-            data-grid-title={cell.column.id === titleColumnId || undefined}
-            className={cn(
-              'overflow-hidden py-2 align-middle',
-              cell.column.id === '__select' || cell.column.id === '__spacer'
-                ? 'px-0'
-                : cell.column.id === '__row_menu'
-                  ? 'px-2 text-center'
-                  : 'px-4'
-            )}
-            style={{
-              width: getColumnPixelWidth(cell.column),
-              maxWidth: getColumnPixelWidth(cell.column)
-            }}
-          >
-            <div
-              className={cn(
-                'min-w-0 overflow-hidden',
-                cell.column.id === '__select' && 'flex min-h-10 w-8 items-center justify-end overflow-visible',
-                cell.column.id === '__row_menu' && 'flex min-h-10 items-center justify-end overflow-visible',
-                cell.column.columnDef.meta?.cellContentClassName
-              )}
-            >
-              {cell.column.columnDef.meta?.label &&
-              ['details', 'status'].includes(getCompactSlot(cell.column.columnDef.meta) ?? '') ? (
-                <span
-                  className={cn(
-                    cell.column.columnDef.meta.showCompactLabel ? 'me-1 text-xs text-foreground-muted' : 'sr-only',
-                    styles.settingsOnly
-                  )}
-                >
-                  {cell.column.columnDef.meta.label}{' '}
-                </span>
-              ) : null}
-              {flexRender(cell.column.columnDef.cell, cell.getContext())}
-            </div>
-          </TableCell>
-        ))}
+        <DataGridRowCells
+          cells={row.getVisibleCells()}
+          titleColumnId={titleColumnId}
+          settingsLayout={settingsLayout}
+          getColumnPixelWidth={getColumnPixelWidth}
+          widthsKey={widthsKey}
+          selectionKey={rowSelectionKey(row.id)}
+        />
       </TableRow>
     )
 
@@ -545,7 +594,7 @@ export const DataGridTable = <TData,>({
       )
     return content
   }
-  const renderGroupHeader = (label: string, item?: GridVirtualItem) => (
+  const renderGroupHeader = (label: string, count: number | undefined, item?: GridVirtualItem) => (
     <TableRow
       key={`group:${label}`}
       ref={item ? virtualRows.measureElement : undefined}
@@ -558,9 +607,17 @@ export const DataGridTable = <TData,>({
         role={settingsLayout ? 'rowheader' : undefined}
         scope='rowgroup'
         colSpan={columnsCount}
-        className='h-auto px-4 pt-4 pb-1 text-sm font-medium text-foreground'
+        className='h-auto px-4 pt-5 pb-1.5 text-xs font-medium tracking-wide text-foreground-muted touch:text-sm'
       >
         {label}
+        {count === undefined || loading ? null : (
+          <span
+            aria-hidden
+            className='ms-2 inline-flex min-w-5 items-center justify-center rounded-full bg-control px-1.5 py-px text-[0.6875rem] leading-4 tabular-nums text-foreground-muted'
+          >
+            {count.toLocaleString()}
+          </span>
+        )}
       </TableHead>
     </TableRow>
   )
@@ -730,7 +787,7 @@ export const DataGridTable = <TData,>({
                         {header.isPlaceholder ? null : canSort ? (
                           <button
                             type='button'
-                            className='flex w-full min-w-0 items-center gap-1 rounded-control text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring touch:min-h-11'
+                            className='group/sort flex w-full min-w-0 items-center gap-1 rounded-control text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring touch:min-h-11'
                             onClick={header.column.getToggleSortingHandler()}
                           >
                             <span className='min-w-0 truncate'>
@@ -738,6 +795,13 @@ export const DataGridTable = <TData,>({
                             </span>
                             {sortDirection === 'asc' ? <IconChevronUp className='size-3 shrink-0' /> : null}
                             {sortDirection === 'desc' ? <IconChevronDown className='size-3 shrink-0' /> : null}
+                            {/* An unsorted column hints at its sort only on hover or focus. */}
+                            {sortDirection ? null : (
+                              <IconChevronUp
+                                aria-hidden
+                                className='size-3 shrink-0 opacity-0 transition-opacity group-hover/sort:opacity-50 group-focus-visible/sort:opacity-50'
+                              />
+                            )}
                           </button>
                         ) : (
                           <div className='min-w-0 truncate'>
@@ -777,7 +841,7 @@ export const DataGridTable = <TData,>({
                   <Fragment key={entry.key}>
                     {spacer(gap)}
                     {entry.kind === 'group'
-                      ? renderGroupHeader(entry.label, item)
+                      ? renderGroupHeader(entry.label, entry.count, item)
                       : renderRow(entry.row, item, item.index)}
                   </Fragment>
                 )
@@ -795,7 +859,7 @@ export const DataGridTable = <TData,>({
                   aria-label={label}
                   className={label ? 'border-t border-surface-border/40 first-of-type:border-t-0' : undefined}
                 >
-                  {label ? renderGroupHeader(label) : null}
+                  {label ? renderGroupHeader(label, groupRows.length) : null}
                   {loading
                     ? Array.from({ length: label ? groupRows.length : (loading.rowCount ?? 6) }).map((_, rowIndex) =>
                         renderSkeletonRow(rowIndex)

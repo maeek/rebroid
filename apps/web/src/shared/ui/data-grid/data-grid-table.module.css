@@ -92,6 +92,8 @@
     grid-template-columns: [main] minmax(0, 1fr) [end] fit-content(40cqi) [actions] auto;
   }
 
+  /* Matches the wide-layout checkbox offset above so cards keep one left edge. */
+  .panel[data-touch-select]:not([data-selecting]) .settings tr:has(> :first-child [role='checkbox']) > :nth-child(2),
   .panel[data-touch-select]:not([data-selecting]) .settings tr > :is(th, td):nth-child(2),
   .panel[data-touch-select]:not([data-selecting]) .settings tr > :is(th, td)[data-compact-slot='details'] {
     padding-inline-start: 0.75rem;

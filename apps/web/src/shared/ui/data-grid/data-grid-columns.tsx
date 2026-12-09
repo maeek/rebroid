@@ -85,8 +85,11 @@ const SelectionCell = <TData,>({ row, table }: CellContext<TData, unknown>) => {
         disabled={selection.disabled || (!checked && selection.selectedIds.size >= maxSelected)}
         aria-label='Select row'
         onClick={event => {
-          if (selection.disabled) return
-          const next = new Set(selection.selectedIds)
+          // Rows only redraw when their own selection changes, so read the selection as it is now.
+          const current = table.options.meta?.gridSelection?.selection ?? selection
+          if (current.disabled) return
+          const limit = current.maxSelected ?? Infinity
+          const next = new Set(current.selectedIds)
           const rows = table.getRowModel().rows
           const anchor = event.shiftKey ? rows.findIndex(item => item.id === lastSelectedIdRef.current) : -1
           if (anchor !== -1) {
@@ -94,17 +97,17 @@ const SelectionCell = <TData,>({ row, table }: CellContext<TData, unknown>) => {
             const start = Math.min(anchor, index)
             const end = Math.max(anchor, index)
             for (let position = start; position <= end; position += 1) {
-              if (next.size >= maxSelected) break
+              if (next.size >= limit) break
               const rangeRow = rows[position]
-              if (selection.canSelectId?.(rangeRow.id) !== false) next.add(rangeRow.id)
+              if (current.canSelectId?.(rangeRow.id) !== false) next.add(rangeRow.id)
             }
           } else if (next.has(id)) {
             next.delete(id)
-          } else if (next.size < maxSelected) {
+          } else if (next.size < limit) {
             next.add(id)
           }
           lastSelectedIdRef.current = row.id
-          selection.onSelectedIdsChange(next)
+          current.onSelectedIdsChange(next)
         }}
         onCheckedChange={() => undefined}
       />

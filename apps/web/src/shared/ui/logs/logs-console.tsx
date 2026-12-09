@@ -1,12 +1,14 @@
 'use client'
 
 import { ReactNode, useMemo } from 'react'
-import { IconArrowDown, IconLoader2, IconRefresh } from '@tabler/icons-react'
+import { IconArrowDown, IconRefresh } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
+import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Visible } from '@/components/ui/visible'
 import { useFollowOutput } from '@/hooks/use-follow-output'
+import { useRefreshConfirmation, type RefreshResult } from '@/hooks/use-refresh-confirmation'
 import { formatDateLocale } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { StateIllustration } from '@/shared/ui/state-illustration'
@@ -24,6 +26,7 @@ export const LogsConsole = ({
   isRefreshing = false,
   onRefresh,
   refreshDisabled = false,
+  refreshResult,
   emptyMessage,
   collectedAtPrefix = 'Collected',
   formatCollectedAt,
@@ -39,6 +42,8 @@ export const LogsConsole = ({
   isRefreshing?: boolean
   onRefresh?: () => void
   refreshDisabled?: boolean
+  /** Enables the success confirmation after a refresh the user requested. */
+  refreshResult?: RefreshResult
   emptyMessage: string
   collectedAtPrefix?: string
   formatCollectedAt?: (value: string) => string
@@ -51,6 +56,7 @@ export const LogsConsole = ({
   const output = log?.output || ''
   const parsedOutput = useMemo(() => parseLogOutput(output), [output])
   const { outputRef, onScroll, isAtBottom, scrollToLatest } = useFollowOutput<HTMLPreElement>(output, followOutput)
+  const refreshConfirmation = useRefreshConfirmation(isRefreshing, refreshResult)
 
   return (
     <div className={cn('grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-4', className)}>
@@ -65,19 +71,25 @@ export const LogsConsole = ({
             disabled={loading || !parsedOutput.text}
           />
           {onRefresh ? (
-            <Button
+            <MutationButton
               type='button'
               variant='ghost'
-              disabled={loading || refreshDisabled || isRefreshing}
-              onClick={onRefresh}
+              disabled={loading || refreshDisabled}
+              pending={isRefreshing}
+              pendingLabel='Refresh'
+              success={refreshResult ? refreshConfirmation.confirmed : undefined}
+              successLabel='Updated'
+              onClick={() => {
+                refreshConfirmation.begin()
+                onRefresh()
+              }}
             >
-              {isRefreshing ? (
-                <IconLoader2 className='size-4 motion-safe:animate-spin' />
-              ) : (
-                <IconRefresh className='size-4' />
-              )}
+              <IconRefresh
+                aria-hidden
+                className='size-4'
+              />
               Refresh
-            </Button>
+            </MutationButton>
           ) : null}
         </div>
       </div>
