@@ -34,6 +34,7 @@ const row = {
   status: 'running',
   lifecycleStage: 'ready',
   containerImage: 'image',
+  displaySize: { width: 1080, height: 2340 },
   apkPackageName: 'com.inventory',
   apkLabel: 'Stock scanner',
   updatedAt: '2026-11-21T00:00:00.000Z'

@@ -207,7 +207,9 @@ export const AppGalleryCard = ({
   quickAction?: ReactNode
 }) => {
   const focusSelection = useRef(false)
-  const screen = deviceScreenProps(useDeviceScreenRatio(launcher ? app?.id : undefined))
+  const screen = deviceScreenProps(
+    useDeviceScreenRatio(launcher ? app?.id : undefined, launcher ? app?.displaySize : undefined)
+  )
   const label = app?.ownerDisplayName ? `${app.name} · ${app.ownerDisplayName}` : (app?.name ?? '')
   const menuTrigger = launcher ? null : (
     <Button

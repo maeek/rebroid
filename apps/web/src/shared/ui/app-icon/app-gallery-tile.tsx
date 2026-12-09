@@ -16,13 +16,21 @@ import {
   DeviceStage,
   type DeviceFrameState
 } from '@/shared/ui/device-frame/device-frame'
+import { ExternalDeviceFrame, externalDeviceDetail } from '@/shared/ui/device-frame/external-device-frame'
 import { getHslColorFromCharCode } from '@/utils/hsl-from-text'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 
 export type AppGalleryCardData = Pick<
   RecentApp,
-  'id' | 'name' | 'icon' | 'status' | 'statusLabel' | 'ownerDisplayName' | 'canClone' | 'canViewSnapshot'
-> & { href?: string; connectionHref?: string; kindLabel?: string; detail?: string | null }
+  'id' | 'name' | 'icon' | 'status' | 'statusLabel' | 'ownerDisplayName' | 'canClone' | 'canViewSnapshot' | 'external'
+> & {
+  href?: string
+  connectionHref?: string
+  kindLabel?: string
+  detail?: string | null
+  /** Configured screen size, which sets the frame shape before the device has run. */
+  displaySize?: { width: number; height: number } | null
+}
 
 function RecentDeviceArtwork({ app }: { app: AppGalleryCardData }) {
   if (app.connectionHref) return <ExternalDeviceArtwork className='size-10' />
@@ -162,6 +170,18 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
         <Skeleton className='mt-1.5 h-3 w-14 max-w-full' />
       </div>
     )
+  if (app.external)
+    return (
+      <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
+        <DeviceStage>
+          <ExternalDeviceFrame state={app.external.state} />
+        </DeviceStage>
+        <DeviceTileCaption
+          name={app.name}
+          detail={app.ownerDisplayName ?? externalDeviceDetail(app.external.transport)}
+        />
+      </div>
+    )
   const statusLabel = capitalize(app.statusLabel ?? app.status ?? '')
   const tone = app.status ? getAppStatusTone(app.status, app.statusLabel) : 'neutral'
   const detail = app.ownerDisplayName ?? app.detail
@@ -181,11 +201,22 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
           />
         </DeviceFrame>
       </DeviceStage>
+      <DeviceTileCaption
+        name={app.name}
+        detail={detail}
+      />
+    </div>
+  )
+}
+
+function DeviceTileCaption({ name, detail }: { name: string; detail?: string | null }) {
+  return (
+    <>
       <span
         className='mt-2.5 line-clamp-2 w-full text-sm leading-5 font-medium [overflow-wrap:anywhere]'
-        title={app.name}
+        title={name}
       >
-        {app.name}
+        {name}
       </span>
       <span
         className='block h-4 w-full truncate text-xs leading-4 text-foreground-muted'
@@ -193,6 +224,6 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
       >
         {detail}
       </span>
-    </div>
+    </>
   )
 }

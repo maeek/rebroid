@@ -32,7 +32,10 @@ export const statusOptions = {
   verification: 'Verification required'
 }
 export const ownershipOptions = { all: 'All owners', mine: 'Owned by me', others: 'Owned by others' }
+/** `smart` puts running devices first, then names, and lets the gallery fill row gaps around wide screens. */
+export const defaultSort = 'smart'
 export const sortOptions = {
+  smart: 'Smart',
   name: 'Name A–Z',
   descending: 'Name Z–A',
   running: 'Running first',

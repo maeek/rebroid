@@ -1,5 +1,6 @@
-/* Device galleries size every tile from one frame width, so all stages in a row share a height.
-   Columns stretch to fill the row; a landscape device takes two of them. */
+/* Device galleries give every frame one screen height, so phones, portrait tablets and landscape screens stand on
+   the same baseline at their real shape. A tile is as wide as its frame and rows fill from the start edge.
+   `device-gallery-layout.ts` computes the same sizes for the virtualized gallery; keep the two in step. */
 .root {
   container: device-gallery / inline-size;
   min-inline-size: 0;
@@ -12,16 +13,45 @@
   /* Tiles have 0.375rem of padding on each side. */
   --device-frame-width: min(7.5rem, calc(var(--tile-width) - 0.75rem));
   --device-stage-height: calc(var(--device-frame-width) * 19 / 9);
-  display: grid;
-  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   column-gap: var(--gap-x);
   row-gap: 0.75rem;
 }
 
-.list > :has([data-device-orientation='landscape']),
-.list > [data-device-orientation='landscape'] {
-  grid-column: span 2;
+.list > li {
+  flex: none;
+  max-inline-size: 100%;
+}
+
+/* The element carrying the screen shape sizes the tile; extra lines under it wrap instead of widening it. */
+.list [data-device-orientation] {
+  inline-size: min(100cqi, calc(var(--device-stage-height) * var(--device-frame-ratio, 9 / 19) + 0.75rem));
+}
+
+.list [data-device-compact] {
+  inline-size: calc(var(--device-frame-width) + 0.75rem);
+}
+
+/* Positioned by the virtualized gallery, which sets each tile's width itself. */
+.virtual {
+  position: relative;
+  display: block;
+  /* Tiles sit at measured pixel offsets; until a resize is measured they must not widen the page. The margin
+     keeps focus rings and frame shadows at the edges visible. */
+  overflow: clip;
+  overflow-clip-margin: 0.5rem;
+}
+
+.virtual > li {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.virtual [data-device-orientation] {
+  inline-size: 100%;
 }
 
 @container device-gallery (min-width: 19rem) {
@@ -40,6 +70,5 @@
 @container device-gallery (min-width: 36rem) {
   .list {
     --device-frame-width: 7.5rem;
-    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
   }
 }

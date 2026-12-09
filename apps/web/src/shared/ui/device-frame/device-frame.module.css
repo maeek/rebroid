@@ -1,7 +1,7 @@
 /* A phone silhouette whose screen follows the device: lit while running, dimmed when idle, dark when off.
    The bezel and screen stay dark in every theme, like real hardware. */
-/* The stage is as tall as a portrait phone at the gallery's frame width. A frame fits the stage by its own screen shape:
-   tall phones fill the height, landscape screens fill the width and stand on the same bottom edge. */
+/* The stage is as tall as a portrait phone at the gallery's frame width. Every frame fills that height at its own screen
+   shape, so a gallery gives phones and tablets one top and bottom edge; a tile squeezed narrower shrinks to fit. */
 .stage {
   display: flex;
   align-items: flex-end;
@@ -14,14 +14,8 @@
   container-type: size;
 }
 
-[data-device-orientation='landscape'] .stage {
-  /* About two phones wide, so a tablet reads as bigger without dwarfing the row. */
-  --device-stage-max-width: calc(2 * var(--device-frame-width, 7.5rem) + 2.5rem);
-}
-
 .frame,
-.slot,
-.add {
+.slot {
   display: block;
   flex: none;
   box-sizing: border-box;
@@ -208,19 +202,20 @@
   background: #5b9dff;
 }
 
+/* The add slot spans the frame height, so it shares the row's top and bottom edges; its label sits where device
+   names do. */
+.addStage {
+  align-items: stretch;
+}
+
 .add {
-  --device-frame-ratio: 9 / 19;
   display: grid;
   place-items: center;
-  align-content: center;
-  gap: 0.5rem;
-  border: 1.5px dashed hsl(var(--foreground) / 20%);
+  flex: 1;
+  min-inline-size: 0;
+  border: 1.5px dashed hsl(var(--foreground) / 22%);
   border-radius: 1.375rem;
   color: hsl(var(--foreground-muted));
-  font-size: 0.75rem;
-  line-height: 1rem;
-  text-align: center;
-  padding-inline: 0.5rem;
   transition:
     border-color 160ms ease-out,
     color 160ms ease-out,
@@ -228,15 +223,31 @@
     transform 160ms ease-out;
 }
 
-:where(a:hover, a:focus-visible, button:hover, button:focus-visible) .add {
+/* Hover is gated to precise pointers: a tap on a phone would otherwise leave the tile lifted. */
+:where(a:focus-visible, button:focus-visible) .add {
   border-color: hsl(var(--primary) / 60%);
   color: hsl(var(--primary));
   background-color: hsl(var(--primary) / 5%);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  :where(a:hover, button:hover) .add {
+    border-color: hsl(var(--primary) / 60%);
+    color: hsl(var(--primary));
+    background-color: hsl(var(--primary) / 5%);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  :where(a:hover, a:focus-visible) .frame,
-  :where(a:hover, a:focus-visible, button:hover, button:focus-visible) .add {
+  :where(a:focus-visible) .frame,
+  :where(a:focus-visible, button:focus-visible) .add {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  :where(a:hover) .frame,
+  :where(a:hover, button:hover) .add {
     transform: translateY(-2px);
   }
 }

@@ -12,8 +12,9 @@ import { AppsListItem } from '@/features/applications/list/components/apps-list-
 import { AppsSelectionActions } from '@/features/applications/list/components/apps-selection-actions'
 import { useAppsListController } from '@/features/applications/list/components/use-apps-list-controller'
 import { managedDeviceSearchArtwork, externalDeviceSearchArtwork } from '@/shared/contracts/workspace-search'
+import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
-import { AppGalleryGrid } from '@/shared/ui/app-icon/app-gallery-grid'
+import { DeviceGallery, DeviceGalleryTile } from '@/shared/ui/app-icon/device-gallery'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -31,6 +32,7 @@ import {
   matchesInventory,
   readFilters,
   sortOptions,
+  defaultSort,
   sourceOptions,
   statusOptions,
   statusForDevice,
@@ -58,7 +60,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
   const params = useSearchParams()
   const filters = useMemo(() => readFilters(params), [params])
   const gallery = params.get('view') !== 'list'
-  const sort = params.get('sort') ?? 'name'
+  const sort = Object.hasOwn(sortOptions, params.get('sort') ?? '') ? params.get('sort')! : defaultSort
   const userId = managed.currentOwnerUserId
   const inventoryFilter = useCallback(
     (app: AppGalleryItem) => matchesInventory(app, filters, userId),
@@ -80,7 +82,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
             const difference = (openedAt[b.id] ?? -1) - (openedAt[a.id] ?? -1)
             if (difference) return difference
           }
-          if (sort === 'running') {
+          if (sort === 'running' || sort === 'smart') {
             const running = (device: typeof a) =>
               device.kind === 'managed' ? device.running : device.connection.state === 'ready'
             const difference = Number(running(b)) - Number(running(a))
@@ -94,9 +96,12 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
     [visibleApps, external, filters, userId, sort, openedAt]
   )
   const pageSize = 30
+  const screenRatios = useDeviceScreenRatios()
   const managedRows = rows.filter(device => device.kind === 'managed')
   const externalRows = rows.filter(device => device.kind === 'external')
   const groupPage = (key: string, count: number) => {
+    // The gallery mounts only the rows near the viewport, so it shows every device on one page.
+    if (gallery) return { start: 0, end: count, page: 1, total: 1, key }
     const total = Math.max(1, Math.ceil(count / pageSize))
     const page = Math.min(total, Math.max(1, Number.parseInt(params.get(key) ?? '1', 10) || 1))
     return { start: (page - 1) * pageSize, end: page * pageSize, page, total, key }
@@ -131,7 +136,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
     if (
       !value ||
       value === 'all' ||
-      (name === 'sort' && value === 'name') ||
+      (name === 'sort' && value === defaultSort) ||
       (name === 'view' && value === 'gallery') ||
       ((name === 'page' || name === 'externalPage') && value === '1')
     )
@@ -222,14 +227,12 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
           canPreview={!!external?.canPreview}
           identifier={identifier}
           primaryAction={primary.href ? { label: primary.label, href: primary.href } : undefined}
+          inactive={c.isManaging}
         />
       )
     const match = packageMatch(device, filters.query)
     return (
-      <li
-        key={'managed:' + device.id}
-        className='min-w-0'
-      >
+      <DeviceGalleryTile key={'managed:' + device.id}>
         <AppsListItem
           liveScreenHref={primary.label === 'Open live screen' ? primary.href : null}
           app={device}
@@ -245,15 +248,24 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
         />
         {match && (
           <p
-            className='truncate px-1.5 text-center text-xs text-foreground-muted'
+            className='w-0 min-w-full truncate px-1.5 text-center text-xs text-foreground-muted'
             title={match}
           >
             {match}
           </p>
         )}
-      </li>
+      </DeviceGalleryTile>
     )
   }
+  const galleryItems = (devices: typeof rows) =>
+    devices.map(device => ({
+      key: device.kind + ':' + device.id,
+      ratio: resolveDeviceScreenRatio(
+        screenRatios[device.id],
+        device.kind === 'managed' ? device.displaySize : device.connection.displaySize
+      ),
+      node: renderDevice(device)
+    }))
   const pagination = (label: string, { page, total, key }: typeof managedPage) =>
     total > 1 && (
       <nav
@@ -373,6 +385,30 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
       </PageContent>
     </StandardPage>
   )
+  const canSelect = managedRows.length > 0 && (managed.canStop || managed.canDelete)
+  const selectionBar = (heading: ReactNode) => (
+    <DataGridSelectionBar
+      active={c.isManaging}
+      count={c.selectionCount}
+      heading={heading}
+      idle={null}
+      toggle={
+        <Button
+          variant={c.isManaging ? 'ghost' : 'outline'}
+          size='sm'
+          aria-label={c.isManaging ? 'Done' : 'Select virtual devices'}
+          aria-pressed={c.isManaging}
+          disabled={c.isBulkWorking}
+          onClick={c.isManaging ? c.exitManageMode : () => c.startManaging()}
+        >
+          {!c.isManaging && <IconListCheck aria-hidden />}
+          {c.isManaging ? 'Done' : 'Select'}
+        </Button>
+      }
+    >
+      <AppsSelectionActions />
+    </DataGridSelectionBar>
+  )
   return (
     <AppsListProvider value={c}>
       {hasInventory ? (
@@ -420,78 +456,78 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
             role='region'
             className='grid min-w-0 gap-7'
           >
-            {managedRows.length > 0 && (
+            {gallery && (rows.length > 0 || managed.canCreate || canConnectMore) && (
               <section
-                aria-label='Virtual devices'
+                aria-label='Devices'
                 className='@container/gallery grid min-w-0 gap-3'
               >
-                {managed.canStop || managed.canDelete ? (
-                  <DataGridSelectionBar
-                    active={c.isManaging}
-                    count={c.selectionCount}
-                    heading={<h2 className='font-medium'>Virtual devices</h2>}
-                    idle={null}
-                    toggle={
-                      <Button
-                        variant={c.isManaging ? 'ghost' : 'outline'}
-                        size='sm'
-                        aria-label={c.isManaging ? 'Done' : 'Select virtual devices'}
-                        aria-pressed={c.isManaging}
-                        disabled={c.isBulkWorking}
-                        onClick={c.isManaging ? c.exitManageMode : () => c.startManaging()}
-                      >
-                        {!c.isManaging && <IconListCheck aria-hidden />}
-                        {c.isManaging ? 'Done' : 'Select'}
-                      </Button>
-                    }
-                  >
-                    <AppsSelectionActions />
-                  </DataGridSelectionBar>
+                <h2 className='sr-only'>All devices</h2>
+                {canSelect && <div className='flex min-w-0'>{selectionBar(null)}</div>}
+                <DeviceGallery
+                  label='Devices'
+                  pack={sort === 'smart'}
+                  items={[
+                    ...galleryItems(rows),
+                    ...(managed.canCreate
+                      ? [
+                          {
+                            key: 'add:managed',
+                            ratio: 'compact' as const,
+                            node: (
+                              <AddDeviceTile
+                                href='/devices/new?kind=managed'
+                                label='New virtual device'
+                              />
+                            )
+                          }
+                        ]
+                      : []),
+                    ...(canConnectMore
+                      ? [
+                          {
+                            key: 'add:external',
+                            ratio: 'compact' as const,
+                            node: (
+                              <AddDeviceTile
+                                href={connectDeviceHref}
+                                label='Connect a phone'
+                              />
+                            )
+                          }
+                        ]
+                      : [])
+                  ]}
+                />
+              </section>
+            )}
+            {!gallery && managedRows.length > 0 && (
+              <section
+                aria-label='Virtual devices'
+                className='grid min-w-0 gap-3'
+              >
+                {canSelect ? (
+                  selectionBar(<h2 className='font-medium'>Virtual devices</h2>)
                 ) : (
                   <h2 className='font-medium'>Virtual devices</h2>
                 )}
-                {gallery ? (
-                  <AppGalleryGrid label='Virtual devices'>
-                    {managedRows.slice(managedPage.start, managedPage.end).map(renderDevice)}
-                    {managed.canCreate && managedPage.page === managedPage.total && (
-                      <AddDeviceTile
-                        href='/devices/new?kind=managed'
-                        label='New virtual device'
-                      />
-                    )}
-                  </AppGalleryGrid>
-                ) : (
-                  <ul className='divide-y divide-surface-border rounded-panel border border-surface-border bg-surface-panel'>
-                    {managedRows.slice(managedPage.start, managedPage.end).map(renderDevice)}
-                  </ul>
-                )}
+                <ul className='divide-y divide-surface-border rounded-panel border border-surface-border bg-surface-panel'>
+                  {managedRows.slice(managedPage.start, managedPage.end).map(renderDevice)}
+                </ul>
                 {pagination('Virtual devices', managedPage)}
               </section>
             )}
-            {externalRows.length > 0 && (
+            {!gallery && externalRows.length > 0 && (
               <section
                 aria-label='External devices'
-                className='@container/gallery grid min-w-0 gap-3'
+                className='grid min-w-0 gap-3'
               >
                 <h2 className='font-medium'>External devices</h2>
-                {gallery ? (
-                  <AppGalleryGrid label='External devices'>
-                    {externalRows.slice(externalPage.start, externalPage.end).map(renderDevice)}
-                    {canConnectMore && externalPage.page === externalPage.total && (
-                      <AddDeviceTile
-                        href={connectDeviceHref}
-                        label='Connect a phone'
-                      />
-                    )}
-                  </AppGalleryGrid>
-                ) : (
-                  <ul
-                    aria-label='External devices'
-                    className='divide-y divide-surface-border rounded-panel border border-surface-border bg-surface-panel'
-                  >
-                    {externalRows.slice(externalPage.start, externalPage.end).map(renderDevice)}
-                  </ul>
-                )}
+                <ul
+                  aria-label='External devices'
+                  className='divide-y divide-surface-border rounded-panel border border-surface-border bg-surface-panel'
+                >
+                  {externalRows.slice(externalPage.start, externalPage.end).map(renderDevice)}
+                </ul>
                 {pagination('External devices', externalPage)}
               </section>
             )}

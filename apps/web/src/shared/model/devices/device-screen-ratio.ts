@@ -55,12 +55,30 @@ export function rememberDeviceScreenRatio(deviceId: string, width: number, heigh
 }
 
 /** The screen shape for a device: a known display size wins, then the last measured preview. */
-export function useDeviceScreenRatio(deviceId: string | undefined, displaySize?: { width: number; height: number }) {
+export function useDeviceScreenRatio(
+  deviceId: string | undefined,
+  displaySize?: { width: number; height: number } | null
+) {
   const remembered = useSyncExternalStore(
     subscribe,
     () => (deviceId ? read()[deviceId] : undefined),
     () => undefined
   )
+  return resolveDeviceScreenRatio(remembered, displaySize)
+}
+
+const noRatios: Record<string, number> = {}
+
+/** Every remembered screen shape, for layouts that place many devices at once. */
+export function useDeviceScreenRatios() {
+  return useSyncExternalStore(subscribe, read, () => noRatios)
+}
+
+/** A known display size wins over the last measured preview. */
+export function resolveDeviceScreenRatio(
+  remembered: number | undefined,
+  displaySize?: { width: number; height: number } | null
+) {
   if (displaySize?.width && displaySize.height) return displaySize.width / displaySize.height
   return remembered
 }

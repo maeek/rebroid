@@ -18,6 +18,9 @@ export type DeviceFrameStatus = {
 
 export type DeviceOrientation = 'portrait' | 'landscape'
 
+/** Healthy and resting states read from the screen itself (lit or dimmed); only work and problems get a visible chip. */
+const quietTones = new Set<DeviceFrameTone>(['neutral', 'success'])
+
 /**
  * Props for the element that holds a device tile. They share the screen shape with every frame and overlay inside it,
  * and mark landscape tiles so a gallery grid can give them two columns.
@@ -90,7 +93,8 @@ export function DeviceFrame({
           aria-hidden='true'
           className={styles.camera}
         />
-        {status ? (
+        {status && quietTones.has(status.tone) ? <span className='sr-only'>{status.title ?? status.label}</span> : null}
+        {status && !quietTones.has(status.tone) ? (
           <span
             data-tone={status.tone}
             title={status.title ?? status.label}
@@ -119,17 +123,20 @@ export function DeviceFrameSkeleton({ className }: { className?: string }) {
   )
 }
 
-/** A dashed frame that invites adding another device; place it inside a link or button. */
+/** A compact dashed target that invites adding another device, with its label where device names sit. Place it
+ *  inside a link or button. */
 export function DeviceFrameAdd({ label }: { label: string }) {
   return (
-    <DeviceStage>
-      <span className={styles.add}>
-        <IconPlus
-          aria-hidden='true'
-          className='size-5'
-        />
-        <span>{label}</span>
-      </span>
-    </DeviceStage>
+    <>
+      <DeviceStage className={styles.addStage}>
+        <span className={styles.add}>
+          <IconPlus
+            aria-hidden='true'
+            className='size-5'
+          />
+        </span>
+      </DeviceStage>
+      <span className='mt-2.5 line-clamp-2 w-full text-center text-sm leading-5 text-foreground-muted'>{label}</span>
+    </>
   )
 }

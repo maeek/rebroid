@@ -1,7 +1,6 @@
 'use client'
 
 import { useId, useRef, useState } from 'react'
-import { IconDeviceMobile, IconPlugConnectedX } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { focusRingClassName } from '@/components/ui/surface'
@@ -16,27 +15,15 @@ import {
 import { externalDeviceHref, externalDeviceStatusLabel } from '@/shared/model/applications/external-device-links'
 import { rememberDeviceScreenRatio, useDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
 import { DeviceScreenImage, type DeviceScreenPreview } from '@/shared/ui/app-icon/app-gallery-tile'
+import { useDeviceGalleryItemProps } from '@/shared/ui/app-icon/device-gallery'
 import {
-  DeviceFrame,
   DeviceFrameSlot,
   deviceQuickActionClassName,
   DeviceStage,
-  deviceScreenProps,
-  type DeviceFrameState,
-  type DeviceFrameStatus
+  deviceScreenProps
 } from '@/shared/ui/device-frame/device-frame'
+import { ExternalDeviceFrame, externalDeviceDetail } from '@/shared/ui/device-frame/external-device-frame'
 
-const frameStatus: Record<ExternalDevice['connection']['state'], DeviceFrameStatus> = {
-  disconnected: { label: 'Disconnected', tone: 'warning' },
-  connecting: { label: 'Connecting…', tone: 'info' },
-  awaiting_android_approval: { label: 'Approve on phone', tone: 'info' },
-  awaiting_usb_replug: { label: 'Replug USB', tone: 'warning' },
-  awaiting_verification: { label: 'Verify', tone: 'info' },
-  ready: { label: 'Connected', tone: 'success' },
-  offline: { label: 'Offline', tone: 'warning' }
-}
-
-const transportLabel: Record<ExternalDevice['transport'], string> = { usb: 'USB', tcp: 'Wi-Fi' }
 const refreshIntervalMs = 60_000
 
 /** The phone's screen, captured while its tile is near the viewport and refreshed every minute. */
@@ -74,6 +61,7 @@ export function ExternalDeviceInventoryTile({
   canUse,
   canPreview,
   primaryAction,
+  inactive = false,
   identifier
 }: {
   device: ExternalDevice
@@ -81,49 +69,53 @@ export function ExternalDeviceInventoryTile({
   canPreview: boolean
   primaryAction?: { label: string; href: string }
   identifier?: string
+  /** Steps aside while virtual devices are being selected, since external ones cannot join a bulk action. */
+  inactive?: boolean
 }) {
   const statusId = useId()
   const tile = useRef<HTMLLIElement>(null)
+  const gallery = useDeviceGalleryItemProps()
   const state = device.connection.state
   const attachmentId = canUse && canPreview && state === 'ready' ? device.connection.attachmentId : null
   const visible = useInView(tile, !!attachmentId)
   const preview = useExternalScreenPreview(device, attachmentId, visible)
   const screen = deviceScreenProps(useDeviceScreenRatio(device.id, device.connection.displaySize ?? undefined))
-  const offline = state === 'disconnected' || state === 'offline'
-  let frameState: DeviceFrameState = 'idle'
-  if (state === 'ready') frameState = 'live'
-  else if (offline) frameState = 'off'
-  const detail = [transportLabel[device.transport], identifier].filter(Boolean).join(' · ')
+  const detail = externalDeviceDetail(device.transport, identifier)
   const deviceHref = externalDeviceHref(device.id)
   const quickAction = primaryAction && primaryAction.href !== deviceHref ? primaryAction : undefined
-  const Icon = offline ? IconPlugConnectedX : IconDeviceMobile
   return (
     <li
-      ref={tile}
       data-external-device={device.id}
-      className='group/launcher relative min-w-0 rounded-panel'
+      inert={inactive || undefined}
+      className={cn(
+        'group/launcher relative min-w-0 rounded-panel transition-opacity duration-150',
+        inactive && 'opacity-40'
+      )}
       {...screen}
+      {...gallery}
+      ref={element => {
+        tile.current = element
+        const release = gallery?.ref(element)
+        return () => {
+          tile.current = null
+          release?.()
+        }
+      }}
     >
       <Link
         href={deviceHref}
         prefetch={false}
+        tabIndex={inactive ? -1 : undefined}
         aria-label={identifier ? `Open ${device.name} (${identifier})` : `Open ${device.name}`}
         aria-describedby={statusId}
         className={cn(focusRingClassName, 'block rounded-panel touch:select-none')}
       >
         <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
           <DeviceStage>
-            <DeviceFrame
-              state={frameState}
-              status={{ ...frameStatus[state], title: externalDeviceStatusLabel[state] }}
+            <ExternalDeviceFrame
+              state={state}
               media={preview ? <DeviceScreenImage preview={preview} /> : undefined}
-            >
-              <Icon
-                aria-hidden
-                className='size-6'
-                stroke={1.5}
-              />
-            </DeviceFrame>
+            />
           </DeviceStage>
           <span
             className='mt-2.5 line-clamp-2 w-full text-sm leading-5 font-medium [overflow-wrap:anywhere]'

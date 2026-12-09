@@ -181,7 +181,7 @@ export function AppWorkflowRunHistory({
         disabled={loading}
         searchActions={
           <PlatformPageRefreshButton
-            className='max-sm:size-11'
+            className='max-sm:size-(--page-header-control-visual-size) max-sm:min-w-(--page-header-control-visual-size)'
             isRefreshing={refreshing || query.isRefetching}
             refreshResult={refreshResult}
             disabled={pending}

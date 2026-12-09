@@ -21,6 +21,7 @@ import { PageBreadcrumbRow, PageHomeLink, pageBackButtonClassName } from '@/shar
 import { AppResourceBreadcrumbs } from './app-resource-breadcrumbs'
 import { AppViewerPlacementButton } from './app-viewer-placement-button'
 import { MobileDeviceActionSlot, MobileDeviceViewerButton } from './mobile-device-action-slot'
+import { useSideViewerFits } from './use-side-viewer-fits'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
 type WorkspaceView = AppResourceView | 'connection'
@@ -63,7 +64,10 @@ export const AppDeviceLayout = ({
   const exitButton = useRef<HTMLButtonElement>(null)
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null)
   const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null)
-  const stacked = placement === 'top'
+  const layoutRef = useRef<HTMLDivElement>(null)
+  const sideFits = useSideViewerFits(layoutRef)
+  // The saved placement is a preference; without room beside the content the viewer stacks on top regardless.
+  const stacked = placement === 'top' || !sideFits
 
   const selectPane = (next: MobilePane) => {
     if (next === pane) return
@@ -106,6 +110,7 @@ export const AppDeviceLayout = ({
   // Grid placement keeps the viewer in the same DOM position across layout changes.
   return (
     <div
+      ref={layoutRef}
       data-mobile-pane={pane}
       className={cn(
         'app-device-layout grid w-full min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-x-6 gap-y-(--app-device-row-gap) [overflow-anchor:none] [reading-flow:grid-rows]',
@@ -127,7 +132,7 @@ export const AppDeviceLayout = ({
           <Breadcrumb className='min-w-0 flex-[1_1_7rem]'>
             <BreadcrumbList className='min-h-11 flex-nowrap gap-1.5'>
               <BreadcrumbItem className='shrink-0'>
-                <PageHomeLink className='-me-3' />
+                <PageHomeLink />
               </BreadcrumbItem>
               <BreadcrumbSeparator className='shrink-0' />
               <BreadcrumbItem
@@ -136,7 +141,7 @@ export const AppDeviceLayout = ({
               >
                 <div
                   aria-hidden='true'
-                  className='shrink-0'
+                  className='flex shrink-0'
                 >
                   {externalDevice && <ExternalDeviceArtwork />}
                   {app && (
@@ -187,13 +192,15 @@ export const AppDeviceLayout = ({
         <div className='hidden min-w-0 flex-1 lg:flex'>
           <AppResourceBreadcrumbs appName={name} />
         </div>
-        <div className='hidden min-h-(--page-header-control-size) shrink-0 items-center lg:flex'>
-          <AppViewerPlacementButton
-            placement={placement}
-            onPlacementChange={setPlacement}
-            disabled={loading}
-          />
-        </div>
+        {sideFits ? (
+          <div className='hidden min-h-(--page-header-control-size) shrink-0 items-center lg:flex'>
+            <AppViewerPlacementButton
+              placement={placement}
+              onPlacementChange={setPlacement}
+              disabled={loading}
+            />
+          </div>
+        ) : null}
       </PageBreadcrumbRow>
       {pane === 'device' ? (
         <div className='col-start-1 row-start-1 h-(--mobile-device-header-height) min-w-0 px-(--page-inline-gutter) pt-(--page-header-top-inset) lg:hidden'>

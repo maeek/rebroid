@@ -38,7 +38,7 @@ export const ViewerSplash = ({
   }
 
   return (
-    <main className='flex min-h-screen items-center justify-center bg-background p-6 text-foreground'>
+    <main className='flex min-h-dvh items-center justify-center bg-background p-6 text-foreground'>
       <StateView
         kind={loading ? 'loading' : 'unavailable'}
         scope='immersive'

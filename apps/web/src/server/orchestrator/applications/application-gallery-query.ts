@@ -32,6 +32,7 @@ export const listApplicationGallery = async (user: GalleryUser): Promise<Applica
       status,
       lifecycleStage,
       containerImage,
+      displaySize,
       apkLabel,
       apkPackageName,
       updatedAt
@@ -44,6 +45,7 @@ export const listApplicationGallery = async (user: GalleryUser): Promise<Applica
       status,
       lifecycleStage,
       containerImage,
+      displaySize,
       apkLabel,
       apkPackageName,
       updatedAt,

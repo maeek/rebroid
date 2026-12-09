@@ -62,51 +62,50 @@ export function DevicesLoading() {
         aria-label='Loading devices'
         className='grid min-w-0 gap-3'
       >
-        <div className='grid min-w-0 gap-7'>
-          {source !== 'external' && (
-            <section
-              aria-label='Virtual devices'
-              className='@container/gallery grid min-w-0 gap-3'
-            >
-              <div className='flex h-[calc(var(--page-header-control-size)+0.5rem)] items-center gap-2'>
-                <h2 className='font-medium'>Virtual devices</h2>
+        {gallery ? (
+          <section
+            aria-label='Devices'
+            className='@container/gallery grid min-w-0 gap-3'
+          >
+            {source !== 'external' && (
+              <div className='flex h-[calc(var(--page-header-control-size)+0.5rem)] items-center'>
                 <Skeleton className='h-(--page-header-control-size) w-20' />
               </div>
-              {gallery ? (
-                <AppGalleryGrid label='Virtual devices'>
-                  {[0, 1, 2].map(position => (
-                    <AppGalleryCard
-                      key={position}
-                      launcher
-                    />
-                  ))}
-                </AppGalleryGrid>
-              ) : (
+            )}
+            <AppGalleryGrid label='Devices'>
+              {[0, 1, 2, 3].map(position => (
+                <AppGalleryCard
+                  key={position}
+                  launcher
+                />
+              ))}
+            </AppGalleryGrid>
+          </section>
+        ) : (
+          <div className='grid min-w-0 gap-7'>
+            {source !== 'external' && (
+              <section
+                aria-label='Virtual devices'
+                className='grid min-w-0 gap-3'
+              >
+                <div className='flex h-[calc(var(--page-header-control-size)+0.5rem)] items-center gap-2'>
+                  <h2 className='font-medium'>Virtual devices</h2>
+                  <Skeleton className='h-(--page-header-control-size) w-20' />
+                </div>
                 <Skeleton className='h-16' />
-              )}
-            </section>
-          )}
-          {source !== 'managed' && (
-            <section
-              aria-label='External devices'
-              className='@container/gallery grid min-w-0 gap-3'
-            >
-              <h2 className='font-medium'>External devices</h2>
-              {gallery ? (
-                <AppGalleryGrid label='External devices'>
-                  {[0, 1, 2].map(position => (
-                    <AppGalleryCard
-                      key={position}
-                      launcher
-                    />
-                  ))}
-                </AppGalleryGrid>
-              ) : (
+              </section>
+            )}
+            {source !== 'managed' && (
+              <section
+                aria-label='External devices'
+                className='grid min-w-0 gap-3'
+              >
+                <h2 className='font-medium'>External devices</h2>
                 <Skeleton className='h-16' />
-              )}
-            </section>
-          )}
-        </div>
+              </section>
+            )}
+          </div>
+        )}
       </div>
     </DataGridWorkspace>
   )

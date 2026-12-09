@@ -49,7 +49,8 @@ export const AppsListItem = ({
         ownerDisplayName: showOwner ? (app.ownerDisplayName ?? 'Unknown owner') : null,
         detail: detail ?? app.apkLabel ?? app.apkPackageName,
         canClone,
-        canViewSnapshot
+        canViewSnapshot,
+        displaySize: app.displaySize
       }}
       disabled={isBulkWorking}
       selection={

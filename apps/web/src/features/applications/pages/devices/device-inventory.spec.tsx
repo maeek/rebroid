@@ -29,7 +29,7 @@ const inventory = (partial = false, enrollOnly = false, onRegister = (_scope: Re
 beforeEach(() => {
   navigation.params = new URLSearchParams()
 })
-it('puts the managed tiles above the external phone screens and keeps tile actions in the context menu', async () => {
+it('shows virtual and external devices in one gallery and keeps tile actions in the context menu', async () => {
   navigation.params = new URLSearchParams({ q: 'warehouse scanner' })
   inventory()
   const results = screen.getByRole('region', { name: 'Device results' })
@@ -37,7 +37,7 @@ it('puts the managed tiles above the external phone screens and keeps tile actio
     within(results)
       .getAllByRole('heading')
       .map(heading => heading.textContent)
-  ).toEqual(['Virtual devices', 'External devices'])
+  ).toEqual(['All devices'])
   const tile = within(results).getByRole('link', { name: 'Open Warehouse scanner' })
   expect(tile).toBeVisible()
   expect(within(results).queryByRole('button', { name: 'Actions for Warehouse scanner' })).toBeNull()
@@ -53,7 +53,8 @@ it('puts the managed tiles above the external phone screens and keeps tile actio
     })
   ).toBeVisible()
   fireEvent.keyDown(screen.getByRole('menu', { name: 'Actions for Warehouse scanner' }), { key: 'Escape' })
-  expect(within(results).getByRole('region', { name: 'External devices' })).toBeVisible()
+  expect(within(results).getByRole('list', { name: 'Devices' })).toBeVisible()
+  expect(within(results).getAllByText(/^External · /).length).toBeGreaterThan(0)
   expect(within(results).getByRole('link', { name: 'Open live screen — Warehouse scanner' })).toHaveAttribute(
     'href',
     expect.stringContaining('/devices/external/')
@@ -101,8 +102,8 @@ it('selects only managed targets and keeps external devices outside Stop/Delete 
   expect(screen.getByRole('menuitem', { name: 'Delete 2 items' })).not.toHaveAttribute('aria-disabled', 'true')
   fireEvent.click(screen.getByRole('menuitem', { name: 'Clear selection' }))
   expect(screen.getByText('0 selected')).toBeVisible()
-  const phone = screen.getByRole('region', { name: 'External devices' })
-  expect(within(phone).queryByRole('button', { name: /Select/ })).toBeNull()
+  // External devices cannot join a bulk action, so they step aside while selecting.
+  expect(screen.getByRole('link', { name: /^Open Warehouse scanner \(/ })).toHaveAttribute('tabindex', '-1')
 })
 it('preserves usable devices on a missing source and offers retry', () => {
   inventory(true)
@@ -134,5 +135,5 @@ it.each([true, false])('offers one recovery action when both sources fail (empty
   expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(1)
   expect(screen.queryByText('No devices yet')).toBeNull()
   expect(screen.getByText(empty ? 'Device list unavailable' : 'Device list could not be refreshed')).toBeVisible()
-  expect(Boolean(screen.queryByRole('region', { name: 'Virtual devices' }))).toBe(!empty)
+  expect(Boolean(screen.queryByRole('region', { name: 'Devices' }))).toBe(!empty)
 })
