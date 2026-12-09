@@ -28,6 +28,9 @@ const applicationNavigationColumns = {
   ownerUserId: true,
   status: true,
   lifecycleStage: true,
+  // Read to derive the configured display size.
+  runtimeKind: true,
+  containerArgs: true,
 } as const;
 
 type ViewerRuntime = Pick<

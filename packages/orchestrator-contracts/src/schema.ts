@@ -3541,6 +3541,10 @@ export interface components {
             /** @description Revision of stored app detail, excluding viewer activity. */
             detailRevision?: string;
         };
+        AndroidApplicationDisplaySizeDto: {
+            width: number;
+            height: number;
+        };
         AndroidApplicationGalleryRowDto: {
             /** @enum {string} */
             kind: "managed";
@@ -3553,6 +3557,8 @@ export interface components {
             status: "provisioning" | "running" | "stopped" | "error" | "removing" | "removed";
             /** @enum {string} */
             lifecycleStage: "queued" | "image_checking" | "image_pulling" | "volume_creating" | "network_creating" | "orchestrator_network_connecting" | "container_creating" | "container_starting" | "android_booting" | "apk_installing" | "ready" | "stopping" | "stopped" | "removing" | "removed" | "error";
+            /** @description Configured screen size, so previews keep the device shape before it has run. Null when the image decides it. */
+            displaySize: components["schemas"]["AndroidApplicationDisplaySizeDto"] | null;
             containerImage: string;
             apkPackageName: string | null;
             apkLabel?: string | null;
@@ -3581,6 +3587,8 @@ export interface components {
             status: "provisioning" | "running" | "stopped" | "error" | "removing" | "removed";
             /** @enum {string} */
             lifecycleStage: "queued" | "image_checking" | "image_pulling" | "volume_creating" | "network_creating" | "orchestrator_network_connecting" | "container_creating" | "container_starting" | "android_booting" | "apk_installing" | "ready" | "stopping" | "stopped" | "removing" | "removed" | "error";
+            /** @description Configured screen size, so previews keep the device shape before it has run. Null when the image decides it. */
+            displaySize: components["schemas"]["AndroidApplicationDisplaySizeDto"] | null;
         };
         AndroidApplicationSummaryResponseDto: {
             /** @enum {string} */

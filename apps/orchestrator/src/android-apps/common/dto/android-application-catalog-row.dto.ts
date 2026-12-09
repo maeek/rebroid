@@ -1,10 +1,29 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/android-application-core/redroid-runtime';
 import { ManagedAndroidDeviceDto } from './managed-android-device.dto';
 import type { AndroidApplication } from '../../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
+
+const configuredDisplaySize = (
+  app: AndroidApplication,
+): AndroidApplicationDisplaySizeDto | null => {
+  if (app.runtimeKind !== 'redroid') return null;
+  const { width, height } = getRedroidDisplayDimensionsFromArgs(
+    app.containerArgs,
+  );
+  return { width, height };
+};
+
+export class AndroidApplicationDisplaySizeDto {
+  @ApiProperty({ type: 'integer', minimum: 1 })
+  width!: number;
+
+  @ApiProperty({ type: 'integer', minimum: 1 })
+  height!: number;
+}
 
 export class AndroidApplicationNavigationRowDto extends ManagedAndroidDeviceDto {
   @ApiProperty()
@@ -22,6 +41,14 @@ export class AndroidApplicationNavigationRowDto extends ManagedAndroidDeviceDto 
   @ApiProperty({ enum: AndroidApplicationLifecycleStage })
   lifecycleStage!: AndroidApplicationLifecycleStage;
 
+  @ApiProperty({
+    type: () => AndroidApplicationDisplaySizeDto,
+    nullable: true,
+    description:
+      'Configured screen size, so previews keep the device shape before it has run. Null when the image decides it.',
+  })
+  displaySize!: AndroidApplicationDisplaySizeDto | null;
+
   static fromEntity(
     app: AndroidApplication,
   ): AndroidApplicationNavigationRowDto {
@@ -33,6 +60,7 @@ export class AndroidApplicationNavigationRowDto extends ManagedAndroidDeviceDto 
       ownerUserId,
       status,
       lifecycleStage,
+      displaySize: configuredDisplaySize(app),
     };
   }
 }

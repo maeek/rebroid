@@ -13148,6 +13148,23 @@
           "updatedAt"
         ]
       },
+      "AndroidApplicationDisplaySizeDto": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "width",
+          "height"
+        ]
+      },
       "AndroidApplicationGalleryRowDto": {
         "type": "object",
         "properties": {
@@ -13218,6 +13235,15 @@
               "error"
             ]
           },
+          "displaySize": {
+            "nullable": true,
+            "description": "Configured screen size, so previews keep the device shape before it has run. Null when the image decides it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AndroidApplicationDisplaySizeDto"
+              }
+            ]
+          },
           "containerImage": {
             "type": "string"
           },
@@ -13242,6 +13268,7 @@
           "ownerUserId",
           "status",
           "lifecycleStage",
+          "displaySize",
           "containerImage",
           "apkPackageName",
           "updatedAt"
@@ -13355,6 +13382,15 @@
               "removed",
               "error"
             ]
+          },
+          "displaySize": {
+            "nullable": true,
+            "description": "Configured screen size, so previews keep the device shape before it has run. Null when the image decides it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AndroidApplicationDisplaySizeDto"
+              }
+            ]
           }
         },
         "required": [
@@ -13364,7 +13400,8 @@
           "name",
           "ownerUserId",
           "status",
-          "lifecycleStage"
+          "lifecycleStage",
+          "displaySize"
         ]
       },
       "AndroidApplicationSummaryResponseDto": {
