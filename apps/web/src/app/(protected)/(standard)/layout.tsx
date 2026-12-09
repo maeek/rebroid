@@ -4,8 +4,10 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { PinnedViewerProvider } from '@/features/applications/viewer/mini-player/pinned-viewer-provider'
 import { ProtectedShell } from '@/features/shell/components/protected-shell'
 import { ConsoleWorkflowShortcuts } from '@/features/shortcuts/workflow-shortcuts'
+import { firstPaintBudgetMs, settleWithin } from '@/lib/async/settle-within'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { toShellUser } from '@/server/auth/shell-user'
+import { listVisibleRecentApps } from '@/server/recent-apps/service'
 import {
   parseSidebarCollapsed,
   shortcutsCollapsedCookie,
@@ -13,7 +15,13 @@ import {
 } from '@/shared/model/settings/sidebar-preference'
 
 export default async function FilesLayout({ children }: { children: React.ReactNode }) {
-  const [user, requestCookies] = await Promise.all([getCurrentUser(), cookies()])
+  const [user, requestCookies, initialRecentApps] = await Promise.all([
+    getCurrentUser(),
+    cookies(),
+    // In the first paint the device list does not push the sections below it. The navigation polls for it anyway, so
+    // a slow answer is simply left to that.
+    settleWithin(listVisibleRecentApps(), firstPaintBudgetMs)
+  ])
   const initialSidebarCollapsed = parseSidebarCollapsed(requestCookies.get(sidebarCollapsedCookie)?.value)
 
   return (
@@ -29,6 +37,7 @@ export default async function FilesLayout({ children }: { children: React.ReactN
             </Suspense>
           }
           initialSidebarCollapsed={initialSidebarCollapsed}
+          initialRecentApps={initialRecentApps?.value}
         >
           {children}
         </ProtectedShell>
