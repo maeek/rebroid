@@ -13,8 +13,11 @@ import { cn } from '@/lib/utils'
 import { rankSearchItems, useGridSearchRows } from '@/shared/ui/workspace-search/search-context'
 import { DataGridColumnVisibilityMenu } from './data-grid-column-visibility'
 import { DataGridSelectionSlot } from './data-grid-selection-bar'
+import { getCompactSlot } from './data-grid-slots'
 import { DataGridTable } from './data-grid-table'
 import { useDataGridTable } from './use-data-grid-table'
+import type { DataGridLoadMore } from './data-grid-load-more'
+import type { DataGridDensity } from './use-grid-density'
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -24,6 +27,10 @@ declare module '@tanstack/react-table' {
     /** A title opts the grid into a settings layout at narrow content widths. */
     compactSlot?: 'title' | 'control' | 'details' | 'sort' | 'status'
     showCompactLabel?: boolean
+    /** Phone placement: the row's title, a muted line under it, the end of the first line, or left out. */
+    mobile?: 'title' | 'subtitle' | 'trailing' | 'hidden'
+    /** Numbers and sizes right-align with tabular figures; IDs are monospaced and muted. */
+    kind?: 'text' | 'number' | 'bytes' | 'id'
     skeleton?: DataGridCellSkeleton
     rowQuickAction?: (row: Row<TData>) => ReactNode
   }
@@ -77,8 +84,9 @@ export type DataGridProps<TData> = {
   getRowId: (row: TData) => string
   /** Group rows by label. Supplied rows also determine the groups and placeholder counts during loading. */
   getRowGroupLabel?: (row: TData) => string
+  /** Group labels in display order; groups not listed follow in the order their first row appears. */
+  rowGroupOrder?: readonly string[]
   onPageIndexChange?: (pageIndex: number) => void
-  onPageSizeChange?: (pageSize: number) => void
   sorting?: SortingState
   onSortingChange?: OnChangeFn<SortingState>
   columnVisibility?: VisibilityState
@@ -93,6 +101,17 @@ export type DataGridProps<TData> = {
   focusRow?: DataGridRowFocus
   className?: string
   loading?: boolean | DataGridLoadingState
+  /** A growing list: the next page loads near the end of the rows, with a button and retry as the fallback. */
+  loadMore?: DataGridLoadMore
+  /**
+   * The page's main grid: as tall as its rows up to the bottom of the screen, then its rows scroll inside the
+   * panel. It never stretches past its rows. Implied by `virtualized.fillPage`.
+   */
+  fillPage?: boolean
+  /** Row density; defaults to the user's choice from the View menu. Embedded grids may pin `compact`. */
+  density?: DataGridDensity
+  /** The row count before search and filters, for the "3 of 12" footer while they narrow the list. */
+  unfilteredCount?: number
 }
 
 export function DataGrid<TData>({
@@ -103,6 +122,7 @@ export function DataGrid<TData>({
   pageSize = Math.max(data.length, 1),
   getRowId,
   getRowGroupLabel,
+  rowGroupOrder,
   sorting = [],
   onSortingChange,
   columnVisibility,
@@ -116,7 +136,11 @@ export function DataGrid<TData>({
   virtualized,
   focusRow,
   className,
-  loading = false
+  loading = false,
+  loadMore,
+  fillPage = virtualized?.fillPage ?? false,
+  density,
+  unfilteredCount
 }: DataGridProps<TData>) {
   'use no memo'
 
@@ -159,7 +183,7 @@ export function DataGrid<TData>({
   useGridSearchRows(query => {
     if (loading) return []
     const visible = table.getVisibleLeafColumns()
-    const titleColumn = visible.find(column => column.columnDef.meta?.compactSlot === 'title')
+    const titleColumn = visible.find(column => getCompactSlot(column.columnDef.meta) === 'title')
     function* searchRows() {
       for (const row of table.getRowModel().rows) {
         const text = (value: unknown) => (typeof value === 'string' || typeof value === 'number' ? String(value) : '')
@@ -192,7 +216,6 @@ export function DataGrid<TData>({
       aria-busy={Boolean(loading)}
       className={cn('grid min-w-0 gap-3', className)}
     >
-      {(selection && (data.length > 0 || loadingState)) || loadingState?.selectable ? <DataGridSelectionSlot /> : null}
       <DataGridTable
         table={table}
         tableContainerRef={tableContainerRef}
@@ -206,6 +229,7 @@ export function DataGrid<TData>({
         selection={selection}
         getRowId={getRowId}
         getRowGroupLabel={getRowGroupLabel}
+        rowGroupOrder={rowGroupOrder}
         emptyState={emptyState}
         rowContextMenu={rowContextMenu}
         rowActivation={rowActivation}
@@ -213,7 +237,12 @@ export function DataGrid<TData>({
         focusRow={searchFocus ?? focusRow}
         onContextMenuRow={selectRowForContextMenu}
         loading={loadingState}
+        loadMore={loadMore}
+        fillPage={fillPage}
+        density={density}
+        unfilteredCount={unfilteredCount}
       />
+      {selection && data.length > 0 ? <DataGridSelectionSlot /> : null}
     </div>
   )
 }

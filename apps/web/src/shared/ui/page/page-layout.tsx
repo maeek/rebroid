@@ -10,7 +10,14 @@ export const StandardPage = ({
   children: ReactNode
   className?: string
   gridToolbar?: boolean
-}) => <div className={cn('flex w-full flex-col', gridToolbar && styles.page, className)}>{children}</div>
+}) => (
+  <div
+    data-slot='standard-page'
+    className={cn('flex w-full flex-col', gridToolbar && styles.page, className)}
+  >
+    {children}
+  </div>
+)
 
 export const StandardPageSplit = ({ children, className }: { children: ReactNode; className?: string }) => (
   <div

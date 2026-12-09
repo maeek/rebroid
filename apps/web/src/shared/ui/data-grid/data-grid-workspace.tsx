@@ -247,6 +247,7 @@ export const DataGridWorkspace = ({
                 active={hasSelection}
                 count={selectedCount}
                 sticky={stickyMobileSelection}
+                floating
               >
                 {bulkActions}
               </DataGridSelectionBar>

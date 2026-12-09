@@ -6,8 +6,11 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuGroup,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import styles from './data-grid-table.module.css'
+import { setGridDensity, useGridDensity } from './use-grid-density'
 import type { Table } from '@tanstack/react-table'
 
 export const DataGridColumnVisibilityMenu = <TData,>({
@@ -19,6 +22,7 @@ export const DataGridColumnVisibilityMenu = <TData,>({
 }) => {
   'use no memo'
 
+  const density = useGridDensity()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -52,6 +56,16 @@ export const DataGridColumnVisibilityMenu = <TData,>({
                 {column.columnDef.meta?.label ?? column.id}
               </DropdownMenuCheckboxItem>
             ))}
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator className={styles.desktopOnly} />
+        <DropdownMenuGroup className={styles.desktopOnly}>
+          <DropdownMenuCheckboxItem
+            className='min-h-8'
+            checked={density === 'compact'}
+            onCheckedChange={compact => setGridDensity(compact ? 'compact' : 'comfortable')}
+          >
+            Compact rows
+          </DropdownMenuCheckboxItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

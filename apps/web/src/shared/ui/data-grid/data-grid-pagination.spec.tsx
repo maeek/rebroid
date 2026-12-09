@@ -10,14 +10,13 @@ describe('DataGridPagination', () => {
         pageSize={20}
         totalItems={0}
         onPageIndexChange={vi.fn()}
-        onPageSizeChange={vi.fn()}
       />
     )
 
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('shows just the count when every supported page size fits the results', () => {
+  it('shows just the count when the results fit one page', () => {
     render(
       <DataGridPagination
         pageIndex={0}
@@ -25,50 +24,27 @@ describe('DataGridPagination', () => {
         totalItems={2}
         itemLabels={{ singular: 'workflow', plural: 'workflows' }}
         onPageIndexChange={vi.fn()}
-        onPageSizeChange={vi.fn()}
       />
     )
 
     expect(screen.getByText('2 workflows')).toBeVisible()
-    expect(screen.queryByRole('combobox', { name: 'Rows per page' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument()
   })
 
-  it('keeps page size available when another size would paginate the results', () => {
-    render(
-      <DataGridPagination
-        pageIndex={0}
-        pageSize={100}
-        totalItems={25}
-        onPageIndexChange={vi.fn()}
-        onPageSizeChange={vi.fn()}
-      />
-    )
-
-    expect(screen.getByText('25 results')).toBeVisible()
-    expect(screen.getByRole('combobox', { name: 'Rows per page' })).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument()
-  })
-
-  it.each([50, 100])('requests %i rows without a competing page navigation', pageSize => {
+  it('offers page navigation without a page size choice', () => {
     const onPageIndexChange = vi.fn()
-    const onPageSizeChange = vi.fn()
     render(
       <DataGridPagination
         pageIndex={1}
         pageSize={20}
         totalItems={150}
         onPageIndexChange={onPageIndexChange}
-        onPageSizeChange={onPageSizeChange}
       />
     )
 
-    fireEvent.click(screen.getByRole('combobox', { name: 'Rows per page' }))
-    const option = screen.getByRole('option', { name: String(pageSize) })
-    fireEvent.pointerDown(option)
-    fireEvent.click(option)
-
-    expect(onPageSizeChange).toHaveBeenCalledExactlyOnceWith(pageSize)
-    expect(onPageIndexChange).not.toHaveBeenCalled()
+    expect(screen.getByText('21–40 of 150')).toBeVisible()
+    expect(screen.queryByRole('combobox', { name: 'Rows per page' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(onPageIndexChange).toHaveBeenCalledExactlyOnceWith(2)
   })
 })

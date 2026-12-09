@@ -74,7 +74,6 @@ export const useResourceGridController = <TItem extends { id: string }, TQuery e
       submit(current => ({ ...current, q: value.trim() || undefined, ...resetPage }), { search: value }),
     onSortingChange,
     onPageIndexChange: (pageIndex: number) => pushGridParams({ page: pageIndex + 1 } as Partial<TQuery>),
-    onPageSizeChange: (nextPageSize: number) => pushGridParams({ page: 1, pageSize: nextPageSize } as Partial<TQuery>),
     deselectItems: (ids: ReadonlySet<string>) =>
       setSelectedIds(current => new Set([...current].filter(id => !ids.has(id)))),
     refresh: () => router.refresh()

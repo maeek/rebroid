@@ -16,6 +16,7 @@ export function DataGridSelectionBar({
   count,
   idle = 'Select rows for bulk actions',
   sticky = false,
+  floating = false,
   toggle,
   heading,
   children
@@ -24,10 +25,30 @@ export function DataGridSelectionBar({
   count: number
   idle?: ReactNode
   sticky?: boolean
+  /** Grids: no idle hint; while rows are selected the bar floats at the bottom of the screen. */
+  floating?: boolean
   toggle?: ReactNode
   heading?: ReactNode
   children: ReactNode
 }) {
+  if (floating)
+    return (
+      <div
+        role='group'
+        aria-label='Selection actions'
+        data-active={active || undefined}
+        className={cn(styles.floatingSelectionBar, !active && 'sr-only')}
+      >
+        <span
+          aria-live='polite'
+          aria-atomic='true'
+          className='shrink-0 ps-1 text-sm tabular-nums'
+        >
+          {active ? `${count} selected` : ''}
+        </span>
+        {active && <div className={styles.selectionActions}>{children}</div>}
+      </div>
+    )
   return (
     <div
       role='group'

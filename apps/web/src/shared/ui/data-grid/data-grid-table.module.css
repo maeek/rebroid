@@ -15,18 +15,117 @@
 .scrollFrame[data-scroll-start]::before {
   content: '';
   inset-inline-start: 0;
-  background: linear-gradient(90deg, var(--color-background), transparent);
+  background: linear-gradient(90deg, hsl(var(--surface-editor)), transparent);
 }
 
 .scrollFrame[data-scroll-end]::after {
   content: '';
   inset-inline-end: 0;
-  background: linear-gradient(270deg, var(--color-background), transparent);
+  background: linear-gradient(270deg, hsl(var(--surface-editor)), transparent);
 }
 
 .scrollFrame:dir(rtl)::before,
 .scrollFrame:dir(rtl)::after {
   transform: scaleX(-1);
+}
+
+/*
+ * One quiet list panel. Only the title column keeps link colour; links elsewhere are references
+ * to other resources and read as muted text until hovered, so the row's name is what you see first.
+ */
+.panel td:not([data-grid-title]) a[href]:not([data-slot='button']) {
+  color: hsl(var(--foreground-muted));
+}
+
+.panel td:not([data-grid-title]) a[href]:not([data-slot='button']):hover {
+  color: hsl(var(--foreground));
+}
+
+.panel td[data-grid-title] a[href]:not([data-slot='button']) {
+  font-weight: 500;
+}
+
+.panel tr[data-row-link]:has(td[data-grid-title] a[href]) {
+  cursor: pointer;
+}
+
+/* The title sits close to the checkbox gutter instead of after a full cell of padding. */
+.panel tr:has(> :first-child [role='checkbox']) > :nth-child(2) {
+  padding-inline-start: 0.625rem;
+}
+
+.panel [role='checkbox']:not([data-checked], [data-indeterminate]) {
+  border-color: hsl(var(--foreground-muted) / 0.55);
+}
+
+.panel [role='checkbox']:not([data-checked], [data-indeterminate]):hover {
+  border-color: hsl(var(--foreground-muted) / 0.85);
+}
+
+/* Column kinds: amounts line up on the right, identifiers recede. */
+.panel :is(th, td):is([data-kind='number'], [data-kind='bytes']) {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.panel th:is([data-kind='number'], [data-kind='bytes']) button {
+  flex-direction: row-reverse;
+}
+
+.panel td[data-kind='id'] {
+  color: hsl(var(--foreground-muted));
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.75rem;
+}
+
+/* On touch, checkboxes take no room until selecting starts (Select in the panel or a long press). */
+.panel[data-touch-select]:not([data-selecting]) :is(th, td)[data-select-cell] {
+  display: none;
+}
+
+.panel[data-touch-select]:not([data-selecting]) tr:has(> :first-child [role='checkbox']) > :nth-child(2) {
+  padding-inline-start: 1rem;
+}
+
+@container settings-grid (width < 44rem) {
+  .panel[data-touch-select]:not([data-selecting]) .settings tr:has(> [data-column-id='__select']) {
+    grid-template-columns: [main] minmax(0, 1fr) [end] fit-content(40cqi) [actions] auto;
+  }
+
+  .panel[data-touch-select]:not([data-selecting]) .settings tr > :is(th, td):nth-child(2),
+  .panel[data-touch-select]:not([data-selecting]) .settings tr > :is(th, td)[data-compact-slot='details'] {
+    padding-inline-start: 0.75rem;
+  }
+}
+
+/* A held row selects instead of starting a text selection or the link callout. */
+@media (pointer: coarse) {
+  .panel tr[data-long-press] {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}
+
+/* Checkboxes wait for a pointer to reach the row, keyboard focus, or a selection in progress. */
+@media (hover: hover) and (pointer: fine) {
+  .panel:not([data-selecting]) tbody td:first-child:has([role='checkbox']) > div,
+  .panel:not([data-selecting]) thead th:first-child:has([role='checkbox']) > div {
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+  }
+
+  .panel:not([data-selecting]) tbody tr:is(:hover, :focus-within) td:first-child > div,
+  .panel:not([data-selecting]) thead:is(:hover, :focus-within) th:first-child > div,
+  .panel:not([data-selecting]) table:hover thead th:first-child > div {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel tbody td:first-child > div,
+  .panel thead th:first-child > div {
+    transition: none;
+  }
 }
 
 .settingsFrame {
@@ -41,6 +140,10 @@
   max-block-size: min(64dvh, 44rem);
   overflow: auto;
   overflow-anchor: none;
+}
+
+.virtualViewport[data-grid-viewport='fill'] {
+  max-block-size: none;
 }
 
 .virtualSpacer > td {
@@ -66,7 +169,7 @@
   }
 
   .settings tr:has(> [data-column-id='__select']) {
-    grid-template-columns: [select] 3rem [main] minmax(0, 1fr) [end] fit-content(40cqi) [actions] auto;
+    grid-template-columns: [select] 2.25rem [main] minmax(0, 1fr) [end] fit-content(40cqi) [actions] auto;
   }
 
   .settings tbody tr:not(:has(> th[scope='rowgroup'])) {
@@ -207,6 +310,18 @@
     min-block-size: 1.5rem;
   }
 
+  /* A slim gutter: the checkbox keeps its 44px hit area through ::after, not through column width. */
+  .settings [data-column-id='__select'] > div {
+    inline-size: auto;
+    justify-content: flex-start;
+    padding-inline-start: 0.625rem;
+  }
+
+  .settings tr:has(> [data-column-id='__select']) > :is(th, td)[data-compact-slot='title'],
+  .settings tr:has(> [data-column-id='__select']) > td[data-compact-slot='details'] {
+    padding-inline-start: 0.5rem;
+  }
+
   .settings td[data-column-id='__select'] [role='checkbox']::after {
     content: '';
     position: absolute;
@@ -264,5 +379,40 @@
   .settings td:is([data-compact-slot='details'], [data-compact-slot='title']) :global(.truncate) {
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+}
+
+@container settings-grid (width < 44rem) {
+  .settings :is(th, td):is([data-kind='number'], [data-kind='bytes']) {
+    text-align: start;
+  }
+
+  .settings td[data-mobile='subtitle'] {
+    color: hsl(var(--foreground-muted));
+    font-size: 0.8125rem;
+  }
+}
+
+/* Compact rows for mouse users who want more on screen; touch keeps full-size targets. */
+@media (pointer: coarse) {
+  .desktopOnly {
+    display: none;
+  }
+}
+
+@media (pointer: fine) {
+  .panel[data-density='compact'] tbody td {
+    padding-block: 0.125rem;
+  }
+
+  .panel[data-density='compact'] tbody td > div {
+    min-block-size: 2rem;
+  }
+}
+
+/* Copy buttons beside IDs wait for the row, like the other row controls. */
+@media (hover: hover) and (pointer: fine) {
+  .panel tr:not(:hover, :focus-within) [data-grid-copy] {
+    opacity: 0;
   }
 }
