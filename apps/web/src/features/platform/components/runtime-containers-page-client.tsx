@@ -30,7 +30,7 @@ export const RuntimeContainersPageClient = ({
 }
 
 export const RuntimeContainersPageLoading = () => {
-  const columns = useMemo(() => createContainerColumns(), [])
+  const columns = useMemo(() => createContainerColumns({ showManaged: false, showState: false }), [])
   return (
     <RuntimeInventoryPage resource='containers'>
       <RuntimeInventoryLoadingSection

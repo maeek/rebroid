@@ -12,7 +12,6 @@ export const ActivityEventsPagination = () => {
       pageIndex={result.page - 1}
       pageSize={result.pageSize}
       onPageIndexChange={pageIndex => controller.pushParams({ page: pageIndex + 1 })}
-      onPageSizeChange={pageSize => controller.pushParams({ page: 1, pageSize })}
     />
   )
 }

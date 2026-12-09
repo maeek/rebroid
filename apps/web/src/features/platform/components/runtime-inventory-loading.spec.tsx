@@ -47,7 +47,7 @@ describe('runtime inventory loading geometry', () => {
       </FeatureFlagsProvider>
     )
 
-    expectLoadingGrid('1120px', ['Image', 'Size', 'Created', 'Containers', 'ID'])
+    expectLoadingGrid('1048px', ['Image', 'Size', 'Created', 'Containers', 'ID'])
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerImages')
     expect(screen.getAllByRole('columnheader')).toHaveLength(8)
   })
@@ -55,15 +55,15 @@ describe('runtime inventory loading geometry', () => {
   it('uses the real container columns without a duplicate actions column', () => {
     render(<RuntimeContainersPageLoading />)
 
-    expectLoadingGrid('1368px', ['Container', 'State', 'Image', 'Application', 'Networks'])
+    expectLoadingGrid('1224px', ['Container', 'Image', 'Application', 'Networks'])
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerContainers')
-    expect(screen.getAllByRole('columnheader')).toHaveLength(8)
+    expect(screen.getAllByRole('columnheader')).toHaveLength(7)
   })
 
   it('uses the real network columns and derived width', () => {
     render(<RuntimeNetworksPageLoading />)
 
-    expectLoadingGrid('1328px', ['Network', 'Driver', 'Scope', 'Subnet', 'Gateway', 'Containers'])
+    expectLoadingGrid('1312px', ['Network', 'Driver', 'Scope', 'Subnet', 'Gateway', 'Containers'])
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerNetworks')
     expect(screen.getAllByRole('columnheader')).toHaveLength(9)
   })

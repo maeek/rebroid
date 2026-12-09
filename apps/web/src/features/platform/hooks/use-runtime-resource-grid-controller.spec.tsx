@@ -65,15 +65,14 @@ describe('useResourceGridController', () => {
     act(() => result.current.onSearch(' redroid '))
     act(() => result.current.onSortingChange([{ id: 'state', desc: true }]))
     act(() => result.current.onPageIndexChange(2))
-    act(() => result.current.onPageSizeChange(50))
 
     expect(Object.fromEntries(requestedParams())).toEqual({
       q: 'redroid',
       sort: 'state:desc',
-      page: '1',
-      pageSize: '50'
+      page: '3',
+      pageSize: '20'
     })
-    expect(replace).toHaveBeenCalledTimes(4)
+    expect(replace).toHaveBeenCalledTimes(3)
     expect(new URL(replace.mock.calls[2][0], 'https://example.test').searchParams.get('page')).toBe('3')
   })
 

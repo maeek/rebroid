@@ -1,10 +1,11 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Visible } from '@/components/ui/visible'
+import { DataGridId } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformNetwork } from '@/shared/contracts/platform'
 import type { ColumnDef } from '@tanstack/react-table'
 
-const NetworkNameCell = ({ network }: { network: PlatformNetwork }) => (
+const NetworkNameCell = ({ network, showManaged }: { network: PlatformNetwork; showManaged: boolean }) => (
   <div className='flex min-w-0 flex-col gap-1.5'>
     <div className='flex min-w-0 items-center gap-2'>
       <Tooltip>
@@ -20,8 +21,12 @@ const NetworkNameCell = ({ network }: { network: PlatformNetwork }) => (
       </Tooltip>
     </div>
     <div className='flex flex-wrap items-center gap-2'>
-      <span className='font-mono text-xs text-foreground-muted'>{network.shortId}</span>
-      <Visible when={network.managed}>
+      <DataGridId
+        value={network.id}
+        display={network.shortId}
+        label='Copy network ID'
+      />
+      <Visible when={showManaged && network.managed}>
         <span className='shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary'>managed</span>
       </Visible>
       <Visible when={network.internal}>
@@ -31,21 +36,29 @@ const NetworkNameCell = ({ network }: { network: PlatformNetwork }) => (
   </div>
 )
 
-export const createNetworkColumns = (): ColumnDef<PlatformNetwork>[] => [
+/** `showManaged` is off while the list is already scoped to Rebroid-managed networks. */
+export const createNetworkColumns = ({
+  showManaged = true
+}: { showManaged?: boolean } = {}): ColumnDef<PlatformNetwork>[] => [
   {
     id: 'name',
     accessorFn: network => network.name,
     header: 'Network',
     size: 352,
-    meta: { label: 'Network', skeleton: { kind: 'stacked' } },
-    cell: ({ row }) => <NetworkNameCell network={row.original} />
+    meta: { label: 'Network', mobile: 'title', skeleton: { kind: 'stacked' } },
+    cell: ({ row }) => (
+      <NetworkNameCell
+        network={row.original}
+        showManaged={showManaged}
+      />
+    )
   },
   {
     id: 'driver',
     accessorFn: network => network.driver,
     header: 'Driver',
     size: 128,
-    meta: { label: 'Driver', skeleton: { kind: 'text', width: 'w-20' } },
+    meta: { label: 'Driver', mobile: 'trailing', skeleton: { kind: 'text', width: 'w-20' } },
     cell: ({ row }) => <span className='text-sm text-foreground-muted'>{row.original.driver}</span>
   },
   {
@@ -53,7 +66,7 @@ export const createNetworkColumns = (): ColumnDef<PlatformNetwork>[] => [
     accessorFn: network => network.scope,
     header: 'Scope',
     size: 112,
-    meta: { label: 'Scope', skeleton: { kind: 'text', width: 'w-14' } },
+    meta: { label: 'Scope', mobile: 'hidden', skeleton: { kind: 'text', width: 'w-14' } },
     cell: ({ row }) => <span className='text-sm text-foreground-muted'>{row.original.scope}</span>
   },
   {
@@ -61,7 +74,7 @@ export const createNetworkColumns = (): ColumnDef<PlatformNetwork>[] => [
     header: 'Subnet',
     size: 320,
     enableSorting: false,
-    meta: { label: 'Subnet', skeleton: { kind: 'text', width: 'w-[76%]' } },
+    meta: { label: 'Subnet', mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-[76%]' } },
     cell: ({ row }) => (
       <div className='truncate text-sm text-foreground-muted'>
         {row.original.subnets.length > 0 ? row.original.subnets.join(', ') : 'none'}
@@ -73,7 +86,7 @@ export const createNetworkColumns = (): ColumnDef<PlatformNetwork>[] => [
     header: 'Gateway',
     size: 192,
     enableSorting: false,
-    meta: { label: 'Gateway', skeleton: { kind: 'text', width: 'w-[72%]' } },
+    meta: { label: 'Gateway', mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[72%]' } },
     cell: ({ row }) => (
       <div className='truncate text-sm text-foreground-muted'>
         {row.original.gateways.length > 0 ? row.original.gateways.join(', ') : 'none'}
@@ -85,7 +98,13 @@ export const createNetworkColumns = (): ColumnDef<PlatformNetwork>[] => [
     accessorFn: network => network.containers.length,
     header: 'Containers',
     size: 128,
-    meta: { label: 'Containers', skeleton: { kind: 'text', width: 'w-12' } },
+    meta: {
+      label: 'Containers',
+      mobile: 'subtitle',
+      showCompactLabel: true,
+      kind: 'number',
+      skeleton: { kind: 'text', width: 'w-12' }
+    },
     cell: ({ row }) => <span className='text-sm text-foreground-muted'>{row.original.containers.length}</span>
   }
 ]

@@ -203,6 +203,7 @@ export const FeaturesGrid = ({
         disabled={loading}
       >
         <DataGrid
+          fillPage
           columns={columns}
           data={visible}
           totalItems={visible.length}

@@ -62,7 +62,8 @@ export const RuntimeNetworksSection = ({
     refresh
   })
 
-  const columns = useMemo(() => createNetworkColumns(), [])
+  const ownership = query.ownership ?? 'managed'
+  const columns = useMemo(() => createNetworkColumns({ showManaged: ownership !== 'managed' }), [ownership])
   const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformNetworksGridQuery>(pushGridParams)
   add('driver', 'Driver', gridQuery.driver || undefined, undefined)
   add('dockerScope', 'Scope', gridQuery.dockerScope || undefined, undefined)
@@ -79,8 +80,8 @@ export const RuntimeNetworksSection = ({
           updating={isNavigating}
           actions={
             <PlatformResourceScopeFilter
-              value={query.ownership ?? 'managed'}
-              onValueChange={ownership => pushGridParams({ ownership })}
+              value={ownership}
+              onValueChange={next => pushGridParams({ ownership: next })}
             />
           }
           search={search}

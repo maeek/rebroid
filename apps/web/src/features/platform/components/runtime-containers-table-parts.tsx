@@ -5,6 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Visible } from '@/components/ui/visible'
 import { cn } from '@/lib/utils'
 import { ApplicationReference } from '@/shared/ui/application-reference'
+import { DataGridId } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformContainer } from '@/shared/contracts/platform'
 import type { ColumnDef } from '@tanstack/react-table'
@@ -16,7 +17,15 @@ const stateTone = (state: string): StatusBadgeTone => {
   return 'neutral'
 }
 
-const ContainerNameCell = ({ container, className }: { container: PlatformContainer; className?: string }) => {
+const ContainerNameCell = ({
+  container,
+  showManaged,
+  className
+}: {
+  container: PlatformContainer
+  showManaged: boolean
+  className?: string
+}) => {
   const name = container.names[0] ?? container.shortId
 
   return (
@@ -35,8 +44,12 @@ const ContainerNameCell = ({ container, className }: { container: PlatformContai
         </Tooltip>
       </div>
       <div className='flex flex-wrap items-center gap-2'>
-        <span className='font-mono text-xs text-foreground-muted'>{container.shortId}</span>
-        <Visible when={container.managed}>
+        <DataGridId
+          value={container.id}
+          display={container.shortId}
+          label='Copy container ID'
+        />
+        <Visible when={showManaged && container.managed}>
           <span className='shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary'>managed</span>
         </Visible>
         <Visible when={container.orphaned}>
@@ -58,29 +71,51 @@ export const ContainerStateBadge = ({ state }: { state: string }) => (
 
 const containerName = (container: PlatformContainer) => container.names[0] ?? container.shortId
 
-export const createContainerColumns = (): ColumnDef<PlatformContainer>[] => [
+/** State groups in lifecycle order: what is up first, then what needs attention. */
+export const containerStateGroups = ['Running', 'Restarting', 'Paused', 'Created', 'Exited', 'Dead'] as const
+
+export const containerStateGroup = (container: PlatformContainer) =>
+  container.state ? container.state.charAt(0).toUpperCase() + container.state.slice(1) : 'Unknown'
+
+/**
+ * Leave out what the view already says on every row: `showManaged` is off while the list is scoped to
+ * Rebroid-managed containers, and `showState` while rows are grouped or filtered by state.
+ */
+export const createContainerColumns = ({
+  showManaged = true,
+  showState = true
+}: { showManaged?: boolean; showState?: boolean } = {}): ColumnDef<PlatformContainer>[] => [
   {
     id: 'name',
     accessorFn: container => containerName(container),
     header: 'Container',
     size: 360,
-    meta: { label: 'Container', skeleton: { kind: 'stacked' } },
-    cell: ({ row }) => <ContainerNameCell container={row.original} />
+    meta: { label: 'Container', mobile: 'title', skeleton: { kind: 'stacked' } },
+    cell: ({ row }) => (
+      <ContainerNameCell
+        container={row.original}
+        showManaged={showManaged}
+      />
+    )
   },
-  {
-    id: 'state',
-    accessorFn: container => container.state,
-    header: 'State',
-    size: 128,
-    meta: { label: 'State', skeleton: { kind: 'badge' } },
-    cell: ({ row }) => <ContainerStateBadge state={row.original.state} />
-  },
+  ...(showState
+    ? [
+        {
+          id: 'state',
+          accessorFn: container => container.state,
+          header: 'State',
+          size: 128,
+          meta: { label: 'State', mobile: 'trailing', skeleton: { kind: 'badge' } },
+          cell: ({ row }) => <ContainerStateBadge state={row.original.state} />
+        } satisfies ColumnDef<PlatformContainer>
+      ]
+    : []),
   {
     id: 'image',
     accessorFn: container => container.image,
     header: 'Image',
     size: 288,
-    meta: { label: 'Image', skeleton: { kind: 'text', width: 'w-[84%]' } },
+    meta: { label: 'Image', mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-[84%]' } },
     cell: ({ row }) => (
       <ResourceLink
         href={`/runtime/images/${encodeURIComponent(row.original.imageId)}`}
@@ -95,7 +130,7 @@ export const createContainerColumns = (): ColumnDef<PlatformContainer>[] => [
     accessorFn: container => container.applicationName ?? container.applicationId ?? '',
     header: 'Application',
     size: 208,
-    meta: { label: 'Application', skeleton: { kind: 'stacked', primaryWidth: 'w-[68%]' } },
+    meta: { label: 'Application', mobile: 'hidden', skeleton: { kind: 'stacked', primaryWidth: 'w-[68%]' } },
     cell: ({ row }) =>
       row.original.applicationId ? (
         <ApplicationReference
@@ -111,7 +146,7 @@ export const createContainerColumns = (): ColumnDef<PlatformContainer>[] => [
     header: 'Networks',
     size: 288,
     enableSorting: false,
-    meta: { label: 'Networks', skeleton: { kind: 'text', width: 'w-[74%]' } },
+    meta: { label: 'Networks', mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[74%]' } },
     cell: ({ row }) => (
       <div className='flex flex-wrap gap-1 text-sm text-foreground-muted'>
         {row.original.networks.length > 0

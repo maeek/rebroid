@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
+import { RowActionButton } from '@/components/ui/row-actions'
 import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { revokeAccountSessionsAction } from '@/server/users/actions/revoke-account-sessions-action'
@@ -149,6 +150,7 @@ export const AccountSessionsSection = ({
           virtualized={{ label: 'Account sessions', resetKey: search }}
           focusRow={focusRow}
           getRowId={session => session.id}
+          unfilteredCount={sessions.length}
           minWidth='36rem'
           loading={loading ? { rowCount: 1 } : false}
           emptyState={
@@ -157,6 +159,17 @@ export const AccountSessionsSection = ({
               title='No active sessions'
               description='New sign-ins will appear here.'
             />
+          }
+          rowQuickAction={row =>
+            row.original.current ? null : (
+              <RowActionButton
+                label='Sign out session'
+                disabled={pending}
+                onClick={() => setSelection(row.original)}
+              >
+                <IconLogout className='size-4' />
+              </RowActionButton>
+            )
           }
           rowContextMenu={row => (
             <ContextMenuItem

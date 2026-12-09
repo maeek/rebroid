@@ -158,6 +158,7 @@ export const ActivityEventsDataTable = () => {
 
   return (
     <DataGrid
+      fillPage
       loading={loading}
       columns={columns}
       data={result.events}

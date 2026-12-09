@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
+import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { Visible } from '@/components/ui/visible'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
@@ -19,7 +20,7 @@ import {
   canRunBulkContainerAction,
   selectVisibleOrphanedContainerIds
 } from './runtime-containers-section-model'
-import { createContainerColumns } from './runtime-containers-table-parts'
+import { containerStateGroup, containerStateGroups, createContainerColumns } from './runtime-containers-table-parts'
 import { RuntimeContainerFilters } from './runtime-grid-filter-controls'
 import { createInventoryFilters } from './runtime-grid-query-utils'
 import type { PlatformContainersGridResult, PlatformContainersGridQuery } from '@/shared/contracts/platform'
@@ -65,7 +66,12 @@ export const RuntimeContainersSection = ({
     setSelectedIds(selectVisibleOrphanedContainerIds(containersGrid.items, selectedIds))
   }
 
-  const columns = useMemo(() => createContainerColumns(), [])
+  const ownership = query.ownership ?? 'managed'
+  // Rows are grouped by state, or filtered to one, so a state column would repeat its heading on every row.
+  const columns = useMemo(
+    () => createContainerColumns({ showManaged: ownership !== 'managed', showState: false }),
+    [ownership]
+  )
   const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformContainersGridQuery>(pushGridParams)
   add('state', 'State', gridQuery.state || undefined, undefined)
   add(
@@ -106,8 +112,8 @@ export const RuntimeContainersSection = ({
           updating={isNavigating}
           actions={
             <PlatformResourceScopeFilter
-              value={query.ownership ?? 'managed'}
-              onValueChange={ownership => pushGridParams({ ownership })}
+              value={ownership}
+              onValueChange={next => pushGridParams({ ownership: next })}
             />
           }
           search={search}
@@ -162,6 +168,19 @@ export const RuntimeContainersSection = ({
             data={containersGrid.items}
             virtualized={{ fillPage: true, label: 'Docker containers', resetKey: JSON.stringify(gridQuery) }}
             getRowId={container => container.id}
+            getRowGroupLabel={gridQuery.state ? undefined : containerStateGroup}
+            rowGroupOrder={containerStateGroups}
+            rowQuickAction={row =>
+              row.original.state === 'running' ? (
+                <RowActionButton
+                  label='Stop container'
+                  disabled={busyId === row.original.id || busyId === 'bulk'}
+                  onClick={() => setPendingAction({ type: 'stop', container: row.original })}
+                >
+                  <IconPlayerStopFilled className='size-4' />
+                </RowActionButton>
+              ) : null
+            }
             sorting={sorting}
             onSortingChange={onSortingChange}
             selection={{

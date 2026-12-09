@@ -1,7 +1,7 @@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { formatUtcDate } from '@/lib/format'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
+import { DataGridId, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { RuntimeImageBadges } from './runtime-image-badges'
 import { formatImageContainerCount, formatImageSize, getImageSecondaryLabel } from './runtime-images-section-model'
@@ -13,7 +13,7 @@ const ImageNameCell = ({ image }: { image: PlatformImage }) => {
   const secondary = getImageSecondaryLabel(image)
 
   return (
-    <div className='flex min-w-[18rem] flex-col gap-1'>
+    <div className='flex min-w-0 flex-col gap-1'>
       <Tooltip>
         <TooltipTrigger asChild>
           <ResourceLink
@@ -39,6 +39,7 @@ export const createImageColumns = (): ColumnDef<PlatformImage>[] => [
     size: 384,
     meta: {
       label: 'Image',
+      mobile: 'title',
       skeleton: {
         kind: 'custom',
         render: () => (
@@ -60,7 +61,7 @@ export const createImageColumns = (): ColumnDef<PlatformImage>[] => [
     accessorFn: image => image.sizeBytes,
     header: 'Size',
     size: 144,
-    meta: { label: 'Size', skeleton: { kind: 'text', width: 'w-20' } },
+    meta: { label: 'Size', mobile: 'trailing', kind: 'bytes', skeleton: { kind: 'text', width: 'w-20' } },
     cell: ({ row }) => <span className='text-sm text-foreground-muted'>{formatImageSize(row.original.sizeBytes)}</span>
   },
   {
@@ -68,15 +69,21 @@ export const createImageColumns = (): ColumnDef<PlatformImage>[] => [
     accessorFn: image => image.createdAt,
     header: 'Created',
     size: 144,
-    meta: { label: 'Created', skeleton: { kind: 'text', width: 'w-24' } },
-    cell: ({ row }) => <span className='text-sm text-foreground-muted'>{formatUtcDate(row.original.createdAt)}</span>
+    meta: { label: 'Created', mobile: 'subtitle', showCompactLabel: true, skeleton: { kind: 'text', width: 'w-24' } },
+    cell: ({ row }) => <DataGridTime value={row.original.createdAt} />
   },
   {
     id: 'containers',
     accessorFn: image => image.containers,
     header: 'Containers',
     size: 128,
-    meta: { label: 'Containers', skeleton: { kind: 'text', width: 'w-12' } },
+    meta: {
+      label: 'Containers',
+      mobile: 'subtitle',
+      showCompactLabel: true,
+      kind: 'number',
+      skeleton: { kind: 'text', width: 'w-12' }
+    },
     cell: ({ row }) => (
       <span className='text-sm text-foreground-muted'>{formatImageContainerCount(row.original.containers)}</span>
     )
@@ -84,9 +91,15 @@ export const createImageColumns = (): ColumnDef<PlatformImage>[] => [
   {
     id: 'id',
     header: 'ID',
-    size: 224,
+    size: 168,
     enableSorting: false,
-    meta: { label: 'ID', skeleton: { kind: 'text', width: 'w-28' } },
-    cell: ({ row }) => <span className='text-sm text-foreground-muted'>{row.original.shortId}</span>
+    meta: { label: 'ID', mobile: 'hidden', kind: 'id', skeleton: { kind: 'text', width: 'w-28' } },
+    cell: ({ row }) => (
+      <DataGridId
+        value={row.original.id}
+        display={row.original.shortId}
+        label='Copy image ID'
+      />
+    )
   }
 ]

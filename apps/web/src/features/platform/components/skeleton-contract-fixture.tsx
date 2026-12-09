@@ -186,7 +186,6 @@ export const SkeletonContractFixture = ({ Charts }: { Charts: ComponentType<{ lo
               pageSize={20}
               totalItems={loading ? 0 : rows.length}
               onPageIndexChange={() => undefined}
-              onPageSizeChange={() => undefined}
             />
           </div>
         </DataGridWorkspace>

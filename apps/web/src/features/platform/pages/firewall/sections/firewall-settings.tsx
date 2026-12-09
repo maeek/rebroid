@@ -295,6 +295,7 @@ export const FirewallSettings = ({
       }
     >
       <DataGrid
+        fillPage
         columns={firewallPolicyColumns}
         loading={loading ? { rowCount: 4, selectable: true, rowMenu: false } : false}
         data={sortedApplications}
