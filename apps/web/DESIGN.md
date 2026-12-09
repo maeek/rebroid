@@ -167,7 +167,7 @@ All colours are defined as HSL channel triples in `src/app/globals.css` and expo
 
 The console is a sidebar shell (collapsible on desktop) with a bottom navigation bar (3.5rem plus safe area) below 64rem. Page gutters are 1.5rem, tightening to 1rem below 40rem. Header controls are 2.25rem on desktop and 44px on touch or below 64rem.
 
-Device pages place the live viewer either beside the content or above it (`data-viewer-placement`). Its height is computed from the viewport, the console insets and the header so the device always fits on screen. On a phone, the device pane can take the whole screen and hide the shell chrome.
+Device pages place the live viewer either beside the content or above it (`data-viewer-placement`). Beside is a preference, not a promise: when the device layout itself is narrower than 48rem (the sidebar and shortcuts panel count against it), the viewer stacks on top and the placement toggle hides. Its height is computed from the viewport, the console insets and the header so the device always fits on screen. On a phone, the device pane can take the whole screen and hide the shell chrome.
 
 Form editors use a 2rem form column. Long lists are virtualised. Spacing follows Tailwind's 4px scale, mostly 2, 3, 4 and 6 steps.
 
