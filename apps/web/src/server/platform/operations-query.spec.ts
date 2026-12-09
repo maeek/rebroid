@@ -48,6 +48,8 @@ describe('getPlatformOperations', () => {
     expect(result).toMatchObject({
       failedCount: 8,
       pendingCount: 9,
+      runningCount: 1,
+      deviceCount: 17,
       activeRunCount: null,
       workflowCatalogAvailable: false
     })

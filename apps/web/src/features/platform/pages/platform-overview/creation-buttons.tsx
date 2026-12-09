@@ -1,43 +1,28 @@
-import { IconDeviceMobilePlus, IconPlus } from '@tabler/icons-react'
+import { IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { ConnectDeviceLink, connectDeviceHref } from '@/features/applications/connect-device/connect-device-dialog'
+import type { OverviewAddDevice } from '@/features/platform/components/platform-recent-apps'
 
-const actionClassName = 'h-auto min-h-11 shrink py-1 text-center whitespace-normal max-[380px]:has-[>svg]:px-2'
-
-export function OverviewCreationButtons({ canCreate, canEnroll }: { canCreate: boolean; canEnroll: boolean }) {
-  return (
+/** Overview's one creation action: the chooser when both kinds are allowed, else straight to the allowed kind. */
+export function OverviewAddDeviceButton({ action }: { action?: OverviewAddDevice | null }) {
+  if (!action) return null
+  const content = (
     <>
-      {canCreate && (
-        <Button
-          asChild
-          size='sm'
-          className={actionClassName}
-        >
-          <Link href='/devices/new?kind=managed'>
-            <IconPlus
-              aria-hidden
-              className='max-[380px]:hidden'
-            />
-            New virtual device
-          </Link>
-        </Button>
-      )}
-      {canEnroll && (
-        <Button
-          asChild
-          size='sm'
-          variant={canCreate ? 'outline' : 'primary'}
-          className={actionClassName}
-        >
-          <Link href='/devices/new?kind=external'>
-            <IconDeviceMobilePlus
-              aria-hidden
-              className='max-[380px]:hidden'
-            />
-            Connect device
-          </Link>
-        </Button>
-      )}
+      <IconPlus aria-hidden />
+      {action.label}
     </>
+  )
+  return (
+    <Button
+      asChild
+      size='sm'
+    >
+      {action.href === connectDeviceHref ? (
+        <ConnectDeviceLink>{content}</ConnectDeviceLink>
+      ) : (
+        <Link href={action.href}>{content}</Link>
+      )}
+    </Button>
   )
 }

@@ -6,22 +6,24 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { panelSurfaceClassName } from '@/components/ui/surface'
+import { AddDeviceTile } from '@/features/applications/pages/devices/add-device-tile'
 import { getBff } from '@/lib/http/bff'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { recentAppsUpdatedEvent } from '@/shared/model/recent-apps/recent-apps'
 import { AppGalleryCard } from '@/shared/ui/app-icon/app-gallery-card'
+import { AppGalleryGrid } from '@/shared/ui/app-icon/app-gallery-grid'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 
 export const recentlyOpenedAppsQueryKey = (ownerId: string) => ['applications', 'recently-opened', ownerId] as const
 
-export const PlatformRecentApps = ({ ownerId }: { ownerId: string }) => {
+export const useRecentApps = (ownerId: string) => {
   const queryClient = useQueryClient()
-  const { data, isPending, isError } = useQuery({
+  const query = useQuery({
     queryKey: recentlyOpenedAppsQueryKey(ownerId),
     queryFn: ({ signal }) => getBff<RecentApp[]>('/api/bff/devices/recent', signal),
-    refetchInterval: query => {
-      const apps = query.state.data
+    refetchInterval: current => {
+      const apps = current.state.data
       if (apps?.some(app => app.status === 'running' && app.canViewSnapshot)) return 5_000
       return apps?.some(app => app.canViewSnapshot) ? 15_000 : false
     }
@@ -31,24 +33,28 @@ export const PlatformRecentApps = ({ ownerId }: { ownerId: string }) => {
     window.addEventListener(recentAppsUpdatedEvent, refresh)
     return () => window.removeEventListener(recentAppsUpdatedEvent, refresh)
   }, [queryClient, ownerId])
-  return (
-    <PlatformRecentAppsContent
-      apps={data}
-      loading={isPending}
-      error={isError}
-    />
-  )
+  return query
 }
+
+export type OverviewAddDevice = { href: string; label: string }
 
 export const PlatformRecentAppsContent = ({
   apps,
+  addDevice,
   loading = false,
   error = false
 }: {
   apps?: RecentApp[]
+  addDevice?: OverviewAddDevice | null
   loading?: boolean
   error?: boolean
 }) => {
+  const addTile = addDevice ? (
+    <AddDeviceTile
+      href={addDevice.href}
+      label={addDevice.label}
+    />
+  ) : null
   let content: ReactNode = (
     <p className={`${panelSurfaceClassName} p-4 text-sm text-foreground-muted`}>
       {error
@@ -62,45 +68,46 @@ export const PlatformRecentAppsContent = ({
         role='status'
         aria-label='Loading recently opened devices'
       >
-        <ul
-          aria-label='Recently opened devices'
-          className='grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3'
-        >
-          {Array.from({ length: 5 }, (_, index) => (
-            <AppGalleryCard key={index} />
+        <AppGalleryGrid label='Recently opened devices'>
+          {Array.from({ length: 4 }, (_, index) => (
+            <AppGalleryCard
+              key={index}
+              launcher
+            />
           ))}
-        </ul>
+        </AppGalleryGrid>
       </div>
     )
   } else if (apps?.length) {
     content = (
-      <ul
-        aria-label='Recently opened devices'
-        className='grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3'
-      >
+      <AppGalleryGrid label='Recently opened devices'>
         {apps.map(app => (
           <AppGalleryCard
             key={app.id}
             app={app}
+            launcher
           />
         ))}
-      </ul>
+        {addTile}
+      </AppGalleryGrid>
     )
+  } else if (addTile && !error) {
+    content = <AppGalleryGrid label='Recently opened devices'>{addTile}</AppGalleryGrid>
   }
 
   return (
     <Section
       surface='plain'
       contentClassName='gap-3'
-      title='Recently opened'
+      title='Recent devices'
       headingSpacing='compact'
       titleClassName='items-center'
       actions={
         <ResourceLink
           href='/devices'
-          className='inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-sm font-medium'
+          className='inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-sm'
         >
-          {inventoryLabels.managed}{' '}
+          All devices
           <IconArrowRight
             className='size-4'
             aria-hidden='true'

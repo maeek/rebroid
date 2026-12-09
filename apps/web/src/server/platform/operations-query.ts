@@ -24,6 +24,8 @@ export const getPlatformOperations = async (): Promise<PlatformOperationsSnapsho
     collectedAt: new Date().toISOString(),
     failedCount: apps.filter(app => app.status === 'error').length,
     pendingCount: apps.filter(app => isAppInProgress(app.status, app.lifecycleStage)).length,
+    runningCount: apps.filter(app => app.status === 'running').length,
+    deviceCount: apps.length,
     activeRunCount: runs?.length ?? null,
     activeRuns: (runs ?? []).slice(0, overviewItemLimit).map(run => ({
       id: run.id,

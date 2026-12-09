@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { IconBox, IconCpu, IconDeviceSdCard } from '@tabler/icons-react'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatDateLocale } from '@/lib/format'
+import { formatBytes } from '@/lib/format-bytes'
+import { cn } from '@/lib/utils'
 import { managedContainerStats } from '@/shared/model/platform/managed-container-stats'
 import { useSystemResources } from '@/shared/model/platform/use-system-resources'
 
@@ -60,6 +61,14 @@ export const PlatformCapacityContent = ({
   }
 
   const stats = managedContainerStats(resources)
+  const sampled = resources ? (resources.containerStatsSampled ?? resources.containersRunning) : 0
+  const usable = Boolean(resources) && !(resources && resources.containersRunning > 0 && sampled === 0)
+  const cores = resources?.hostCpuCores
+  const hostMemory = resources?.hostMemoryBytes
+  // Docker reports CPU per core, so a full host is 100% times its cores.
+  const cpuShare = usable && resources && cores ? resources.managedContainersCpuUsagePercent / (cores * 100) : null
+  const memoryShare =
+    usable && resources && hostMemory ? resources.managedContainersMemoryUsageBytes / hostMemory : null
 
   let samplingNote = 'Container stats refresh on demand and may reuse a recent sample.'
   if (resources?.containersRunning === 0) samplingNote = 'No managed containers are running.'
@@ -74,32 +83,31 @@ export const PlatformCapacityContent = ({
           description='Showing the last collected values. Refresh Overview to try again.'
         />
       ) : null}
-      <dl className='divide-y divide-surface-border/65 border-y border-surface-border/65'>
-        {[
-          {
-            label: 'Running containers',
-            icon: IconBox,
-            value: resources ? `${resources.containersRunning}/${resources.containersTotal}` : ''
-          },
-          { label: 'Managed container CPU', icon: IconCpu, value: stats.cpu },
-          { label: 'Managed container memory', icon: IconDeviceSdCard, value: stats.memory }
-        ].map(({ label, icon: Icon, value }) => (
-          <div
-            key={label}
-            className='grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-3'
-          >
-            <dt className='flex min-w-0 items-center gap-2 text-sm'>
-              <Icon
-                aria-hidden
-                className='size-4 shrink-0 text-foreground-muted'
-              />
-              {label}
-            </dt>
-            <dd className='text-right text-base font-medium tabular-nums'>
-              {loading ? <Skeleton className='h-5 w-12' /> : value}
-            </dd>
-          </div>
-        ))}
+      <dl className='grid gap-4'>
+        <CapacityMeter
+          label='CPU'
+          detail={cores ? `${cores} ${cores === 1 ? 'core' : 'cores'}` : undefined}
+          value={stats.cpu}
+          share={cpuShare}
+          loading={loading}
+        />
+        <CapacityMeter
+          label='Memory'
+          detail={hostMemory ? `of ${formatBytes(hostMemory)}` : undefined}
+          value={stats.memory}
+          share={memoryShare}
+          loading={loading}
+        />
+        <div className='flex items-center justify-between gap-3 text-sm'>
+          <dt className='text-foreground-muted'>Running containers</dt>
+          <dd className='font-medium tabular-nums'>
+            {loading || !resources ? (
+              <Skeleton className='h-5 w-10' />
+            ) : (
+              `${resources.containersRunning}/${resources.containersTotal}`
+            )}
+          </dd>
+        </div>
       </dl>
       <div className='text-xs text-foreground-muted'>
         {loading ? <Skeleton className='h-4 w-44' /> : samplingNote}
@@ -108,5 +116,52 @@ export const PlatformCapacityContent = ({
           : ''}
       </div>
     </>
+  )
+}
+
+const meterTone = (percent: number) => {
+  if (percent >= 90) return 'bg-danger'
+  if (percent >= 75) return 'bg-warning'
+  return 'bg-primary'
+}
+
+const CapacityMeter = ({
+  label,
+  detail,
+  value,
+  share,
+  loading
+}: {
+  label: string
+  detail?: string
+  value: string
+  share: number | null
+  loading: boolean
+}) => {
+  const percent = share === null ? null : Math.min(100, Math.max(share * 100, share > 0 ? 2 : 0))
+  return (
+    <div className='grid gap-2'>
+      <div className='flex items-baseline justify-between gap-3 text-sm'>
+        <dt className='text-foreground-muted'>
+          {label}
+          {detail ? <span className='text-xs'> · {detail}</span> : null}
+        </dt>
+        <dd className='font-medium tabular-nums'>{loading ? <Skeleton className='h-5 w-12' /> : value}</dd>
+      </div>
+      <div
+        aria-hidden
+        className='h-1.5 overflow-hidden rounded-full bg-surface-band'
+      >
+        {percent !== null && !loading ? (
+          <div
+            className={cn(
+              'h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none',
+              meterTone(percent)
+            )}
+            style={{ width: `${percent}%` }}
+          />
+        ) : null}
+      </div>
+    </div>
   )
 }
