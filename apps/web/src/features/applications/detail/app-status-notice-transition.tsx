@@ -72,7 +72,7 @@ export class AppStatusNoticeTransition extends Component<Props> {
     return (
       <div
         ref={this.frame}
-        className='relative overflow-clip motion-safe:transition-[height] motion-safe:duration-[320ms] motion-safe:ease-[cubic-bezier(0.25,0.1,0.25,1)]'
+        className='relative overflow-clip motion-safe:transition-[height] motion-safe:duration-[260ms] motion-safe:ease-[cubic-bezier(0.22,0.68,0.22,1)]'
       >
         <div ref={this.content}>{this.props.children}</div>
         <div

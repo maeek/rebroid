@@ -14,7 +14,8 @@ const Checkbox = React.forwardRef<
     ref={ref}
     indeterminate={indeterminate}
     className={cn(
-      'peer size-4 shrink-0 rounded-[0.4rem] transition-[background-color,border-color,color,box-shadow] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
+      // The box stays 16px; an invisible hit area reaches 24px, and 44px on touch screens.
+      'peer relative size-4 shrink-0 rounded-[0.4rem] after:absolute after:-inset-1 after:content-[""] touch:after:-inset-3.5 transition-[background-color,border-color,color,box-shadow] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
       controlSurfaceClassName,
       controlHoverClassName,
       focusRingClassName,

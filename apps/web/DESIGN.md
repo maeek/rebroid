@@ -2,95 +2,95 @@
 name: Rebroid
 description: A self-hosted console for running and automating Android devices from any browser.
 colors:
-  primary: "hsl(154 68% 28%)"
-  primary-dark: "hsl(154 70% 52%)"
-  accent-wash: "hsl(154 58% 93%)"
-  accent-wash-dark: "hsl(154 52% 17%)"
-  ink: "hsl(240 10% 3.9%)"
-  ink-muted: "hsl(220 6% 42%)"
-  paper: "hsl(0 0% 100%)"
-  surface-panel: "hsl(220 10% 97%)"
-  surface-editor: "hsl(220 10% 94%)"
-  surface-border: "hsl(220 8% 86%)"
-  control-border: "hsl(220 6% 76%)"
-  night: "hsl(220 10% 10%)"
-  night-surface: "hsl(220 9% 14%)"
-  night-raised: "hsl(220 9% 18%)"
-  oled-black: "hsl(0 0% 0%)"
-  info: "hsl(206 100% 40%)"
-  success: "hsl(160 65% 30%)"
-  warning: "hsl(38 92% 30%)"
-  danger: "hsl(0 72% 48%)"
+  primary: 'hsl(154 68% 28%)'
+  primary-dark: 'hsl(154 70% 52%)'
+  accent-wash: 'hsl(154 58% 93%)'
+  accent-wash-dark: 'hsl(154 52% 17%)'
+  ink: 'hsl(240 10% 3.9%)'
+  ink-muted: 'hsl(220 6% 42%)'
+  paper: 'hsl(0 0% 100%)'
+  surface-panel: 'hsl(220 10% 97%)'
+  surface-editor: 'hsl(220 10% 94%)'
+  surface-border: 'hsl(220 8% 86%)'
+  control-border: 'hsl(220 6% 76%)'
+  night: 'hsl(220 10% 10%)'
+  night-surface: 'hsl(220 9% 14%)'
+  night-raised: 'hsl(220 9% 18%)'
+  oled-black: 'hsl(0 0% 0%)'
+  info: 'hsl(206 100% 40%)'
+  success: 'hsl(160 65% 30%)'
+  warning: 'hsl(38 92% 30%)'
+  danger: 'hsl(0 72% 48%)'
 typography:
   title:
-    fontFamily: "Ubuntu, system-ui, sans-serif"
-    fontSize: "1.125rem"
+    fontFamily: 'Ubuntu, system-ui, sans-serif'
+    fontSize: '1.125rem'
     fontWeight: 700
     lineHeight: 1.5
   headline:
-    fontFamily: "Ubuntu, system-ui, sans-serif"
-    fontSize: "1.25rem"
+    fontFamily: 'Ubuntu, system-ui, sans-serif'
+    fontSize: '1.25rem'
     fontWeight: 500
     lineHeight: 1.4
   body:
-    fontFamily: "Ubuntu, system-ui, sans-serif"
-    fontSize: "0.875rem"
+    fontFamily: 'Ubuntu, system-ui, sans-serif'
+    fontSize: '0.875rem'
     fontWeight: 400
     lineHeight: 1.43
   label:
-    fontFamily: "Ubuntu, system-ui, sans-serif"
-    fontSize: "0.875rem"
+    fontFamily: 'Ubuntu, system-ui, sans-serif'
+    fontSize: '0.875rem'
     fontWeight: 500
     lineHeight: 1.43
   caption:
-    fontFamily: "Ubuntu, system-ui, sans-serif"
-    fontSize: "0.75rem"
+    fontFamily: 'Ubuntu, system-ui, sans-serif'
+    fontSize: '0.75rem'
     fontWeight: 400
     lineHeight: 1.33
 rounded:
-  control: "0.875rem"
-  panel: "1.125rem"
-  overlay: "1.25rem"
-  feature: "1.5rem"
-  pill: "9999px"
+  control: '0.875rem'
+  panel: '1.125rem'
+  overlay: '1.25rem'
+  feature: '1.5rem'
+  pill: '9999px'
 spacing:
-  gutter-compact: "1rem"
-  gutter: "1.5rem"
-  form-column: "2rem"
-  touch-target: "44px"
+  gutter-compact: '1rem'
+  gutter: '1.5rem'
+  form-column: '2rem'
+  touch-target: '44px'
 components:
   button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.paper}"
-    rounded: "{rounded.pill}"
-    padding: "8px 16px"
-    height: "36px"
+    backgroundColor: '{colors.primary}'
+    textColor: '{colors.paper}'
+    rounded: '{rounded.pill}'
+    padding: '8px 16px'
+    height: '36px'
   button-outline:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
-    padding: "8px 16px"
-    height: "36px"
+    backgroundColor: '{colors.paper}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.pill}'
+    padding: '8px 16px'
+    height: '36px'
   button-secondary:
-    backgroundColor: "{colors.surface-editor}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
-    padding: "8px 16px"
-    height: "36px"
+    backgroundColor: '{colors.surface-editor}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.pill}'
+    padding: '8px 16px'
+    height: '36px'
   input:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.control}"
-    padding: "4px 16px"
-    height: "36px"
+    backgroundColor: '{colors.paper}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.control}'
+    padding: '4px 16px'
+    height: '36px'
   panel:
-    backgroundColor: "{colors.surface-editor}"
-    rounded: "{rounded.panel}"
+    backgroundColor: '{colors.surface-editor}'
+    rounded: '{rounded.panel}'
   badge-neutral:
-    backgroundColor: "{colors.surface-editor}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.control}"
-    padding: "2px 10px"
+    backgroundColor: '{colors.surface-editor}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.control}'
+    padding: '2px 10px'
 ---
 
 # Design System: Rebroid
@@ -104,6 +104,7 @@ Rebroid is a quiet operator console that fits in your hand. The live Android dev
 The system is soft and restrained. Text is compact Ubuntu at 12–14px, surfaces separate by tone rather than lines or shadows, and corners are generous superellipses. Colour is almost entirely neutral grey; the one saturated voice is the accent the user picks for themselves, which marks the primary action, selection and focus. Light, dark and OLED themes are equal citizens, and every accent must work in all three.
 
 **Key Characteristics:**
+
 - Tonal layering instead of shadows; OLED removes shadows entirely.
 - One user-chosen accent (green by default; cyan, blue, purple, pink, red, amber), never a second brand colour.
 - Superellipse corners (`corner-shape: superellipse(1.35)`) on every rounded surface.
@@ -118,10 +119,12 @@ A cool neutral grey ramp (hue 220) carrying a single, user-selected accent and f
 All colours are defined as HSL channel triples in `src/app/globals.css` and exposed to Tailwind through `@theme inline` (for example `bg-surface-editor`, `text-foreground-muted`). The values in the frontmatter are the light theme; dark and OLED redefine the same tokens.
 
 ### Primary
+
 - **Console Green** (`primary`; dark: `primary-dark`): the default accent. Fills the primary button, marks selected rows (`primary/14`), drives the focus ring and the progress bar. Users can swap it for cyan, blue, purple, pink, red or amber; each accent has its own light, dark and OLED value.
 - **Green Wash** (`accent-wash`; dark: `accent-wash-dark`): the tinted background for ghost-button hover and accent highlights, with `accent-foreground` text.
 
 ### Neutral
+
 - **Ink** (`ink`): primary text in light theme.
 - **Slate Muted** (`ink-muted`): secondary text, placeholders and metadata.
 - **Paper** (`paper`): page background and control fill in light theme.
@@ -132,9 +135,11 @@ All colours are defined as HSL channel triples in `src/app/globals.css` and expo
 - **True Black** (`oled-black`): OLED background; surfaces lift by only a few percent of lightness.
 
 ### Semantic
+
 - **Info** (`info`), **Success** (`success`), **Warning** (`warning`), **Danger** (`danger`): status only. Tinted surfaces use the tone at 12–14% with a faint border (`--feedback-border-opacity`, 12%); solid fills are reserved for destructive buttons and critical badges.
 
 ### Named Rules
+
 **The User's Accent Rule.** The accent belongs to the user. Never hard-code a hue where `primary`, `accent` or `ring` belongs, and check every new accent-coloured element against all seven accents in all three themes.
 
 **The Status Is Not Decoration Rule.** Info, success, warning and danger appear only when they report state. A green badge means something succeeded.
@@ -146,13 +151,16 @@ All colours are defined as HSL channel triples in `src/app/globals.css` and expo
 **Character:** One humanist sans for everything. Hierarchy comes from weight (400 vs 500) and a narrow size range, not from a display face.
 
 ### Hierarchy
+
 - **Headline** (500, 1.25rem): prominent and full-screen state views, such as empty or error states.
 - **Title** (700, 1.125rem): the product name in the sidebar.
 - **Label** (500, 0.875rem): buttons, section headings, field labels and navigation. Section headings grow to 1.125rem on touch screens.
 - **Body** (400, 0.875rem): the default for content, tables and forms. Inputs use 1rem on touch screens to stop mobile browsers zooming.
 - **Caption** (400, 0.75rem): metadata, badges, timestamps and helper text.
+- **Micro** (500, 0.6875rem): the floor. Only mobile navigation labels and device status chips use it; nothing that carries meaning goes smaller.
 
 ### Named Rules
+
 **The Medium Weight Rule.** Emphasis is `font-medium` (500). Bold is reserved for the wordmark; semibold is not used.
 
 ## Layout
@@ -168,6 +176,7 @@ Form editors use a 2rem form column. Long lists are virtualised. Spacing follows
 Flat by default. Depth comes from tonal steps (paper, panel, editor, band, elevated) and from a faint inset top highlight on panels. Shadows appear only on things that float above the page.
 
 ### Shadow Vocabulary
+
 - **Control** (`0 1px 2px rgb(15 23 42 / 0.08)`): resting lift for small controls that need one.
 - **Floating control** (`0 2px 8px rgb(15 23 42 / 0.13)`): floating buttons and the mini-player chrome.
 - **Floating** (`0 18px 48px -24px rgb(15 23 42 / 0.3)`): menus, popovers and floating surfaces.
@@ -175,6 +184,7 @@ Flat by default. Depth comes from tonal steps (paper, panel, editor, band, eleva
 - **Sign-in** (`0 22px 68px -8px rgb(15 23 42 / 0.14)`): the authentication panel only.
 
 ### Named Rules
+
 **The Flat-By-Default Rule.** Panels and cards never carry a drop shadow. If something needs separation on the page, use a tonal step.
 
 **The OLED Rule.** OLED turns every shadow off. Floating layers must still read through tone and border alone.
@@ -186,7 +196,9 @@ Every rounded surface uses a superellipse (`corner-shape: superellipse(1.35)`) t
 ## Components
 
 ### Buttons
+
 Soft pills that only shout when they are the primary action.
+
 - **Shape:** full pill, with superellipse smoothing on text buttons.
 - **Primary:** accent fill, white text (dark-on-light in dark themes), 36px tall (32px small, 40px large), 44px minimum on touch.
 - **Outline:** control fill with a 35% control-edge border; hover strengthens the border and moves to `control-hover`.
@@ -196,36 +208,53 @@ Soft pills that only shout when they are the primary action.
 - **Focus:** 2px ring in the accent at 40%, border switches to the ring colour.
 - **Disabled:** 50% opacity, no pointer events.
 - **Progress:** mutation buttons swap label and spinner in place (opacity and a 2px blur over 160ms) without changing width.
+- **Press:** buttons settle to 97% scale while pressed (150ms ease-out), only when motion is allowed.
+
+### Checkboxes
+
+- **Shape:** 16px box with a 0.4rem radius; checked fills with the accent.
+- **Hit area:** an invisible extension reaches 24px, and 44px on touch screens, without changing the box.
 
 ### Inputs / Fields
+
 - **Style:** control fill, 35% control-edge border, `rounded-control`, 36px tall, 16px inline padding.
 - **Focus:** the same accent ring as buttons.
 - **Error:** danger border and a faint danger ring; feedback text fades in over 120ms.
 - **Disabled:** 50% opacity, not-allowed cursor.
 
 ### Panels / Sections
+
 - **Corner style:** `rounded-panel`.
 - **Background:** editor grey, no border, no shadow.
 - **Floating level:** elevated surface, faint border, floating shadow, `rounded-overlay`.
 - **Tones:** info, success, warning and danger panels tint the background at 14% with a 12% border.
 
 ### Badges
+
 - **Style:** `rounded-control`, 12px medium text, 2px by 10px padding.
 - **Neutral:** band grey at 65% with a soft border. Status badges tint in their tone at 12–14%.
 
 ### Menus and Selectable Items
+
 - Items are `rounded-control`, highlight with `control-hover`, and show selection as the accent at 14% (22% when also highlighted).
 
 ### Navigation
+
 - **Desktop:** a collapsible sidebar on the navigation surface, with the bold Ubuntu wordmark, grouped rails, recent devices and a health indicator.
 - **Mobile:** a 3.5rem bottom bar above the safe area; hidden while a device fills the screen.
 
 ### Device Viewer (signature component)
+
 The live Android screen with a slim chrome bar and side rail (32px, growing to 44px on touch). It docks beside or above page content, collapses into a mini-player that follows the user through the console, and can take over the whole screen on a phone.
+
+### Device Frame (signature component)
+
+The phone illustration on device tiles (`shared/ui/device-frame`). It draws physical hardware, so it keeps a fixed dark palette (bezel `#24272d`, screen `#0c0d10`, bright status tints) in every theme and uses its own 1.375rem bezel radius. This is the one deliberate exception to the token and radius rules. Its status chip uses the micro size, truncating the label in narrow frames instead of shrinking the text.
 
 ## Do's and Don'ts
 
 ### Do:
+
 - **Do** use the semantic tokens (`bg-surface-editor`, `text-foreground-muted`, `border-control-border/35`) instead of raw colours.
 - **Do** use the `rounded-*` utilities so every corner gets the superellipse.
 - **Do** add `touch-control` to anything tappable so it reaches 44px on touch screens.
@@ -234,6 +263,7 @@ The live Android screen with a slim chrome bar and side rail (32px, growing to 4
 - **Do** give the device viewer room first; fit lists and forms around it.
 
 ### Don't:
+
 - **Don't** add drop shadows to panels or cards.
 - **Don't** introduce a second brand colour or hard-code the green.
 - **Don't** use semibold or bold for emphasis; use medium.
