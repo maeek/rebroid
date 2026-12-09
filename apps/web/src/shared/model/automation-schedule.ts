@@ -1,4 +1,4 @@
-export type ScheduleFrequency = 'hourly' | 'daily' | 'weekly' | 'monthly'
+type ScheduleFrequency = 'hourly' | 'daily' | 'weekly' | 'monthly'
 
 export interface ScheduleDraft {
   frequency: ScheduleFrequency | 'custom'

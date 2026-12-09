@@ -105,7 +105,7 @@ export function ConnectDeviceProvider({ children }: { children: ReactNode }) {
 }
 
 /** Returns a function that opens the Connect existing device dialog, or null outside the protected shell. */
-export const useConnectDevice = () => useContext(ConnectDeviceContext)
+const useConnectDevice = () => useContext(ConnectDeviceContext)
 
 const isPlainClick = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey

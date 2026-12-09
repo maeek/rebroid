@@ -43,7 +43,7 @@ export function listenerBindings(inputs: Declaration[], draft: BindingDraft, lis
 }
 
 /** A JSON Pointer is empty (the whole body) or starts with a slash. */
-export const pointerIssue = (value: string) =>
+const pointerIssue = (value: string) =>
   value === '' || value.startsWith('/') ? '' : 'Start the pointer with “/”, for example /' + value + '.'
 
 /** The first problem that would make the orchestrator reject these bindings. */

@@ -1,6 +1,6 @@
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
-export type StartupMilestone = { label: string; at: number }
+type StartupMilestone = { label: string; at: number }
 export type StartupTimings = { milestones: StartupMilestone[]; baseline: number | null; firstFrameAt: number | null }
 
 export const startupRuntimeKey = (app?: AppDefinition) =>

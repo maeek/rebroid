@@ -1,6 +1,6 @@
 import type { AutomationRunEvent } from '@/shared/contracts/automation'
 
-export type CompactValueRow = {
+type CompactValueRow = {
   key: string
   value: string
   format: 'inline' | 'pre'

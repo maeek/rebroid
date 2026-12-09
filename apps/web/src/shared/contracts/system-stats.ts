@@ -1,4 +1,4 @@
-export interface SystemAddress {
+interface SystemAddress {
   name: string
   address: string
   cidr: string | null

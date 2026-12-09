@@ -17,7 +17,7 @@ const storageWarningBytes = 10 * 1024 ** 3
 
 const platformNames: Record<string, string> = { darwin: 'macOS', linux: 'Linux', win32: 'Windows' }
 
-export function formatUptime(seconds: number) {
+function formatUptime(seconds: number) {
   const days = Math.floor(seconds / 86_400)
   if (days >= 2) return `up ${days} days`
   const hours = Math.floor(seconds / 3600)

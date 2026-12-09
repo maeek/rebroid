@@ -1,4 +1,4 @@
-export interface PlatformOperationItem {
+interface PlatformOperationItem {
   id: string
   name: string
   impact: string

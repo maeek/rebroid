@@ -77,7 +77,7 @@ type RuntimeUiSettings = Pick<
   | 'services'
 >
 
-export type RuntimeAdminUiSettings = RuntimeUiSettings &
+type RuntimeAdminUiSettings = RuntimeUiSettings &
   Pick<OrchestratorUiSettings, 'androidRendering' | 'removeDataOnDelete'>
 
 export type RuntimeUiSettingsPatch = Partial<Omit<RuntimeAdminUiSettings, 'services'>> & {

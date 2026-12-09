@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformOperationsSnapshot } from '@/shared/contracts/platform-operations'
 
-export const workflowRunHistoryHref = '/automations/runs'
+const workflowRunHistoryHref = '/automations/runs'
 
 /** The administrator's queued and running workflow runs. */
 export const PlatformWorkflowRunsContent = ({

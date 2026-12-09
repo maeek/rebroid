@@ -3,7 +3,7 @@ const surfaceChromeGap = 6
 export const workspacePadding = 16
 export const viewerControlRailWidth = 32
 export const controlRailGap = 8
-export const fallbackDisplayViewportHeight = 640
+const fallbackDisplayViewportHeight = 640
 
 export const fitAspectRatio = (ratio: number, maxWidth: number, maxHeight: number) => {
   const widthFromHeight = maxHeight * ratio

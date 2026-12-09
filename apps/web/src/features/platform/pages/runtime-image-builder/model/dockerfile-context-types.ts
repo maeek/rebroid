@@ -1,7 +1,7 @@
 import type { ContainerImageBuildContextFile } from '@/shared/contracts/platform'
 
 export type DockerfileContextInstruction = 'ADD' | 'COPY'
-export type DockerfileContextReferenceState = 'local' | 'ignored' | 'unsupported'
+type DockerfileContextReferenceState = 'local' | 'ignored' | 'unsupported'
 export type ResolvedContextReferenceStatus = 'selected' | 'uploadable' | 'missing' | 'unsupported' | 'ignored'
 
 export interface DockerfileContextReference {

@@ -13,7 +13,7 @@ export type InboxNotification = {
   read: boolean
 }
 
-export const notificationInboxLimit = 50
+const notificationInboxLimit = 50
 
 const storageKey = 'rebroid-notification-inbox'
 

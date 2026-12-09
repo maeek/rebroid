@@ -47,7 +47,7 @@ const outcomesByStep = (results: WorkflowLastRunStep[]) => {
   return outcomes
 }
 
-export const formatStepDuration = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`)
+const formatStepDuration = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`)
 
 const toLastRun = (run: AutomationRun, previous: WorkflowLastRun): WorkflowLastRun => ({
   ...previous,

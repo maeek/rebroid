@@ -5,7 +5,7 @@ import { previewTrigger } from '../triggers/automation-triggers-preview'
 import { AutomationEditorPage } from './automation-editor-page'
 import type { WorkflowStarts } from './types'
 
-export const previewWorkflowStarts: WorkflowStarts = {
+const previewWorkflowStarts: WorkflowStarts = {
   schedules: [{ ...previewTrigger, nextRunAt: '2026-11-08T08:00:00Z' }],
   targets: [applicationPreview, { id: 'lab-phone', name: 'Lab B', transport: 'tcp', verified: true }],
   endpoints: [

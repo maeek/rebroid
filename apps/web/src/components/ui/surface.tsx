@@ -29,7 +29,7 @@ export const selectableItemClassName = cn(
   selectableItemStateClassName
 )
 
-export const semanticToneClassNames = {
+const semanticToneClassNames = {
   neutral: '',
   info: 'data-[tone=info]:!border-info/(--feedback-border-opacity) data-[tone=info]:!bg-info/14 data-[tone=info]:text-foreground',
   success:

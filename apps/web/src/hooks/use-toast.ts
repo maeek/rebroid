@@ -127,5 +127,4 @@ function useToast() {
   }
 }
 
-export type { ToastAction, ToastInput, ToastVariant }
 export { TOAST_LIMIT, toastManager, useToast, toast }

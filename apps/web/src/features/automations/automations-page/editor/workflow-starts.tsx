@@ -90,7 +90,7 @@ export function WorkflowStartSection({
   )
 }
 
-export function WorkflowStartSummary({
+function WorkflowStartSummary({
   data,
   workflow,
   canRun,

@@ -30,8 +30,8 @@ export type PlatformNetworkDetails = Omit<
 }
 
 type PlatformResourceOwnership = 'managed' | 'all'
-export type PlatformUsageFilter = 'all' | 'in-use' | 'unused' | 'unknown'
-export type PlatformAttachmentFilter = 'all' | 'attached' | 'unattached'
+type PlatformUsageFilter = 'all' | 'in-use' | 'unused' | 'unknown'
+type PlatformAttachmentFilter = 'all' | 'attached' | 'unattached'
 
 interface PlatformGridQuery {
   q?: string

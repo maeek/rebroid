@@ -5,7 +5,7 @@ import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 export type AutomationLastStatus = 'never_run' | 'success' | 'failed' | 'running'
 export type AutomationRunStatus = 'queued' | 'running' | 'success' | 'failed' | 'canceled'
 export type AutomationRunTrigger = 'api' | 'manual' | 'schedule' | 'webhook'
-export type AutomationTriggerType = 'schedule'
+type AutomationTriggerType = 'schedule'
 export type AutomationStartPolicy = 'require-running' | 'start-if-needed'
 
 export interface WorkflowDeviceName {
@@ -37,7 +37,7 @@ export type AutomationsGridPage = OrchestratorApiSchemas['AutomationsGridPageDto
 export type AutomationOption = OrchestratorApiSchemas['AutomationOptionDto']
 export type RunnableAutomationOption = OrchestratorApiSchemas['RunnableAutomationOptionDto']
 
-export type AutomationsGridLastRunFilter = 'all' | 'never' | '7d' | '30d' | '90d'
+type AutomationsGridLastRunFilter = 'all' | 'never' | '7d' | '30d' | '90d'
 
 export interface AutomationsGridQuery {
   page?: number

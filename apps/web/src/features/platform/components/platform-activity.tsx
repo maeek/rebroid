@@ -24,7 +24,7 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformActivityItem } from '@/shared/contracts/platform-operations'
 
 export const platformActivityQueryKey = ['platform', 'activity'] as const
-export const auditLogHref = '/security/audit-log'
+const auditLogHref = '/security/audit-log'
 
 export const usePlatformActivity = (enabled: boolean) =>
   useQuery({

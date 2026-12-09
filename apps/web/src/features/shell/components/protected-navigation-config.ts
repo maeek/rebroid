@@ -56,7 +56,7 @@ export function workspaceDestinations(
   return destinations
 }
 
-export const inAdministration = (path: string) =>
+const inAdministration = (path: string) =>
   ['/admin', '/platform', '/runtime', '/security', '/system'].some(root => isNavigationDestinationActive(path, root))
 
 export function workspaceDestinationActive(path: string, href: string) {

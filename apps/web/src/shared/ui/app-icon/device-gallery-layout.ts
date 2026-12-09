@@ -25,8 +25,8 @@ export type DeviceGalleryMetrics = {
 /** A screen's width / height; `compact` is a phone-wide tile such as "add a device"; unknown shapes are phones. */
 export type DeviceGalleryShape = number | undefined | 'compact'
 
-export type DeviceGalleryTile = { index: number; x: number; width: number }
-export type DeviceGalleryRow = { tiles: DeviceGalleryTile[]; y: number; height: number }
+type DeviceGalleryTile = { index: number; x: number; width: number }
+type DeviceGalleryRow = { tiles: DeviceGalleryTile[]; y: number; height: number }
 export type DeviceGalleryLayout = DeviceGalleryMetrics & { rows: DeviceGalleryRow[]; height: number }
 
 /** Frame size for a gallery of a given width: three phones across on a phone, a fixed size once there is room. */

@@ -7,7 +7,7 @@ import { uploadDownloadFileWithProgress } from './upload-download-file'
 import { runtimeFilesQueryKey } from './use-runtime-file-browser'
 import type { ApplicationRuntimeFile } from '@/shared/contracts/application'
 
-export type RuntimeFileUploadStatus = 'canceled' | 'completed' | 'conflict' | 'failed' | 'queued' | 'uploading'
+type RuntimeFileUploadStatus = 'canceled' | 'completed' | 'conflict' | 'failed' | 'queued' | 'uploading'
 
 export interface RuntimeFileUploadItem {
   error?: string

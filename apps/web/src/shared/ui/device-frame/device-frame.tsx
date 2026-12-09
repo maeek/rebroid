@@ -6,7 +6,7 @@ import styles from './device-frame.module.css'
 
 /** `live` lights the screen, `idle` dims it, and `off` leaves it dark. */
 export type DeviceFrameState = 'live' | 'idle' | 'off'
-export type DeviceFrameTone = 'neutral' | 'success' | 'info' | 'warning' | 'danger'
+type DeviceFrameTone = 'neutral' | 'success' | 'info' | 'warning' | 'danger'
 
 export type DeviceFrameStatus = {
   /** Short text that fits the screen, such as "Running". */
@@ -16,7 +16,7 @@ export type DeviceFrameStatus = {
   title?: string
 }
 
-export type DeviceOrientation = 'portrait' | 'landscape'
+type DeviceOrientation = 'portrait' | 'landscape'
 
 /** Healthy and resting states read from the screen itself (lit or dimmed); only work and problems get a visible chip. */
 const quietTones = new Set<DeviceFrameTone>(['neutral', 'success'])

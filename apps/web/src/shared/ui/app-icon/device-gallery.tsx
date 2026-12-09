@@ -17,7 +17,7 @@ import styles from './app-gallery-grid.module.css'
 import { layoutDeviceGallery, type DeviceGalleryShape } from './device-gallery-layout'
 
 /** Galleries this long only mount the rows near the viewport. */
-export const deviceGalleryWindowThreshold = 24
+const deviceGalleryWindowThreshold = 24
 
 export type DeviceGalleryItem = {
   key: string

@@ -2,7 +2,7 @@ import { finalAiRunEvent } from '@/shared/model/ad-hoc-ai-run-events'
 import type { ChatTurn, ChatTurnStatus } from './ai-agent-chat-utils'
 import type { AutomationRunEvent } from '@/shared/contracts/automation'
 
-export type AgentPlanStepStatus = 'pending' | 'active' | 'completed'
+type AgentPlanStepStatus = 'pending' | 'active' | 'completed'
 
 export interface AgentPlanStep {
   id: string

@@ -42,7 +42,7 @@ export const fitMiniPlayer = ({
   return { width, height: headerHeight + headerGap + videoHeight, headerHeight, headerGap, videoHeight }
 }
 
-export const getMiniPlayerBounds = (
+const getMiniPlayerBounds = (
   size: MiniPlayerSize,
   viewport: MiniPlayerSize,
   toolbarSpace: number,
