@@ -149,21 +149,29 @@ test('phone headers keep actions together and form controls inside the viewport'
     expect(refresh.y + refresh.height).toBeLessThan(title.y)
 
     await page.goto('/skeleton-contract-test?editor=runtime')
-    const discard = (await page.getByRole('button', { name: 'Discard changes' }).boundingBox())!
-    const save = (await page.getByRole('button', { name: 'Save', exact: true }).boundingBox())!
-    expect(save.y).toBe(discard.y)
-    expect(save.x + save.width).toBeLessThanOrEqual(width - 16)
     const registry = page.getByRole('textbox', { name: 'Image registry' })
+    await registry.fill('registry.example:5000')
+    const saveBar = page.getByRole('region', { name: 'Unsaved changes' })
+    // The bar slides in, so measure both buttons once it has settled.
+    await expect
+      .poll(async () => {
+        const discard = (await saveBar.getByRole('button', { name: 'Discard' }).boundingBox())!
+        const save = (await saveBar.getByRole('button', { name: 'Save changes' }).boundingBox())!
+        return Math.round(save.y + save.height / 2 - (discard.y + discard.height / 2))
+      })
+      .toBe(0)
+    const save = (await saveBar.getByRole('button', { name: 'Save changes' }).boundingBox())!
+    expect(save.x + save.width).toBeLessThanOrEqual(width - 12)
     const field = (await registry.boundingBox())!
     expect(field.x + field.width).toBeLessThanOrEqual(width - 16)
     if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
       expect(refreshHit.width).toBeGreaterThanOrEqual(44)
       expect(refreshHit.height).toBeGreaterThanOrEqual(44)
-      expect((await hitArea(page.getByRole('button', { name: 'Save', exact: true }))).height).toBeGreaterThanOrEqual(44)
+      expect((await hitArea(saveBar.getByRole('button', { name: 'Save changes' }))).height).toBeGreaterThanOrEqual(44)
       expect(field.height).toBeGreaterThanOrEqual(44)
       await expect(registry).toHaveCSS('font-size', '16px')
       await expect(page.locator('label[for="runtime-image-registry"]')).toHaveCSS('font-size', '16px')
-      await expect(page.getByText('Optional prefix for image names without a registry host.')).toHaveCSS(
+      await expect(page.getByText(/Optional prefix for image names without a registry host/)).toHaveCSS(
         'font-size',
         '14px'
       )

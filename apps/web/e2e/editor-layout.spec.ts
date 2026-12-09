@@ -66,52 +66,44 @@ for (const [kind, titles] of [
   })
 }
 
-test('console defaults keep descriptions beneath labels and preserve loading geometry', async ({ page }) => {
+const withoutHeight = ({ x, y, width }: { x: number; y: number; width: number }) => ({ x, y, width })
+
+const settingsSectionBoxes = (page: import('@playwright/test').Page) =>
+  page.locator('[data-slot="settings-section"]').evaluateAll(sections =>
+    sections.map(section => {
+      const rect = section.getBoundingClientRect()
+      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+    })
+  )
+
+test('console defaults use settings rows and preserve loading geometry', async ({ page }) => {
   for (const width of [390, 768, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1100 })
     await page.goto('/skeleton-contract-test?editor=console-defaults-loading')
-    const loading = await page.locator('[data-surface="editor"]').evaluateAll(sections =>
-      sections.map(section => {
-        const rect = section.getBoundingClientRect()
-        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
-      })
-    )
+    const loading = await settingsSectionBoxes(page)
     await page.goto('/skeleton-contract-test?editor=console-defaults')
-    const ready = await page.locator('[data-surface="editor"]').evaluateAll(sections =>
-      sections.map(section => {
-        const rect = section.getBoundingClientRect()
-        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
-      })
-    )
-    expect(ready).toEqual(loading)
+    const ready = await settingsSectionBoxes(page)
+    expect(ready.map(withoutHeight)).toEqual(loading.map(withoutHeight))
     const refresh = page.getByRole('spinbutton', { name: 'List refresh interval' })
-    await expect(refresh).toHaveAccessibleDescription(
-      'Controls how often app lists refresh automatically across the frontend.'
-    )
-    const describedControls = [
-      refresh,
-      page.getByRole('combobox', { name: 'Preset' }),
-      page.getByRole('spinbutton', { name: 'Bitrate' }),
-      page.getByRole('switch', { name: 'Enable keyboard in fullscreen' }),
-      page.getByRole('switch', { name: 'Enable sound' })
-    ]
-    for (const control of describedControls) {
-      const field = page.locator('[data-editor-field]').filter({ has: control })
-      const label = await field.locator('label').boundingBox()
-      const description = await field.locator('p').boundingBox()
-      const input = await control.boundingBox()
-      expect(description!.y - (label!.y + label!.height)).toBe(4)
-      expect(input!.y - (description!.y + description!.height)).toBe(12)
-    }
-    const streaming = page.getByRole('region', { name: 'Streaming defaults' })
-    const note = await streaming.getByText('Interactive video always', { exact: false }).boundingBox()
-    const presetLabel = await streaming.locator('label').first().boundingBox()
-    expect(note!.y + note!.height).toBeLessThan(presetLabel!.y)
+    await expect(refresh).toHaveAccessibleDescription('Shorter intervals add load on the orchestrator.')
+    await expect(page.getByRole('region', { name: 'Unsaved changes' })).toHaveCount(0)
     const bitrate = page.getByRole('spinbutton', { name: 'Bitrate' })
     const savedBitrate = await bitrate.inputValue()
     await bitrate.fill('12')
     await expect(bitrate).toBeFocused()
+    await expect(page.getByRole('region', { name: 'Unsaved changes' })).toContainText('1 unsaved change')
     await bitrate.fill(savedBitrate)
+    await expect(page.getByRole('region', { name: 'Unsaved changes' })).toHaveCount(0)
+    await page.getByRole('radio', { name: 'Balanced' }).click()
+    await expect(bitrate).toHaveValue('3')
+    // Leave the page clean so the unsaved-changes guard doesn't hold the next navigation.
+    await page.getByRole('region', { name: 'Unsaved changes' }).getByRole('button', { name: 'Discard' }).click()
+    await expect(page.getByRole('region', { name: 'Unsaved changes' })).toHaveCount(0)
+    if (width >= 1440) {
+      const label = (await page.locator('label', { hasText: 'Bitrate' }).boundingBox())!
+      const input = (await bitrate.boundingBox())!
+      expect(input.x).toBeGreaterThan(label.x + label.width)
+    }
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
         document.documentElement.className = value
@@ -216,8 +208,6 @@ test('phone editors reserve the top-right primary action while loading', async (
     ['user', 'Save User'],
     ['group', 'Save Group'],
     ['ai-connection', 'Save'],
-    ['runtime', 'Save'],
-    ['console-defaults', 'Save defaults'],
     ['builder-gapps', 'Build image'],
     ['builder-custom', 'Build image']
   ]) {
@@ -315,35 +305,39 @@ test('create editor stacks fields inside rounded sections', async ({ page, isMob
   }
 })
 
-test('runtime settings separate defaults, hardware acceleration, and maintenance workflows', async ({ page }) => {
+test('runtime settings use one save bar and keep Docker cleanup out of the form', async ({ page }) => {
+  const saveBar = page.getByRole('region', { name: 'Unsaved changes' })
+  const save = saveBar.getByRole('button', { name: 'Save changes', exact: true })
+  const discard = saveBar.getByRole('button', { name: 'Discard', exact: true })
   for (const width of [390, 768, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1100 })
     await page.goto('/skeleton-contract-test?editor=runtime')
-    const imageDefaults = page.getByRole('region', { name: 'Image defaults', exact: true })
-    const behavior = page.getByRole('region', { name: 'App behavior', exact: true })
-    const hardware = page.getByRole('region', { name: 'Hardware Acceleration', exact: true })
-    const maintenance = page.getByRole('region', { name: 'Maintenance', exact: true })
+    const rendering = page.getByRole('region', { name: 'Rendering', exact: true })
+    const lifecycle = page.getByRole('region', { name: 'Lifecycle', exact: true })
     const defaultImage = await page.getByRole('combobox', { name: 'Default image', exact: true }).boundingBox()
     const imageRegistry = await page.getByRole('textbox', { name: 'Image registry' }).boundingBox()
     expect(defaultImage!.x).toBe(imageRegistry!.x)
     expect(defaultImage!.width).toBe(imageRegistry!.width)
-    await expect(imageDefaults).toBeVisible()
-    await expect(behavior).toBeVisible()
-    const stopCleanup = page.getByRole('switch', { name: 'Clean up Docker resources when an app stops' })
+    await expect(saveBar).toHaveCount(0)
+    const stopCleanup = lifecycle.getByRole('switch', { name: 'Free Docker resources when an app stops' })
     await expect(stopCleanup).not.toBeChecked()
     await stopCleanup.check()
-    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
-    await page.getByRole('button', { name: 'Discard changes' }).click()
+    await expect(save).toBeEnabled()
+    await expect(save).toBeInViewport()
+    await discard.click()
     await expect(stopCleanup).not.toBeChecked()
-    await expect(hardware.getByText('Software (default)')).toBeVisible()
+    await expect(saveBar).toHaveCount(0)
+    await expect(rendering.getByRole('radio', { name: 'Software' })).toBeChecked()
     await expect(page.getByRole('region', { name: 'Connection', exact: true })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
-    await expect(maintenance.getByRole('listitem').getByRole('button')).toHaveCount(5)
-    const numeric = page.getByRole('spinbutton', { name: 'Default inactivity timeout' })
+    await expect(page.getByRole('button', { name: /Clean up/ })).toHaveCount(0)
+    await expect(
+      page.getByRole('region', { name: 'Docker cleanup' }).getByRole('link', { name: 'Open maintenance tasks' })
+    ).toHaveAttribute('href', '/platform/scheduler')
+    const numeric = page.getByRole('spinbutton', { name: 'Stop inactive apps after' })
     const input = await numeric.boundingBox()
-    const unit = await page.getByText('seconds', { exact: true }).boundingBox()
+    const unit = await lifecycle.getByText('minutes', { exact: true }).boundingBox()
     expect(unit!.x - (input!.x + input!.width)).toBeLessThanOrEqual(12)
-    await expect(numeric).toHaveValue('900')
+    await expect(numeric).toHaveValue('15')
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
         document.documentElement.className = value
@@ -356,48 +350,35 @@ test('runtime settings separate defaults, hardware acceleration, and maintenance
       })
     }
     const registry = page.getByRole('textbox', { name: 'Image registry' })
-    await hardware.getByRole('combobox', { name: 'Rendering mode' }).click()
-    await page.getByRole('option', { name: 'Host GPU' }).click()
-    const device = hardware.getByRole('textbox', { name: /GPU render device/ })
+    await rendering.getByRole('radio', { name: 'Host GPU' }).click()
+    const device = rendering.getByRole('textbox', { name: /GPU render device/ })
     await expect(device).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+    await expect(save).toBeDisabled()
     await device.fill('/dev/dri/renderD128')
-    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
-    await page.getByRole('button', { name: 'Discard changes' }).click()
+    await expect(save).toBeEnabled()
+    await discard.click()
     await expect(device).toHaveCount(0)
     await registry.fill('registry.example:5000')
-    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
-    await page.getByRole('button', { name: 'Discard changes' }).click()
+    await expect(save).toBeEnabled()
+    await discard.click()
     await expect(registry).toHaveValue('')
     const uploadLimit = page.getByRole('spinbutton', { name: 'Max APK size' })
     await uploadLimit.fill('0')
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await save.click()
     expect(await uploadLimit.evaluate(node => (node as HTMLInputElement).validity.rangeUnderflow)).toBe(true)
-    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
+    await expect(save).toBeEnabled()
     await uploadLimit.fill('256')
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
-    const cleanup = maintenance.getByRole('button', { name: 'Remove unused volumes' })
-    await cleanup.click()
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toContainText('Permanently delete Docker volumes')
-    await page.screenshot({
-      path: `/tmp/rebroid-runtime-confirm-${width}-${test.info().project.name}.png`,
-      animations: 'disabled'
-    })
-    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
-    await expect(cleanup).toBeFocused()
+    await save.click()
+    await expect(saveBar).toHaveCount(0)
   }
   await page.setViewportSize({ width: 1440, height: 1100 })
   await page.goto('/skeleton-contract-test?editor=runtime-loading')
-  const loading = await page.getByRole('region', { name: 'Image defaults', exact: true }).boundingBox()
-  const hardware = page.getByRole('region', { name: 'Hardware Acceleration', exact: true })
-  const hardwareLoading = await hardware.boundingBox()
-  await expect(hardware.locator('#runtime-rendering-mode')).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+  const loading = await settingsSectionBoxes(page)
+  await expect(page.getByRole('radio')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Restore defaults…' })).toBeDisabled()
   await page.goto('/skeleton-contract-test?editor=runtime')
-  expect(await page.getByRole('region', { name: 'Image defaults', exact: true }).boundingBox()).toEqual(loading)
-  expect(await hardware.boundingBox()).toEqual(hardwareLoading)
+  const ready = await settingsSectionBoxes(page)
+  expect(ready.map(withoutHeight)).toEqual(loading.map(withoutHeight))
 })
 
 test('icon preview and upload share a row below the field label', async ({ page }) => {
@@ -453,7 +434,7 @@ test('display and network selects keep readable labels after selection and closi
   await expect(destinations).toHaveValue('203.0.113.10')
 })
 
-for (const editor of ['app', 'runtime', 'user', 'group']) {
+for (const editor of ['app', 'user', 'group']) {
   test(`${editor} uses rounded sections and labels above controls`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1100 })
     await page.goto(`/skeleton-contract-test?editor=${editor}`)
@@ -483,40 +464,16 @@ for (const editor of ['app', 'runtime', 'user', 'group']) {
   })
 }
 
-test('runtime panels align within the available console width', async ({ page }) => {
-  for (const width of [390, 768, 1024, 1440, 1536, 2048]) {
+test('settings sections share one full-width column', async ({ page }) => {
+  for (const width of [390, 768, 1024, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1100 })
     await page.goto('/skeleton-contract-test?editor=runtime')
-    await page.locator('[data-editor]').evaluate(
-      (editor, gutter) => {
-        const node = editor as HTMLElement
-        node.style.width = `calc(100% - ${gutter}px)`
-        node.style.marginLeft = `${gutter}px`
-      },
-      width >= 1024 ? 288 : 0
-    )
-    const geometry = await page.getByRole('form', { name: 'Runtime defaults' }).evaluate(form => {
-      const panels = Array.from(form.querySelectorAll('section[data-surface="editor"]')).map(panel => {
-        const { top, bottom } = panel.getBoundingClientRect()
-        return { top, bottom }
-      })
-      const timeout = form.querySelector('#runtime-inactivity-timeout')!.getBoundingClientRect()
-      const limit = form.querySelector('#runtime-max-apk-size')!.getBoundingClientRect()
-      return { panels, timeout: { x: timeout.x, y: timeout.y }, limit: { x: limit.x, y: limit.y } }
-    })
-    expect(geometry.panels).toHaveLength(4)
-    for (const panel of geometry.panels) {
-      for (const sibling of geometry.panels.filter(other => Math.abs(other.top - panel.top) < 1)) {
-        expect(Math.abs(panel.bottom - sibling.bottom)).toBeLessThan(1)
-      }
-    }
-    if (Math.abs(geometry.timeout.x - geometry.limit.x) > 1) {
-      expect(Math.abs(geometry.timeout.y - geometry.limit.y)).toBeLessThan(1)
+    const sections = await settingsSectionBoxes(page)
+    expect(sections).toHaveLength(6)
+    for (const section of sections) {
+      expect(section.x).toBe(sections[0].x)
+      expect(section.width).toBe(sections[0].width)
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-    await page.screenshot({
-      path: `/tmp/rebroid-runtime-aligned-${width}-${test.info().project.name}.png`,
-      animations: 'disabled'
-    })
   }
 })

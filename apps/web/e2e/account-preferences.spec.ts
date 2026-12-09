@@ -167,19 +167,18 @@ test('preferences use a consistent form column gap and stack fields on narrow sc
   }
 })
 
-test('shared defaults have a scoped save and confirmed restore', async ({ page }) => {
+test('shared defaults show a save bar only when changed and confirm restore', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=console-defaults')
   await expect(page.getByRole('heading', { level: 1, name: 'Console defaults' })).toBeVisible()
-  const defaults = page.locator('[data-editor]')
-  const save = defaults.getByRole('button', { name: 'Save defaults' })
-  await expect(save).toBeDisabled()
-  await defaults.getByRole('spinbutton', { name: 'List refresh interval' }).fill('12')
-  await expect(save).toBeEnabled()
-  await defaults.getByRole('button', { name: 'Restore defaults' }).click()
+  const saveBar = page.getByRole('region', { name: 'Unsaved changes' })
+  await expect(saveBar).toHaveCount(0)
+  await page.getByRole('spinbutton', { name: 'List refresh interval' }).fill('12')
+  await expect(saveBar.getByRole('button', { name: 'Save changes' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Restore defaults…' }).click()
   const confirmation = page.getByRole('dialog', { name: 'Restore console defaults?' })
   await expect(confirmation).toContainText('for everyone')
   await confirmation.getByRole('button', { name: 'Cancel' }).click()
-  await expect(defaults.getByRole('spinbutton', { name: 'List refresh interval' })).toHaveValue('12')
+  await expect(page.getByRole('spinbutton', { name: 'List refresh interval' })).toHaveValue('12')
 })
 
 for (const editor of ['general', 'security']) {
@@ -196,7 +195,7 @@ for (const editor of ['general', 'security']) {
     await page.goto(`/skeleton-contract-test?editor=${editor}`)
     expect(await geometry()).toEqual(loading)
     await expect(page.getByRole('spinbutton', { name: 'List refresh interval' })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Save defaults' })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Unsaved changes' })).toHaveCount(0)
     if (editor === 'security') {
       await expect(page.getByRole('link', { name: 'Set up MFA' })).toHaveAttribute('href', '/account/mfa-setup')
       await expect(page.getByRole('button', { name: 'Change password' })).toBeDisabled()

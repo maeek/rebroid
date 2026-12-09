@@ -124,13 +124,13 @@ test('phone settings show the title once with Save in the breadcrumb row', async
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 900 })
     for (const [editor, title, saveLabel] of [
-      ['runtime', 'Android defaults', 'Save'],
-      ['runtime-loading', 'Android defaults', 'Save'],
+      ['runtime', 'Android defaults'],
+      ['runtime-loading', 'Android defaults'],
       ['general', 'General'],
       ['security', 'Security'],
       ['features', 'Feature management'],
       ['activity', 'Audit log'],
-      ['console-defaults', 'Console defaults', 'Save defaults'],
+      ['console-defaults', 'Console defaults'],
       ['ai-connection', 'Local model server', 'Save'],
       ['ai-models-loading&view=connection', 'AI provider', 'Save'],
       ['group', 'Operators', 'Save Group'],
@@ -155,18 +155,19 @@ test('phone settings show the title once with Save in the breadcrumb row', async
 
   await page.goto('/skeleton-contract-test?editor=runtime')
   const registry = page.getByRole('textbox', { name: 'Image registry' })
-  const discard = page.getByRole('button', { name: 'Discard changes' })
-  const save = page.getByRole('button', { name: 'Save', exact: true })
+  const saveBar = page.getByRole('region', { name: 'Unsaved changes' })
+  const discard = saveBar.getByRole('button', { name: 'Discard' })
+  const save = saveBar.getByRole('button', { name: 'Save changes' })
   const savedRegistry = 'registry.internal.example:5000'
-  await expect(discard).toBeDisabled()
+  await expect(saveBar).toHaveCount(0)
   await registry.fill(savedRegistry)
   await expect(save).toBeEnabled()
   await save.click()
-  await expect(save).toBeDisabled()
+  await expect(saveBar).toHaveCount(0)
   await registry.fill('discard.internal.example:5000')
   await discard.click()
   await expect(registry).toHaveValue(savedRegistry)
-  await expect(save).toBeDisabled()
+  await expect(saveBar).toHaveCount(0)
 })
 
 test('mobile breadcrumbs fit on one line and keep all linked ancestors reachable', async ({ page }) => {
@@ -444,8 +445,8 @@ test('list headers share the breadcrumb row on phones and wrap actions together'
           if (editor === 'workflows' || editor === 'triggers') {
             expect(action.y).toBeGreaterThanOrEqual(nav.y + nav.height)
           } else {
-            expect(action.y + action.height / 2).toBeCloseTo(nav.y + nav.height / 2)
-            expect(action.x).toBeGreaterThanOrEqual(nav.x + nav.width)
+            expect(action.y + action.height / 2, editor).toBeCloseTo(nav.y + nav.height / 2)
+            expect(action.x, editor).toBeGreaterThanOrEqual(nav.x + nav.width)
           }
           if (settingsLabel) {
             const settings = page.getByRole('button', { name: settingsLabel, exact: true })
