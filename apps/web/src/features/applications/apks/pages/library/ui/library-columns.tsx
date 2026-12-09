@@ -1,6 +1,7 @@
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
+import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { entryLabel } from '../model/library-grid'
 import type { ApkLibraryEntry } from '@/shared/contracts/apk-library'
 import type { ColumnDef } from '@tanstack/react-table'
@@ -49,9 +50,9 @@ export const apkLibraryColumns: ColumnDef<ApkLibraryEntry>[] = [
     meta: { compactSlot: 'status', label: 'Status', skeleton: { kind: 'badge' } },
     cell: ({ row }) =>
       row.original.rules.length ? (
-        <StatusBadge tone='danger'>Blocked</StatusBadge>
+        <DataGridStatus tone='danger'>Blocked</DataGridStatus>
       ) : (
-        <StatusBadge tone='success'>Ready</StatusBadge>
+        <DataGridStatus tone='success'>Ready</DataGridStatus>
       )
   },
   {

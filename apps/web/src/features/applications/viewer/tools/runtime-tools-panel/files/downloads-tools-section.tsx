@@ -190,6 +190,7 @@ const RuntimeFiles = ({ appId, scope, canManageFiles }: { appId: string; scope: 
           onFocusRestored={restoreFileFocus}
           loading={!browser.hasLoadedFiles && !browser.error}
           refreshing={browser.isRefreshing}
+          refreshResult={browser.refreshResult}
           searchQuery={browser.searchQuery}
           sort={browser.sort}
           sortDirection={browser.sortDirection}

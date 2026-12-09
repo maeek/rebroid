@@ -95,6 +95,7 @@ export const AppLogsDialog = ({
           log={log}
           isRefreshing={isLoading}
           refreshDisabled={!app}
+          refreshResult={{ version: log, succeeded: true }}
           onRefresh={isLive ? undefined : () => void loadLogs()}
           emptyMessage='No log output yet.'
           controls={

@@ -6,6 +6,7 @@ import { LogsConsole } from '@/shared/ui/logs/logs-console'
 import { AppLogsControls } from './app-logs-controls'
 import { useApplicationLogs } from './use-application-logs'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
+import type { RefreshResult } from '@/hooks/use-refresh-confirmation'
 
 type AppLogsContentProps = {
   app?: AppDefinition
@@ -24,6 +25,7 @@ export const AppLogsContent = ({ app, className, outputClassName }: AppLogsConte
       log={log}
       loading={false}
       isLoading={isLoading}
+      refreshResult={{ version: log, succeeded: true }}
       followOutput={isLive}
       refreshDisabled={!app}
       onRefresh={isLive ? undefined : () => void loadLogs()}
@@ -67,6 +69,7 @@ const AppLogsLayout = ({
   isLoading = false,
   followOutput = false,
   refreshDisabled = false,
+  refreshResult,
   onRefresh,
   className,
   outputClassName
@@ -77,6 +80,7 @@ const AppLogsLayout = ({
   isLoading?: boolean
   followOutput?: boolean
   refreshDisabled?: boolean
+  refreshResult?: RefreshResult
   onRefresh?: () => void
 }) => {
   return (
@@ -86,6 +90,7 @@ const AppLogsLayout = ({
       isRefreshing={isLoading}
       followOutput={followOutput}
       refreshDisabled={refreshDisabled}
+      refreshResult={refreshResult}
       onRefresh={onRefresh}
       emptyMessage='No log output yet.'
       className={className}

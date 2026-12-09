@@ -183,6 +183,7 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
     navigateTo,
     prefetchPath,
     refresh: filesQuery.refetch,
+    refreshResult: { version: filesQuery.dataUpdatedAt, succeeded: !filesQuery.error },
     renameFile,
     searchQuery,
     selectedFile,

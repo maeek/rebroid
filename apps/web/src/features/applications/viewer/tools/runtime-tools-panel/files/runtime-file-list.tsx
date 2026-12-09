@@ -19,6 +19,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MutationButton } from '@/components/ui/mutation-button'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useRefreshConfirmation, type RefreshResult } from '@/hooks/use-refresh-confirmation'
 import { formatDateLocale } from '@/lib/format'
 import { DataGrid, type DataGridRowFocus } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -45,6 +46,7 @@ export const RuntimeFileList = ({
   isDownloading,
   loading,
   refreshing,
+  refreshResult,
   searchQuery,
   sort,
   sortDirection,
@@ -67,6 +69,7 @@ export const RuntimeFileList = ({
   isDownloading?: (path: string) => boolean
   loading: boolean
   refreshing?: boolean
+  refreshResult?: RefreshResult
   searchQuery: string
   sort: RuntimeFileSort
   sortDirection: RuntimeFileSortDirection
@@ -81,6 +84,7 @@ export const RuntimeFileList = ({
   onSort: (sort: RuntimeFileSort, direction: RuntimeFileSortDirection) => void
   onUpload?: () => void
 }) => {
+  const refreshConfirmation = useRefreshConfirmation(Boolean(refreshing), refreshResult)
   const listRef = useRef<HTMLDivElement>(null)
   const [listWidth, setListWidth] = useState(0)
   const compact = listWidth > 0 && listWidth < 560
@@ -244,7 +248,12 @@ export const RuntimeFileList = ({
               disabled={loading}
               pending={refreshing}
               pendingLabel='Refreshing…'
-              onClick={onRefresh}
+              success={refreshResult ? refreshConfirmation.confirmed : undefined}
+              successLabel='Updated'
+              onClick={() => {
+                refreshConfirmation.begin()
+                onRefresh()
+              }}
             >
               <IconRefresh className='size-4' />
               Refresh

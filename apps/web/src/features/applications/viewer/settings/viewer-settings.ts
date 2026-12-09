@@ -1,5 +1,8 @@
 import { viewerTransport, type ViewerTransport } from '@rebroid/android-application-core/viewer-control'
-import type { ViewerStreamingPreset } from '@/shared/model/settings/viewer-streaming-preset'
+import {
+  viewerStreamingPresetBitrates,
+  type ViewerStreamingPreset
+} from '@/shared/model/settings/viewer-streaming-preset'
 
 export type ViewerPlayer = 'webcodecs'
 
@@ -41,7 +44,7 @@ export const viewerStreamingPresets: Record<ViewerStreamingPreset, ViewerStreami
     player: 'webcodecs',
     transport: viewerTransport.WebRTC,
     preset: 'low-latency',
-    bitrateMbps: 16,
+    bitrateMbps: viewerStreamingPresetBitrates['low-latency'],
     maxFps: 60,
     maxSize: 0,
     iFrameInterval: 1,
@@ -51,7 +54,7 @@ export const viewerStreamingPresets: Record<ViewerStreamingPreset, ViewerStreami
     player: 'webcodecs',
     transport: viewerTransport.WebRTC,
     preset: 'balanced',
-    bitrateMbps: 3,
+    bitrateMbps: viewerStreamingPresetBitrates['balanced'],
     maxFps: 60,
     maxSize: 0,
     iFrameInterval: 1,
@@ -61,7 +64,7 @@ export const viewerStreamingPresets: Record<ViewerStreamingPreset, ViewerStreami
     player: 'webcodecs',
     transport: viewerTransport.WebRTC,
     preset: 'high-quality',
-    bitrateMbps: 16,
+    bitrateMbps: viewerStreamingPresetBitrates['high-quality'],
     maxFps: 60,
     maxSize: 0,
     iFrameInterval: 1,
@@ -71,7 +74,7 @@ export const viewerStreamingPresets: Record<ViewerStreamingPreset, ViewerStreami
     player: 'webcodecs',
     transport: viewerTransport.WebRTC,
     preset: 'bandwidth-saver',
-    bitrateMbps: 1.5,
+    bitrateMbps: viewerStreamingPresetBitrates['bandwidth-saver'],
     maxFps: 60,
     maxSize: 0,
     iFrameInterval: 1,

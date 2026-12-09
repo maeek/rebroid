@@ -5,16 +5,17 @@ import { useQuery } from '@tanstack/react-query'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { getBff } from '@/lib/http/bff'
-import { PlatformPageRefreshButton, type RefreshResult } from '@/shared/ui/actions/platform-page-refresh-button'
+import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
 import { workflowRunDuration, workflowRunIsActive, workflowRunTriggerLabels } from './app-workflow-run-presentation'
+import type { RefreshResult } from '@/hooks/use-refresh-confirmation'
 import type {
   ApplicationWorkflowRunPage,
   ApplicationWorkflowRunRow
@@ -64,6 +65,7 @@ const runColumns = (
     },
     cell: ({ row }) => (
       <AutomationRunStatusBadge
+        appearance='dot'
         runId={row.original.id}
         status={row.original.status}
         className='whitespace-nowrap'
@@ -75,7 +77,7 @@ const runColumns = (
     header: 'Time',
     size: 148,
     meta: { compactSlot: 'details', label: 'Time', skeleton: { kind: 'stacked' } },
-    cell: ({ row: { original: run } }) => <DateTimeValue value={run.startedAt ?? run.createdAt} />
+    cell: ({ row: { original: run } }) => <DataGridTime value={run.startedAt ?? run.createdAt} />
   },
   {
     id: 'trigger',

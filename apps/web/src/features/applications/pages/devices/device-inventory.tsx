@@ -418,6 +418,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
             <PlatformPageRefreshButton
               label='Refresh devices'
               isRefreshing={retrying}
+              refreshResult={{ version: managed, succeeded: !managed.orchestratorError && !externalError }}
               onRefresh={() => retry(() => router.refresh())}
             />
           }
