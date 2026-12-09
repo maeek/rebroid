@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -46,6 +46,7 @@ import {
   isEditablePasteTarget,
   resolveStepCollision
 } from './automation-steps-list-model'
+import { useWorkflowPaneWidth, WorkflowPaneResizer } from './workflow-pane-resizer'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 import type { StepReferenceIssues } from '../shared/automation-step-reference-issues'
 import type { AutomationCommand } from '@/shared/contracts/automation'
@@ -63,6 +64,7 @@ export function AutomationStepsList({
   onYamlStepKeyChange,
   onChange,
   onStepChange,
+  header,
   className
 }: {
   steps: AutomationStepForm[]
@@ -77,9 +79,14 @@ export function AutomationStepsList({
   onYamlStepKeyChange: (clientKey: string | null) => void
   onChange: (steps: AutomationStepForm[]) => void
   onStepChange: (index: number, step: AutomationStepForm) => void
+  /** Shown above the workflow inputs in the step sequence column. */
+  header?: ReactNode
   className?: string
 }) {
   const workspaceRef = useRef<HTMLDivElement | null>(null)
+  const panesRef = useRef<HTMLDivElement | null>(null)
+  const inspectorId = useId()
+  const paneWidth = useWorkflowPaneWidth()
   const { reportMove, announcement } = useReorderFeedback(workspaceRef)
   const findStepButton = useCallback(
     (key: string | null) =>
@@ -356,8 +363,13 @@ export function AutomationStepsList({
         onDragEnd={finishDrag}
       >
         <AutomationStepsProvider value={stepsContext}>
-          <div className={automationVisualWorkspaceClassName}>
+          <div
+            ref={panesRef}
+            className={automationVisualWorkspaceClassName}
+            style={{ '--workflow-outline-width': `${paneWidth.width}%` } as CSSProperties}
+          >
             <div className={automationVisualPrimaryClassName}>
+              {header}
               <div data-workflow-inputs=''>
                 <WorkflowInputSettings steps={safeSteps} />
               </div>
@@ -398,7 +410,16 @@ export function AutomationStepsList({
                 root
               />
             </div>
-            <div className={automationVisualSecondaryDesktopClassName}>
+            <WorkflowPaneResizer
+              container={panesRef}
+              width={paneWidth.width}
+              controls={inspectorId}
+              onWidth={paneWidth.update}
+            />
+            <div
+              id={inspectorId}
+              className={automationVisualSecondaryDesktopClassName}
+            >
               <AutomationStepInspector
                 step={selectedStep}
                 referenceIssues={selectedStepKey ? referenceIssues?.get(selectedStepKey) : undefined}

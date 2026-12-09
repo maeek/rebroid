@@ -6,6 +6,7 @@ import type {
   AutomationCommand,
   AutomationTrigger,
   AutomationRun,
+  AutomationStepResult,
   AutomationOption,
   AutomationsGridPage,
   AutomationsGridQuery,
@@ -26,15 +27,19 @@ export interface AutomationsListPageProps {
   canManageHistoryRetention?: boolean
 }
 
+export type WorkflowLastRunStep = Pick<AutomationStepResult, 'stepId' | 'status' | 'startedAt' | 'completedAt'>
+
+export type WorkflowLastRun = Pick<
+  AutomationRun,
+  'id' | 'trigger' | 'status' | 'targetDeviceId' | 'automationTriggerId' | 'createdAt'
+> & { stepResults: WorkflowLastRunStep[] }
+
 export interface WorkflowStarts {
   schedules: AutomationTrigger[]
   endpoints: WebhookEndpoint[]
   deliveries: Array<WebhookDelivery & { endpointId: string; endpointName: string }>
   targets: TriggerApplication[]
-  latest: Pick<
-    AutomationRun,
-    'id' | 'trigger' | 'status' | 'targetDeviceId' | 'automationTriggerId' | 'createdAt'
-  > | null
+  latest: WorkflowLastRun | null
   failedStep?: string
   schedulerTimeZone: string | null
   canStart: boolean

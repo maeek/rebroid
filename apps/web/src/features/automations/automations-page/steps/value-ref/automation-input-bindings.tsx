@@ -12,6 +12,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { maxWorkflowInputs, workflowInputKey } from './workflow-input-key'
+import { WorkflowVariableChip } from './workflow-variable-chip'
 import type { AutomationStepReferenceOption } from './automation-value-ref-constants'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { WorkflowInputDeclaration } from '@rebroid/automation-core/definition'
@@ -118,8 +119,10 @@ export function AutomationActionField({ field, children, ...details }: ActionFie
     onChange(binding)
     setOpen(false)
   }
-  let action = allowVariables ? 'Use variable' : 'Use step output'
+  let action = allowVariables ? 'Use input or output' : 'Use step output'
   if (bound) action = 'Change source'
+  // Inputs are few and named by the author, so offer them right under the field instead of behind the picker.
+  const quickInputs = allowVariables ? declarations.filter(item => item.type === 'text' || allowSecret).slice(0, 6) : []
   const canPick = allowVariables || stepOptions.some(step => step.outputs.some(output => output.type === type))
   const picker = canPick && (
     <Popover
@@ -214,6 +217,25 @@ export function AutomationActionField({ field, children, ...details }: ActionFie
           children
         )}
       </FormField>
+      {!bound && quickInputs.length > 0 ? (
+        <div
+          role='group'
+          aria-label={`Use a workflow input for ${details.label}`}
+          className='-mt-1 flex min-w-0 flex-wrap items-center gap-1.5'
+        >
+          <span className='text-xs text-foreground-muted'>Use input</span>
+          {quickInputs.map(item => (
+            <WorkflowVariableChip
+              key={item.key}
+              name={item.key}
+              secret={item.type === 'secret'}
+              aria-label={`Use input ${item.key} for ${details.label}`}
+              title={`Use ${item.key} when the workflow runs`}
+              onClick={() => bind({ $input: item.key })}
+            />
+          ))}
+        </div>
+      ) : null}
       {creating &&
         renderCreate?.({
           allowSecret,

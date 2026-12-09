@@ -71,7 +71,14 @@ async function loadWorkflowStarts(
       status: latest.status,
       targetDeviceId: latest.targetDeviceId,
       automationTriggerId: latest.automationTriggerId,
-      createdAt: latest.createdAt
+      createdAt: latest.createdAt,
+      // Outputs can hold OCR text and screenshots; the editor only shows each step's outcome and duration.
+      stepResults: latest.stepResults.map(({ stepId, status, startedAt, completedAt }) => ({
+        stepId,
+        status,
+        startedAt,
+        completedAt
+      }))
     },
     failedStep: latest?.stepResults.find(step => step.status === 'failed')?.stepId,
     schedulerTimeZone: zone,

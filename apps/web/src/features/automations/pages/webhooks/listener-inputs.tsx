@@ -42,6 +42,31 @@ export function listenerBindings(inputs: Declaration[], draft: BindingDraft, lis
   return { mappings, values, ...(Object.keys(secretChanges).length ? { secretChanges } : {}) }
 }
 
+/** A JSON Pointer is empty (the whole body) or starts with a slash. */
+export const pointerIssue = (value: string) =>
+  value === '' || value.startsWith('/') ? '' : 'Start the pointer with “/”, for example /' + value + '.'
+
+/** The first problem that would make the orchestrator reject these bindings. */
+export function bindingIssue(workflow: AutomationOption, draft: BindingDraft, listener?: WebhookListener) {
+  const inputs = workflow.inputs ?? []
+  for (const input of inputs) {
+    const row = Object.hasOwn(draft, input.key) ? draft[input.key] : emptyBinding
+    if (row.source === 'payload' && pointerIssue(row.value)) return `Fix the request body pointer for “${input.key}”.`
+  }
+  const bindings = listenerBindings(inputs, draft, listener)
+  const missing = inputs.find(input => {
+    if (!input.required || input.default !== undefined || workflow.configuredSecrets?.includes(input.key)) return false
+    const hasSaved = listener?.configuredSecrets.includes(input.key) && bindings.secretChanges?.[input.key] !== null
+    return (
+      !hasSaved &&
+      !bindings.secretChanges?.[input.key] &&
+      !Object.hasOwn(bindings.mappings, input.key) &&
+      !Object.hasOwn(bindings.values, input.key)
+    )
+  })
+  return missing ? 'Choose a source for required input “' + missing.key + '”.' : ''
+}
+
 export function ListenerInputs({
   workflow,
   listener,
@@ -99,6 +124,7 @@ export function ListenerInputs({
                 layout='vertical'
                 label={input.key + ' JSON Pointer'}
                 description='An empty pointer selects the whole JSON body.'
+                error={pointerIssue(row.value) || undefined}
               >
                 <Input
                   name={'pointer-' + input.key}

@@ -383,7 +383,7 @@ it.each([false, true])(
         editor: { inputDefaults: {}, inputFieldOrder: ['text'], yamlSnippetFields: [] }
       }
     ])
-    fireEvent.click(screen.getByRole('button', { name: 'Use variable for Text' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Use input or output for Text' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Add workflow input' }))
     const dialog = within(screen.getByRole('dialog', { name: 'Add workflow input' }))
     fireEvent.change(dialog.getByRole('textbox', { name: 'Input key' }), { target: { value: 'pin' } })

@@ -14,11 +14,13 @@ import {
 import { workflowBlockChoices } from '../catalog/automation-action-picker'
 import { getStepListDropId } from '../list/automation-step-drop-target'
 import { useAutomationStepsContext } from '../list/automation-steps-context'
+import { useHasWorkflowLastRun, WorkflowLastRunSummary } from '../run-status/workflow-last-run'
 import {
   cloneAutomationStep,
   copyAutomationStepToClipboard,
   readAutomationStepFromClipboard
 } from '../shared/automation-step-clipboard'
+import { stepTitle } from '../shared/automation-step-utils'
 import { visitStepScopes } from '../tree/automation-step-tree'
 import { AutomationStepAddRow } from './automation-step-add-row'
 import { AutomationStepBranchLane } from './automation-step-branch-lane'
@@ -34,12 +36,22 @@ export function AutomationStepOutlineListView({
   steps: AutomationStepForm[]
   root?: boolean
 }) {
-  const { rootSteps, commands, openBlockKeys, dropTarget, onSelectStep, onOpenBlock, onListChange, onDeleteStep } =
-    useAutomationStepsContext()
+  const {
+    rootSteps,
+    commands,
+    commandByUses,
+    openBlockKeys,
+    dropTarget,
+    onSelectStep,
+    onOpenBlock,
+    onListChange,
+    onDeleteStep
+  } = useAutomationStepsContext()
   const { setNodeRef } = useDroppable({
     id: getStepListDropId(listId),
     data: { type: 'step-list', listId }
   })
+  const hasLastRun = useHasWorkflowLastRun()
   const dropTargetIndex = dropTarget?.listId === listId ? dropTarget.index : null
   const listItemsRef = useRef<HTMLDivElement | null>(null)
   const setListRef = useCallback(
@@ -63,16 +75,20 @@ export function AutomationStepOutlineListView({
     )
     const targetRow = rows[dropTargetIndex]
     const previousRow = rows[dropTargetIndex - 1]
-    const referenceTop = targetRow
-      ? targetRow.offsetTop
-      : previousRow
-        ? previousRow.offsetTop + previousRow.offsetHeight
-        : listElement.offsetHeight / 2
-
+    // Rows start with a 1.5rem insert gap and the add row sits 0.75rem below the last step: aim for their middles.
+    let referenceTop = listElement.offsetHeight / 2
+    if (targetRow) referenceTop = targetRow.offsetTop + 12
+    else if (previousRow) referenceTop = previousRow.offsetTop + previousRow.offsetHeight + 6
     setDropIndicatorTop(referenceTop)
   }, [dropTargetIndex, steps])
 
-  const addStep = (choice: string) => {
+  const insertSteps = (index: number, nextStep: AutomationStepForm) => {
+    onListChange(listId, [...steps.slice(0, index), nextStep, ...steps.slice(index)])
+    onSelectStep(nextStep.clientKey)
+    if (nextStep.kind !== 'action') onOpenBlock(nextStep.clientKey)
+  }
+
+  const addStep = (choice: string, at = steps.length) => {
     const kind = workflowBlockChoices.find(block => block === choice) ?? 'action'
     const index = steps.length + 1
     let step: AutomationStepForm
@@ -100,21 +116,16 @@ export function AutomationStepOutlineListView({
     const base = step.id
     let suffix = 2
     while (usedIds.has(step.id)) step.id = `${base}-${suffix++}`
-    onListChange(listId, [...steps, step])
-    onSelectStep(step.clientKey)
-    if (step.kind !== 'action') onOpenBlock(step.clientKey)
+    insertSteps(at, step)
   }
 
   const duplicateStep = (index: number) => {
     const source = steps[index]
     if (!source) return
-    const nextStep = cloneAutomationStep(source, rootSteps)
-    onListChange(listId, [...steps.slice(0, index + 1), nextStep, ...steps.slice(index + 1)])
-    onSelectStep(nextStep.clientKey)
-    if (nextStep.kind !== 'action') onOpenBlock(nextStep.clientKey)
+    insertSteps(index + 1, cloneAutomationStep(source, rootSteps))
   }
 
-  const pasteStep = async () => {
+  const pasteStep = async (at = steps.length) => {
     try {
       const nextStep = await readAutomationStepFromClipboard(rootSteps)
       if (!nextStep) {
@@ -124,9 +135,7 @@ export function AutomationStepOutlineListView({
         })
         return
       }
-      onListChange(listId, [...steps, nextStep])
-      onSelectStep(nextStep.clientKey)
-      if (nextStep.kind !== 'action') onOpenBlock(nextStep.clientKey)
+      insertSteps(at, nextStep)
       toast({ title: 'Block pasted' })
     } catch (error) {
       toast({
@@ -141,20 +150,28 @@ export function AutomationStepOutlineListView({
     <Section
       surface='plain'
       title={root ? 'Step sequence' : undefined}
+      description={root && hasLastRun ? <WorkflowLastRunSummary /> : undefined}
       className='min-w-0'
       contentClassName='gap-3'
     >
       <div className='grid min-w-0 gap-2'>
         <div
           ref={setListRef}
-          className='relative grid min-h-10 gap-2'
+          className='relative grid min-h-10 [--step-spine-x:4.25rem]'
         >
           {steps.map((step, index) => (
             <div
               key={step.clientKey}
               data-automation-step-item='true'
-              className='grid min-w-0 gap-2'
+              className='grid min-w-0'
             >
+              <AutomationStepAddRow
+                variant='gap'
+                commands={commands}
+                insertLabel={`before ${stepTitle(step, step.kind === 'action' ? commandByUses.get(step.uses) : undefined)}`}
+                onAdd={choice => addStep(choice, index)}
+                onPaste={() => void pasteStep(index)}
+              />
               <AutomationStepOutlineRow
                 listId={listId}
                 step={step}
@@ -176,16 +193,20 @@ export function AutomationStepOutlineListView({
                 onDelete={() => onDeleteStep(step.clientKey)}
               />
               {step.kind !== 'action' && openBlockKeys.includes(step.clientKey) ? (
-                <AutomationStepBranchLanes step={step} />
+                <div className='mt-2'>
+                  <AutomationStepBranchLanes step={step} />
+                </div>
               ) : null}
             </div>
           ))}
-          <AutomationStepAddRow
-            dropping={steps.length === 0 && dropTargetIndex !== null}
-            commands={commands}
-            onAdd={addStep}
-            onPaste={() => void pasteStep()}
-          />
+          <div className={steps.length ? 'mt-3' : undefined}>
+            <AutomationStepAddRow
+              dropping={steps.length === 0 && dropTargetIndex !== null}
+              commands={commands}
+              onAdd={addStep}
+              onPaste={() => void pasteStep()}
+            />
+          </div>
           {dropIndicatorTop !== null ? <AutomationStepDropIndicator top={dropIndicatorTop} /> : null}
         </div>
       </div>

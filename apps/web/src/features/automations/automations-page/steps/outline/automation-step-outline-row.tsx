@@ -31,6 +31,7 @@ import { AutomationCommandIcon } from '../catalog/automation-command-catalog'
 import { AutomationStepSettingsDialog } from '../editors/automation-step-dialogs'
 import { getStepDraggableId, getStepRowDropId } from '../list/automation-step-drop-target'
 import { useAutomationStepsContext } from '../list/automation-steps-context'
+import { StepLastRunStatus } from '../run-status/workflow-last-run'
 import { stepSummary, stepTitle } from '../shared/automation-step-utils'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 
@@ -118,6 +119,7 @@ export function AutomationStepOutlineRow({
             className='flex size-8 touch-none cursor-grab items-center justify-center rounded-full text-foreground-muted hover:bg-surface-band/60 active:cursor-grabbing'
             data-reorder-focus='drag'
             aria-label='Drag step'
+            title='Drag to reorder, or select the step and press Alt+↑ or Alt+↓'
             {...attributes}
             {...listeners}
           >
@@ -132,7 +134,15 @@ export function AutomationStepOutlineRow({
             aria-pressed={selected}
             aria-describedby={hasBrokenReferences ? referenceWarningId : undefined}
             aria-label={`Edit step ${index + 1}: ${stepTitle(step, command)}`}
+            aria-keyshortcuts='Alt+ArrowUp Alt+ArrowDown Delete'
             onClick={() => onSelectStep(step.clientKey)}
+            onKeyDown={event => {
+              if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+              if (event.key === 'ArrowUp' && canMoveUp) onMoveUp()
+              else if (event.key === 'ArrowDown' && canMoveDown) onMoveDown()
+              else return
+              event.preventDefault()
+            }}
           >
             <span
               className={cn(
@@ -174,6 +184,7 @@ export function AutomationStepOutlineRow({
           </button>
 
           <div className='flex items-center gap-0.5'>
+            <StepLastRunStatus stepId={step.id} />
             {isBlock ? (
               <Button
                 type='button'
@@ -193,36 +204,6 @@ export function AutomationStepOutlineRow({
                 />
               </Button>
             ) : null}
-            <Button
-              type='button'
-              variant='ghost'
-              size='icon-md'
-              data-reorder-focus='up'
-              aria-label='Move step up'
-              disabled={!canMoveUp}
-              className='max-sm:hidden'
-              onClick={event => {
-                event.stopPropagation()
-                onMoveUp()
-              }}
-            >
-              <IconArrowUp className='size-4' />
-            </Button>
-            <Button
-              type='button'
-              variant='ghost'
-              size='icon-md'
-              data-reorder-focus='down'
-              aria-label='Move step down'
-              disabled={!canMoveDown}
-              className='max-sm:hidden'
-              onClick={event => {
-                event.stopPropagation()
-                onMoveDown()
-              }}
-            >
-              <IconArrowDown className='size-4' />
-            </Button>
             <DropdownMenu
               onOpenChangeComplete={isOpen => {
                 if (isOpen || pendingMenuMove.current === null) return
@@ -269,7 +250,7 @@ export function AutomationStepOutlineRow({
                   </DropdownMenuItem>
                 ) : null}
                 <DropdownMenuItem
-                  className='gap-2 px-3 py-2 sm:hidden'
+                  className='gap-2 px-3 py-2'
                   disabled={!canMoveUp}
                   onSelect={() => {
                     pendingMenuMove.current = -1
@@ -277,9 +258,10 @@ export function AutomationStepOutlineRow({
                 >
                   <IconArrowUp className='size-4' />
                   Move step up
+                  <MenuShortcut>Alt+↑</MenuShortcut>
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  className='gap-2 px-3 py-2 sm:hidden'
+                  className='gap-2 px-3 py-2'
                   disabled={!canMoveDown}
                   onSelect={() => {
                     pendingMenuMove.current = 1
@@ -287,6 +269,7 @@ export function AutomationStepOutlineRow({
                 >
                   <IconArrowDown className='size-4' />
                   Move step down
+                  <MenuShortcut>Alt+↓</MenuShortcut>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -309,6 +292,7 @@ export function AutomationStepOutlineRow({
                 >
                   <IconTrash className='size-4' />
                   Delete
+                  <MenuShortcut>Del</MenuShortcut>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -323,5 +307,16 @@ export function AutomationStepOutlineRow({
         onApply={stepId => onStepChange(listId, index, { ...step, id: stepId })}
       />
     </>
+  )
+}
+
+function MenuShortcut({ children }: { children: string }) {
+  return (
+    <kbd
+      aria-hidden
+      className='ml-auto pl-4 font-sans text-xs text-foreground-muted max-sm:hidden [[data-highlighted]_&]:text-current'
+    >
+      {children}
+    </kbd>
   )
 }

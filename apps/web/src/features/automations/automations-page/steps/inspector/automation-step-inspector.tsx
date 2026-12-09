@@ -52,7 +52,7 @@ export function AutomationStepInspector({
         >
           <Surface
             level='panel'
-            className='grid min-h-(--workflow-editor-height) overflow-hidden border-0'
+            className='grid overflow-hidden border-0'
           >
             {step ? (
               <AutomationStepInspectorContent
@@ -66,9 +66,9 @@ export function AutomationStepInspector({
                 onChange={onChange}
               />
             ) : (
-              <div className='grid content-center gap-2 px-6 py-10 text-center text-sm text-foreground-muted'>
-                <span className='font-medium text-foreground'>Step configuration</span>
-                <span>Select a step from the sequence to edit its action and settings.</span>
+              <div className='grid justify-items-center gap-1 px-6 py-8 text-center text-sm text-foreground-muted'>
+                <span className='font-medium text-foreground'>No step selected</span>
+                <span className='max-w-72 text-pretty'>Select a step in the sequence to edit what it does.</span>
               </div>
             )}
           </Surface>

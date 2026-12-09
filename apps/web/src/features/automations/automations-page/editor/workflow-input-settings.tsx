@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
-import { IconLock, IconPencil, IconPlus, IconVariable } from '@tabler/icons-react'
+import { IconPlus } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -25,6 +25,7 @@ import {
   WorkflowVariableCreationContext
 } from '../steps/value-ref/automation-input-bindings'
 import { maxWorkflowInputs, workflowInputKey } from '../steps/value-ref/workflow-input-key'
+import { WorkflowVariableChip } from '../steps/value-ref/workflow-variable-chip'
 import { SavedSecretField } from './saved-secret-field'
 import type { AutomationStepForm } from './builder-utils'
 import type { WorkflowInputEdit } from './use-automation-editor-history'
@@ -92,7 +93,7 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
       title='Workflow inputs'
       headingSpacing='compact'
       titleClassName='items-center'
-      className='mb-5 border-b border-surface-border pb-4'
+      className='mb-8'
       actions={
         <Button
           ref={addButton}
@@ -113,50 +114,30 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
       {!state?.inputs.length ? (
         <div className='relative'>
           <p className={loading ? 'invisible text-sm' : 'text-sm text-foreground-muted'}>
-            Add a value that can change between runs, then choose <strong className='font-medium'>Use variable</strong>{' '}
-            in a step.
+            Add a value that can change between runs. Steps can then use it in place of a fixed value.
           </p>
           {loading && <Skeleton className='absolute inset-y-0 w-3/4' />}
         </div>
       ) : (
-        <ul className='grid min-w-0 gap-1'>
-          {state.inputs.map(input => (
-            <li key={input.key}>
-              <Button
-                variant='ghost'
-                type='button'
-                aria-label={`Edit input ${input.key}`}
-                className='h-auto min-h-9 w-full justify-start gap-2 bg-surface-band/65 px-3 py-2 text-left touch:min-h-11'
-                onClick={event => edit(input, event.currentTarget)}
+        <ul className='flex min-w-0 flex-wrap gap-1.5'>
+          {state.inputs.map(input => {
+            const details = `${input.type === 'secret' ? 'Secret' : 'Text'}${input.required ? ', required' : ''}`
+            return (
+              <li
+                key={input.key}
+                className='min-w-0'
               >
-                {input.type === 'secret' ? (
-                  <IconLock
-                    aria-hidden
-                    className='text-foreground-muted'
-                  />
-                ) : (
-                  <IconVariable
-                    aria-hidden
-                    className='text-foreground-muted'
-                  />
-                )}
-                <span
-                  className='min-w-0 flex-1 truncate font-mono'
-                  title={input.key}
-                >
-                  {input.key}
-                </span>
-                <span className='text-xs font-normal text-foreground-muted'>
-                  {input.type === 'secret' ? 'Secret' : 'Text'}
-                  {input.required ? ' · Required' : ''}
-                </span>
-                <IconPencil
-                  aria-hidden
-                  className='size-3.5 text-foreground-muted'
+                <WorkflowVariableChip
+                  name={input.key}
+                  secret={input.type === 'secret'}
+                  required={input.required}
+                  aria-label={`Edit input ${input.key}`}
+                  title={`${details} input. Select to edit.`}
+                  onClick={event => edit(input, event.currentTarget)}
                 />
-              </Button>
-            </li>
-          ))}
+              </li>
+            )
+          })}
         </ul>
       )}
       {editing && state && (

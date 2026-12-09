@@ -2,16 +2,21 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTheme } from 'next-themes'
-import { focusMonacoEditor } from '@/lib/monaco/focus-monaco-editor'
 import { registerMonacoWorkers } from '@/lib/monaco/register-monaco-workers'
 import { cn } from '@/lib/utils'
-import { CodeEditorSurface, type CodeEditorStatus } from '@/shared/ui/code-editor-surface'
+import {
+  codeEditorFontFamily,
+  CodeEditorSurface,
+  type CodeEditorMetrics,
+  type CodeEditorStatus
+} from '@/shared/ui/code-editor-surface'
 import { buildAutomationYamlSchema } from './schema/automation-yaml-schema'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type * as Monaco from 'monaco-editor'
 
 const automationYamlMarkerOwner = 'rebroid-automation-yaml'
 const defaultModelUri = 'file:///rebroid-automation.yaml'
+const yamlMetrics: CodeEditorMetrics = { fontSize: 12, lineHeight: 18, paddingTop: 8 }
 
 export function AutomationMonacoYamlEditor({
   value,
@@ -132,7 +137,10 @@ export function AutomationMonacoYamlEditor({
           automaticLayout: true,
           minimap: { enabled: false },
           scrollBeyondLastLine: false,
-          fontSize: 12,
+          fontFamily: codeEditorFontFamily,
+          fontSize: yamlMetrics.fontSize,
+          lineHeight: yamlMetrics.lineHeight,
+          padding: { top: yamlMetrics.paddingTop },
           ariaLabel,
           tabSize: 2,
           wordWrap: 'on',
@@ -208,7 +216,7 @@ export function AutomationMonacoYamlEditor({
       status={status}
       hostRef={containerRef}
       onChange={onChange}
-      focusAdvancedEditor={selection => focusMonacoEditor(editorRef.current, selection)}
+      metrics={yamlMetrics}
       className={cn('h-full min-h-[28rem] w-full resize-y', className)}
     />
   )

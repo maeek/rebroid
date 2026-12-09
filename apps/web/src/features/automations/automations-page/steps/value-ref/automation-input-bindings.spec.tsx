@@ -70,7 +70,7 @@ it('offers compatible workflow inputs and step outputs and restores the fixed va
       patch={patch}
     />
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Use variable for Value' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Use input or output for Value' }))
   expect(await screen.findByRole('option', { name: /releaseName/ })).toBeVisible()
   expect(screen.getByRole('option', { name: /Summary/ })).toBeVisible()
   expect(screen.queryByRole('option', { name: /Count|passphrase/ })).toBeNull()
@@ -91,7 +91,7 @@ it('binds a secret by key in a supported assertion', async () => {
       patch={patch}
     />
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Use variable for Value' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Use input or output for Value' }))
   fireEvent.click(await screen.findByRole('option', { name: /passphrase/ }))
   expect(patch).toHaveBeenLastCalledWith({ text: { $input: 'passphrase' } })
   expect(screen.getByRole('status', { name: 'Value' })).toHaveTextContent('Secret input')
@@ -108,5 +108,5 @@ it.each([
       field={field}
     />
   )
-  expect(screen.queryByRole('button', { name: 'Use variable for Value' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Use input or output for Value' })).toBeNull()
 })

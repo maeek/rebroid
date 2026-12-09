@@ -70,7 +70,7 @@ export const WorkflowEditorWorkspace = ({
       >
         <div
           data-workflow-title=''
-          className='min-w-0 lg:flex-1'
+          className='min-w-0 lg:flex-[1_1_16rem]'
         >
           <PageBreadcrumbs
             items={[{ label: 'Workflows', href: '/automations' }, { label: title }]}
@@ -97,33 +97,12 @@ export const WorkflowEditorWorkspace = ({
             styles.controls
           )}
         >
-          <div className={cn('flex items-center gap-1', styles.controls)}>
-            <div
-              role='group'
-              aria-label='Editor mode'
-              className='hidden items-center gap-1 lg:flex'
-            >
-              <Button
-                type='button'
-                size='sm'
-                variant={yamlOpen ? 'ghost' : 'secondary'}
-                aria-pressed={!yamlOpen}
-                disabled={disabled}
-                onClick={yamlOpen ? onToggleYaml : undefined}
-              >
-                Visual editor
-              </Button>
-              <Button
-                type='button'
-                size='sm'
-                variant={yamlOpen ? 'secondary' : 'ghost'}
-                aria-pressed={yamlOpen}
-                disabled={disabled}
-                onClick={yamlOpen ? undefined : onToggleYaml}
-              >
-                YAML
-              </Button>
-            </div>
+          <div className={cn('flex items-center gap-2', styles.controls)}>
+            <EditorModeControl
+              yamlOpen={yamlOpen}
+              disabled={disabled}
+              onToggleYaml={onToggleYaml}
+            />
             <div
               role='group'
               aria-label='Workflow edit history'
@@ -174,6 +153,53 @@ export const WorkflowEditorWorkspace = ({
           {children}
         </fieldset>
       </PageContent>
+    </div>
+  )
+}
+
+/** Two toggle buttons over a pill that slides to the active mode. */
+function EditorModeControl({
+  yamlOpen,
+  disabled,
+  onToggleYaml
+}: {
+  yamlOpen: boolean
+  disabled: boolean
+  onToggleYaml: () => void
+}) {
+  const option =
+    'relative z-10 h-[calc(var(--page-header-control-visual-size)-0.375rem)] rounded-control px-3 whitespace-nowrap text-sm font-medium transition-colors duration-150 ease-out disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  return (
+    <div
+      role='group'
+      aria-label='Editor mode'
+      className='relative hidden grid-cols-2 rounded-control border border-surface-border/70 bg-surface-band/35 p-0.5 lg:grid'
+    >
+      <span
+        aria-hidden
+        className={cn(
+          'absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-control border border-surface-border/65 bg-control shadow-control transition-transform duration-200 ease-out motion-reduce:transition-none',
+          yamlOpen && 'translate-x-full'
+        )}
+      />
+      <button
+        type='button'
+        aria-pressed={!yamlOpen}
+        disabled={disabled}
+        className={cn(option, yamlOpen ? 'text-foreground-muted hover:text-foreground' : 'text-foreground')}
+        onClick={yamlOpen ? onToggleYaml : undefined}
+      >
+        Visual editor
+      </button>
+      <button
+        type='button'
+        aria-pressed={yamlOpen}
+        disabled={disabled}
+        className={cn(option, yamlOpen ? 'text-foreground' : 'text-foreground-muted hover:text-foreground')}
+        onClick={yamlOpen ? undefined : onToggleYaml}
+      >
+        YAML
+      </button>
     </div>
   )
 }

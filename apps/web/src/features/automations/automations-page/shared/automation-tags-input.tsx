@@ -125,7 +125,7 @@ function TagInputControl({ children, ...props }: InputHTMLAttributes<HTMLInputEl
       {children}
       <input
         {...props}
-        className='h-6 min-w-34 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-foreground-muted'
+        className='h-6 min-w-34 flex-1 bg-transparent text-sm touch:text-base/6 text-foreground outline-none placeholder:text-foreground-muted'
         maxLength={48}
         placeholder='Add tag and press Enter'
       />

@@ -24,6 +24,7 @@ import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { UnsavedChangesDialog } from '@/shared/ui/unsaved-changes-dialog'
 import { RunWorkflowOnDevice } from '../shared/run-workflow-on-device'
 import { AutomationStepsList } from '../steps/list/automation-steps-list'
+import { WorkflowLastRunProvider } from '../steps/run-status/workflow-last-run'
 import { collectStepReferenceIssues } from '../steps/shared/automation-step-reference-issues'
 import { AutomationDetailsSection } from './automation-details-section'
 import { AutomationEditorActions } from './automation-editor-actions'
@@ -355,14 +356,6 @@ export function AutomationEditorPage({
         onToggleYaml={toggleYamlEditor}
         history={history}
       >
-        {starts && automation && (
-          <WorkflowStartSection
-            workflow={automation}
-            starts={starts}
-            canRun={canRun}
-            dirty={hasUnsavedChanges}
-          />
-        )}
         {yamlOpen ? (
           <AutomationYamlEditorSection
             yaml={yamlDraft}
@@ -390,21 +383,36 @@ export function AutomationEditorPage({
               onInputs={history.editInputs}
               groupEditorChanges={history.groupEditorChanges}
             >
-              <AutomationStepsList
-                steps={form.steps}
-                referenceIssues={referenceIssues}
-                commands={initialCommands}
-                selectedStepKey={selectedStepKey}
-                openBlockKeys={openBlockKeys}
-                yamlStepKey={yamlStepKey}
-                onSelectStep={setSelectedStepKey}
-                onToggleBlock={toggleBlock}
-                onOpenBlock={openBlock}
-                onYamlStepKeyChange={setYamlStepKey}
-                onChange={updateSteps}
-                onStepChange={updateStepAt}
-                className='w-full'
-              />
+              <WorkflowLastRunProvider
+                workflowId={automation?.id ?? form.id ?? ''}
+                initial={starts?.ok ? starts.data.latest : null}
+              >
+                <AutomationStepsList
+                  header={
+                    starts && automation ? (
+                      <WorkflowStartSection
+                        workflow={automation}
+                        starts={starts}
+                        canRun={canRun}
+                        dirty={hasUnsavedChanges}
+                      />
+                    ) : undefined
+                  }
+                  steps={form.steps}
+                  referenceIssues={referenceIssues}
+                  commands={initialCommands}
+                  selectedStepKey={selectedStepKey}
+                  openBlockKeys={openBlockKeys}
+                  yamlStepKey={yamlStepKey}
+                  onSelectStep={setSelectedStepKey}
+                  onToggleBlock={toggleBlock}
+                  onOpenBlock={openBlock}
+                  onYamlStepKeyChange={setYamlStepKey}
+                  onChange={updateSteps}
+                  onStepChange={updateStepAt}
+                  className='w-full'
+                />
+              </WorkflowLastRunProvider>
             </WorkflowInputsProvider>
           </>
         )}

@@ -85,16 +85,21 @@ export const AutomationEditorActions = ({
       {canDraftFromPrompt ? (
         <Button
           type='button'
-          variant='secondary'
+          variant='ghost'
           className='max-lg:hidden'
           disabled={busy}
           aria-label='Draft workflow from prompt'
+          title='Describe the workflow and let AI draft its steps'
           onClick={onDraftFromPrompt}
         >
           <GradientSparklesIcon className='size-4' />
           Draft with AI
         </Button>
       ) : null}
+      <span
+        aria-hidden
+        className='mx-1 h-5 w-px bg-surface-border max-lg:hidden'
+      />
       {runAction}
       <MutationButton
         data-workflow-save=''

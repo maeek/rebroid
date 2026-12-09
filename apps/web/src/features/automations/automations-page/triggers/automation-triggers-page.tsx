@@ -481,6 +481,7 @@ export function AutomationTriggersPage({
         }}
       />
       <AutomationTriggerFormDialog
+        workflowFixed={Boolean(inline)}
         baseline={form?.id ? baselineForm : null}
         tagSuggestions={tagSuggestions}
         onUpdateWorkflow={updateWorkflow}
