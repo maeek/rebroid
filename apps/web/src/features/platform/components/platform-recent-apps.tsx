@@ -9,9 +9,11 @@ import { panelSurfaceClassName } from '@/components/ui/surface'
 import { AddDeviceTile } from '@/features/applications/pages/devices/add-device-tile'
 import { getBff } from '@/lib/http/bff'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
+import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
 import { recentAppsUpdatedEvent } from '@/shared/model/recent-apps/recent-apps'
 import { AppGalleryCard } from '@/shared/ui/app-icon/app-gallery-card'
 import { AppGalleryGrid } from '@/shared/ui/app-icon/app-gallery-grid'
+import { DeviceGallery, DeviceGalleryTile, type DeviceGalleryItem } from '@/shared/ui/app-icon/device-gallery'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 
@@ -49,12 +51,21 @@ export const PlatformRecentAppsContent = ({
   loading?: boolean
   error?: boolean
 }) => {
-  const addTile = addDevice ? (
-    <AddDeviceTile
-      href={addDevice.href}
-      label={addDevice.label}
-    />
-  ) : null
+  const screenRatios = useDeviceScreenRatios()
+  const addTile: DeviceGalleryItem[] = addDevice
+    ? [
+        {
+          key: 'add',
+          ratio: 'compact',
+          node: (
+            <AddDeviceTile
+              href={addDevice.href}
+              label={addDevice.label}
+            />
+          )
+        }
+      ]
+    : []
   let content: ReactNode = (
     <p className={`${panelSurfaceClassName} p-4 text-sm text-foreground-muted`}>
       {error
@@ -80,19 +91,33 @@ export const PlatformRecentAppsContent = ({
     )
   } else if (apps?.length) {
     content = (
-      <AppGalleryGrid label='Recently opened devices'>
-        {apps.map(app => (
-          <AppGalleryCard
-            key={app.id}
-            app={app}
-            launcher
-          />
-        ))}
-        {addTile}
-      </AppGalleryGrid>
+      <DeviceGallery
+        label='Recently opened devices'
+        items={[
+          ...apps.map(app => ({
+            key: app.id,
+            ratio: resolveDeviceScreenRatio(screenRatios[app.id], app.displaySize),
+            node: (
+              <DeviceGalleryTile>
+                <AppGalleryCard
+                  as='div'
+                  app={app}
+                  launcher
+                />
+              </DeviceGalleryTile>
+            )
+          })),
+          ...addTile
+        ]}
+      />
     )
-  } else if (addTile && !error) {
-    content = <AppGalleryGrid label='Recently opened devices'>{addTile}</AppGalleryGrid>
+  } else if (addTile.length && !error) {
+    content = (
+      <DeviceGallery
+        label='Recently opened devices'
+        items={addTile}
+      />
+    )
   }
 
   return (

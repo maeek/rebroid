@@ -23,7 +23,9 @@ vi.mock('@/server/users/owner-display-names', async importOriginal => ({
 vi.mock('./store', () => ({ listStoredRecentApps: vi.fn(), listDismissedRecentAppIds: vi.fn() }))
 
 const summary = (id: string, currentStatus: AndroidApplicationSummary['currentStatus'] = 'stopped') =>
-  ({ id, name: `App ${id}`, currentStatus, detail: null }) as AndroidApplicationSummary
+  ({ id, name: `App ${id}`, currentStatus, detail: null, displaySize: null }) as AndroidApplicationSummary & {
+    displaySize: null
+  }
 
 beforeEach(() => {
   vi.mocked(getCurrentUserContext).mockResolvedValue({

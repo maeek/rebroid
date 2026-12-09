@@ -4,13 +4,19 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTheme } from 'next-themes'
 import { Skeleton } from '@/components/ui/skeleton'
 import { controlSurfaceClassName } from '@/components/ui/surface'
-import { focusMonacoEditor } from '@/lib/monaco/focus-monaco-editor'
 import { registerMonacoWorkers } from '@/lib/monaco/register-monaco-workers'
 import { cn } from '@/lib/utils'
-import { CodeEditorSurface, type CodeEditorStatus } from '@/shared/ui/code-editor-surface'
+import {
+  codeEditorFontFamily,
+  CodeEditorSurface,
+  type CodeEditorMetrics,
+  type CodeEditorStatus
+} from '@/shared/ui/code-editor-surface'
 import type * as Monaco from 'monaco-editor'
 
 const dockerfileEditorHeight = 'h-[clamp(22rem,50dvh,36rem)] min-h-[22rem]'
+
+const dockerfileMetrics: CodeEditorMetrics = { fontSize: 13, lineHeight: 22, paddingTop: 16 }
 
 export const DockerfileMonacoEditor = ({
   value,
@@ -85,9 +91,10 @@ export const DockerfileMonacoEditor = ({
           automaticLayout: true,
           minimap: { enabled: false },
           scrollBeyondLastLine: false,
-          fontSize: 13,
-          lineHeight: 22,
-          padding: { top: 16, bottom: 16 },
+          fontFamily: codeEditorFontFamily,
+          fontSize: dockerfileMetrics.fontSize,
+          lineHeight: dockerfileMetrics.lineHeight,
+          padding: { top: dockerfileMetrics.paddingTop, bottom: 16 },
           ariaLabel: 'Dockerfile',
           readOnly: disabledRef.current,
           tabSize: 2,
@@ -141,7 +148,7 @@ export const DockerfileMonacoEditor = ({
       hostRef={containerRef}
       onChange={onChange}
       readOnly={disabled}
-      focusAdvancedEditor={selection => focusMonacoEditor(editorRef.current, selection)}
+      metrics={dockerfileMetrics}
       className={cn(dockerfileEditorHeight, controlSurfaceClassName, className)}
     />
   )

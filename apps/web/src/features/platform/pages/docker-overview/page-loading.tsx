@@ -15,17 +15,17 @@ export const DockerOverviewLoading = () => (
         onRefresh={() => undefined}
       />
     }
-    limits={
-      <DockerOperationLimitsSection
-        loading
-        onSaved={() => undefined}
-      />
-    }
     diagnostics={
       <DockerMetricsContent
         data={null}
         history={[]}
         loading
+        limits={
+          <DockerOperationLimitsSection
+            loading
+            onSaved={() => undefined}
+          />
+        }
       />
     }
   />

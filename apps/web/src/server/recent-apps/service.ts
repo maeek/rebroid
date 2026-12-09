@@ -15,7 +15,7 @@ import { listDismissedRecentAppIds, listStoredRecentApps } from './store'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 
 const toRecentApp = async (
-  app: Pick<RecentApp, 'id' | 'name'> & { currentStatus: RecentApp['status'] },
+  app: Pick<RecentApp, 'id' | 'name' | 'displaySize'> & { currentStatus: RecentApp['status'] },
   openedAt: number,
   statusLabel: string | null
 ): Promise<RecentApp> => ({
@@ -24,7 +24,8 @@ const toRecentApp = async (
   icon: await getStoredAppIcon(app.id),
   openedAt,
   status: app.currentStatus,
-  statusLabel
+  statusLabel,
+  displaySize: app.displaySize ?? null
 })
 
 const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
@@ -102,7 +103,9 @@ const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
         href: externalDeviceHref(id),
         connectionHref: externalDeviceHref(id, 'connection'),
         statusLabel: externalDeviceStatusLabel[device.connection.state],
-        kindLabel: device.transport === 'usb' ? 'External USB' : 'External TCP'
+        kindLabel: device.transport === 'usb' ? 'External USB' : 'External TCP',
+        external: { state: device.connection.state, transport: device.transport },
+        displaySize: device.connection.displaySize ?? null
       }
     ]
   })

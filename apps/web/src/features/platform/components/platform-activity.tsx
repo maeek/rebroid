@@ -81,15 +81,15 @@ export const groupActivityByDay = (items: PlatformActivityItem[], now = new Date
 const ActivityRow = ({ item }: { item: PlatformActivityItem }) => {
   const { Icon, className } = activityIcon(item)
   return (
-    <li className='grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 py-2'>
+    <li className='grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 py-2'>
       <span className='grid size-7 place-items-center rounded-full bg-surface-band'>
         <Icon
           aria-hidden
           className={cn('size-3.5', className)}
         />
       </span>
-      <span className='min-w-0 pt-1 text-sm'>
-        <span className='[overflow-wrap:anywhere]'>
+      <span className='min-w-0 text-sm'>
+        <span className='block [overflow-wrap:anywhere]'>
           {item.title}
           {item.target ? <span className='font-medium'> · {item.target}</span> : null}
         </span>
@@ -99,7 +99,7 @@ const ActivityRow = ({ item }: { item: PlatformActivityItem }) => {
       </span>
       <time
         dateTime={item.createdAt}
-        className='pt-1 text-xs text-foreground-muted tabular-nums'
+        className='text-xs text-foreground-muted tabular-nums'
       >
         {timeFormat.format(new Date(item.createdAt))}
       </time>

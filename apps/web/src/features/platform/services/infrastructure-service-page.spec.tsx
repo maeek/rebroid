@@ -14,9 +14,14 @@ vi.mock('./docker-operation-limits-section', () => ({
   }
 }))
 vi.mock('@/features/platform/metrics/docker-metrics-dashboard', () => ({
-  DockerMetricsDashboard: () => {
+  DockerMetricsDashboard: (props: { limits?: React.ReactNode }) => {
     metrics()
-    return <div>Metrics loaded</div>
+    return (
+      <div>
+        <div>Metrics loaded</div>
+        {props.limits}
+      </div>
+    )
   }
 }))
 
@@ -51,7 +56,7 @@ describe('infrastructure service availability', () => {
     expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'warning')
     expect(screen.getByRole('status')).toHaveTextContent('Unknown')
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(screen.queryByRole('region', { name: 'Infrastructure diagnostics' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Docker activity' })).toBeNull()
     expect(limits).not.toHaveBeenCalled()
     expect(metrics).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))

@@ -17,6 +17,10 @@ vi.mock('next/navigation', () => ({
   useRouter: () => navigation
 }))
 
+vi.mock('@/features/settings/system/system-resources-page', () => ({
+  SystemResources: ({ children }: { children: React.ReactNode }) => <div>Host vitals{children}</div>
+}))
+
 const feature = (key: FeatureFlagState['key']): FeatureFlagState => ({
   key,
   owner: 'display',

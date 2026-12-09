@@ -4,15 +4,15 @@ import { useMemo, useState, useTransition } from 'react'
 import { IconCast, IconServer, IconBrandDocker } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { Notice } from '@/components/ui/notice'
+import { SystemResources } from '@/features/settings/system/system-resources-page'
 import { dockerRuntimeHealth, serviceHealthState } from '@/shared/model/diagnostics/service-health'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
-import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { ServiceContainerLinksStatus, useServiceContainerLinks } from './service-container-links-status'
 import { serviceDetails, serviceMeta, visibleOptionalServiceIds } from './service-definitions'
 import { ServicesGrid } from './services-grid'
-import { ServicesPageLayout } from './services-page-layout'
+import { ServicesPageLayout, ServicesSection } from './services-page-layout'
 import type { ServiceRow } from './service-row'
 import type { OrchestratorHealth, ServiceContainers } from '@/shared/contracts/diagnostics'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -129,27 +129,22 @@ export const PlatformServicesPage = ({
           requestId={requestId}
         />
       ) : null}
-      {checkedAt && (
-        <p className='text-xs text-foreground-muted'>
-          Last checked{' '}
-          <DateTimeValue
-            value={checkedAt}
-            compact
+      <SystemResources>
+        <ServicesSection checkedAt={checkedAt}>
+          {!unavailable && (
+            <ServiceContainerLinksStatus
+              {...containerLinks}
+              refreshing={refreshing}
+              onRetry={refresh}
+            />
+          )}
+          <ServicesGrid
+            disabled={unavailable}
+            rows={serviceRows}
+            onActivate={service => router.push(service.href)}
           />
-        </p>
-      )}
-      {!unavailable && (
-        <ServiceContainerLinksStatus
-          {...containerLinks}
-          refreshing={refreshing}
-          onRetry={refresh}
-        />
-      )}
-      <ServicesGrid
-        disabled={unavailable}
-        rows={serviceRows}
-        onActivate={service => router.push(service.href)}
-      />
+        </ServicesSection>
+      </SystemResources>
     </ServicesPageLayout>
   )
 }

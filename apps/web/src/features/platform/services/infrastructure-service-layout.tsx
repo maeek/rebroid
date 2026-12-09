@@ -43,18 +43,7 @@ export const InfrastructureServiceLayout = ({
     loading={loading}
   >
     {serviceId === 'docker' ? (
-      <>
-        {limits}
-        {diagnostics ? (
-          <Section
-            surface='plain'
-            title='Infrastructure diagnostics'
-            description='Live Docker transport metrics, queues, retries, and recent failures.'
-          >
-            {diagnostics}
-          </Section>
-        ) : null}
-      </>
+      (diagnostics ?? limits)
     ) : (
       <Section
         surface='panel'

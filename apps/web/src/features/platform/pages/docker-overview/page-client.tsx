@@ -48,12 +48,12 @@ export const DockerOverviewPageClient = ({
           ? undefined
           : 'The orchestrator could not be reached, so Docker health, operation limits, and diagnostics are unavailable. Refresh to check again.'
       }}
-      limits={canReadDiagnostics ? <DockerOperationLimitsSection onSaved={refresh} /> : undefined}
       diagnostics={
         canReadDiagnostics ? (
           <DockerMetricsDashboard
             refreshKey={refreshKey}
             onRefreshComplete={completeMetricsRefresh}
+            limits={<DockerOperationLimitsSection onSaved={refresh} />}
           />
         ) : undefined
       }
