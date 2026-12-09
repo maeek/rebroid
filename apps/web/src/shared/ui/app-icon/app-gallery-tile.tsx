@@ -1,13 +1,21 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useInView } from '@/hooks/use-in-view'
 import { getAppStatusTone } from '@/shared/model/applications/app-status-label'
+import { useApplicationSnapshot } from '@/shared/model/applications/use-application-snapshot'
+import { rememberDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
 import { resolveAppIconUrl } from '@/shared/model/media/image-url'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
-import { DeviceFrame, DeviceFrameSkeleton, type DeviceFrameState } from '@/shared/ui/device-frame/device-frame'
+import {
+  DeviceFrame,
+  DeviceFrameSkeleton,
+  DeviceStage,
+  type DeviceFrameState
+} from '@/shared/ui/device-frame/device-frame'
 import { getHslColorFromCharCode } from '@/utils/hsl-from-text'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 
@@ -98,6 +106,53 @@ function AppScreenBackdrop({ app }: { app: AppGalleryCardData }) {
   return <span style={{ display: 'block', backgroundColor: getHslColorFromCharCode(app.name, '70%', '45%') }} />
 }
 
+export type DeviceScreenPreview = {
+  src: string
+  alt: string
+  onLoad?: (width: number, height: number) => void
+  onError?: () => void
+}
+
+/** A captured screen, shown inside the frame instead of in a popup. */
+export function DeviceScreenImage({ preview }: { preview: DeviceScreenPreview }) {
+  return (
+    <img
+      src={preview.src}
+      alt={preview.alt}
+      draggable={false}
+      onLoad={event => preview.onLoad?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}
+      onError={preview.onError}
+    />
+  )
+}
+
+/** A running device's latest screenshot, captured only while its tile is near the viewport. Mount it only while running,
+ *  so stopping the device cancels a capture in flight. */
+function VirtualDeviceScreen({ app }: { app: AppGalleryCardData }) {
+  const node = useRef<HTMLSpanElement>(null)
+  const visible = useInView(node)
+  const { snapshot } = useApplicationSnapshot(app.id, visible)
+  const [failed, setFailed] = useState<string>()
+  const src = snapshot && failed !== snapshot.dataUrl ? snapshot.dataUrl : undefined
+  return (
+    <span
+      ref={node}
+      className='block size-full'
+    >
+      {src ? (
+        <DeviceScreenImage
+          preview={{
+            src,
+            alt: `Screen of ${app.name}`,
+            onLoad: (width, height) => rememberDeviceScreenRatio(app.id, width, height),
+            onError: () => setFailed(src)
+          }}
+        />
+      ) : null}
+    </span>
+  )
+}
+
 export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
   if (!app)
     return (
@@ -112,17 +167,20 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
   const detail = app.ownerDisplayName ?? app.detail
   return (
     <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
-      <DeviceFrame
-        state={frameStateFor(app.status)}
-        status={statusLabel ? { label: statusLabel, tone } : undefined}
-        backdrop={<AppScreenBackdrop app={app} />}
-      >
-        <AppIcon
-          appName={app.name}
-          icon={app.icon}
-          className='size-[min(3rem,42cqi)] shrink-0 text-[min(1rem,14cqi)] shadow-[0_6px_14px_-6px_rgb(0_0_0/60%)]'
-        />
-      </DeviceFrame>
+      <DeviceStage>
+        <DeviceFrame
+          state={frameStateFor(app.status)}
+          status={statusLabel ? { label: statusLabel, tone } : undefined}
+          backdrop={<AppScreenBackdrop app={app} />}
+          media={app.status === 'running' && app.canViewSnapshot ? <VirtualDeviceScreen app={app} /> : undefined}
+        >
+          <AppIcon
+            appName={app.name}
+            icon={app.icon}
+            className='size-[min(3rem,42cqi)] shrink-0 text-[min(1rem,14cqi)] shadow-[0_6px_14px_-6px_rgb(0_0_0/60%)]'
+          />
+        </DeviceFrame>
+      </DeviceStage>
       <span
         className='mt-2.5 line-clamp-2 w-full text-sm leading-5 font-medium [overflow-wrap:anywhere]'
         title={app.name}

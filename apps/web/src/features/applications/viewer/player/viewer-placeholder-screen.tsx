@@ -78,8 +78,10 @@ export const ViewerPlaceholderScreen = ({
   )
 }
 
+// The scaled icon layer overflows its box by design; clip it here so it cannot
+// create scrollable overflow on the placeholder's scroll container.
 const ViewerPlaceholderBackground = ({ app }: { app?: AppDefinition }) => (
-  <>
+  <div className='pointer-events-none absolute inset-0 overflow-hidden'>
     <Visible when={app?.icon}>
       <div
         className='absolute inset-0 scale-110 bg-cover bg-center opacity-[0.08] blur-3xl'
@@ -96,7 +98,7 @@ const ViewerPlaceholderBackground = ({ app }: { app?: AppDefinition }) => (
       </div>
     )}
     <div className='absolute inset-0 bg-background/60 dark:bg-background/68 oled:bg-surface-panel/92' />
-  </>
+  </div>
 )
 
 const ViewerPlaceholderAction = ({

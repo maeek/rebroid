@@ -6,7 +6,7 @@ import type { ApplicationRuntimeSnapshot } from '@/shared/contracts/application'
 
 const refreshIntervalMs = 60_000
 
-export const useApplicationSnapshot = (appId: string) => {
+export const useApplicationSnapshot = (appId: string, enabled = true) => {
   const { data, isError, isPending } = useQuery({
     queryKey: ['applications', 'runtime-snapshot', appId],
     queryFn: ({ signal }) =>
@@ -14,7 +14,8 @@ export const useApplicationSnapshot = (appId: string) => {
     gcTime: 0,
     staleTime: refreshIntervalMs,
     refetchInterval: refreshIntervalMs,
-    retry: false
+    retry: false,
+    enabled
   })
 
   return { snapshot: isError ? undefined : data, pending: isPending }

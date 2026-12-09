@@ -2,9 +2,11 @@ import { IconDeviceMobile, IconPlayerPlayFilled, IconPlayerStopFilled, IconTrash
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { cn } from '@/lib/utils'
 import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
 import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
 import { AppGalleryCard } from '@/shared/ui/app-icon/app-gallery-card'
+import { deviceQuickActionClassName } from '@/shared/ui/device-frame/device-frame'
 import { useAppsListContext } from './apps-list-context'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 
@@ -63,9 +65,10 @@ export const AppsListItem = ({
         (app.running ? canStop : canStart) && !busy ? (
           <Button
             type='button'
+            variant='ghost'
             size='sm'
             aria-label={`${app.running ? 'Stop' : 'Start'} ${app.name}`}
-            className='rounded-full border-0 bg-white px-3 text-black shadow-floating hover:bg-white/90'
+            className={cn(deviceQuickActionClassName, 'hover:text-white')}
             onClick={() => (app.running ? openPendingAppAction({ action: 'stop', app }) : void startApp(app))}
           >
             {app.running ? <IconPlayerStopFilled aria-hidden /> : <IconPlayerPlayFilled aria-hidden />}

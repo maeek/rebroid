@@ -89,4 +89,40 @@ describe('app gallery snapshot', () => {
     view.rerender(gallery(client, { ...app, status: 'stopped' }))
     expect(signal?.aborted).toBe(true)
   })
+
+  it('shows a device tile screenshot inside its frame once the tile is on screen', async () => {
+    let reveal: IntersectionObserverCallback = () => undefined
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          reveal = callback
+        }
+        observe() {}
+        disconnect() {}
+      }
+    )
+    try {
+      vi.mocked(getBff).mockResolvedValue(firstSnapshot)
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <ul>
+            <AppGalleryCard
+              launcher
+              app={app}
+            />
+          </ul>
+        </QueryClientProvider>
+      )
+      const link = screen.getByRole('link', { name: 'Open Test app' })
+      expect(getBff).not.toHaveBeenCalled()
+      act(() => reveal([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))
+      const screenImage = await screen.findByAltText('Screen of Test app')
+      expect(link).toContainElement(screenImage)
+      fireEvent.focus(link)
+      expect(screen.queryByAltText(label)).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })

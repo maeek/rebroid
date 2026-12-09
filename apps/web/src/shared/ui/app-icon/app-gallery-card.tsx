@@ -17,6 +17,8 @@ import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surfa
 import { useOpenAppAsMe } from '@/hooks/use-open-app-as-me'
 import { cn } from '@/lib/utils'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
+import { useDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
+import { DeviceFrameSlot, DeviceStage, deviceScreenProps } from '@/shared/ui/device-frame/device-frame'
 import { AppGalleryTile, VirtualDeviceTile, type AppGalleryCardData } from './app-gallery-tile'
 import { AppSnapshotPreview } from './app-snapshot-preview'
 
@@ -154,7 +156,7 @@ const AppGalleryLink = ({
         disabled={disabled}
         onOpenChange={setContextOpen}
       >
-        {app.status === 'running' && app.canViewSnapshot && !disabled ? (
+        {!launcher && app.status === 'running' && app.canViewSnapshot && !disabled ? (
           <AppSnapshotPreview
             appId={app.id}
             appName={app.name}
@@ -205,6 +207,7 @@ export const AppGalleryCard = ({
   quickAction?: ReactNode
 }) => {
   const focusSelection = useRef(false)
+  const screen = deviceScreenProps(useDeviceScreenRatio(launcher ? app?.id : undefined))
   const label = app?.ownerDisplayName ? `${app.name} · ${app.ownerDisplayName}` : (app?.name ?? '')
   const menuTrigger = launcher ? null : (
     <Button
@@ -267,6 +270,7 @@ export const AppGalleryCard = ({
 
   return (
     <Container
+      {...(launcher ? screen : {})}
       className={cn(
         launcher ? 'group/launcher rounded-panel' : panelSurfaceClassName,
         'relative min-w-0',
@@ -278,10 +282,12 @@ export const AppGalleryCard = ({
       {content}
       {launcher && app && !selection && quickAction ? (
         // Sits over the frame's screen; a sibling of the tile link so the two controls never nest.
-        <div className='pointer-events-none absolute inset-x-1.5 top-3 flex justify-center opacity-0 transition-opacity group-hover/launcher:opacity-100 focus-within:opacity-100 motion-reduce:transition-none [@media(hover:none)]:hidden'>
-          <div className='flex aspect-[9/19] w-(--device-frame-width,7.5rem) max-w-full items-center justify-center'>
-            <div className='pointer-events-auto'>{quickAction}</div>
-          </div>
+        <div className='pointer-events-none absolute inset-x-1.5 top-3 opacity-0 transition-opacity group-hover/launcher:opacity-100 focus-within:opacity-100 motion-reduce:transition-none [@media(hover:none)]:hidden'>
+          <DeviceStage>
+            <DeviceFrameSlot>
+              <span className='pointer-events-auto translate-y-[150%]'>{quickAction}</span>
+            </DeviceFrameSlot>
+          </DeviceStage>
         </div>
       ) : null}
     </Container>
