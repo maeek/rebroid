@@ -105,7 +105,7 @@ describe('feature-owned page loading states', () => {
       ).toBeVisible()
       if (serviceId === 'docker') {
         expect(screen.queryByRole('spinbutton', { name: 'Concurrent reads' })).toBeNull()
-        expect(screen.getByRole('heading', { name: 'Infrastructure diagnostics' })).toBeVisible()
+        expect(screen.getByRole('region', { name: 'Docker activity' })).toBeVisible()
         expect(screen.getByRole('button', { name: 'Edit limits' })).toBeDisabled()
       } else {
         expect(screen.getByRole('heading', { name: 'Connection' })).toBeVisible()

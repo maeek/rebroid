@@ -51,7 +51,6 @@ const renderableRoutes = [
   '(standard)/security/groups/[id]',
   '(standard)/security/users',
   '(standard)/security/users/[id]',
-  '(standard)/system/resources',
   'account/required-password-change',
   'viewer/devices/[id]',
   'viewer/devices/external/[id]'

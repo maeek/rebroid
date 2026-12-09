@@ -72,4 +72,11 @@ describe('protected layout feature reads', () => {
     expect(renderToStaticMarkup(result)).toContain('<h1>Preferences</h1>')
     manifest.resolve(null)
   })
+
+  it('renders flags that arrive in time with the first paint instead of streaming them', async () => {
+    const manifest = { features: [] } as unknown as FeatureFlagManifest
+    vi.mocked(loadFeatureFlags).mockResolvedValue(manifest)
+    const result = await ProtectedLayout({ children: null })
+    expect(result.props).toMatchObject({ manifest, pendingManifest: undefined })
+  })
 })

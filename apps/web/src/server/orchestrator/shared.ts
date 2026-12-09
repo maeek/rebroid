@@ -10,7 +10,7 @@ export const revalidateApplicationDetail = (id: string) => {
 
 export const revalidateOrchestratorPages = () => {
   revalidatePath('/platform')
-  revalidatePath('/system/resources')
+  revalidatePath('/platform/services')
 }
 
 export const revalidateOrchestratorSettingsPage = () => {
