@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
 import { workflowRunStepLabel } from '@/shared/model/workflow-action-presentation'
 import { workflowRunFailureMessage } from '@/shared/model/workflow-run-failure'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { StateView } from '@/shared/ui/state-view'
 import type { AutomationStepResult } from '@/shared/contracts/automation'
@@ -14,22 +14,22 @@ const ocrStepCommands = new Set(['vision.observe', 'vision.locate', 'ai.run'])
 
 const stepResultBadge = ({ status, output }: AutomationStepResult) => {
   if (status === 'failed') {
-    if (output?.commandOutcome === 'not_found') return <Badge variant='danger'>Not found</Badge>
-    if (output?.commandOutcome === 'uncertain') return <Badge variant='danger'>Uncertain</Badge>
-    return <Badge variant='danger'>Failed</Badge>
+    if (output?.commandOutcome === 'not_found') return <DataGridStatus tone='danger'>Not found</DataGridStatus>
+    if (output?.commandOutcome === 'uncertain') return <DataGridStatus tone='danger'>Uncertain</DataGridStatus>
+    return <DataGridStatus tone='danger'>Failed</DataGridStatus>
   }
-  if (status === 'skipped') return <Badge>Skipped</Badge>
+  if (status === 'skipped') return <DataGridStatus>Skipped</DataGridStatus>
   switch (output?.commandOutcome) {
     case 'not_found':
-      return <Badge>Not found</Badge>
+      return <DataGridStatus>Not found</DataGridStatus>
     case 'unsupported':
-      return <Badge variant='warning'>Unsupported</Badge>
+      return <DataGridStatus tone='warning'>Unsupported</DataGridStatus>
     case 'uncertain':
-      return <Badge variant='warning'>Uncertain</Badge>
+      return <DataGridStatus tone='warning'>Uncertain</DataGridStatus>
     case 'failed':
-      return <Badge variant='warning'>Command failed</Badge>
+      return <DataGridStatus tone='warning'>Command failed</DataGridStatus>
     default:
-      return <Badge>Success</Badge>
+      return <DataGridStatus tone='success'>Success</DataGridStatus>
   }
 }
 

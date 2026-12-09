@@ -15,10 +15,10 @@ import { successfulBulkIds, summarizeBulkResults } from '@/shared/actions/bulk-a
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
-import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { AutomationTagBadge } from '../shared/automation-tag-badge'
 import { buildAutomationGridHref } from '../shared/grid-query-utils'
@@ -228,9 +228,8 @@ export function AutomationsTable({
         meta: { label: 'Last run', compactSlot: 'sort', skeleton: { kind: 'text', width: 'w-28' } },
         cell: ({ row }) => (
           <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-            <DateTimeValue
+            <DataGridTime
               value={row.original.lastRunAt}
-              compact
               className='whitespace-nowrap'
             />
             <WorkflowRunDetailsLink

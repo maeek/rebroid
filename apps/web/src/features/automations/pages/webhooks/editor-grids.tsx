@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DateTimeValue } from '@/shared/ui/date-time-value'
+import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
 import type { WebhookDelivery, WebhookListener } from '@/shared/contracts/webhooks'
@@ -124,12 +124,7 @@ export function WebhookDeliveriesGrid({
       size: 185,
       enableHiding: false,
       meta: { label: 'Received', compactSlot: 'title', skeleton: { kind: 'text' } },
-      cell: ({ row: { original } }) => (
-        <DateTimeValue
-          value={original.createdAt}
-          compact
-        />
-      )
+      cell: ({ row: { original } }) => <DataGridTime value={original.createdAt} />
     },
     {
       accessorKey: 'id',

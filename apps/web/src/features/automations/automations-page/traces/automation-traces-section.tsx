@@ -3,7 +3,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { parseAutomationGridSort } from '@rebroid/automation-core/grid-sort'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { Badge } from '@/components/ui/badge'
 import { FormField } from '@/components/ui/form-field'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -11,11 +10,12 @@ import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
-import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { WorkflowListRefresh } from '../shared/workflow-list-refresh'
 import { useRunHistoryPages } from './use-run-history-pages'
@@ -28,9 +28,6 @@ import type {
 } from '@/shared/contracts/automation'
 import type { ColumnDef } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
-
-const statusVariant = (status: AutomationRunStatus) =>
-  status === 'failed' || status === 'canceled' ? 'danger' : status === 'success' ? 'success' : 'neutral'
 
 const durationMs = (run: AutomationRunHistoryRow) => {
   if (!run.startedAt || !run.completedAt) return null
@@ -138,10 +135,7 @@ export function AutomationTracesSection({
             <ResourceLink href={workflowTraceHref(workflowId ?? row.original.automationId, row.original.id)}>
               Run {row.original.id.slice(0, 8)}
             </ResourceLink>
-            <DateTimeValue
-              value={row.original.startedAt ?? row.original.createdAt}
-              compact
-            />
+            <DataGridTime value={row.original.startedAt ?? row.original.createdAt} />
           </div>
         )
       },
@@ -210,12 +204,11 @@ export function AutomationTracesSection({
         meta: { compactSlot: 'status', label: 'Status', skeleton: { kind: 'badge' } },
         cell: ({ row }) => (
           <div className='grid gap-1'>
-            <Badge
-              variant={statusVariant(row.original.status)}
-              className='w-fit capitalize'
-            >
-              {row.original.status}
-            </Badge>
+            <AutomationRunStatusBadge
+              appearance='dot'
+              status={row.original.status}
+              runId={row.original.id}
+            />
           </div>
         )
       }

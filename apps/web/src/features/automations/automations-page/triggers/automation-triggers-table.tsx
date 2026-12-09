@@ -10,8 +10,8 @@ import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ScheduleValue } from '@/shared/ui/schedule/schedule-value'
 import { AutomationTagBadge } from '../shared/automation-tag-badge'
@@ -225,7 +225,7 @@ export function AutomationTriggersTable({
         size: 176,
         meta: { label: 'Next run', skeleton: { kind: 'text', width: 'w-32' } },
         cell: ({ row }) => (
-          <DateTimeValue
+          <DataGridTime
             value={row.original.enabled ? row.original.nextRunAt : null}
             emptyLabel='No run scheduled'
           />
@@ -259,14 +259,12 @@ export function AutomationTriggersTable({
               <div className='grid justify-items-start gap-1'>
                 <span role='status'>
                   <AutomationRunStatusBadge
+                    appearance='dot'
                     status={receipt.status}
                     runId={receipt.id}
                   />
                 </span>
-                <DateTimeValue
-                  value={receipt.createdAt}
-                  compact
-                />
+                <DataGridTime value={receipt.createdAt} />
                 <ResourceLink
                   href={workflowTraceHref(receipt.automationId, receipt.id)}
                   className='text-sm'

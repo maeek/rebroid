@@ -6,9 +6,9 @@ import { externalDeviceHref } from '@/shared/model/applications/external-device-
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { ActiveWorkflowRun } from '@/shared/contracts/active-workflow-run'
 import type { ColumnDef } from '@tanstack/react-table'
@@ -66,6 +66,7 @@ export const ActiveWorkflowRunsGrid = ({
         meta: { label: 'Status', compactSlot: 'status', skeleton: { kind: 'badge' } },
         cell: ({ row }) => (
           <AutomationRunStatusBadge
+            appearance='dot'
             runId={row.original.id}
             status={row.original.status}
           />
@@ -76,12 +77,7 @@ export const ActiveWorkflowRunsGrid = ({
         header: 'Queued at',
         size: 176,
         meta: { label: 'Queued at', compactSlot: 'details', skeleton: { kind: 'text' } },
-        cell: ({ row }) => (
-          <DateTimeValue
-            value={row.original.createdAt}
-            compact
-          />
-        )
+        cell: ({ row }) => <DataGridTime value={row.original.createdAt} />
       }
     ],
     [targets]

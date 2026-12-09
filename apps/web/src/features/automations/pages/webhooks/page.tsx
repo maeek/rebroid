@@ -3,11 +3,10 @@
 import { useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ContextMenuItem } from '@/components/ui/context-menu'
-import { StatusBadge } from '@/components/ui/status-badge'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridStatus, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -50,7 +49,7 @@ const webhookColumns = (now: number): ColumnDef<WebhookEndpointSummary>[] => [
     meta: { label: 'Status', compactSlot: 'status', skeleton: { kind: 'badge' } },
     cell: ({ row: { original } }) => {
       const status = webhookStatus(original, now)
-      return <StatusBadge tone={status === 'Enabled' ? 'success' : 'neutral'}>{status}</StatusBadge>
+      return <DataGridStatus tone={status === 'Enabled' ? 'success' : 'neutral'}>{status}</DataGridStatus>
     }
   },
   {
@@ -72,10 +71,7 @@ const webhookColumns = (now: number): ColumnDef<WebhookEndpointSummary>[] => [
     meta: { label: 'Last triggered', compactSlot: 'details', showCompactLabel: true, skeleton: { kind: 'text' } },
     cell: ({ row: { original } }) =>
       original.lastTriggeredAt ? (
-        <DateTimeValue
-          compact
-          value={original.lastTriggeredAt}
-        />
+        <DataGridTime value={original.lastTriggeredAt} />
       ) : (
         <span className='text-xs text-foreground-muted'>No recorded delivery</span>
       )
