@@ -59,6 +59,7 @@ const nextConfig = {
         destination: '/security/firewall',
         permanent: true
       },
+      { source: '/system/resources', destination: '/platform/services', permanent: true },
       {
         source: '/platform/services/display-sessions',
         destination: '/platform/casting',

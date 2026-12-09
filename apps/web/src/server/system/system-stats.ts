@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process'
 import os from 'node:os'
 import type { SystemStats } from '@/shared/contracts/system-stats'
 
@@ -7,6 +8,12 @@ interface SystemStatsSampler {
   previousCpuTimes?: CpuTimes[]
   samples: [Date, number][]
   interval?: ReturnType<typeof setInterval>
+  /** macOS only: free plus reclaimable memory, read from vm_stat. */
+  darwinAvailableBytes?: number
+  ticks?: number
+  /** The current module's sampling step; the timer calls whatever is here. */
+  run?: () => void
+  delegating?: boolean
 }
 
 declare global {
@@ -65,47 +72,66 @@ function sampleCpuUsage() {
   }
 }
 
-if (!sampler.interval) {
+/**
+ * On macOS, os.freemem() counts only untouched pages, so a healthy Mac looks
+ * almost full. Available memory there is free + inactive + speculative +
+ * purgeable pages. On Linux, os.freemem() already reports MemAvailable.
+ */
+export function parseVmStat(output: string) {
+  const pageSize = Number(/page size of (\d+) bytes/.exec(output)?.[1])
+  if (!Number.isFinite(pageSize) || pageSize <= 0) return undefined
+  const pages = (label: string) => Number(new RegExp(`^Pages ${label}:\\s+(\\d+)`, 'm').exec(output)?.[1] ?? 0)
+  return (pages('free') + pages('inactive') + pages('speculative') + pages('purgeable')) * pageSize
+}
+
+function sampleDarwinMemory() {
+  execFile('vm_stat', { timeout: 2000 }, (error, stdout) => {
+    if (error) return
+    const available = parseVmStat(stdout)
+    if (available !== undefined) sampler.darwinAvailableBytes = available
+  })
+}
+
+function sample() {
   sampleCpuUsage()
-  sampler.interval = setInterval(sampleCpuUsage, 1000)
+  const tick = (sampler.ticks = (sampler.ticks ?? 0) + 1)
+  if (process.platform === 'darwin' && tick % 5 === 1) sampleDarwinMemory()
+}
+
+// Dev reloads re-run this module; keep one timer but always run the latest code.
+sampler.run = sample
+if (!sampler.delegating) {
+  if (sampler.interval) clearInterval(sampler.interval)
+  sample()
+  sampler.interval = setInterval(() => sampler.run?.(), 1000)
   sampler.interval.unref?.()
-}
-
-const byteUnits = ['Bytes', 'KB', 'MB', 'GB', 'TB']
-
-function formatBytes(bytes: number) {
-  if (bytes === 0) return '0 Bytes'
-  const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), byteUnits.length - 1)
-  return `${Number((bytes / 1024 ** index).toFixed(2))} ${byteUnits[index]}`
-}
-
-function formatUptime(seconds: number) {
-  const elapsed = Math.floor(seconds)
-  return `${Math.floor(elapsed / 3600)}h ${Math.floor(elapsed / 60) % 60}m ${elapsed % 60}s`
+  sampler.delegating = true
 }
 
 export function getSystemStats(): SystemStats {
   const cpus = os.cpus()
   const totalMemoryBytes = os.totalmem()
   const freeMemoryBytes = os.freemem()
+  const darwinAvailable = process.platform === 'darwin' ? sampler.darwinAvailableBytes : undefined
   return {
+    hostname: os.hostname(),
     platform: os.platform(),
     architecture: os.arch(),
     cpu: cpus[0]?.model ?? 'Unavailable',
     cpuCores: cpus.length,
-    cpuUsage: `${os.loadavg()[0].toFixed(2)} (1 min avg)`,
-    totalMemory: formatBytes(totalMemoryBytes),
+    cpuUsagePercent: sampler.samples.at(-1)?.[1] ?? null,
+    loadAverage: Number(os.loadavg()[0].toFixed(2)),
     totalMemoryBytes,
-    freeMemory: formatBytes(freeMemoryBytes),
-    freeMemoryBytes,
-    memoryUsage: `${((1 - freeMemoryBytes / totalMemoryBytes) * 100).toFixed(2)}%`,
-    uptime: formatUptime(os.uptime()),
-    networkInterfaces: os.networkInterfaces(),
-    homeDirectory: os.homedir(),
-    hostname: os.hostname(),
-    cpuUsagePercentLast50Entrires: sampler.samples.map(([time, cpuUsagePercent]) => [
-      time.toISOString(),
-      cpuUsagePercent
-    ])
+    availableMemoryBytes: Math.min(darwinAvailable ?? freeMemoryBytes, totalMemoryBytes),
+    uptimeSeconds: Math.floor(os.uptime()),
+    osRelease: os.release(),
+    nodeVersion: process.versions.node,
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    addresses: Object.entries(os.networkInterfaces()).flatMap(([name, entries]) =>
+      (entries ?? [])
+        .filter(entry => !entry.internal && !entry.address.startsWith('fe80:'))
+        .map(entry => ({ name, address: entry.address, cidr: entry.cidr, family: entry.family }))
+    ),
+    cpuHistory: sampler.samples.map(([time, percent]) => [time.toISOString(), percent])
   }
 }

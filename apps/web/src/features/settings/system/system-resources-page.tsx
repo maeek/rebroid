@@ -1,10 +1,12 @@
 'use client'
+import type { ReactNode } from 'react'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { useSystemResources } from '@/shared/model/platform/use-system-resources'
 import { SystemResourcesContent } from './system-resources-content'
 import type { SystemStats } from '@/shared/contracts/system-stats'
 
-export function SystemResourcesPage() {
+/** Live host vitals, container capacity and host details; `children` sits between vitals and details. */
+export function SystemResources({ children }: { children?: ReactNode }) {
   const fetchSystemUtilization = async (): Promise<SystemStats> => {
     const response = await fetch('/api/system/stats', {
       cache: 'no-store'
@@ -47,6 +49,8 @@ export function SystemResourcesPage() {
       resourcesError={resourcesError}
       isRefreshingResources={isRefreshingResources}
       refreshResources={refreshResources}
-    />
+    >
+      {children}
+    </SystemResourcesContent>
   )
 }

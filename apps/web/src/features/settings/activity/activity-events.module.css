@@ -30,8 +30,10 @@
 
   .appExport,
   .appRefresh {
-    width: 2.75rem;
-    min-height: 2.75rem;
+    /* Icon-only on narrow screens, at the toolbar's visual size; touch screens extend the hit area. */
+    width: var(--page-header-control-visual-size);
+    min-width: var(--page-header-control-visual-size);
+    min-height: var(--page-header-control-visual-size);
     padding-inline: 0;
   }
 
