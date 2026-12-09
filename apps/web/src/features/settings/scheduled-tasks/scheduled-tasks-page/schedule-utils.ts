@@ -49,3 +49,47 @@ export const normalizePayload = (form: FormState) => {
 
   return null
 }
+
+const dockerCleanupActions = new Set<ScheduledTaskActionType>([
+  'prune_images',
+  'prune_containers',
+  'prune_networks',
+  'prune_volumes',
+  'prune_all'
+])
+const retentionActions = new Set<ScheduledTaskActionType>([
+  'clean_runtime_logs',
+  'clean_workflow_history',
+  'clean_image_build_history'
+])
+
+const scheduledTaskGroups = ['Docker cleanup', 'Data retention', 'Integrity', 'Custom tasks'] as const
+export type ScheduledTaskGroup = (typeof scheduledTaskGroups)[number]
+
+/** Built-in tasks group by what they clean; custom tasks are listed together last. */
+export const scheduledTaskGroup = (task: ScheduledTask): ScheduledTaskGroup => {
+  if (task.kind === 'custom') return 'Custom tasks'
+  if (dockerCleanupActions.has(task.actionType)) return 'Docker cleanup'
+  if (retentionActions.has(task.actionType)) return 'Data retention'
+  return 'Integrity'
+}
+
+/** Stable-sorts tasks into their groups while keeping the chosen order inside each group. */
+export const groupScheduledTasks = (tasks: readonly ScheduledTask[]) =>
+  tasks.toSorted(
+    (left, right) =>
+      scheduledTaskGroups.indexOf(scheduledTaskGroup(left)) - scheduledTaskGroups.indexOf(scheduledTaskGroup(right))
+  )
+
+const destructiveRunActions = new Set<ScheduledTaskActionType>(['prune_containers', 'prune_volumes', 'prune_all'])
+
+/** Running these now deletes data across the Docker host, so a manual run asks first. */
+export const runNeedsConfirmation = (task: ScheduledTask) => destructiveRunActions.has(task.actionType)
+
+export const runConfirmationDescription = (task: ScheduledTask) => {
+  if (task.actionType === 'prune_volumes')
+    return 'Permanently delete Docker volumes with no container references. They can still hold saved app data.'
+  if (task.actionType === 'prune_containers')
+    return 'Remove all stopped containers on the Docker host, including those outside Rebroid. This deletes their writable data.'
+  return 'Remove stopped containers, dangling images, unused networks, and unused volumes across the Docker host, including outside Rebroid. Data in removed containers and volumes is lost. APK uploads are kept.'
+}

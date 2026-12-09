@@ -1,5 +1,5 @@
-import { StatusBadge } from '@/components/ui/status-badge'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { formatTimestamp, sessionOwnerId } from './casting-sidecar-utils'
 import type { CastingApplication } from './casting-sidecar-utils'
@@ -110,10 +110,11 @@ const CastingSessionIdentity = ({
 }
 
 const CastingSessionStatusBadge = ({ status }: { status: DisplaySidecarSession['status'] }) => (
-  <StatusBadge
+  <DataGridStatus
     className='capitalize'
     tone={status === 'active' ? 'success' : 'neutral'}
+    pulse={status === 'active'}
   >
     {status}
-  </StatusBadge>
+  </DataGridStatus>
 )

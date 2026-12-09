@@ -10,8 +10,8 @@ export async function PlatformSchedulerPageEntry() {
       <PlatformRouteUnavailable
         requestId={result.requestId}
         title='Maintenance tasks'
-        description='Monitor scheduled jobs, run maintenance tasks, and review failures.'
-        section={{ label: 'System' }}
+        description='Docker cleanup, data retention and integrity checks. Run any task now or on its schedule.'
+        section={{ label: 'Administration' }}
       />
     )
   }

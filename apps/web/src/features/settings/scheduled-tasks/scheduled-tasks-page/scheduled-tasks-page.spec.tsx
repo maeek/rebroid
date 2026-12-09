@@ -148,4 +148,29 @@ describe('Scheduler page', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(screen.getByRole('button', { name: 'Sunday cleanup' })).toBeVisible()
   })
+
+  it('groups tasks by purpose and runs safe tasks straight from the row', async () => {
+    const task = schedulerPreviewTasks.find(item => item.actionType === 'clean_orphaned_apk_files')!
+    vi.mocked(runScheduledTaskNowAction).mockResolvedValue(actionOk({ ...task, lastStatus: 'success' }))
+    renderPage()
+    for (const group of ['Docker cleanup', 'Data retention', 'Integrity', 'Custom tasks'])
+      expect(screen.getByText(group, { exact: true })).toBeVisible()
+    expect(screen.queryByLabelText('Maintenance tasks summary')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: `Run ${task.name} now` }))
+    await waitFor(() => expect(runScheduledTaskNowAction).toHaveBeenCalledWith(task.id))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('asks before running a task that deletes Docker data', async () => {
+    vi.mocked(runScheduledTaskNowAction).mockClear()
+    const task = schedulerPreviewTasks.find(item => item.actionType === 'prune_all')!
+    vi.mocked(runScheduledTaskNowAction).mockResolvedValue(actionOk({ ...task, lastStatus: 'success' }))
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: `Run ${task.name} now` }))
+    const dialog = await screen.findByRole('dialog', { name: `Run “${task.name}” now?` })
+    expect(dialog).toHaveAccessibleDescription(/Data in removed containers and volumes is lost/)
+    expect(runScheduledTaskNowAction).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Run now' }))
+    await waitFor(() => expect(runScheduledTaskNowAction).toHaveBeenCalledWith(task.id))
+  })
 })

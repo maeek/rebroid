@@ -1,0 +1,30 @@
+.dock {
+  position: sticky;
+  bottom: calc(var(--console-bottom-inset) + 1rem);
+  z-index: 30;
+  height: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.bar {
+  position: absolute;
+  bottom: 0;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    transition:
+      opacity 160ms ease-out,
+      translate 160ms ease-out,
+      filter 160ms ease-out;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 0.5rem;
+      filter: blur(2px);
+    }
+  }
+}

@@ -17,6 +17,12 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import {
+  groupScheduledTasks,
+  runConfirmationDescription,
+  runNeedsConfirmation,
+  scheduledTaskGroup
+} from './schedule-utils'
 import { scheduledTaskColumns } from './scheduled-task-columns'
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 import type { SortingState } from '@tanstack/react-table'
@@ -35,6 +41,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
   const [bulkRunProgress, setBulkRunProgress] = useState<{ settled: number; total: number } | null>(null)
   const [bulkPending, setBulkPending] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<ScheduledTask[]>([])
+  const [pendingRun, setPendingRun] = useState<ScheduledTask | null>(null)
   const actionLabel = useCallback(
     (task: ScheduledTask) => actionByType.get(task.actionType)?.label ?? task.actionType,
     [actionByType]
@@ -67,7 +74,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
     }
   )
   const sortedTasks = useMemo(
-    () => sortTasks(filteredTasks, sorting, actionLabel),
+    () => groupScheduledTasks(sortTasks(filteredTasks, sorting, actionLabel)),
     [actionLabel, filteredTasks, sorting]
   )
   const selectedTasks = sortedTasks.filter(task => selectedIds.has(task.id))
@@ -140,7 +147,18 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
     setPendingDelete([])
   }
 
-  const columns = useMemo(() => scheduledTaskColumns({ actionLabel, openEditForm }), [actionLabel, openEditForm])
+  const requestRun = useCallback(
+    (task: ScheduledTask) => {
+      if (runNeedsConfirmation(task)) setPendingRun(task)
+      else void runNow(task)
+    },
+    [runNow]
+  )
+
+  const columns = useMemo(
+    () => scheduledTaskColumns({ actionLabel, openEditForm, requestRun }),
+    [actionLabel, openEditForm, requestRun]
+  )
 
   return (
     <>
@@ -316,6 +334,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
             }}
             focusRow={focusRow}
             getRowId={task => task.id}
+            getRowGroupLabel={scheduledTaskGroup}
             sorting={sorting}
             onSortingChange={updater =>
               setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
@@ -324,7 +343,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
               selectedIds,
               onSelectedIdsChange: setSelectedIds
             }}
-            minWidth='66.5rem'
+            minWidth='78rem'
             loading={loading ? { rowCount: 5, selectable: true, rowMenu: true } : false}
             emptyState={
               <DataGridEmptyState
@@ -375,7 +394,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
                   </ContextMenuItem>
                   <ContextMenuItem
                     disabled={bulkPending || busyTaskId !== null}
-                    onSelect={() => void runNow(row.original)}
+                    onSelect={() => requestRun(row.original)}
                   >
                     <IconPlayerPlayFilled className='size-4' />
                     Run now
@@ -396,6 +415,21 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
           />
         </DataGridWorkspace>
       </div>
+      <ConfirmMutationDialog
+        open={pendingRun !== null}
+        title={pendingRun ? `Run “${pendingRun.name}” now?` : 'Run task now?'}
+        description={pendingRun ? runConfirmationDescription(pendingRun) : undefined}
+        confirmLabel='Run now'
+        tone='warning'
+        onOpenChange={open => {
+          if (!open) setPendingRun(null)
+        }}
+        onConfirm={() => {
+          const task = pendingRun
+          setPendingRun(null)
+          if (task) void runNow(task)
+        }}
+      />
       <ConfirmMutationDialog
         open={pendingDelete.length > 0}
         title={

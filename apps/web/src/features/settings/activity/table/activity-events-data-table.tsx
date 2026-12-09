@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { IconEye } from '@tabler/icons-react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -12,6 +11,7 @@ import {
   auditTargetLabel
 } from '@/shared/model/audit-event-presentation'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { useActivityController, useActivityData } from '../activity-context'
@@ -22,7 +22,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const EventOutcome = ({ outcome }: { outcome: AuditEvent['outcome'] }) => (
-  <Badge variant={outcomeTone(outcome)}>{auditValueLabel(outcome)}</Badge>
+  <DataGridStatus tone={outcomeTone(outcome)}>{auditValueLabel(outcome)}</DataGridStatus>
 )
 
 export const ActivityEventsDataTable = () => {

@@ -1,0 +1,112 @@
+'use client'
+
+import { useId, type ComponentProps, type ReactNode } from 'react'
+import { FormField } from '@/components/ui/form-field'
+import { cn } from '@/lib/utils'
+
+/** Settings pages read as one full-width column of sections, each with its heading above its rows. */
+export const SettingsSections = ({ children, className }: { children: ReactNode; className?: string }) => (
+  <div className={cn('grid w-full min-w-0 gap-8', className)}>{children}</div>
+)
+
+export const SettingsSection = ({
+  title,
+  description,
+  actions,
+  tone = 'default',
+  children,
+  className
+}: {
+  title: ReactNode
+  description?: ReactNode
+  actions?: ReactNode
+  tone?: 'default' | 'danger'
+  children: ReactNode
+  className?: string
+}) => {
+  const headingId = useId()
+  return (
+    <section
+      aria-labelledby={headingId}
+      data-slot='settings-section'
+      className={cn('grid min-w-0 gap-3', className)}
+    >
+      <div className='flex min-w-0 items-end justify-between gap-4 px-1'>
+        <div className='grid min-w-0 gap-1'>
+          <h2
+            id={headingId}
+            className={cn('text-sm font-medium touch:text-base', tone === 'danger' && 'text-danger')}
+          >
+            {title}
+          </h2>
+          {description ? (
+            <p className='text-xs leading-5 text-foreground-muted touch:text-sm/5'>{description}</p>
+          ) : null}
+        </div>
+        {actions ? <div className='shrink-0'>{actions}</div> : null}
+      </div>
+      <div
+        className={cn(
+          '@container/settings-panel min-w-0 divide-y divide-surface-border/45 rounded-panel bg-surface-editor',
+          tone === 'danger' && 'divide-danger/15 border border-danger/20 bg-danger/5'
+        )}
+      >
+        {children}
+      </div>
+    </section>
+  )
+}
+
+const rowClassName = 'px-5 py-4 max-sm:px-4 touch:py-5'
+const stackedRowClassName =
+  '@max-[34rem]/settings-panel:flex-col @max-[34rem]/settings-panel:items-stretch @max-[34rem]/settings-panel:gap-3'
+
+/** One labelled setting: label and help on the left, the control on the right. Stacks in narrow panels. */
+export const SettingsField = ({
+  className,
+  contentClassName,
+  ...props
+}: Omit<ComponentProps<typeof FormField>, 'layout' | 'surface'>) => (
+  <FormField
+    {...props}
+    layout='horizontal'
+    className={cn(rowClassName, stackedRowClassName, className)}
+    contentClassName={cn(
+      '@max-[34rem]/settings-panel:items-start @max-[34rem]/settings-panel:justify-start',
+      contentClassName
+    )}
+  />
+)
+
+/** A row that is not a form control: a status line, a link out, or an action that runs on its own. */
+export const SettingsItem = ({
+  title,
+  description,
+  children,
+  className
+}: {
+  title?: ReactNode
+  description?: ReactNode
+  children?: ReactNode
+  className?: string
+}) => (
+  <div
+    className={cn(
+      'flex min-w-0 items-center justify-between gap-4',
+      rowClassName,
+      stackedRowClassName,
+      '@max-[34rem]/settings-panel:items-start',
+      className
+    )}
+  >
+    {title || description ? (
+      <div className='grid min-w-0 flex-1 gap-1'>
+        {title ? <p className='text-sm leading-5 font-medium touch:text-base/6'>{title}</p> : null}
+        {description ? (
+          <div className='text-xs leading-relaxed text-foreground-muted touch:text-sm/5'>{description}</div>
+        ) : null}
+      </div>
+    ) : null}
+    {children ? <div className='flex min-w-0 shrink-0 flex-wrap items-center gap-2'>{children}</div> : null}
+  </div>
+)

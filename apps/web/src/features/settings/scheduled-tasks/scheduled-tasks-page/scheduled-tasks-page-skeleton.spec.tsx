@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { ScheduledTasksPageSkeleton } from './scheduled-tasks-page-skeleton'
 
 describe('ScheduledTasksPageSkeleton', () => {
-  it('renders summary cards and a flat grid skeleton', () => {
+  it('renders a flat grid skeleton without summary cards', () => {
     render(<ScheduledTasksPageSkeleton />)
 
-    expect(screen.getByTestId('scheduler-summary-skeleton')).toBeTruthy()
+    expect(screen.queryByTestId('scheduler-summary-skeleton')).toBeNull()
     expect(screen.getByTestId('scheduler-grid-skeleton')).toBeTruthy()
     expect(screen.getAllByTestId('data-grid-skeleton-row')).toHaveLength(5)
     expect(screen.queryByText('Tasks')).toBeNull()

@@ -1,8 +1,10 @@
+import { IconPlayerPlay } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
+import { MutationButton } from '@/components/ui/mutation-button'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { DateTimeValue } from '@/shared/ui/date-time-value'
+import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ScheduleValue } from '@/shared/ui/schedule/schedule-value'
 import { actionKeepsHistory, defaultRetentionDaysFor } from './schedule-utils'
 import { ScheduledTaskLastRun } from './scheduled-task-last-run'
@@ -25,12 +27,50 @@ const ScheduledTaskEnabledCell = ({ row }: CellContext<ScheduledTask, unknown>) 
   )
 }
 
+const ScheduledTaskRunCell = ({
+  task,
+  requestRun
+}: {
+  task: ScheduledTask
+  requestRun: (task: ScheduledTask) => void
+}) => {
+  const { busyTaskId, runningTaskId } = useScheduledTasksControllerContext()
+  return (
+    <MutationButton
+      type='button'
+      variant='ghost'
+      size='sm'
+      pending={runningTaskId === task.id}
+      disabled={busyTaskId !== null}
+      aria-label={`Run ${task.name} now`}
+      onClick={() => requestRun(task)}
+    >
+      <IconPlayerPlay
+        aria-hidden='true'
+        className='size-4'
+      />
+      Run now
+    </MutationButton>
+  )
+}
+
+const taskDetail = (task: ScheduledTask, action: string) => {
+  const parts: string[] = [task.kind === 'predefined' ? 'Built-in' : 'Custom']
+  if (task.kind === 'custom' && action.trim().toLowerCase() !== task.name.trim().toLowerCase()) parts.push(action)
+  if (actionKeepsHistory(task.actionType))
+    parts.push(`${task.payload?.retentionDays ?? defaultRetentionDaysFor(task.actionType)} days`)
+  if (task.kind === 'predefined' && task.actionType === 'prune_all') parts.push('runs every Docker cleanup')
+  return parts.join(' · ')
+}
+
 export const scheduledTaskColumns = ({
   actionLabel,
-  openEditForm
+  openEditForm,
+  requestRun
 }: {
   actionLabel: (task: ScheduledTask) => string
   openEditForm: (task: ScheduledTask) => void
+  requestRun: (task: ScheduledTask) => void
 }): ColumnDef<ScheduledTask>[] => [
   {
     id: 'name',
@@ -39,35 +79,27 @@ export const scheduledTaskColumns = ({
     size: 288,
     enableHiding: false,
     meta: { label: 'Task', compactSlot: 'title', skeleton: { kind: 'stacked' } },
-    cell: ({ row: { original: task } }) => {
-      const action = actionLabel(task)
-      const showAction = task.kind === 'custom' && action.trim().toLowerCase() !== task.name.trim().toLowerCase()
-      return (
-        <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
-          <Button
-            type='button'
-            variant='link'
-            className='h-auto justify-start whitespace-normal p-0 text-left wrap-anywhere'
-            onClick={() => openEditForm(task)}
-          >
-            {task.name}
-          </Button>
-          <span className={cn('text-xs text-foreground-muted', styles.settingsWideOnly)}>
-            {task.kind === 'predefined' ? 'Built-in' : 'Custom'}
-            {showAction ? ` · ${action}` : null}
-            {actionKeepsHistory(task.actionType)
-              ? ` · ${task.payload?.retentionDays ?? defaultRetentionDaysFor(task.actionType)} days`
-              : null}
-          </span>
-        </div>
-      )
-    }
+    cell: ({ row: { original: task } }) => (
+      <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
+        <Button
+          type='button'
+          variant='link'
+          className='h-auto justify-start p-0 text-left font-medium whitespace-normal text-foreground wrap-anywhere'
+          onClick={() => openEditForm(task)}
+        >
+          {task.name}
+        </Button>
+        <span className={cn('text-xs text-foreground-muted', styles.settingsWideOnly)}>
+          {taskDetail(task, actionLabel(task))}
+        </span>
+      </div>
+    )
   },
   {
     id: 'enabled',
     accessorFn: task => task.enabled,
     header: 'Enabled',
-    size: 88,
+    size: 112,
     enableHiding: false,
     meta: {
       label: 'Enabled',
@@ -96,7 +128,7 @@ export const scheduledTaskColumns = ({
     size: 192,
     meta: { label: 'Next run', skeleton: { kind: 'stacked' } },
     cell: ({ row }) => (
-      <DateTimeValue
+      <DataGridTime
         value={row.original.enabled ? row.original.nextRunAt : null}
         emptyLabel='No scheduled run'
       />
@@ -109,5 +141,24 @@ export const scheduledTaskColumns = ({
     size: 208,
     meta: { label: 'Last run', compactSlot: 'details', skeleton: { kind: 'stacked' } },
     cell: ({ row }) => <ScheduledTaskLastRun task={row.original} />
+  },
+  {
+    id: 'run',
+    header: () => <span className='sr-only'>Run now</span>,
+    size: 160,
+    enableHiding: false,
+    enableResizing: false,
+    enableSorting: false,
+    meta: {
+      label: 'Run now',
+      // Narrow cards offer Run now from the row menu instead of a separate row.
+      skeleton: { kind: 'custom', render: () => <Skeleton className='h-8 w-24 rounded-full' /> }
+    },
+    cell: ({ row }) => (
+      <ScheduledTaskRunCell
+        task={row.original}
+        requestRun={requestRun}
+      />
+    )
   }
 ]

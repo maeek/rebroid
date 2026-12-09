@@ -10,6 +10,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridStatus, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
@@ -66,21 +67,25 @@ const UserIdentity = ({ user }: { user: UserListEntry }) => (
 )
 
 const GroupBadges = ({ user, names }: { user: UserListEntry; names: GroupNames }) => (
-  <div className='flex flex-wrap gap-1.5'>
-    {user.groupIds.map(groupId => (
-      <ResourceLink
-        href={`/security/groups/${groupId}`}
-        key={groupId}
-      >
-        <Badge
-          variant='neutral'
-          className='max-w-full truncate text-primary hover:underline'
-        >
-          {names.get(groupId) ?? groupId}
-        </Badge>
-      </ResourceLink>
-    ))}
-  </div>
+  <DataGridTags
+    items={user.groupIds.map(groupId => {
+      const label = names.get(groupId) ?? groupId
+      return {
+        key: groupId,
+        label,
+        node: (
+          <ResourceLink href={`/security/groups/${groupId}`}>
+            <Badge
+              variant='neutral'
+              className='max-w-full truncate text-primary hover:underline'
+            >
+              {label}
+            </Badge>
+          </ResourceLink>
+        )
+      }
+    })}
+  />
 )
 
 const UserStatus = ({ user, busy }: { user: UserListEntry; busy: boolean }) => (
@@ -89,9 +94,11 @@ const UserStatus = ({ user, busy }: { user: UserListEntry; busy: boolean }) => (
     className={`flex flex-wrap items-center gap-2 ${styles.settingsStack}`}
   >
     {busy ? (
-      <Badge variant='neutral'>Updating…</Badge>
+      <DataGridStatus pulse>Updating…</DataGridStatus>
     ) : (
-      <Badge variant={user.disabled ? 'neutral' : 'success'}>{user.disabled ? 'Disabled' : 'Active'}</Badge>
+      <DataGridStatus tone={user.disabled ? 'neutral' : 'success'}>
+        {user.disabled ? 'Disabled' : 'Active'}
+      </DataGridStatus>
     )}
     {user.passwordChangeRequired ? <Badge variant='warning'>Password change</Badge> : null}
   </div>

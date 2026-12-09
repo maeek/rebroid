@@ -14,10 +14,10 @@ import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { revokeAccountSessionsAction } from '@/server/users/actions/revoke-account-sessions-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
-import { DateTimeValue } from '@/shared/ui/date-time-value'
 import type { AccountSession } from '@/shared/contracts/account-session'
 import type { ColumnDef } from '@tanstack/react-table'
 
@@ -43,24 +43,14 @@ const sessionColumns: ColumnDef<AccountSession>[] = [
     header: 'Signed in',
     size: 176,
     meta: { compactSlot: 'details', label: 'Signed in', showCompactLabel: true },
-    cell: ({ row }) => (
-      <DateTimeValue
-        value={row.original.signedInAt}
-        compact
-      />
-    )
+    cell: ({ row }) => <DataGridTime value={row.original.signedInAt} />
   },
   {
     accessorKey: 'lastActiveAt',
     header: 'Last active',
     size: 176,
     meta: { compactSlot: 'details', label: 'Last active', showCompactLabel: true },
-    cell: ({ row }) => (
-      <DateTimeValue
-        value={row.original.lastActiveAt}
-        compact
-      />
-    )
+    cell: ({ row }) => <DataGridTime value={row.original.lastActiveAt} />
   }
 ]
 
