@@ -1,7 +1,7 @@
 'use server'
 
 import { runSafeAction } from '@/server/actions/safe-action'
-import { requireAdmin } from '@/server/auth/authorization'
+import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { requireFeature } from '../features'
 import { orchestratorPlatformClient } from './client'
@@ -20,6 +20,12 @@ import type {
 export const listPlatformImagesAction = async () => {
   await requireAdmin()
   return orchestratorPlatformClient.listPlatformImages()
+}
+
+/** Images a device form can offer: the platform list for administrators, and none for anyone else. */
+export const listSelectableRuntimeImagesAction = async () => {
+  const user = await getCurrentUser()
+  return user.isPlatformAdmin ? orchestratorPlatformClient.listPlatformImages() : []
 }
 
 export const listPlatformImagesGridAction = async (

@@ -27,10 +27,14 @@ const readSavedApks = (signal: AbortSignal) => getBff<ApkChoice[]>('/api/bff/apk
 export const SavedApkPicker = ({
   disabled,
   label: triggerLabel = 'Choose APK',
+  triggerVariant = 'ghost',
+  triggerSize,
   onChoose
 }: {
   disabled: boolean
   label?: string
+  triggerVariant?: 'ghost' | 'outline'
+  triggerSize?: 'sm'
   onChoose: (apk: UploadedApk) => void | Promise<void>
 }) => {
   const [open, setOpen] = useState(false)
@@ -81,7 +85,8 @@ export const SavedApkPicker = ({
       <DialogTrigger asChild>
         <Button
           type='button'
-          variant='ghost'
+          variant={triggerVariant}
+          size={triggerSize}
           disabled={disabled}
         >
           {triggerLabel}

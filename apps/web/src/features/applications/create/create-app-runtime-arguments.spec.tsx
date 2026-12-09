@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
-import { CreateAppDeviceSection } from './create-app-device-section'
 import { getInitialCreateAppFormValues } from './create-app-form-model'
+import { CreateAppRuntimeArguments } from './create-app-runtime-arguments'
 
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 
@@ -13,20 +13,17 @@ describe('effective runtime argument preview', () => {
     const onChange = vi.fn()
     const values = getInitialCreateAppFormValues(defaultOrchestratorUiSettings)
     const props = {
-      images: [],
       values,
       onChange,
-      canChangeBaseImage: false,
-      canChangeContainerArgs: true,
       isRedroidRuntime: true
     }
-    const { rerender } = render(<CreateAppDeviceSection {...props} />)
+    const { rerender } = render(<CreateAppRuntimeArguments {...props} />)
     fireEvent.click(screen.getByText('Runtime arguments'))
     const preview = screen.getByRole('region', { name: 'Effective arguments Shell' })
     expect(preview.textContent).toContain('androidboot.redroid_width=1080 \\\n')
 
     rerender(
-      <CreateAppDeviceSection
+      <CreateAppRuntimeArguments
         {...props}
         values={{
           ...values,

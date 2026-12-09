@@ -78,6 +78,24 @@ export const SettingsField = ({
   />
 )
 
+/** Free-form content that spans a settings panel row, such as a notice or a group of fields. */
+export const SettingsBlock = ({
+  children,
+  className,
+  hidden
+}: {
+  children: ReactNode
+  className?: string
+  hidden?: boolean
+}) => (
+  <div
+    hidden={hidden}
+    className={cn('min-w-0', rowClassName, className)}
+  >
+    {children}
+  </div>
+)
+
 /** A row that is not a form control: a status line, a link out, or an action that runs on its own. */
 export const SettingsItem = ({
   title,

@@ -19,6 +19,7 @@ export const UnsavedChangesBar = ({
   disabled = false,
   saveDisabled = false,
   form,
+  note,
   onSave,
   onDiscard
 }: {
@@ -29,6 +30,8 @@ export const UnsavedChangesBar = ({
   saveDisabled?: boolean
   /** Submit this form id instead of calling onSave. */
   form?: string
+  /** When the changes take effect, such as "Applies on next start". Hidden on narrow screens. */
+  note?: string
   onSave?: () => void
   onDiscard: () => void
 }) => {
@@ -56,6 +59,7 @@ export const UnsavedChangesBar = ({
                 className='size-2 shrink-0 rounded-full bg-warning'
               />
               {changesLabel(Math.max(changeCount, 1))}
+              {note ? <span className='truncate text-foreground-muted max-sm:hidden'>· {note}</span> : null}
             </>
           ) : (
             <>

@@ -18,12 +18,18 @@ const app = {
 
 const saved = {
   name: 'Demo',
+  containerImage: 'redroid/redroid:14.0.0-latest',
   customContainerArgs: '',
   inactivityTimeoutSeconds: '60',
   memoryLimitMb: '2048',
   cpuLimitCpus: ''
 }
-const access = { canChangeContainerArgs: false, canChangeResources: true, canChangeSessionLimit: false }
+const access = {
+  canChangeBaseImage: false,
+  canChangeContainerArgs: false,
+  canChangeResources: true,
+  canChangeSessionLimit: false
+}
 
 describe('app manage draft helpers', () => {
   it.each(['saved.png', null])('preserves the saved icon (%s) and owner when applying settings', icon => {
@@ -51,6 +57,14 @@ describe('app manage draft helpers', () => {
       name: 'Renamed',
       cpuLimitCpus: 2
     })
+  })
+
+  it('sends a changed image only to someone who may change it', () => {
+    const draft = { ...saved, containerImage: ' redroid/redroid:16.0.0-latest ' }
+    expect(buildAppManageUpdateInput(draft, getModifiedAppSettings(draft, saved, access))).toEqual({})
+    expect(
+      buildAppManageUpdateInput(draft, getModifiedAppSettings(draft, saved, { ...access, canChangeBaseImage: true }))
+    ).toEqual({ containerImage: 'redroid/redroid:16.0.0-latest' })
   })
 
   it('clears saved limits while omitting fields that already use the default', () => {

@@ -3,6 +3,11 @@ import {
   defaultRedroidDisplayProfileId,
   type RuntimeImageKind
 } from '@rebroid/android-application-core/redroid-runtime'
+import {
+  customDisplayFields,
+  getCustomDisplayConfig,
+  parseCustomDisplayValue
+} from '../components/device-form/display-values'
 import { readRuntimeNumber } from '../model/app-runtime-settings'
 import type { CreateAppFormValues } from './create-app-form.types'
 import type { CreateApplicationActionInput, UploadedApk } from '@/shared/contracts/application'
@@ -31,26 +36,6 @@ export const appNameFromApk = (fileName: string, uploaded?: Pick<UploadedApk, 'd
     .replace(/[_-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-
-const parseCustomDisplayValue = (value: string) => {
-  const parsed = Number(value)
-
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : null
-}
-
-export const getCustomDisplayConfig = (values: CreateAppFormValues) => {
-  const width = parseCustomDisplayValue(values.redroidCustomDisplayWidth)
-  const height = parseCustomDisplayValue(values.redroidCustomDisplayHeight)
-  const dpi = parseCustomDisplayValue(values.redroidCustomDisplayDpi)
-
-  return width && height && dpi ? { width, height, dpi } : null
-}
-
-export const customDisplayFields = [
-  ['Width', 'redroidCustomDisplayWidth'],
-  ['Height', 'redroidCustomDisplayHeight'],
-  ['DPI', 'redroidCustomDisplayDpi']
-] as const
 
 export const validateCreateAppDraft = (values: CreateAppFormValues, usesRedroidDisplay: boolean) => {
   const errors: Record<string, string[]> = {}

@@ -15,14 +15,22 @@ import type {
 } from '@/shared/contracts/application'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
+const imageAccessError = (error: unknown) =>
+  error instanceof OrchestratorRequestError && error.details?.code === 'application_image_forbidden'
+    ? new PublicActionError('You do not have permission to use this runtime image.', {
+        code: 'forbidden',
+        status: 403
+      })
+    : null
+
 const throwAppCreateError = (error: unknown): never => {
-  if (error instanceof OrchestratorRequestError && error.details?.code === 'application_image_forbidden') {
-    throw new PublicActionError('You do not have permission to use this runtime image.', {
-      code: 'forbidden',
-      status: 403
-    })
-  }
+  const forbidden = imageAccessError(error)
+  if (forbidden) throw forbidden
   return throwOpenAppQuotaError(error)
+}
+
+const throwAppUpdateError = (error: unknown): never => {
+  throw imageAccessError(error) ?? error
 }
 
 export const orchestratorAppCatalogClient = {
@@ -108,8 +116,10 @@ export const orchestratorAppCatalogClient = {
     }).catch(throwAppCreateError)
   },
 
-  updateApplication(id: string, input: UpdateAndroidApplicationInput) {
-    return jsonRequest<ApplicationCommandResult>(applicationPath(id), 'PATCH', input)
+  updateApplication(id: string, input: UpdateAndroidApplicationInput, actor: ApplicationImageActor) {
+    return jsonRequest<ApplicationCommandResult>(applicationPath(id), 'PATCH', input, {
+      headers: applicationImageAccessHeaders(actor)
+    }).catch(throwAppUpdateError)
   },
 
   deleteApplication(id: string, removeData = true) {

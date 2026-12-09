@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { getCustomDisplayConfig } from '../components/device-form/display-values'
 import {
   appNameFromApk,
   buildCreateApplicationInput,
-  getCustomDisplayConfig,
   getInitialCreateAppFormValues,
   validateCreateAppDraft
 } from './create-app-form-model'

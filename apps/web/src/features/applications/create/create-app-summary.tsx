@@ -1,0 +1,264 @@
+'use client'
+
+import { useState, type ComponentType, type CSSProperties } from 'react'
+import {
+  IconAlertTriangle,
+  IconApps,
+  IconChevronUp,
+  IconCircle,
+  IconCircleCheck,
+  IconCircleDashed,
+  IconCircleX,
+  IconLoader2
+} from '@tabler/icons-react'
+import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
+import { MutationButton } from '@/components/ui/mutation-button'
+import { cn } from '@/lib/utils'
+import { resolveAppIconUrl } from '@/shared/model/media/image-url'
+import { AppIcon } from '@/shared/ui/app-icon/app-icon'
+import { DeviceFrame, DeviceStage, deviceScreenProps } from '@/shared/ui/device-frame/device-frame'
+import { getHslColorFromCharCode } from '@/utils/hsl-from-text'
+import type { CreateAppReadiness, CreateAppReadinessTone } from './create-app-readiness'
+
+type Display = { width: number; height: number; dpi?: number } | null
+
+type CreateAppSummaryProps = {
+  formId: string
+  name: string
+  icon: string | null
+  facts: string[]
+  /** Undefined when the image decides the display, so there is nothing to preview. */
+  display?: Display
+  installsApk: boolean
+  readiness: CreateAppReadiness
+  creating: boolean
+  pendingLabel: string
+  disabled: boolean
+}
+
+const createLabel = 'Create device'
+
+const toneIcons: Record<CreateAppReadinessTone, { Icon: ComponentType<{ className?: string }>; className: string }> = {
+  done: { Icon: IconCircleCheck, className: 'text-success' },
+  todo: { Icon: IconCircleDashed, className: 'text-foreground-muted' },
+  working: { Icon: IconLoader2, className: 'text-primary motion-safe:animate-spin' },
+  warning: { Icon: IconAlertTriangle, className: 'text-warning' },
+  blocked: { Icon: IconCircleX, className: 'text-danger' },
+  optional: { Icon: IconCircle, className: 'text-foreground-muted/70' }
+}
+
+const notesLabel = (count: number) => {
+  if (count === 0) return 'Ready'
+  return count === 1 ? '1 note' : `${count} notes`
+}
+
+/**
+ * What Create will produce, what still blocks it and what happens after it. A sticky card beside the form on wide
+ * pages; a bar pinned to the bottom elsewhere, which opens the same details in a drawer.
+ */
+export const CreateAppSummary = (props: CreateAppSummaryProps) => {
+  const { formId, readiness, creating, pendingLabel, disabled } = props
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const createDisabled = disabled || !readiness.ready
+  const attention = readiness.items.filter(item => item.tone === 'warning' || item.tone === 'blocked').length
+  let barText = readiness.nextStep
+  if (readiness.ready) barText = [notesLabel(attention), props.facts[0]].filter(Boolean).join(' · ')
+  if (creating) barText = 'Creating the device…'
+
+  return (
+    <aside
+      aria-label='New device summary'
+      className={cn(
+        'sticky bottom-[calc(var(--console-bottom-inset)+1rem)] z-20 min-w-0',
+        '@min-[60rem]/create:top-[calc(var(--console-top-inset)+1rem)] @min-[60rem]/create:bottom-auto @min-[60rem]/create:self-start'
+      )}
+    >
+      <div
+        className={cn(
+          'flex min-w-0 items-center gap-2 rounded-full border border-surface-border/40 bg-surface-elevated py-1.5 pr-1.5 pl-4 shadow-floating oled:border-surface-border/70',
+          '@min-[60rem]/create:grid @min-[60rem]/create:gap-5 @min-[60rem]/create:rounded-panel @min-[60rem]/create:border-0 @min-[60rem]/create:bg-surface-editor @min-[60rem]/create:p-5 @min-[60rem]/create:shadow-none'
+        )}
+      >
+        <div className='hidden @min-[60rem]/create:contents'>
+          <CreateAppSummaryDetails {...props} />
+        </div>
+        <div className='flex min-w-0 flex-1 items-center gap-2 @min-[60rem]/create:grid @min-[60rem]/create:gap-2'>
+          <p
+            role='status'
+            aria-live='polite'
+            className='flex min-w-0 flex-1 items-center gap-2 text-sm @min-[60rem]/create:order-last @min-[60rem]/create:justify-center @min-[60rem]/create:text-xs @min-[60rem]/create:text-foreground-muted'
+          >
+            <span
+              aria-hidden='true'
+              className={cn(
+                'size-2 shrink-0 rounded-full @min-[60rem]/create:hidden',
+                readiness.ready && attention === 0 ? 'bg-success' : 'bg-warning'
+              )}
+            />
+            <span className='truncate @min-[60rem]/create:hidden'>{barText}</span>
+            <span className='hidden @min-[60rem]/create:inline'>
+              {creating ? 'Creating the device…' : readiness.hint}
+            </span>
+          </p>
+          <Drawer
+            open={detailsOpen}
+            onOpenChange={setDetailsOpen}
+          >
+            <DrawerTrigger
+              className='touch-control inline-flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-control-hover hover:text-foreground @min-[60rem]/create:hidden'
+              aria-label='Show what will be created'
+            >
+              <IconChevronUp
+                aria-hidden='true'
+                className='size-4'
+              />
+            </DrawerTrigger>
+            <DrawerContent className='max-h-[85dvh]'>
+              <div className='grid min-h-0 gap-5 overflow-y-auto px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]'>
+                <DrawerTitle className='sr-only'>New device</DrawerTitle>
+                <CreateAppSummaryDetails {...props} />
+                <MutationButton
+                  type='submit'
+                  form={formId}
+                  pending={creating}
+                  pendingLabel={pendingLabel}
+                  disabled={createDisabled}
+                  className='w-full'
+                  onClick={() => setDetailsOpen(false)}
+                >
+                  {createLabel}
+                </MutationButton>
+              </div>
+            </DrawerContent>
+          </Drawer>
+          <MutationButton
+            type='submit'
+            form={formId}
+            size='sm'
+            pending={creating}
+            pendingLabel={pendingLabel}
+            disabled={createDisabled}
+            className='shrink-0 @min-[60rem]/create:h-10 @min-[60rem]/create:w-full'
+          >
+            <span
+              aria-hidden='true'
+              className='@min-[60rem]/create:hidden'
+            >
+              Create
+            </span>
+            <span className='@max-[60rem]/create:sr-only'>{createLabel}</span>
+          </MutationButton>
+        </div>
+      </div>
+    </aside>
+  )
+}
+
+/** The same phone frame as the Devices page, at the chosen screen shape, with the new app on its screen. */
+const DevicePreview = ({ display, name, icon }: { display?: Display; name: string; icon: string | null }) => {
+  const ratio = display ? display.width / display.height : undefined
+  const screen = deviceScreenProps(ratio)
+  const appName = name || 'New device'
+  return (
+    <div
+      aria-hidden='true'
+      data-slot='device-preview'
+      {...screen}
+      style={{ ...screen.style, '--device-frame-width': '6.75rem' } as CSSProperties}
+      className='w-30 shrink-0 data-[device-orientation=landscape]:w-40'
+    >
+      <DeviceStage>
+        <DeviceFrame
+          state='idle'
+          backdrop={
+            icon ? (
+              <img
+                src={resolveAppIconUrl(icon)}
+                alt=''
+                draggable={false}
+              />
+            ) : (
+              <span style={{ display: 'block', backgroundColor: getHslColorFromCharCode(appName, '70%', '45%') }} />
+            )
+          }
+        >
+          {name || icon ? (
+            <AppIcon
+              appName={appName}
+              icon={icon}
+              className='size-[min(3rem,42cqi)] shrink-0 text-[min(1rem,14cqi)] shadow-[0_6px_14px_-6px_rgb(0_0_0/60%)]'
+            />
+          ) : (
+            <span className='grid size-[min(3rem,42cqi)] place-items-center rounded-control bg-white/10 text-white/80'>
+              <IconApps className='size-5' />
+            </span>
+          )}
+        </DeviceFrame>
+      </DeviceStage>
+    </div>
+  )
+}
+
+const CreateAppSummaryDetails = ({ name, icon, facts, display, installsApk, readiness }: CreateAppSummaryProps) => {
+  const trimmedName = name.trim()
+  return (
+    <>
+      <div className='flex min-w-0 items-start gap-4'>
+        <DevicePreview
+          display={display}
+          name={trimmedName}
+          icon={icon}
+        />
+        <div className='grid min-w-0 content-start gap-1 pt-1'>
+          <p className='truncate text-sm font-medium touch:text-base'>{trimmedName || 'New device'}</p>
+          {facts.map(fact => (
+            <p
+              key={fact}
+              className='text-xs leading-5 text-foreground-muted touch:text-sm/5'
+            >
+              {fact}
+            </p>
+          ))}
+          {display ? (
+            <p className='mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-surface-band/70 px-2.5 py-1 text-xs text-foreground-muted'>
+              Display
+              <span className='text-foreground tabular-nums'>
+                {display.width} × {display.height}
+              </span>
+            </p>
+          ) : null}
+        </div>
+      </div>
+      <ul
+        aria-label='Before you create'
+        className='grid gap-2.5 border-t border-surface-border/45 pt-4'
+      >
+        {readiness.items.map(item => {
+          const { Icon, className } = toneIcons[item.tone]
+          return (
+            <li
+              key={item.id}
+              className='grid grid-cols-[1rem_minmax(0,1fr)] gap-x-2.5 text-sm leading-5'
+            >
+              <Icon
+                aria-hidden='true'
+                className={cn('mt-0.5 size-4', className)}
+              />
+              <span className='min-w-0 [overflow-wrap:anywhere]'>
+                <span className={cn(item.tone === 'optional' && 'text-foreground-muted')}>{item.label}</span>
+                {item.detail ? <span className='text-xs text-foreground-muted'> · {item.detail}</span> : null}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      <div className='grid gap-1 border-t border-surface-border/45 pt-4'>
+        <p className='text-xs text-foreground-muted'>What happens next</p>
+        <p className='text-sm leading-5'>
+          Rebroid creates the container and boots Android{installsApk ? ', then installs the APK' : ''}. You’ll follow
+          each step on the device page.
+        </p>
+      </div>
+    </>
+  )
+}

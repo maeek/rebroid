@@ -1,18 +1,20 @@
 'use client'
 
 import { Suspense, use, useContext } from 'react'
-import { IconDeviceFloppy, IconPlayerPlay } from '@tabler/icons-react'
+import { IconPlayerPlay } from '@tabler/icons-react'
 import { useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
+import { AppLifecycleFields } from '@/features/applications/components/app-lifecycle-fields'
+import { DeviceApkRow } from '@/features/applications/components/device-form/device-apk-row'
+import { DeviceNameRow } from '@/features/applications/components/device-form/device-name-row'
 import { getInitialCreateAppFormValues } from '@/features/applications/create/create-app-form-model'
 import { AppConfigurationMenu } from '@/features/applications/manage/app-configuration-menu'
-import { AppManageGeneralSettings } from '@/features/applications/manage/app-manage-general-settings'
 import { AppNetworkPolicySettingsLoading } from '@/features/applications/manage/app-manage-network-policy-settings'
 import { AppProfilesSection } from '@/features/applications/manage/app-manage-profiles'
-import { AppManageRuntimeSettings } from '@/features/applications/manage/app-manage-runtime-settings'
 import { AppManageTechnicalDetails } from '@/features/applications/manage/app-manage-technical-details'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
 import { AppStartupTimingsSection } from '@/features/applications/viewer/diagnostics/app-startup-timings'
@@ -22,6 +24,7 @@ import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestra
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { SettingsBlock, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { AppDeviceLayout } from './app-device-layout'
 import { AppLoadingDisplayContext } from './app-loading-display-context'
 import { AppConfigurationSummary } from './app-resource-home'
@@ -98,13 +101,7 @@ const LoadingAppLayout = ({ view, children }: { view?: AppResourceView; children
               showStatusBadge
             >
               {configuration ? (
-                <>
-                  <Button disabled>
-                    <IconDeviceFloppy className='size-4' />
-                    Save
-                  </Button>
-                  <AppConfigurationMenu />
-                </>
+                <AppConfigurationMenu />
               ) : view === 'network' ? null : (
                 <Button disabled>
                   <IconPlayerPlay className='size-4' />
@@ -144,22 +141,44 @@ export const AppManagePageSkeleton = () => {
     <LoadingAppLayout view='configuration'>
       <FormLoadingBoundary>
         <EditorPage className='gap-6 pb-16'>
-          <AppManageGeneralSettings
-            appId=''
-            name={values.name}
-            initialSettings={defaultOrchestratorUiSettings}
-            iconEditor={{ icon: null, onIconChange: noop, disabled: true }}
-            onAppNameChange={noop}
-          />
-          <AppManageRuntimeSettings
-            values={values}
-            resourceLimits={null}
-            onChange={noop}
-            canChangeSessionLimit
-            canChangeResources
-            canChangeContainerArgs
-            canViewBackendDetails
-          />
+          <EditorFormContext.Provider value={false}>
+            <SettingsSections>
+              <SettingsSection title='Device'>
+                <DeviceNameRow
+                  name={values.name}
+                  onNameChange={noop}
+                  disabled
+                  icon={{ iconPreview: null, autoExtractIcon: false, pending: false, onIconChange: noop }}
+                />
+              </SettingsSection>
+              <SettingsSection title='App'>
+                <DeviceApkRow
+                  uploadedApk={null}
+                  label='APK'
+                  description='A new APK installs the next time the device starts.'
+                  pendingApkName={null}
+                  isUploadingApk={false}
+                  apkUploadProgress={null}
+                  onApkSelect={noop}
+                  onSavedApkSelect={noop}
+                  uploadDisabled
+                  disabled
+                />
+              </SettingsSection>
+              <SettingsSection title='Lifecycle and resources'>
+                <SettingsBlock>
+                  <AppLifecycleFields
+                    disabled
+                    showSession
+                    showResources
+                    values={values}
+                    resourceLimits={null}
+                    onChange={noop}
+                  />
+                </SettingsBlock>
+              </SettingsSection>
+            </SettingsSections>
+          </EditorFormContext.Provider>
         </EditorPage>
       </FormLoadingBoundary>
     </LoadingAppLayout>

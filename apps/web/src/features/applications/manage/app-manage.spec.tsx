@@ -33,6 +33,9 @@ vi.mock('@/server/orchestrator/applications/actions/configuration/create-update-
   updateApkAction: vi.fn()
 }))
 vi.mock('@/shared/model/media/icon-metadata', () => ({ optimizeIconFile: vi.fn() }))
+vi.mock('@/server/orchestrator/platform/image-actions', () => ({
+  listSelectableRuntimeImagesAction: vi.fn().mockResolvedValue([])
+}))
 vi.mock('@/shared/model/settings/use-resource-limit-bounds', () => ({
   useResourceLimitBounds: () => ({
     maxMemoryMb: 16384,
@@ -73,42 +76,49 @@ const chooseIcon = () => {
   })
 }
 
-it.each([null, originalUrl])('previews an upload or replacement and publishes it on Save (%s)', async savedIcon => {
-  vi.mocked(setAppIconAction).mockResolvedValue(actionOk(updatedUrl))
-  renderConfiguration(savedIcon)
-  const save = screen.getByRole('button', { name: 'Save' })
-  expect(save).toBeDisabled()
+const saveButton = () => screen.getByRole('button', { name: 'Save changes' })
+const querySaveButton = () => screen.queryByRole('button', { name: 'Save changes' })
 
-  chooseIcon()
-  expect(screen.getByText('Preparing icon…')).toBeVisible()
-  expect(save).toBeDisabled()
-  expect(await screen.findByText('New icon')).toBeVisible()
-  expect(setAppIconAction).not.toHaveBeenCalled()
-  expect(save).toBeEnabled()
-
-  fireEvent.click(save)
-  expect(setAppIconAction).toHaveBeenCalledWith(previewApp.id, replacement)
-  expect(updateApplicationAction).not.toHaveBeenCalled()
-  expect(await screen.findByRole('button', { name: 'Saved' })).toBeVisible()
-  expect(screen.getByText('Current icon')).toBeVisible()
+it('has no Save until something changes', () => {
+  renderConfiguration(originalUrl)
+  expect(querySaveButton()).toBeNull()
+  fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Renamed' } })
+  expect(saveButton()).toBeEnabled()
+  expect(screen.getByRole('region', { name: 'Unsaved changes' })).toHaveTextContent('1 unsaved change')
 })
 
-it('can discard a staged removal or save it to restore the default icon', async () => {
+it.each([null, originalUrl])('stages an icon upload or replacement and publishes it on Save (%s)', async savedIcon => {
+  vi.mocked(setAppIconAction).mockResolvedValue(actionOk(updatedUrl))
+  renderConfiguration(savedIcon)
+
+  chooseIcon()
+  expect(await screen.findByRole('button', { name: 'Undo icon change' })).toBeVisible()
+  expect(setAppIconAction).not.toHaveBeenCalled()
+
+  fireEvent.click(saveButton())
+  expect(setAppIconAction).toHaveBeenCalledWith(previewApp.id, replacement)
+  expect(updateApplicationAction).not.toHaveBeenCalled()
+  expect(await screen.findByText('Changes saved')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Remove icon' })).toBeVisible()
+})
+
+it('can discard a staged icon removal or save it to restore the default icon', async () => {
   vi.mocked(setAppIconAction).mockResolvedValue(actionOk(null))
   renderConfiguration(originalUrl)
   fireEvent.click(screen.getByRole('button', { name: 'Remove icon' }))
-  expect(screen.getByText('Removal pending')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Undo icon change' })).toBeVisible()
   expect(setAppIconAction).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('link', { name: 'Overview' }))
   expect(await screen.findByRole('dialog', { name: 'Leave without saving?' })).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Leave page' }))
-  expect(await screen.findByText('Current icon')).toBeVisible()
+  expect(await screen.findByRole('button', { name: 'Remove icon' })).toBeVisible()
   expect(setAppIconAction).not.toHaveBeenCalled()
 
   fireEvent.click(screen.getByRole('button', { name: 'Remove icon' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  fireEvent.click(saveButton())
   expect(setAppIconAction).toHaveBeenCalledWith(previewApp.id, null)
-  expect(await screen.findByText('Default icon')).toBeVisible()
+  expect(await screen.findByText('Changes saved')).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Remove icon' })).toBeNull()
 })
 
 it('keeps a failed icon change for retry without resubmitting saved settings', async () => {
@@ -120,13 +130,13 @@ it('keeps a failed icon change for retry without resubmitting saved settings', a
   renderConfiguration(originalUrl)
   fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Renamed' } })
   chooseIcon()
-  expect(await screen.findByText('New icon')).toBeVisible()
+  expect(await screen.findByRole('button', { name: 'Undo icon change' })).toBeVisible()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-  expect(await screen.findByText('Other app settings were saved. Could not save the icon.')).toBeVisible()
-  expect(screen.getByText('New icon')).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-  expect(await screen.findByText('Current icon')).toBeVisible()
+  fireEvent.click(saveButton())
+  expect(await screen.findByText('Other settings were saved. Could not save the icon.')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Undo icon change' })).toBeVisible()
+  fireEvent.click(saveButton())
+  expect(await screen.findByText('Changes saved')).toBeVisible()
   expect(updateApplicationAction).toHaveBeenCalledOnce()
   expect(setAppIconAction).toHaveBeenCalledTimes(2)
 })
@@ -139,13 +149,12 @@ it.each([
 ])('blocks Save when %s is set to %s', (label, value, message) => {
   renderConfiguration(null)
   const input = screen.getByRole('spinbutton', { name: label })
-  const save = screen.getByRole('button', { name: 'Save' })
 
   fireEvent.change(input, { target: { value } })
   expect(input).toHaveAttribute('aria-invalid', 'true')
   expect(input).toHaveAccessibleDescription(message)
-  expect(save).toBeDisabled()
-  fireEvent.click(save)
+  expect(saveButton()).toBeDisabled()
+  fireEvent.click(saveButton())
   expect(updateApplicationAction).not.toHaveBeenCalled()
 })
 
@@ -161,10 +170,10 @@ it('sends only the name when renaming an app with existing limits', async () => 
   expect(cpu).not.toHaveAttribute('aria-invalid', 'true')
 
   fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'New name' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  fireEvent.click(saveButton())
 
   expect(updateApplicationAction).toHaveBeenCalledExactlyOnceWith(previewApp.id, { name: 'New name' })
-  expect(await screen.findByRole('button', { name: 'Saved' })).toBeVisible()
+  expect(await screen.findByText('Changes saved')).toBeVisible()
 })
 
 it('clears a saved limit and omits a reverted or already blank limit', async () => {
@@ -174,27 +183,47 @@ it('clears a saved limit and omits a reverted or already blank limit', async () 
   renderConfiguration(null, settings)
   const cpu = screen.getByRole('spinbutton', { name: 'CPU limit' })
   const ram = screen.getByRole('spinbutton', { name: 'RAM limit' })
-  const save = screen.getByRole('button', { name: 'Save' })
 
   fireEvent.change(cpu, { target: { value: '' } })
   expect(cpu).toHaveAccessibleDescription(/Unsaved change/)
-  expect(save).toBeEnabled()
+  expect(saveButton()).toBeEnabled()
   fireEvent.change(cpu, { target: { value: '2.0' } })
   expect(cpu).not.toHaveAccessibleDescription(/Unsaved change/)
-  expect(save).toBeDisabled()
+  expect(querySaveButton()).toBeNull()
 
   fireEvent.click(screen.getByRole('button', { name: 'Reset RAM limit to default' }))
   expect(ram).toHaveValue(null)
   expect(ram).toHaveAccessibleDescription(/Unsaved change/)
-  fireEvent.click(save)
+  fireEvent.click(saveButton())
 
   expect(updateApplicationAction).toHaveBeenCalledExactlyOnceWith(previewApp.id, { memoryLimitMb: null })
-  expect(await screen.findByRole('button', { name: 'Saved' })).toBeVisible()
+  expect(await screen.findByText('Changes saved')).toBeVisible()
   expect(ram).not.toHaveAccessibleDescription(/Unsaved change/)
 })
 
+it('saves a new display size as runtime arguments that apply on the next start', async () => {
+  const settings = {
+    status: 'stopped' as const,
+    containerArgs:
+      'androidboot.redroid_width=1080 androidboot.redroid_height=2340 androidboot.redroid_dpi=440 androidboot.redroid_fps=30'
+  }
+  vi.mocked(updateApplicationAction).mockResolvedValue(actionOk({} as AndroidApplication))
+  vi.mocked(mapAndroidApplicationToAppDefinition).mockReturnValue({ ...previewApp, ...settings })
+  renderConfiguration(null, settings)
+
+  fireEvent.click(screen.getByRole('radio', { name: 'Tablet' }))
+  expect(screen.getByRole('region', { name: 'Unsaved changes' })).toHaveTextContent('Applies on next start')
+  fireEvent.click(saveButton())
+
+  await waitFor(() => expect(updateApplicationAction).toHaveBeenCalledOnce())
+  const [, input] = vi.mocked(updateApplicationAction).mock.calls[0] ?? []
+  expect(input?.containerArgs).toMatch(/^androidboot\.redroid_width=\d+ androidboot\.redroid_height=\d+/)
+  expect(input?.containerArgs).not.toContain('redroid_width=1080 ')
+  expect(input?.containerArgs).toContain('androidboot.redroid_fps=30')
+})
+
 it.each(['running', 'stopped'] as const)(
-  'reviews the exact replacement and installation timing on a %s device before applying',
+  'stages a library APK on a %s device and applies it with Save',
   async status => {
     const selected = {
       id: 'replacement',
@@ -210,18 +239,20 @@ it.each(['running', 'stopped'] as const)(
       actionError({ code: 'conflict', message: 'The selected APK is blocked.' })
     )
     renderConfiguration(null, { status })
-    fireEvent.click(screen.getByRole('button', { name: 'Change APK' }))
+    expect(screen.getByText('inventory.apk')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'From library' }))
     const picker = within(screen.getByRole('dialog', { name: 'Choose a saved APK' }))
     fireEvent.click(await picker.findByRole('option', { name: /Upgrade/ }))
     fireEvent.click(picker.getByRole('button', { name: 'Use APK' }))
-    const confirmation = within(await screen.findByRole('dialog', { name: 'Change APK on Inventory worker?' }))
-    expect(confirmation.getByText('inventory.apk · com.example.inventory')).toBeVisible()
-    expect(confirmation.getByText('upgrade.apk · com.example.upgrade')).toBeVisible()
-    expect(confirmation.getByText(selected.sha256)).toBeVisible()
-    expect(confirmation.getByText(status === 'running' ? /starts immediately/ : /next start/)).toBeVisible()
+
+    expect(await screen.findByText('upgrade.apk')).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Unsaved changes' })).toHaveTextContent(
+      status === 'running' ? 'APK installs right after saving' : 'APK installs on next start'
+    )
     expect(updateApkAction).not.toHaveBeenCalled()
-    fireEvent.click(confirmation.getByRole('button', { name: 'Change APK' }))
+    fireEvent.click(saveButton())
     await waitFor(() => expect(updateApkAction).toHaveBeenCalledExactlyOnceWith(previewApp.id, selected.id))
-    expect(await confirmation.findByText('The selected APK is blocked.')).toBeVisible()
+    expect(await screen.findByText('The selected APK is blocked.')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeVisible()
   }
 )

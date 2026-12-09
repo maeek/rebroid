@@ -62,14 +62,20 @@ export const RuntimeImagePicker = ({
       description: runtimeImageSummary(image),
       keywords: [image.id, image.shortId, ...image.repoTags, ...image.repoDigests]
     }))
-  if (value && !options.some(option => option.value === value))
-    options.unshift({ value, label: value, description: 'Image metadata unavailable', keywords: [] })
+  const selectedValue = selectedImage ? imageDisplayName(selectedImage) : value
+  if (selectedValue && !options.some(option => option.value === selectedValue))
+    options.unshift({
+      value: selectedValue,
+      label: selectedValue,
+      description: 'Image metadata unavailable',
+      keywords: []
+    })
   return (
     <SingleSelectCombobox
       {...attributes}
       options={options}
       createOption={allowCustomReference ? createImageReferenceOption : undefined}
-      value={value}
+      value={selectedValue}
       onValueChange={onChange}
       disabled={disabled}
       placeholder={placeholder}

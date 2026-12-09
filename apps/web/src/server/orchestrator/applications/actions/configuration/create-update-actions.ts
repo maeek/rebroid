@@ -73,7 +73,7 @@ const assertCanChangeContainerArgs = (
 
 const assertCanChangeContainerImage = (
   user: Awaited<ReturnType<typeof getCurrentUserContext>>,
-  input: CreateApplicationActionInput
+  input: Pick<CreateApplicationActionInput, 'containerImage'>
 ) => {
   if (input.containerImage && !hasPermission(user.permissions, 'applications:change-base-image')) {
     throw new PublicActionError('You do not have permission to change the base image.', {
@@ -117,6 +117,7 @@ export const updateApplicationAction = async (id: string, input: UpdateAndroidAp
           assertCanChangeResources(actor, input)
           assertCanChangeSessionLimit(actor, input)
           assertCanChangeContainerArgs(actor, input)
+          assertCanChangeContainerImage(actor, input)
         }
       })
       const quotas = await getEnforcedResourceQuota(user.quotas)
@@ -125,7 +126,7 @@ export const updateApplicationAction = async (id: string, input: UpdateAndroidAp
       if (update.cpuLimitCpus === null) update.cpuLimitCpus = quotas.maxCpuCpus
       enforceResourceQuotas(update, quotas)
       enforceSessionQuota(input, quotas)
-      const command = await orchestratorAppCatalogClient.updateApplication(id, update).catch((error: unknown) => {
+      const command = await orchestratorAppCatalogClient.updateApplication(id, update, user).catch((error: unknown) => {
         throw toUpdateApplicationError(error)
       })
       recordApplicationAudit(

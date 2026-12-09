@@ -100,7 +100,7 @@ describe('Create app failure feedback', () => {
     expect(screen.queryByText('Network access')).toBeNull()
     expect(screen.getByText('Unrestricted internet access')).toBeVisible()
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet' } })
-    fireEvent.click(screen.getByRole('button', { name: inventoryLabels.create }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create device' }))
 
     await waitFor(() => expect(submitCreateApplicationAction).toHaveBeenCalledTimes(1))
     const input = vi.mocked(submitCreateApplicationAction).mock.calls[0][0]
@@ -112,21 +112,21 @@ describe('Create app failure feedback', () => {
     renderForm(false, { permissions: {} })
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Phone' } })
     expect(screen.getByText('Internet access permission required')).toBeVisible()
-    expect(screen.getByRole('button', { name: inventoryLabels.create })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Create device' })).toBeDisabled()
   })
 
   it('shows network controls when Firewall and egress configuration are available', () => {
     renderForm(true)
     expect(screen.getByRole('heading', { name: 'Android environment' })).toBeVisible()
-    expect(screen.getByText('Display preview')).toBeVisible()
-    expect(screen.getByText('Approved destinations only', { selector: 'dd' })).toBeVisible()
+    expect(screen.getByRole('radio', { name: 'Approved only' })).toBeChecked()
     expect(screen.queryByRole('textbox', { name: 'Additional IPv4 destinations' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Customize' }))
-    expect(screen.getByRole('textbox', { name: 'Additional IPv4 destinations' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Add IPv4 destinations' }))
+    expect(screen.getByRole('textbox', { name: 'Additional IPv4 destinations' })).toHaveFocus()
+    expect(screen.getByRole('complementary', { name: 'New device summary' })).toHaveTextContent('Approved traffic only')
   })
 
   it.each([
-    { capability: true, expected: /The selected runtime image includes Google Play services/ },
+    { capability: true, expected: /The APK needs them and the selected image has them/ },
     {
       capability: false,
       expected: /does not include Google Play services.*Ask an administrator for a compatible runtime image/
@@ -145,7 +145,7 @@ describe('Create app failure feedback', () => {
         initialUploadedApk: playDependentApk
       })
       expect(screen.getByText(expected)).toBeVisible()
-      expect(screen.queryByRole('combobox', { name: 'Runtime image' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('combobox', { name: 'Android image' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Use recommended image' })).not.toBeInTheDocument()
     }
   )
@@ -183,9 +183,11 @@ describe('Create app failure feedback', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Use recommended image' }))
 
-    expect(screen.getByText('local/gapps:14', { selector: 'dd' })).toBeVisible()
-    expect(screen.queryByRole('combobox', { name: 'Runtime image' })).toBeNull()
+    expect(screen.getByRole('combobox', { name: 'Android image' })).toHaveValue('local/gapps:14')
     expect(screen.getByText('Google Play services included')).toBeVisible()
+    expect(screen.getByRole('list', { name: 'Before you create' })).toHaveTextContent(
+      'Image includes Google Play services'
+    )
     expect(screen.queryByText('Google Play services required')).not.toBeInTheDocument()
   })
 
@@ -225,9 +227,9 @@ describe('Create app failure feedback', () => {
     renderForm()
     const picker = screen.getByLabelText('APK file', { exact: true })
     fireEvent.change(picker, { target: { files: [new File(['apk'], 'original.apk')] } })
-    expect(await screen.findByText('Icon from APK')).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Use default icon' })).toBeVisible()
     expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('Original app')
-    expect(screen.getByRole('button', { name: inventoryLabels.create })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Create device' })).toBeEnabled()
 
     const replacement = new File(['apk'], 'replacement.apk')
     fireEvent.drop(picker, {
@@ -235,7 +237,7 @@ describe('Create app failure feedback', () => {
     })
     const progress = screen.getByRole('progressbar', { name: 'File upload progress' })
     expect(progress).toHaveAttribute('aria-valuenow', '42')
-    expect(screen.getByText('42%')).toBeVisible()
+    expect(screen.getByText('Uploading 42%')).toBeVisible()
     expect(topLoader.start).not.toHaveBeenCalled()
     expect(topLoader.setProgress).not.toHaveBeenCalled()
     expect(topLoader.done).not.toHaveBeenCalled()
@@ -245,8 +247,9 @@ describe('Create app failure feedback', () => {
       await transfer.promise
     })
     expect(progress).toHaveAttribute('aria-valuenow', '100')
-    expect(screen.getByText('Processing APK… replacement.apk')).toBeVisible()
-    expect(screen.getByRole('button', { name: inventoryLabels.create })).toBeDisabled()
+    expect(screen.getByText('Analyzing…')).toBeVisible()
+    expect(screen.getByText('replacement.apk')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Create device' })).toBeDisabled()
 
     await act(async () => {
       inspection.resolve()
@@ -254,8 +257,10 @@ describe('Create app failure feedback', () => {
     })
     expect(await screen.findByText('Choose a valid APK file.')).toBeVisible()
     expect(screen.queryByRole('progressbar')).toBeNull()
+    // The upload row and the summary checklist both keep naming the APK that will be installed.
     expect(screen.getByText('original.apk')).toBeVisible()
-    expect(screen.getByRole('switch', { name: 'Use icon from APK' })).toBeChecked()
+    expect(screen.getByRole('list', { name: 'Before you create' })).toHaveTextContent('Installs · original.apk')
+    expect(screen.getByRole('button', { name: 'Use default icon' })).toBeVisible()
   })
 
   it('waits for icon preparation and keeps the current icon on failure', async () => {
@@ -263,19 +268,19 @@ describe('Create app failure feedback', () => {
     vi.mocked(optimizeIconFile).mockResolvedValueOnce(icon).mockRejectedValueOnce(new Error('Choose another image.'))
     renderForm()
     const picker = screen.getByLabelText('App icon', { exact: true })
-    const submit = screen.getByRole('button', { name: inventoryLabels.create })
+    const submit = screen.getByRole('button', { name: 'Create device' })
     const file = new File(['image'], 'icon.png', { type: 'image/png' })
 
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet' } })
     expect(submit).toBeEnabled()
     fireEvent.change(picker, { target: { files: [file] } })
     expect(submit).toBeDisabled()
-    expect(await screen.findByText('Custom icon')).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Reset icon' })).toBeVisible()
     expect(submit).toBeEnabled()
 
     fireEvent.change(picker, { target: { files: [file] } })
     expect(await screen.findByText('Choose another image.')).toBeVisible()
-    expect(screen.getByText('Custom icon')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Reset icon' })).toBeVisible()
     expect(optimizeIconFile).toHaveBeenCalledTimes(2)
   })
 
@@ -284,12 +289,12 @@ describe('Create app failure feedback', () => {
       actionOk({ id: '6d8b5e09-e4bf-4568-9aa9-0572237c04d3' })
     )
     renderForm(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Customize' }))
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add IPv4 destinations' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Additional IPv4 destinations' }), {
       target: { value: '192.0.2.10\n10.0.0.0/16' }
     })
-    fireEvent.click(screen.getByRole('button', { name: inventoryLabels.create }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create device' }))
 
     await waitFor(() =>
       expect(submitCreateApplicationAction).toHaveBeenCalledWith(
@@ -301,9 +306,24 @@ describe('Create app failure feedback', () => {
     )
   })
 
+  it('names the next step in the summary until the device can be created', () => {
+    renderForm()
+    const summary = screen.getByRole('complementary', { name: 'New device summary' })
+    const next = within(summary).getByRole('status')
+    expect(next).toHaveTextContent('Add a name to continue')
+    expect(within(summary).getByRole('list', { name: 'Before you create' })).toHaveTextContent('Add a name')
+
+    fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Shop' } })
+
+    expect(next).toHaveTextContent('Ready to create')
+    expect(summary).toHaveTextContent('Shop')
+    expect(summary).toHaveTextContent('No APK')
+    expect(screen.getByRole('button', { name: 'Create device' })).toBeEnabled()
+  })
+
   it('requires a name with at least two characters after trimming', () => {
     renderForm()
-    const submit = screen.getByRole('button', { name: inventoryLabels.create })
+    const submit = screen.getByRole('button', { name: 'Create device' })
     const name = screen.getByRole('textbox', { name: /Name/ })
     expect(submit).toBeDisabled()
     expect(name).not.toHaveAttribute('aria-invalid')
@@ -334,9 +354,9 @@ describe('Create app failure feedback', () => {
 
   it('requires valid additional destinations when restricted network access is enabled', () => {
     renderForm(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Customize' }))
-    const submit = screen.getByRole('button', { name: inventoryLabels.create })
+    const submit = screen.getByRole('button', { name: 'Create device' })
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add IPv4 destinations' }))
     const destinations = screen.getByRole('textbox', { name: 'Additional IPv4 destinations' })
 
     fireEvent.change(destinations, { target: { value: '192.0.2.999' } })
@@ -353,14 +373,14 @@ describe('Create app failure feedback', () => {
     renderForm()
     const name = screen.getByRole('textbox', { name: /Name/ })
     fireEvent.change(name, { target: { value: 'Tablet landscape' } })
-    fireEvent.click(screen.getByRole('button', { name: inventoryLabels.create }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create device' }))
 
     const notice = await screen.findByRole('alert')
     expect(notice).toHaveTextContent('The container engine is unavailable.')
     expect(within(notice).getByText('Request ID create-123')).toBeVisible()
     expect(name).toHaveValue('Tablet landscape')
     expect(name).not.toHaveAttribute('aria-invalid')
-    expect(screen.getByRole('button', { name: inventoryLabels.create })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Create device' })).toBeEnabled()
     expect(push).not.toHaveBeenCalled()
     expect(toast).not.toHaveBeenCalled()
   })
@@ -391,11 +411,11 @@ describe('Create app failure feedback', () => {
     vi.mocked(sendBff).mockReturnValueOnce(iconWrite.promise)
 
     renderForm()
-    fireEvent.click(screen.getByRole('button', { name: 'Choose APK' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Choose from library' }))
     const dialog = within(screen.getByRole('dialog', { name: 'Choose a saved APK' }))
     fireEvent.click(await dialog.findByRole('option', { name: /Stockroom/ }))
     fireEvent.click(dialog.getByRole('button', { name: 'Use APK' }))
-    expect(await screen.findByText('Icon from APK')).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Use default icon' })).toBeVisible()
 
     const name = screen.getByRole('textbox', { name: /Name/ })
     expect(name).toHaveValue('Stockroom')
@@ -403,16 +423,16 @@ describe('Create app failure feedback', () => {
     fireEvent.change(screen.getByLabelText('App icon', { exact: true }), {
       target: { files: [new File(['image'], 'icon.png', { type: 'image/png' })] }
     })
-    expect(await screen.findByText('Custom icon')).toBeVisible()
-    const submit = screen.getByRole('button', { name: inventoryLabels.create })
+    expect(await screen.findByRole('button', { name: 'Reset icon' })).toBeVisible()
+    const submit = screen.getByRole('button', { name: 'Create device' })
     fireEvent.click(submit)
 
     const notice = await screen.findByRole('alert')
     expect(notice).toHaveTextContent(`Check ${inventoryLabels.managed} before trying again.`)
     expect(notice).toHaveTextContent('Request ID create-456')
     expect(name).toHaveValue('Tablet landscape')
-    expect(screen.getByText('stockroom.apk')).toBeVisible()
-    expect(screen.getByText('Custom icon')).toBeVisible()
+    expect(screen.getByRole('list', { name: 'Before you create' })).toHaveTextContent('stockroom.apk')
+    expect(screen.getByRole('button', { name: 'Reset icon' })).toBeVisible()
     expect(sendBff).not.toHaveBeenCalled()
     expect(push).not.toHaveBeenCalled()
     expect(toast).not.toHaveBeenCalled()
@@ -437,7 +457,7 @@ describe('Create app failure feedback', () => {
     vi.mocked(submitCreateApplicationAction).mockResolvedValueOnce(actionOk({ id: appId }))
     renderForm()
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet landscape' } })
-    fireEvent.click(screen.getByRole('button', { name: inventoryLabels.create }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create device' }))
 
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/devices/${appId}`))
     expect(toast).toHaveBeenCalledWith({
@@ -457,7 +477,7 @@ describe('Create app failure feedback', () => {
     )
     renderForm()
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet landscape' } })
-    fireEvent.click(screen.getByRole('button', { name: inventoryLabels.create }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create device' }))
 
     const ram = await screen.findByRole('spinbutton', { name: 'RAM limit' })
     expect(ram).toHaveAccessibleDescription(/RAM limit exceeds your quota/)
@@ -473,7 +493,7 @@ describe('Create app failure feedback', () => {
     renderForm()
     const name = screen.getByRole('textbox', { name: /Name/ })
     fireEvent.change(name, { target: { value: 'Test app' } })
-    fireEvent.click(screen.getByRole('button', { name: inventoryLabels.create }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create device' }))
 
     await waitFor(() => expect(name).toHaveFocus())
     expect(name).toHaveAttribute('aria-invalid', 'true')
@@ -490,9 +510,9 @@ describe('Create app failure feedback', () => {
   ])('validates %s with value %s when submitted before blur', (label, value, message, corrected) => {
     renderForm()
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet' } })
-    fireEvent.click(screen.getByRole('button', { name: /Lifecycle and resources/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Change lifecycle and resources' }))
     const input = screen.getByRole<HTMLInputElement>('spinbutton', { name: label })
-    const submit = screen.getByRole('button', { name: inventoryLabels.create })
+    const submit = screen.getByRole('button', { name: 'Create device' })
     input.focus()
     fireEvent.change(input, { target: { value } })
     expect(submit).toBeDisabled()

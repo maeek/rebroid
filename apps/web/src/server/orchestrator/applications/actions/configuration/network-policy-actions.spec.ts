@@ -116,10 +116,36 @@ describe('network policy actions', () => {
     const result = await updateApplicationAction(networkPolicyAppId, { memoryLimitMb: null, cpuLimitCpus: null })
 
     expect(result.ok).toBe(true)
-    expect(orchestratorAppCatalogClient.updateApplication).toHaveBeenCalledWith(networkPolicyAppId, {
-      memoryLimitMb: 512,
-      cpuLimitCpus: null
-    })
+    expect(orchestratorAppCatalogClient.updateApplication).toHaveBeenCalledWith(
+      networkPolicyAppId,
+      { memoryLimitMb: 512, cpuLimitCpus: null },
+      expect.objectContaining({ ownerUserId: 'owner-1' })
+    )
+  })
+
+  it('requires the base image permission before changing the image', async () => {
+    vi.mocked(getCurrentUserContext).mockResolvedValue(user({ 'applications:change-resources': true }))
+
+    await expect(
+      updateApplicationAction(networkPolicyAppId, { containerImage: 'redroid/redroid:16.0.0-latest' })
+    ).resolves.toMatchObject({ ok: false, error: { code: 'forbidden' } })
+    expect(orchestratorAppCatalogClient.updateApplication).not.toHaveBeenCalled()
+  })
+
+  it('sends the image access of the user who changes the image', async () => {
+    vi.mocked(getCurrentUserContext).mockResolvedValue(
+      user({ 'applications:change-base-image': true, 'applications:use-redroid-images': true })
+    )
+    vi.mocked(orchestratorAppCatalogClient.updateApplication).mockResolvedValue({
+      id: networkPolicyAppId,
+      name: 'Test app'
+    } as Awaited<ReturnType<typeof orchestratorAppCatalogClient.updateApplication>>)
+
+    const input = { containerImage: 'redroid/redroid:16.0.0-latest' }
+    expect(await updateApplicationAction(networkPolicyAppId, input)).toMatchObject({ ok: true })
+    const [, sent, actor] = vi.mocked(orchestratorAppCatalogClient.updateApplication).mock.calls[0] ?? []
+    expect(sent).toEqual(input)
+    expect(actor?.permissions).toMatchObject({ 'applications:use-redroid-images': true })
   })
 
   it('returns safe field messages for rejected runtime settings', async () => {

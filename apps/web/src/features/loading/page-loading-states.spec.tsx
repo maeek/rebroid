@@ -58,12 +58,12 @@ describe('feature-owned page loading states', () => {
       expect(control).toHaveAttribute('aria-disabled', 'true')
   })
 
-  it('shows the current name-first identity and runtime groups during app editing', () => {
+  it('shows the configuration sections without a Save button during app editing', () => {
     renderLoading(<AppManagePageSkeleton />)
-    expect(screen.getByText('Name', { exact: true })).toBeVisible()
-    expect(screen.getByText('Runtime settings')).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Device' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Lifecycle and resources' })).toBeVisible()
     expect(screen.queryByText('Network access')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull()
     expect(screen.queryByRole('textbox')).toBeNull()
   })
 
@@ -120,7 +120,7 @@ describe('feature-owned page loading states', () => {
     const fetch = vi.spyOn(globalThis, 'fetch')
     renderLoading(<CreateAppPageLoading />)
     expect(screen.getByRole('heading', { name: inventoryLabels.create })).toBeVisible()
-    expect(screen.getByText('Display preview')).toBeVisible()
+    expect(screen.getAllByLabelText('New device summary')[0]).toBeInTheDocument()
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(fetch).not.toHaveBeenCalled()
     fetch.mockRestore()

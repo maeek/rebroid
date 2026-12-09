@@ -5,11 +5,13 @@ import type { UpdateAndroidApplicationInput } from '@/shared/contracts/applicati
 
 export type AppConfigurationSettings = AppRuntimeSettingsDraft & {
   name: string
+  containerImage: string
   customContainerArgs: string
 }
 
 type AppManageDraft = AppConfigurationSettings & { icon: string | null }
 type AppSettingsAccess = {
+  canChangeBaseImage: boolean
   canChangeContainerArgs: boolean
   canChangeResources: boolean
   canChangeSessionLimit: boolean
@@ -17,15 +19,18 @@ type AppSettingsAccess = {
 type AppSetting = keyof AppConfigurationSettings
 type ModifiedSettings = Record<AppSetting, boolean>
 type SettingsEdits = Partial<Record<AppSetting, { value: string; matchingSavedValue?: string }>>
-const appSettingsFields = ['name', 'customContainerArgs', ...appRuntimeFields] as const
+const appSettingsFields = ['name', 'containerImage', 'customContainerArgs', ...appRuntimeFields] as const
 
 const sameSettingValue = (field: AppSetting, value: string, saved: string) => {
-  if (field === 'name' || field === 'customContainerArgs') return value.trim() === saved.trim()
+  if (field === 'name' || field === 'containerImage' || field === 'customContainerArgs') {
+    return value.trim() === saved.trim()
+  }
   return readRuntimeNumber(value) === readRuntimeNumber(saved)
 }
 
 export const appManageDraftFromApp = (app: AppDefinition): AppManageDraft => ({
   name: app.name,
+  containerImage: app.containerImage,
   inactivityTimeoutSeconds: String(app.inactivityTimeoutSeconds),
   memoryLimitMb: app.memoryLimitMb?.toString() ?? '',
   cpuLimitCpus: app.cpuLimitCpus?.toString() ?? '',
@@ -42,9 +47,10 @@ export const mergeAppConfiguration = (nextApp: AppDefinition, currentApp?: AppDe
 export const getModifiedAppSettings = (
   draft: AppConfigurationSettings,
   saved: AppConfigurationSettings,
-  { canChangeContainerArgs, canChangeResources, canChangeSessionLimit }: AppSettingsAccess
+  { canChangeBaseImage, canChangeContainerArgs, canChangeResources, canChangeSessionLimit }: AppSettingsAccess
 ): ModifiedSettings => ({
   name: !sameSettingValue('name', draft.name, saved.name),
+  containerImage: canChangeBaseImage && !sameSettingValue('containerImage', draft.containerImage, saved.containerImage),
   customContainerArgs:
     canChangeContainerArgs &&
     !sameSettingValue('customContainerArgs', draft.customContainerArgs, saved.customContainerArgs),
@@ -61,6 +67,7 @@ export const buildAppManageUpdateInput = (
 ): UpdateAndroidApplicationInput => {
   const input: UpdateAndroidApplicationInput = {}
   if (modified.name) input.name = draft.name.trim()
+  if (modified.containerImage) input.containerImage = draft.containerImage.trim()
   if (modified.customContainerArgs) input.containerArgs = draft.customContainerArgs.trim() || null
   if (modified.inactivityTimeoutSeconds) {
     const timeout = readRuntimeNumber(draft.inactivityTimeoutSeconds)

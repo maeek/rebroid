@@ -8,6 +8,8 @@ import { cn } from '@/lib/utils'
 import { resolveAppIconUrl } from '@/shared/model/media/image-url'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { StateIllustration } from '@/shared/ui/state-illustration'
+import { getProvisioningSteps } from './provisioning-steps'
+import { ProvisioningStepsList } from './provisioning-steps-list'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { ViewerPlaceholder } from '@/features/applications/viewer/player/viewer-placeholder'
 
@@ -31,6 +33,7 @@ export const ViewerPlaceholderScreen = ({
   role?: 'status' | 'alert'
 }) => {
   const viewerPlaceholder = useMemo(() => placeholder ?? getViewerPlaceholder(app), [app, placeholder])
+  const provisioningSteps = app && !placeholder ? getProvisioningSteps(app) : null
 
   return (
     <div
@@ -60,13 +63,19 @@ export const ViewerPlaceholderScreen = ({
           />
           <div className='flex flex-col gap-2'>
             <h3 className='text-lg font-medium text-foreground'>{viewerPlaceholder.title}</h3>
-            <Visible when={!viewerPlaceholder.showProgress}>
+            <Visible when={!viewerPlaceholder.showProgress && !provisioningSteps}>
               <p className='text-sm text-foreground-muted [overflow-wrap:anywhere]'>{viewerPlaceholder.description}</p>
             </Visible>
           </div>
         </div>
         {actions}
-        <Visible when={viewerPlaceholder.showProgress}>
+        {app && provisioningSteps ? (
+          <ProvisioningStepsList
+            app={app}
+            steps={provisioningSteps}
+          />
+        ) : null}
+        <Visible when={viewerPlaceholder.showProgress && !provisioningSteps}>
           <ImagePullProgress
             statusMessage={app?.statusMessage}
             progress={app?.imagePullProgress}
