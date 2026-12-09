@@ -60,6 +60,7 @@ export const MutationButton = ({
     <Button
       className={cn(animate && styles.control, className)}
       aria-busy={pending || undefined}
+      data-feedback={state === 'success' ? 'success' : undefined}
       disabled={disabled || pending}
       {...props}
     >

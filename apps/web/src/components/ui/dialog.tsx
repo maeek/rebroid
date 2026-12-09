@@ -114,7 +114,7 @@ function DialogContent({
           data-slot='dialog-content'
           data-editor-dialog={editorDialog}
           className={cn(
-            'scrollbar-thin pointer-events-auto relative grid w-full max-h-[calc(100dvh-2rem)] max-w-full grid-cols-[minmax(0,1fr)] gap-4 overflow-x-hidden overflow-y-auto transform-gpu overscroll-contain rounded-panel p-5 opacity-100 shadow-emphasis shadow-black/45 transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:opacity-0 data-[ending-style]:duration-150 data-[ending-style]:ease-out motion-reduce:transition-none sm:max-w-lg sm:p-6',
+            'scrollbar-thin pointer-events-auto relative grid w-full max-h-[calc(100dvh-2rem)] max-w-full grid-cols-[minmax(0,1fr)] gap-4 overflow-x-hidden overflow-y-auto transform-gpu overscroll-contain rounded-panel p-5 opacity-100 shadow-emphasis shadow-black/45 transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] delay-[40ms] data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:opacity-0 data-[ending-style]:delay-0 data-[ending-style]:duration-150 data-[ending-style]:ease-out motion-reduce:transition-none sm:max-w-lg sm:p-6',
             dialogSurfaceClassName,
             className
           )}

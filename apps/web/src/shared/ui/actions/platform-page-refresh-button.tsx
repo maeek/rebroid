@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { IconCheck, IconLoader2, IconRefresh } from '@tabler/icons-react'
+import { ActionStateContent } from '@/components/ui/action-state-content'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useConfirmedFeedback } from '@/hooks/use-confirmed-feedback'
+import { cn } from '@/lib/utils'
+import actionMotion from '@/components/ui/action-motion.module.css'
 
 export type RefreshResult = { version: unknown; succeeded: boolean }
 
@@ -33,15 +36,9 @@ export const PlatformPageRefreshButton = ({
     if (version !== attempt.version && succeeded) confirm(true)
     setAttempt(null)
   }, [attempt, isRefreshing, version, succeeded, confirm])
-  let Icon = IconRefresh
   let state = 'idle'
-  if (isRefreshing) {
-    Icon = IconLoader2
-    state = 'pending'
-  } else if (confirmation) {
-    Icon = IconCheck
-    state = 'confirmed'
-  }
+  if (isRefreshing) state = 'pending'
+  else if (confirmation) state = 'confirmed'
   return (
     <>
       <Tooltip>
@@ -50,7 +47,8 @@ export const PlatformPageRefreshButton = ({
             type='button'
             variant='secondary'
             size='icon-md'
-            className={className}
+            className={cn(actionMotion.control, className)}
+            data-feedback={state === 'confirmed' ? 'success' : undefined}
             aria-label={label}
             aria-busy={isRefreshing || undefined}
             disabled={disabled || isRefreshing}
@@ -60,11 +58,44 @@ export const PlatformPageRefreshButton = ({
               onRefresh()
             }}
           >
-            <Icon
-              aria-hidden
+            {/* The icons crossfade with a blur instead of swapping, so refresh, spinner and check read as one control. */}
+            <span
               data-refresh-state={state}
-              className={isRefreshing ? 'size-4 motion-safe:animate-spin' : 'size-4'}
-            />
+              className='contents'
+            >
+              <ActionStateContent
+                state={state}
+                states={[
+                  {
+                    key: 'idle',
+                    content: (
+                      <IconRefresh
+                        aria-hidden
+                        className='size-4'
+                      />
+                    )
+                  },
+                  {
+                    key: 'pending',
+                    content: (
+                      <IconLoader2
+                        aria-hidden
+                        className={cn('size-4', isRefreshing && 'motion-safe:animate-spin')}
+                      />
+                    )
+                  },
+                  {
+                    key: 'confirmed',
+                    content: (
+                      <IconCheck
+                        aria-hidden
+                        className='size-4 text-success'
+                      />
+                    )
+                  }
+                ]}
+              />
+            </span>
           </Button>
         </TooltipTrigger>
         <TooltipContent>{confirmation && !isRefreshing ? 'Updated' : label}</TooltipContent>

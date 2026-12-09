@@ -1,27 +1,44 @@
 @reference 'tailwindcss';
 
-/* Header and list controls share one target size. */
+/* Header and list controls share one size. They stay 2.25rem to the eye; on touch screens an invisible hit area
+   reaches the 44px target, so the row keeps its touch height without bloating the pills. */
 :is(.headingActions, .secondaryHeadingActions, .breadcrumbRefresh, .toolbar)
-  :is([data-slot='button'], [data-slot='select-trigger']),
+  :is([data-slot='button'], [data-slot$='-trigger']),
 .compactPageAction {
-  min-block-size: var(--page-header-control-size);
-  block-size: var(--page-header-control-size);
+  min-block-size: var(--page-header-control-visual-size);
+  block-size: var(--page-header-control-visual-size);
 }
 
 :is(.headingActions, .secondaryHeadingActions, .breadcrumbRefresh, .toolbar) [data-icon-only] {
-  inline-size: var(--page-header-control-size);
-  min-inline-size: var(--page-header-control-size);
+  inline-size: var(--page-header-control-visual-size);
+  min-inline-size: var(--page-header-control-visual-size);
+}
+
+@media (pointer: coarse) {
+  :is(.headingActions, .secondaryHeadingActions, .breadcrumbRefresh, .toolbar)
+    :is([data-slot='button'], [data-slot$='-trigger']),
+  .compactPageAction {
+    position: relative;
+  }
+
+  :is(.headingActions, .secondaryHeadingActions, .breadcrumbRefresh, .toolbar)
+    :is([data-slot='button'], [data-slot$='-trigger'])::after,
+  .compactPageAction::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--page-header-control-visual-size) - var(--touch-target-size)) / 2);
+  }
 }
 
 .refresh {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  block-size: var(--page-header-control-size);
+  block-size: var(--page-header-control-visual-size);
 }
 
 :is(.headingActions, .secondaryHeadingActions, .breadcrumbRefresh, .toolbar)
-  :is([data-slot='button'], [data-slot='select-trigger'])
+  :is([data-slot='button'], [data-slot$='-trigger'])
   svg {
   block-size: 1rem;
   inline-size: 1rem;
@@ -41,6 +58,50 @@
   .secondaryHeadingActions {
     grid-area: 2 / 1 / 3 / -1;
   }
+}
+
+/* A status line under the title spans the full width, so a long one never pushes the actions off the title row. */
+:not(.compactHeader) > .headerLayout > .headerDetails > .headingRow:not(.splitHeadingRow):has(.headingSubtitle) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  row-gap: 0;
+}
+
+:not(.compactHeader)
+  > .headerLayout
+  > .headerDetails
+  > .headingRow:not(.splitHeadingRow):has(.headingSubtitle)
+  :is(.headingTitle, .headingStack) {
+  display: contents;
+}
+
+:not(.compactHeader)
+  > .headerLayout
+  > .headerDetails
+  > .headingRow:not(.splitHeadingRow):has(.headingSubtitle)
+  .headingSubtitle {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
+:not(.compactHeader)
+  > .headerLayout
+  > .headerDetails
+  > .headingRow:not(.splitHeadingRow):has(.headingSubtitle)
+  .headingWithSubtitle {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+:not(.compactHeader)
+  > .headerLayout
+  > .headerDetails
+  > .headingRow:not(.splitHeadingRow):has(.headingSubtitle)
+  .headingActions {
+  grid-row: 1;
+  grid-column: 2;
+  margin-inline-start: 0;
 }
 
 @media (width < 40rem) {
@@ -91,7 +152,7 @@
   }
 
   .compactHeader .headingActions > :is(button, a) {
-    min-block-size: var(--page-header-control-size);
+    min-block-size: var(--page-header-control-visual-size);
   }
 
   .compactHeader :is(.headerDescription, .headerMeta) {
@@ -355,13 +416,18 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Reveal with a mask: the bar wipes open from the side the selection count sits on. */
   .selectionBar[data-active] {
-    animation: selection-reveal 140ms ease-out;
+    animation: selection-reveal 200ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 
   @keyframes selection-reveal {
     from {
-      opacity: 0.5;
+      clip-path: inset(0 100% 0 0 round var(--radius-control));
+      opacity: 0.6;
+    }
+    to {
+      clip-path: inset(0 0 0 0 round var(--radius-control));
     }
   }
 }

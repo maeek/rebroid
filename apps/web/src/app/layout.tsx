@@ -13,6 +13,7 @@ import { isViewerPlacement, viewerPlacementCookie } from '@/shared/model/setting
 import { ViewerPlacementProvider } from '@/shared/model/settings/viewer-placement-context'
 import { defaultAccentColor, getAccentColorDataAttribute } from '@/shared/model/theme/accent-color'
 import { AccentFavicon } from '@/shared/ui/accent-favicon'
+import { ThemeColorMeta } from '@/shared/ui/theme-color-meta'
 import './globals.css'
 
 const ubuntu = localFont({
@@ -55,7 +56,13 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   interactiveWidget: 'resizes-content',
-  themeColor: '#111827'
+  // Lets the shell draw under the notch and home indicator; components pad back with env(safe-area-inset-*).
+  viewportFit: 'cover',
+  // First-paint defaults for the browser chrome; ThemeColorMeta follows the chosen theme after hydration.
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#17191c' }
+  ]
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -97,6 +104,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               template='<div class="bar" role="bar"></div>'
               zIndex={9999}
             />
+            <ThemeColorMeta />
             <div id='modal-root' />
             <Providers>
               <ViewerPlacementProvider

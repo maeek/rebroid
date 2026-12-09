@@ -16,7 +16,8 @@ export const chipInputSurfaceClassName =
   'border border-control-border/35 bg-control text-foreground shadow-none transition-colors focus-within:border-ring focus-within:ring-ring/40 focus-within:ring-2 hover:border-control-border-strong/50 hover:bg-control-hover'
 
 export const floatingLayerClassName = 'z-[70]'
-export const overlayClassName = 'bg-black/40'
+// Stage the focus: the page behind a modal dims and softens so only the dialog reads as active.
+export const overlayClassName = 'bg-black/40 motion-safe:backdrop-blur-[2px]'
 const interactiveItemStateClassName =
   'touch-control outline-none transition-colors data-[highlighted]:bg-control-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50'
 const selectableItemStateClassName =

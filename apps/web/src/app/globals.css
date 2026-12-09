@@ -22,9 +22,12 @@
   --touch-target-size: 44px;
   --feedback-border-opacity: 12%;
   --feedback-blur: 2px;
-  --page-inline-gutter: 1.5rem;
+  /* viewport-fit=cover lets pages reach under a landscape notch; the gutter keeps content clear of it. */
+  --page-inline-gutter: max(1.5rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --page-header-top-inset: 0.25rem;
   --page-header-control-size: 2.25rem;
+  /* What header controls look like; --page-header-control-size is the row and hit-target height. */
+  --page-header-control-visual-size: 2.25rem;
   --app-viewer-height: calc(100svh - 6rem);
   --viewer-chrome-height: 32px;
   --viewer-chrome-gap: 6px;
@@ -34,7 +37,7 @@
 
 @media (width < 40rem) {
   :root {
-    --page-inline-gutter: 1rem;
+    --page-inline-gutter: max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
     --page-header-top-inset: 0.75rem;
   }
 }
@@ -493,6 +496,23 @@
   * {
     @apply border-surface-border outline-ring/50;
   }
+  html {
+    /* Controls give their own press feedback; the browser's tap flash would fight it. */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* An app shell: no pull-to-refresh or page bounce behind the viewer, sheets and drags. */
+    overscroll-behavior: none;
+  }
+  :where(button, a[href], [role='button'], [role='tab'], summary, label) {
+    /* Fire taps immediately instead of waiting for a possible double-tap zoom. */
+    touch-action: manipulation;
+  }
+  :where(button, [role='button'], [role='tab']) {
+    /* A long press on a control should not select its label. Content text stays selectable. */
+    -webkit-user-select: none;
+    user-select: none;
+  }
   body {
     @apply bg-background text-foreground;
     backface-visibility: hidden;
@@ -646,5 +666,14 @@
   .app-device-pane:not([data-viewer-placement='top']) {
     --app-viewer-height: calc(100svh - var(--console-top-inset) - 2rem);
     height: var(--app-viewer-height);
+  }
+}
+
+/* Until the shortcuts panel hands its toggle to the page header, keep the toggle's place there (see
+   shortcut-sidebar.module.css), so the header controls do not move when it arrives. */
+@media (min-width: 64rem) {
+  body:has(aside[data-pending]) [data-shortcut-host]:empty {
+    display: flex;
+    inline-size: var(--page-header-control-visual-size);
   }
 }

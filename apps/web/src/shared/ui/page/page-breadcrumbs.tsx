@@ -38,12 +38,13 @@ export const PageBreadcrumbRow = ({ className, children, ...props }: ComponentPr
 
 const homeHref = '/devices'
 
+// The hit area spills into the gutter on both sides, so the icon box is 16px wide and every trail spaces its chevron the same.
 export const PageHomeLink = ({ className }: { className?: string }) => (
   <Button
     asChild
     variant='ghost'
     size='icon-md'
-    className={cn(pageBackButtonClassName, 'text-foreground-muted', className)}
+    className={cn(pageBackButtonClassName, '-me-3.5 text-foreground-muted', className)}
   >
     <Link
       href={homeHref}
@@ -131,7 +132,7 @@ export const PageBreadcrumbs = ({
         className='items-start leading-5 max-lg:min-h-(--page-header-control-size) max-lg:flex-nowrap max-lg:items-center'
       >
         <BreadcrumbItem className='shrink-0 lg:hidden'>
-          <PageHomeLink className='-me-3.5' />
+          <PageHomeLink />
         </BreadcrumbItem>
         <BreadcrumbSeparator className='flex h-5 shrink-0 items-center lg:hidden' />
         {earlierLinks.length > 0 ? (

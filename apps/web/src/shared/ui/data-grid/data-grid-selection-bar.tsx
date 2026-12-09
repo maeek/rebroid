@@ -36,6 +36,8 @@ export function DataGridSelectionBar({
       className={cn(
         styles.selectionBar,
         toggle && styles.compactSelectionBar,
+        // Hick's law: on phones the idle hint is one more thing to read beside the row checkboxes, so it waits for a selection.
+        !active && !toggle && !heading && 'max-sm:hidden',
         active && sticky && 'max-sm:sticky max-sm:top-0 max-sm:z-10'
       )}
     >

@@ -26,7 +26,10 @@ const buttonVariants = cva(
         lg: 'h-10 px-6 has-[>svg]:px-4 has-[[data-sizes-control]>svg]:px-4',
         'icon-sm': 'size-8 p-0',
         'icon-md': 'size-9 p-0',
-        'icon-header': 'size-(--page-header-control-size) p-0'
+        // 2.25rem to the eye like every header control; touch screens extend the hit area to 44px. `relative` anchors
+        // that area and yields to a positioned className through tailwind-merge.
+        'icon-header':
+          "relative size-(--page-header-control-visual-size) p-0 touch:min-h-0 touch:min-w-0 touch:after:absolute touch:after:-inset-1 touch:after:content-['']"
       }
     },
     compoundVariants: [{ size: ['sm', 'md', 'lg'], class: 'smooth-corners' }],

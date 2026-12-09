@@ -1,11 +1,12 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { useContext, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { FormField } from '@/components/ui/form-field'
 import { Sheet } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 import { SearchField } from '@/shared/ui/search-field'
+import { PendingHeaderFilter, WorkspaceHeaderContext } from '@/shared/ui/workspace-search/header-slot'
 import {
   SearchGridContext,
   useWorkspaceSearchScope,
@@ -154,6 +155,9 @@ export const DataGridWorkspace = ({
     items: searchItems,
     loadItems: searchRemoteItems
   })
+  const headerHosts = useContext(WorkspaceHeaderContext)
+  // A page header renders the trigger itself until it registers (see PendingHeaderFilter); keep one copy.
+  const headerPending = Boolean(renderPage) && headerHosts !== null && headerHosts.header === undefined
   const filterTrigger = (
     <DataGridFilterTrigger
       label={filterButton?.label}
@@ -187,7 +191,7 @@ export const DataGridWorkspace = ({
         className='col-start-1 row-start-1 min-w-0'
       >
         <DataGridToolbar
-          filterControl={filterHost ? createPortal(filterTrigger, filterHost) : filterTrigger}
+          filterControl={filterHost ? createPortal(filterTrigger, filterHost) : !headerPending && filterTrigger}
           searchActions={searchActions}
           actions={actions}
           refresh={refresh}
@@ -271,7 +275,9 @@ export const DataGridWorkspace = ({
       open={filtersOpen}
       onOpenChange={changeSheet}
     >
-      {renderPage ? renderPage(toolbar, content) : content}
+      <PendingHeaderFilter.Provider value={headerPending ? filterTrigger : null}>
+        {renderPage ? renderPage(toolbar, content) : content}
+      </PendingHeaderFilter.Provider>
       <DataGridFilterSheetContent
         title={filterTitle}
         description={filterDescription}

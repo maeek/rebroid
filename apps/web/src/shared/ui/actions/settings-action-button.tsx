@@ -21,7 +21,10 @@ export function SettingsActionButton({
       type='button'
       variant='secondary'
       size={size}
-      className={cn('max-sm:size-11', className)}
+      className={cn(
+        "max-sm:size-(--page-header-control-visual-size) max-sm:min-h-(--page-header-control-visual-size) max-sm:min-w-(--page-header-control-visual-size) relative touch:after:absolute touch:after:-inset-1 touch:after:content-['']",
+        className
+      )}
       aria-label={label}
       title={label}
       {...props}

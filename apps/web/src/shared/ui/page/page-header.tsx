@@ -153,7 +153,7 @@ export const PageHeader = ({
             }
           >
             {subtitle ? (
-              <div className='grid min-w-0'>
+              <div className={cn('grid min-w-0', styles.headingStack)}>
                 <div
                   className={cn(
                     'flex min-h-(--page-header-control-size) min-w-0 items-center',
@@ -162,7 +162,7 @@ export const PageHeader = ({
                 >
                   {headingWithBadge}
                 </div>
-                <div className='text-sm text-foreground-muted'>{subtitle}</div>
+                <div className={cn('text-sm text-foreground-muted', styles.headingSubtitle)}>{subtitle}</div>
               </div>
             ) : (
               headingWithBadge

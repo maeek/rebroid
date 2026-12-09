@@ -9,8 +9,9 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#111827',
-    theme_color: '#111827',
+    // The default dark theme's page background, so the splash and title bar match the first screen.
+    background_color: '#17191c',
+    theme_color: '#17191c',
     icons: [
       {
         src: '/rebroid-icon.svg',

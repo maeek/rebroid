@@ -1,24 +1,33 @@
 'use client'
 
-import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
-import { IconCode, IconFileText } from '@tabler/icons-react'
-import { Button } from '@/components/ui/button'
+import { useId, useSyncExternalStore, type CSSProperties, type RefObject } from 'react'
+import { IconAlertTriangle } from '@tabler/icons-react'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import styles from './code-editor-surface.module.css'
-import type { CodeSelection } from '@/lib/monaco/focus-monaco-editor'
 
 export type CodeEditorStatus = 'loading' | 'ready' | 'unavailable'
 
+/** The font Monaco is created with, so the loading preview lines up with it. */
+export const codeEditorFontFamily =
+  'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace'
+
+export type CodeEditorMetrics = { fontSize: number; lineHeight: number; paddingTop: number }
+
 const subscribeToHydration = () => () => undefined
 
+/**
+ * Hosts a Monaco editor. While Monaco loads it shows a read-only preview laid
+ * out like the editor (same font, line numbers and gutter), so the switch is
+ * seamless. A plain textarea appears only if Monaco fails to load.
+ */
 export function CodeEditorSurface({
   value,
   label,
   status,
   hostRef,
   onChange,
-  focusAdvancedEditor,
+  metrics,
   readOnly = false,
   className
 }: {
@@ -27,13 +36,10 @@ export function CodeEditorSurface({
   status: CodeEditorStatus
   hostRef: RefObject<HTMLDivElement | null>
   onChange: (value: string) => void
-  focusAdvancedEditor: (selection: CodeSelection | null) => void
+  metrics: CodeEditorMetrics
   readOnly?: boolean
   className?: string
 }) {
-  const [plainText, setPlainText] = useState(false)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const transferFocus = useRef<{ selection: CodeSelection | null } | null>(null)
   const statusId = useId()
   // The server can show the document before the client can save its edits.
   const hydrated = useSyncExternalStore(
@@ -41,25 +47,20 @@ export function CodeEditorSurface({
     () => true,
     () => false
   )
-  const advanced = status === 'ready' && !plainText
-  const ModeIcon = advanced ? IconCode : IconFileText
-  let message = 'Plain text'
-  if (status === 'loading') message = 'Loading editor…'
-  else if (status === 'unavailable') message = 'Advanced editor unavailable · Plain text'
-  else if (advanced) message = 'Advanced editor'
-
-  useLayoutEffect(() => {
-    const transfer = transferFocus.current
-    if (!transfer) return
-    transferFocus.current = null
-    if (advanced) focusAdvancedEditor(transfer.selection)
-    else textareaRef.current?.focus()
-  }, [advanced, focusAdvancedEditor])
+  const ready = status === 'ready'
+  const style = {
+    '--code-font-size': metrics.fontSize + 'px',
+    '--code-line-height': metrics.lineHeight + 'px',
+    '--code-padding-top': metrics.paddingTop + 'px',
+    fontFamily: codeEditorFontFamily
+  } as CSSProperties
 
   return (
     <div
       role='group'
       aria-label={`${label} editor`}
+      aria-busy={status === 'loading'}
+      style={style}
       className={cn(
         'grid min-w-0 grid-rows-[minmax(0,1fr)_auto] overflow-hidden rounded-control border border-surface-border/60 bg-control',
         className
@@ -68,13 +69,27 @@ export function CodeEditorSurface({
       <div className='relative min-h-0 min-w-0'>
         <div
           ref={hostRef}
-          className={cn('absolute inset-0', !advanced && 'invisible')}
-          inert={!advanced}
+          className={cn('absolute inset-0', !ready && 'invisible')}
+          inert={!ready}
         />
-        {!advanced ? (
+        {status === 'loading' && (
+          <>
+            <CodePreview value={value} />
+            <div
+              className={styles.progress}
+              aria-hidden='true'
+            />
+            <span
+              role='status'
+              className='sr-only'
+            >
+              Loading editor…
+            </span>
+          </>
+        )}
+        {status === 'unavailable' && (
           <Textarea
-            ref={textareaRef}
-            className='absolute inset-0 h-full min-h-0 resize-none rounded-none border-0 bg-transparent px-4 py-3 font-mono text-sm/5 shadow-none hover:bg-transparent focus-visible:ring-inset'
+            className='absolute inset-0 h-full min-h-0 resize-none rounded-none border-0 bg-transparent px-4 py-3 font-[inherit] text-(length:--code-font-size)/(--code-line-height) shadow-none hover:bg-transparent focus-visible:ring-inset'
             value={value}
             aria-label={label}
             aria-describedby={statusId}
@@ -82,57 +97,45 @@ export function CodeEditorSurface({
             autoComplete='off'
             spellCheck={false}
             readOnly={readOnly || !hydrated}
-            onFocus={() => setPlainText(true)}
-            onChange={event => {
-              setPlainText(true)
-              onChange(event.target.value)
-            }}
+            onChange={event => onChange(event.target.value)}
           />
-        ) : null}
+        )}
       </div>
-      <div className='relative flex min-h-10 items-center justify-between gap-2 border-t border-surface-border/60 bg-surface-editor px-3 text-xs text-foreground-muted'>
-        {status === 'loading' ? (
-          <div
-            className={styles.progress}
-            aria-hidden='true'
-          />
-        ) : null}
-        <span
+      {status === 'unavailable' && (
+        <p
           id={statusId}
           role='status'
-          className='flex min-w-0 items-center gap-2'
+          className='flex min-h-10 items-center gap-2 bg-surface-editor px-3 text-xs text-foreground-muted'
         >
-          <ModeIcon
+          <IconAlertTriangle
             aria-hidden='true'
-            className='size-3.5 shrink-0'
+            className='size-3.5 shrink-0 text-warning'
           />
-          {message}
-        </span>
-        {status === 'ready' ? (
-          <Button
-            type='button'
-            variant='ghost'
-            size='sm'
-            className='shrink-0 text-xs'
-            onClick={() => {
-              const textarea = textareaRef.current
-              transferFocus.current = {
-                selection: textarea
-                  ? {
-                      selectionStart: textarea.selectionStart,
-                      selectionEnd: textarea.selectionEnd,
-                      selectionDirection: textarea.selectionDirection,
-                      value: textarea.value
-                    }
-                  : null
-              }
-              setPlainText(advanced)
-            }}
-          >
-            {advanced ? 'Use plain text' : 'Use advanced editor'}
-          </Button>
-        ) : null}
-      </div>
+          The code editor could not load, so highlighting and suggestions are off. Reload the page to try again.
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Monaco's layout at rest: right-aligned line numbers in 5ch, code 26px after them. */
+function CodePreview({ value }: { value: string }) {
+  return (
+    <div
+      aria-hidden='true'
+      className='absolute inset-0 overflow-hidden pt-(--code-padding-top) text-(length:--code-font-size)/(--code-line-height) text-foreground/80 select-none'
+    >
+      {value.split('\n').map((line, index) => (
+        <div
+          // Lines have no identity beyond their position in this static preview.
+
+          key={index}
+          className='grid grid-cols-[5ch_minmax(0,1fr)] gap-x-[26px] pr-4'
+        >
+          <span className='text-right text-foreground-muted/70 tabular-nums'>{index + 1}</span>
+          <span className='break-words whitespace-pre-wrap'>{line || ' '}</span>
+        </div>
+      ))}
     </div>
   )
 }
