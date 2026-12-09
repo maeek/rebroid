@@ -14,8 +14,6 @@ import type { AppRuntimeFieldErrors } from '../model/app-runtime-settings'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { ResourceLimitBounds } from '@/shared/contracts/system-resources'
 
-const wideControlClassName = 'w-full max-w-md @min-[64rem]/settings-panel:max-w-xl'
-
 type CreateAppEnvironmentSectionProps = {
   values: CreateAppFormValues
   defaults: Pick<CreateAppFormValues, 'containerImage' | 'redroidDisplayProfileId'>
@@ -123,7 +121,7 @@ export const CreateAppEnvironmentSection = ({
           description={runtimeImageDescription(androidVersion, imageIncludesGooglePlay)}
           error={fieldError('containerImage')}
           modified={!imageIsDefault}
-          contentClassName={wideControlClassName}
+          wide
         >
           <RuntimeImagePicker
             images={images}
@@ -191,7 +189,7 @@ export const CreateAppEnvironmentSection = ({
             label='Additional IPv4 destinations'
             description='Optional. IPv4 addresses or CIDR ranges, one per line or separated by commas.'
             error={destinationsError}
-            contentClassName={wideControlClassName}
+            wide
           >
             <Textarea
               className='font-mono'

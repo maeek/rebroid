@@ -103,7 +103,7 @@ export const DeviceDisplayRows = ({
         <SettingsField
           label='Screen size'
           description={selectedProfile.description.replace(' x ', ' × ')}
-          contentClassName='w-full max-w-md @min-[64rem]/settings-panel:max-w-xl'
+          wide
         >
           <Select
             value={values.redroidDisplayProfileId}

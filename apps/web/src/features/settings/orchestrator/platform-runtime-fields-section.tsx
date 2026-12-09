@@ -55,7 +55,7 @@ export const PlatformRuntimeFieldsSection = ({
           modified={!loading && settings.defaultContainerImage !== savedSettings.defaultContainerImage}
           controlId='runtime-default-image'
           description='Used when an app has no image override. Pick a local image or enter a reference.'
-          contentClassName='w-full max-w-md @min-[64rem]/settings-panel:max-w-xl'
+          wide
         >
           {loading ? (
             <Skeleton className='touch-control h-9 w-full' />
@@ -78,7 +78,7 @@ export const PlatformRuntimeFieldsSection = ({
               Optional prefix for image names without a registry host, such as <code>registry.local:5000</code>.
             </>
           }
-          contentClassName='w-full max-w-md @min-[64rem]/settings-panel:max-w-xl'
+          wide
         >
           {loading ? (
             <Skeleton className='touch-control h-9 w-full' />

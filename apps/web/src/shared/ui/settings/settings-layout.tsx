@@ -61,18 +61,29 @@ const rowClassName = 'px-5 py-4 max-sm:px-4 touch:py-5'
 const stackedRowClassName =
   '@max-[34rem]/settings-panel:flex-col @max-[34rem]/settings-panel:items-stretch @max-[34rem]/settings-panel:gap-3'
 
-/** One labelled setting: label and help on the left, the control on the right. Stacks in narrow panels. */
+/** Rows with a wide control stack until the panel fits both the label and the control side by side. */
+const wideStackedRowClassName =
+  '@max-[48rem]/settings-panel:flex-col @max-[48rem]/settings-panel:items-stretch @max-[48rem]/settings-panel:gap-3'
+const wideContentClassName =
+  'w-full max-w-md shrink @min-[64rem]/settings-panel:max-w-xl @max-[48rem]/settings-panel:items-start @max-[48rem]/settings-panel:justify-start'
+
+/**
+ * One labelled setting: label and help on the left, the control on the right. Stacks in narrow panels.
+ * `wide` is for controls that need room, such as a picker or a text area: those stack in mid-width panels too.
+ */
 export const SettingsField = ({
   className,
   contentClassName,
+  wide = false,
   ...props
-}: Omit<ComponentProps<typeof FormField>, 'layout' | 'surface'>) => (
+}: Omit<ComponentProps<typeof FormField>, 'layout' | 'surface'> & { wide?: boolean }) => (
   <FormField
     {...props}
     layout='horizontal'
-    className={cn(rowClassName, stackedRowClassName, className)}
+    className={cn(rowClassName, stackedRowClassName, wide && wideStackedRowClassName, className)}
     contentClassName={cn(
       '@max-[34rem]/settings-panel:items-start @max-[34rem]/settings-panel:justify-start',
+      wide && wideContentClassName,
       contentClassName
     )}
   />

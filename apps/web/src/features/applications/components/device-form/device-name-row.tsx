@@ -71,7 +71,7 @@ export const DeviceNameRow = ({
     <div
       className={cn(
         'flex min-w-0 items-center justify-between gap-4 px-5 py-4 max-sm:px-4 touch:py-5',
-        '@max-[34rem]/settings-panel:flex-col @max-[34rem]/settings-panel:items-stretch @max-[34rem]/settings-panel:gap-3'
+        '@max-[48rem]/settings-panel:flex-col @max-[48rem]/settings-panel:items-stretch @max-[48rem]/settings-panel:gap-3'
       )}
     >
       <div className='flex min-w-0 flex-1 items-center gap-3'>
@@ -112,14 +112,14 @@ export const DeviceNameRow = ({
           {icon.error ? <p className='text-xs leading-4 text-danger touch:text-sm/5'>{icon.error}</p> : null}
         </div>
       </div>
-      <div className='flex w-full max-w-md min-w-0 items-center gap-1 @min-[64rem]/settings-panel:max-w-xl @max-[34rem]/settings-panel:max-w-none'>
+      <div className='flex w-full max-w-md min-w-0 flex-wrap items-center gap-1 @min-[64rem]/settings-panel:max-w-xl @max-[48rem]/settings-panel:max-w-none'>
         {loading ? (
           <Skeleton className='touch-control h-9 w-full' />
         ) : (
           <Input
             ref={inputRef}
             id={id}
-            className='touch-control min-w-0 flex-1 aria-invalid:border-danger'
+            className='touch-control min-w-40 flex-1 aria-invalid:border-danger'
             value={name}
             required
             aria-required='true'

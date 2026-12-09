@@ -17,8 +17,6 @@ import type { DeviceDisplayValues } from '@/features/applications/components/dev
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { PlatformImage } from '@/shared/contracts/platform'
 
-const wideControlClassName = 'w-full max-w-md @min-[64rem]/settings-panel:max-w-xl'
-
 type AppManageEnvironmentSectionProps = {
   app: AppDefinition
   images: PlatformImage[]
@@ -117,7 +115,7 @@ export const AppManageEnvironmentSection = ({
               : describeImage(images, containerImage)
           }
           modified={containerImageModified}
-          contentClassName={wideControlClassName}
+          wide
         >
           <RuntimeImagePicker
             allowCustomReference
