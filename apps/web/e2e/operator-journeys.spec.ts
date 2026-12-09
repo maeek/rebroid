@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
 import { filterGrid } from './filter-grid'
 
@@ -189,33 +188,6 @@ test('connected device actions are visible in the notice and header', async ({ p
   } finally {
     request.resolve()
   }
-})
-
-test('external device search finds a live screen and its connection details', async ({ page }) => {
-  await page.goto('/skeleton-contract-test?editor=external-device-gallery')
-  const gallery = page.getByRole('region', { name: 'Registered devices' })
-  await filterGrid(page, 'phone 20')
-  const tile = gallery.getByRole('link', { name: 'Open live screen — Lab phone 20' })
-  await expect(tile).toBeInViewport()
-  await expect(tile).toHaveAccessibleDescription('Verified and connected')
-  await expect(tile).toHaveAttribute(
-    'href',
-    '/devices/external/00000000-0000-4000-8000-000000000020?attachment=10000000-0000-4000-8000-000000000020'
-  )
-  const details = gallery.getByRole('link', { name: 'Connection details — Lab phone 20' })
-  await expect(details).toBeInViewport()
-  await expect(details).toHaveAttribute(
-    'href',
-    '/devices/external/00000000-0000-4000-8000-000000000020?view=connection'
-  )
-  await filterGrid(page, 'phone 02')
-  await expect(gallery.getByRole('link', { name: 'Connect… — Lab phone 02' })).toBeVisible()
-  await expect(gallery.getByRole('link', { name: /Open live screen/ })).toHaveCount(0)
-  await filterGrid(page, 'missing')
-  await expect(gallery.getByRole('status')).toHaveText('No devices match this search.')
-  await page.getByRole('button', { name: 'Remove Contains text filter' }).click()
-  await expect(gallery.getByRole('listitem')).toHaveCount(20)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
 })
 
 test('workflow rows keep the latest run and failure action on one line', async ({ page }) => {
@@ -452,52 +424,6 @@ test('resource navigation stays flat and streaming controls open beside the view
   await page.screenshot({ path: `/tmp/rebroid-shared-sheet-${test.info().project.name}.png`, animations: 'disabled' })
   await page.keyboard.press('Escape')
   await expect(settings).toBeFocused()
-})
-
-test('operations stays bounded and readable with many failing apps', async ({ page }) => {
-  await page.goto('/skeleton-contract-test?editor=operations')
-  await expect(page.getByRole('navigation', { name: /breadcrumb/i })).toHaveCount(0)
-  for (const width of [390, 768, 1440, 2048]) {
-    await page.setViewportSize({ width, height: 1000 })
-    const failures = page.getByRole('region', { name: `${inventoryLabels.managed} needing attention`, exact: true })
-    await expect(failures.getByRole('listitem')).toHaveCount(0)
-    await expect(failures.getByRole('link')).toHaveCount(1)
-    await expect(failures.getByText('128', { exact: true })).toBeVisible()
-    await expect(
-      failures.getByRole('link', { name: `View affected ${inventoryLabels.managed.toLowerCase()}` })
-    ).toHaveAttribute('href', '/devices?status=error')
-    const appOperations = page.getByRole('region', { name: 'Inventory operations' })
-    const activeRuns = page.getByRole('region', { name: 'Active workflow runs' })
-    await expect(appOperations.getByRole('listitem')).toHaveCount(0)
-    await expect(appOperations.getByText('2', { exact: true })).toBeVisible()
-    await expect(
-      appOperations.getByRole('link', { name: `View ${inventoryLabels.managed.toLowerCase()} in progress` })
-    ).toHaveAttribute('href', '/devices?status=working')
-    await expect(activeRuns.getByRole('listitem')).toHaveCount(1)
-    await expect(activeRuns.getByText('1', { exact: true })).toBeVisible()
-    await expect(activeRuns.getByRole('link', { name: 'View active runs' })).toHaveAttribute(
-      'href',
-      '/automations/runs/active'
-    )
-    await expect(page.getByRole('link', { name: inventoryLabels.managed, exact: true })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'All workflows', exact: true })).toHaveAttribute('href', '/automations')
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-    const attention = (await failures.boundingBox())!
-    const activity = (await appOperations.boundingBox())!
-    if (width >= 768) expect(attention.x + attention.width).toBeLessThanOrEqual(activity.x + 1)
-    else expect(attention.y + attention.height).toBeLessThanOrEqual(activity.y + 1)
-    for (const theme of ['light', 'dark', 'oled']) {
-      await page.evaluate(value => {
-        document.documentElement.className = value
-      }, theme)
-      const panel = page.getByRole('region', { name: 'Operations', exact: true }).locator('[data-level="panel"]')
-      await expect(panel).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
-      await page.screenshot({
-        path: `/tmp/rebroid-operations-${width}-${theme}-${test.info().project.name}.png`,
-        fullPage: true
-      })
-    }
-  }
 })
 
 test('active workflow runs lists queued and running executions with their trace links', async ({ page }) => {

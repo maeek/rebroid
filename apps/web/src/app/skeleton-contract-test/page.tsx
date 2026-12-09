@@ -19,7 +19,6 @@ import {
   ExternalDetailConnection,
   ExternalDeviceAgent
 } from '@/features/applications/pages/external-devices/device-detail-tools'
-import { ExternalDevicesPage } from '@/features/applications/pages/external-devices/page-client'
 import { StartupTimingsPreview } from '@/features/applications/viewer/diagnostics/startup-timings-preview'
 import { PinnedViewerProvider } from '@/features/applications/viewer/mini-player/pinned-viewer-provider'
 import {
@@ -39,7 +38,6 @@ import { ActiveWorkflowRunsPage } from '@/features/automations/pages/active-work
 import { AllRunsContent, AllRunsLoading } from '@/features/automations/pages/active-workflow-runs/all-runs-content'
 import { WebhooksPage, WebhooksPageSkeleton } from '@/features/automations/pages/webhooks/page'
 import { historyQueryFromSearchParams } from '@/features/automations/pages/workflow-grid-query'
-import { PlatformOperationsPreview } from '@/features/platform/components/platform-operations-preview'
 import { PlatformOverviewPageClient } from '@/features/platform/components/platform-overview-page-client'
 import {
   OverviewLandingSkeleton,
@@ -54,7 +52,6 @@ import { RuntimeContainersPageClient } from '@/features/platform/components/runt
 import { SkeletonContractFixture } from '@/features/platform/components/skeleton-contract-fixture'
 import { FirewallPageClient } from '@/features/platform/pages/firewall/page-client'
 import { FirewallPageLoading } from '@/features/platform/pages/firewall/page-loading'
-import { OverviewCreationButtons } from '@/features/platform/pages/platform-overview/creation-buttons'
 import { ImageBuilderPreview } from '@/features/platform/pages/runtime-image-builder/image-builder-preview'
 import {
   FeaturesPreview,
@@ -374,37 +371,6 @@ export default async function SkeletonContractPage({
         />
       </ConsoleShellPreview>
     )
-  if (editor === 'external-device-gallery')
-    return (
-      <ConsoleShellPreview
-        manifest={inventoryPreviewManifest}
-        canEnrollExternalDevices
-      >
-        <ExternalDevicesPage
-          availability={{ enabled: true, status: 'available' }}
-          administrator={false}
-          canEnroll
-          canConnect
-          userId='preview-owner'
-          initialDevices={Array.from({ length: 20 }, (_, i) => ({
-            id: '00000000-0000-4000-8000-' + String(i + 1).padStart(12, '0'),
-            kind: 'external',
-            transport: 'tcp',
-            name: 'Lab phone ' + String(i + 1).padStart(2, '0'),
-            ownerUserId: 'preview-owner',
-            createdAt: '2026-01-01T12:00:00Z',
-            connection: {
-              state: i === 1 ? 'disconnected' : 'ready',
-              attachmentId: i === 1 ? null : '10000000-0000-4000-8000-' + String(i + 1).padStart(12, '0'),
-              attemptId: null,
-              observedAt: null,
-              failure: null,
-              displaySize: i === 2 ? { width: 1920, height: 1080 } : undefined
-            }
-          }))}
-        />
-      </ConsoleShellPreview>
-    )
   if (editor === 'containers-large' || editor === 'workspace-search-containers') {
     const Shell = editor === 'workspace-search-containers' ? WorkspaceSearchPreview : ConsoleShellPreview
     const items = Array.from({ length: 240 }, (_, index) => {
@@ -450,12 +416,7 @@ export default async function SkeletonContractPage({
         <PlatformOverviewPageClient
           ownerId='preview'
           administrator
-          creationActions={
-            <OverviewCreationButtons
-              canCreate
-              canEnroll
-            />
-          }
+          addDevice={{ href: '/devices/new', label: 'Add device' }}
         />
       </ConsoleShellPreview>
     )
@@ -722,7 +683,6 @@ export default async function SkeletonContractPage({
         loading
       />
     )
-  if (editor === 'operations') return <PlatformOperationsPreview />
   if (editor === 'runtime') return <RuntimeSettingsPreview />
   if (editor === 'runtime-loading') return <PlatformRuntimePageSkeleton />
   if (editor === 'app-resource') return <AppResourcePreview activity={<AppActivityPreview />} />

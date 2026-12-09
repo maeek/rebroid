@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 
 test('remaining inventories show one failure without dependent controls or requests', async ({ page }) => {
   for (const [editor, title] of [
@@ -107,7 +106,20 @@ test('overview hides unavailable cards, recovers, and retains data on subsequent
     containers: []
   }
   for (const [path, data] of [
-    ['platform/operations', { failedCount: 0, pendingCount: 0, activeRunCount: 0 }],
+    [
+      'platform/operations',
+      {
+        collectedAt: '2026-12-09T10:00:00Z',
+        failedCount: 0,
+        pendingCount: 0,
+        runningCount: 2,
+        deviceCount: 3,
+        activeRunCount: 0,
+        activeRuns: [],
+        workflowCatalogAvailable: true
+      }
+    ],
+    ['platform/activity', []],
     ['platform/resources', resources],
     ['devices/recent', []]
   ] as const) {
@@ -119,30 +131,22 @@ test('overview hides unavailable cards, recovers, and retains data on subsequent
     )
   }
   await page.goto('/skeleton-contract-test?editor=overview')
-  await expect(page.getByText('Operations unavailable', { exact: true })).toBeVisible()
+  await expect(page.getByText('Status unavailable', { exact: false })).toBeVisible({ timeout: 15000 })
+  await expect(page.getByText('Workflow runs unavailable', { exact: true })).toBeVisible()
+  await expect(page.getByText('Recent activity unavailable', { exact: true })).toBeVisible()
   await expect(page.getByText('Capacity unavailable', { exact: true })).toBeVisible({ timeout: 15000 })
-  await expect(page.getByText('Managed container CPU', { exact: true })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: `${inventoryLabels.managed} needing attention` })).toHaveCount(0)
   await expect(page.getByText(/Container stats are sampled/)).toHaveCount(0)
   await page.screenshot({ path: `/tmp/rebroid-overview-outage-${test.info().project.name}.png`, fullPage: true })
   unavailable = false
   await page.getByRole('button', { name: 'Refresh', exact: true }).click()
   await expect(page.getByText('12.0%')).toBeVisible()
-  await expect(
-    page
-      .getByRole('region', { name: `${inventoryLabels.managed} needing attention` })
-      .getByText(`No ${inventoryLabels.managed.toLowerCase()} need attention`, { exact: true })
-  ).toBeVisible()
+  await expect(page.getByText('All clear', { exact: true })).toBeVisible()
+  await expect(page.getByText('2 of 3 virtual devices running', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled()
   unavailable = true
   await page.getByRole('button', { name: 'Refresh', exact: true }).click()
-  await expect(page.getByText('Operations could not be refreshed')).toBeVisible()
+  await expect(page.getByText('Couldn’t refresh', { exact: true })).toBeVisible()
   await expect(page.getByText('Capacity could not be refreshed')).toBeVisible({ timeout: 15000 })
   await expect(page.getByText('12.0%')).toBeVisible()
-  await expect(
-    page
-      .getByRole('region', { name: `${inventoryLabels.managed} needing attention` })
-      .getByText(`No ${inventoryLabels.managed.toLowerCase()} need attention`, { exact: true })
-  ).toBeVisible()
-  await expect(page.getByText(/Showing the last loaded snapshot/)).toBeVisible()
+  await expect(page.getByText('All clear', { exact: true })).toBeVisible()
 })

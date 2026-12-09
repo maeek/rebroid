@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { galleryPreviewApplications } from '../src/features/applications/list/apps-gallery-preview-data'
 import { actionOk } from '../src/shared/actions/action-result'
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 
 const recentApps = [
   { id: 'recent-2', name: 'Warehouse scanner', openedAt: 200, status: 'stopped' },
@@ -267,28 +266,20 @@ test('a touch hold opens tile actions and a swipe leaves selection inactive', as
   await expect(tile).toBeVisible()
 })
 
-test('overview keeps refresh in the first row as device actions load on narrow screens', async ({ page }) => {
+test('overview keeps refresh and Add device in the title row on narrow screens', async ({ page }) => {
   const overview = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Overview', exact: true }) })
-  const create = overview.getByRole('link', { name: 'New virtual device' })
-  const connect = overview.getByRole('link', { name: 'Connect device', exact: true })
+  const add = overview.getByRole('link', { name: 'Add device' })
   const refresh = overview.getByRole('button', { name: 'Refresh' })
   for (const width of [320, 390, 440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/skeleton-contract-test?editor=overview')
-    await expect(create).toHaveAttribute('href', '/devices/new?kind=managed')
-    await expect(connect).toHaveAttribute('href', '/devices/new?kind=external')
+    await expect(add).toHaveAttribute('href', '/devices/new')
     await expect(refresh).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
-    const [createBox, connectBox, refreshBox] = await Promise.all([
-      create.boundingBox(),
-      connect.boundingBox(),
-      refresh.boundingBox()
-    ])
-    const rowCenter = createBox!.y + createBox!.height / 2
-    expect(connectBox!.y + connectBox!.height / 2, `Connect device at ${width}px`).toBeCloseTo(rowCenter)
+    const [addBox, refreshBox] = await Promise.all([add.boundingBox(), refresh.boundingBox()])
     const title = await overview.getByRole('heading', { name: 'Overview', exact: true }).boundingBox()
     expect(refreshBox!.y + refreshBox!.height / 2).toBeCloseTo(title!.y + title!.height / 2)
-    expect(createBox!.y).toBeGreaterThanOrEqual(refreshBox!.y + refreshBox!.height)
+    expect(addBox!.x + addBox!.width).toBeLessThanOrEqual(width)
     expect(refreshBox!.x + refreshBox!.width).toBeLessThanOrEqual(width)
     await page.goto('/skeleton-contract-test?editor=workspace-search-overview')
     await expect(refresh).toBeDisabled()
@@ -311,7 +302,16 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
     route.fulfill({
       json: {
         ok: true,
-        data: { failedCount: 0, pendingCount: 0, activeRunCount: 0 },
+        data: {
+          collectedAt: '2026-12-09T10:00:00Z',
+          failedCount: 0,
+          pendingCount: 0,
+          runningCount: 0,
+          deviceCount: 2,
+          activeRunCount: 0,
+          activeRuns: [],
+          workflowCatalogAvailable: true
+        },
         requestId: 'preview'
       }
     })
@@ -325,25 +325,14 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   await page.setViewportSize({ width: 2048, height: 1000 })
   await page.goto('/skeleton-contract-test?editor=overview')
   await expect(page.getByRole('heading', { name: 'Apps and devices' })).toHaveCount(0)
-  const recent = page.getByRole('region', { name: 'Recently opened', exact: true })
-  const shortcuts = recent.locator('a[href^="/devices/"]')
+  const recent = page.getByRole('region', { name: 'Recent devices', exact: true })
+  const shortcuts = recent.locator('[data-app-tile] a[href^="/devices/"]')
   await expect(shortcuts).toHaveCount(2)
   await expect(shortcuts.first()).toContainText('Warehouse scanner')
   await expect(shortcuts.first()).toHaveAttribute('href', '/devices/recent-2')
-  const overviewTile = (await recent.locator('[data-app-tile]').first().boundingBox())!
-  expect(overviewTile.width).toBeGreaterThanOrEqual(240)
-  await expect(shortcuts.nth(1)).toContainText('Operations')
-  await expect(shortcuts.nth(1)).toContainText('Administrator view')
-  await shortcuts.nth(1).hover()
-  await recent.getByRole('button', { name: 'Actions for Inventory worker · Operations' }).click()
-  const menu = page.getByRole('menu', { name: 'Actions for Inventory worker · Operations' })
-  await expect(menu.getByRole('menuitem', { name: 'Copy to my apps' })).toBeVisible()
-  await expect(menu.getByRole('menuitem', { name: 'Configuration' })).toHaveAttribute(
-    'href',
-    '/devices/recent-1?view=configuration'
-  )
-  await page.keyboard.press('Escape')
-  await expect(menu).toBeHidden()
+  await expect(shortcuts.nth(1)).toContainText('Inventory worker')
+  // Recent devices stand as phone frames, the same tiles as the Devices page, with Add device last.
+  await expect(recent.getByRole('link', { name: 'Add device' })).toHaveAttribute('href', '/devices/new')
   for (const width of [320, 390, 768, 820, 1024, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
@@ -355,9 +344,10 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   }
   apps = []
   await page.reload()
-  await expect(recent).toContainText('you can find it here.')
+  await expect(recent.locator('[data-app-tile]')).toHaveCount(0)
+  await expect(recent.getByRole('link', { name: 'Add device' })).toBeVisible()
   unavailable = true
   await page.reload()
   await expect(recent).toContainText('Recently opened devices could not be loaded', { timeout: 15_000 })
-  await expect(recent.getByRole('link', { name: inventoryLabels.managed })).toHaveAttribute('href', '/devices')
+  await expect(recent.getByRole('link', { name: 'All devices' })).toHaveAttribute('href', '/devices')
 })
