@@ -11,7 +11,11 @@ import type { PublicUser } from '@/shared/contracts/auth-user'
 import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 
 vi.mock('next/headers', () => ({ headers: vi.fn() }))
-vi.mock('next/navigation', () => ({ redirect: vi.fn(), usePathname: () => '/devices' }))
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn(),
+  usePathname: () => '/devices',
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() })
+}))
 vi.mock('next/server', () => ({ connection: vi.fn() }))
 vi.mock('@/server/auth/authorization', () => ({ getAuthenticatedUser: vi.fn() }))
 vi.mock('./features', () => ({ loadFeatureFlags: vi.fn() }))

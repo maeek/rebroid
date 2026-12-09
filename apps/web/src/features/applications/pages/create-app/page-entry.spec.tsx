@@ -1,6 +1,4 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ExternalDevicesPage } from '@/features/applications/pages/external-devices/page-client'
-import { RegisterDevicePageEntry } from '@/features/applications/pages/register-device/page-entry'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { CreateAppPageEntry } from './page-entry'
 
@@ -25,10 +23,9 @@ describe('app creation and device registration', () => {
 
     expect((await CreateAppPageEntry()).type).toBe(OrchestratorPageBoundary)
     expect(loadExternalDeviceInventory).not.toHaveBeenCalled()
-    await expect(RegisterDevicePageEntry()).rejects.toThrow('Redirect to /devices')
   })
 
-  it('uses its own enrollment permission and broker check for devices', async () => {
+  it('keeps app creation closed to operators who can only enroll devices', async () => {
     getCurrentUserContext.mockResolvedValue({ permissions: { 'devices:enroll-external': true } })
     loadExternalDeviceInventory.mockResolvedValue({
       devices: [],
@@ -40,8 +37,6 @@ describe('app creation and device registration', () => {
     })
 
     await expect(CreateAppPageEntry()).rejects.toThrow('Redirect to /devices')
-    const page = await RegisterDevicePageEntry()
-    expect(page).toMatchObject({ type: ExternalDevicesPage, props: { openRegistration: true } })
-    expect(loadExternalDeviceInventory).toHaveBeenCalledOnce()
+    expect(loadExternalDeviceInventory).not.toHaveBeenCalled()
   })
 })

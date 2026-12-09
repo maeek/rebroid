@@ -82,7 +82,7 @@ const resolveBoundary = async (entry: ReactNode | Promise<ReactNode>) => {
 
 describe('runtime page outage matrix', () => {
   it.each([
-    ['Overview', () => PlatformOverviewPageEntry({})],
+    ['Overview', () => PlatformOverviewPageEntry()],
     [inventoryLabels.create, () => CreateAppPageEntry()],
     ['Build Google Play image', () => RuntimeImageBuilderPageEntry()],
     ['Build custom image', () => CustomRuntimeImageBuilderPageEntry()],
@@ -101,13 +101,12 @@ describe('runtime page outage matrix', () => {
 
   it('shows permitted Overview actions without requesting platform health for a regular account', async () => {
     currentUser.mockResolvedValueOnce({ id: 'preview-operator', isPlatformAdmin: false })
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        {await PlatformOverviewPageEntry({ creationActions: <button>Create app</button> })}
-      </QueryClientProvider>
-    )
+    render(<QueryClientProvider client={new QueryClient()}>{await PlatformOverviewPageEntry()}</QueryClientProvider>)
     expect(screen.getByRole('heading', { name: 'Overview' })).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Create app' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Create virtual device' })).toHaveAttribute(
+      'href',
+      '/devices/new?kind=managed'
+    )
     expect(screen.queryByText('Capacity')).toBeNull()
     expect(health).not.toHaveBeenCalled()
   })

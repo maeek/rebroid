@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { OverviewCreationActions } from '@/features/platform/pages/platform-overview/creation-actions'
+import { loadOverviewAddDevice } from '@/features/platform/pages/platform-overview/creation-actions'
+import { OverviewAddDeviceButton } from '@/features/platform/pages/platform-overview/creation-buttons'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { readDeviceShortcutOptions, readShortcuts } from '@/server/shortcuts/queries'
@@ -38,9 +39,8 @@ beforeEach(() => {
 it('keeps actionable destinations on Overview when the operator cannot run workflows', async () => {
   setAccess({ 'applications:create': true, 'devices:enroll-external': true })
   render(await PersonalShortcuts({ scope: 'all' }))
-  render(await OverviewCreationActions())
-  expect(screen.getByRole('link', { name: 'New virtual device' })).toHaveAttribute('href', '/devices/new?kind=managed')
-  expect(screen.getByRole('link', { name: 'Connect device' })).toHaveAttribute('href', '/devices/new?kind=external')
+  render(<OverviewAddDeviceButton action={await loadOverviewAddDevice()} />)
+  expect(screen.getByRole('link', { name: 'Add device' })).toHaveAttribute('href', '/devices/new')
   expect(screen.getByRole('button', { name: 'New shortcut' })).toBeEnabled()
   expect(readShortcuts).toHaveBeenCalled()
 })
@@ -53,9 +53,8 @@ it.each([
   async ({ permissions, external }) => {
     setAccess(permissions, false, external)
     render(await PersonalShortcuts({ scope: 'all' }))
-    render(await OverviewCreationActions())
-    expect(screen.queryByRole('link', { name: 'New virtual device' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Connect device' })).not.toBeInTheDocument()
+    render(<OverviewAddDeviceButton action={await loadOverviewAddDevice()} />)
+    expect(screen.queryByRole('link', { name: /device/i })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'New shortcut' })).toBeEnabled()
     expect(readShortcuts).toHaveBeenCalled()
   }

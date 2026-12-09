@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
+import { ConnectDeviceProvider } from '@/features/applications/connect-device/connect-device-dialog'
 import { SessionStatusMonitor } from '@/features/auth/session-status-monitor'
 import { WorkspaceSearchProvider } from '@/features/shell/search/workspace-search-provider'
 import { getAuthenticatedUser } from '@/server/auth/authorization'
@@ -34,7 +35,7 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
           key={user.id + '-' + user.sessionVersion}
           user={toShellUser(user)}
         >
-          {children}
+          <ConnectDeviceProvider>{children}</ConnectDeviceProvider>
         </WorkspaceSearchProvider>
       )}
     </FeatureFlagsProvider>
