@@ -1,52 +1,116 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import { IconPlayerStopFilled, IconTrash } from '@tabler/icons-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { IconDeviceMobile, IconDots, IconPlayerStopFilled, IconRefresh, IconTrash } from '@tabler/icons-react'
+import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ContainerStateBadge } from '@/features/platform/components/runtime-containers-table-parts'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { useContainerDetailContext, useContainerDetailControllerContext } from './container-detail-context'
+import { canRestartThroughDevice, formatUptime, type ContainerPendingAction } from './container-detail-utils'
 import type { PlatformContainerSummary } from '@/shared/contracts/platform'
+
+type Container = PlatformContainerSummary['container']
+
+/** Rendered after mount so the server and the first client paint agree; then ticks once a minute. */
+const useUptime = (startedAt: string | null, running: boolean) => {
+  const [now, setNow] = useState<number | null>(null)
+  useEffect(() => {
+    if (!running || !startedAt) return
+    const tick = () => setNow(Date.now())
+    tick()
+    const timer = setInterval(tick, 60_000)
+    return () => clearInterval(timer)
+  }, [running, startedAt])
+  const started = startedAt ? Date.parse(startedAt) : Number.NaN
+  return running && now !== null && !Number.isNaN(started) ? formatUptime(now - started) : null
+}
 
 const ContainerActions = ({
   container,
   onAction
 }: {
-  container?: PlatformContainerSummary['container']
-  onAction?: (action: 'stop' | 'remove') => void
+  container?: Container
+  onAction?: (action: ContainerPendingAction) => void
 }) => {
+  const running = container?.state === 'running'
   return (
-    <div className='flex flex-wrap gap-2'>
-      <Button
-        type='button'
-        variant='secondary'
-        disabled={!onAction || container?.state !== 'running'}
-        onClick={() => onAction?.('stop')}
-      >
-        <IconPlayerStopFilled className='size-4' />
-        Stop
-      </Button>
-      <Button
-        type='button'
-        variant='danger'
-        disabled={!onAction}
-        onClick={() => onAction?.('remove')}
-      >
-        <IconTrash className='size-4' />
-        Remove
-      </Button>
+    <div className='flex flex-wrap items-center gap-2'>
+      {container && canRestartThroughDevice(container) ? (
+        <Button
+          type='button'
+          variant='secondary'
+          disabled={!onAction}
+          onClick={() => onAction?.('restart')}
+        >
+          <IconRefresh className='size-4' />
+          Restart
+        </Button>
+      ) : null}
+      {running || !container?.applicationId ? (
+        <Button
+          type='button'
+          variant='secondary'
+          disabled={!onAction || !running}
+          onClick={() => onAction?.('stop')}
+        >
+          <IconPlayerStopFilled className='size-4' />
+          Stop
+        </Button>
+      ) : (
+        <Button
+          asChild
+          variant='secondary'
+        >
+          <Link href={`/devices/${encodeURIComponent(container.applicationId)}`}>
+            <IconDeviceMobile className='size-4' />
+            Start from device
+          </Link>
+        </Button>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type='button'
+            variant='secondary'
+            size='icon-md'
+            disabled={!onAction}
+            aria-label='More container actions'
+            className='aria-expanded:bg-control-border aria-expanded:hover:bg-control-border'
+          >
+            <IconDots
+              aria-hidden
+              className='size-4'
+            />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align='end'
+          className='min-w-44'
+        >
+          <DropdownMenuItem
+            className='gap-2 text-danger'
+            onSelect={() => onAction?.('remove')}
+          >
+            <IconTrash className='size-4' />
+            Remove
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   )
 }
 
 export const ContainerResourceHeader = () => {
-  const { container } = useContainerDetailContext()
+  const { container, startedAt } = useContainerDetailContext()
   const { setPendingAction } = useContainerDetailControllerContext()
   return (
     <ContainerResourceHeading
       container={container}
+      startedAt={startedAt}
       actions={
         <ContainerActions
           container={container}
@@ -59,11 +123,14 @@ export const ContainerResourceHeader = () => {
 
 export const ContainerResourceHeading = ({
   container,
+  startedAt = null,
   actions
 }: {
-  container?: PlatformContainerSummary['container']
+  container?: Container
+  startedAt?: string | null
   actions?: ReactNode
 }) => {
+  const uptime = useUptime(startedAt, container?.state === 'running')
   return (
     <PageHeader
       section={{ label: 'Docker' }}
@@ -73,11 +140,16 @@ export const ContainerResourceHeading = ({
       badges={
         <>
           {!container ? <Skeleton className='h-5 w-24' /> : null}
-          {container?.managed ? <Badge variant='success'>managed</Badge> : null}
           {container ? <ContainerStateBadge state={container.state} /> : null}
+          {container?.managed ? <Badge variant='success'>managed</Badge> : null}
         </>
       }
-      meta={<span className='font-mono'>{container?.shortId ?? <Skeleton className='h-4 w-24' />}</span>}
+      meta={
+        <span className='inline-flex flex-wrap gap-x-2'>
+          <span className='font-mono'>{container?.shortId ?? <Skeleton className='h-4 w-24' />}</span>
+          {uptime ? <span>· up {uptime}</span> : null}
+        </span>
+      }
       actions={actions ?? <ContainerActions />}
     />
   )

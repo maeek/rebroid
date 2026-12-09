@@ -63,9 +63,7 @@ describe('runtime resource header actions', () => {
   it('places image removal beside its heading and opens confirmation before mutating', () => {
     render(<RuntimeImageDetail details={imageDetails} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('runtime:latest')
-    expect(
-      within(screen.getByRole('region', { name: 'Overview' })).queryByRole('button', { name: 'Remove' })
-    ).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Image' })).queryByRole('button', { name: 'Remove' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     expect(screen.getByRole('dialog', { name: 'Remove “runtime:latest”?' })).toBeVisible()
     expect(removePlatformImageAction).not.toHaveBeenCalled()
@@ -109,9 +107,7 @@ describe('runtime resource header actions', () => {
   it('places network removal in its header and keeps the confirmation step', () => {
     render(<RuntimeNetworkDetail details={networkDetails} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Private network')
-    expect(
-      within(screen.getByRole('region', { name: 'Overview' })).queryByRole('button', { name: 'Remove' })
-    ).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Network' })).queryByRole('button', { name: 'Remove' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     expect(screen.getByRole('dialog', { name: 'Remove “Private network”?' })).toBeVisible()
     expect(removePlatformNetworkAction).not.toHaveBeenCalled()
@@ -124,5 +120,8 @@ describe('runtime resource header actions', () => {
       />
     )
     expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Remove' })).toHaveAccessibleDescription(
+      'Detach 1 container to remove this network'
+    )
   })
 })

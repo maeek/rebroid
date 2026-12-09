@@ -8,7 +8,7 @@ import {
 import type { ContainerResourceView } from '@/shared/model/container-resource-href'
 
 export const loadRuntimeContainerDetailPageData = async (id: string, view: ContainerResourceView = 'overview') => {
-  if (view === 'overview') return { view, details: await getPlatformContainerAction(id) }
+  if (view === 'overview' || view === 'inspect') return { view, details: await getPlatformContainerAction(id) }
 
   await requireAdmin()
   const summary = await orchestratorPlatformClient.getPlatformContainerSummary(id)

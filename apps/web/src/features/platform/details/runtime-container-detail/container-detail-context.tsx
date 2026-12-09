@@ -8,20 +8,27 @@ import type { PlatformContainerSummary } from '@/shared/contracts/platform'
 type ContainerDetailContextValue = {
   controller: ReturnType<typeof useContainerDetailController>
   container: PlatformContainerSummary['container']
+  startedAt: string | null
 }
 
 const ContainerDetailContext = createContext<ContainerDetailContextValue | null>(null)
 
 export const ContainerDetailProvider = ({
   children,
-  container
+  container,
+  startedAt
 }: {
   children: ReactNode
   container: PlatformContainerSummary['container']
+  startedAt: string | null
 }) => {
   const controller = useContainerDetailController(container)
 
-  return <ContainerDetailContext.Provider value={{ controller, container }}>{children}</ContainerDetailContext.Provider>
+  return (
+    <ContainerDetailContext.Provider value={{ controller, container, startedAt }}>
+      {children}
+    </ContainerDetailContext.Provider>
+  )
 }
 
 export const useContainerDetailContext = () => {

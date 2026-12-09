@@ -9,6 +9,10 @@ import {
 import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import {
+  requestApplicationStartAction,
+  requestApplicationStopAction
+} from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
+import {
   removePlatformContainerAction,
   stopPlatformContainerAction
 } from '@/server/orchestrator/platform/container-actions'
@@ -30,6 +34,14 @@ export const useContainerDetailController = (container: PlatformContainerSummary
       stop: async () => {
         unwrapActionResult(await stopPlatformContainerAction(container.id))
         toast({ title: 'Container stopped' })
+        router.refresh()
+      },
+      restart: async () => {
+        const { applicationId } = container
+        if (!applicationId) throw new Error('Only device runtimes can be restarted here.')
+        unwrapActionResult(await requestApplicationStopAction(applicationId))
+        unwrapActionResult(await requestApplicationStartAction(applicationId))
+        toast({ title: 'Device restarted' })
         router.refresh()
       },
       remove: async () => {

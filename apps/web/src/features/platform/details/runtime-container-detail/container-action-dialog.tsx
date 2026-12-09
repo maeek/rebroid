@@ -12,6 +12,8 @@ import {
   getActionButtonLabel
 } from '@/features/platform/details/runtime-container-detail/container-detail-utils'
 
+const pendingLabels = { stop: 'Stopping…', restart: 'Restarting…', remove: 'Removing…' } as const
+
 export const ContainerActionDialog = () => {
   const { container } = useContainerDetailContext()
   const { closeActionDialog, forceRemove, isActing, pendingAction, runAction, setForceRemove } =
@@ -24,10 +26,10 @@ export const ContainerActionDialog = () => {
       open={Boolean(pendingAction)}
       title={`${copy.verb} “${container.names[0] ?? container.shortId}”?`}
       description={copy.description}
-      tone={action === 'stop' ? 'warning' : 'danger'}
+      tone={action === 'remove' ? 'danger' : 'warning'}
       confirmLabel={getActionButtonLabel(action, forceRemove)}
       pending={isActing}
-      pendingLabel={action === 'stop' ? 'Stopping…' : 'Removing…'}
+      pendingLabel={pendingLabels[action]}
       onConfirm={() => void runAction()}
       onOpenChange={open => {
         closeActionDialog(open)

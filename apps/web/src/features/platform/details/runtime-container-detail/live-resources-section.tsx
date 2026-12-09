@@ -1,105 +1,207 @@
 'use client'
 
-import { IconRefresh } from '@tabler/icons-react'
-import { MutationButton } from '@/components/ui/mutation-button'
+import { useState, type ReactNode } from 'react'
+import { IconPlayerPauseFilled, IconPlayerPlayFilled, IconTrash } from '@tabler/icons-react'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Visible } from '@/components/ui/visible'
-import { useContainerDetailContext } from '@/features/platform/details/runtime-container-detail/container-detail-context'
-import {
-  containerStatsRefreshIntervalMs,
-  formatByteStatsValue,
-  formatCpuStatsValue,
-  formatStatsSample,
-  getCpuStatsHint,
-  getMemoryStatsHint,
-  isStatsRefreshDisabled
-} from '@/features/platform/details/runtime-container-detail/container-detail-utils'
 import { usePollingQuery } from '@/hooks/use-polling-query'
-import { useRefreshConfirmation } from '@/hooks/use-refresh-confirmation'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { cn } from '@/lib/utils'
 import { getPlatformContainerStatsAction } from '@/server/orchestrator/platform/container-actions'
+import { formatPlatformBytes } from '@/shared/ui/platform/platform-detail-parts'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
-import { QuickGlanceCard } from '@/shared/ui/settings/quick-glance-card'
+import { useContainerDetailContext } from './container-detail-context'
+import {
+  containerStatsHistoryLimit,
+  containerStatsSampleIntervalMs,
+  formatByteRate,
+  formatUptime
+} from './container-detail-utils'
+import { LiveResourceChart } from './live-resource-chart'
+import {
+  appendLiveStatsSample,
+  emptyLiveStatsHistory,
+  summarizeLiveStats,
+  type LiveStatsHistory
+} from './live-stats-history'
 import type { PlatformContainerStats } from '@/shared/contracts/platform'
+
+const sampleSeconds = containerStatsSampleIntervalMs / 1000
+
+const LiveResourceCard = ({
+  label,
+  value,
+  detail,
+  chart,
+  loading
+}: {
+  label: string
+  value: ReactNode
+  detail: ReactNode
+  chart: ReactNode
+  loading: boolean
+}) => (
+  <div className='grid min-w-0 content-start gap-2 rounded-control border border-surface-border/60 p-4'>
+    <div className='flex min-w-0 items-baseline justify-between gap-3'>
+      <span className='text-sm font-medium text-foreground-muted'>{label}</span>
+      <span className='min-w-0 truncate text-right font-mono text-lg/6 font-medium tabular-nums'>
+        {loading ? <Skeleton className='h-5 w-16' /> : value}
+      </span>
+    </div>
+    {chart}
+    <span className='min-h-4 truncate text-xs text-foreground-muted tabular-nums'>{loading ? null : detail}</span>
+  </div>
+)
 
 export const LiveResourcesSection = () => {
   const { container } = useContainerDetailContext()
-  const containerState = container.state
-  const {
-    data: stats,
-    error,
-    dataUpdatedAt,
-    isValidating: isRefreshingStats,
-    mutate: refreshStats
-  } = usePollingQuery<PlatformContainerStats>(
+  const [paused, setPaused] = useState(false)
+  const [history, setHistory] = useState<LiveStatsHistory>(emptyLiveStatsHistory)
+  const [recorded, setRecorded] = useState<PlatformContainerStats | undefined>()
+  const { data: stats, error } = usePollingQuery<PlatformContainerStats>(
     ['orchestrator', 'containers', container.id, 'stats'],
     () => getPlatformContainerStatsAction(container.id),
-    { enabled: containerState === 'running', intervalMs: containerStatsRefreshIntervalMs }
+    { enabled: !paused, intervalMs: containerStatsSampleIntervalMs }
   )
-  const refreshConfirmation = useRefreshConfirmation(isRefreshingStats, {
-    version: dataUpdatedAt,
-    succeeded: !error
-  })
+
+  // Record each new sample once. The history is page state only and resets when the page closes.
+  if (stats && stats !== recorded) {
+    setRecorded(stats)
+    setHistory(current => appendLiveStatsSample(current, stats, containerStatsHistoryLimit))
+  }
+
+  const { points } = history
+  const latest = points.at(-1)
+  const summary = summarizeLiveStats(points)
+  const memoryLimit = latest?.memoryLimitBytes ?? null
+  const loading = !latest && !error
   const statsError = error ? getDisplayErrorMessage(error, 'Could not collect live container stats.') : null
 
   return (
     <PlatformResourceSection
       surface='plain'
-      contentClassName='gap-4'
-    >
-      <div className='flex flex-wrap items-center justify-between gap-3'>
-        <div>
-          <h3 className='font-medium'>Live resources</h3>
-          <p className='mt-1 text-sm text-foreground-muted'>Docker stats sampled for this container.</p>
-        </div>
-        <MutationButton
-          type='button'
-          variant='secondary'
-          size='sm'
-          disabled={isStatsRefreshDisabled(containerState, isRefreshingStats)}
-          pending={isRefreshingStats}
-          pendingLabel='Refresh'
-          success={refreshConfirmation.confirmed}
-          successLabel='Updated'
-          onClick={() => {
-            refreshConfirmation.begin()
-            void refreshStats()
-          }}
-        >
-          <IconRefresh
+      title='Live resources'
+      headingSpacing='compact'
+      description={
+        <span className='inline-flex items-center gap-2'>
+          <span
             aria-hidden
-            className='size-4'
+            className={cn(
+              'size-2 rounded-full',
+              paused ? 'bg-foreground-subtle' : 'bg-success motion-safe:animate-pulse'
+            )}
           />
-          Refresh
-        </MutationButton>
-      </div>
+          {paused ? 'Paused' : `Live · every ${sampleSeconds} s`}
+        </span>
+      }
+      actions={
+        <>
+          <Button
+            type='button'
+            variant='secondary'
+            size='sm'
+            aria-pressed={paused}
+            onClick={() => setPaused(value => !value)}
+          >
+            {paused ? (
+              <IconPlayerPlayFilled
+                aria-hidden
+                className='size-4'
+              />
+            ) : (
+              <IconPlayerPauseFilled
+                aria-hidden
+                className='size-4'
+              />
+            )}
+            {paused ? 'Resume' : 'Pause'}
+          </Button>
+          <Button
+            type='button'
+            variant='ghost'
+            size='sm'
+            disabled={points.length === 0}
+            onClick={() => setHistory(emptyLiveStatsHistory)}
+          >
+            <IconTrash
+              aria-hidden
+              className='size-4'
+            />
+            Clear
+          </Button>
+        </>
+      }
+      contentClassName='gap-3'
+    >
       <Visible when={statsError}>
-        <div className='rounded-panel border border-danger/(--feedback-border-opacity) bg-danger/10 p-3 text-sm text-danger'>
+        <div
+          role='alert'
+          className='rounded-panel border border-danger/(--feedback-border-opacity) bg-danger/10 p-3 text-sm text-danger'
+        >
           {statsError}
         </div>
       </Visible>
-      <div className='grid grid-cols-4 gap-3 max-xl:grid-cols-2 max-sm:grid-cols-1'>
-        <QuickGlanceCard
+      <div className='grid min-w-0 gap-3 md:grid-cols-3'>
+        <LiveResourceCard
           label='CPU'
-          value={formatCpuStatsValue(stats)}
-          hint={getCpuStatsHint(containerState)}
+          loading={loading}
+          value={latest ? `${latest.cpuPercent.toFixed(1)}%` : '—'}
+          detail={`avg ${summary.cpuAverage.toFixed(1)}% · peak ${summary.cpuPeak.toFixed(1)}%`}
+          chart={
+            <LiveResourceChart
+              slots={containerStatsHistoryLimit}
+              max={100}
+              series={[{ values: points.map(point => point.cpuPercent), className: 'text-primary' }]}
+            />
+          }
         />
-        <QuickGlanceCard
+        <LiveResourceCard
           label='Memory'
-          value={formatByteStatsValue(stats?.memoryUsageBytes)}
-          hint={getMemoryStatsHint(stats)}
+          loading={loading}
+          value={latest ? formatPlatformBytes(latest.memoryBytes) : '—'}
+          detail={[
+            `peak ${formatPlatformBytes(summary.memoryPeak)}`,
+            memoryLimit ? `limit ${formatPlatformBytes(memoryLimit)}` : 'no Docker limit'
+          ].join(' · ')}
+          chart={
+            <LiveResourceChart
+              slots={containerStatsHistoryLimit}
+              max={memoryLimit ?? undefined}
+              series={[{ values: points.map(point => point.memoryBytes), className: 'text-chart-2' }]}
+            />
+          }
         />
-        <QuickGlanceCard
-          label='Network received'
-          value={formatByteStatsValue(stats?.networkRxBytes)}
-          hint='Summed across container interfaces'
-        />
-        <QuickGlanceCard
-          label='Network transmitted'
-          value={formatByteStatsValue(stats?.networkTxBytes)}
-          hint='Summed across container interfaces'
+        <LiveResourceCard
+          label='Network'
+          loading={loading}
+          value={
+            latest ? (
+              <span className='inline-flex gap-3'>
+                <span className='text-primary'>↓ {formatByteRate(latest.rxBytesPerSecond)}</span>
+                <span className='text-chart-4'>↑ {formatByteRate(latest.txBytesPerSecond)}</span>
+              </span>
+            ) : (
+              '—'
+            )
+          }
+          detail={`total ↓ ${formatPlatformBytes(history.rxBytes)} · ↑ ${formatPlatformBytes(history.txBytes)}`}
+          chart={
+            <LiveResourceChart
+              slots={containerStatsHistoryLimit}
+              series={[
+                { values: points.map(point => point.rxBytesPerSecond), className: 'text-primary' },
+                { values: points.map(point => point.txBytesPerSecond), className: 'text-chart-4' }
+              ]}
+            />
+          }
         />
       </div>
-      <div className='text-xs text-foreground-muted'>{formatStatsSample(containerState, stats)}</div>
+      <p className='text-xs text-foreground-muted'>
+        Sampled every {sampleSeconds} s while this page is open
+        {summary.spanMs > 0 ? ` (${formatUptime(summary.spanMs)} so far)` : ''}. Nothing is stored; the graphs reset
+        when you leave.
+      </p>
     </PlatformResourceSection>
   )
 }

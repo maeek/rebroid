@@ -75,16 +75,16 @@ describe('feature-owned page loading states', () => {
     expect(screen.getByLabelText('Android device')).toBeVisible()
   })
 
-  it.each([RuntimeContainerDetailPageLoading, RuntimeImageDetailPageLoading, RuntimeNetworkDetailPageLoading])(
-    'retains resource details without pretending resources are absent',
-    Component => {
-      renderLoading(<Component />)
-      expect(screen.getByRole('heading', { name: 'Overview' })).toBeVisible()
-      expect(screen.getByRole('heading', { name: 'Raw inspect' })).toBeVisible()
-      expect(screen.queryByText(/No local containers|No networks attached|Live resources/)).toBeNull()
-      expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
-    }
-  )
+  it.each([
+    [RuntimeContainerDetailPageLoading, 'Container', 'More container actions'],
+    [RuntimeImageDetailPageLoading, 'Image', 'Remove'],
+    [RuntimeNetworkDetailPageLoading, 'Network', 'Remove']
+  ] as const)('retains resource panels without pretending resources are absent', (Component, panel, action) => {
+    renderLoading(<Component />)
+    expect(screen.getByRole('heading', { name: panel })).toBeVisible()
+    expect(screen.queryByText(/No local containers|No networks attached|Live resources/)).toBeNull()
+    expect(screen.getByRole('button', { name: action })).toBeDisabled()
+  })
 
   it('shows provider connection fields rather than the model grid for the connection view', () => {
     renderLoading(<ProviderEditorSkeleton view='connection' />)

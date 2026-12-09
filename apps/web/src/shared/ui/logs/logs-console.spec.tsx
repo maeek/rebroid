@@ -20,7 +20,8 @@ describe('LogsConsole', () => {
     const ready = within(output).getByText('Ready', { exact: true })
     expect(ready.style.color).not.toBe('')
     expect(ready.style.fontWeight).toBe('bold')
-    expect(output.textContent).toBe('Ready\n<img>')
+    expect(output.textContent).toBe('Ready<img>')
+    expect(screen.getByText('2 lines')).toBeVisible()
     expect(within(output).queryByRole('link')).not.toBeInTheDocument()
     expect(within(output).queryByRole('img', { hidden: true })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
@@ -109,5 +110,49 @@ describe('LogsConsole', () => {
       />
     )
     expect(output.scrollTop).toBe(12)
+  })
+
+  it('finds matches, steps through them and toggles wrapping', () => {
+    render(
+      <LogsConsole
+        emptyMessage='No logs'
+        log={{ collectedAt: '2026-11-08', output: 'boot ok\nerror: disk\nretry\nERROR again\n' }}
+      />
+    )
+    expect(screen.getByText('4 lines')).toBeVisible()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search logs' }), { target: { value: 'error' } })
+    const output = screen.getByLabelText('Log output')
+    const marks = () => within(output).getAllByText(/^error$/i, { selector: 'mark' })
+    expect(marks()).toHaveLength(2)
+    expect(marks()[0]).toHaveAttribute('data-current', 'true')
+    expect(screen.getByText('1/2')).toBeVisible()
+    fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Search logs' }), { key: 'Enter' })
+    expect(screen.getByText('2/2')).toBeVisible()
+    expect(marks()[1]).toHaveAttribute('data-current', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Previous match' }))
+    expect(screen.getByText('1/2')).toBeVisible()
+
+    expect(output).toHaveClass('whitespace-pre')
+    fireEvent.click(screen.getByRole('button', { name: 'Wrap lines' }))
+    expect(screen.getByRole('button', { name: 'Wrap lines' })).toHaveAttribute('aria-pressed', 'true')
+    expect(output).toHaveClass('whitespace-pre-wrap')
+  })
+
+  it('downloads the visible text', () => {
+    const createObjectURL = vi.fn(() => 'blob:logs')
+    const revokeObjectURL = vi.fn()
+    Object.assign(URL, { createObjectURL, revokeObjectURL })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    render(
+      <LogsConsole
+        emptyMessage='No logs'
+        downloadName='runtime-logs.txt'
+        log={{ collectedAt: '2026-11-08', output: '\u001b[31mfailed\u001b[0m' }}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }))
+    expect(createObjectURL).toHaveBeenCalledOnce()
+    expect(click.mock.contexts[0]).toHaveProperty('download', 'runtime-logs.txt')
+    click.mockRestore()
   })
 })

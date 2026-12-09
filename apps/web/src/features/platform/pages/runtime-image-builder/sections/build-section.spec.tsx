@@ -25,7 +25,8 @@ describe('BuildSection', () => {
     expect(screen.getByRole('heading', { name: 'Build status' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Cancel build' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Build image' })).toBeNull()
-    const log = screen.getByText(content => content.startsWith('Building '))
+    const log = screen.getByLabelText('Build logs', { selector: 'pre' })
+    expect(log).toHaveTextContent(/^Building /)
     expect(log).toHaveClass('max-w-full', 'min-w-0', 'overflow-auto', 'whitespace-pre')
   })
 

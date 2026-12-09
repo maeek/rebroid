@@ -15,13 +15,18 @@ import type { PlatformContainer } from '@/shared/contracts/platform'
 import type { ColumnDef } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
+export type RelatedContainerAddress = { ipv4Address: string | null; macAddress: string | null }
+
 export const RelatedContainersGrid = ({
   containers,
   relation,
+  addresses,
   loading = false
 }: {
   containers: PlatformContainer[]
   relation: 'application' | 'image'
+  /** Network endpoint addresses by container ID, shown in their own column. */
+  addresses?: Record<string, RelatedContainerAddress>
   loading?: boolean
 }) => {
   const [searchDraft, setSearchDraft] = useState('')
@@ -97,9 +102,31 @@ export const RelatedContainersGrid = ({
           }
           return <span className='text-foreground-muted'>{relation === 'image' ? container.image : 'Unmanaged'}</span>
         }
-      }
+      },
+      ...(addresses
+        ? [
+            {
+              id: 'address',
+              accessorFn: (container: PlatformContainer) => addresses[container.id]?.ipv4Address ?? '',
+              header: 'Address',
+              size: 224,
+              meta: { compactSlot: 'details', label: 'Address', skeleton: { kind: 'stacked' } },
+              cell: ({ row }) => {
+                const address = addresses[row.original.id]
+                return (
+                  <div className={`grid gap-1 ${styles.settingsStack}`}>
+                    <span className='font-mono text-sm'>{address?.ipv4Address ?? 'No address'}</span>
+                    {address?.macAddress ? (
+                      <span className='font-mono text-xs text-foreground-muted'>{address.macAddress}</span>
+                    ) : null}
+                  </div>
+                )
+              }
+            } satisfies ColumnDef<PlatformContainer>
+          ]
+        : [])
     ],
-    [relation]
+    [addresses, relation]
   )
 
   return (

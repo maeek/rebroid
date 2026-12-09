@@ -3,6 +3,9 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ContainerResourceNavigation } from './container-resource-navigation'
 import type { ContainerResourceView } from '@/shared/model/container-resource-href'
 
+/** Logs and the terminal fill the screen on desktop; the other tabs scroll with the page. */
+const fillsViewport = (view: ContainerResourceView) => view === 'logs' || view === 'terminal'
+
 export const ContainerDetailLayout = ({
   children,
   header,
@@ -14,9 +17,9 @@ export const ContainerDetailLayout = ({
   id?: string
   view: ContainerResourceView
 }) => (
-  <StandardPage className={view !== 'overview' ? 'gap-2 lg:h-(--console-content-height) lg:min-h-min' : 'gap-2'}>
+  <StandardPage className={fillsViewport(view) ? 'gap-2 lg:h-(--console-content-height) lg:min-h-min' : 'gap-2'}>
     {header}
-    <PageContent className={view !== 'overview' ? 'lg:flex-1 lg:pb-6' : undefined}>
+    <PageContent className={fillsViewport(view) ? 'lg:flex-1 lg:pb-6' : undefined}>
       <ContainerResourceNavigation
         id={id}
         view={view}

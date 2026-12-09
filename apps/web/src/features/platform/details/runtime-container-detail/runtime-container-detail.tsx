@@ -1,15 +1,18 @@
 'use client'
 
-import { ContainerActionDialog } from '@/features/platform/details/runtime-container-detail/container-action-dialog'
-import { ContainerDetailProvider } from '@/features/platform/details/runtime-container-detail/container-detail-context'
-import { ContainerLogsSection } from '@/features/platform/details/runtime-container-detail/container-logs-section'
-import { ContainerOverviewContent } from '@/features/platform/details/runtime-container-detail/container-overview-section'
-import { LiveResourcesSection } from '@/features/platform/details/runtime-container-detail/live-resources-section'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
+import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { JsonViewer } from '@/shared/ui/json-viewer'
-import { PlatformLabelsSection } from '@/shared/ui/platform/platform-labels-section'
+import { readContainerInspect } from '../inspect/docker-inspect'
+import { ContainerActionDialog } from './container-action-dialog'
+import { ContainerDetailProvider } from './container-detail-context'
 import { ContainerDetailLayout } from './container-detail-layout'
+import { ContainerLogsSection } from './container-logs-section'
+import { ContainerOverviewContent } from './container-overview-section'
 import { ContainerResourceHeader } from './container-resource-header'
-import { RelatedResourcesSection } from './related-container-sections'
+import { LiveResourcesSection } from './live-resources-section'
 import { ContainerTerminalSection } from './terminal/container-terminal-section'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type {
@@ -19,16 +22,58 @@ import type {
 } from '@/shared/contracts/platform'
 
 type RuntimeContainerDetailProps =
-  | { view: 'overview'; details: PlatformContainerDetails }
+  | { view: 'overview' | 'inspect'; details: PlatformContainerDetails }
   | { view: 'logs'; summary: PlatformContainerSummary; pendingLogs?: Promise<ActionResult<PlatformContainerLog>> }
   | { view: 'terminal'; summary: PlatformContainerSummary }
 
+const NotRunningNotice = ({ details }: { details: PlatformContainerDetails }) => {
+  const { container } = details
+  const never = container.state === 'created'
+  return (
+    <Notice
+      tone='info'
+      title={never ? 'Created but never started' : `Container is ${container.state}`}
+      description={
+        container.applicationId
+          ? 'Start it from its device to see live resources and open a terminal.'
+          : 'Live resources and the terminal are available while it runs.'
+      }
+      actions={
+        <>
+          {never ? null : (
+            <Button
+              asChild
+              variant='ghost'
+              size='sm'
+            >
+              <Link href={containerResourceHref(container.id, 'logs')}>View logs</Link>
+            </Button>
+          )}
+          {container.applicationId ? (
+            <Button
+              asChild
+              variant='secondary'
+              size='sm'
+            >
+              <Link href={`/devices/${encodeURIComponent(container.applicationId)}`}>Open device</Link>
+            </Button>
+          ) : null}
+        </>
+      }
+    />
+  )
+}
+
 export const RuntimeContainerDetail = (props: RuntimeContainerDetailProps) => {
   const { view } = props
-  const container = view === 'overview' ? props.details.container : props.summary.container
+  const container = 'details' in props ? props.details.container : props.summary.container
+  const startedAt = 'details' in props ? readContainerInspect(props.details.inspect).startedAt : props.summary.startedAt
 
   return (
-    <ContainerDetailProvider container={container}>
+    <ContainerDetailProvider
+      container={container}
+      startedAt={startedAt}
+    >
       <ContainerDetailLayout
         header={<ContainerResourceHeader />}
         id={container.id}
@@ -38,23 +83,23 @@ export const RuntimeContainerDetail = (props: RuntimeContainerDetailProps) => {
           <ContainerLogsSection
             key={container.id}
             containerId={container.id}
+            containerName={container.names[0]}
+            running={container.state === 'running'}
             pendingLogs={props.pendingLogs}
           />
         ) : null}
         {view === 'terminal' ? <ContainerTerminalSection {...props.summary} /> : null}
         {view === 'overview' ? (
           <>
-            <ContainerOverviewContent container={props.details.container} />
-            <RelatedResourcesSection details={props.details} />
-
-            {container.state === 'running' ? <LiveResourcesSection /> : null}
-
-            <PlatformLabelsSection labels={props.details.container.labels} />
-            <JsonViewer
-              title='Raw inspect'
-              value={props.details.inspect}
-            />
+            {container.state === 'running' ? <LiveResourcesSection /> : <NotRunningNotice details={props.details} />}
+            <ContainerOverviewContent details={props.details} />
           </>
+        ) : null}
+        {view === 'inspect' ? (
+          <JsonViewer
+            title='Raw inspect'
+            value={props.details.inspect}
+          />
         ) : null}
       </ContainerDetailLayout>
 

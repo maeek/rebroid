@@ -1,23 +1,30 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import type { FitAddon } from '@xterm/addon-fit'
 import type { Terminal } from '@xterm/xterm'
 
-type TerminalStatus = 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error'
+export type TerminalStatus = 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error'
 const frameLimit = 16 * 1024
 const inputLimit = 64 * 1024
+export const terminalFontSizes = { min: 10, max: 20, initial: 13 } as const
 
 export const useContainerTerminal = (id?: string, startedAt?: string) => {
   const host = useRef<HTMLDivElement>(null)
   const attempt = useRef<AbortController | null>(null)
+  const terminalRef = useRef<{ terminal: Terminal; fit: FitAddon } | null>(null)
+  const lastUser = useRef('')
   const [status, setStatus] = useState<TerminalStatus>('idle')
   const [message, setMessage] = useState('')
+  const [connectedAt, setConnectedAt] = useState<number | null>(null)
+  const [fontSize, setFontSizeState] = useState<number>(terminalFontSizes.initial)
 
   useEffect(() => () => attempt.current?.abort(), [])
 
   const connect = async (user: string) => {
     const element = host.current
     if (!id || !startedAt || !element) return
+    lastUser.current = user
     attempt.current?.abort()
     const controller = new AbortController()
     attempt.current = controller
@@ -29,10 +36,12 @@ export const useContainerTerminal = (id?: string, startedAt?: string) => {
       observer?.disconnect()
       socket?.close()
       terminal?.dispose()
+      terminalRef.current = null
     }
     signal.addEventListener('abort', close, { once: true })
     setStatus('connecting')
     setMessage('')
+    setConnectedAt(null)
 
     try {
       const [{ Terminal }, { FitAddon }] = await Promise.all([import('@xterm/xterm'), import('@xterm/addon-fit')])
@@ -42,6 +51,7 @@ export const useContainerTerminal = (id?: string, startedAt?: string) => {
         disableStdin: true,
         scrollback: 2_000,
         screenReaderMode: true,
+        fontSize,
         fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace',
         linkHandler: { activate: () => undefined },
         theme: {
@@ -54,6 +64,7 @@ export const useContainerTerminal = (id?: string, startedAt?: string) => {
       term.loadAddon(fit)
       term.open(element)
       fit.fit()
+      terminalRef.current = { terminal: term, fit }
       const url = new URL(`/terminal/docker/containers/${encodeURIComponent(id)}`, window.location.origin)
       url.protocol = 'wss:'
       url.searchParams.set('startedAt', startedAt)
@@ -109,6 +120,7 @@ export const useContainerTerminal = (id?: string, startedAt?: string) => {
           sendResize(term)
           term.focus()
           setStatus('connected')
+          setConnectedAt(Date.now())
         } else if (event.type === 'exit') {
           exited = true
           setMessage(event.code === null ? 'Shell exited.' : `Shell exited with code ${event.code}.`)
@@ -118,6 +130,7 @@ export const useContainerTerminal = (id?: string, startedAt?: string) => {
         if (signal.aborted) return
         observer?.disconnect()
         term.options.disableStdin = true
+        setConnectedAt(null)
         const error = failed || !ready || (event.code !== 1000 && !exited)
         setStatus(error ? 'error' : 'disconnected')
         if (!failed && !exited) {
@@ -136,7 +149,39 @@ export const useContainerTerminal = (id?: string, startedAt?: string) => {
     attempt.current?.abort()
     setStatus('disconnected')
     setMessage('Disconnected.')
+    setConnectedAt(null)
   }
 
-  return { host, status, message, connect, disconnect }
+  const setFontSize = (size: number) => {
+    const next = Math.min(terminalFontSizes.max, Math.max(terminalFontSizes.min, size))
+    setFontSizeState(next)
+    const current = terminalRef.current
+    if (!current) return
+    current.terminal.options.fontSize = next
+    current.fit.fit()
+  }
+
+  /** Types text at the prompt without running it, so the user still confirms with Enter. */
+  const insert = (text: string) => {
+    const current = terminalRef.current
+    if (!current || status !== 'connected') return
+    current.terminal.paste(text)
+    current.terminal.focus()
+  }
+
+  return {
+    host,
+    status,
+    message,
+    connectedAt,
+    fontSize,
+    connect,
+    reconnect: () => connect(lastUser.current),
+    disconnect,
+    setFontSize,
+    insert,
+    clear: () => terminalRef.current?.terminal.clear(),
+    selection: () => terminalRef.current?.terminal.getSelection() ?? '',
+    focus: () => terminalRef.current?.terminal.focus()
+  }
 }

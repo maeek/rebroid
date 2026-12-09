@@ -4,12 +4,10 @@ import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { readContainerResourceView, type ContainerResourceView } from '@/shared/model/container-resource-href'
 import { JsonViewer } from '@/shared/ui/json-viewer'
-import { PlatformLabelsSection } from '@/shared/ui/platform/platform-labels-section'
 import { ContainerDetailLayout } from '../../details/runtime-container-detail/container-detail-layout'
 import { ContainerLogsContent } from '../../details/runtime-container-detail/container-logs-section'
-import { ContainerOverviewContent } from '../../details/runtime-container-detail/container-overview-section'
+import { ContainerOverviewLoading } from '../../details/runtime-container-detail/container-overview-section'
 import { ContainerResourceHeading } from '../../details/runtime-container-detail/container-resource-header'
-import { RelatedResourcesSkeleton } from '../../details/runtime-container-detail/related-container-sections'
 import { ContainerTerminalContent } from '../../details/runtime-container-detail/terminal/container-terminal-section'
 
 export const RuntimeContainerDetailPageLoading = () => (
@@ -27,24 +25,15 @@ const ContainerLoadingContent = ({ view = 'overview' }: { view?: ContainerResour
     header={<ContainerResourceHeading />}
     view={view}
   >
-    {view === 'logs' ? (
-      <ContainerLogsContent loading />
-    ) : view === 'terminal' ? (
-      <ContainerTerminalContent loading />
-    ) : (
-      <>
-        <ContainerOverviewContent loading />
-        <RelatedResourcesSkeleton />
-        <PlatformLabelsSection
-          labels={{}}
-          loading
-        />
-        <JsonViewer
-          title='Raw inspect'
-          value={null}
-          loading
-        />
-      </>
-    )}
+    {view === 'logs' ? <ContainerLogsContent loading /> : null}
+    {view === 'terminal' ? <ContainerTerminalContent loading /> : null}
+    {view === 'inspect' ? (
+      <JsonViewer
+        title='Raw inspect'
+        value={null}
+        loading
+      />
+    ) : null}
+    {view === 'overview' ? <ContainerOverviewLoading /> : null}
   </ContainerDetailLayout>
 )

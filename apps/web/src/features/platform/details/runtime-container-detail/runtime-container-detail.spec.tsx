@@ -24,7 +24,7 @@ const { details } = vi.hoisted(() => ({
       state: 'exited',
       status: 'Exited',
       names: ['runtime'],
-      applicationId: null,
+      applicationId: null as string | null,
       component: 'runtime',
       networks: ['private-network'],
       ports: [],
@@ -75,6 +75,10 @@ vi.mock('@/server/orchestrator/platform/container-actions', () => ({
   getPlatformContainerLogsAction: vi.fn(),
   getPlatformContainerStatsAction: vi.fn()
 }))
+vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions', () => ({
+  requestApplicationStartAction: vi.fn(),
+  requestApplicationStopAction: vi.fn()
+}))
 vi.mock('./container-action-dialog', () => ({ ContainerActionDialog: () => null }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 
@@ -87,7 +91,7 @@ describe('container resource details', () => {
   const page = (view: ContainerResourceView = 'overview') =>
     render(
       <QueryClientProvider client={new QueryClient()}>
-        {view === 'overview' ? (
+        {view === 'overview' || view === 'inspect' ? (
           <RuntimeContainerDetail
             view={view}
             details={details}
@@ -101,22 +105,66 @@ describe('container resource details', () => {
       </QueryClientProvider>
     )
 
-  it('hides stopped-container metrics and links related resources with raw inspect already visible', () => {
+  it('explains a stopped container and links related resources in their panels', () => {
     page()
     expect(screen.queryByText('Live resources')).toBeNull()
-    expect(screen.queryByRole('region', { name: 'Logs' })).toBeNull()
-    expect(
-      within(screen.getByRole('region', { name: 'Overview' })).queryByRole('button', { name: 'Remove' })
-    ).toBeNull()
-    expect(screen.getByRole('button', { name: 'Remove' })).toBeVisible()
+    expect(screen.getByText('Container is exited')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Stop' })).toBeDisabled()
-    expect(screen.getByRole('link', { name: /runtime:latest/ })).toHaveAttribute('href', '/runtime/images/image-id')
-    expect(screen.getByRole('link', { name: /private-network/ })).toHaveAttribute(
-      'href',
-      '/runtime/networks/network-id'
-    )
-    expect(screen.getByRole('region', { name: 'Raw inspect JSON' })).toHaveTextContent('runtime')
+    expect(screen.getByRole('button', { name: 'More container actions' })).toBeEnabled()
+    expect(
+      within(screen.getByRole('region', { name: 'Runtime' })).getByRole('link', { name: 'runtime:latest' })
+    ).toHaveAttribute('href', '/runtime/images/image-id')
+    expect(
+      within(screen.getByRole('region', { name: 'Network' })).getByRole('link', { name: 'private-network' })
+    ).toHaveAttribute('href', '/runtime/networks/network-id')
     expect(within(screen.getByRole('region', { name: 'Labels' })).getByText('runtime')).toBeVisible()
+    expect(screen.queryByRole('region', { name: 'Raw inspect JSON' })).toBeNull()
+    expect(screen.getByRole('link', { name: /Full Docker JSON/ })).toHaveAttribute(
+      'href',
+      '/runtime/containers/container-id?view=inspect'
+    )
+  })
+
+  it('caps a long container command until it is expanded', () => {
+    page()
+    expect(screen.getByRole('button', { name: 'Copy Container command' })).toBeVisible()
+    expect(screen.getByText('Container command')).toHaveTextContent('0 arguments')
+  })
+
+  it('shows the raw inspect JSON on the Inspect tab', () => {
+    page('inspect')
+    expect(screen.getByRole('link', { name: 'Inspect' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('region', { name: 'Raw inspect JSON' })).toHaveTextContent('runtime')
+  })
+
+  it('sends a stopped device container to its device to start it', () => {
+    details.container.applicationId = 'device-id'
+    try {
+      page()
+      expect(screen.getByRole('link', { name: 'Start from device' })).toHaveAttribute('href', '/devices/device-id')
+      expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
+    } finally {
+      details.container.applicationId = null
+    }
+  })
+
+  it('offers Restart only for a running device runtime', () => {
+    details.container.state = 'running'
+    page()
+    expect(screen.queryByRole('button', { name: 'Restart' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeEnabled()
+  })
+
+  it('restarts a running device runtime through its device', () => {
+    details.container.state = 'running'
+    details.container.applicationId = 'device-id'
+    try {
+      page()
+      expect(screen.getByRole('button', { name: 'Restart' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Stop' })).toBeEnabled()
+    } finally {
+      details.container.applicationId = null
+    }
   })
 
   it('shows live metrics for running containers', () => {
@@ -168,21 +216,20 @@ describe('container resource details', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     expect(await screen.findByText('Ready to serve')).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: /^(Refresh|Updated)$/ }))
     expect(await screen.findByText(/Showing the last collected log tail/)).toBeVisible()
     expect(screen.getByText('Ready to serve')).toBeVisible()
     expect(screen.getByRole('heading', { name: 'runtime' })).toBeVisible()
   })
 
-  it('opens the Terminal tab and prevents connection to an exited container', () => {
+  it('opens the Terminal tab and explains why an exited container has no terminal', () => {
     page('terminal')
     expect(screen.getByRole('link', { name: 'Terminal' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Terminal' })).toHaveAttribute(
       'href',
       '/runtime/containers/container-id?view=terminal'
     )
-    expect(screen.getByLabelText('Container user')).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Connect' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull()
     expect(screen.getByText('Container must be running to open a terminal.')).toBeVisible()
   })
 })
