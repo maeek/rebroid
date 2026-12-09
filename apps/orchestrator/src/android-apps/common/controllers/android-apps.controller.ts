@@ -236,13 +236,15 @@ export class AndroidAppsController {
   }
 
   @Patch(':id')
+  @ApiImageAccess()
   @ApiOkResponse({ type: ApplicationCommandResultDto })
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateAndroidApplicationDto,
+    @ImageAccess() imageAccess?: ApplicationImageAccess,
   ) {
     return ApplicationCommandResultDto.fromEntity(
-      await this.lifecycle.update(id, dto),
+      await this.lifecycle.update(id, dto, imageAccess),
     );
   }
 

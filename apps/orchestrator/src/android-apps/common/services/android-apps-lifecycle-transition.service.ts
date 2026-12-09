@@ -77,6 +77,8 @@ type ConfigurationPatch = Partial<
     Pick<
       AndroidApplication,
       | 'name'
+      | 'containerImage'
+      | 'runtimeKind'
       | 'inactivityTimeoutSeconds'
       | 'uploadedApkId'
       | 'apkFilePath'

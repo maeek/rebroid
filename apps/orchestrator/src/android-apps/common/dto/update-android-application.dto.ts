@@ -14,6 +14,16 @@ export class UpdateAndroidApplicationDto {
   @MinLength(2)
   name?: string;
 
+  @ApiPropertyOptional({
+    description:
+      'Runtime image for the next start. A change recreates the container and keeps profile data.',
+    example: 'redroid/redroid:14.0.0-latest',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  containerImage?: string;
+
   @InactivityTimeout()
   inactivityTimeoutSeconds?: number;
 

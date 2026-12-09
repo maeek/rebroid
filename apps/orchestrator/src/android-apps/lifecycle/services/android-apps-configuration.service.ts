@@ -223,18 +223,58 @@ export class AndroidAppsConfigurationService {
     });
   }
 
-  async update(id: string, dto: UpdateAndroidApplicationDto) {
+  async update(
+    id: string,
+    dto: UpdateAndroidApplicationDto,
+    imageAccess: ApplicationImageAccess = 'admin',
+  ) {
     const { ownerUserId } = await this.queries.getStored(id);
     return this.ownerConfiguration.run(ownerUserId, () =>
-      this.updateConfiguration(id, dto),
+      this.updateConfiguration(id, dto, imageAccess),
     );
+  }
+
+  /** A changed image with its runtime kind, or null when the update keeps the current image. */
+  private async resolveImageChange(
+    current: string,
+    requested: string | undefined,
+    imageAccess: ApplicationImageAccess,
+  ) {
+    if (requested === undefined) return null;
+    const settings = await this.settings.getSettings();
+    const containerImage = resolveContainerImage(
+      requested,
+      settings.dockerImageRegistry,
+    );
+    // Older records may store the image without the registry, so compare resolved references.
+    if (
+      containerImage === current ||
+      containerImage ===
+        resolveContainerImage(current, settings.dockerImageRegistry)
+    )
+      return null;
+    assertApplicationImageAccess(
+      containerImage,
+      imageAccess,
+      this.redroidConfig.privileged,
+    );
+    return {
+      containerImage,
+      runtimeKind: await this.runtimeImages.resolveKind(containerImage),
+    };
   }
 
   private async updateConfiguration(
     id: string,
     dto: UpdateAndroidApplicationDto,
+    imageAccess: ApplicationImageAccess,
   ) {
     const stored = await this.queries.getStored(id);
+    const image = await this.resolveImageChange(
+      stored.containerImage,
+      dto.containerImage?.trim(),
+      imageAccess,
+    );
     const name = dto.name?.trim();
     const renamed = name !== undefined && name !== stored.name;
     if (renamed) {
@@ -247,20 +287,37 @@ export class AndroidAppsConfigurationService {
       }
     }
     const saved = await this.transitions.updateConfiguration(id, (app) => {
-      const containerArgs =
+      // The image may have changed since it was resolved; a stale resolution only applies when it still differs.
+      const nextImage =
+        image && image.containerImage !== app.containerImage ? image : null;
+      const containerImage = nextImage?.containerImage ?? app.containerImage;
+      const runtimeKind = nextImage ? nextImage.runtimeKind : app.runtimeKind;
+      let containerArgs =
         dto.containerArgs === undefined
           ? undefined
           : applyRedroidDefaultContainerArgs(
-              app.containerImage,
+              containerImage,
               dto.containerArgs,
-              app.runtimeKind,
+              runtimeKind,
             );
-      const recreate = this.runtimePreparation.shouldRecreateContainerOnUpdate(
-        app,
-        { ...dto, containerArgs },
-      );
+      // A new image brings its own boot defaults, so normalize the arguments it will start with.
+      if (nextImage && containerArgs === undefined) {
+        containerArgs = applyRedroidDefaultContainerArgs(
+          containerImage,
+          app.containerArgs,
+          runtimeKind,
+        );
+      }
+      const recreate =
+        nextImage !== null ||
+        this.runtimePreparation.shouldRecreateContainerOnUpdate(app, {
+          ...dto,
+          containerArgs,
+        });
       return {
         name: renamed ? name : undefined,
+        containerImage: nextImage?.containerImage,
+        runtimeKind: nextImage?.runtimeKind,
         inactivityTimeoutSeconds: dto.inactivityTimeoutSeconds,
         memoryLimitMb: dto.memoryLimitMb,
         cpuLimitCpus: dto.cpuLimitCpus,

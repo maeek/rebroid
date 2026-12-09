@@ -3637,6 +3637,11 @@ export interface components {
         UpdateAndroidApplicationDto: {
             /** @example Signal Android */
             name?: string;
+            /**
+             * @description Runtime image for the next start. A change recreates the container and keeps profile data.
+             * @example redroid/redroid:14.0.0-latest
+             */
+            containerImage?: string;
             /** @description Use -1 to keep the session running until manually stopped. */
             inactivityTimeoutSeconds?: number;
             /** @example 2048 */
@@ -6353,7 +6358,10 @@ export interface operations {
     AndroidAppsController_update: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Image permissions supplied by the trusted web service. */
+                "x-rebroid-image-access"?: "none" | "redroid" | "custom" | "all" | "admin";
+            };
             path: {
                 id: string;
             };

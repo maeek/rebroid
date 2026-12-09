@@ -1831,6 +1831,22 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "x-rebroid-image-access",
+            "in": "header",
+            "description": "Image permissions supplied by the trusted web service.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "none",
+                "redroid",
+                "custom",
+                "all",
+                "admin"
+              ]
+            }
           }
         ],
         "requestBody": {
@@ -13619,6 +13635,11 @@
           "name": {
             "type": "string",
             "example": "Signal Android"
+          },
+          "containerImage": {
+            "type": "string",
+            "description": "Runtime image for the next start. A change recreates the container and keeps profile data.",
+            "example": "redroid/redroid:14.0.0-latest"
           },
           "inactivityTimeoutSeconds": {
             "type": "number",

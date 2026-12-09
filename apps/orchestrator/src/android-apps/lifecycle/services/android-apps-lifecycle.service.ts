@@ -45,8 +45,14 @@ export class AndroidAppsLifecycleService {
     return this.configuration.clone(id, dto, maxOpenApps, imageAccess);
   }
 
-  update(id: string, dto: UpdateAndroidApplicationDto) {
-    return this.runCommand(id, () => this.configuration.update(id, dto));
+  update(
+    id: string,
+    dto: UpdateAndroidApplicationDto,
+    imageAccess?: ApplicationImageAccess,
+  ) {
+    return this.runCommand(id, () =>
+      this.configuration.update(id, dto, imageAccess),
+    );
   }
 
   switchProfile(id: string, dto: SwitchApplicationProfileDto) {

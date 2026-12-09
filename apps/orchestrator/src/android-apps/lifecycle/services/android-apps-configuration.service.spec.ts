@@ -256,3 +256,98 @@ describe('owner-scoped application names', () => {
     expect(reconcileOne).not.toHaveBeenCalled();
   });
 });
+
+describe('changing the runtime image', () => {
+  const stored = {
+    id: 'app',
+    name: 'Device',
+    ownerUserId: 'owner',
+    containerImage: 'redroid/redroid:14.0.0-latest',
+    runtimeKind: 'redroid',
+    containerArgs: 'androidboot.redroid_width=1080',
+    containerId: 'container',
+    status: 'stopped',
+    memoryLimitMb: null,
+    cpuLimitCpus: null,
+  };
+  const setup = () => {
+    const service = Object.create(
+      AndroidAppsConfigurationService.prototype,
+    ) as AndroidAppsConfigurationService;
+    const resolveKind = jest.fn().mockResolvedValue('redroid');
+    const patches: Array<Record<string, unknown>> = [];
+    Object.assign(service, {
+      ownerConfiguration: new KeyedSerialQueue<string | null>(),
+      settings: {
+        getSettings: jest
+          .fn()
+          .mockResolvedValue({ dockerImageRegistry: 'docker.io' }),
+      },
+      redroidConfig: { privileged: true },
+      runtimeImages: { resolveKind },
+      queries: {
+        getStored: jest.fn().mockResolvedValue(stored),
+        decorate: (app: unknown) => app,
+      },
+      runtimePreparation: { shouldRecreateContainerOnUpdate: () => false },
+      transitions: {
+        updateConfiguration: (
+          _id: string,
+          prepare: (app: typeof stored) => Record<string, unknown>,
+        ) => {
+          const patch = prepare({ ...stored });
+          patches.push(patch);
+          return { ...stored, ...patch };
+        },
+      },
+    });
+    return { service, resolveKind, patches };
+  };
+
+  it('stores the new image and recreates the container on the next start', async () => {
+    const { service, resolveKind, patches } = setup();
+    await service.update(
+      'app',
+      { containerImage: 'redroid/redroid:16.0.0-latest' },
+      'redroid',
+    );
+    expect(resolveKind).toHaveBeenCalledWith(
+      'docker.io/redroid/redroid:16.0.0-latest',
+    );
+    expect(patches[0]).toMatchObject({
+      containerImage: 'docker.io/redroid/redroid:16.0.0-latest',
+      runtimeKind: 'redroid',
+      recreateContainerOnNextStart: true,
+    });
+    expect(patches[0]?.containerArgs).toContain(
+      'androidboot.redroid_width=1080',
+    );
+  });
+
+  it('rejects an image the caller may not use before inspecting it', async () => {
+    const { service, resolveKind, patches } = setup();
+    await expect(
+      service.update(
+        'app',
+        { containerImage: 'example/custom-android:1' },
+        'redroid',
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(resolveKind).not.toHaveBeenCalled();
+    expect(patches).toHaveLength(0);
+  });
+
+  it('leaves the image and container alone when the image is unchanged', async () => {
+    const { service, resolveKind, patches } = setup();
+    await service.update(
+      'app',
+      { containerImage: 'docker.io/redroid/redroid:14.0.0-latest' },
+      'none',
+    );
+    expect(resolveKind).not.toHaveBeenCalled();
+    expect(patches[0]).toMatchObject({
+      containerImage: undefined,
+      recreateContainerOnNextStart: undefined,
+    });
+  });
+});
