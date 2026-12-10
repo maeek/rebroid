@@ -159,9 +159,11 @@ const DevicePreview = ({ display, name, icon }: { display?: Display; name: strin
   const ratio = display ? display.width / display.height : undefined
   const screen = deviceScreenProps(ratio)
   const appName = name || 'New device'
-  // The stage is sized for a portrait phone; a landscape frame would sit at the bottom of that tall box, so the stage
-  // shrinks to the frame's own height across the 10rem column.
-  const stageHeight = ratio && ratio > 1 ? `calc(10rem / ${ratio})` : undefined
+  // The shared stage is as tall as a portrait phone and stands frames on its bottom edge. Here the stage takes the
+  // frame's own height across its column (no taller than that phone), so tablets and landscape screens sit at the top
+  // beside the details instead of below empty space.
+  const columnRem = ratio && ratio > 1 ? 10 : 7.5
+  const stageHeight = ratio ? `min(14.25rem, ${columnRem / ratio}rem)` : undefined
   return (
     <div
       aria-hidden='true'
@@ -227,7 +229,7 @@ const CreateAppSummaryDetails = ({ name, icon, facts, display, installsApk, read
           {display ? (
             <p className='mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-surface-band/70 px-2.5 py-1 text-xs text-foreground-muted'>
               Display
-              <span className='text-foreground tabular-nums'>
+              <span className='whitespace-nowrap text-foreground tabular-nums'>
                 {display.width} × {display.height}
               </span>
             </p>
