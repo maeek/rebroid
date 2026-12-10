@@ -16,7 +16,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p src/modules/display/viewer/tsconfig.json"
   },
   "dependencies": {
-    "@fastify/helmet": "^13.2.0",
+    "@fastify/helmet": "^13.2.1",
     "@fastify/static": "^10.1.12",
     "@nestjs/common": "11.2.12",
     "@nestjs/core": "11.2.12",
