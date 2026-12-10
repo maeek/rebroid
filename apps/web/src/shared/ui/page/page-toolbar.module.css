@@ -419,6 +419,19 @@
   color: hsl(var(--foreground));
 }
 
+/* Idle, the bar only keeps its live region for screen readers; it must not take room below the grid. */
+.floatingSelectionBar:not([data-active]) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
 .floatingSelectionBar [data-slot='button'] {
   border-radius: 999px;
 }

@@ -114,7 +114,7 @@ export const DeviceApkRow = ({
           </p>
           {status}
         </div>
-        <div className='flex shrink-0 flex-wrap items-center gap-1'>
+        <div className='flex min-w-0 flex-wrap items-center gap-1'>
           <Button
             type='button'
             variant='outline'
@@ -154,7 +154,7 @@ export const DeviceApkRow = ({
           <p className='text-sm font-medium'>Drop an APK here</p>
           <p className='text-xs text-foreground-muted'>or pick one</p>
         </div>
-        <div className='flex shrink-0 flex-wrap items-center gap-2'>
+        <div className='flex min-w-0 flex-wrap items-center gap-2'>
           <Button
             type='button'
             variant='outline'

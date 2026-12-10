@@ -37,29 +37,37 @@ test('audit rows stay concise across widths and themes', async ({ page }) => {
 
 test('event inspection supports keyboard access, complete data, and focus restoration', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=activity')
+  // Wide screens show details in a side panel beside the grid; phones open them in a dialog.
+  const inspector = (title: string) =>
+    page
+      .getByRole('dialog', { name: title, exact: true })
+      .or(page.getByRole('complementary', { name: 'Event details' }))
+  const close = async (title: string) => {
+    if (await page.getByRole('dialog', { name: title, exact: true }).count()) await page.keyboard.press('Escape')
+    else await page.getByRole('button', { name: 'Close event details' }).click()
+  }
   const row = page.getByRole('row', { name: 'Inspect Update trigger by Alex Morgan' })
   await row.focus()
   await page.keyboard.press('Enter')
-  const detail = page.getByRole('dialog', { name: 'Update trigger', exact: true })
-  await expect(detail).toBeVisible()
+  const detail = inspector('Update trigger')
+  await expect(detail.getByRole('heading', { name: 'Update trigger', exact: true })).toBeVisible()
   await expect(detail).toContainText('automation.trigger.update')
   await expect(detail).toContainText('trigger-8646f9d2-2b10-4be0-a960-33792a0618fb')
   await expect(detail).toContainText('192.0.2.10')
-  await expect(detail.getByRole('region', { name: 'Event data JSON' })).toContainText('03:00')
+  await expect(detail.getByRole('region', { name: 'Recorded data' })).toContainText('03:00')
   await expect(detail.getByRole('button', { name: 'Copy Action', exact: true })).toHaveCount(1)
   await page.screenshot({
     path: `/tmp/rebroid-audit-inspector-${test.info().project.name}.png`,
     animations: 'disabled'
   })
-  await page.keyboard.press('Escape')
-  await expect(detail).not.toBeVisible()
+  await close('Update trigger')
+  await expect(detail).toHaveCount(0)
   await expect(row).toBeFocused()
   const signIn = page.getByRole('button', { name: 'Inspect Sign in', exact: true })
   await signIn.click()
-  await expect(page.getByRole('dialog', { name: 'Sign in', exact: true })).toContainText(
-    'No additional event data recorded.'
-  )
-  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Target', exact: true })).toHaveCount(0)
+  const signInDetail = inspector('Sign in')
+  await expect(signInDetail).toContainText('Nothing else was recorded for this event.')
+  await expect(signInDetail.getByRole('heading', { name: 'Target', exact: true })).toHaveCount(0)
 })
 
 test('audit filters are searchable and labeled; app scope keeps global actions out', async ({ page }) => {

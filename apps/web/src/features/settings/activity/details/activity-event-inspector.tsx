@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { IconFilter } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
@@ -92,8 +92,25 @@ const useInspectorProps = (event: AuditEvent | null) => {
 /** Event details docked beside the table on wide screens. Escape closes it; the table keeps focus and scroll. */
 export const ActivityEventInspectorPanel = ({ docked }: { docked: boolean }) => {
   const { selectedEvent } = useActivityController()
-  const props = useInspectorProps(docked ? selectedEvent : null)
+  const inspected = docked ? selectedEvent : null
+  const props = useInspectorProps(inspected)
+  // The control that opened the panel, usually the event's row, takes focus back when the panel closes from inside.
+  const opener = useRef<HTMLElement | null>(null)
+  const isOpen = Boolean(inspected)
+  useEffect(() => {
+    if (!isOpen) return
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    return () => {
+      opener.current = null
+    }
+  }, [isOpen])
   if (!props) return null
+
+  const close = () => {
+    const target = opener.current
+    props.onClose()
+    if (target?.isConnected) target.focus()
+  }
 
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape from the panel's own controls closes it.
@@ -101,14 +118,17 @@ export const ActivityEventInspectorPanel = ({ docked }: { docked: boolean }) => 
       aria-label='Event details'
       className={styles.inspector}
       onKeyDown={keyEvent => {
-        if (keyEvent.key === 'Escape') props.onClose()
+        if (keyEvent.key === 'Escape') close()
       }}
     >
       <Surface
         level='panel'
         className='grid max-h-full min-h-0 overflow-hidden'
       >
-        <ActivityEventDetail {...props} />
+        <ActivityEventDetail
+          {...props}
+          onClose={close}
+        />
       </Surface>
     </aside>
   )

@@ -2,8 +2,8 @@ import Link from 'next/link'
 import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { useDeviceGalleryItemProps } from '@/shared/ui/app-icon/device-gallery'
-import { DeviceFrameAdd } from '@/shared/ui/device-frame/device-frame'
-import { ConnectDeviceLink, connectDeviceHref } from '../../connect-device/connect-device-dialog'
+import { ConnectDeviceLink, connectDeviceHref } from './connect-device-link'
+import { DeviceFrameAdd } from './device-frame'
 
 const tileClassName = cn(focusRingClassName, 'flex w-full flex-col items-center rounded-panel px-1.5 pt-3 pb-2')
 

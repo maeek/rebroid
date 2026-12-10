@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test'
 import { galleryPreviewApplications } from '../src/features/applications/list/apps-gallery-preview-data'
 import { actionOk } from '../src/shared/actions/action-result'
+import { rowAction } from './row-action'
 
 const expectActionsSideBySide = async (first: Locator, second: Locator) => {
   await expect(first).toBeInViewport({ ratio: 1 })
@@ -121,13 +122,16 @@ test('trigger inputs align and closing retains the complete form until unmount',
 })
 
 test('confirmation keeps the safe action focused and the footer reachable in a short viewport', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 245 })
+  await page.setViewportSize({ width: 390, height: 700 })
   await page.goto('/skeleton-contract-test?editor=users-list')
   const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: /Ada Lovelace/ }) })
   const trigger = row.getByRole('button', { name: 'Open row actions' })
   await trigger.click()
-  await page.getByRole('menuitem', { name: 'Disable user…', exact: true }).click()
+  await rowAction(page, 'Disable user…').click()
   const dialog = page.getByRole('dialog', { name: 'Disable Ada Lovelace?' })
+  await expect(dialog).toBeVisible()
+  // The dialog itself is what must fit a very short screen.
+  await page.setViewportSize({ width: 390, height: 245 })
   const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true })
   const confirm = dialog.getByRole('button', { name: 'Disable user', exact: true })
   await expect(cancel).toBeFocused()
@@ -149,16 +153,18 @@ test('confirmation keeps the safe action focused and the footer reachable in a s
 
 test('full Docker cleanup shows the host scope and data loss in one description', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
-  await page.goto('/skeleton-contract-test?editor=runtime')
-  await page.getByRole('button', { name: 'Run full Docker cleanup' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Run full Docker cleanup?' })
+  await page.goto('/skeleton-contract-test?editor=scheduler')
+  const task = page.getByRole('row').filter({ hasText: 'Full Docker cleanup' })
+  await task.getByRole('button', { name: 'Open row actions' }).click()
+  await rowAction(page, 'Run now').click()
+  const dialog = page.getByRole('dialog', { name: 'Run “Full Docker cleanup” now?' })
   await expect(dialog).toHaveAccessibleDescription(
     /across the Docker host.*Data in removed containers and volumes is lost/
   )
   await expect(dialog.locator('[data-slot="dialog-description"]')).toHaveCount(1)
   await expect(dialog.locator('details')).toHaveCount(0)
   const cancel = dialog.getByRole('button', { name: 'Cancel' })
-  await expectActionsSideBySide(cancel, dialog.getByRole('button', { name: 'Clean up', exact: true }))
+  await expectActionsSideBySide(cancel, dialog.getByRole('button', { name: 'Run now', exact: true }))
   await cancel.click()
   await expect(dialog).toHaveCount(0)
 })

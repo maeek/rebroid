@@ -106,7 +106,7 @@ test('Back dismisses a standalone dialog and keeps the form values', async ({ pa
   await page.goto(previous)
   await page.goto(app)
   const name = page.getByRole('textbox', { name: /Name/ })
-  const picker = page.getByRole('button', { name: 'Choose APK' })
+  const picker = page.getByRole('button', { name: 'Choose from library' })
   await name.fill('Keep this draft')
   await picker.click()
   const dialog = page.getByRole('dialog', { name: 'Choose a saved APK' })

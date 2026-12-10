@@ -84,7 +84,12 @@ const customDisplayErrors = (values: DeviceDisplayValues) => {
   return errors
 }
 
-export const AppManage = () => {
+type AppManageProps = {
+  /** Lists the images an administrator may choose. Previews pass a fixed list instead of calling the server. */
+  loadRuntimeImages?: () => Promise<PlatformImage[]>
+}
+
+export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesAction }: AppManageProps = {}) => {
   const {
     app: currentApp,
     setApp,
@@ -170,7 +175,7 @@ export const AppManage = () => {
   useEffect(() => {
     if (!canChangeBaseImage) return
     let current = true
-    listSelectableRuntimeImagesAction()
+    loadRuntimeImages()
       .then(result => {
         if (current) setImages(result)
       })
@@ -178,7 +183,7 @@ export const AppManage = () => {
     return () => {
       current = false
     }
-  }, [canChangeBaseImage])
+  }, [canChangeBaseImage, loadRuntimeImages])
 
   useEffect(() => {
     if (nameError) nameInput.current?.focus()

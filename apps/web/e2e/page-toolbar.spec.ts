@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { filterGrid } from './filter-grid'
+import { startSelecting, stopSelecting } from './touch-selection'
 import { hitArea } from './touch-target'
 
 for (const width of [320, 390, 768, 1440]) {
@@ -365,6 +366,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     const rows = page.getByRole('table').locator('tbody').getByRole('checkbox')
     const first = rows.nth(0)
     const second = rows.nth(1)
+    await startSelecting(page)
     await first.check()
     const bulk = page.getByRole('group', { name: 'Selection actions' })
     await expect(bulk).toContainText('1 selected')
@@ -398,11 +400,13 @@ test('schedule filters stay in the header and selection actions stay next to the
   await sheet.getByRole('button', { name: 'Done' }).click()
   await expect(filters).toBeFocused()
 
+  await startSelecting(page)
   await page.getByRole('checkbox', { name: 'Select current page' }).check()
   await expect(filters).toBeVisible()
   await expect(page.getByText('1 selected', { exact: true })).toBeVisible()
   expect((await table.boundingBox())!.y).toBe(gridTop)
   await page.getByRole('checkbox', { name: 'Select current page' }).uncheck()
+  await stopSelecting(page)
 
   await page.setViewportSize({ width: 390, height: 900 })
   // A mouse needs no 44px target; touch screens extend the 36px pill.
@@ -513,7 +517,6 @@ test('list pages keep text filtering in their filter sheet', async ({ page }) =>
     ['triggers', 'Search schedules'],
     ['run-history', 'Search runs, targets, or errors'],
     ['run-history-loading', 'Search runs, targets, or errors'],
-    ['features', 'Search features'],
     ['activity', 'Search actor, action, resource, or details'],
     ['ai-list', 'Search AI providers'],
     ['scheduler', 'Search scheduled tasks'],
@@ -569,10 +572,12 @@ test('Firewall filters and the current sync action stay with Network policies', 
     await summary.getByRole('button', { name: 'Clear all' }).click()
     await expect(filters).toBeFocused()
     const selectAll = policies.getByRole('checkbox', { name: 'Select all matching rows' })
+    await startSelecting(page, policies)
     await selectAll.check()
     await expect(syncAll).toHaveCount(0)
     await expect(policies.getByRole('button', { name: 'Sync 1 selected' })).toBeVisible()
     await selectAll.uncheck()
+    await stopSelecting(page, policies)
     await expect(syncAll).toBeVisible()
   }
 })

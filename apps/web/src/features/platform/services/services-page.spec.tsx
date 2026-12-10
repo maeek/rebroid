@@ -17,7 +17,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => navigation
 }))
 
-vi.mock('@/features/settings/system/system-resources-page', () => ({
+vi.mock('@/features/platform/system/system-resources-page', () => ({
   SystemResources: ({ children }: { children: React.ReactNode }) => <div>Host vitals{children}</div>
 }))
 

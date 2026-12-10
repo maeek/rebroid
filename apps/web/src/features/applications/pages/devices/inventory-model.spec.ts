@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { addDeviceAction, deviceAction, matchesInventory, packageMatch, readFilters } from './inventory-model'
+import { addDeviceAction } from '@/shared/model/applications/add-device-action'
+import { deviceAction, matchesInventory, packageMatch, readFilters } from './inventory-model'
 import { inventoryPreviewExternal as external, inventoryPreviewManaged as managed } from './inventory-preview-data'
 
 const access = {

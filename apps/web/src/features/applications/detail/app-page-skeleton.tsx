@@ -10,6 +10,7 @@ import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AppLifecycleFields } from '@/features/applications/components/app-lifecycle-fields'
 import { DeviceApkRow } from '@/features/applications/components/device-form/device-apk-row'
+import { DeviceDisplayRows } from '@/features/applications/components/device-form/device-display-rows'
 import { DeviceNameRow } from '@/features/applications/components/device-form/device-name-row'
 import { getInitialCreateAppFormValues } from '@/features/applications/create/create-app-form-model'
 import { AppConfigurationMenu } from '@/features/applications/manage/app-configuration-menu'
@@ -24,7 +25,13 @@ import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestra
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import { SettingsBlock, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
+import {
+  SettingsBlock,
+  SettingsField,
+  SettingsItem,
+  SettingsSection,
+  SettingsSections
+} from '@/shared/ui/settings/settings-layout'
 import { AppDeviceLayout } from './app-device-layout'
 import { AppLoadingDisplayContext } from './app-loading-display-context'
 import { AppConfigurationSummary } from './app-resource-home'
@@ -164,6 +171,30 @@ export const AppManagePageSkeleton = () => {
                   uploadDisabled
                   disabled
                 />
+              </SettingsSection>
+              <SettingsSection
+                title='Android environment'
+                description='Image and display changes apply the next time the device starts. Its data is kept.'
+              >
+                <SettingsField
+                  label='Android image'
+                  description='Container image used to boot Android.'
+                  wide
+                >
+                  <Skeleton className='touch-control h-9 w-full' />
+                </SettingsField>
+                <DeviceDisplayRows
+                  values={values}
+                  onChange={noop}
+                  isDefault={false}
+                  disabled
+                />
+                <SettingsItem
+                  title='Outbound traffic'
+                  description='Approved destinations only.'
+                >
+                  <Skeleton className='touch-control h-8 w-20' />
+                </SettingsItem>
               </SettingsSection>
               <SettingsSection title='Lifecycle and resources'>
                 <SettingsBlock>

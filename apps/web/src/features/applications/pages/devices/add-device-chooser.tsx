@@ -5,10 +5,10 @@ import Link from 'next/link'
 import { Skeleton } from '@/components/ui/skeleton'
 import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
+import { ConnectDeviceLink } from '@/shared/ui/device-frame/connect-device-link'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateIllustration } from '@/shared/ui/state-illustration'
-import { ConnectDeviceLink } from '../../connect-device/connect-device-dialog'
 import artwork from './virtual-device-artwork.module.css'
 
 const paths = [

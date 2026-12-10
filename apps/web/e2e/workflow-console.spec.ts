@@ -419,8 +419,9 @@ test('run history uses breadcrumbs and keeps filter chips compact and aligned', 
     const target = (await chip.boundingBox())!
     const badge = summary.getByText('queued', { exact: true }).locator('..')
     const surface = (await badge.boundingBox())!
-    const table = (await page.getByRole('table').boundingBox())!
-    expect(surface.x).toBe(table.x)
+    // Chips share the grid panel's outer edge; the table sits inside the panel's padding.
+    const panel = (await page.locator('[data-slot="data-grid-panel"]').boundingBox())!
+    expect(surface.x).toBe(panel.x)
     expect(surface.height).toBeLessThanOrEqual(24)
     if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
       expect(target.height).toBeGreaterThanOrEqual(44)

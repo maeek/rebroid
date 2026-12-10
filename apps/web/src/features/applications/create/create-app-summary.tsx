@@ -159,12 +159,17 @@ const DevicePreview = ({ display, name, icon }: { display?: Display; name: strin
   const ratio = display ? display.width / display.height : undefined
   const screen = deviceScreenProps(ratio)
   const appName = name || 'New device'
+  // The stage is sized for a portrait phone; a landscape frame would sit at the bottom of that tall box, so the stage
+  // shrinks to the frame's own height across the 10rem column.
+  const stageHeight = ratio && ratio > 1 ? `calc(10rem / ${ratio})` : undefined
   return (
     <div
       aria-hidden='true'
       data-slot='device-preview'
       {...screen}
-      style={{ ...screen.style, '--device-frame-width': '6.75rem' } as CSSProperties}
+      style={
+        { ...screen.style, '--device-frame-width': '6.75rem', '--device-stage-height': stageHeight } as CSSProperties
+      }
       className='w-30 shrink-0 data-[device-orientation=landscape]:w-40'
     >
       <DeviceStage>

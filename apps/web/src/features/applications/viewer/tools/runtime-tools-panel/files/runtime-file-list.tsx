@@ -88,7 +88,8 @@ export const RuntimeFileList = ({
   const listRef = useRef<HTMLDivElement>(null)
   const [listWidth, setListWidth] = useState(0)
   const compact = listWidth > 0 && listWidth < 560
-  const nameWidth = Math.min(720, Math.max(160, listWidth - (compact ? 116 : 416)))
+  // Leaves room for the other columns plus the grid panel's padding and border (about 10px), so the table never scrolls sideways.
+  const nameWidth = Math.min(720, Math.max(160, listWidth - (compact ? 120 : 416)))
   const [keyboardFocusPath, setKeyboardFocusPath] = useState<string>()
   useEffect(() => {
     const list = listRef.current

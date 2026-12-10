@@ -23,11 +23,11 @@ for (const [ready, loading, kind] of pairs) {
     for (const width of widths) {
       await page.setViewportSize({ width, height: 1000 })
       await page.goto(`/skeleton-contract-test?editor=${loading}`)
-      const selector = kind === 'grid' ? 'thead th' : '[data-editor-field]'
-      await expect(page.locator(selector).first()).toBeVisible()
+      const selector = kind === 'grid' ? 'thead th' : '[data-slot="form-field"]'
+      await expect(page.locator(`${selector}:visible`).first()).toBeVisible()
       const before = await geometry(page, selector)
       await page.goto(`/skeleton-contract-test?editor=${ready}`)
-      await expect(page.locator(selector).first()).toBeVisible()
+      await expect(page.locator(`${selector}:visible`).first()).toBeVisible()
       const after = await geometry(page, selector)
       expect(after.length).toBe(before.length)
       for (let index = 0; index < before.length; index++) {

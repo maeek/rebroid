@@ -108,9 +108,3 @@ export function deviceAction(
     return { label: 'Reconnect', href: externalDeviceHref(device.id, 'connection') }
   return detail
 }
-export function addDeviceAction(canCreate: boolean, canEnroll: boolean) {
-  if (canCreate && canEnroll) return { label: 'Add device', href: '/devices/new' }
-  if (canCreate) return { label: 'Create virtual device', href: '/devices/new?kind=managed' }
-  if (canEnroll) return { label: 'Connect existing device', href: '/devices/new?kind=external' }
-  return null
-}

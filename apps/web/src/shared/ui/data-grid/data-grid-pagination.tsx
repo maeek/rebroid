@@ -40,7 +40,10 @@ export function DataGridPagination({
       aria-busy={loading || undefined}
       className='flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2 py-1 text-xs tabular-nums text-foreground-muted sm:px-4'
     >
-      <div className='flex min-h-8 items-center'>{loading ? <Skeleton className='h-5 w-16' /> : summary}</div>
+      {/* As tall as the page buttons, so a loading bar and a single-page bar without them match. */}
+      <div className='flex min-h-9 items-center touch:min-h-11'>
+        {loading ? <Skeleton className='h-5 w-16' /> : summary}
+      </div>
       <div className='ml-auto flex min-h-9 items-center gap-1 empty:hidden sm:gap-3'>
         {showNavigation ? (
           <div className='flex items-center sm:gap-2'>

@@ -4,7 +4,6 @@ test('effective arguments use the shared code viewer without overflowing the run
   for (const width of [390, 768, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1000 })
     await page.goto('/skeleton-contract-test?editor=app')
-    await page.getByRole('button', { name: 'Customize' }).click()
     await page.getByText('Runtime arguments', { exact: true }).click()
     const viewer = page.getByRole('region', { name: 'Effective arguments Shell' })
     await expect(viewer).toBeVisible()

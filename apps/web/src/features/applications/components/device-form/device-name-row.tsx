@@ -114,7 +114,7 @@ export const DeviceNameRow = ({
       </div>
       <div className='flex w-full max-w-md min-w-0 flex-wrap items-center gap-1 @min-[64rem]/settings-panel:max-w-xl @max-[48rem]/settings-panel:max-w-none'>
         {loading ? (
-          <Skeleton className='touch-control h-9 w-full' />
+          <Skeleton className='touch-control h-9 min-w-40 flex-1' />
         ) : (
           <Input
             ref={inputRef}

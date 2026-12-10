@@ -12,6 +12,14 @@ const mockResourceLimits = (page: Page) =>
     })
   )
 
+const sectionBoxes = (page: Page) =>
+  page.locator('[data-slot="settings-section"]').evaluateAll(sections =>
+    sections.map(section => {
+      const { x, y, width } = section.getBoundingClientRect()
+      return { x, y, width }
+    })
+  )
+
 test('Configuration adapts the identity, runtime summary and limits to the available width', async ({
   page,
   baseURL
@@ -24,44 +32,33 @@ test('Configuration adapts the identity, runtime summary and limits to the avail
     }
     await page.goto('/skeleton-contract-test?editor=app-resource&view=configuration')
 
-    const apk = page.getByRole('button', { name: 'Upload APK', exact: true })
-    const icon = page.getByRole('button', { name: 'Upload icon', exact: true })
-    await expect(icon).toHaveAccessibleDescription('Click Save to apply icon changes.')
-    await expect(apk).toHaveAccessibleDescription(/install/i)
+    const device = page.getByRole('region', { name: 'Device', exact: true })
+    const name = device.getByRole('textbox', { name: /Name/ })
+    const changeIcon = device.getByRole('button', { name: 'Change icon', exact: true })
+    await expect(name).toHaveValue('Inventory worker')
+    const app = page.getByRole('region', { name: 'App', exact: true })
+    await expect(app).toContainText('inventory.apk')
+    await expect(app.getByRole('button', { name: 'Replace', exact: true })).toBeVisible()
+    await expect(app.getByRole('button', { name: 'From library', exact: true })).toBeVisible()
 
-    const runtime = page.getByRole('region', { name: 'Runtime settings', exact: true })
-    const image = runtime.locator('dl').first()
-    const display = runtime.locator('dl').last()
-    const disclosure = runtime.locator('details')
-    const args = runtime.getByRole('textbox', { name: 'Command-line arguments' })
-    await expect(image).toContainText('redroid/redroid:14.0.0-latest')
-    await expect(image.getByRole('button', { name: 'Copy Runtime image' })).toBeAttached()
-    await expect(display).toContainText('Configured display')
-    await expect(display).toContainText('1080 × 2340 px')
-    await expect(runtime.locator('[data-slot="display-preview"]')).toHaveCount(0)
-    await expect(disclosure).toHaveCSS('border-top-width', '0px')
-    await expect(args).toBeHidden()
-    const imageGeometry = (await image.boundingBox())!
-    const displayGeometry = (await display.boundingBox())!
-    if (width === 1440) {
-      expect(imageGeometry.y).toBe(displayGeometry.y)
-      expect(imageGeometry.width).toBeGreaterThan(displayGeometry.width)
-    }
+    const environment = page.getByRole('region', { name: 'Android environment', exact: true })
+    await expect(environment.getByRole('combobox', { name: 'Android image' })).toHaveValue(
+      'redroid/redroid:14.0.0-latest'
+    )
+    await expect(environment).toContainText('1080 × 2340 px')
+    await expect(environment.getByRole('link', { name: 'Network', exact: true })).toHaveAttribute(
+      'href',
+      '/devices/preview-app?view=network'
+    )
 
     const resources = page.getByRole('region', { name: 'Lifecycle and resources', exact: true })
     const timeout = resources.getByRole('spinbutton', { name: 'Inactivity timeout' })
     const ram = resources.getByRole('spinbutton', { name: 'RAM limit' })
     const cpu = resources.getByRole('spinbutton', { name: 'CPU limit' })
-
-    for (const [first, second] of [
-      [apk, icon],
-      [image, display]
-    ]) {
-      const firstBox = (await first.boundingBox())!
-      const secondBox = (await second.boundingBox())!
-      if (width === 1440) expect(secondBox.x).toBeGreaterThan(firstBox.x)
-      else expect(secondBox.y).toBeGreaterThan(firstBox.y + firstBox.height)
-    }
+    const nameBox = (await name.boundingBox())!
+    const iconBox = (await changeIcon.boundingBox())!
+    if (width > 320) expect(iconBox.x).toBeGreaterThan(nameBox.x + nameBox.width)
+    else expect(iconBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height)
     for (const [first, second] of [
       [timeout, ram],
       [ram, cpu]
@@ -79,41 +76,35 @@ test('Configuration adapts the identity, runtime summary and limits to the avail
       const inputBox = (await input.boundingBox())!
       const maximumBox = (await resources.getByText(maximum, { exact: true }).boundingBox())!
       const totalBox = (await resources.getByText(total, { exact: true }).boundingBox())!
-      expect(totalBox.x).toBe(inputBox.x)
       expect(totalBox.y).toBeGreaterThan(inputBox.y + inputBox.height)
-      expect(totalBox.y).toBeGreaterThan(maximumBox.y + maximumBox.height)
-      if (width <= 390) {
-        expect(maximumBox.y).toBeGreaterThan(inputBox.y + inputBox.height)
-      }
+      expect(maximumBox.y).toBeGreaterThan(inputBox.y + inputBox.height)
     }
 
-    await runtime.getByText('Container arguments', { exact: true }).click()
+    await environment.getByText('Container arguments', { exact: true }).click()
+    const args = environment.getByRole('textbox', { name: 'Runtime arguments' })
     await args.fill('androidboot.redroid_width=1920 androidboot.redroid_height=1080 androidboot.redroid_dpi=240')
-    await expect(display).toContainText('1920 × 1080 px · 240 dpi')
-    const argsGeometry = (await args.boundingBox())!
-    expect(argsGeometry.x).toBe(imageGeometry.x)
-    expect(argsGeometry.x + argsGeometry.width).toBeCloseTo(displayGeometry.x + displayGeometry.width, 0)
+    await expect(page.getByRole('region', { name: 'Unsaved changes' })).toBeVisible()
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
         document.documentElement.className = value
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }
+    await page.getByRole('region', { name: 'Unsaved changes' }).getByRole('button', { name: 'Discard' }).click()
+    const ready = await sectionBoxes(page)
 
     await page.goto('/skeleton-contract-test?editor=app-resource-loading&view=configuration')
-    const loadingDisplay = runtime.locator('dl').last()
-    const loadingGeometry = (await loadingDisplay.boundingBox())!
-    expect(loadingGeometry.width).toBe(displayGeometry.width)
-    expect(loadingGeometry.height).toBe(displayGeometry.height)
-    await expect(loadingDisplay).not.toContainText('1080 × 2340 px')
-    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+    await expect(page.getByRole('region', { name: 'Android environment', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Change icon', exact: true })).toBeDisabled()
+    const columns = (boxes: { x: number; width: number }[]) => boxes.map(({ x, width: boxWidth }) => ({ x, boxWidth }))
+    expect(columns(await sectionBoxes(page))).toEqual(columns(ready))
   }
 })
 
 test('Create app keeps sliders and exact limits in sync and can reset to the default', async ({ page }) => {
   await mockResourceLimits(page)
   await page.goto('/skeleton-contract-test?editor=app')
-  await page.getByRole('button', { name: /Lifecycle and resources/ }).click()
+  await page.getByRole('button', { name: 'Change lifecycle and resources' }).click()
 
   const ram = page.getByRole('spinbutton', { name: 'RAM limit', exact: true })
   const ramSlider = page.getByRole('slider', { name: 'Adjust RAM limit' })
@@ -136,15 +127,16 @@ test('Create app keeps sliders and exact limits in sync and can reset to the def
 })
 
 test('Selecting an app icon prepares a preview until Save', async ({ page }) => {
+  await mockResourceLimits(page)
   await page.goto('/skeleton-contract-test?editor=app-resource&view=configuration')
   const writes: string[] = []
   page.on('request', request => {
     if (request.method() === 'POST') writes.push(request.url())
   })
-  const save = page.getByRole('button', { name: 'Save', exact: true })
+  const saveBar = page.getByRole('region', { name: 'Unsaved changes' })
   const icon = page.getByLabel('App icon', { exact: true })
 
-  await expect(save).toBeDisabled()
+  await expect(saveBar).toHaveCount(0)
   await icon.setInputFiles({
     name: 'icon.png',
     mimeType: 'image/png',
@@ -153,11 +145,11 @@ test('Selecting an app icon prepares a preview until Save', async ({ page }) => 
       'base64'
     )
   })
-  await expect(page.getByText('New icon', { exact: true })).toBeVisible()
-  await expect(save).toBeEnabled()
+  await expect(saveBar).toContainText('1 unsaved change')
+  await expect(saveBar.getByRole('button', { name: 'Save changes' })).toBeEnabled()
   expect(writes).toEqual([])
 
   await page.getByRole('button', { name: 'Undo icon change' }).click()
-  await expect(page.getByText('Default icon', { exact: true })).toBeVisible()
-  await expect(save).toBeDisabled()
+  await expect(saveBar).toHaveCount(0)
+  expect(writes).toEqual([])
 })

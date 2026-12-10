@@ -50,7 +50,21 @@ export const NavigationRail = ({
                   />
                 )
               }
-              if (!entry.items.length) return null
+              if (!entry.items.length) {
+                // A group without sub-pages, such as System health, is a plain destination.
+                if (!entry.href) return null
+                return (
+                  <NavLink
+                    key={entry.label}
+                    href={entry.href}
+                    label={entry.label}
+                    healthId={entry.healthId}
+                    Icon={Icon}
+                    isActive={isActivePath(entry.href)}
+                    variant='rail'
+                  />
+                )
+              }
               const containsActive =
                 (entry.href && isActivePath(entry.href)) || entry.items.some(item => isActivePath(item.href))
               const status = entry.healthId ? statuses[entry.healthId] : undefined

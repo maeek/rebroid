@@ -88,9 +88,13 @@ test('edits step YAML in Monaco once it loads', async ({ page, isMobile }) => {
     const lines = surface.locator('.view-lines')
     await expect(lines).toBeVisible()
     await lines.click()
-    await page.keyboard.press('ControlOrMeta+A')
+    await expect(surface.locator('.monaco-editor.focused')).toBeVisible()
+    // The device profile's user agent decides Monaco's shortcuts (Ctrl on the Windows desktop profile, whatever the
+    // host), so select the single input line with keys every platform shares.
+    await page.keyboard.press('End')
+    await page.keyboard.press('Shift+Home')
     await page.keyboard.insertText('durationMs: 2000')
-    await expect(lines).toContainText('2000')
+    await expect(lines).toHaveText('durationMs: 2000')
     await inspector.getByRole('button', { name: 'Edit visually', exact: true }).click()
     await expect(inspector.getByRole('spinbutton', { name: 'Duration (s)' })).toHaveValue('2')
   } finally {

@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
 import { filterGrid } from './filter-grid'
+import { rowAction } from './row-action'
+import { startSelecting, stopSelecting } from './touch-selection'
 
-test('long app names ellipsize without shifting Start or Save', async ({ page }) => {
+test('long app names ellipsize without shifting Start or the configuration menu', async ({ page }) => {
   const path = '/skeleton-contract-test?editor=app-resource'
   const name = 'Żappka with a long name and an unbroken ' + 'identifier'.repeat(8)
   const heading = page.getByRole('heading', { level: 1 })
@@ -30,12 +32,12 @@ test('long app names ellipsize without shifting Start or Save', async ({ page })
     expect(await start.boundingBox()).toEqual(startPosition)
 
     await page.goto(`${path}&view=configuration`)
-    const save = page.getByRole('button', { name: 'Save', exact: true })
-    const savePosition = await save.boundingBox()
-    expect(savePosition).not.toBeNull()
+    const menu = page.getByRole('button', { name: 'More configuration actions' })
+    const menuPosition = await menu.boundingBox()
+    expect(menuPosition).not.toBeNull()
     await page.goto(`${path}&view=configuration&app-name=${encodeURIComponent(name)}`)
     await expectEllipsis()
-    expect(await save.boundingBox()).toEqual(savePosition)
+    expect(await menu.boundingBox()).toEqual(menuPosition)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
   }
 })
@@ -50,7 +52,7 @@ test('users separate account status from explicit access actions', async ({ page
     await expect(row.getByRole('button', { name: 'Active', exact: true })).toHaveCount(0)
     const actions = row.getByRole('button', { name: 'Open row actions' })
     await actions.click()
-    const disable = page.getByRole('menuitem', { name: 'Disable user…', exact: true })
+    const disable = rowAction(page, 'Disable user…')
     await expect(disable).toBeVisible()
     await disable.click()
     const dialog = page.getByRole('dialog', { name: 'Disable Ada Lovelace?' })
@@ -81,7 +83,7 @@ test('users separate account status from explicit access actions', async ({ page
     }
     const disabledRow = page.getByRole('row').filter({ has: page.getByRole('link', { name: /Grace Hopper/ }) })
     await disabledRow.getByRole('button', { name: 'Open row actions' }).click()
-    await expect(page.getByRole('menuitem', { name: 'Enable user', exact: true })).toBeVisible()
+    await expect(rowAction(page, 'Enable user')).toBeVisible()
     await page.keyboard.press('Escape')
   }
 })
@@ -91,7 +93,8 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 1000 })
     await page.goto('/skeleton-contract-test?editor=app-resource')
     await expect(page.getByRole('heading', { name: 'Inventory worker', exact: true })).toBeVisible()
-    await expect(page.getByText('Android did not finish starting.').first()).toBeVisible()
+    await expect(page.getByText('Could not start the app in time').first()).toBeVisible()
+    await expect(page.getByText('Error details').first()).toBeVisible()
     await expect(page.getByText('Runtime update pending')).toBeVisible()
     await expect(
       page.getByRole('navigation', { name: 'App sections' }).getByRole('link', { name: 'Diagnostics', exact: true })
@@ -351,9 +354,12 @@ test('app activity reuses the audit grid with scoped export and event inspection
   expect(exported.searchParams.get('resourceType')).toBe('device')
   await expect(page.getByRole('button', { name: 'Activity actions' })).toHaveCount(0)
   await row.click({ button: 'right' })
-  await page.getByRole('menuitem', { name: 'Details', exact: true }).click()
-  await expect(page.getByRole('dialog')).toContainText('Android boot timed out')
-  await page.keyboard.press('Escape')
+  await rowAction(page, 'Details').click()
+  const details = page.getByRole('complementary', { name: 'Event details' })
+  await expect(details.getByRole('heading', { name: 'Start application' })).toBeVisible()
+  await expect(details.getByRole('region', { name: 'Recorded data' })).toContainText('Android boot timed out')
+  await details.getByRole('button', { name: 'Close event details' }).click()
+  await expect(details).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   await expect(page.getByRole('complementary', { name: 'Android device' })).toBeVisible()
 })
@@ -451,14 +457,16 @@ test('scheduler matches shared panels and keeps task interactions stable', async
     await expect(page.getByRole('heading', { name: 'Maintenance tasks', exact: true })).toBeVisible()
     const table = page.getByRole('table')
     const rowHeights = await table
-      .locator('tbody tr')
+      .locator('tbody tr:has(> td)')
       .evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height))
     if (width >= 768) expect(Math.max(...rowHeights) - Math.min(...rowHeights)).toBeLessThanOrEqual(1)
+    await startSelecting(page)
     const before = await table.boundingBox()
     await page.getByRole('checkbox', { name: 'Select all matching rows' }).check()
     await expect(page.getByText('5 selected', { exact: true })).toBeVisible()
     expect((await table.boundingBox())!.y).toBe(before!.y)
     await page.getByRole('checkbox', { name: 'Select all matching rows' }).uncheck()
+    await stopSelecting(page)
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
         document.documentElement.className = value
@@ -475,10 +483,14 @@ test('scheduler matches shared panels and keeps task interactions stable', async
   }
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/skeleton-contract-test?editor=scheduler-loading')
-  const loadingY = (await page.getByRole('table').boundingBox())!.y
+  const loadingHeader = await page.locator('header').first().boundingBox()
   await expect(page.getByRole('button', { name: 'New task', exact: true })).toBeDisabled()
   await page.goto('/skeleton-contract-test?editor=scheduler')
-  expect((await page.getByRole('table').boundingBox())!.y).toBe(loadingY)
+  expect(await page.locator('header').first().boundingBox()).toEqual(loadingHeader)
+  // The failed-run notice only exists once results load, so the grid starts below it.
+  const failed = page.getByRole('alert').filter({ hasText: '1 task failed on its last run' })
+  const notice = (await failed.boundingBox())!
+  expect((await page.getByRole('table').boundingBox())!.y).toBeGreaterThan(notice.y + notice.height)
   const pausedRow = page.getByRole('row').filter({ hasText: 'Full Docker cleanup' })
   await expect(pausedRow.getByText('Paused', { exact: true })).toHaveCount(0)
   await expect(pausedRow.getByText('Full cleanup', { exact: true })).toHaveCount(0)
@@ -579,9 +591,10 @@ test('grid hover and selection keep the same rounded row shape', async ({ page }
   await page.setViewportSize({ width: 1440, height: 1000 })
   for (const editor of ['services', 'scheduler']) {
     await page.goto(`/skeleton-contract-test?editor=${editor}`)
-    const row = page.locator('tbody tr').first()
-    await expect(page.locator('thead tr')).toHaveCSS('border-bottom-width', '0px')
-    await expect(row).toHaveCSS('border-bottom-width', '1px')
+    // Category headings group some grids; the hover shape belongs to the data rows.
+    const row = page.locator('tbody tr:has(> td)').first()
+    await expect(page.locator('thead tr')).toHaveCSS('border-bottom-width', '1px')
+    await expect(row).toHaveCSS('border-bottom-width', '0px')
     const before = await row.boundingBox()
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
@@ -589,9 +602,7 @@ test('grid hover and selection keep the same rounded row shape', async ({ page }
       }, theme)
       await row.hover()
       const shape = await row.evaluate(node => getComputedStyle(node).clipPath)
-      const headerShape = await page.locator('thead').evaluate(node => getComputedStyle(node).clipPath)
-      expect(shape).toBe(headerShape)
-      expect(shape).not.toBe('none')
+      expect(shape).toMatch(/^inset\(0px round /)
       expect(await row.boundingBox()).toEqual(before)
       await page.screenshot({
         path: `/tmp/rebroid-grid-hover-${editor}-${theme}-${test.info().project.name}.png`,
@@ -600,6 +611,7 @@ test('grid hover and selection keep the same rounded row shape', async ({ page }
     }
     if (editor === 'scheduler') {
       const hoverShape = await row.evaluate(node => getComputedStyle(node).clipPath)
+      await startSelecting(page)
       await row.getByRole('checkbox', { name: 'Select row', exact: true }).click()
       await page.mouse.move(0, 0)
       await expect(row).toHaveAttribute('data-state', 'selected')
@@ -613,7 +625,7 @@ test('grid hover and selection keep the same rounded row shape', async ({ page }
       await filterGrid(page, 'nonexistent service')
       await expect(page.getByRole('heading', { name: 'No matching results' })).toBeVisible()
       await expect(page.getByRole('table').locator('..')).toHaveCSS('border-bottom-width', '0px')
-      await expect(page.locator('thead tr')).toHaveCSS('border-bottom-width', '0px')
+      await expect(page.locator('thead tr')).toHaveCSS('border-bottom-width', '1px')
     }
   }
 })
@@ -667,7 +679,7 @@ test('task dialog keeps its field groups flat and aligned', async ({ page }) => 
   }
 })
 
-test('services hides disabled entries and Features keeps their settings discoverable', async ({ page }) => {
+test('services hides disabled entries and Features groups its switches by area', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   for (const width of [390, 768, 1440, 2048]) {
@@ -689,23 +701,17 @@ test('services hides disabled entries and Features keeps their settings discover
     await page.goto('/skeleton-contract-test?editor=features')
     await expect(page.getByRole('navigation', { name: 'breadcrumb' })).toContainText('AdministrationFeature management')
     await expect(page.getByRole('heading', { name: 'Feature management', exact: true })).toBeVisible()
-    const firewall = page.getByRole('row').filter({ hasText: 'Firewall enforcement' })
-    await expect(firewall.getByRole('switch', { name: 'Enable Firewall enforcement' })).toBeEnabled()
-    await expect(firewall.getByRole('link')).toHaveCount(0)
-    await expect(page.getByRole('switch', { name: 'Enable OCR perception' })).toHaveAttribute('aria-disabled', 'true')
-    expect(
-      await page.getByRole('switch', { name: 'Enable OCR perception' }).evaluate(node => getComputedStyle(node).opacity)
-    ).toBe('0.5')
-    await expect(page.getByRole('columnheader', { name: /^Enabled/ })).toBeVisible()
-    const availability = page.getByRole('columnheader', { name: /^Availability/ })
-    if (width === 390) await expect(availability).toHaveCount(0)
-    else await expect(availability).toBeVisible()
-    const builder = page.getByRole('row').filter({ hasText: 'Image builder' })
-    await expect(builder.getByText('Active', { exact: true })).toBeVisible()
-    await expect(builder.getByRole('link', { name: 'Open image builder' })).toHaveAttribute(
+    const platform = page.getByRole('region', { name: 'Platform', exact: true })
+    await expect(platform.getByRole('switch', { name: 'Enable Firewall enforcement' })).toBeEnabled()
+    const automation = page.getByRole('region', { name: 'Automation', exact: true })
+    await expect(automation).toContainText('OCR perception')
+    await expect(automation).toContainText('Not supported by this deployment.')
+    await expect(page.getByRole('switch', { name: /OCR perception/ })).toHaveCount(0)
+    await expect(platform.getByRole('link', { name: 'Open image builder' })).toHaveAttribute(
       'href',
       '/runtime/images/build'
     )
+    await expect(platform.getByRole('switch', { name: 'Disable Image builder' })).toBeChecked()
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
         document.documentElement.className = value
@@ -716,16 +722,21 @@ test('services hides disabled entries and Features keeps their settings discover
         animations: 'disabled'
       })
     }
-    await filterGrid(page, 'firewall')
-    await expect(page.locator('tbody tr')).toHaveCount(1)
-    await expect(page.locator('tbody')).toContainText('Firewall enforcement')
   }
   await page.setViewportSize({ width: 1440, height: 1000 })
+  const sections = () =>
+    Promise.all(
+      ['Automation', 'Devices and streaming', 'Platform'].map(name =>
+        page.getByRole('region', { name, exact: true }).evaluate(node => {
+          const box = node.getBoundingClientRect()
+          return { x: box.x, y: box.y, width: box.width }
+        })
+      )
+    )
   await page.goto('/skeleton-contract-test?editor=features-loading')
-  const loadingY = (await page.getByRole('table').boundingBox())!.y
-  await expect(page.getByRole('button', { name: 'Filters' })).toBeDisabled()
+  const loading = await sections()
   await page.goto('/skeleton-contract-test?editor=features')
-  expect((await page.getByRole('table').boundingBox())!.y).toBe(loadingY)
+  expect(await sections()).toEqual(loading)
   expect(errors).toEqual([])
 })
 

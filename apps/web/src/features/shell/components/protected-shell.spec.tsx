@@ -39,6 +39,21 @@ describe('protected shell service health', () => {
     expect(vi.mocked(usePollingQuery).mock.calls.map(([key]) => key)).not.toContain('orchestrator:health')
   })
 
+  it('keeps System health reachable from the collapsed rail', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    render(
+      <TooltipProvider>
+        <FeatureFlagsProvider manifest={null}>
+          <ProtectedShell user={{ name: 'Admin', avatarDataUrl: null, isPlatformAdmin: true }}>Apps</ProtectedShell>
+        </FeatureFlagsProvider>
+      </TooltipProvider>
+    )
+    const sidebar = within(screen.getByRole('complementary', { name: 'Primary navigation' }))
+    expect(sidebar.getByRole('link', { name: 'System health' })).toHaveAttribute('href', '/platform/services')
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
+    expect(sidebar.getByRole('link', { name: 'System health' })).toHaveAttribute('href', '/platform/services')
+  })
+
   it('opens the same inventory from the mobile dock and the drawer', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     render(

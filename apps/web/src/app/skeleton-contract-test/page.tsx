@@ -64,6 +64,7 @@ import {
   inventoryPreviewManifest,
   servicesPreviewManifest
 } from '@/features/platform/services/services-preview'
+import { SystemResourcesContent } from '@/features/platform/system/system-resources-content'
 import { AppActivityLoading, ActivityPageSkeleton } from '@/features/settings/activity/activity-page-skeleton'
 import { CastingSettingsPageClient } from '@/features/settings/casting/casting-settings-page-client'
 import { CastingPageLoading } from '@/features/settings/casting/pages/casting/page-skeleton'
@@ -77,7 +78,6 @@ import { PlatformRuntimeUnavailable } from '@/features/settings/orchestrator/pla
 import { RuntimeSettingsPreview } from '@/features/settings/orchestrator/runtime-settings-preview'
 import { ScheduledTasksPageSkeleton } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-page-skeleton'
 import { ScheduledTasksPreview } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-preview'
-import { SystemResourcesContent } from '@/features/settings/system/system-resources-content'
 import { GroupsSettings } from '@/features/settings/users/groups-settings'
 import { UserEditorPreview } from '@/features/settings/users/user-editor-preview'
 import {
@@ -563,7 +563,12 @@ export default async function SkeletonContractPage({
   if (editor === 'activity') return <AuditLogPreview />
   if (editor === 'activity-loading') return <ActivityPageSkeleton />
   if (editor === 'display-sessions-loading') return <CastingPageLoading />
-  if (editor === 'resources-loading') return <ServicesInventorySkeleton />
+  if (editor === 'resources-loading')
+    return (
+      <FeatureFlagsProvider manifest={servicesPreviewManifest(true)}>
+        <ServicesInventorySkeleton />
+      </FeatureFlagsProvider>
+    )
   if (editor === 'users-list-loading') return <UsersPageSkeleton />
   if (editor === 'groups-list-loading') return <GroupsPageSkeleton />
   if (editor === 'user-loading') return <UserEditPageSkeleton />

@@ -1,4 +1,5 @@
 import { expect, type Locator, test } from '@playwright/test'
+import { startSelecting } from './touch-selection'
 
 const expectAligned = async (heading: Locator, accessory: Locator) => {
   await expect
@@ -124,7 +125,6 @@ test('compact record headings align with status chips and row actions', async ({
 test('settings grids reflow inside a narrow pane on a desktop viewport', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   for (const [editor, wideColumn] of [
-    ['features', 'Availability'],
     ['scheduler', 'Next run'],
     ['services-all', 'Connection']
   ]) {
@@ -200,6 +200,7 @@ test('Workflows shows compact rows on phones and full columns on desktop', async
   const row = table.getByRole('row').filter({ has: page.getByRole('link', { name: 'Daily inventory check' }) })
   await expect(row.getByText('0 steps').filter({ visible: true })).toBeInViewport()
   await expect(row.getByText('Failed', { exact: true }).filter({ visible: true })).toBeInViewport()
+  await startSelecting(page)
   await expect(row.getByRole('checkbox')).toBeInViewport()
   await expect(row.getByRole('button', { name: 'Open row actions' })).toBeInViewport()
   await expect(row.getByRole('link', { name: 'View failure' })).toBeInViewport()
@@ -272,12 +273,19 @@ test('Docker keeps the column chooser in the grid header at every viewport size'
   for (const width of isMobile ? [390] : [1440, 768]) {
     await page.setViewportSize({ width, height: 900 })
     const target = '36px'
-    for (const control of [filters, columns, scope, refresh]) await expect(control).toHaveCSS('height', target)
-    for (const control of [columns, refresh]) await expect(control).toHaveCSS('width', target)
-    for (const icon of icons) {
+    // Phones show compact record rows with no columns to choose.
+    const shown = isMobile ? [filters, scope, refresh] : [filters, columns, scope, refresh]
+    for (const control of shown) await expect(control).toHaveCSS('height', target)
+    await expect(refresh).toHaveCSS('width', target)
+    for (const icon of isMobile ? icons.filter((_, index) => index !== 1) : icons) {
       await expect(icon).toHaveCSS('width', '16px')
       await expect(icon).toHaveCSS('height', '16px')
     }
+    if (isMobile) {
+      await expect(columns).toHaveCount(0)
+      continue
+    }
+    await expect(columns).toHaveCSS('width', target)
     await expect(columns).toBeInViewport()
     await expectAligned(header, columns)
     if (width === 1440) {

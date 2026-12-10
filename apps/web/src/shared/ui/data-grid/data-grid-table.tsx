@@ -233,6 +233,13 @@ const flattenRowGroups = <TData,>(rows: Row<TData>[], getLabel: ((row: TData) =>
 
 const estimateRowHeight = () => 64
 
+/** Stands in for the touch selection bar while a selectable grid loads, so the rows below it keep their place. */
+const placeholderSelection: DataGridSelectionState = {
+  disabled: true,
+  selectedIds: new Set(),
+  onSelectedIdsChange: () => undefined
+}
+
 const renderLoadingCell = (skeleton: DataGridCellSkeleton | undefined, rowIndex: number, isTitle: boolean) => {
   if (skeleton?.kind === 'custom') return skeleton.render(rowIndex)
   if (skeleton?.kind === 'stacked') {
@@ -388,6 +395,8 @@ export const DataGridTable = <TData,>({
   // The row menu opens from its ⋯ button as a bottom sheet there, so the long press is not shared with it.
   const coarsePointer = useCoarsePointer()
   const touchSelection = coarsePointer && selection && !selection.disabled ? selection : undefined
+  // A loading grid that will offer selection takes the touch layout now, so columns and rows do not move on load.
+  const touchSelectionPlaceholder = Boolean(coarsePointer && loading && (selection || loading.selectable))
   const selecting = Boolean(selection?.selectedIds.size) || Boolean(touchSelection && selectMode)
   const longPress = useRef<{ timer?: number; x: number; y: number; fired: boolean }>({ x: 0, y: 0, fired: false })
   const toggleSelected = (id: string) => {
@@ -643,6 +652,8 @@ export const DataGridTable = <TData,>({
       role={settingsLayout ? 'row' : undefined}
       aria-hidden='true'
       data-testid={testId}
+      // Ready rows have no divider, so placeholders drop it too and keep the same height.
+      className='border-b-0 hover:bg-transparent'
     >
       {table.getVisibleLeafColumns().map(column => {
         const widthPx = getColumnPixelWidth(column)
@@ -710,7 +721,7 @@ export const DataGridTable = <TData,>({
     <div
       data-slot='data-grid-panel'
       data-selecting={selecting || undefined}
-      data-touch-select={touchSelection ? '' : undefined}
+      data-touch-select={touchSelection || touchSelectionPlaceholder ? '' : undefined}
       data-density={density}
       className={cn(panelSurfaceClassName, styles.panel, 'grid min-w-0 p-1')}
     >
@@ -719,6 +730,14 @@ export const DataGridTable = <TData,>({
           selection={touchSelection}
           selecting={selecting}
           selectableIds={rows.map(row => row.id).filter(id => touchSelection.canSelectId?.(id) !== false)}
+          onSelectingChange={setSelectMode}
+        />
+      ) : null}
+      {touchSelectionPlaceholder ? (
+        <DataGridTouchSelection
+          selection={placeholderSelection}
+          selecting={false}
+          selectableIds={[]}
           onSelectingChange={setSelectMode}
         />
       ) : null}

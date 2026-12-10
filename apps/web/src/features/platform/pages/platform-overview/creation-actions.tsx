@@ -1,6 +1,6 @@
-import { addDeviceAction } from '@/features/applications/pages/devices/inventory-model'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { addDeviceAction } from '@/shared/model/applications/add-device-action'
 import { hasPermission } from '@/shared/permissions/permissions'
 
 /** The Add device destination the current account may use on Overview, or null when it can add none. */

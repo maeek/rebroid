@@ -12,20 +12,20 @@ import { AppsListItem } from '@/features/applications/list/components/apps-list-
 import { AppsSelectionActions } from '@/features/applications/list/components/apps-selection-actions'
 import { useAppsListController } from '@/features/applications/list/components/use-apps-list-controller'
 import { managedDeviceSearchArtwork, externalDeviceSearchArtwork } from '@/shared/contracts/workspace-search'
+import { addDeviceAction } from '@/shared/model/applications/add-device-action'
 import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DeviceGallery, DeviceGalleryTile } from '@/shared/ui/app-icon/device-gallery'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { AddDeviceTile } from '@/shared/ui/device-frame/add-device-tile'
+import { ConnectDeviceLink, connectDeviceHref } from '@/shared/ui/device-frame/connect-device-link'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
-import { ConnectDeviceLink, connectDeviceHref } from '../../connect-device/connect-device-dialog'
 import { AvailabilityNotice } from '../external-devices/availability-notice'
-import { AddDeviceTile } from './add-device-tile'
 import { ExternalDeviceInventoryTile } from './external-device-tile'
 import {
-  addDeviceAction,
   deviceAction,
   managementLabels,
   packageMatch,

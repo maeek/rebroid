@@ -332,7 +332,9 @@
   }
 
   .settings tr:has(> [data-column-id='__select']) > :is(th, td)[data-compact-slot='title'],
-  .settings tr:has(> [data-column-id='__select']) > td[data-compact-slot='details'] {
+  .settings tr:has(> [data-column-id='__select']) > td[data-compact-slot='details'],
+  /* Outranks the wide checkbox-gutter offset, so the title and details lines share one left edge. */
+  .panel .settings tr:has(> :first-child [role='checkbox']) > :is(th, td)[data-compact-slot='title'] {
     padding-inline-start: 0.5rem;
   }
 

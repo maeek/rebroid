@@ -13,7 +13,11 @@ import type { FirewallAgentClientService } from './firewall-agent-client.service
 import { NetworkPolicyBootstrapService } from './network-policy-bootstrap.service';
 import { NetworkPolicyRuntimeService } from './network-policy-runtime.service';
 import { NetworkPolicyService } from './network-policy.service';
-import { DockerDeviceRuntimeObservationService } from '../../docker/containers/services/docker-device-runtime-observation.service';
+import {
+  missingDeviceRuntime,
+  type DeviceRuntimeObservation,
+  type DeviceRuntimeObservationPort,
+} from '../../device-runtime/contracts/device-runtime-observation.port';
 
 jest.mock('node:timers/promises', () => ({
   setTimeout: jest.fn().mockResolvedValue(undefined),
@@ -54,6 +58,50 @@ function inspection(
 const running = { Status: 'running', Running: true };
 const notFound = { statusCode: 404 };
 
+type Inspection = ReturnType<typeof inspection>;
+
+/** A device-runtime observation backed by the inspection fixtures above. */
+function observationFrom(
+  inspectContainer: (id: string) => Promise<Inspection>,
+): DeviceRuntimeObservationPort {
+  return {
+    async observe(ref): Promise<DeviceRuntimeObservation> {
+      let inspected: Inspection;
+      try {
+        inspected = await inspectContainer(ref.runtimeId);
+      } catch (error) {
+        if (error === notFound) return missingDeviceRuntime;
+        throw error;
+      }
+      const { State: state, Config: config } = inspected;
+      const labels = config.Labels;
+      const address =
+        inspected.NetworkSettings.Networks[ref.networkName]?.IPAddress ?? '';
+      const live = state.Running === true && state.Status === 'running';
+      const stopped =
+        state.Running === false &&
+        !state.Restarting &&
+        (state.Status === 'created' || state.Status === 'exited');
+      let phase: DeviceRuntimeObservation['phase'] = 'transitioning';
+      if (live && !state.Restarting) phase = 'running';
+      else if (stopped) phase = 'stopped';
+      return {
+        ...missingDeviceRuntime,
+        exists: true,
+        identityVerified:
+          inspected.Id === ref.runtimeId &&
+          labels['com.rebroid.managed'] === 'true' &&
+          labels['com.rebroid.application-id'] === ref.applicationId &&
+          labels['com.rebroid.component'] === 'runtime',
+        running: Boolean(state.Running && !state.Restarting),
+        phase,
+        status: state.Status ?? null,
+        address: /^\d+\.\d+\.\d+\.\d+$/.test(address) ? address : null,
+      };
+    },
+  };
+}
+
 function setup(...apps: RestrictedRuntimePolicyTarget[]) {
   const config = new ConfigService({
     app: { networkPolicy: { bootstrap: true, defaultAllowDestinations: [] } },
@@ -74,9 +122,8 @@ function setup(...apps: RestrictedRuntimePolicyTarget[]) {
   const features = { isEnabled: () => true } as unknown as FeatureFlagsService;
   const containerPort = containers as unknown as DockerContainerLifecyclePort;
   const runtimes = new NetworkPolicyRuntimeService(
-    new DockerDeviceRuntimeObservationService(
-      containers as never,
-      { isDockerNotFound: (error: unknown) => error === notFound } as never,
+    observationFrom(
+      (id) => containers.inspectContainer(id) as Promise<Inspection>,
     ),
   );
   const policies = new NetworkPolicyService(

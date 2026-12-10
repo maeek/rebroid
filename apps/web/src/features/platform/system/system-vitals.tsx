@@ -58,9 +58,12 @@ function VitalCard({
   detail,
   tone = 'normal',
   loading,
+  body,
   className,
   children
 }: {
+  /** The card's graphic, so the loading card reserves its exact height. */
+  body?: 'history' | 'bar'
   className?: string
   label: string
   status?: string
@@ -96,9 +99,14 @@ function VitalCard({
       </div>
       {loading ? (
         <>
-          <Skeleton className='h-8 w-24' />
-          <Skeleton className='h-10 w-full' />
-          <Skeleton className='h-4 w-2/3' />
+          {/* Same line heights as the value, graphic and detail they stand in for. */}
+          <Skeleton className='h-9 w-24 max-sm:h-8' />
+          {body === 'history' ? <Skeleton className='h-12 w-full' /> : null}
+          {body === 'bar' ? <Skeleton className='h-2 w-full rounded-full' /> : null}
+          {/* Half-width cards on phones wrap their detail: two lines beside a bar, three without one. */}
+          <div className={cn('grid content-start', body === 'bar' && 'max-sm:min-h-10', !body && 'max-sm:min-h-15')}>
+            <Skeleton className='h-5 w-2/3' />
+          </div>
         </>
       ) : (
         <>
@@ -240,6 +248,7 @@ export function SystemVitals({
         }
         tone={cpuBusy ? 'warning' : 'normal'}
         loading={statsLoading}
+        body='history'
       >
         <CpuHistory history={stats?.cpuHistory ?? []} />
       </VitalCard>
@@ -255,6 +264,7 @@ export function SystemVitals({
         }
         tone={memoryTone}
         loading={statsLoading}
+        body='bar'
       >
         <UsageBar
           used={memoryPercent}

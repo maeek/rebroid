@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { startSelecting, stopSelecting } from './touch-selection'
 
 type Box = { height: number; width: number; x: number; y: number }
 
@@ -119,31 +120,33 @@ test('flat grids stay readable across themes and viewport sizes', async ({ page 
   }
 })
 
-test('row selection reveals actions beside the table without moving the grid', async ({ page }) => {
+test('row selection floats its actions at the bottom without moving the grid', async ({ page }) => {
   await page.goto('/skeleton-contract-test')
   await page.getByRole('button', { name: 'Toggle state' }).click()
   const grid = page.getByTestId('contract-grid')
   for (const width of [390, 768, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1000 })
+    await startSelecting(page, grid)
     const checkbox = grid.locator('tbody').getByRole('checkbox').first()
     await checkbox.scrollIntoViewIfNeeded()
     const table = grid.getByRole('table')
     const before = await table.boundingBox()
     await checkbox.click()
     await expect(page.getByRole('button', { name: 'Stop selected' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Filters' }).first()).toBeVisible()
     const bar = (await grid.getByRole('group', { name: 'Selection actions' }).boundingBox())!
-    expect(before!.y - (bar.y + bar.height)).toBeGreaterThanOrEqual(0)
-    expect(before!.y - (bar.y + bar.height)).toBeLessThanOrEqual(16)
+    expect(bar.y + bar.height).toBeLessThanOrEqual(1000)
+    expect(bar.y).toBeGreaterThan(500)
+    expect(bar.x).toBeGreaterThanOrEqual(0)
+    expect(bar.x + bar.width).toBeLessThanOrEqual(width)
     expect(await table.boundingBox()).toEqual(before)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)
     await checkbox.click()
-    await expect(page.getByRole('button', { name: 'Filters' }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Stop selected' })).toBeHidden()
     expect(await table.boundingBox()).toEqual(before)
+    await stopSelecting(page, grid)
   }
+  await startSelecting(page, grid)
   await grid.locator('tbody').getByRole('checkbox').first().click()
-  await grid.getByRole('group', { name: 'Selection actions' }).scrollIntoViewIfNeeded()
   await page.screenshot({ path: `/tmp/rebroid-refined-selection-${test.info().project.name}.png` })
 })
 

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { rowAction } from './row-action'
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`copy and row actions preserve geometry with ${reducedMotion} motion`, async ({ page }) => {
@@ -60,11 +61,12 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(row.getByRole('button', { name: 'Download Screenshot.png' })).toBeFocused()
     await expect(actions).toHaveCSS('opacity', '1')
     await row.getByRole('button', { name: 'Open row actions' }).click()
-    await page.getByRole('menuitem', { name: 'Rename' }).hover()
+    const rename = rowAction(page, 'Rename')
+    await rename.hover()
     await expect(actions).toHaveCSS('opacity', '1')
-    await page.getByRole('menuitem', { name: 'Rename' }).click()
+    await rename.click()
     await expect(page.getByTestId('last-action')).toHaveText('Rename Screenshot.png')
-    await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeHidden()
+    await expect(rename).toBeHidden()
     expect(await row.boundingBox()).toEqual(rowBounds)
     await expect(actions).toHaveCSS('transition-duration', reducedMotion === 'reduce' ? '0s' : '0.14s')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)

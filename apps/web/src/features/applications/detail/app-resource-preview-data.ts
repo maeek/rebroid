@@ -70,7 +70,16 @@ export const previewApp: AppDefinition = {
   createdAt: new Date('2026-11-07T10:00:00Z'),
   updatedAt: new Date('2026-11-07T10:05:00Z'),
   imagePullProgress: null,
-  failure: null,
+  failure: {
+    code: 'operation_timed_out',
+    operation: 'start',
+    stage: 'android_booting',
+    retryable: true,
+    technical: 'Android did not report boot completion before the startup deadline.',
+    exitCode: null,
+    occurredAt: '2026-11-07T10:05:00.000Z',
+    cause: null
+  },
   apk: { version: '1.0' },
   savedProfiles: []
 }

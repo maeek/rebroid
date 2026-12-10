@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
+import { startSelecting, stopSelecting } from './touch-selection'
 import { hitArea } from './touch-target'
 
 const widths = [390, 768, 1440, 2048]
@@ -190,12 +191,16 @@ test('app headings leave workflow actions to the Workflows view', async ({ page 
   }
 })
 
-test('configuration keeps Save next to the secondary actions menu on phones', async ({ page }) => {
+test('configuration keeps the secondary actions menu beside the title on phones', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 })
   await page.goto('/skeleton-contract-test?editor=app-resource&view=configuration')
-  const save = page.getByRole('button', { name: 'Save', exact: true })
   const actions = page.getByRole('button', { name: 'More configuration actions' })
-  expect((await save.boundingBox())!.y).toBe((await actions.boundingBox())!.y)
+  const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+  const menu = (await actions.boundingBox())!
+  expect(menu.x).toBeGreaterThanOrEqual(title.x + title.width)
+  expect(menu.x + menu.width).toBeLessThanOrEqual(320)
+  expect(menu.y).toBeLessThan(title.y + title.height)
+  expect(menu.y + menu.height).toBeGreaterThan(title.y)
   await actions.click()
   const profiles = page.getByRole('menuitem', { name: 'Profiles' })
   const deleteApp = page.getByRole('menuitem', { name: 'Delete app' })
@@ -214,9 +219,11 @@ test('trigger creation uses consistent, searchable and keyboard accessible field
     await page.goto('/skeleton-contract-test?editor=triggers')
     const table = page.getByRole('table')
     const before = await table.boundingBox()
+    await startSelecting(page)
     await page.getByRole('checkbox', { name: 'Select current page' }).check()
     expect((await table.boundingBox())?.y).toBe(before?.y)
     await page.getByRole('checkbox', { name: 'Select current page' }).uncheck()
+    await stopSelecting(page)
     await page.getByRole('button', { name: 'New schedule' }).click()
     const dialog = page.getByRole('dialog', { name: 'New schedule' })
     const target = dialog.getByRole('combobox', { name: /Target device/ })
@@ -262,17 +269,17 @@ test('network policies keep the same grid and filter geometry while loading', as
   for (const width of widths) {
     await page.setViewportSize({ width, height: 1100 })
     await page.goto('/skeleton-contract-test?editor=policies-loading')
-    const header = await page.getByRole('columnheader').allTextContents()
     await expect
       .poll(() => grid.evaluate(table => parseFloat(table.style.width) >= table.parentElement!.clientWidth))
       .toBe(true)
+    const header = await page.getByRole('columnheader').allTextContents()
     const loadingGrid = await grid.boundingBox()
     await expect(page.getByRole('button', { name: 'Sync all rules' })).toBeDisabled()
     await page.getByRole('button', { name: 'Filters', exact: true }).click()
     await expect(page.getByRole('combobox', { name: 'Outbound access' })).toBeEnabled()
     await page.getByRole('button', { name: 'Done' }).click()
     await page.goto('/skeleton-contract-test?editor=policies')
-    expect(await page.getByRole('columnheader').allTextContents()).toEqual(header)
+    await expect.poll(() => page.getByRole('columnheader').allTextContents()).toEqual(header)
     await expect.poll(async () => (await grid.boundingBox())?.width).toBe(loadingGrid?.width)
     const readyGrid = await grid.boundingBox()
     expect(readyGrid?.x).toBe(loadingGrid?.x)
@@ -301,7 +308,7 @@ test('network policies keep the same grid and filter geometry while loading', as
 test('the app Network view keeps its editor separate and accepts pasted destinations', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=app-resource-loading&view=network')
   await expect(page.getByRole('heading', { name: 'Firewall enforcement' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Save network access' })).toBeDisabled()
+  await expect(page.getByRole('heading', { name: 'Network access' })).toBeVisible()
   if (page.viewportSize()!.width < 1024) {
     await expect(page.getByRole('button', { name: 'Device', exact: true })).toBeDisabled()
     await expect(page.getByLabel('Android device')).toBeAttached()
@@ -312,16 +319,18 @@ test('the app Network view keeps its editor separate and accepts pasted destinat
   await page.goto('/skeleton-contract-test?editor=app-resource&view=network')
   const navigation = page.getByRole('navigation', { name: 'App sections' })
   await expect(navigation.getByRole('link', { name: 'Network', exact: true })).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0)
-  const save = page.getByRole('button', { name: 'Save network access' })
-  await expect(save).toBeDisabled()
-  const destinations = page.getByRole('textbox', { name: 'Additional IPv4 destinations' })
-  await expect(destinations).toHaveValue('10.0.0.0/24')
-  await destinations.fill('192.0.2.10, 10.0.0.0/16')
-  await expect(save).toBeEnabled()
-  await page.getByRole('button', { name: 'Discard changes' }).click()
-  await expect(destinations).toHaveValue('10.0.0.0/24')
-  await expect(save).toBeDisabled()
+  const saveBar = page.getByRole('region', { name: 'Unsaved changes' })
+  await expect(saveBar).toHaveCount(0)
+  const access = page.getByRole('region', { name: 'Network access', exact: true })
+  const allowed = access.getByRole('list', { name: 'Allowed destinations' })
+  await expect(allowed.locator('code')).toHaveText(['10.0.0.0/24'])
+  await access.getByRole('textbox', { name: 'Add IPv4 destination' }).fill('192.0.2.10, 10.0.0.0/16')
+  await access.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(allowed.locator('code')).toHaveText(['10.0.0.0/24', '192.0.2.10/32', '10.0.0.0/16'])
+  await expect(saveBar.getByRole('button', { name: 'Save changes' })).toBeEnabled()
+  await saveBar.getByRole('button', { name: 'Discard' }).click()
+  await expect(allowed.locator('code')).toHaveText(['10.0.0.0/24'])
+  await expect(saveBar).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })
 
@@ -336,7 +345,7 @@ test('resource titles wrap and the expanded sidebar remains scrollable to its la
     await expect(page.getByRole('button', { name: 'Remove', exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     if (width >= 1024) {
-      for (const group of ['System health', 'Device infrastructure', 'Platform settings']) {
+      for (const group of ['Device infrastructure', 'Platform settings', 'Review and audit']) {
         await page.getByRole('button', { name: `Expand ${group} menu` }).click()
       }
       const toggle = page.getByRole('button', { name: 'Collapse sidebar', exact: true })
@@ -405,10 +414,10 @@ test('system health links directly to the service inventory in both navigation l
   await expect(health).toHaveAttribute('href', '/platform/services')
   await expect(health).toHaveAccessibleDescription('Checking')
   await sidebar.getByRole('button', { name: 'Collapse sidebar' }).click()
-  const system = sidebar.getByRole('button', { name: 'System health', exact: true })
-  await system.press('Enter')
-  await expect(page.getByRole('menuitem', { name: 'Overview' })).toHaveAttribute('href', '/platform/services')
-  await page.keyboard.press('Escape')
+  const system = sidebar.getByRole('link', { name: 'System health', exact: true })
+  await expect(system).toHaveAttribute('href', '/platform/services')
+  await expect(system).toHaveAccessibleDescription('Checking')
+  await system.focus()
   await expect(system).toBeFocused()
   await page.setViewportSize({ width: 390, height: 800 })
   await page.getByRole('button', { name: 'More', exact: true }).click()

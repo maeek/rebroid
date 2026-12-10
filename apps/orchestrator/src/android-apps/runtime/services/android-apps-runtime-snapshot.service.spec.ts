@@ -12,7 +12,10 @@ import { AndroidApplicationStatus } from '../../contracts/android-application-st
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
 import { AndroidAppRuntimeSnapshotsRepository } from '../../persistence/android-app-runtime-snapshots.repository';
 import { AndroidAppsRuntimeSnapshotService } from './android-apps-runtime-snapshot.service';
-import { DockerDeviceRuntimeObservationService } from '../../../docker/containers/services/docker-device-runtime-observation.service';
+import {
+  missingDeviceRuntime,
+  type DeviceRuntimeObservation,
+} from '../../../device-runtime/contracts/device-runtime-observation.port';
 
 describe('runtime snapshots', () => {
   const app = Object.assign(new AndroidApplication(), {
@@ -37,7 +40,7 @@ describe('runtime snapshots', () => {
   let repository: AndroidAppRuntimeSnapshotsRepository;
   let service: AndroidAppsRuntimeSnapshotService;
   const captureSnapshotPng = jest.fn();
-  const inspectContainer = jest.fn();
+  const observe = jest.fn<Promise<DeviceRuntimeObservation>, []>();
 
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), 'rebroid-snapshot-'));
@@ -53,19 +56,15 @@ describe('runtime snapshots', () => {
       getStored: jest.fn(async () => stored),
       listOwnedRunningSnapshotTargets: async () => [stored],
     };
-    inspectContainer.mockReset().mockImplementation(async () => ({
-      Id: app.containerId,
-      State: { Running: running, StartedAt: containerStartedAt },
-      Config: {
-        Labels: {
-          'com.rebroid.managed': 'true',
-          'com.rebroid.component': 'runtime',
-          'com.rebroid.application-id': app.id,
-        },
-      },
-      NetworkSettings: {
-        Networks: { [app.networkName]: { IPAddress: '172.20.0.2' } },
-      },
+    observe.mockReset().mockImplementation(async () => ({
+      ...missingDeviceRuntime,
+      exists: true,
+      identityVerified: true,
+      running,
+      phase: running ? 'running' : 'stopped',
+      status: running ? 'running' : 'exited',
+      startedAt: containerStartedAt,
+      address: '172.20.0.2',
     }));
     const png = await sharp({
       create: { width: 540, height: 1080, channels: 3, background: 'red' },
@@ -77,16 +76,9 @@ describe('runtime snapshots', () => {
       dataUrl: `data:image/png;base64,${png.toString('base64')}`,
       capturedAt: captureTime,
     });
-    const containers = { inspectContainer };
     service = new AndroidAppsRuntimeSnapshotService(
       queries as never,
-      new AndroidAppsRuntimeOperationGate(
-        queries as never,
-        new DockerDeviceRuntimeObservationService(
-          containers as never,
-          { isDockerNotFound: () => false } as never,
-        ),
-      ),
+      new AndroidAppsRuntimeOperationGate(queries as never, { observe }),
       repository,
       { captureSnapshotPng } as never,
     );
@@ -173,11 +165,11 @@ describe('runtime snapshots', () => {
     expect(files).toEqual([`${app.id}.snapshot`]);
     expect((await stat(join(snapshotDir, files[0]))).mode & 0o777).toBe(0o600);
     expect((await stat(snapshotDir)).mode & 0o777).toBe(0o700);
-    inspectContainer.mockClear();
+    observe.mockClear();
     await expect(service.read(app.id, 'other')).rejects.toMatchObject({
       status: 404,
     });
-    expect(inspectContainer).not.toHaveBeenCalled();
+    expect(observe).not.toHaveBeenCalled();
     const { etag, snapshot } = await service.read(app.id, 'owner');
     expect(snapshot).toMatchObject({
       mimeType: 'image/webp',
@@ -191,12 +183,12 @@ describe('runtime snapshots', () => {
     });
     expect(etag).toMatch(/^"[a-f0-9]{64}"$/);
 
-    inspectContainer.mockClear();
+    observe.mockClear();
     await expect(service.read(app.id, 'owner', etag!)).resolves.toEqual({
       etag,
       snapshot: null,
     });
-    expect(inspectContainer).toHaveBeenCalledTimes(1);
+    expect(observe).toHaveBeenCalledTimes(1);
     running = false;
     await expect(service.read(app.id, 'owner', etag!)).rejects.toMatchObject({
       status: 404,
@@ -266,16 +258,8 @@ describe('runtime snapshots', () => {
   it('requires a managed runtime at the app address for capture and read', async () => {
     await service.captureRunningApplications();
     captureSnapshotPng.mockClear();
-    const observed = await inspectContainer();
-    inspectContainer.mockResolvedValue({
-      ...observed,
-      Config: {
-        Labels: {
-          ...observed.Config.Labels,
-          'com.rebroid.application-id': 'another-app',
-        },
-      },
-    });
+    const observed = await observe();
+    observe.mockResolvedValue({ ...observed, identityVerified: false });
 
     await expect(service.read(app.id, 'owner')).rejects.toMatchObject({
       status: 404,

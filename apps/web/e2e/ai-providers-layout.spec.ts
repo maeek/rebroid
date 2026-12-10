@@ -109,10 +109,15 @@ test('provider loading views reuse the ready grid columns', async ({ page }) => 
     if (view === 'models') {
       await expect(page.getByRole('region', { name: 'Models', exact: true })).toHaveAttribute('data-surface', 'plain')
     }
+    // Column layout settles after the grid measures its container.
+    const grid = page.getByRole('table')
+    await expect
+      .poll(() => grid.evaluate(node => parseFloat(node.style.width) >= node.parentElement!.clientWidth))
+      .toBe(true)
     const headers = await page.getByRole('columnheader').allTextContents()
-    const table = await page.getByRole('table').boundingBox()
+    const table = await grid.boundingBox()
     await page.goto(`/skeleton-contract-test?editor=ai-${view}`)
-    expect(await page.getByRole('columnheader').allTextContents()).toEqual(headers)
+    await expect.poll(() => page.getByRole('columnheader').allTextContents()).toEqual(headers)
     const ready = await page.getByRole('table').boundingBox()
     expect(ready!.x).toBe(table!.x)
     expect(ready!.width).toBe(table!.width)

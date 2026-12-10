@@ -87,8 +87,9 @@ test('Docker failures stay compact and offer scoped recovery', async ({ page }) 
   await page.goto('/skeleton-contract-test?editor=service-docker')
   const limitsError = page.getByRole('alert').filter({ hasText: 'Operation limits unavailable' })
   const metricsError = page.getByRole('alert').filter({ hasText: 'Docker metrics unavailable' })
-  await expect(limitsError).toBeVisible()
-  await expect(metricsError).toBeVisible()
+  // Transient upstream failures are retried twice before the page reports them.
+  await expect(limitsError).toBeVisible({ timeout: 15_000 })
+  await expect(metricsError).toBeVisible({ timeout: 15_000 })
   for (const width of [390, 768, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1100 })
     for (const theme of ['light', 'dark', 'oled']) {
@@ -97,7 +98,9 @@ test('Docker failures stay compact and offer scoped recovery', async ({ page }) 
       }, theme)
       expect((await limitsError.boundingBox())!.height).toBeLessThan(200)
       expect((await metricsError.boundingBox())!.height).toBeLessThan(200)
-      await expect(page.getByRole('region', { name: 'Docker activity' })).toBeInViewport()
+      // With no snapshot at all there is no activity to draw, only the notice.
+      await expect(page.getByRole('region', { name: 'Docker activity' })).toHaveCount(0)
+      await expect(metricsError).toBeInViewport()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
     }
   }
@@ -214,9 +217,11 @@ test('Docker diagnostics retain timestamped data when a refresh fails', async ({
 
   unavailable = true
   await refresh.click()
-  await expect(page.getByText('Docker metrics could not be refreshed')).toBeVisible()
-  await expect(page.locator(`time[datetime="${snapshotAt}"]`)).toBeVisible()
-  await expect(aggregates.getByRole('cell', { name: '4', exact: true })).toBeVisible()
+  await expect(page.getByText('Docker metrics could not be refreshed')).toBeVisible({ timeout: 15_000 })
+  await expect(
+    page.getByRole('paragraph').filter({ hasText: 'Updated' }).locator(`time[datetime="${snapshotAt}"]`)
+  ).toBeVisible()
+  await expect(aggregates.getByRole('cell', { name: '1 error · 4 timeouts · 2 retries · 1 slow' })).toBeVisible()
 })
 
 test('services show complete observed health and matching loading geometry', async ({ page }) => {

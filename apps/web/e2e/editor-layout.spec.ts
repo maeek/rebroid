@@ -160,14 +160,13 @@ test('real create form starts with name and uses a normal page header', async ({
     }, theme)
     await page.screenshot({ path: test.info().outputPath(`rebroid-create-${theme}.png`) })
   }
-  await page.getByRole('button', { name: 'Customize' }).click()
   await page.setViewportSize({ width: 1440, height: 720 })
   await page.evaluate(() => scrollTo(0, 400))
   await expect(page.getByRole('heading', { name: inventoryLabels.create, exact: true })).not.toBeInViewport()
   await page.screenshot({ path: test.info().outputPath('rebroid-create-scrolled.png') })
 })
 
-test('create app keeps its action in the mobile breadcrumb row in ready and loading states', async ({ page }) => {
+test('create app keeps its action in the phone summary bar in ready and loading states', async ({ page, isMobile }) => {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 900 })
     const layouts = []
@@ -175,29 +174,20 @@ test('create app keeps its action in the mobile breadcrumb row in ready and load
       await page.goto(`/skeleton-contract-test?editor=app${loading ? '-loading' : ''}`)
       const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
       await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText(inventoryLabels.create)
-      const heading = page.getByRole('heading', { level: 1, name: inventoryLabels.create, exact: true })
-      await expect(heading).toHaveCount(1)
-      expect((await heading.boundingBox())!.width).toBeLessThanOrEqual(1)
-
-      const submit = page.getByRole('button', { name: inventoryLabels.create, exact: true })
+      const submit = page.locator('button[type="submit"]')
+      await expect(submit).toHaveCount(1)
       const action = (await submit.boundingBox())!
-      const nav = (await breadcrumb.boundingBox())!
-      const header = (await submit.locator('xpath=ancestor::header').boundingBox())!
-      expect(action.y + action.height / 2).toBe(nav.y + nav.height / 2)
-      expect(action.x).toBeGreaterThanOrEqual(nav.x + nav.width)
-      expect(width - action.x - action.width).toBe(16)
-      expect(nav.y - header.y).toBe(12)
-      expect(action.height).toBe(36)
-      await expect(submit).toHaveCSS('border-block-start-width', '1px')
-      await expect(submit).toHaveCSS('border-block-end-width', '1px')
+      expect(action.y + action.height).toBeLessThanOrEqual(900)
+      expect(action.y).toBeGreaterThan(900 / 2)
+      expect(action.x + action.width).toBeLessThanOrEqual(width - 16)
+      expect(action.height).toBeGreaterThanOrEqual(isMobile ? 44 : 32)
       expect(await submit.evaluate(button => (button as HTMLButtonElement).form instanceof HTMLFormElement)).toBe(true)
-      if (loading) {
-        await expect(submit).toBeDisabled()
-      } else {
+      await expect(submit).toBeDisabled()
+      if (!loading) {
         await page.getByRole('textbox', { name: /Name/ }).fill('Tablet')
         await expect(submit).toBeEnabled()
       }
-      layouts.push({ action, nav })
+      layouts.push(action)
     }
     expect(layouts[1]).toEqual(layouts[0])
   }
@@ -246,62 +236,67 @@ test('phone editors reserve the top-right primary action while loading', async (
   }
 })
 
-test('create editor stacks fields inside rounded sections', async ({ page, isMobile }) => {
+const createFormGeometry = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => {
+    const box = (element: Element | null | undefined) => {
+      if (!element) return null
+      const { x, y, width, height } = element.getBoundingClientRect()
+      return { x, y, width, height }
+    }
+    const button = (label: string) =>
+      [...document.querySelectorAll('button')].find(node => node.textContent?.trim().startsWith(label))
+    return {
+      sections: [...document.querySelectorAll('[data-slot="settings-section"]')].map(box),
+      icon: box(button('Change icon')),
+      upload: box(button('Upload file')),
+      library: box(button('Choose from library'))
+    }
+  })
+
+test('create editor groups fields in settings sections and keeps loading geometry', async ({ page, isMobile }) => {
   for (const width of [320, 390, 768, 1024, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1100 })
     await page.goto('/skeleton-contract-test?editor=app')
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
-    const name = await page.getByRole('textbox', { name: /Name/ }).boundingBox()
-    const uploadApk = page.getByRole('button', { name: 'Upload APK', exact: true })
-    const uploadIcon = page.getByRole('button', { name: 'Upload icon', exact: true })
-    const savedApkButton = page.getByRole('button', { name: 'Choose APK', exact: true })
-    const savedApk = (await savedApkButton.boundingBox())!
-    const apk = (await uploadApk.boundingBox())!
-    const icon = (await uploadIcon.boundingBox())!
-    expect(savedApk.y).toBe(apk.y)
-    expect(savedApk.x).toBeGreaterThan(apk.x + apk.width)
+    for (const title of ['Device', 'App', 'Android environment']) {
+      const section = page.getByRole('region', { name: title, exact: true })
+      await expect(section).toBeVisible()
+      await expect(section).toHaveAttribute('data-slot', 'settings-section')
+      expect(
+        await section.evaluate(node =>
+          [...node.children].some(child => parseFloat(getComputedStyle(child).borderRadius) > 0)
+        )
+      ).toBe(true)
+    }
+    const ready = await createFormGeometry(page)
+    const upload = ready.upload!
+    const library = ready.library!
+    if (width >= 390) {
+      expect(library.y).toBe(upload.y)
+      expect(library.x).toBeGreaterThan(upload.x + upload.width)
+    }
     if (isMobile) {
-      expect(apk.height).toBeGreaterThanOrEqual(44)
-      expect(savedApk.height).toBeGreaterThanOrEqual(44)
+      expect(upload.height).toBeGreaterThanOrEqual(44)
+      expect(library.height).toBeGreaterThanOrEqual(44)
     }
-    if (width >= 1024) {
-      const uploads = page.locator('[data-slot="file-upload-field"]')
-      const apkField = (await uploads.filter({ has: uploadApk }).boundingBox())!
-      const iconField = (await uploads.filter({ has: uploadIcon }).boundingBox())!
-      expect(apkField.y).toBe(iconField.y)
-      expect(apkField.height).toBe(iconField.height)
-      expect(apk.y).toBe(icon.y)
-    } else {
-      expect(icon.y).toBeGreaterThan(Math.max(apk.y + apk.height, savedApk.y + savedApk.height))
-    }
-    const customize = page.getByRole('button', { name: 'Customize' })
-    await expect(customize).toHaveAttribute('aria-expanded', 'false')
-    await expect(page.getByText('Display preview', { exact: true })).toBeVisible()
-    const preview = (await page.locator('[data-slot="display-preview"]').boundingBox())!
-    const screen = (await page.locator('[data-slot="device-preview-screen"]').boundingBox())!
-    expect(screen.width / screen.height).toBeCloseTo(1080 / 2340, 2)
-    expect(preview.y).toBeLessThan((await customize.boundingBox())!.y)
-    await customize.click()
-    const imageField = page.getByRole('combobox', { name: 'Runtime image', exact: true })
-    const network = page.getByRole('combobox', { name: 'Outbound access', exact: true })
-    await expect(imageField).toBeVisible()
-    await expect(network).toBeVisible()
-    expect((await imageField.boundingBox())!.x).toBe(name!.x)
-    expect((await network.boundingBox())!.x).toBe(name!.x)
+    const preview = page.locator('[data-slot="device-preview"]').first()
+    await expect(preview).toHaveAttribute('data-device-orientation', 'portrait')
+    const environment = page.getByRole('region', { name: 'Android environment', exact: true })
+    await expect(environment.getByRole('radio', { name: 'Phone', exact: true })).toBeChecked()
+    await expect(environment.getByRole('radio', { name: 'Approved only', exact: true })).toBeChecked()
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
         document.documentElement.className = value
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      expect((await savedApkButton.boundingBox())!.y).toBe((await uploadApk.boundingBox())!.y)
       await page.screenshot({
         path: test.info().outputPath(`rebroid-editor-widths-${width}-${theme}-${test.info().project.name}.png`),
         animations: 'disabled'
       })
     }
     await page.goto('/skeleton-contract-test?editor=app-loading')
-    await expect(page.getByRole('button', { name: 'Customize' })).toHaveAttribute('aria-expanded', 'false')
-    expect(await page.locator('[data-slot="display-preview"]').boundingBox()).toEqual(preview)
+    await expect(page.getByRole('region', { name: 'Device', exact: true })).toBeVisible()
+    expect(await createFormGeometry(page)).toEqual(ready)
   }
 })
 
@@ -381,60 +376,46 @@ test('runtime settings use one save bar and keep Docker cleanup out of the form'
   expect(ready.map(withoutHeight)).toEqual(loading.map(withoutHeight))
 })
 
-test('icon preview and upload share a row below the field label', async ({ page }) => {
-  await page.setViewportSize({ width: 2048, height: 1184 })
-  await page.goto('/skeleton-contract-test?editor=app')
-  const uploadButton = page.getByRole('button', { name: 'Upload icon', exact: true })
-  const uploadField = page.locator('[data-slot="file-upload-field"]').filter({ has: uploadButton })
-  const icon = await uploadField.locator('[data-slot="file-upload-preview"]').boundingBox()
-  const upload = await uploadButton.boundingBox()
-  expect(upload!.x).toBeGreaterThan(icon!.x + icon!.width)
-  expect(upload!.y + upload!.height / 2).toBeGreaterThanOrEqual(icon!.y)
-  expect(upload!.y + upload!.height / 2).toBeLessThanOrEqual(icon!.y + icon!.height)
-  const field = page
-    .locator('[data-editor-field]')
-    .filter({ has: page.getByRole('textbox', { name: /Name/ }) })
-    .first()
-  const label = await field.locator(':scope > div').first().boundingBox()
-  const input = await page.getByRole('textbox', { name: /Name/ }).boundingBox()
-  expect(input!.y).toBeGreaterThanOrEqual(label!.y + label!.height + 8)
+test('name and Change icon share a row beside the field label', async ({ page }) => {
+  for (const width of [390, 2048]) {
+    await page.setViewportSize({ width, height: 1184 })
+    await page.goto('/skeleton-contract-test?editor=app')
+    const input = (await page.getByRole('textbox', { name: /Name/ }).boundingBox())!
+    const icon = (await page.getByRole('button', { name: 'Change icon', exact: true }).boundingBox())!
+    const label = (await page.locator('label', { hasText: 'Name' }).first().boundingBox())!
+    expect(icon.x).toBeGreaterThan(input.x + input.width)
+    expect(icon.y + icon.height / 2).toBeCloseTo(input.y + input.height / 2, 0)
+    if (width >= 1024) expect(input.x).toBeGreaterThan(label.x + label.width)
+    else expect(input.y).toBeGreaterThan(label.y + label.height)
+  }
 })
 
-test('display and network selects keep readable labels after selection and closing', async ({ page }) => {
+test('display and network choices keep readable summaries and drafts', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=app')
-  await page.getByRole('button', { name: 'Customize' }).click()
-  const display = page.getByRole('combobox', { name: 'Display size', exact: true })
-  await expect(display).toContainText('Modern phone')
-  const deviceScreen = page.locator('[data-slot="device-preview-screen"]')
-  const portrait = (await deviceScreen.boundingBox())!
-  expect(portrait.width / portrait.height).toBeCloseTo(1080 / 2340, 2)
-  await display.click()
+  const environment = page.getByRole('region', { name: 'Android environment', exact: true })
+  const preview = page.locator('[data-slot="device-preview"]').first()
+  const screenSize = environment.getByRole('combobox', { name: 'Screen size' })
+  await expect(screenSize).toContainText('Modern phone')
+  await expect(preview).toHaveAttribute('data-device-orientation', 'portrait')
+  await screenSize.click()
   await page.getByRole('option', { name: /Tall phone/ }).click()
-  await expect(display).toContainText('Tall phone')
-  await display.click()
-  await page.getByRole('option', { name: 'Custom dimensions' }).click()
-  await expect(display).toContainText('Custom dimensions')
-  const customWidth = page.getByRole('spinbutton', { name: 'Width', exact: true })
+  await expect(screenSize).toContainText('Tall phone')
+  await environment.getByRole('radio', { name: 'Custom', exact: true }).click()
+  const customWidth = environment.getByRole('spinbutton', { name: 'Width', exact: true })
   await customWidth.fill('3000')
-  await expect(page.getByText('3000 × 2160 px')).toBeVisible()
-  const landscape = (await deviceScreen.boundingBox())!
-  expect(landscape.width / landscape.height).toBeCloseTo(3000 / 2160, 2)
-  await customWidth.clear()
-  await expect(page.getByText('Enter valid dimensions and DPI.')).toBeVisible()
-  const mode = page.getByRole('combobox', { name: 'Outbound access', exact: true })
-  const destinations = page.getByRole('textbox', { name: 'Additional IPv4 destinations' })
+  await environment.getByRole('spinbutton', { name: 'Height', exact: true }).fill('2160')
+  await expect(environment.getByText(/3000 × 2160 px/)).toBeVisible()
+  await expect(preview).toHaveAttribute('data-device-orientation', 'landscape')
+  await environment.getByRole('button', { name: 'Add IPv4 destinations' }).click()
+  const destinations = environment.getByRole('textbox', { name: 'Additional IPv4 destinations' })
   await destinations.fill('203.0.113.10')
-  await mode.click()
-  await page.getByRole('option', { name: 'Unrestricted', exact: true }).click()
-  await expect(mode).toContainText('Unrestricted')
+  await environment.getByRole('radio', { name: 'Unrestricted', exact: true }).click()
   await expect(destinations).toHaveCount(0)
-  await mode.click()
-  await page.getByRole('option', { name: 'Approved destinations only' }).click()
-  await expect(mode).toContainText('Approved destinations only')
-  await expect(destinations).toHaveValue('203.0.113.10')
+  await environment.getByRole('radio', { name: 'Approved only', exact: true }).click()
+  await expect(environment.getByRole('textbox', { name: 'Additional IPv4 destinations' })).toHaveValue('203.0.113.10')
 })
 
-for (const editor of ['app', 'user', 'group']) {
+for (const editor of ['user', 'group']) {
   test(`${editor} uses rounded sections and labels above controls`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1100 })
     await page.goto(`/skeleton-contract-test?editor=${editor}`)

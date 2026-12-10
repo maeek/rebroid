@@ -1,17 +1,6 @@
 'use client'
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type MouseEvent,
-  type ReactNode
-} from 'react'
-import Link from 'next/link'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
@@ -21,10 +10,9 @@ import {
   type ExternalDeviceAvailability
 } from '@/shared/contracts/external-device'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { ConnectDeviceContext } from '@/shared/ui/device-frame/connect-device-link'
 import { ExternalDeviceRegistrationDialog } from '../pages/register-device/registration-dialog'
 
-/** Opens the Connect existing device dialog when a page links here; also the fallback when scripts have not loaded. */
-export const connectDeviceHref = '/devices/new?kind=external'
 /** Added to a destination to open the dialog after navigating, for example from the Add device chooser. */
 const connectParam = 'connect'
 
@@ -34,8 +22,6 @@ type ConnectAccess = {
   canConnect: boolean
   administrator: boolean
 }
-
-const ConnectDeviceContext = createContext<(() => Promise<void>) | null>(null)
 
 /** Lets any page open the Connect existing device dialog in place, without leaving the current page. */
 export function ConnectDeviceProvider({ children }: { children: ReactNode }) {
@@ -101,29 +87,5 @@ export function ConnectDeviceProvider({ children }: { children: ReactNode }) {
         />
       ) : null}
     </ConnectDeviceContext.Provider>
-  )
-}
-
-/** Returns a function that opens the Connect existing device dialog, or null outside the protected shell. */
-const useConnectDevice = () => useContext(ConnectDeviceContext)
-
-const isPlainClick = (event: MouseEvent) =>
-  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
-
-/** A link to connect a device that opens the dialog in place; a new-tab click still follows the link. */
-export function ConnectDeviceLink({ onClick, ...props }: Omit<ComponentProps<typeof Link>, 'href'>) {
-  const openDialog = useConnectDevice()
-  return (
-    <Link
-      {...props}
-      href={connectDeviceHref}
-      prefetch={false}
-      onClick={event => {
-        onClick?.(event)
-        if (event.defaultPrevented || !openDialog || !isPlainClick(event)) return
-        event.preventDefault()
-        void openDialog()
-      }}
-    />
   )
 }

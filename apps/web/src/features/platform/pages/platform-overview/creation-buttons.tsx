@@ -1,7 +1,7 @@
 import { IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { ConnectDeviceLink, connectDeviceHref } from '@/features/applications/connect-device/connect-device-dialog'
+import { ConnectDeviceLink, connectDeviceHref } from '@/shared/ui/device-frame/connect-device-link'
 import type { OverviewAddDevice } from '@/features/platform/components/platform-recent-apps'
 
 /** Overview's one creation action: the chooser when both kinds are allowed, else straight to the allowed kind. */

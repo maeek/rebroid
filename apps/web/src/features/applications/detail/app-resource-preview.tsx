@@ -26,6 +26,9 @@ import { ApplicationViewerContext } from './application-viewer-context'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { DisplayViewerProviderValue } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-context'
 
+// Previews run without a session, so they must not call the image Server Action.
+const loadPreviewRuntimeImages = () => Promise.resolve([])
+
 const previewDisplay: DisplayViewerProviderValue = {
   canClipboard: true,
   applicationId: previewApp.id,
@@ -191,7 +194,7 @@ const AppResourcePreviewContent = ({ activity, agent = false, docked = false }: 
                   </RuntimeToolPanelLayout>
                 </AppWorkspaceLayout>
               ) : selected === 'configuration' ? (
-                <AppManage />
+                <AppManage loadRuntimeImages={loadPreviewRuntimeImages} />
               ) : selected === 'network' ? (
                 <AppNetworkPage />
               ) : selected === 'workflows' ? (

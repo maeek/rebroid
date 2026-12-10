@@ -102,7 +102,10 @@ test('keeps empty trigger and run summaries alongside the editable workflow', as
   await expect(page.getByRole('heading', { name: 'Step sequence' })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('workflow-empty-detail.png'), animations: 'disabled' })
   await activity.getByRole('button', { name: 'Add trigger' }).click()
-  await activity.getByRole('button', { name: 'Schedule' }).click()
+  await page
+    .getByRole('dialog', { name: 'Add trigger' })
+    .getByRole('button', { name: /^Schedule\b/ })
+    .click()
   await expect(page.getByRole('dialog', { name: 'New schedule' })).toBeVisible()
 })
 

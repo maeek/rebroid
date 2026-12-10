@@ -21,10 +21,12 @@ test('Docker inventory fills the available page and navigates the virtual rows',
   const expectGridFits = async () => {
     const height = page.viewportSize()!.height
     const mobileNav = page.getByRole('navigation', { name: 'Mobile navigation' })
+    // Phones keep 1rem clear above the bottom dock (--console-bottom-inset).
     const navigationTop = (await mobileNav.isVisible())
-      ? await mobileNav.evaluate(node => node.getBoundingClientRect().top)
+      ? (await mobileNav.evaluate(node => node.getBoundingClientRect().top)) - 16
       : height
-    const bounds = await nav.boundingBox()
+    // The row navigation sits inside the grid panel; the panel's edge is what meets the page bottom.
+    const bounds = await nav.locator('..').boundingBox()
     expect(bounds).not.toBeNull()
     expect(Math.abs(navigationTop - (bounds!.y + bounds!.height))).toBeLessThan(18)
     expect(await grid.evaluate(node => node.clientHeight)).toBeGreaterThan(height * 0.5)
