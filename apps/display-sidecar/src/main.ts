@@ -10,18 +10,12 @@ import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import helmet from "@fastify/helmet";
 import { AppModule } from "./modules/app.module";
 import { SidecarConfigService } from "./modules/shared/sidecar-config.service";
+import {
+  ProcessFaultGuard,
+  startEventLoopWatchdog,
+} from "./process-fault-guard";
 
-const fatal = (source: string, error: unknown) => {
-  console.error(`[display-sidecar] ${source}:`, error);
-  process.exit(1);
-};
-
-process.on("uncaughtException", (error) => {
-  fatal("uncaught exception", error);
-});
-process.on("unhandledRejection", (error) => {
-  fatal("unhandled rejection", error);
-});
+const faults = new ProcessFaultGuard().install();
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -39,6 +33,7 @@ async function bootstrap() {
     }),
     { bufferLogs: true },
   );
+  faults.setShutdown(() => app.close());
   app.useWebSocketAdapter(new WsAdapter(app));
   app.enableShutdownHooks();
   await app.register(helmet);
@@ -69,8 +64,9 @@ async function bootstrap() {
 
   const port = config.port;
   await app.listen({ port, host: config.bindHost });
+  startEventLoopWatchdog();
 }
 
-void bootstrap().catch((error) => {
-  fatal("bootstrap failed", error);
+void bootstrap().catch((error: unknown) => {
+  faults.fatal("bootstrap failed", error);
 });
