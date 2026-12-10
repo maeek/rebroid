@@ -31,6 +31,28 @@ export async function readRouteJson(
   }
 }
 
+// Route handlers always expose a body stream, even for requests without one, so read it to find out.
+export async function readOptionalRouteJson(
+  request: Request,
+  options: { maxBytes?: number; requireJsonContentType?: boolean } = {}
+): Promise<unknown> {
+  const { maxBytes = 256 * 1024, requireJsonContentType = true } = options
+  const body = request.body && enforceStreamingLimit(request.body, maxBytes, 'The JSON request body is too large.')
+  const text = await new Response(body).text()
+  if (!text.trim()) return undefined
+  if (
+    requireJsonContentType &&
+    request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json'
+  ) {
+    throw new PublicActionError('Send JSON with Content-Type application/json.', { code: 'validation', status: 415 })
+  }
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    throw new PublicActionError('Invalid JSON request body.', { code: 'validation', status: 400 })
+  }
+}
+
 export async function parseBoundedRouteJson<T>(
   request: Request,
   schema: z.ZodType<T>,

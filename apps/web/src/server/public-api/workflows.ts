@@ -204,7 +204,7 @@ export const workflowOperations = [
     { body: runInput, response: receipt, status: 202 },
     async ({ actor, params, request }, input) => {
       assertAutomationPermission(actor, 'automations:run')
-      await requireRunnableWorkflow(actor, params.id, input, { manualRun: true })
+      await requireRunnableWorkflow(actor, params.id, input, { manualRun: true, unattended: true })
       const key = request.headers.get('idempotency-key')
       if (key !== null && !/^[!-~]{1,128}$/.test(key))
         throw new PublicActionError('Use a printable idempotency key of 1–128 characters.', {

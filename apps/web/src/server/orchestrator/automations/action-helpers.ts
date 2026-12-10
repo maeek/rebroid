@@ -11,7 +11,7 @@ import { OrchestratorRequestError } from '../request'
 import { orchestratorAutomationsClient } from './client'
 import type { AutomationCommand, RunAutomationInput } from '@/shared/contracts/automation'
 
-type CurrentAutomationUser = Pick<Awaited<ReturnType<typeof getCurrentUserContext>>, 'permissions'>
+type CurrentAutomationUser = Pick<Awaited<ReturnType<typeof getCurrentUserContext>>, 'permissions' | 'isPlatformAdmin'>
 
 export const assertAutomationPermission = (user: CurrentAutomationUser, permission: PermissionId) => {
   if (!hasPermission(user.permissions, permission)) {
@@ -30,11 +30,27 @@ const commandPermissionIsKnown = (permission: string): permission is PermissionI
 
 const canUseAutomationCommand = (
   user: CurrentAutomationUser,
-  command: Pick<AutomationCommand, 'requiredPermissions'>
+  command: Pick<AutomationCommand, 'requiredPermissions' | 'administratorOnly'>
 ) =>
+  (!command.administratorOnly || user.isPlatformAdmin) &&
   command.requiredPermissions.every(
     permission => commandPermissionIsKnown(permission) && hasPermission(user.permissions, permission)
   )
+
+const administratorOnlyError = () =>
+  new PublicActionError('Android shell access is limited to administrators while devices run privileged.', {
+    code: 'forbidden',
+    status: 403
+  })
+
+// The orchestrator marks commands that reach root in a privileged device. Raw AI shell uses the same permission.
+export const assertRawShellPermission = (user: CurrentAutomationUser, commands: readonly AutomationCommand[]) => {
+  assertAutomationPermission(user, 'automations:run-adb-shell')
+  const administratorOnly = commands.some(
+    command => command.administratorOnly && command.requiredPermissions.includes('automations:run-adb-shell')
+  )
+  if (administratorOnly && !user.isPlatformAdmin) throw administratorOnlyError()
+}
 
 const defaultAiCapabilitiesFor = (commands: readonly AutomationCommand[]) =>
   commands.filter(command => isDefaultAiCapability(command.uses)).map(command => command.uses)
@@ -90,12 +106,13 @@ export const assertDefinitionPermissions = async (
       }
       assertAutomationPermission(user, permission)
     }
+    if (command.administratorOnly && !user.isPlatformAdmin) throw administratorOnlyError()
   }
   visitAutomationSteps(definition.spec.steps, step => {
     if (!('uses' in step)) return
     assertCommandPermissions(step.uses)
     if (step.uses === 'ai.run') {
-      if (step.with.rawShellPolicy === 'allowlisted') assertAutomationPermission(user, 'automations:run-adb-shell')
+      if (step.with.rawShellPolicy === 'allowlisted') assertRawShellPermission(user, commands)
       const { capabilities } = step.with
       if (capabilities === undefined) {
         defaultAiCapabilities ??= defaultAiCapabilitiesFor(
@@ -182,14 +199,16 @@ export const requireRunnableWorkflow = async (
   user: CurrentAutomationUser & { ownerUserId: string },
   automationId: string,
   target: RunAutomationInput,
-  options?: { manualRun: true }
+  options?: { manualRun: true; unattended?: true }
 ) => {
   if (options?.manualRun && target.startPolicy === 'start-if-needed') {
     assertAutomationPermission(user, 'applications:start')
   }
   assertRunProfilePermission(user, target)
   const external = await assertTargetApplication(target.targetDeviceId)
-  if (options?.manualRun) assertCurrentExternalAttachment(external, target.attachmentId)
+  // An API run may omit the attachment when the owner lets workflows connect the device.
+  const connectsForRun = options?.unattended && external?.unattendedConnect && target.attachmentId === undefined
+  if (options?.manualRun && !connectsForRun) assertCurrentExternalAttachment(external, target.attachmentId)
   if (external && (target.startPolicy === 'start-if-needed' || target.profileMode || target.profileName)) {
     throw new PublicActionError('External devices use their verified connection without startup or profiles.', {
       code: 'validation'

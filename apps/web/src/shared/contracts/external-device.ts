@@ -6,6 +6,7 @@ export type ExternalDeviceAvailability = OrchestratorApiSchemas['ExternalDeviceA
 export type ExternalUsbCandidate = OrchestratorApiSchemas['ExternalDeviceCandidateDto']
 export type ExternalTcpCheck = OrchestratorApiSchemas['ExternalDeviceTcpCheckDto']
 export type ExternalTcpPolicy = OrchestratorApiSchemas['ExternalTcpPolicyDto']
+export type ExternalDeviceTrustPolicy = OrchestratorApiSchemas['ExternalDeviceTrustPolicyDto']
 export type ExternalVerificationInstructions = OrchestratorApiSchemas['ExternalDeviceVerificationInstructionsDto']
 export type ExternalViewerTarget = OrchestratorApiSchemas['ExternalViewerTargetDto']
 export type ExternalViewerSession = OrchestratorApiSchemas['ExternalViewerSessionDto']

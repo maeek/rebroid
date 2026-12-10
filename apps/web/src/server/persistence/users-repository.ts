@@ -110,12 +110,38 @@ export const readUsersFileFromDatabase = (userId?: string) => {
   return read(userId)
 }
 
-export const writeUsersFileToDatabase = (file: UsersFile, revocation?: ViewerRevocationJob) => {
+export class UsersDirectoryConflictError extends Error {
+  constructor() {
+    super('The account directory changed during this update.')
+  }
+}
+
+// With the snapshot a change started from, only the rows it changed are written, and only while the database
+// still holds the values that snapshot read. A concurrent writer's changes are never overwritten.
+const assertUnchangedSince = <Row extends { id: string }>(
+  base: ReadonlyMap<string, Row>,
+  current: ReadonlyMap<string, Row>,
+  next: ReadonlyMap<string, Row>
+) => {
+  for (const id of new Set([...base.keys(), ...next.keys()])) {
+    if (isDeepStrictEqual(base.get(id), next.get(id))) continue
+    if (!isDeepStrictEqual(base.get(id), current.get(id))) throw new UsersDirectoryConflictError()
+  }
+}
+
+export const writeUsersFileToDatabase = (file: UsersFile, revocation?: ViewerRevocationJob, base?: UsersFile) => {
   const client = getDatabase()
   client.transaction(() => {
-    const previous = readUsersFileFromDatabase()
+    const stored = readUsersFileFromDatabase()
     const groups = new Map(file.groups.map(group => [group.id, group]))
     const users = new Map(file.users.map(user => [user.id, user]))
+    const storedGroups = new Map(stored?.groups.map(group => [group.id, group]))
+    const storedUsers = new Map(stored?.users.map(user => [user.id, user]))
+    if (base) {
+      assertUnchangedSince(new Map(base.groups.map(group => [group.id, group])), storedGroups, groups)
+      assertUnchangedSince(new Map(base.users.map(user => [user.id, user])), storedUsers, users)
+    }
+    const previous = base ?? stored
     const previousGroups = new Map(previous?.groups.map(group => [group.id, group]))
     const previousUsers = new Map(previous?.users.map(user => [user.id, user]))
     const deleteUser = client.prepare('DELETE FROM users WHERE id = ?')

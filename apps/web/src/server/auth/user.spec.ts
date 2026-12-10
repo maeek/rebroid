@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetDatabaseForTests } from '@/server/persistence/database'
+import { writeUsersFileToDatabase } from '@/server/persistence/users-repository'
 import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance-repository'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 import { getWebSettings, saveWebSettings } from '@/server/web-settings/store'
@@ -11,6 +12,7 @@ import { encryptMfaSecret } from './mfa-crypto'
 import { completeTestAdministratorSetup, createTestSessionIdentity } from './test-administrator'
 import { userService } from './user'
 import { mutateUsersFile, readUsersFile } from './user-store'
+import type { StoredUser } from './user-model'
 
 vi.mock('@/server/users/revoke-viewer-sessions', () => ({ revokeViewerSessionsForUsers: vi.fn() }))
 
@@ -195,6 +197,36 @@ describe('userService.changeOwnPassword', () => {
         expect.objectContaining({ username: 'user-two' })
       ])
     )
+  })
+
+  it('keeps a change written outside the queue and refuses to overwrite it', async () => {
+    const one = await createUser({ username: 'user-one', password: 'original-password' })
+    const two = await createUser({ username: 'user-two', password: 'original-password' })
+    // Another copy of the store disables user-one while this change is still in flight.
+    const writeElsewhere = async (change: Partial<StoredUser>) => {
+      const current = await readUsersFile()
+      const base = structuredClone(current)
+      current.users = current.users.map(user => (user.id === one.id ? { ...user, ...change } : user))
+      writeUsersFileToDatabase(current, undefined, base)
+    }
+    await mutateUsersFile(async file => {
+      await writeElsewhere({ disabled: true })
+      file.users = file.users.map(user => (user.id === two.id ? { ...user, name: 'Renamed' } : user))
+    })
+    const afterRename = await readUsersFile()
+    expect(afterRename.users.find(user => user.id === one.id)?.disabled).toBe(true)
+    expect(afterRename.users.find(user => user.id === two.id)?.name).toBe('Renamed')
+
+    await expect(
+      mutateUsersFile(async file => {
+        await writeElsewhere({ name: 'Changed elsewhere' })
+        file.users = file.users.map(user => (user.id === one.id ? { ...user, disabled: false } : user))
+      })
+    ).rejects.toMatchObject({ code: 'conflict', status: 409 })
+    expect((await readUsersFile()).users.find(user => user.id === one.id)).toMatchObject({
+      disabled: true,
+      name: 'Changed elsewhere'
+    })
   })
 
   it('reveals MFA requirements only after valid primary credentials', async () => {

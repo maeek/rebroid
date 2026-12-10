@@ -37,11 +37,15 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   application_state_changed: passthrough,
   application_name_taken: 'This owner already has an app with that name. Enter a different name.',
   application_image_forbidden: 'You do not have permission to use this runtime image.',
+  application_container_args_forbidden:
+    'Only administrators can change container arguments other than display settings while devices run privileged.',
   apk_unavailable: 'The selected APK is unavailable for this app.',
   apk_blocked: passthrough,
   apk_package_unavailable: passthrough,
   open_app_quota_exceeded: passthrough,
   runtime_file_exists: passthrough,
+  runtime_file_scope:
+    'Only administrators can change files outside shared storage (/data/media/0) while devices run privileged.',
   network_egress_forbidden: passthrough,
   control_rejected: 'The device did not accept that control. Try again.',
   control_not_dispatched: 'The control was not sent to the device. Try again.',
@@ -59,6 +63,7 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   external_adb_broker_unavailable:
     'External ADB is unavailable. Ask a platform administrator to check the ADB broker, then try again.',
   external_adb_endpoint_forbidden: passthrough,
+  external_device_trust_disabled: 'An administrator turned off remembered devices. Verify without remembering.',
   feature_disabled: 'This feature is turned off. Ask a platform administrator to turn it on.',
   feature_unsupported: 'This deployment does not support that feature.',
   feature_read_only: 'The deployment controls this feature, so it cannot be changed here.',

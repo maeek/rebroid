@@ -10,6 +10,7 @@ import {
   assertTargetApplication,
   assertExternalCommandPermission,
   assertCurrentExternalAttachment,
+  assertRawShellPermission,
   listPermittedDefaultAiCapabilities,
   recordAutomationAudit,
   requireAutomationUser
@@ -57,7 +58,7 @@ export const runAdHocAiAutomationAction = async (input: RunAdHocAiAutomationInpu
     assertRunProfilePermission(user, input)
   }
   const rawShellRequested = input.rawShellPolicy === 'allowlisted'
-  if (rawShellRequested) assertAutomationPermission(user, 'automations:run-adb-shell')
+  if (rawShellRequested) assertRawShellPermission(user, await orchestratorAutomationsClient.listCommands())
   const external = await assertTargetApplication(input.targetDeviceId)
   assertCurrentExternalAttachment(external, input.attachmentId)
   if (external) {

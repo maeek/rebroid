@@ -116,6 +116,19 @@ describe('orchestrator request helpers', () => {
     expect(getFetchInit()).toMatchObject({ body, duplex: 'half' })
   })
 
+  it('gives streamed uploads an upload-sized deadline unless the caller sets one', async () => {
+    const { streamRequest } = await import('./request')
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    try {
+      await streamRequest('/devices/app-1/runtime/data-files', 'POST', new ReadableStream(), 'application/zip')
+      expect(timeout).toHaveBeenLastCalledWith(5 * 60_000)
+      await streamRequest('/apks', 'POST', new ReadableStream(), 'application/zip', { timeoutMs: 5_000 })
+      expect(timeout).toHaveBeenLastCalledWith(5_000)
+    } finally {
+      timeout.mockRestore()
+    }
+  })
+
   it('preserves the local validation error when fetch rejects a streaming request body', async () => {
     const { streamRequest } = await import('./request')
     const error = new PublicActionError('Upload too large', { code: 'validation', status: 413 })

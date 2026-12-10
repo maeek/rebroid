@@ -15,13 +15,21 @@ import type {
 } from '@/shared/contracts/application'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
-const imageAccessError = (error: unknown) =>
-  error instanceof OrchestratorRequestError && error.details?.code === 'application_image_forbidden'
-    ? new PublicActionError('You do not have permission to use this runtime image.', {
-        code: 'forbidden',
-        status: 403
-      })
-    : null
+const forbiddenMessages = new Map([
+  ['application_image_forbidden', 'You do not have permission to use this runtime image.'],
+  [
+    'application_container_args_forbidden',
+    'Only administrators can change container arguments other than display settings while devices run privileged.'
+  ]
+])
+
+const imageAccessError = (error: unknown) => {
+  const message =
+    error instanceof OrchestratorRequestError && error.details?.code
+      ? forbiddenMessages.get(error.details.code)
+      : undefined
+  return message ? new PublicActionError(message, { code: 'forbidden', status: 403 }) : null
+}
 
 const throwAppCreateError = (error: unknown): never => {
   const forbidden = imageAccessError(error)

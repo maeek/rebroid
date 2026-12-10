@@ -9,7 +9,7 @@ export const createApplicationRuntimeDirectoryAction = async (id: string, parent
   runSafeAction(
     async () => {
       const { app, user } = await assertCanManageApplicationFiles(id)
-      const result = await orchestratorAppRuntimeClient.createRuntimeDirectory(id, { parentPath, name })
+      const result = await orchestratorAppRuntimeClient.createRuntimeDirectory(id, { parentPath, name }, user)
       recordApplicationAudit(
         user.ownerUserId,
         'application.file.directory.create',
@@ -25,7 +25,7 @@ export const renameApplicationRuntimeFileAction = async (id: string, path: strin
   runSafeAction(
     async () => {
       const { app, user } = await assertCanManageApplicationFiles(id)
-      const result = await orchestratorAppRuntimeClient.renameRuntimeFile(id, { path, name })
+      const result = await orchestratorAppRuntimeClient.renameRuntimeFile(id, { path, name }, user)
       recordApplicationAudit(
         user.ownerUserId,
         'application.file.rename',
@@ -41,7 +41,7 @@ export const deleteApplicationRuntimeFileAction = async (id: string, path: strin
   runSafeAction(
     async () => {
       const { app, user } = await assertCanManageApplicationFiles(id)
-      const result = await orchestratorAppRuntimeClient.deleteRuntimeFile(id, path)
+      const result = await orchestratorAppRuntimeClient.deleteRuntimeFile(id, path, user)
       recordApplicationAudit(
         user.ownerUserId,
         'application.file.delete',

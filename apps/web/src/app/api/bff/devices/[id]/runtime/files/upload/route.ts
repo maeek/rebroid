@@ -34,8 +34,7 @@ export const POST = (request: NextRequest, context: RouteContext) =>
       upload.body,
       path,
       upload.contentType,
-      overwrite,
-      request.signal
+      { actor: user, overwrite, signal: request.signal }
     )
     recordApplicationAudit(
       user.ownerUserId,

@@ -190,17 +190,22 @@ export const jsonRequest = <T>(
     body: JSON.stringify(body)
   })
 
+// The deadline covers the whole streamed body, so it matches the web server's own five-minute
+// request limit instead of the 30 s used for other mutations. A browser disconnect still ends it early.
+const streamedUploadTimeoutMs = 5 * 60_000
+
 export const streamRequest = <T>(
   path: string,
   method: 'POST' | 'PUT' | 'PATCH',
   body: ReadableStream<Uint8Array>,
   contentType: string,
-  init?: Omit<OrchestratorRequestInit, 'method' | 'body' | 'headers' | 'duplex'>
+  init?: Omit<OrchestratorRequestInit, 'method' | 'body' | 'headers' | 'duplex'> & { headers?: Record<string, string> }
 ) =>
   request<T>(path, {
+    timeoutMs: streamedUploadTimeoutMs,
     ...init,
     method,
     body,
-    headers: { 'content-type': contentType },
+    headers: { ...init?.headers, 'content-type': contentType },
     duplex: 'half'
   })

@@ -3,7 +3,7 @@ import { toActionError } from '@/server/actions/safe-action'
 import { recordAuditEvent } from '@/server/audit/events'
 import { authenticateApiToken } from '@/server/auth/api-tokens'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { readRouteJson } from '@/server/http/route-input'
+import { readOptionalRouteJson } from '@/server/http/route-input'
 import { getRequestId } from '@/server/observability/request-id'
 import { withOperationActor } from '@/server/orchestrator/current-user'
 import { consumeRateLimit } from '@/server/rate-limit/in-memory'
@@ -42,14 +42,7 @@ export async function dispatchPublicRequest(request: Request, parts: string[]) {
       throw new PublicActionError('Send the bearer token without browser cookies.', { code: 'forbidden', status: 403 })
     if (!consumeRateLimit('api:' + actor.tokenId, 600, 60_000))
       throw new PublicActionError('Too many API requests.', { code: 'rate_limited', status: 429 })
-    if (
-      !op.multipart &&
-      request.body &&
-      request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json'
-    ) {
-      throw new PublicActionError('Send JSON with Content-Type application/json.', { code: 'validation', status: 415 })
-    }
-    const input = !op.multipart && request.body ? await readRouteJson(request) : undefined
+    const input = op.multipart ? undefined : await readOptionalRouteJson(request)
     if (input !== undefined) actor = authenticateApiToken(request, op.scope)
     const ctx = { actor, params, request, requestId, url: new URL(request.url) }
     const result = await withOperationActor(actor, () => op.execute(ctx, input))

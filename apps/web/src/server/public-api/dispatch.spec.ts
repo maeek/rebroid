@@ -133,6 +133,35 @@ describe('public API HTTP contract', () => {
     expect(staleBody).not.toMatch(/sample-pin|private upstream detail/)
   })
 
+  it('accepts bodiless calls sent with the empty body stream Next gives route handlers', async () => {
+    const { identity } = await completeTestAdministratorSetup()
+    const { credential } = issueApiToken(identity, { name: 'cancel', scopes: ['runs:cancel'], expiryDays: 7 })
+    const paths: string[] = []
+    vi.stubGlobal('fetch', (url: string) => {
+      paths.push(new URL(url).pathname)
+      return Promise.resolve(Response.json({ code: 'not_found', message: 'private detail' }, { status: 404 }))
+    })
+    const send = (body: string, contentType?: string) =>
+      POST(
+        new Request('https://rebroid.test/api/public/v1/runs/run-1/cancel', {
+          method: 'POST',
+          headers: { authorization: 'Bearer ' + credential, ...(contentType && { 'content-type': contentType }) },
+          body: new ReadableStream({
+            start(controller) {
+              if (body) controller.enqueue(new TextEncoder().encode(body))
+              controller.close()
+            }
+          }),
+          duplex: 'half'
+        } as RequestInit),
+        { params: Promise.resolve({ segments: ['runs', 'run-1', 'cancel'] }) }
+      )
+    expect((await send('')).status).toBe(404)
+    expect(paths.some(path => path.includes('run-1/cancel'))).toBe(true)
+    expect((await send('{"x":1}')).status).toBe(415)
+    expect((await send('{', 'application/json')).status).toBe(400)
+  })
+
   it('publishes the reachable business operations and the separate capability endpoint', () => {
     const doc = publicApiDocument()
     const delivery = doc.paths['/hooks/{capability}']

@@ -6,6 +6,7 @@ import { recordApplicationAudit } from '@/server/audit/application-event'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { runWebMaintenance } from '@/server/maintenance/web-maintenance'
 import { logger } from '@/server/observability/logger'
+import { getWebSettings } from '@/server/web-settings/store'
 import { isApplicationId } from '@/shared/model/application-id'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { revalidateApplicationDetail, revalidateApplicationList } from '../../../shared'
@@ -37,9 +38,11 @@ const assertValidApplicationId = (id: string) => {
   if (!isApplicationId(id)) throw new PublicActionError('Application not found.', { code: 'not_found', status: 404 })
 }
 
-export const requestApplicationStartAction = async (id: string, input?: SwitchApplicationProfileInput) =>
+export const requestApplicationStartAction = async (id: string, requested?: SwitchApplicationProfileInput) =>
   runSafeAction<ApplicationPowerAcknowledgement>(
     async () => {
+      // An empty profile input, such as an API body of {}, starts the current profile.
+      const input = requested?.profileMode !== undefined || requested?.profileName !== undefined ? requested : undefined
       assertValidApplicationId(id)
       const { app: currentApp, user } = await assertCanUseOwnedApplicationRuntime(id, ownedRuntimeControlMessage, {
         authorize(actor) {
@@ -143,11 +146,7 @@ export const deleteApplicationProfileAction = async (id: string, profileName: st
     { fallbackMessage: 'Could not remove the saved profile.' }
   )
 
-export const requestApplicationDeletionAction = async (
-  id: string,
-  removeData = true,
-  options?: LifecycleActionOptions
-) =>
+export const requestApplicationDeletionAction = async (id: string, options?: LifecycleActionOptions) =>
   runSafeAction(
     async requestId => {
       assertValidApplicationId(id)
@@ -155,6 +154,8 @@ export const requestApplicationDeletionAction = async (
         id,
         requireApplicationPermissions('You do not have permission to delete applications.', 'applications:delete')
       )
+      // Keeping or removing profile data is the administrator's policy, never the caller's choice.
+      const { removeDataOnDelete: removeData } = await getWebSettings()
       const { acknowledgement, jobId } = await requestTrackedApplicationDeletion(id, removeData, requestId)
       if (jobId) {
         try {

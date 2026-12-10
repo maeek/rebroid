@@ -1,4 +1,9 @@
-import { readUsersFileFromDatabase, writeUsersFileToDatabase } from '@/server/persistence/users-repository'
+import { PublicActionError } from '@/server/errors/public-action-error'
+import {
+  readUsersFileFromDatabase,
+  UsersDirectoryConflictError,
+  writeUsersFileToDatabase
+} from '@/server/persistence/users-repository'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 import { createViewerRevocationJob, finishViewerRevocation } from '@/server/users/viewer-revocation-job'
 import { defaultAccentColor } from '@/shared/model/theme/accent-color'
@@ -11,7 +16,8 @@ import type { AccountSessionIdentity } from './session-identity'
 import type { StoredUser, UsersFile } from './user-model'
 import type { ViewerRevocationJob } from '@/server/persistence/web-maintenance-repository'
 
-let usersMutationQueue = Promise.resolve()
+// Route handlers and Server Actions can load separate copies of this module, so the queue lives on globalThis.
+const runtime = globalThis as typeof globalThis & { rebroidUsersMutationQueue?: Promise<void> }
 
 const defaultAdminUser = async (): Promise<StoredUser> => {
   const initialPassword = process.env.INITIAL_ADMIN_PASSWORD
@@ -60,13 +66,19 @@ export type DirectoryMutation =
       requestId: string
     }
 
-const enqueueUsersMutation = <Result>(mutation: (file: UsersFile) => Promise<Result>) => {
-  const pending = usersMutationQueue.then(async () => mutation(await readUsersFile()))
-  usersMutationQueue = pending.then(
+const enqueueUsersMutation = <Result>(mutation: (file: UsersFile, base: UsersFile) => Promise<Result>) => {
+  const pending = (runtime.rebroidUsersMutationQueue ?? Promise.resolve()).then(async () => {
+    const file = await readUsersFile()
+    return mutation(file, structuredClone(file))
+  })
+  runtime.rebroidUsersMutationQueue = pending.then(
     () => undefined,
     () => undefined
   )
-  return pending
+  return pending.catch((error: unknown) => {
+    if (!(error instanceof UsersDirectoryConflictError)) throw error
+    throw new PublicActionError('Accounts changed at the same time. Try again.', { code: 'conflict', status: 409 })
+  })
 }
 
 export const mutateUsersFile = async <Result>(
@@ -74,9 +86,9 @@ export const mutateUsersFile = async <Result>(
   revokeViewerFor?: string
 ) => {
   const revocation = revokeViewerFor ? createViewerRevocationJob([revokeViewerFor]) : undefined
-  const result = await enqueueUsersMutation(async file => {
+  const result = await enqueueUsersMutation(async (file, base) => {
     const value = await mutation(file)
-    writeUsersFileToDatabase(file, revocation)
+    writeUsersFileToDatabase(file, revocation, base)
     return value
   })
   if (revocation) await finishViewerRevocation(revocation)
@@ -95,7 +107,7 @@ export const mutateAdministratorUsersFile = async <Value>(
     requireAdminManagement: () => void
   ) => AdministratorMutationResult<Value> | Promise<AdministratorMutationResult<Value>>
 ) => {
-  const committed = await enqueueUsersMutation(async file => {
+  const committed = await enqueueUsersMutation(async (file, base) => {
     const recheckApiActor = () => {
       if ('apiToken' in actor) {
         const { ownerUserId, tokenId, scope } = actor.apiToken
@@ -123,7 +135,7 @@ export const mutateAdministratorUsersFile = async <Value>(
     }
     // Hashing passwords and revoking viewers can yield while a token is revoked.
     recheckApiActor()
-    writeUsersFileToDatabase(file, revocation)
+    writeUsersFileToDatabase(file, revocation, base)
     return { value, revocation }
   })
   const complete = !committed.revocation || (await finishViewerRevocation(committed.revocation))

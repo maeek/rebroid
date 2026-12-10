@@ -21,7 +21,7 @@ const inputSchema = z
     definition: z.custom<AutomationDefinition>(value => Boolean(value && typeof value === 'object' && 'spec' in value)),
     profileMode: z.string().nullable().optional(),
     profileName: z.string().nullable().optional(),
-    operation: z.enum(['attach', 'start'])
+    operation: z.enum(['attach', 'start', 'connect'])
   })
   .strict()
 
@@ -32,7 +32,9 @@ export const POST = async (request: Request) => {
   if (!input.success) return new Response(null, { status: 400, headers: { 'x-request-id': requestId } })
   try {
     if (input.data.apiTokenId) reauthorizeApiToken(input.data.ownerUserId, input.data.apiTokenId, 'runs:start')
-    const { maxOpenApps, canUseInternet, defaultAiCapabilities } = await authorizeAutomationExecution(input.data)
+    const authorized = await authorizeAutomationExecution(input.data)
+    const { maxOpenApps, canUseInternet, defaultAiCapabilities } = authorized
+    const maxSessionSeconds = 'maxSessionSeconds' in authorized ? authorized.maxSessionSeconds : null
     if (defaultAiCapabilities !== undefined && request.headers.get(AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER) !== '1') {
       return new Response(null, { status: 503, headers: { 'x-request-id': requestId } })
     }
@@ -43,6 +45,9 @@ export const POST = async (request: Request) => {
         'x-rebroid-max-open-apps': 'unlimited',
         ...openAppQuotaHeaders(maxOpenApps),
         'x-rebroid-allow-broad-egress': String(canUseInternet),
+        ...(maxSessionSeconds != null && {
+          'x-rebroid-max-session-seconds': String(Math.min(Math.ceil(maxSessionSeconds), Number.MAX_SAFE_INTEGER))
+        }),
         ...(defaultAiCapabilities === undefined
           ? {}
           : { [AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER]: defaultAiCapabilities.join(',') })

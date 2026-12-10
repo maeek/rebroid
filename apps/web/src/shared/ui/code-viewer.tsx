@@ -18,6 +18,7 @@ export const CodeViewer = ({
   description,
   children,
   className,
+  actions,
   loading = false
 }: {
   output: string
@@ -27,6 +28,8 @@ export const CodeViewer = ({
   description?: ReactNode
   children?: ReactNode
   className?: string
+  /** Shown before Wrap and Copy. */
+  actions?: ReactNode
   loading?: boolean
 }) => {
   const [wrap, setWrap] = useState(true)
@@ -41,6 +44,7 @@ export const CodeViewer = ({
       description={description}
       actions={
         <>
+          {actions}
           <Button
             type='button'
             variant='ghost'

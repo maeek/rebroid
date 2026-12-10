@@ -25,7 +25,7 @@ const registration = z.discriminatedUnion('transport', [
   z.strictObject({ ...base, transport: z.literal('tcp'), endpoint: tcpEndpoint })
 ])
 const command = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.enum(['refresh', 'disconnect', 'forget']) }),
+  z.strictObject({ action: z.enum(['refresh', 'disconnect', 'forget', 'forget-trust']) }),
   z.strictObject({ action: z.literal('connect'), endpoint: tcpEndpoint.optional() }),
   z.strictObject({
     action: z.literal('verify'),
@@ -34,9 +34,11 @@ const command = z.discriminatedUnion('action', [
     code: z
       .string()
       .regex(/^[0-9]{6}$/)
-      .optional()
+      .optional(),
+    remember: z.boolean().optional()
   }),
   z.strictObject({ action: z.literal('instructions'), attemptId: z.uuid() }),
+  z.strictObject({ action: z.literal('unattended-connect'), enabled: z.boolean() }),
   z.strictObject({ action: z.enum(['screenshot', 'logcat', 'viewer']), attachmentId: z.uuid() })
 ])
 const forbidden = () =>
@@ -130,10 +132,30 @@ export const operateExternalDevice = async (id: string, readInput: () => Promise
     if (action === 'instructions') {
       return externalDeviceClient.instructions(id, input.data.attemptId, actor).catch(translateBrokerFailure)
     }
+    const { attemptId, proof, code, remember } = input.data
     const device = await externalDeviceClient
-      .verify(id, input.data.attemptId, input.data.proof, actor, input.data.code)
+      .verify(id, attemptId, proof, actor, code, remember)
       .catch(translateBrokerFailure)
-    recordApplicationAudit(actor.userId, 'application.external.verify', device)
+    recordApplicationAudit(actor.userId, 'application.external.verify', device, {
+      proof,
+      ...(remember && { remembered: device.remembered })
+    })
+    return device
+  }
+  if (action === 'forget-trust') {
+    if (!actor.administrator && !actor.canEnroll && !actor.canUse) throw forbidden()
+    const device = await externalDeviceClient.forgetTrust(id, actor).catch(translateBrokerFailure)
+    recordApplicationAudit(actor.userId, 'application.external.forget-trust', device)
+    return device
+  }
+  if (action === 'unattended-connect') {
+    if (!actor.canEnroll || !actor.canUse) throw forbidden()
+    const device = await externalDeviceClient
+      .setUnattendedConnect(id, input.data.enabled, actor)
+      .catch(translateBrokerFailure)
+    recordApplicationAudit(actor.userId, 'application.external.unattended-connect', device, {
+      enabled: device.unattendedConnect
+    })
     return device
   }
   if (action === 'forget') {
@@ -207,6 +229,11 @@ function translateBrokerFailure(error: unknown): never {
     throw new PublicActionError('An administrator must allow this address in External ADB.', {
       code: 'external_endpoint_not_allowed',
       status: 400
+    })
+  if (error.details?.code === 'external_device_trust_disabled')
+    throw new PublicActionError('An administrator turned off remembered devices. Verify without remembering.', {
+      code: 'forbidden',
+      status: 403
     })
   if (error.details?.code === 'external_adb_already_registered')
     throw new PublicActionError('This device is already registered.', {

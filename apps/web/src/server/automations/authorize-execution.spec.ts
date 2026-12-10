@@ -7,12 +7,17 @@ import {
   listPermittedDraftCommands
 } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient as workflows } from '@/server/orchestrator/automations/client'
+import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { defaultUserPermissions } from '@/shared/permissions/permissions'
 import { authorizeAutomationExecution } from './authorize-execution'
+import type { AutomationDefinition } from '@rebroid/automation-core/definition'
 vi.mock('@/server/auth/user', () => ({ userService: { getUserById: vi.fn() } }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
   orchestratorAppCatalogClient: { getApplication: vi.fn(), listApplicationGallery: vi.fn() }
+}))
+vi.mock('@/server/orchestrator/external-devices/client', () => ({
+  externalDeviceClient: { get: vi.fn(), attachment: vi.fn() }
 }))
 vi.mock('@/server/orchestrator/automations/client', () => ({
   orchestratorAutomationsClient: { listCommands: vi.fn(), listActiveRuns: vi.fn() }
@@ -54,6 +59,38 @@ describe('execution authorization', () => {
       expect(apps.getApplication).not.toHaveBeenCalled()
     }
   )
+  it('lets a workflow connect only a device whose owner may enroll, use and allowed it', async () => {
+    const connect = { ...input, targetDeviceId: 'phone', operation: 'connect' as const }
+    const owner = {
+      ...account,
+      effectivePermissions: {
+        'automations:run': true,
+        'devices:enroll-external': true,
+        'devices:use-external': true
+      },
+      effectiveQuotas: { maxOpenApps: 2, maxSessionSeconds: 600 }
+    }
+    vi.mocked(userService.getUserById).mockResolvedValue(owner as never)
+    const device = { id: 'phone', ownerUserId: 'user', unattendedConnect: true }
+    vi.mocked(externalDeviceClient.get).mockResolvedValue(device as never)
+    await expect(authorizeAutomationExecution(connect)).resolves.toMatchObject({
+      maxOpenApps: 2,
+      maxSessionSeconds: 600,
+      canUseInternet: false
+    })
+    expect(apps.getApplication).not.toHaveBeenCalled()
+
+    vi.mocked(externalDeviceClient.get).mockResolvedValue({ ...device, unattendedConnect: false } as never)
+    await expect(authorizeAutomationExecution(connect)).rejects.toMatchObject({ code: 'forbidden' })
+    await expect(authorizeAutomationExecution({ ...connect, command: 'adb.shell' })).rejects.toMatchObject({
+      code: 'forbidden'
+    })
+    vi.mocked(userService.getUserById).mockResolvedValue({
+      ...owner,
+      effectivePermissions: { 'automations:run': true, 'devices:use-external': true }
+    } as never)
+    await expect(authorizeAutomationExecution(connect)).rejects.toMatchObject({ code: 'forbidden' })
+  })
   it('rechecks revoked command permissions', async () => {
     vi.mocked(workflows.listCommands).mockResolvedValue([
       { uses: 'android.wait', requiredPermissions: ['automations:run-adb-shell'] }
@@ -61,7 +98,10 @@ describe('execution authorization', () => {
     await expect(authorizeAutomationExecution(input)).rejects.toThrow()
   })
   it('uses the same permitted catalog for the editor, workflow drafts, and ad hoc AI defaults', async () => {
-    const user = { permissions: { ...defaultUserPermissions, 'automations:run-adb-shell': false } }
+    const user = {
+      isPlatformAdmin: false,
+      permissions: { ...defaultUserPermissions, 'automations:run-adb-shell': false }
+    }
     vi.mocked(workflows.listCommands).mockResolvedValue([
       { uses: 'android.wait', requiredPermissions: ['automations:run'] },
       { uses: 'vision.locate', requiredPermissions: ['automations:run'] },
@@ -104,6 +144,39 @@ describe('execution authorization', () => {
     await expect(authorizeAutomationExecution(withAiStep({ capabilities: [] }))).resolves.not.toHaveProperty(
       'defaultAiCapabilities'
     )
+  })
+  it('limits administrator-only shell commands and raw AI shell to administrators', async () => {
+    const shellAccount = {
+      ...account,
+      effectivePermissions: {
+        ...account.effectivePermissions,
+        'automations:run-ai': true,
+        'automations:run-adb-shell': true
+      }
+    }
+    vi.mocked(userService.getUserById).mockResolvedValue(shellAccount as never)
+    vi.mocked(workflows.listCommands).mockResolvedValue([
+      { uses: 'ai.run', requiredPermissions: ['automations:run-ai'], administratorOnly: false },
+      { uses: 'android.wait', requiredPermissions: ['automations:run'], administratorOnly: false },
+      { uses: 'android.adbShell', requiredPermissions: ['automations:run-adb-shell'], administratorOnly: true }
+    ] as never)
+    const withSteps = (steps: AutomationDefinition['spec']['steps']) => ({
+      ...input,
+      definition: { ...input.definition, spec: { steps } }
+    })
+    const shellStep = withSteps([{ id: 'shell', uses: 'android.adbShell', with: { command: 'id' } }])
+    const rawShellStep = withSteps([
+      { id: 'ai', uses: 'ai.run', with: { prompt: 'Check', capabilities: [], rawShellPolicy: 'allowlisted' } }
+    ])
+
+    await expect(authorizeAutomationExecution(shellStep)).rejects.toThrow('administrators')
+    await expect(authorizeAutomationExecution(rawShellStep)).rejects.toThrow('administrators')
+    const user = { isPlatformAdmin: false, permissions: shellAccount.effectivePermissions }
+    expect((await listPermittedAutomationCommands(user)).map(command => command.uses)).not.toContain('android.adbShell')
+
+    vi.mocked(userService.getUserById).mockResolvedValue({ ...shellAccount, isPlatformAdmin: true } as never)
+    await expect(authorizeAutomationExecution(shellStep)).resolves.toMatchObject({ maxOpenApps: 1 })
+    await expect(authorizeAutomationExecution(rawShellStep)).resolves.toMatchObject({ maxOpenApps: 1 })
   })
   it('denies foreign targets', async () => {
     vi.mocked(apps.getApplication).mockResolvedValue({

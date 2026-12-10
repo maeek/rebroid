@@ -70,6 +70,7 @@ export interface AutomationCommand {
   label: string
   description: string
   requiredPermissions: string[]
+  administratorOnly: boolean
   inputSchema: Record<string, unknown>
   outputs: AutomationCommandOutput[]
   editor: AutomationCommandEditorMetadata

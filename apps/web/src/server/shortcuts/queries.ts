@@ -101,16 +101,19 @@ export async function readShortcutOptions(scope: ShortcutScope): Promise<Shortcu
         })),
       ...external
         .filter(row => row.transport !== 'usb' || user.isPlatformAdmin)
-        .map(({ id, name, transport, connection }) => ({
+        .map(({ id, name, transport, connection, unattendedConnect }) => ({
           id,
           name,
           kind: 'external' as const,
-          description: [
-            transport.toUpperCase(),
-            id,
-            connection.state === 'ready' ? 'Verified connection' : 'Reconnect and verify before running'
-          ].join(' · ')
+          description: [transport.toUpperCase(), id, shortcutExternalStatus(connection.state, unattendedConnect)].join(
+            ' · '
+          )
         }))
     ]
   }
+}
+
+const shortcutExternalStatus = (state: string, unattendedConnect: boolean) => {
+  if (state === 'ready') return 'Verified connection'
+  return unattendedConnect ? 'Workflows connect it' : 'Reconnect and verify before running'
 }

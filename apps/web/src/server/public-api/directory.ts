@@ -30,7 +30,13 @@ const userFields = z.strictObject({
     .optional()
     .describe('Enabling or disabling an administrator also requires users:manage-admins.'),
   accentColor: z.enum(accentColorPresets.map(item => item.id)).optional(),
-  avatarDataUrl: z.string().max(3_000_000).nullable().optional()
+  // Public API request bodies are capped at 256 KiB by the edge and the route, so the avatar must fit.
+  avatarDataUrl: z
+    .string()
+    .max(240_000)
+    .nullable()
+    .optional()
+    .describe('Image data URL. The whole request body is limited to 256 KiB.')
 })
 const groupFields = z.strictObject({
   name: z.string().trim().min(1).max(200),

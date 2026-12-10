@@ -2,9 +2,7 @@ import { expect, it, vi } from 'vitest'
 import * as lifecycle from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import * as webhookActions from '@/server/orchestrator/automations/webhook-actions'
-import * as settings from '@/server/web-settings/store'
 import { actionOk } from '@/shared/actions/action-result'
-import { defaultWebSettingsResponse } from '@/shared/model/settings/orchestrator-ui-settings'
 import { fullPermissions, unlimitedQuota } from '@/shared/permissions/permissions'
 import { applicationOperations } from './applications'
 import { integrationOperations } from './integrations'
@@ -54,18 +52,14 @@ it('forwards schedule pagination for the authenticated owner and bounds the requ
   expect(list).toHaveBeenCalledTimes(1)
 })
 
-it.each([false, true])(
-  'honors the configured profile removal policy (%s) on app deletion',
-  async removeDataOnDelete => {
-    vi.spyOn(settings, 'getWebSettings').mockResolvedValue({ ...defaultWebSettingsResponse, removeDataOnDelete })
-    const ack = { id: 'app', deleted: false, cleanupQueued: true, removedData: removeDataOnDelete }
-    const remove = vi.spyOn(lifecycle, 'requestApplicationDeletionAction').mockResolvedValue(actionOk(ack))
-    const operation = applicationOperations.find(op => op.method === 'DELETE' && op.path === '/apps/{id}')!
-    const context = contextFor(new URL('https://rebroid.example/api/public/v1/apps/app'), { id: ack.id })
-    expect(await operation.execute(context, undefined)).toEqual(ack)
-    expect(remove).toHaveBeenCalledWith(ack.id, removeDataOnDelete)
-  }
-)
+it('leaves the profile removal policy to the deletion action', async () => {
+  const ack = { id: 'app', deleted: false, cleanupQueued: true, removedData: true }
+  const remove = vi.spyOn(lifecycle, 'requestApplicationDeletionAction').mockResolvedValue(actionOk(ack))
+  const operation = applicationOperations.find(op => op.method === 'DELETE' && op.path === '/apps/{id}')!
+  const context = contextFor(new URL('https://rebroid.example/api/public/v1/apps/app'), { id: ack.id })
+  expect(await operation.execute(context, undefined)).toEqual(ack)
+  expect(remove).toHaveBeenCalledWith(ack.id)
+})
 
 it('requires and forwards the reviewed workflow revision on public listener writes', async () => {
   const endpoint = {

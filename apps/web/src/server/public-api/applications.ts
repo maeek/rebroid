@@ -18,7 +18,6 @@ import {
   recreateApplicationAction
 } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { listApplicationGallery } from '@/server/orchestrator/applications/application-gallery-query'
-import { getWebSettings } from '@/server/web-settings/store'
 import { actionData, resource } from './operation'
 
 const configuration = {
@@ -132,8 +131,7 @@ export const applicationOperations = [
       }),
       status: 202
     },
-    async ({ params }) =>
-      actionData(requestApplicationDeletionAction(params.id, (await getWebSettings()).removeDataOnDelete))
+    async ({ params }) => actionData(requestApplicationDeletionAction(params.id))
   ),
   apps.delete(
     '/apps/{id}/profiles',

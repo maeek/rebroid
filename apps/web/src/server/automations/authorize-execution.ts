@@ -24,7 +24,7 @@ export const authorizeAutomationExecution = async (input: {
   profileMode?: string | null
   profileName?: string | null
   webhook?: boolean
-  operation: 'attach' | 'start'
+  operation: 'attach' | 'start' | 'connect'
 }) => {
   const account = await userService.getUserById(input.ownerUserId)
   if (!account || account.disabled || account.passwordChangeRequired) {
@@ -32,12 +32,13 @@ export const authorizeAutomationExecution = async (input: {
   }
   const user = {
     ownerUserId: account.id,
+    isPlatformAdmin: account.isPlatformAdmin,
     permissions: account.effectivePermissions,
     quotas: account.effectiveQuotas
   }
   if (input.webhook) assertAutomationPermission(user, 'automations:manage')
   assertAutomationPermission(user, 'automations:run')
-  const external = input.attachmentId !== undefined
+  const external = input.attachmentId !== undefined || input.operation === 'connect'
   const defaultAiCapabilities = external
     ? await assertDefinitionPermissions(user, input.definition, true)
     : await assertDefinitionPermissions(user, input.definition)
@@ -55,6 +56,7 @@ export const authorizeAutomationExecution = async (input: {
     })
     return { maxOpenApps: user.quotas.maxOpenApps, canUseInternet: false, defaultAiCapabilities }
   }
+  if (input.operation === 'connect') return authorizeUnattendedConnect(input, user, defaultAiCapabilities)
   assertRunProfilePermission(user, input)
   const app = await orchestratorAppCatalogClient.getApplication(input.targetDeviceId)
   if (app.ownerUserId !== account.id)
@@ -86,5 +88,46 @@ export const authorizeAutomationExecution = async (input: {
     maxOpenApps: user.quotas.maxOpenApps,
     canUseInternet: hasPermission(user.permissions, 'applications:use-internet'),
     ...(defaultAiCapabilities === undefined ? {} : { defaultAiCapabilities })
+  }
+}
+
+/**
+ * A workflow connects an offline remembered device only when its owner may enroll and use
+ * external devices and has let workflows connect it. The owner's limits come back with it.
+ */
+const authorizeUnattendedConnect = async (
+  input: { targetDeviceId: string; command?: string; profileMode?: string | null; profileName?: string | null },
+  user: {
+    ownerUserId: string
+    permissions: Parameters<typeof hasPermission>[0]
+    quotas: { maxOpenApps: number | null; maxSessionSeconds: number | null }
+  },
+  defaultAiCapabilities: string[] | undefined
+) => {
+  if (input.command || input.profileMode || input.profileName) {
+    throw new PublicActionError('Workflow connections support no command or profile.', {
+      code: 'forbidden',
+      status: 403
+    })
+  }
+  const canEnroll = hasPermission(user.permissions, 'devices:enroll-external')
+  const canUse = hasPermission(user.permissions, 'devices:use-external')
+  if (!canEnroll || !canUse) {
+    throw new PublicActionError('You lack permission to connect external devices.', { code: 'forbidden', status: 403 })
+  }
+  const device = await externalDeviceClient.get(input.targetDeviceId, {
+    userId: user.ownerUserId,
+    administrator: false,
+    canEnroll,
+    canUse
+  })
+  if (device.ownerUserId !== user.ownerUserId || !device.unattendedConnect) {
+    throw new PublicActionError('Workflows may not connect this device.', { code: 'forbidden', status: 403 })
+  }
+  return {
+    maxOpenApps: user.quotas.maxOpenApps,
+    maxSessionSeconds: user.quotas.maxSessionSeconds,
+    canUseInternet: false,
+    defaultAiCapabilities
   }
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { editorSectionClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { CodeViewer } from '@/shared/ui/code-viewer'
@@ -28,11 +29,15 @@ const JsonTokens = ({ output }: { output: string }) => (
 export const JsonViewer = ({
   value,
   title = 'JSON',
+  description,
+  actions,
   className,
   loading = false
 }: {
   value: unknown
   title?: string
+  description?: ReactNode
+  actions?: ReactNode
   className?: string
   loading?: boolean
 }) => {
@@ -43,6 +48,8 @@ export const JsonViewer = ({
       title={title}
       formatLabel='JSON'
       output={output}
+      description={description}
+      actions={actions}
       loading={loading}
       className={cn(editorSectionClassName, className)}
     >

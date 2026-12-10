@@ -118,7 +118,8 @@ export const permissionDefinitions = [
     id: 'applications:change-container-args',
     category: 'runtime-configuration',
     name: 'Change container arguments',
-    description: 'Override container command arguments.'
+    description:
+      'Override container command arguments. While devices run privileged, only administrators can change arguments other than display settings.'
   },
   {
     id: 'applications:configure-egress',
@@ -148,7 +149,8 @@ export const permissionDefinitions = [
     id: 'applications:transfer-files',
     category: 'viewer-files',
     name: 'Transfer files',
-    description: 'Upload and download files through the live viewer workspace.'
+    description:
+      'Upload and download files through the live viewer workspace. While devices run privileged, only administrators can change files outside shared storage.'
   },
   {
     id: 'applications:manage-files',
@@ -197,7 +199,8 @@ export const permissionDefinitions = [
     id: 'automations:run-adb-shell',
     category: 'automations',
     name: 'Run ADB shell steps',
-    description: 'Allow automation steps that run Android shell commands.'
+    description:
+      'Allow automation steps that run Android shell commands. Only administrators can use them while devices run privileged, because a privileged shell can reach the host.'
   },
   {
     id: 'automations:manage-network',

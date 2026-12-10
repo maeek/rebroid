@@ -7,14 +7,15 @@ import type { AutomationRunEvent, AutomationRunStatus } from '@/shared/contracts
 const preparationLabels = {
   'checking-target': 'Checking app and profile…',
   'starting-app': 'Starting app…',
-  'waiting-for-android': 'Waiting for Android…'
+  'waiting-for-android': 'Waiting for Android…',
+  'connecting-device': 'Connecting device…'
 } as const
 
 const progressLabel = (status: AutomationRunStatus, events: AutomationRunEvent[]) => {
   if (status === 'queued') {
     const phase = events.findLast(event => event.type === 'run.preparing')?.data.phase
-    if (phase === 'checking-target' || phase === 'starting-app' || phase === 'waiting-for-android') {
-      return preparationLabels[phase]
+    if (typeof phase === 'string' && Object.hasOwn(preparationLabels, phase)) {
+      return preparationLabels[phase as keyof typeof preparationLabels]
     }
     return 'Waiting in queue…'
   }

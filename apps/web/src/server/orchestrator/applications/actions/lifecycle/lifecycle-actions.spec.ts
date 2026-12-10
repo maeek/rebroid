@@ -9,6 +9,7 @@ import { runDueWebMaintenance } from '@/server/maintenance/web-maintenance'
 import { resetDatabaseForTests } from '@/server/persistence/database'
 import { listRecentApplications, rememberRecentApplication } from '@/server/persistence/recent-applications-repository'
 import { listDueWebMaintenance } from '@/server/persistence/web-maintenance-repository'
+import { saveWebSettings } from '@/server/web-settings/store'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../../../current-user'
 import { OrchestratorRequestError } from '../../../request'
@@ -180,6 +181,19 @@ describe('application lifecycle acknowledgements', () => {
     expect(listDueWebMaintenance(Date.now() + 120_000, 10)).toEqual([])
   })
 
+  it.each([true, false])('deletes with the administrator data policy (remove data: %s)', async removeDataOnDelete => {
+    await saveWebSettings({ removeDataOnDelete })
+    vi.mocked(orchestratorAppCatalogClient.deleteApplication).mockResolvedValue({
+      id,
+      deleted: false,
+      cleanupQueued: true,
+      removedData: removeDataOnDelete
+    })
+
+    await expect(requestApplicationDeletionAction(id)).resolves.toMatchObject({ ok: true })
+    expect(orchestratorAppCatalogClient.deleteApplication).toHaveBeenCalledWith(id, removeDataOnDelete)
+  })
+
   it('keeps the icon when deletion cannot be confirmed', async () => {
     vi.mocked(orchestratorAppCatalogClient.getApplication).mockRejectedValue(
       new OrchestratorRequestError('Access denied', 403)
@@ -219,6 +233,28 @@ describe('application lifecycle acknowledgements', () => {
     })
     await expect(requestApplicationStopAction(id)).resolves.toMatchObject({ ok: false, error: { code: 'forbidden' } })
     expect(orchestratorAppLifecycleClient.stopApplication).not.toHaveBeenCalled()
+  })
+
+  it('starts the current profile for an empty profile input without the switch permission', async () => {
+    vi.mocked(getCurrentUserContext).mockResolvedValue({
+      ownerUserId: 'owner',
+      isPlatformAdmin: false,
+      permissions: { 'applications:start': true },
+      quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
+    })
+    vi.mocked(orchestratorAppLifecycleClient.startApplication).mockResolvedValue({
+      id,
+      name: 'App',
+      status: 'provisioning',
+      lifecycleStage: 'container_starting',
+      message: null
+    })
+    await expect(requestApplicationStartAction(id, {})).resolves.toMatchObject({ ok: true })
+    expect(orchestratorAppLifecycleClient.startApplication).toHaveBeenCalledWith(id, undefined, null)
+    await expect(requestApplicationStartAction(id, { profileName: 'work' })).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'forbidden' }
+    })
   })
 
   it('returns the accepted clone ID despite an icon copy failure', async () => {

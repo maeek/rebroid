@@ -1,6 +1,7 @@
 'use server'
 
 import {
+  isExternalDeviceTrustPolicy,
   isExternalAdbTcpAllowlistEntry,
   isExternalAdbTcpEndpoint,
   maxExternalAdbTcpEndpoints
@@ -64,6 +65,29 @@ async function saveTcpPolicy(policy: z.infer<typeof tcpPolicy>, admin: Awaited<R
     throw error
   }
 }
+
+export const updateExternalDeviceTrustPolicyAction = async (input: unknown) =>
+  runSafeAction(
+    async () => {
+      const admin = await requireAdmin('api')
+      if (!isExternalDeviceTrustPolicy(input))
+        throw new PublicActionError('Choose whether to allow remembered devices and for how long.', {
+          code: 'validation',
+          status: 400
+        })
+      const saved = await externalDeviceClient.updateTrustPolicy(input, admin.id)
+      recordAuditEvent({
+        actorUserId: admin.id,
+        actorLabel: admin.name || admin.username || admin.id,
+        category: 'settings',
+        action: 'settings.external_adb.trust_policy.update',
+        resourceType: 'external_adb_policy',
+        details: { enabled: saved.enabled, days: saved.days }
+      })
+      return saved
+    },
+    { fallbackMessage: 'Could not save the remembered device policy.', logLabel: 'External device trust policy' }
+  )
 
 export const allowExternalDeviceAddressAction = async (endpoint: string) =>
   runSafeAction(

@@ -5,6 +5,7 @@ import type {
   ExternalDevice,
   ExternalDeviceAvailability,
   ExternalDeviceLogcat,
+  ExternalDeviceTrustPolicy,
   ExternalDeviceScreenshot,
   ExternalTcpCheck,
   ExternalTcpPolicy,
@@ -47,6 +48,14 @@ export const externalDeviceClient = {
     jsonRequest<ExternalTcpPolicy>(`${base}/tcp-policy`, 'PUT', input, {
       headers: headersFor({ userId, administrator: true })
     }),
+  trustPolicy: (userId: string) =>
+    emptyRequest<ExternalDeviceTrustPolicy>(`${base}/trust-policy`, {
+      headers: headersFor({ userId, administrator: true })
+    }),
+  updateTrustPolicy: (input: ExternalDeviceTrustPolicy, userId: string) =>
+    jsonRequest<ExternalDeviceTrustPolicy>(`${base}/trust-policy`, 'PUT', input, {
+      headers: headersFor({ userId, administrator: true })
+    }),
   list: (actor: Actor) => emptyRequest<ExternalDevice[]>(base, { headers: headersFor(actor) }),
   get: (id: string, actor: Actor, signal?: AbortSignal) =>
     emptyRequest<ExternalDevice>(path(id), { headers: headersFor(actor), signal }),
@@ -80,13 +89,24 @@ export const externalDeviceClient = {
     emptyRequest<ExternalVerificationInstructions>(`${path(id)}/verification?${new URLSearchParams({ attemptId })}`, {
       headers: headersFor(actor)
     }),
-  verify: (id: string, attemptId: string, proof: ExternalDeviceVerificationProof, actor: Actor, code?: string) =>
+  verify: (
+    id: string,
+    attemptId: string,
+    proof: ExternalDeviceVerificationProof,
+    actor: Actor,
+    code?: string,
+    remember?: boolean
+  ) =>
     jsonRequest<ExternalDevice>(
       `${path(id)}/verify`,
       'POST',
-      { attemptId, proof, code },
+      { attemptId, proof, code, ...(remember && { remember }) },
       { headers: headersFor(actor) }
     ),
+  setUnattendedConnect: (id: string, enabled: boolean, actor: Actor) =>
+    jsonRequest<ExternalDevice>(`${path(id)}/unattended-connect`, 'PUT', { enabled }, { headers: headersFor(actor) }),
+  forgetTrust: (id: string, actor: Actor) =>
+    emptyRequest<ExternalDevice>(`${path(id)}/trust`, { method: 'DELETE', headers: headersFor(actor) }),
   forget: (id: string, actor: Actor) =>
     emptyRequest<{ id: string }>(path(id), { method: 'DELETE', headers: headersFor(actor) }),
   attachment: (id: string, attachmentId: string, owner: Owner, signal?: AbortSignal) =>
