@@ -6,7 +6,10 @@ import {
   externalDeviceFailures,
   externalDeviceStates,
   externalDeviceTransports,
+  externalDeviceTrustDurations,
   externalDeviceVerificationProofs,
+  type ExternalDeviceTrustDuration,
+  type ExternalDeviceTrustPolicy,
   type ExternalDeviceConnection,
   type ExternalDeviceFailure,
   type ExternalDeviceState,
@@ -15,6 +18,7 @@ import {
 } from '@rebroid/android-application-core/android-device';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { ExternalAndroidDevice } from './external-android-device.entity';
+import { isTrustedExternalDevice } from './external-device-trust';
 
 export class ExternalTcpEndpointDto {
   @ApiProperty({ maxLength: 21 })
@@ -74,8 +78,26 @@ export class ExternalAndroidDeviceDto {
   connection!: ExternalDeviceConnection;
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
+  @ApiProperty({
+    description: 'Whether connecting skips verification for this device.',
+  })
+  remembered!: boolean;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    format: 'date-time',
+    description:
+      'When remembered verification ends. Null means it does not expire.',
+  })
+  rememberedUntil!: string | null;
+  @ApiProperty({
+    description:
+      'Whether workflows may connect this remembered device without a person present.',
+  })
+  unattendedConnect!: boolean;
 
   static fromEntity(device: ExternalAndroidDevice): ExternalAndroidDeviceDto {
+    const remembered = isTrustedExternalDevice(device);
     return {
       kind: 'external',
       id: device.id,
@@ -84,6 +106,12 @@ export class ExternalAndroidDeviceDto {
       transport: device.transport,
       connection: device.connection,
       createdAt: device.createdAt.toISOString(),
+      remembered,
+      rememberedUntil:
+        remembered && device.trustExpiresAt
+          ? device.trustExpiresAt.toISOString()
+          : null,
+      unattendedConnect: remembered && device.unattendedConnect,
     };
   }
 }
@@ -111,6 +139,25 @@ export class VerifyExternalAndroidDeviceDto {
   proof!: ExternalDeviceVerificationProof;
   @ApiPropertyOptional({ writeOnly: true, pattern: '^[0-9]{6}$' })
   code?: string;
+  @ApiPropertyOptional({
+    description: 'Skip verification on later connections to this device.',
+  })
+  remember?: boolean;
+}
+
+export class ExternalDeviceTrustPolicyDto implements ExternalDeviceTrustPolicy {
+  @ApiProperty({
+    description: 'Whether people can choose to skip verification next time.',
+  })
+  enabled!: boolean;
+  @ApiProperty({
+    type: 'integer',
+    enum: externalDeviceTrustDurations,
+    nullable: true,
+    description:
+      'Days a remembered device skips verification. Null never expires.',
+  })
+  days!: ExternalDeviceTrustDuration | null;
 }
 
 export const externalDeviceAvailabilityStates = [
@@ -129,6 +176,10 @@ export class ExternalDeviceAvailabilityDto {
     enum: ['configured', 'not_configured', 'unavailable'],
   })
   usb?: 'configured' | 'not_configured' | 'unavailable';
+  @ApiPropertyOptional({
+    description: 'Whether people can choose to skip verification next time.',
+  })
+  rememberDevices?: boolean;
 }
 
 export class ExternalDeviceCandidateDto {

@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
@@ -14,6 +15,7 @@ import {
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
 import { InitializeSqliteSchema1800000009000 } from '../../../database/migrations/1800000009000-initialize-sqlite-schema';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
+import { ExternalAndroidDeviceDto } from './external-android-device.dto';
 import { ExternalAndroidDevice } from './external-android-device.entity';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
 
@@ -38,6 +40,9 @@ describe('external device enrollment', () => {
     resolveCandidate: jest.fn(),
     connect: jest.fn(),
     verify: jest.fn(),
+    verifyTrusted: jest.fn(),
+    trust: jest.fn(),
+    untrust: jest.fn(),
     inspect: jest.fn(),
     detach: jest.fn(),
     checkReadiness: jest.fn(),
@@ -255,6 +260,7 @@ describe('external device enrollment', () => {
       enabled: true,
       status: 'available',
       usb: 'not_configured',
+      rememberDevices: false,
     });
     expect(broker.connect).not.toHaveBeenCalled();
   });
@@ -490,6 +496,234 @@ describe('external device enrollment', () => {
     expect(broker.detach).toHaveBeenLastCalledWith(device.id, attempt);
     await expect(service.get(device.id, owner)).rejects.toMatchObject({
       status: 404,
+    });
+  });
+
+  describe('remembered devices', () => {
+    const digest = 'a'.repeat(64);
+    let policy: { enabled: boolean; days: 7 | 30 | null };
+    const waiting = async (_id: string, attemptId: string) => ({
+      state: 'awaiting_verification',
+      attemptId,
+      attachmentId: null,
+      failure: null,
+      observedAt: null,
+    });
+    const ready = async (_id: string, attemptId: string) => ({
+      ...(await waiting(_id, attemptId)),
+      state: 'ready',
+      attachmentId: randomUUID(),
+    });
+    const remembered = async (id: string) =>
+      ExternalAndroidDeviceDto.fromEntity(await service.get(id, owner));
+    const rememberNewDevice = async () => {
+      const device = await service.register(makeInput(), ownerEnroller);
+      const first = await service.connect(device.id, ownerEnroller);
+      await service.verify(
+        device.id,
+        first.connection.attemptId!,
+        'phone_code',
+        ownerEnroller,
+        '123456',
+        true,
+      );
+      return { device, attemptId: first.connection.attemptId! };
+    };
+
+    beforeEach(() => {
+      policy = { enabled: true, days: 30 };
+      service = new ExternalAndroidDevicesService(
+        db.getRepository(ExternalAndroidDevice),
+        broker as unknown as ExternalAdbBrokerClient,
+        config,
+        {
+          isEnabled: (key: string) =>
+            key === 'feature.resource-quota' || externalEnabled(),
+          assertEnabled: jest.fn(),
+        } as never,
+        {
+          readExternalAdbTcpPolicy: async () => undefined,
+          readExternalDeviceTrustPolicy: async () => policy,
+          updateExternalDeviceTrustPolicy: async (next: typeof policy) =>
+            (policy = next),
+        } as never,
+      );
+      broker.connect.mockImplementation(waiting);
+      broker.verify.mockImplementation(ready);
+      broker.verifyTrusted.mockImplementation(ready);
+      broker.trust.mockResolvedValue({ digest });
+      broker.untrust.mockResolvedValue({ removed: true });
+      broker.detach.mockResolvedValue({ detached: true });
+    });
+
+    it('skips verification for enrollers until the secret or policy changes', async () => {
+      const { device, attemptId } = await rememberNewDevice();
+      expect(broker.trust).toHaveBeenCalledWith(device.id, attemptId);
+      await expect(remembered(device.id)).resolves.toMatchObject({
+        remembered: true,
+        rememberedUntil: expect.any(String),
+      });
+      await service.disconnect(device.id, owner);
+
+      // Connecting is separate from verification, so use alone still waits for an enroller.
+      await service.connect(device.id, owner);
+      expect(broker.verifyTrusted).not.toHaveBeenCalled();
+      await service.disconnect(device.id, owner);
+
+      const automatic = await service.connect(device.id, ownerEnroller);
+      expect(automatic.connection.state).toBe('ready');
+      expect(broker.verifyTrusted).toHaveBeenCalledWith(
+        device.id,
+        automatic.connection.attemptId,
+        digest,
+      );
+      await service.disconnect(device.id, owner);
+
+      // A missing or replaced secret falls back to the usual proof, once per attempt.
+      broker.verifyTrusted.mockReset();
+      broker.verifyTrusted.mockRejectedValue(new ConflictException());
+      const fallback = await service.connect(device.id, ownerEnroller);
+      expect(fallback.connection.state).toBe('awaiting_verification');
+      broker.inspect.mockResolvedValue(fallback.connection);
+      await service.refresh(device.id, ownerEnroller);
+      expect(broker.verifyTrusted).toHaveBeenCalledTimes(1);
+      await service.disconnect(device.id, owner);
+
+      await service.updateTrustPolicy({ enabled: false, days: 30 });
+      await expect(remembered(device.id)).resolves.toMatchObject({
+        remembered: false,
+        rememberedUntil: null,
+      });
+      const off = await service.connect(device.id, ownerEnroller);
+      expect(broker.verifyTrusted).toHaveBeenCalledTimes(1);
+      await expect(
+        service.verify(
+          device.id,
+          off.connection.attemptId!,
+          'phone_code',
+          ownerEnroller,
+          '123456',
+          true,
+        ),
+      ).rejects.toMatchObject({ status: 403 });
+    });
+
+    it('expires remembered verification and forgets it on request', async () => {
+      policy = { enabled: true, days: 7 };
+      const { device, attemptId } = await rememberNewDevice();
+      const { rememberedUntil } = await remembered(device.id);
+      expect(Date.parse(rememberedUntil!) - Date.now()).toBeGreaterThan(
+        6 * 86_400_000,
+      );
+      await service.updateTrustPolicy({ enabled: true, days: null });
+      await expect(remembered(device.id)).resolves.toMatchObject({
+        remembered: true,
+        rememberedUntil: null,
+      });
+
+      await expect(
+        service.forgetTrust(device.id, outsider),
+      ).rejects.toMatchObject({ status: 404 });
+      await service.forgetTrust(device.id, owner);
+      expect(broker.untrust).toHaveBeenCalledWith(device.id, attemptId);
+      await expect(remembered(device.id)).resolves.toMatchObject({
+        remembered: false,
+      });
+      await service.disconnect(device.id, owner);
+
+      const repository = db.getRepository(ExternalAndroidDevice);
+      await service.verify(
+        device.id,
+        (await service.connect(device.id, ownerEnroller)).connection.attemptId!,
+        'phone_code',
+        ownerEnroller,
+        '123456',
+        true,
+      );
+      await service.disconnect(device.id, owner);
+      await repository.update(
+        { id: device.id },
+        { trustExpiresAt: new Date(Date.now() - 1_000) },
+      );
+      await expect(remembered(device.id)).resolves.toMatchObject({
+        remembered: false,
+      });
+      const expired = await service.connect(device.id, ownerEnroller);
+      expect(expired.connection.state).toBe('awaiting_verification');
+      expect(broker.verifyTrusted).not.toHaveBeenCalled();
+    });
+
+    it('lets workflows connect a remembered device only after the owner allows it', async () => {
+      const { device } = await rememberNewDevice();
+      await service.disconnect(device.id, owner);
+      broker.detach.mockClear();
+      const offline = await db
+        .getRepository(ExternalAndroidDevice)
+        .findOneByOrFail({ id: device.id });
+      await expect(service.allowsUnattendedConnect(offline)).resolves.toBe(
+        false,
+      );
+      await expect(
+        service.connectUnattended(device.id, owner.userId, {}),
+      ).rejects.toMatchObject({ status: 409 });
+
+      // Only the owner, with enrollment and use, decides.
+      await expect(
+        service.setUnattendedConnect(device.id, owner, true),
+      ).rejects.toMatchObject({ status: 403 });
+      await expect(
+        service.setUnattendedConnect(device.id, admin, true),
+      ).rejects.toMatchObject({ status: 403 });
+      await service.setUnattendedConnect(device.id, ownerEnroller, true);
+      await expect(remembered(device.id)).resolves.toMatchObject({
+        unattendedConnect: true,
+      });
+
+      const connection = await service.connectUnattended(
+        device.id,
+        owner.userId,
+        { maxOpenDevices: 1 },
+      );
+      expect(connection).toEqual({
+        attachmentId: expect.any(String),
+        connected: true,
+      });
+      // Someone watching keeps the connection the run made.
+      broker.listViewers.mockResolvedValueOnce({
+        items: [{ runtimeId: connection.attachmentId, status: 'active' }],
+      });
+      await service.releaseUnattended(device.id, connection.attachmentId);
+      expect(broker.detach).not.toHaveBeenCalled();
+      await expect(
+        service.connectUnattended(device.id, owner.userId, {}),
+      ).resolves.toEqual({
+        attachmentId: connection.attachmentId,
+        connected: false,
+      });
+      await service.releaseUnattended(device.id, connection.attachmentId);
+      expect(broker.detach).toHaveBeenCalledTimes(1);
+      await expect(remembered(device.id)).resolves.toMatchObject({
+        connection: { state: 'disconnected', attachmentId: null },
+      });
+
+      // A device that no longer holds the secret disconnects instead of waiting for a person.
+      broker.verifyTrusted.mockRejectedValue(new ConflictException());
+      await expect(
+        service.connectUnattended(device.id, owner.userId, {}),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(broker.detach).toHaveBeenCalledTimes(2);
+      await expect(remembered(device.id)).resolves.toMatchObject({
+        connection: { state: 'disconnected', attemptId: null },
+      });
+
+      await service.forgetTrust(device.id, owner);
+      await expect(remembered(device.id)).resolves.toMatchObject({
+        remembered: false,
+        unattendedConnect: false,
+      });
+      await expect(
+        service.setUnattendedConnect(device.id, ownerEnroller, true),
+      ).rejects.toMatchObject({ status: 409 });
     });
   });
 });

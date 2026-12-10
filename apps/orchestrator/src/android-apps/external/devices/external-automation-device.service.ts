@@ -49,7 +49,27 @@ export class ExternalAutomationDeviceService {
       kind: 'external',
       ownerUserId: device.ownerUserId,
       attachmentId: device.connection.attachmentId,
+      unattendedConnect:
+        await this.registrations.allowsUnattendedConnect(device),
     };
+  }
+
+  connectUnattended(
+    id: string,
+    ownerUserId: string,
+    limits: { maxOpenDevices?: number; maxSessionSeconds?: number },
+    signal: AbortSignal,
+  ) {
+    return this.registrations.connectUnattended(
+      id,
+      ownerUserId,
+      limits,
+      signal,
+    );
+  }
+
+  releaseUnattended(id: string, attachmentId: string) {
+    return this.registrations.releaseUnattended(id, attachmentId);
   }
 
   async assertCurrent(

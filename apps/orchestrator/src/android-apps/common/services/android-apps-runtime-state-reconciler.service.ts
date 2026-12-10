@@ -22,6 +22,7 @@ import { AndroidAppsStatusService } from './android-apps-status.service';
 import {
   applicationFailure,
   failureStatusMessage,
+  isFailedStart,
   runtimeExitFailureCode,
   settleFailure,
 } from '../utils/application-failure';
@@ -209,6 +210,11 @@ export class AndroidAppsRuntimeStateReconciler {
     ) {
       return;
     }
+    if (
+      app.status === AndroidApplicationStatus.Error &&
+      isFailedStart(app.failure)
+    )
+      return;
 
     app.status = AndroidApplicationStatus.Running;
     app.lifecycleStage = AndroidApplicationLifecycleStage.Ready;
@@ -282,10 +288,15 @@ export class AndroidAppsRuntimeStateReconciler {
     );
 
     if (runtimeState.exists && runtimeState.running) {
-      app.status = AndroidApplicationStatus.Running;
-      app.lifecycleStage = AndroidApplicationLifecycleStage.Ready;
       app.statusMessage =
         'Stop did not complete. Runtime container is still running.';
+      if (isFailedStart(app.failure)) {
+        app.status = AndroidApplicationStatus.Error;
+        app.lifecycleStage = AndroidApplicationLifecycleStage.Error;
+        return;
+      }
+      app.status = AndroidApplicationStatus.Running;
+      app.lifecycleStage = AndroidApplicationLifecycleStage.Ready;
       app.failure = null;
       return;
     }

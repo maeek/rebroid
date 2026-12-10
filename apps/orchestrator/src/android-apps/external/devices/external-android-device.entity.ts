@@ -35,6 +35,16 @@ export class ExternalAndroidDevice {
   lastActivityAt!: Date | null;
   @Column({ type: 'integer', nullable: true })
   maxSessionSeconds!: number | null;
+  /** SHA-256 digest of the secret a remembered device holds. */
+  @Column({ type: 'varchar', nullable: true })
+  trustDigest!: string | null;
+  @Column({ type: 'datetime', nullable: true })
+  trustedAt!: Date | null;
+  @Column({ type: 'datetime', nullable: true })
+  trustExpiresAt!: Date | null;
+  /** The owner lets workflows connect this remembered device without a person present. */
+  @Column({ default: false })
+  unattendedConnect!: boolean;
   @CreateDateColumn()
   createdAt!: Date;
 }

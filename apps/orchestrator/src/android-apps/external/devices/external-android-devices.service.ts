@@ -15,14 +15,17 @@ import {
   createExternalAdbTcpAllowlist,
   isExternalAdbTcpAllowlistEntry,
   type ExternalDeviceConnection,
+  type ExternalDeviceTrustPolicy,
   type ExternalWirelessPairing,
   type ExternalDeviceVerificationProof,
 } from '@rebroid/android-application-core/android-device';
 import { randomUUID } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
 import { IsNull, Not, type EntityManager, type Repository } from 'typeorm';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { ExternalAndroidDevice } from './external-android-device.entity';
+import { isTrustedExternalDevice, trustExpiry } from './external-device-trust';
 import type {
   ExternalDeviceAvailabilityDto,
   ExternalDeviceTcpCheckDto,
@@ -55,11 +58,42 @@ const disconnected = (
   observedAt: null,
 });
 
+const forgottenTrust = {
+  trustDigest: null,
+  trustedAt: null,
+  trustExpiresAt: null,
+  unattendedConnect: false,
+} as const;
+
+// How long a workflow waits for a remembered device to connect and verify itself.
+const unattendedConnectMs = 45_000;
+const waitingForPerson = new Set<ExternalDeviceConnection['state']>([
+  'awaiting_android_approval',
+  'awaiting_verification',
+  'awaiting_usb_replug',
+]);
+
+const unattendedUnavailable = () =>
+  new ConflictException({
+    code: 'external_adb_attachment_changed',
+    message:
+      'The external device was offline. Connect it before the run, or remember it and let workflows connect it.',
+  });
+
+const unattendedFailed = () =>
+  new ConflictException({
+    code: 'external_adb_attachment_changed',
+    message:
+      'The external device could not connect and verify itself. Connect it from its Connection page to check it.',
+  });
+
 @Injectable()
 export class ExternalAndroidDevicesService
   implements OnModuleInit, ExternalAttachmentReservationPort
 {
   private readonly inflight = new Set<string>();
+  // The connection attempt that last tried remembered verification, per device.
+  private readonly trustAttempts = new Map<string, string>();
 
   constructor(
     @InjectRepository(ExternalAndroidDevice)
@@ -172,9 +206,14 @@ export class ExternalAndroidDevicesService
         this.broker.checkReadiness(signal),
         this.broker.synchronizeViewerFeatures(signal),
       ]);
-      return this.isEnabled()
-        ? { enabled: true, status: 'available', usb: readiness.externalAdb.usb }
-        : { enabled: false, status: 'feature_disabled' };
+      if (!this.isEnabled())
+        return { enabled: false, status: 'feature_disabled' };
+      return {
+        enabled: true,
+        status: 'available',
+        usb: readiness.externalAdb.usb,
+        rememberDevices: (await this.readTrustPolicy()).enabled,
+      };
     } catch {
       return { enabled: false, status: 'broker_unavailable' };
     }
@@ -343,6 +382,39 @@ export class ExternalAndroidDevicesService
     return saved;
   }
 
+  async readTrustPolicy(): Promise<ExternalDeviceTrustPolicy> {
+    return (
+      (await this.settings?.readExternalDeviceTrustPolicy()) ?? {
+        enabled: false,
+        days: null,
+      }
+    );
+  }
+
+  async updateTrustPolicy(policy: ExternalDeviceTrustPolicy) {
+    if (!this.settings)
+      throw new ServiceUnavailableException('Settings are unavailable.');
+    const saved = await this.settings.updateExternalDeviceTrustPolicy(policy);
+    if (!saved.enabled) {
+      await this.devices.update({ trustDigest: Not(IsNull()) }, forgottenTrust);
+      this.trustAttempts.clear();
+      return saved;
+    }
+    // Apply a changed duration to devices that are already remembered.
+    const trusted = await this.devices.find({
+      where: { trustDigest: Not(IsNull()) },
+      select: { id: true, trustDigest: true, trustedAt: true },
+    });
+    for (const device of trusted) {
+      if (!device.trustedAt) continue;
+      await this.devices.update(
+        { id: device.id, trustDigest: device.trustDigest! },
+        { trustExpiresAt: trustExpiry(device.trustedAt, saved.days) },
+      );
+    }
+    return saved;
+  }
+
   private async isApprovedTcpEndpoint(endpoint: string) {
     return createExternalAdbTcpAllowlist(
       (await this.readTcpPolicy()).endpoints,
@@ -433,18 +505,19 @@ export class ExternalAndroidDevicesService
         device.transport,
         'connect',
       );
+      let recorded: ExternalAndroidDevice;
       try {
         const observation = await this.broker.connect(id, attemptId, {
           transport: device.transport,
           selector: device.selector,
         });
-        const recorded = await this.record(device, observation);
+        recorded = await this.record(device, observation);
         measure?.(recorded.connection.failure ?? recorded.connection.state);
-        return recorded;
       } catch {
         measure?.('broker_unavailable');
         return this.invalidate(device);
       }
+      return this.verifyRemembered(recorded, actor);
     });
   }
 
@@ -464,7 +537,8 @@ export class ExternalAndroidDevicesService
     return this.exclusive(id, async () => {
       if (!actor.canEnroll) this.requireUse(actor);
       const device = await this.getForConnection(id, actor);
-      return this.isEnabled() ? this.observe(device) : device;
+      if (!this.isEnabled()) return device;
+      return this.verifyRemembered(await this.observe(device), actor);
     });
   }
 
@@ -486,28 +560,270 @@ export class ExternalAndroidDevicesService
     proof: ExternalDeviceVerificationProof,
     actor: ExternalDeviceActor,
     code?: string,
+    remember = false,
   ) {
     this.requireEnrollment(actor);
     return this.exclusive(id, async () => {
       this.assertEnabled();
       const device = await this.getForConnection(id, actor);
       this.requireAttempt(device, attemptId);
+      if (remember && !(await this.readTrustPolicy()).enabled)
+        throw new ForbiddenException({
+          code: 'external_device_trust_disabled',
+          message: 'Remembered devices are turned off.',
+        });
       const measure = this.metrics?.beginExternalAttachmentOperation(
         device.transport,
         'verify',
       );
+      let recorded: ExternalAndroidDevice;
       try {
-        const recorded = await this.record(
+        recorded = await this.record(
           device,
           await this.broker.verify(id, attemptId, proof, code),
         );
         measure?.(recorded.connection.failure ?? recorded.connection.state);
-        return recorded;
       } catch (error) {
         measure?.('error');
         throw error;
       }
+      return remember && recorded.connection.state === 'ready'
+        ? this.remember(recorded)
+        : recorded;
     });
+  }
+
+  /** Whether workflows may connect this device without a person present. */
+  async allowsUnattendedConnect(device: ExternalAndroidDevice) {
+    return (
+      device.unattendedConnect &&
+      isTrustedExternalDevice(device) &&
+      this.isEnabled() &&
+      (await this.readTrustPolicy()).enabled
+    );
+  }
+
+  async setUnattendedConnect(
+    id: string,
+    actor: ExternalDeviceActor,
+    enabled: boolean,
+  ) {
+    this.requireEnrollment(actor);
+    this.requireUse(actor);
+    return await this.exclusive(id, async () => {
+      this.assertEnabled();
+      const device = await this.get(id, actor);
+      if (device.ownerUserId !== actor.userId)
+        throw new ForbiddenException(
+          'Only the owner can let workflows connect this device.',
+        );
+      if (
+        enabled &&
+        !(
+          isTrustedExternalDevice(device) &&
+          (await this.readTrustPolicy()).enabled
+        )
+      )
+        throw new ConflictException(
+          'Remember this device before letting workflows connect it.',
+        );
+      await this.devices.update({ id }, { unattendedConnect: enabled });
+      return Object.assign(device, { unattendedConnect: enabled });
+    });
+  }
+
+  /**
+   * Connects a remembered device for a workflow that runs without a person present.
+   * The caller authorizes the owner first; this binds the owner's open-device limit and
+   * the device-held secret. `connected` says whether this call made the attachment.
+   */
+  async connectUnattended(
+    id: string,
+    ownerUserId: string,
+    limits: { maxOpenDevices?: number; maxSessionSeconds?: number },
+    signal?: AbortSignal,
+  ) {
+    this.assertEnabled();
+    const device = await this.devices.findOneBy({ id });
+    if (!device || device.ownerUserId !== ownerUserId)
+      throw new NotFoundException('External device not found.');
+    if (!(await this.allowsUnattendedConnect(device)))
+      throw unattendedUnavailable();
+    const { state, attachmentId } = device.connection;
+    if (state === 'ready' && attachmentId)
+      return { attachmentId, connected: false };
+    if (device.attemptId && state !== 'offline')
+      throw new ConflictException({
+        code: 'external_adb_attachment_changed',
+        message:
+          'The external device is already connecting. Try again when it is connected.',
+      });
+    const actor = {
+      userId: ownerUserId,
+      administrator: false,
+      canEnroll: true,
+      canUse: true,
+    };
+    let current = await this.connect(
+      id,
+      actor,
+      limits.maxOpenDevices,
+      limits.maxSessionSeconds,
+    );
+    const attemptId = current.attemptId;
+    try {
+      const deadline = Date.now() + unattendedConnectMs;
+      while (
+        current.connection.state !== 'ready' ||
+        !current.connection.attachmentId
+      ) {
+        const settled =
+          current.connection.state === 'offline' ||
+          current.connection.state === 'disconnected' ||
+          // Remembered verification runs once per attempt; nobody is here to finish it.
+          (this.trustAttempts.get(id) === attemptId &&
+            waitingForPerson.has(current.connection.state)) ||
+          current.connection.state === 'awaiting_android_approval';
+        if (
+          !attemptId ||
+          current.attemptId !== attemptId ||
+          settled ||
+          Date.now() >= deadline
+        )
+          throw unattendedFailed();
+        await setTimeout(1_000, undefined, { signal });
+        current = await this.refresh(id, actor).catch(() => current);
+      }
+      return { attachmentId: current.connection.attachmentId, connected: true };
+    } catch (error) {
+      if (attemptId)
+        await this.releaseAttempt(id, attemptId).catch(() => undefined);
+      throw error;
+    }
+  }
+
+  /**
+   * Disconnects an attachment a workflow connected, unless someone opened its live screen.
+   * Inactivity and session limits still end attachments that stay open.
+   */
+  async releaseUnattended(id: string, attachmentId: string) {
+    const device = await this.devices.findOneBy({ id });
+    if (!device?.attemptId || device.connection.attachmentId !== attachmentId)
+      return;
+    const viewers = await this.broker.listViewers().catch(() => null);
+    if (
+      viewers?.items.some(
+        (viewer) =>
+          viewer.runtimeId === attachmentId &&
+          (viewer.status === 'created' || viewer.status === 'active'),
+      )
+    )
+      return;
+    await this.releaseAttempt(id, device.attemptId);
+  }
+
+  private async releaseAttempt(id: string, attemptId: string) {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await this.exclusive(id, async () => {
+          const device = await this.devices.findOneBy({ id });
+          if (!device || device.attemptId !== attemptId) return;
+          await this.detach(device);
+          await this.devices.update(
+            { id, attemptId: IsNull() },
+            {
+              connection: {
+                ...disconnected(device.connection),
+                observedAt: new Date().toISOString(),
+              },
+            },
+          );
+        });
+      } catch (error) {
+        // Another connection operation holds the device; let it finish first.
+        if (!this.inflight.has(id) || attempt >= 20) throw error;
+        await setTimeout(250);
+      }
+    }
+  }
+
+  /** Stops skipping verification for this device and removes its secret when attached. */
+  forgetTrust(id: string, actor: ExternalDeviceActor) {
+    return this.exclusive(id, async () => {
+      const device = await this.get(id, actor);
+      await this.devices.update({ id }, forgottenTrust);
+      this.trustAttempts.delete(id);
+      const { attemptId, state } = device.connection;
+      if (attemptId && device.attemptId === attemptId && state === 'ready')
+        await this.broker.untrust(id, attemptId).catch(() => undefined);
+      return Object.assign(device, forgottenTrust);
+    });
+  }
+
+  /** Saves a new device-held secret after a person verified this attachment. */
+  private async remember(device: ExternalAndroidDevice) {
+    const attemptId = device.attemptId;
+    if (!attemptId) return device;
+    try {
+      const { digest } = await this.broker.trust(device.id, attemptId);
+      const policy = await this.readTrustPolicy();
+      if (!policy.enabled) return device;
+      const trustedAt = new Date();
+      const trust = {
+        trustDigest: digest,
+        trustedAt,
+        trustExpiresAt: trustExpiry(trustedAt, policy.days),
+      };
+      const saved = await this.devices.update(
+        { id: device.id, attemptId },
+        trust,
+      );
+      if (saved.affected === 1) Object.assign(device, trust);
+    } catch {
+      // The attachment stays verified; the next connection asks again.
+    }
+    return device;
+  }
+
+  /**
+   * Completes verification with the device-held secret when this device is remembered.
+   * Each attempt tries once, so a missing or replaced secret falls back to the usual proof.
+   */
+  private async verifyRemembered(
+    device: ExternalAndroidDevice,
+    actor: ExternalDeviceActor,
+  ) {
+    const { attemptId, state } = device.connection;
+    if (
+      !attemptId ||
+      device.attemptId !== attemptId ||
+      (state !== 'awaiting_verification' && state !== 'awaiting_usb_replug') ||
+      (!actor.administrator && !actor.canEnroll) ||
+      !isTrustedExternalDevice(device) ||
+      this.trustAttempts.get(device.id) === attemptId ||
+      !(await this.readTrustPolicy()).enabled
+    )
+      return device;
+    this.trustAttempts.set(device.id, attemptId);
+    const measure = this.metrics?.beginExternalAttachmentOperation(
+      device.transport,
+      'verify',
+    );
+    try {
+      const recorded = await this.record(
+        device,
+        await this.broker.verifyTrusted(
+          device.id,
+          attemptId,
+          device.trustDigest!,
+        ),
+      );
+      measure?.(recorded.connection.failure ?? recorded.connection.state);
+      return recorded;
+    } catch {
+      measure?.('error');
+      return device;
+    }
   }
 
   disconnect(id: string, actor: ExternalDeviceActor) {
@@ -542,6 +858,7 @@ export class ExternalAndroidDevicesService
       const device = await this.get(id, actor);
       if (device.attemptId) await this.detach(device);
       await this.devices.delete({ id, attemptId: IsNull() });
+      this.trustAttempts.delete(id);
       return { id };
     });
   }

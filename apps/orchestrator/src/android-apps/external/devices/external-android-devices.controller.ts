@@ -17,6 +17,7 @@ import {
 import { ApiBody, ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   externalDeviceVerificationProofs,
+  isExternalDeviceTrustPolicy,
   isExternalWirelessPairing,
   isExternalAdbTcpEndpoint,
   isExternalAdbTcpAllowlistEntry,
@@ -32,6 +33,7 @@ import {
   ExternalDeviceAvailabilityDto,
   ExternalDeviceCandidateDto,
   ExternalDeviceTcpCheckDto,
+  ExternalDeviceTrustPolicyDto,
   ExternalDeviceVerificationInstructionsDto,
   ExternalTcpEndpointDto,
   WirelessPairingDto,
@@ -68,6 +70,7 @@ const verification = z.strictObject({
     .string()
     .regex(/^[0-9]{6}$/)
     .optional(),
+  remember: z.boolean().optional(),
 });
 const tcpCheck = z.strictObject({ endpoint: z.string().max(21) });
 const tcpPolicy = z.strictObject({
@@ -171,6 +174,23 @@ export class ExternalAndroidDevicesController {
       input.data.revision,
       input.data.endpoints,
     );
+  }
+
+  @Get('trust-policy')
+  @ApiOkResponse({ type: ExternalDeviceTrustPolicyDto })
+  readTrustPolicy(@Headers() headers: ActorHeaders) {
+    assertAdministrator(headers);
+    return this.devices.readTrustPolicy();
+  }
+
+  @Put('trust-policy')
+  @ApiBody({ type: ExternalDeviceTrustPolicyDto })
+  @ApiOkResponse({ type: ExternalDeviceTrustPolicyDto })
+  updateTrustPolicy(@Body() body: unknown, @Headers() headers: ActorHeaders) {
+    assertAdministrator(headers);
+    if (!isExternalDeviceTrustPolicy(body))
+      throw new BadRequestException('Invalid remembered device policy.');
+    return this.devices.updateTrustPolicy(body);
   }
 
   @Post()
@@ -289,7 +309,45 @@ export class ExternalAndroidDevicesController {
         input.data.proof,
         actorFrom(headers),
         input.data.code,
+        input.data.remember,
       ),
+    );
+  }
+
+  @Put(':id/unattended-connect')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['enabled'],
+      properties: { enabled: { type: 'boolean' } },
+    },
+  })
+  @ApiOkResponse({ type: ExternalAndroidDeviceDto })
+  async setUnattendedConnect(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+    @Headers() headers: ActorHeaders,
+  ) {
+    const input = z.strictObject({ enabled: z.boolean() }).safeParse(body);
+    if (!input.success)
+      throw new BadRequestException('Invalid workflow connection setting.');
+    return ExternalAndroidDeviceDto.fromEntity(
+      await this.devices.setUnattendedConnect(
+        id,
+        actorFrom(headers),
+        input.data.enabled,
+      ),
+    );
+  }
+
+  @Delete(':id/trust')
+  @ApiOkResponse({ type: ExternalAndroidDeviceDto })
+  async forgetTrust(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers() headers: ActorHeaders,
+  ) {
+    return ExternalAndroidDeviceDto.fromEntity(
+      await this.devices.forgetTrust(id, actorFrom(headers)),
     );
   }
 

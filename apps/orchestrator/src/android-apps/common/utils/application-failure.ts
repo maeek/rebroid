@@ -136,3 +136,17 @@ export const settleFailure = (
         : null),
   };
 };
+
+const startFailureOperations = new Set<ApplicationFailureOperation>([
+  'provision',
+  'start',
+  'recreate',
+]);
+
+/**
+ * A container left running by a failed provision, start or recreate never passed readiness or
+ * the in-device ADB guard, so it must not be treated as a running app. The next Start replaces it.
+ */
+export const isFailedStart = (
+  failure: AndroidApplicationFailure | null | undefined,
+) => Boolean(failure && startFailureOperations.has(failure.operation));

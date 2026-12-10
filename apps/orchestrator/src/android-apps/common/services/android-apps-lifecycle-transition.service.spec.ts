@@ -183,6 +183,42 @@ describe('committed application changes', () => {
     await expect(transitions.admitInactiveStop(candidate)).resolves.toBeNull();
   });
 
+  it('stops an idle runtime past a parked failed job but not past active work', async () => {
+    const rows = database.getRepository(AndroidApplication);
+    const jobs = database.getRepository(AndroidAppLifecycleJob);
+    const candidate = {
+      id: app.id,
+      containerId: 'current-container',
+      lastStartedAt: new Date(Date.now() - 120_000),
+    };
+    await rows.update(app.id, {
+      ...candidate,
+      status: AndroidApplicationStatus.Running,
+      lifecycleStage: AndroidApplicationLifecycleStage.Ready,
+      inactivityTimeoutSeconds: 30,
+    });
+    const reservation = await transitions.beginJob(
+      app.id,
+      AndroidAppLifecycleJobKind.InstallApk,
+      { status: AndroidApplicationStatus.Running },
+    );
+    await transitions.claimJob(reservation);
+
+    await expect(transitions.admitInactiveStop(candidate)).resolves.toBeNull();
+
+    await transitions.failJob(reservation, 'install failed', {
+      status: AndroidApplicationStatus.Running,
+      lifecycleStage: AndroidApplicationLifecycleStage.Ready,
+    });
+    await expect(jobs.countBy({ applicationId: app.id })).resolves.toBe(1);
+    await expect(
+      transitions.admitInactiveStop(candidate),
+    ).resolves.toMatchObject({
+      lifecycleStage: AndroidApplicationLifecycleStage.Stopping,
+    });
+    await expect(jobs.countBy({ applicationId: app.id })).resolves.toBe(0);
+  });
+
   it('stops only the still-idle runtime when the scheduled sweep reaches Docker', async () => {
     const rows = database.getRepository(AndroidApplication);
     const lastStartedAt = new Date(Date.now() - 120_000);
@@ -279,34 +315,42 @@ describe('committed application changes', () => {
     });
   });
 
-  it('keeps replacement intent when runtime creation used older settings', async () => {
-    const reservation = await transitions.beginJob(
-      app.id,
-      AndroidAppLifecycleJobKind.Start,
-      { status: AndroidApplicationStatus.Provisioning },
-    );
-    await transitions.claimJob(reservation);
-    await transitions.updateConfiguration(app.id, () => ({
-      memoryLimitMb: 1024,
-      recreateContainerOnNextStart: true,
-    }));
-    await transitions.updateProgress(
-      reservation,
-      { containerId: 'new-container' },
-      {
-        containerArgs: app.containerArgs,
-        memoryLimitMb: app.memoryLimitMb,
-        cpuLimitCpus: app.cpuLimitCpus,
-      },
-    );
-    await expect(
-      database.getRepository(AndroidApplication).findOneBy({ id: app.id }),
-    ).resolves.toMatchObject({
-      containerId: 'new-container',
-      memoryLimitMb: 1024,
-      recreateContainerOnNextStart: true,
-    });
-  });
+  it.each([
+    ['memory', { memoryLimitMb: 1024 }],
+    ['image', { containerImage: 'redroid/redroid:15.0.0-latest' }],
+  ] as const)(
+    'keeps replacement intent when runtime creation used an older %s',
+    async (_setting, change) => {
+      const reservation = await transitions.beginJob(
+        app.id,
+        AndroidAppLifecycleJobKind.Start,
+        { status: AndroidApplicationStatus.Provisioning },
+      );
+      await transitions.claimJob(reservation);
+      await transitions.updateConfiguration(app.id, () => ({
+        ...change,
+        recreateContainerOnNextStart: true,
+      }));
+      await transitions.updateProgress(
+        reservation,
+        { containerId: 'new-container' },
+        {
+          containerImage: app.containerImage,
+          runtimeKind: app.runtimeKind,
+          containerArgs: app.containerArgs,
+          memoryLimitMb: app.memoryLimitMb,
+          cpuLimitCpus: app.cpuLimitCpus,
+        },
+      );
+      await expect(
+        database.getRepository(AndroidApplication).findOneBy({ id: app.id }),
+      ).resolves.toMatchObject({
+        ...change,
+        containerId: 'new-container',
+        recreateContainerOnNextStart: true,
+      });
+    },
+  );
 });
 
 describe('open application admission', () => {

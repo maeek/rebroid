@@ -103,6 +103,26 @@ export class AndroidAppsFacadeService implements AndroidAppsAutomationPort {
     };
   }
 
+  connectExternalUnattended(
+    id: string,
+    ownerUserId: string,
+    limits: { maxOpenDevices?: number; maxSessionSeconds?: number },
+    signal: AbortSignal,
+  ) {
+    if (!this.externalAutomation)
+      throw new ConflictException('External devices are unavailable.');
+    return this.externalAutomation.connectUnattended(
+      id,
+      ownerUserId,
+      limits,
+      signal,
+    );
+  }
+
+  async releaseExternalUnattended(id: string, attachmentId: string) {
+    await this.externalAutomation?.releaseUnattended(id, attachmentId);
+  }
+
   captureAutomationTarget(
     app: AndroidAutomationApplication,
     signal: AbortSignal,

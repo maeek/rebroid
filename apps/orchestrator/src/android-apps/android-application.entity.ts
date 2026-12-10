@@ -245,7 +245,7 @@ export class AndroidApplication {
   @Column({ default: 'generic' })
   runtimeKind!: RuntimeImageKind;
 
-  @ApiProperty({ example: 'rebroid-runtime-signal-android-98a530d6' })
+  @ApiProperty({ example: 'rebroid-runtime-98a530d61b2c' })
   @Column()
   containerName!: string;
 
@@ -263,11 +263,11 @@ export class AndroidApplication {
       })
     | null;
 
-  @ApiProperty({ example: 'rebroid-net-signal-android-98a530d6' })
+  @ApiProperty({ example: 'rebroid-net-98a530d61b2c' })
   @Column()
   networkName!: string;
 
-  @ApiProperty({ example: 'rebroid-data-signal-android-98a530d6' })
+  @ApiProperty({ example: 'rebroid-data-98a530d61b2c-default' })
   @Column()
   volumeName!: string;
 

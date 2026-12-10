@@ -72,7 +72,11 @@ type JobPayload = Record<string, unknown> | undefined;
 
 type RuntimeConfigurationUsed = Pick<
   AndroidApplication,
-  'containerArgs' | 'memoryLimitMb' | 'cpuLimitCpus'
+  | 'containerImage'
+  | 'runtimeKind'
+  | 'containerArgs'
+  | 'memoryLimitMb'
+  | 'cpuLimitCpus'
 >;
 
 type ConfigurationPatch = Partial<
@@ -415,6 +419,8 @@ export class AndroidAppsLifecycleTransitionService {
       this.applyPatch(app, patch);
       if (configurationUsed) {
         app.recreateContainerOnNextStart =
+          app.containerImage !== configurationUsed.containerImage ||
+          app.runtimeKind !== configurationUsed.runtimeKind ||
           app.containerArgs !== configurationUsed.containerArgs ||
           app.memoryLimitMb !== configurationUsed.memoryLimitMb ||
           app.cpuLimitCpus !== configurationUsed.cpuLimitCpus;
@@ -436,17 +442,21 @@ export class AndroidAppsLifecycleTransitionService {
     };
     const admitted = await this.transaction(async (manager) => {
       const applications = manager.getRepository(AndroidApplication);
+      const jobs = manager.getRepository(AndroidAppLifecycleJob);
       const app = await applications.findOneBy({ id: expected.id });
+      // A failed job parked for review does not keep an idle device running; Stop retires it.
       if (
         !app?.containerId ||
         !isCurrentInactiveRuntime(app, expected, new Date()) ||
-        (await manager
-          .getRepository(AndroidAppLifecycleJob)
-          .existsBy({ applicationId: expected.id }))
+        (await jobs.existsBy({
+          applicationId: expected.id,
+          lastError: IsNull(),
+        }))
       ) {
         return null;
       }
 
+      await jobs.delete({ applicationId: expected.id });
       await applications.update(app.id, patch);
       return Object.assign(app, patch);
     });

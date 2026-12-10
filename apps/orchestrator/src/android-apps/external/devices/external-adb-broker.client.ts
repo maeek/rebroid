@@ -182,6 +182,31 @@ export class ExternalAdbBrokerClient {
     );
   }
 
+  verifyTrusted(id: string, attemptId: string, trustDigest: string) {
+    return this.request(
+      `${this.attemptPath(id, attemptId)}/verify`,
+      connection,
+      'POST',
+      { proof: 'trusted', trustDigest },
+    );
+  }
+
+  trust(id: string, attemptId: string) {
+    return this.request(
+      `${this.attemptPath(id, attemptId)}/trust`,
+      z.object({ digest: z.string().regex(/^[a-f0-9]{64}$/) }),
+      'POST',
+    );
+  }
+
+  untrust(id: string, attemptId: string) {
+    return this.request(
+      `${this.attemptPath(id, attemptId)}/trust`,
+      z.object({ removed: z.boolean() }),
+      'DELETE',
+    );
+  }
+
   detach(id: string, attemptId: string) {
     return this.request(
       this.attemptPath(id, attemptId),

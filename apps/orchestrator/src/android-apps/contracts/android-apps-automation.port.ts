@@ -26,6 +26,14 @@ export interface ExternalAutomationApplication {
   kind: 'external';
   ownerUserId: string;
   attachmentId: string | null;
+  /** The owner lets workflows connect this remembered device without a person present. */
+  unattendedConnect?: boolean;
+}
+
+export interface ExternalAutomationConnection {
+  attachmentId: string;
+  /** Whether this request made the attachment, so the run should release it. */
+  connected: boolean;
 }
 
 export type AndroidAutomationApplication =
@@ -224,6 +232,13 @@ export interface AndroidAppsAutomationPort {
     },
     maxOpenApps?: number,
   ): Promise<ManagedAutomationApplication>;
+  connectExternalUnattended?(
+    id: string,
+    ownerUserId: string,
+    limits: { maxOpenDevices?: number; maxSessionSeconds?: number },
+    signal: AbortSignal,
+  ): Promise<ExternalAutomationConnection>;
+  releaseExternalUnattended?(id: string, attachmentId: string): Promise<void>;
   captureAutomationTarget(
     app: AndroidAutomationApplication,
     signal: AbortSignal,

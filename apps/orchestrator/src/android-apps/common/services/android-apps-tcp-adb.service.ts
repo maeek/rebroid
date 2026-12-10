@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { setTimeout as delay } from 'node:timers/promises';
 import { OperationDeadline } from '../../../common/operation-deadline';
 import {
@@ -9,18 +9,33 @@ import {
   DOCKER_ENGINE,
   type DockerEnginePort,
 } from '../../../docker/contracts/docker-engine.port';
+import {
+  DOCKER_RUNTIME_CAPABILITIES,
+  type DockerRuntimeCapabilitiesPort,
+} from '../../../docker/contracts/docker-runtime-capabilities.port';
 import type { ContainerCommandResult } from '../../../docker/docker.types';
+import { RedroidRuntimeConfigService } from '../../../config/redroid-runtime-config.service';
+import {
+  adbGuestGuardPartial,
+  adbGuestGuardScript,
+  adbGuestGuardUnavailable,
+} from '../utils/android-adb-guest-guard';
 
 type TcpAdbTarget = { containerId: string; adbPort: number };
 const guestTimeoutMs = 10_000;
 
 @Injectable()
 export class AndroidAppsTcpAdbService {
+  private readonly logger = new Logger(AndroidAppsTcpAdbService.name);
+
   constructor(
     @Inject(DEVICE_GUEST_SHELL)
     private readonly guest: DeviceGuestShellPort,
     @Inject(DOCKER_ENGINE)
     private readonly engine: DockerEnginePort,
+    private readonly redroid: RedroidRuntimeConfigService,
+    @Inject(DOCKER_RUNTIME_CAPABILITIES)
+    private readonly capabilities: DockerRuntimeCapabilitiesPort,
   ) {}
 
   async prepare(
@@ -42,6 +57,14 @@ export class AndroidAppsTcpAdbService {
       [
         'set -e',
         `port=${target.adbPort}`,
+        adbGuestGuardScript(target.adbPort, this.redroid.privileged),
+        // A privileged device reaches the host, so it must not expose root adbd to its own apps.
+        'if ! adb_guard; then',
+        this.redroid.privileged
+          ? '  echo "Could not block apps on the device from connecting to it. Load the iptable_filter and ip6table_filter kernel modules on the host." >&2; exit 3'
+          : `  echo "${adbGuestGuardUnavailable}"`,
+        'fi',
+        `[ -z "$adb_guard_partial" ] || echo "${adbGuestGuardPartial}"`,
         'persist_port="$(getprop persist.adb.tcp.port 2>/dev/null || true)"',
         'service_port="$(getprop service.adb.tcp.port 2>/dev/null || true)"',
         'adbd_state="$(getprop init.svc.adbd 2>/dev/null || true)"',
@@ -60,11 +83,30 @@ export class AndroidAppsTcpAdbService {
       signal?.throwIfAborted();
       deadline.throwIfExpired();
       try {
-        return await this.guest.runWithOutput(target.containerId, command, {
-          deadline,
-          signal,
-          guestTimeoutMs,
-        });
+        const result = await this.guest.runWithOutput(
+          target.containerId,
+          command,
+          { deadline, signal, guestTimeoutMs },
+        );
+        if (this.redroid.privileged) {
+          const partial = result.stdout.includes(adbGuestGuardPartial);
+          this.capabilities.recordAdbAppRule(!partial);
+          if (partial) {
+            this.logger.warn({
+              message:
+                'A privileged device blocks apps from its ADB port only: the host lacks xt_owner or xt_addrtype.',
+              containerId: target.containerId,
+            });
+          }
+        }
+        if (result.stdout.includes(adbGuestGuardUnavailable)) {
+          this.logger.warn({
+            message:
+              'Could not block apps on an unprivileged device from its ADB port.',
+            containerId: target.containerId,
+          });
+        }
+        return result;
       } catch (error) {
         signal?.throwIfAborted();
         deadline.throwIfExpired();
