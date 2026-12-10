@@ -179,7 +179,18 @@ export function AppWorkflowRunHistory({
     <Section
       title='Run history'
       surface='plain'
-      actions={launch}
+      actions={
+        <>
+          <PlatformPageRefreshButton
+            className='max-sm:size-(--page-header-control-visual-size) max-sm:min-w-(--page-header-control-visual-size)'
+            isRefreshing={refreshing || query.isRefetching}
+            refreshResult={refreshResult}
+            disabled={pending}
+            onRefresh={() => void refresh()}
+          />
+          {launch}
+        </>
+      }
     >
       <DataGridWorkspace
         search={searchDraft}
@@ -199,15 +210,6 @@ export function AppWorkflowRunHistory({
           setPage(0)
         }}
         disabled={loading}
-        searchActions={
-          <PlatformPageRefreshButton
-            className='max-sm:size-(--page-header-control-visual-size) max-sm:min-w-(--page-header-control-visual-size)'
-            isRefreshing={refreshing || query.isRefetching}
-            refreshResult={refreshResult}
-            disabled={pending}
-            onRefresh={() => void refresh()}
-          />
-        }
         notice={
           error && query.data ? (
             <Notice

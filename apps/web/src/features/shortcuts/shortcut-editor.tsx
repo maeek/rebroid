@@ -365,7 +365,7 @@ export function ShortcutEditor({
             ) : null}
             {target?.kind === 'external' ? (
               <p className='text-sm text-foreground-muted'>
-                The device needs a verified connection when you run this shortcut.
+                The device needs a verified connection when you run this shortcut, unless you let workflows connect it.
               </p>
             ) : null}
             {target?.kind === 'managed' && (canPinProfile || binding !== 'current') ? (

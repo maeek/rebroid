@@ -6,6 +6,7 @@ import { buildYaml, definitionToForm } from '@/features/automations/automations-
 import { sendBff } from '@/lib/http/bff'
 import { readPendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { ChatTurnSaveWorkflowAction } from './applications/viewer/tools/runtime-tools-panel/ai-agent/ai-agent-chat-turn-save-action'
 import { useAiAgentWorkflowDraft } from './applications/viewer/tools/runtime-tools-panel/ai-agent/use-ai-agent-workflow-draft'
 import type { ChatTurn } from './applications/viewer/tools/runtime-tools-panel/ai-agent/ai-agent-chat-utils'
@@ -170,7 +171,9 @@ describe('ChatTurnSaveWorkflowAction', () => {
     }
 
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <FeatureFlagsProvider manifest={null}>{children}</FeatureFlagsProvider>
+      <QueryClientWrapper>
+        <FeatureFlagsProvider manifest={null}>{children}</FeatureFlagsProvider>
+      </QueryClientWrapper>
     )
     vi.stubGlobal('matchMedia', () => ({
       matches: true,

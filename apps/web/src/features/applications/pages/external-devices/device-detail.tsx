@@ -117,6 +117,7 @@ export async function ExternalDeviceDetail({
             viewerAttachmentId={attachment}
             resumeWorkflowHref={launchWorkflow ? externalDeviceHref(id, 'workflows') + launchQuery : undefined}
             enabled={availability.enabled}
+            rememberDevices={availability.enabled && availability.rememberDevices === true}
             canEnroll={canEnroll}
             canUse={canUse}
             owned={owned}

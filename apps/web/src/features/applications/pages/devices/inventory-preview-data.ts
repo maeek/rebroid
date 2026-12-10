@@ -39,6 +39,9 @@ export const inventoryPreviewExternal: ExternalDevice[] = [
   createdAt: '2026-01-01T12:00:00Z',
   ownerUserId: index === 3 ? 'another-owner' : owner,
   transport: 'tcp',
+  remembered: false,
+  rememberedUntil: null,
+  unattendedConnect: false,
   connection: {
     state: (['ready', 'disconnected', 'awaiting_verification', 'ready'] as const)[index],
     attachmentId: index === 0 || index === 3 ? '00000000-0000-4000-8000-000000000004' : null,

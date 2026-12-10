@@ -172,10 +172,8 @@ export const useAppsListController = ({
     }
   }
 
-  const requestDeletion = async (app: AppGalleryItem, removeDataOnDelete: boolean, refreshPages = true) => {
-    const acknowledgement = unwrapActionResult(
-      await requestApplicationDeletionAction(app.id, removeDataOnDelete, { refreshPages })
-    )
+  const requestDeletion = async (app: AppGalleryItem, refreshPages = true) => {
+    const acknowledgement = unwrapActionResult(await requestApplicationDeletionAction(app.id, { refreshPages }))
     if (acknowledgement.deleted) removeApp(app.id)
     else updateApp(optimisticRemovingApp(app), true, app.updatedAt.getTime())
     return app.id
@@ -184,7 +182,7 @@ export const useAppsListController = ({
   const deleteApp = async (app: AppGalleryItem) => {
     try {
       updateApp(optimisticRemovingApp(app), true)
-      await requestDeletion(app, settings.removeDataOnDelete)
+      await requestDeletion(app)
       notifyRecentAppsUpdated()
     } catch (error) {
       updateApp(app)
@@ -259,7 +257,7 @@ export const useAppsListController = ({
               const command = unwrapActionResult(await requestApplicationStopAction(app.id, { refreshPages: false }))
               updateApp(applyGalleryPowerAcknowledgement(app, command), true, app.updatedAt.getTime())
             } else {
-              await requestDeletion(app, removeDataOnDelete, false)
+              await requestDeletion(app, false)
             }
             updateProgress('accepted')
             return app.id

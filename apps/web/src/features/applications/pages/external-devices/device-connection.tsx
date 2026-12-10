@@ -6,6 +6,7 @@ import { IconDots } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import {
   DropdownMenu,
@@ -51,6 +52,13 @@ type ExternalDeviceInteraction = {
   requestId?: string
   forgetting?: boolean
   verification?: ExternalVerificationInstructions
+  rememberFailed?: boolean
+}
+
+const rememberedHelp = (device: ExternalDevice) => {
+  if (!device.rememberedUntil) return 'Remembered: connecting skips verification until you stop remembering it.'
+  const until = new Date(device.rememberedUntil).toLocaleDateString(undefined, { dateStyle: 'medium' })
+  return `Remembered: connecting skips verification until ${until}.`
 }
 
 export function ExternalDeviceConnection({
@@ -58,6 +66,7 @@ export function ExternalDeviceConnection({
   enabled,
   canEnroll,
   canConnect,
+  rememberDevices = false,
   ownedByCurrentUser,
   viewerAttachmentId,
   onChange,
@@ -67,6 +76,7 @@ export function ExternalDeviceConnection({
   enabled: boolean
   canEnroll: boolean
   canConnect: boolean
+  rememberDevices?: boolean
   ownedByCurrentUser: boolean
   viewerAttachmentId?: string | null
   onChange: (device: ExternalDevice) => void
@@ -77,6 +87,7 @@ export function ExternalDeviceConnection({
   const [delivery, setDelivery] = useState<'sent' | 'unconfirmed'>()
   const [code, setCode] = useState('')
   const [codeError, setCodeError] = useState<string>()
+  const [remember, setRemember] = useState(false)
   const codeInput = useRef<HTMLInputElement>(null)
   const sentForAttempt = useRef<string | null>(null)
   const submittedCode = useRef<string | null>(null)
@@ -88,7 +99,7 @@ export function ExternalDeviceConnection({
       active.current = false
     }
   }, [])
-  const [{ pending, error, failedAction, requestId, forgetting, verification }, setInteraction] =
+  const [{ pending, error, failedAction, requestId, forgetting, verification, rememberFailed }, setInteraction] =
     useState<ExternalDeviceInteraction>({})
   const updateInteraction = (patch: ExternalDeviceInteraction) => setInteraction(current => ({ ...current, ...patch }))
   const { state, attemptId, attachmentId, failure } = device.connection
@@ -126,6 +137,7 @@ export function ExternalDeviceConnection({
   } else if (ready) {
     title = `${device.name} is connected`
     help = device.transport === 'usb' ? 'Verified over USB.' : 'Verified over TCP.'
+    if (device.remembered) help = `${help} ${rememberedHelp(device)}`
   }
   if ((verifying || state === 'awaiting_android_approval') && !canEnroll)
     help = 'Ask an administrator with Enroll external devices permission to verify this connection.'
@@ -151,10 +163,14 @@ export function ExternalDeviceConnection({
         onForget()
         return
       }
-      const body =
-        action === 'verify'
-          ? { action, attemptId, proof, code: phoneCode }
-          : { action, ...(action === 'connect' && newEndpoint !== undefined && { endpoint: newEndpoint.trim() }) }
+      const rememberThis = remember && rememberDevices && (proof !== 'phone_code' || Boolean(phoneCode))
+      let body: Record<string, unknown> = {
+        action,
+        ...(action === 'connect' && newEndpoint !== undefined && { endpoint: newEndpoint.trim() })
+      }
+      if (action === 'verify')
+        body = { action, attemptId, proof, code: phoneCode, ...(rememberThis && { remember: true }) }
+      if (action === 'unattended-connect') body = { action, enabled: !device.unattendedConnect }
       // A route refresh can remount Verify while the first notification is in flight.
       const changed =
         action === 'request-code'
@@ -177,6 +193,8 @@ export function ExternalDeviceConnection({
       }
       if (operation === 'send-code') setDelivery('sent')
       if (changed.connection.state === 'ready') setCode('')
+      if (action === 'verify' && rememberThis && changed.connection.state === 'ready')
+        updateInteraction({ rememberFailed: !changed.remembered })
       if (action !== 'refresh' || changed.connection.attemptId !== attemptId || changed.connection.state !== state) {
         updateInteraction({ verification: undefined })
       }
@@ -273,7 +291,10 @@ export function ExternalDeviceConnection({
             {attemptId && !ready && state !== 'offline' ? 'Cancel connection' : 'Disconnect'}
           </DropdownMenuItem>
         ) : null}
-        {!ready && (canCheck || state !== 'disconnected') ? <DropdownMenuSeparator /> : null}
+        {device.remembered ? (
+          <DropdownMenuItem onSelect={() => void run('forget-trust')}>Stop remembering</DropdownMenuItem>
+        ) : null}
+        {(!ready && (canCheck || state !== 'disconnected')) || device.remembered ? <DropdownMenuSeparator /> : null}
         <DropdownMenuItem
           className='text-danger'
           onSelect={() => updateInteraction({ error: undefined, forgetting: true })}
@@ -296,6 +317,21 @@ export function ExternalDeviceConnection({
       requestId={requestId}
     />
   )
+  // Only the owner decides whether workflows may connect a remembered device without them.
+  const workflowConnect =
+    enabled && rememberDevices && device.remembered && ownedByCurrentUser && canEnroll && canConnect ? (
+      <FormField
+        layout='horizontal'
+        label='Let workflows connect it'
+        description='Schedules, webhooks and shortcuts connect it when it is offline, then disconnect it when they finish.'
+      >
+        <Checkbox
+          checked={device.unattendedConnect}
+          disabled={Boolean(pending)}
+          onCheckedChange={() => void run('unattended-connect')}
+        />
+      </FormField>
+    ) : null
   const openViewer =
     enabled && canOpen && attachmentId && attachmentId !== viewerAttachmentId ? (
       <Button asChild>
@@ -331,6 +367,14 @@ export function ExternalDeviceConnection({
             }
           />
           {actionError}
+          {workflowConnect}
+          {rememberFailed && !device.remembered ? (
+            <Notice
+              tone='warning'
+              title='Device not remembered'
+              description='Rebroid could not save its secret on the device. You will verify it again next time.'
+            />
+          ) : null}
         </div>
       ) : (
         <ConnectionSetupStage step={step}>
@@ -403,6 +447,20 @@ export function ExternalDeviceConnection({
               </div>
             </form>
           ) : null}
+          {enabled && canEnroll && verifying && rememberDevices ? (
+            <FormField
+              layout='horizontal'
+              label='Skip verification next time'
+              description={`Rebroid saves a secret on ${device.name} and checks it instead of asking for a code.`}
+            >
+              <Checkbox
+                checked={remember}
+                disabled={pending === 'verify'}
+                onCheckedChange={checked => setRemember(checked === true)}
+              />
+            </FormField>
+          ) : null}
+          {disconnected ? workflowConnect : null}
           {enabled && canOpen && disconnected && (
             <form
               className={styles.endpointForm}

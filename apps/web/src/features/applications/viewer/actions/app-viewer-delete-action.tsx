@@ -47,7 +47,7 @@ export const AppViewerDeleteAction = ({
 
     setIsDeleting(true)
     try {
-      unwrapActionResult(await requestApplicationDeletionAction(app.id, settings.removeDataOnDelete))
+      unwrapActionResult(await requestApplicationDeletionAction(app.id))
       notifyRecentAppsUpdated()
       setOpen(false)
       router.push('/devices')

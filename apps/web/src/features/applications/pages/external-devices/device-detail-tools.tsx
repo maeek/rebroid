@@ -35,11 +35,13 @@ export function ExternalDetailConnection({
   canEnroll,
   canUse,
   owned,
+  rememberDevices,
   resumeWorkflowHref,
   viewerAttachmentId
 }: {
   initial: ExternalDevice
   enabled: boolean
+  rememberDevices?: boolean
   canEnroll: boolean
   canUse: boolean
   owned: boolean
@@ -61,6 +63,7 @@ export function ExternalDetailConnection({
         enabled={enabled}
         canEnroll={canEnroll}
         canConnect={canUse}
+        rememberDevices={rememberDevices}
         ownedByCurrentUser={owned}
         onChange={next => {
           setDevice(next)
