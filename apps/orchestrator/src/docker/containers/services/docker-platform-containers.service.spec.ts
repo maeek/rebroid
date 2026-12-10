@@ -1,50 +1,70 @@
 import { PayloadTooLargeException } from '@nestjs/common';
 import { DockerPlatformContainersService } from './docker-platform-containers.service';
 
+const entries = [{ stream: 'stdout', timestamp: null, text: 'output' }];
+const bytes = 2 * 1024 * 1024;
+
 it('caps log reads by line count and bytes and rejects invalid tail values', async () => {
-  const getBoundedContainerLogs = jest.fn().mockResolvedValue('output');
+  const getBoundedContainerLogEntries = jest.fn().mockResolvedValue(entries);
   const docker = new DockerPlatformContainersService(
     {} as never,
-    { getBoundedContainerLogs } as never,
+    { getBoundedContainerLogEntries } as never,
     {} as never,
     {} as never,
   );
 
   await expect(
     docker.getPlatformContainerLogs('container', 2000),
-  ).resolves.toMatchObject({
-    output: 'output',
-    source: 'container',
+  ).resolves.toMatchObject({ entries, source: 'container' });
+  expect(getBoundedContainerLogEntries).toHaveBeenCalledWith('container', {
+    tail: 1000,
+    maxBytes: bytes,
   });
-  expect(getBoundedContainerLogs).toHaveBeenCalledWith(
-    'container',
-    1000,
-    2 * 1024 * 1024,
-  );
   await expect(
     docker.getPlatformContainerLogs('container', NaN),
   ).rejects.toMatchObject({ status: 400 });
-  expect(getBoundedContainerLogs).toHaveBeenCalledTimes(1);
+  await expect(
+    docker.getPlatformContainerLogs('container', 100, 0),
+  ).rejects.toMatchObject({ status: 400 });
+  expect(getBoundedContainerLogEntries).toHaveBeenCalledTimes(1);
+});
+
+it('limits a log read to a recent window on the host clock', async () => {
+  jest.useFakeTimers({ now: new Date('2026-12-10T13:00:00Z') });
+  const getBoundedContainerLogEntries = jest.fn().mockResolvedValue(entries);
+  const docker = new DockerPlatformContainersService(
+    {} as never,
+    { getBoundedContainerLogEntries } as never,
+    {} as never,
+    {} as never,
+  );
+  await docker.getPlatformContainerLogs('container', 100, 3600);
+  jest.useRealTimers();
+  expect(getBoundedContainerLogEntries).toHaveBeenCalledWith('container', {
+    tail: 100,
+    maxBytes: bytes,
+    since: Date.parse('2026-12-10T12:00:00Z') / 1000,
+  });
 });
 
 it('reads a shorter tail when the requested tail exceeds the byte limit', async () => {
-  const getBoundedContainerLogs = jest
+  const getBoundedContainerLogEntries = jest
     .fn()
     .mockRejectedValueOnce(new PayloadTooLargeException())
-    .mockResolvedValueOnce('recent output');
+    .mockResolvedValueOnce(entries);
   const docker = new DockerPlatformContainersService(
     {} as never,
-    { getBoundedContainerLogs } as never,
+    { getBoundedContainerLogEntries } as never,
     {} as never,
     {} as never,
   );
 
   await expect(
     docker.getPlatformContainerLogs('container'),
-  ).resolves.toMatchObject({ output: 'recent output' });
-  expect(getBoundedContainerLogs.mock.calls).toEqual([
-    ['container', 500, 2 * 1024 * 1024],
-    ['container', 20, 2 * 1024 * 1024],
+  ).resolves.toMatchObject({ entries });
+  expect(getBoundedContainerLogEntries.mock.calls).toEqual([
+    ['container', { tail: 500, maxBytes: bytes }],
+    ['container', { tail: 20, maxBytes: bytes }],
   ]);
 });
 

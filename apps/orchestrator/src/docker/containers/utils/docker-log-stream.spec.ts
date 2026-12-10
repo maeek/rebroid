@@ -1,4 +1,7 @@
-import { decodeDockerLogStream } from './docker-log-stream';
+import {
+  decodeDockerLogEntries,
+  decodeDockerLogStream,
+} from './docker-log-stream';
 
 const frame = (type: number, payload: Buffer) => {
   const header = Buffer.alloc(8);
@@ -32,5 +35,45 @@ describe('decodeDockerLogStream', () => {
     expect(() =>
       decodeDockerLogStream(frame(1, Buffer.from('test')).subarray(0, 10)),
     ).toThrow('Incomplete container log frame.');
+  });
+});
+
+describe('decodeDockerLogEntries', () => {
+  it('keeps each line with its stream and timestamp', () => {
+    const character = Buffer.from('🚀');
+    expect(
+      decodeDockerLogEntries(
+        Buffer.concat([
+          frame(
+            1,
+            Buffer.concat([
+              Buffer.from('2026-12-10T13:00:00.123456789Z started '),
+              character.subarray(0, 2),
+            ]),
+          ),
+          frame(2, Buffer.from('2026-12-10T13:00:01Z warning\r\n')),
+          frame(1, Buffer.concat([character.subarray(2), Buffer.from('\n')])),
+        ]),
+        true,
+      ),
+    ).toEqual([
+      {
+        stream: 'stderr',
+        timestamp: '2026-12-10T13:00:01Z',
+        text: 'warning',
+      },
+      {
+        stream: 'stdout',
+        timestamp: '2026-12-10T13:00:00.123456789Z',
+        text: 'started 🚀',
+      },
+    ]);
+  });
+
+  it('reads plain-text logs as stdout without timestamps', () => {
+    expect(decodeDockerLogEntries(Buffer.from('one\ntwo'), false)).toEqual([
+      { stream: 'stdout', timestamp: null, text: 'one' },
+      { stream: 'stdout', timestamp: null, text: 'two' },
+    ]);
   });
 });

@@ -23,6 +23,7 @@ import type {
 const maxPlatformLogLines = 1_000;
 const maxPlatformLogBytes = 2 * 1024 * 1024;
 const fallbackPlatformLogLines = 20;
+const maxPlatformLogWindowSeconds = 30 * 24 * 60 * 60;
 
 @Injectable()
 export class DockerPlatformContainersService implements DockerPlatformContainersPort {
@@ -108,34 +109,53 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
     };
   }
 
+  /**
+   * Reads the newest log lines. A window limits them to lines written in the
+   * last `sinceSeconds`, measured on this host's clock.
+   */
   async getPlatformContainerLogs(
     containerId: string,
     tail = 500,
+    sinceSeconds?: number,
   ): Promise<PlatformContainerLog> {
     if (!Number.isSafeInteger(tail) || tail < 1) {
       throw new BadRequestException(
         'The log tail must be a positive whole number.',
       );
     }
-    const lineLimit = Math.min(tail, maxPlatformLogLines);
-    const output = await this.lifecycle
-      .getBoundedContainerLogs(containerId, lineLimit, maxPlatformLogBytes)
-      .catch((error: unknown) => {
-        if (
-          !(error instanceof PayloadTooLargeException) ||
-          lineLimit <= fallbackPlatformLogLines
-        )
-          throw error;
-        return this.lifecycle.getBoundedContainerLogs(
-          containerId,
-          fallbackPlatformLogLines,
-          maxPlatformLogBytes,
-        );
+    if (
+      sinceSeconds !== undefined &&
+      (!Number.isSafeInteger(sinceSeconds) ||
+        sinceSeconds < 1 ||
+        sinceSeconds > maxPlatformLogWindowSeconds)
+    ) {
+      throw new BadRequestException(
+        'The log window must be a whole number of seconds up to 30 days.',
+      );
+    }
+    const since =
+      sinceSeconds === undefined
+        ? undefined
+        : Math.floor(Date.now() / 1000) - sinceSeconds;
+    const read = (lines: number) =>
+      this.lifecycle.getBoundedContainerLogEntries(containerId, {
+        tail: lines,
+        maxBytes: maxPlatformLogBytes,
+        ...(since === undefined ? {} : { since }),
       });
+    const lineLimit = Math.min(tail, maxPlatformLogLines);
+    const entries = await read(lineLimit).catch((error: unknown) => {
+      if (
+        !(error instanceof PayloadTooLargeException) ||
+        lineLimit <= fallbackPlatformLogLines
+      )
+        throw error;
+      return read(fallbackPlatformLogLines);
+    });
     return {
       source: 'container',
       collectedAt: new Date().toISOString(),
-      output,
+      entries,
     };
   }
 

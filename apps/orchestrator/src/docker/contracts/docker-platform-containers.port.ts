@@ -24,6 +24,7 @@ export interface DockerPlatformContainersPort {
   getPlatformContainerLogs(
     containerId: string,
     tail?: number,
+    sinceSeconds?: number,
   ): Promise<PlatformContainerLog>;
   getPlatformContainerStats(
     containerId: string,

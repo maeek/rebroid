@@ -1,5 +1,6 @@
 import type { DockerOperationOptions } from './docker-operation-options';
 import type Dockerode from 'dockerode';
+import type { ContainerLogEntry } from '../docker.types';
 
 export const DOCKER_CONTAINER_LIFECYCLE = Symbol('DOCKER_CONTAINER_LIFECYCLE');
 
@@ -23,6 +24,10 @@ export interface DockerContainerLifecyclePort {
     tail: number,
     maxBytes: number,
   ): Promise<string>;
+  getBoundedContainerLogEntries(
+    containerId: string,
+    options: { tail: number; maxBytes: number; since?: number },
+  ): Promise<ContainerLogEntry[]>;
   startContainer(
     containerId: string,
     options?: DockerOperationOptions,

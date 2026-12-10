@@ -4948,11 +4948,17 @@ export interface components {
             container: components["schemas"]["DockerPlatformContainerHeaderDto"];
             startedAt: string | null;
         };
+        DockerPlatformContainerLogEntryDto: {
+            /** @enum {string} */
+            stream: "stdout" | "stderr";
+            timestamp: string | null;
+            text: string;
+        };
         DockerPlatformContainerLogDto: {
             /** @enum {string} */
             source: "container";
             collectedAt: string;
-            output: string;
+            entries: components["schemas"]["DockerPlatformContainerLogEntryDto"][];
         };
         DockerPlatformContainerStatsDto: {
             cpuUsagePercent: number;
@@ -9963,6 +9969,7 @@ export interface operations {
         parameters: {
             query: {
                 tail: string;
+                sinceSeconds: string;
             };
             header?: never;
             path: {

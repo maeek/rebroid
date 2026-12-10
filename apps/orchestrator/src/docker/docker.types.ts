@@ -72,10 +72,17 @@ export interface PlatformContainer {
   networks: string[];
 }
 
+export interface ContainerLogEntry {
+  stream: 'stdout' | 'stderr';
+  /** RFC 3339 time Docker recorded for the line, when timestamps were requested. */
+  timestamp: string | null;
+  text: string;
+}
+
 export interface PlatformContainerLog {
   source: 'container';
   collectedAt: string;
-  output: string;
+  entries: ContainerLogEntry[];
 }
 
 export interface PlatformImage {

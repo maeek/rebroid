@@ -9642,6 +9642,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "sinceSeconds",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -18144,6 +18152,30 @@
           "startedAt"
         ]
       },
+      "DockerPlatformContainerLogEntryDto": {
+        "type": "object",
+        "properties": {
+          "stream": {
+            "type": "string",
+            "enum": [
+              "stdout",
+              "stderr"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "stream",
+          "timestamp",
+          "text"
+        ]
+      },
       "DockerPlatformContainerLogDto": {
         "type": "object",
         "properties": {
@@ -18156,14 +18188,17 @@
           "collectedAt": {
             "type": "string"
           },
-          "output": {
-            "type": "string"
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DockerPlatformContainerLogEntryDto"
+            }
           }
         },
         "required": [
           "source",
           "collectedAt",
-          "output"
+          "entries"
         ]
       },
       "DockerPlatformContainerStatsDto": {

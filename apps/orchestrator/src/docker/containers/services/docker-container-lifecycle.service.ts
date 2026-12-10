@@ -2,7 +2,10 @@ import { Injectable, PayloadTooLargeException } from '@nestjs/common';
 import { addAbortSignal, Readable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { DockerEngineService } from '../../docker-engine.service';
-import { decodeDockerLogStream } from '../utils/docker-log-stream';
+import {
+  decodeDockerLogEntries,
+  decodeDockerLogStream,
+} from '../utils/docker-log-stream';
 import type { DockerContainerLifecyclePort } from '../../contracts/docker-container-lifecycle.port';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
@@ -84,6 +87,34 @@ export class DockerContainerLifecycleService implements DockerContainerLifecycle
   }
 
   getBoundedContainerLogs(containerId: string, tail: number, maxBytes: number) {
+    return this.readBoundedContainerLogs(
+      containerId,
+      { tail, maxBytes, timestamps: true },
+      decodeDockerLogStream,
+    );
+  }
+
+  getBoundedContainerLogEntries(
+    containerId: string,
+    options: { tail: number; maxBytes: number; since?: number },
+  ) {
+    return this.readBoundedContainerLogs(
+      containerId,
+      { ...options, timestamps: true },
+      (buffer) => decodeDockerLogEntries(buffer, true),
+    );
+  }
+
+  private readBoundedContainerLogs<T>(
+    containerId: string,
+    {
+      tail,
+      maxBytes,
+      since,
+      timestamps,
+    }: { tail: number; maxBytes: number; since?: number; timestamps: boolean },
+    decode: (buffer: Buffer) => T,
+  ) {
     return this.engine.read(async () => {
       const signal = AbortSignal.timeout(5_000);
       const stream = await new Promise<Readable>((resolve, reject) => {
@@ -92,7 +123,13 @@ export class DockerContainerLifecycleService implements DockerContainerLifecycle
           {
             path: `/containers/${encodeURIComponent(containerId)}/logs?`,
             method: 'GET',
-            options: { stdout: true, stderr: true, timestamps: true, tail },
+            options: {
+              stdout: true,
+              stderr: true,
+              timestamps,
+              tail,
+              ...(since === undefined ? {} : { since }),
+            },
             isStream: true,
             abortSignal: signal,
             statusCodes: {
@@ -120,7 +157,7 @@ export class DockerContainerLifecycleService implements DockerContainerLifecycle
         }
         chunks.push(chunk);
       }
-      return decodeDockerLogStream(Buffer.concat(chunks, size));
+      return decode(Buffer.concat(chunks, size));
     }, `Read bounded logs for container ${containerId}`);
   }
 
