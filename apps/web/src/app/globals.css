@@ -441,6 +441,33 @@
   --accent-foreground: var(--primary);
 }
 
+/* Logs and terminals stay dark in every theme, like the shell they show. */
+:root {
+  --terminal: 216 12% 7%;
+  --terminal-bar: 216 10% 10%;
+  --terminal-border: 214 9% 15%;
+  --terminal-control: 216 9% 14%;
+  --terminal-foreground: 214 8% 85%;
+  --terminal-muted: 214 7% 64%;
+  --terminal-subtle: 214 7% 42%;
+  --terminal-prompt: 154 70% 55%;
+  --terminal-danger: 0 100% 85%;
+  --terminal-danger-row: 353 24% 13%;
+  --terminal-match: 48 71% 25%;
+  --terminal-match-foreground: 48 100% 88%;
+  --terminal-match-current: 45 100% 43%;
+  --terminal-match-current-foreground: 48 100% 5%;
+  /* A full colour, read by the terminal emulator. */
+  --terminal-selection: hsl(214 25% 40% / 0.55);
+}
+
+.oled {
+  --terminal: 0 0% 0%;
+  --terminal-bar: 220 9% 5%;
+  --terminal-border: 220 6% 14%;
+  --terminal-control: 220 7% 10%;
+}
+
 @theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -478,6 +505,20 @@
   --color-chart-3: hsl(var(--chart-3));
   --color-chart-4: hsl(var(--chart-4));
   --color-chart-5: hsl(var(--chart-5));
+  --color-terminal: hsl(var(--terminal));
+  --color-terminal-bar: hsl(var(--terminal-bar));
+  --color-terminal-border: hsl(var(--terminal-border));
+  --color-terminal-control: hsl(var(--terminal-control));
+  --color-terminal-foreground: hsl(var(--terminal-foreground));
+  --color-terminal-muted: hsl(var(--terminal-muted));
+  --color-terminal-subtle: hsl(var(--terminal-subtle));
+  --color-terminal-prompt: hsl(var(--terminal-prompt));
+  --color-terminal-danger: hsl(var(--terminal-danger));
+  --color-terminal-danger-row: hsl(var(--terminal-danger-row));
+  --color-terminal-match: hsl(var(--terminal-match));
+  --color-terminal-match-foreground: hsl(var(--terminal-match-foreground));
+  --color-terminal-match-current: hsl(var(--terminal-match-current));
+  --color-terminal-match-current-foreground: hsl(var(--terminal-match-current-foreground));
   --radius-control: var(--shape-control);
   --radius-menu: var(--shape-control);
   --radius-panel: var(--shape-panel);
