@@ -11,12 +11,130 @@
 }
 
 .bar {
+  --save-size: 2rem;
   position: absolute;
   bottom: 0;
   pointer-events: auto;
+  interpolate-size: allow-keywords;
 }
 
-@media (prefers-reduced-motion: no-preference) {
+/* Below the desktop layout the dock takes the mobile navigation's place (mobile-chrome-takeover.module.css). */
+@media (width < 64rem) {
+  .bar {
+    --save-size: 2.5rem;
+    inset: 0;
+  }
+}
+
+.message {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.messageText,
+.messageSizer {
+  grid-area: 1 / 1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.messageSizer {
+  visibility: hidden;
+  /* The status dot and its gap. */
+  padding-inline-start: 1rem;
+}
+
+.messageSizer::before {
+  content: attr(data-label);
+}
+
+@media (width < 64rem) {
+  .messageSizer {
+    display: none;
+  }
+}
+
+.messageContent {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: 1fr;
+  flex: none;
+}
+
+.side[data-collapsed] {
+  grid-template-columns: 0fr;
+}
+
+.sideInner {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  padding-inline: 0.5rem 0.25rem;
+}
+
+@media (width < 64rem) {
+  .side {
+    order: -1;
+  }
+
+  .sideInner {
+    padding-inline: 0 0.25rem;
+  }
+
+  .message {
+    padding-inline: 0.5rem;
+  }
+}
+
+.save {
+  flex: none;
+  height: var(--save-size);
+  min-width: var(--save-size);
+}
+
+.save[aria-busy='true'],
+.saved {
+  width: var(--save-size);
+}
+
+.saveLabel {
+  transition: opacity 120ms ease-out;
+}
+
+.save[aria-busy='true'] .saveLabel {
+  opacity: 0;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+.save[aria-busy='true'] .ring {
+  opacity: 1;
+}
+
+.arc {
+  stroke-dasharray: 28 72;
+}
+
+/* On mobile the takeover dock animates the entrance instead. */
+@media (prefers-reduced-motion: no-preference) and (width >= 64rem) {
   .bar {
     transition:
       opacity 160ms ease-out,
@@ -28,5 +146,57 @@
       translate: 0 0.5rem;
       filter: blur(2px);
     }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .messageContent {
+    animation: message-in 180ms ease-out;
+  }
+
+  .side,
+  .sideInner {
+    transition:
+      grid-template-columns 260ms cubic-bezier(0.2, 0.75, 0.25, 1),
+      opacity 150ms ease-out;
+  }
+
+  .side[data-collapsed] .sideInner {
+    opacity: 0;
+  }
+
+  .save {
+    transition:
+      width 300ms cubic-bezier(0.2, 0.75, 0.25, 1),
+      background-color 250ms ease-out,
+      border-color 250ms ease-out;
+  }
+
+  .save[aria-busy='true'] .ring {
+    transition: opacity 150ms ease-out 120ms;
+    animation: spin 900ms linear infinite;
+  }
+
+  .saved {
+    animation: saved-in 260ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+}
+
+@keyframes message-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes saved-in {
+  from {
+    scale: 0.6;
+    background-color: hsl(var(--primary) / 0.1);
   }
 }
