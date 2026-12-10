@@ -40,6 +40,7 @@ describe('AndroidAppsRuntimeActivationService', () => {
       observe: jest.fn().mockResolvedValue({ exists }),
       inspectContainer: jest.fn(),
       removeContainer: jest.fn(),
+      stopContainer: jest.fn(),
     };
     const android = {
       shouldPrepareRemoteAccess: jest.fn().mockReturnValue(false),
@@ -49,7 +50,10 @@ describe('AndroidAppsRuntimeActivationService', () => {
         },
       ),
     };
-    const tracker = { ensureActive: jest.fn() };
+    const tracker = {
+      ensureActive: jest.fn(),
+      isCancelled: jest.fn().mockReturnValue(false),
+    };
     const network = {
       attachRuntimeSupport: jest.fn(),
       createRuntimeBoundary,
@@ -208,6 +212,23 @@ describe('AndroidAppsRuntimeActivationService', () => {
         statusMessage: 'Preparing Android remote access.',
       }),
     );
+  });
+
+  it('stops Android that failed to become ready or guarded', async () => {
+    const { app, service, android, lifecycle, tracker } = setup(true, false);
+    android.shouldPrepareRemoteAccess.mockReturnValue(true);
+    android.prepareRuntime.mockRejectedValue(new Error('guard failed'));
+    await expect(service.activate(app, reservation, 'start')).rejects.toThrow(
+      'guard failed',
+    );
+    expect(lifecycle.stopContainer).toHaveBeenCalledWith('old', 10);
+
+    lifecycle.stopContainer.mockClear();
+    tracker.isCancelled.mockReturnValue(true);
+    await expect(service.activate(app, reservation, 'start')).rejects.toThrow(
+      'guard failed',
+    );
+    expect(lifecycle.stopContainer).not.toHaveBeenCalled();
   });
 
   it('does not admit boot or attachment after the reservation is superseded', async () => {

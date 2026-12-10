@@ -44,7 +44,11 @@ export class AndroidAppsRuntimeNetworkService {
    */
   async createRuntimeBoundary(app: AndroidApplication) {
     if (app.profileMode === ApplicationProfileMode.Persistent) {
-      await this.resources.createVolume(app.id, app.volumeName);
+      await this.resources.createVolume(
+        app.id,
+        app.volumeName,
+        app.profileName,
+      );
     }
     await this.networks.createIsolatedNetwork(app.id, app.networkName);
     await this.attachRuntimeSupport(app);

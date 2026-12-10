@@ -31,6 +31,7 @@ describe('AndroidAppsLifecycleRecoveryService', () => {
       completeJob: jest.fn().mockResolvedValue(true),
       markState: jest.fn().mockResolvedValue(undefined),
     };
+    const containers = { stopContainer: jest.fn() };
     const service = new AndroidAppsLifecycleRecoveryService(
       applications as never,
       apkInstall as never,
@@ -39,8 +40,10 @@ describe('AndroidAppsLifecycleRecoveryService', () => {
       removal as never,
       startLifecycle as never,
       transitions as never,
+      containers as never,
     );
     return {
+      containers,
       apkInstall,
       backgroundJobs,
       removal,
@@ -232,5 +235,45 @@ describe('AndroidAppsLifecycleRecoveryService', () => {
         }),
       }),
     );
+  });
+
+  it('stops the container of a start interrupted by a restart, but not of other interrupted work', async () => {
+    const apps = [
+      {
+        id: 'orphaned-start',
+        containerId: 'started-container',
+        status: AndroidApplicationStatus.Provisioning,
+        lifecycleStage: AndroidApplicationLifecycleStage.AndroidBooting,
+        provisioningCompletedAt: new Date(),
+      },
+      {
+        id: 'recreating',
+        containerId: 'replacement-container',
+        status: AndroidApplicationStatus.Provisioning,
+        lifecycleStage: AndroidApplicationLifecycleStage.AndroidBooting,
+      },
+      {
+        id: 'installing',
+        containerId: 'installing-container',
+        status: AndroidApplicationStatus.Running,
+        lifecycleStage: AndroidApplicationLifecycleStage.ApkInstalling,
+      },
+    ];
+    const { containers, service } = createService(apps, [
+      {
+        applicationId: 'recreating',
+        kind: AndroidAppLifecycleJobKind.Recreate,
+        status: AndroidAppLifecycleJobStatus.Running,
+        payloadJson: null,
+      },
+    ]);
+    containers.stopContainer.mockRejectedValueOnce(new Error('engine busy'));
+
+    await service.recover();
+
+    expect(containers.stopContainer.mock.calls).toEqual([
+      ['replacement-container', 10],
+      ['started-container', 10],
+    ]);
   });
 });

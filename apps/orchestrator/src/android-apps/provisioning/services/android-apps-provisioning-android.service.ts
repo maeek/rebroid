@@ -62,6 +62,10 @@ import {
   type DeviceRuntimeState,
 } from '../../../device-runtime/contracts/device-runtime-observation.port';
 import { deviceRuntimeRef } from '../../common/utils/device-runtime-ref';
+import {
+  adbGuestGuardPartial,
+  adbGuestGuardPartialLog,
+} from '../../common/utils/android-adb-guest-guard';
 
 const adbSetupObservationTtlMs = 3_000;
 const bootDiagnosticTimeoutMs = 5_000;
@@ -207,7 +211,10 @@ export class AndroidAppsProvisioningAndroidService {
     let nextProbeAt = performance.now();
     let lastNotReady:
       { startedAt?: string | null; sample: BootPropertySample } | undefined;
-    const probeCommand = androidBootProbeCommand();
+    const probeCommand = androidBootProbeCommand(
+      app.adbPort,
+      this.config.getOrThrow<boolean>('app.redroid.privileged'),
+    );
 
     while (deadline.remainingMs() > 0) {
       this.tracker.ensureActive(app.id);
@@ -473,9 +480,17 @@ export class AndroidAppsProvisioningAndroidService {
       );
       const timings = this.remoteAccessTimings();
       try {
-        await this.tcpAdb.prepare(app, deadline, signal).finally(() => {
-          timings.propertySetupMs = Math.round(performance.now() - startedAt);
-        });
+        const tcpAdb = await this.tcpAdb
+          .prepare(app, deadline, signal)
+          .finally(() => {
+            timings.propertySetupMs = Math.round(performance.now() - startedAt);
+          });
+        if (tcpAdb.stdout.includes(adbGuestGuardPartial)) {
+          // Diagnostics only: the device is protected, so a failed write must not fail the start.
+          await this.logs
+            .append(app.id, adbGuestGuardPartialLog, { adbPort: app.adbPort })
+            .catch(() => undefined);
+        }
         deadline.throwIfExpired();
         const initialAttachment =
           preparedNetwork &&

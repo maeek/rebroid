@@ -25,10 +25,14 @@ import { AndroidAppsQueryService } from '../../common/services/android-apps-quer
 import { AndroidAppsRuntimeStateReconciler } from '../../common/services/android-apps-runtime-state-reconciler.service';
 import { ApplicationRuntimeFileUploadDto } from '../dto/application-runtime-file.dto';
 import {
+  assertRuntimeFileWritable,
   normalizeDataPath,
   normalizeEntryName,
   normalizeEntryPath,
+  runtimeFileWriteRoot,
+  type RuntimeFileScope,
 } from '../utils/runtime-file-path';
+import { RedroidRuntimeConfigService } from '../../../config/redroid-runtime-config.service';
 import { RuntimeFilePreviewService } from './runtime-file-preview.service';
 import { RuntimeUploadStreamService } from './runtime-upload-stream.service';
 import { readRuntimeDownload } from '../utils/runtime-download-limit';
@@ -37,13 +41,16 @@ import {
   uploadedRuntimeFile,
 } from '../utils/android-apps-runtime-file.utils';
 
-const resolveDataPath = (variable: 'dir' | 'parent' | 'source') => [
+const resolveDataPath = (
+  variable: 'dir' | 'parent' | 'source',
+  root = '/data',
+) => [
   '[ -L "$candidate" ] && exit 41',
   `${variable}=$(realpath "$candidate" 2>/dev/null) || exit 40`,
-  `case "$${variable}" in /data|/data/*) ;; *) exit 41 ;; esac`,
+  `case "$${variable}" in ${shellQuote(root)}|${shellQuote(root)}/*) ;; *) exit 41 ;; esac`,
 ];
-const resolveParentDirectory = [
-  ...resolveDataPath('parent'),
+const resolveParentDirectory = (root: string) => [
+  ...resolveDataPath('parent', root),
   '[ -d "$parent" ] || exit 44',
 ];
 const requireNewUploadTarget = [
@@ -53,6 +60,8 @@ const requireNewUploadTarget = [
 ];
 const requireReplaceableTarget =
   '[ ! -L "$target" ] && { [ ! -e "$target" ] || [ -f "$target" ]; } || exit 43';
+
+type UploadStaging = { directory: string; stagingName: string; root: string };
 
 const previewRuntimeKey = (app: AndroidApplication) =>
   JSON.stringify([
@@ -74,7 +83,12 @@ export class RuntimeDataFilesService {
     private readonly uploads: RuntimeUploadStreamService,
     private readonly previews: RuntimeFilePreviewService,
     private readonly queries: AndroidAppsQueryService,
+    private readonly redroid: RedroidRuntimeConfigService,
   ) {}
+
+  private writeRoot(scope: RuntimeFileScope) {
+    return runtimeFileWriteRoot(scope, this.redroid.privileged);
+  }
 
   async listFiles(id: string, requestedPath?: string) {
     const app = await this.reconciler.requireRunningById(id);
@@ -123,12 +137,18 @@ export class RuntimeDataFilesService {
     request: MultipartUploadRequest,
     requestedPath?: string,
     overwrite = false,
+    scope: RuntimeFileScope = 'all',
   ) {
+    const root = this.writeRoot(scope);
     return this.uploads.consumeFileUpload(id, request, async () => {
       const app = await this.reconciler.requireRunningById(id);
       const directory = normalizeDataPath(requestedPath);
+      assertRuntimeFileWritable(directory, root, true);
       return (stream, name) =>
-        this.storeRunningFileStream(app, stream, name, directory, overwrite);
+        this.storeRunningFileStream(app, stream, name, directory, {
+          overwrite,
+          root,
+        });
     });
   }
 
@@ -136,15 +156,18 @@ export class RuntimeDataFilesService {
     id: string,
     requestedParentPath: string,
     value: string,
+    scope: RuntimeFileScope = 'all',
   ) {
-    const app = await this.reconciler.requireRunningById(id);
+    const root = this.writeRoot(scope);
     const parentPath = normalizeDataPath(requestedParentPath);
+    assertRuntimeFileWritable(parentPath, root, true);
+    const app = await this.reconciler.requireRunningById(id);
     const name = normalizeEntryName(value);
     const path = posix.join(parentPath, name);
     await this.runDataCommand(app, [
       `candidate=${shellQuote(parentPath)}`,
       `name=${shellQuote(name)}`,
-      ...resolveParentDirectory,
+      ...resolveParentDirectory(root),
       'target="$parent/$name"',
       '[ ! -e "$target" ] && [ ! -L "$target" ] || exit 43',
       'mkdir "$target"',
@@ -152,16 +175,23 @@ export class RuntimeDataFilesService {
     return runtimeFileEntry(name, path, 'directory', null);
   }
 
-  async renameFile(id: string, requestedPath: string, value: string) {
-    const app = await this.reconciler.requireRunningById(id);
+  async renameFile(
+    id: string,
+    requestedPath: string,
+    value: string,
+    scope: RuntimeFileScope = 'all',
+  ) {
+    const root = this.writeRoot(scope);
     const path = normalizeEntryPath(requestedPath);
+    assertRuntimeFileWritable(path, root, false);
+    const app = await this.reconciler.requireRunningById(id);
     const name = normalizeEntryName(value);
     const destinationPath = posix.join(posix.dirname(path), name);
     const stdout = await this.runDataCommand(app, [
       `candidate=${shellQuote(path)}`,
       `name=${shellQuote(name)}`,
-      ...resolveDataPath('source'),
-      '[ "$source" != "/data" ] || exit 41',
+      ...resolveDataPath('source', root),
+      `[ "$source" != ${shellQuote(root)} ] || exit 41`,
       'parent=${source%/*}',
       'target="$parent/$name"',
       '[ ! -e "$target" ] && [ ! -L "$target" ] || exit 43',
@@ -181,13 +211,19 @@ export class RuntimeDataFilesService {
     );
   }
 
-  async deleteFile(id: string, requestedPath: string) {
-    const app = await this.reconciler.requireRunningById(id);
+  async deleteFile(
+    id: string,
+    requestedPath: string,
+    scope: RuntimeFileScope = 'all',
+  ) {
+    const root = this.writeRoot(scope);
     const path = normalizeEntryPath(requestedPath);
+    assertRuntimeFileWritable(path, root, false);
+    const app = await this.reconciler.requireRunningById(id);
     const stdout = await this.runDataCommand(app, [
       `candidate=${shellQuote(path)}`,
-      ...resolveDataPath('source'),
-      '[ "$source" != "/data" ] || exit 41',
+      ...resolveDataPath('source', root),
+      `[ "$source" != ${shellQuote(root)} ] || exit 41`,
       'if [ -d "$source" ]; then type=directory; else [ -f "$source" ] || exit 44; type=file; fi',
       'rm -rf "$source"',
       'printf "%s" "$type"',
@@ -283,14 +319,14 @@ export class RuntimeDataFilesService {
     stream: Readable,
     originalName: string,
     directory: string,
-    overwrite: boolean,
+    { overwrite, root }: { overwrite: boolean; root: string },
   ): Promise<ApplicationRuntimeFileUploadDto> {
     const fileName = normalizeEntryName(originalName);
     const resolvedDirectory = (
       await this.runDataCommand(app, [
         `candidate=${shellQuote(directory)}`,
         `name=${shellQuote(fileName)}`,
-        ...resolveParentDirectory,
+        ...resolveParentDirectory(root),
         'target="$parent/$name"',
         ...(overwrite ? [requireReplaceableTarget] : requireNewUploadTarget),
         'printf "%s" "$parent"',
@@ -300,10 +336,10 @@ export class RuntimeDataFilesService {
       stream,
       async (tempPath) => {
         const stagingName = `.rebroid-upload-${randomUUID()}`;
+        const staging = { directory: resolvedDirectory, stagingName, root };
         const stagingDirectory = await this.createUploadStagingDirectory(
           app,
-          resolvedDirectory,
-          stagingName,
+          staging,
         );
         try {
           await this.archive.copyFileToContainer(
@@ -314,17 +350,12 @@ export class RuntimeDataFilesService {
           );
           await this.finalizeStagedUpload(
             app,
-            resolvedDirectory,
-            stagingName,
+            staging,
             fileName,
             overwrite,
           ).finally(() => this.previews.invalidate(app.containerId));
         } finally {
-          await this.removeUploadStagingDirectory(
-            app,
-            resolvedDirectory,
-            stagingName,
-          );
+          await this.removeUploadStagingDirectory(app, staging);
         }
       },
     );
@@ -334,26 +365,24 @@ export class RuntimeDataFilesService {
 
   private async createUploadStagingDirectory(
     app: RunningAndroidApplication,
-    directory: string,
-    stagingName: string,
+    staging: UploadStaging,
   ) {
     await this.runDataCommand(app, [
-      ...this.uploadStagingPreamble(directory, stagingName),
+      ...this.uploadStagingPreamble(staging),
       '[ ! -e "$staging_dir" ] && [ ! -L "$staging_dir" ] || exit 43',
       'mkdir -m 700 "$staging_dir" || exit 45',
     ]);
-    return posix.join(directory, stagingName);
+    return posix.join(staging.directory, staging.stagingName);
   }
 
   private async finalizeStagedUpload(
     app: RunningAndroidApplication,
-    directory: string,
-    stagingName: string,
+    staging: UploadStaging,
     fileName: string,
     overwrite: boolean,
   ) {
     await this.runDataCommand(app, [
-      ...this.uploadStagingPreamble(directory, stagingName),
+      ...this.uploadStagingPreamble(staging),
       `name=${shellQuote(fileName)}`,
       '[ -d "$staging_dir" ] && [ ! -L "$staging_dir" ] || exit 44',
       'staged="$staging_dir/$name"',
@@ -375,20 +404,23 @@ export class RuntimeDataFilesService {
 
   private async removeUploadStagingDirectory(
     app: RunningAndroidApplication,
-    directory: string,
-    stagingName: string,
+    staging: UploadStaging,
   ) {
     await this.runDataCommand(app, [
-      ...this.uploadStagingPreamble(directory, stagingName),
+      ...this.uploadStagingPreamble(staging),
       'rm -rf "$staging_dir"',
     ]).catch(() => undefined);
   }
 
-  private uploadStagingPreamble(directory: string, stagingName: string) {
+  private uploadStagingPreamble({
+    directory,
+    stagingName,
+    root,
+  }: UploadStaging) {
     return [
       `candidate=${shellQuote(directory)}`,
       `staging_name=${shellQuote(stagingName)}`,
-      ...resolveParentDirectory,
+      ...resolveParentDirectory(root),
       'staging_dir="$parent/$staging_name"',
     ];
   }

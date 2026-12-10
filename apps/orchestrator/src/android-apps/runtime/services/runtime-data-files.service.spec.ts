@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   PayloadTooLargeException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
@@ -21,8 +22,10 @@ describe('RuntimeDataFilesService', () => {
   let exec: { runWithOutput: jest.Mock };
   let service: RuntimeDataFilesService;
   let operations: AndroidAppsRuntimeOperationGate;
+  let redroid: { privileged: boolean };
 
   beforeEach(() => {
+    redroid = { privileged: true };
     archive = {
       copyFileToContainer: jest.fn(),
       readFileFromContainer: jest.fn(),
@@ -48,6 +51,7 @@ describe('RuntimeDataFilesService', () => {
       new RuntimeUploadStreamService(operations),
       new RuntimeFilePreviewService(archive as never),
       { getStored: jest.fn().mockResolvedValue(app) } as never,
+      redroid as never,
     );
   });
 
@@ -147,6 +151,41 @@ describe('RuntimeDataFilesService', () => {
     expect(exec.runWithOutput).not.toHaveBeenCalled();
   });
 
+  it('keeps shared-storage callers inside /data/media/0 on a privileged device', async () => {
+    const outside = [
+      () => service.createDirectory('app-1', '/data', 'x', 'shared-storage'),
+      () =>
+        service.renameFile(
+          'app-1',
+          '/data/system/a.xml',
+          'b.xml',
+          'shared-storage',
+        ),
+      () => service.deleteFile('app-1', '/data/media/0', 'shared-storage'),
+      () => service.deleteFile('app-1', '/data/media/01/a', 'shared-storage'),
+    ];
+    for (const attempt of outside) {
+      await expect(attempt()).rejects.toBeInstanceOf(ForbiddenException);
+    }
+    expect(exec.runWithOutput).not.toHaveBeenCalled();
+
+    await service.createDirectory(
+      'app-1',
+      '/data/media/0/Download',
+      'Reports',
+      'shared-storage',
+    );
+    expect(command()).toContain(
+      "case \"$parent\" in '/data/media/0'|'/data/media/0'/*)",
+    );
+  });
+
+  it('lets shared-storage callers change any data path on an unprivileged device', async () => {
+    redroid.privileged = false;
+    await service.createDirectory('app-1', '/data', 'x', 'shared-storage');
+    expect(command()).toContain("case \"$parent\" in '/data'|'/data'/*)");
+  });
+
   it.each([
     [41, 'symbolic links'],
     [43, 'already exists'],
@@ -185,7 +224,7 @@ describe('RuntimeDataFilesService', () => {
       Readable.from([Buffer.from('payload')]),
       'report.txt',
       '/data/Documents',
-      false,
+      { overwrite: false, root: '/data' },
     );
 
     expect(archive.copyFileToContainer).toHaveBeenCalledWith(
@@ -241,7 +280,7 @@ describe('RuntimeDataFilesService', () => {
         Readable.from([Buffer.from('payload')]),
         'report.txt',
         '/data/Documents',
-        false,
+        { overwrite: false, root: '/data' },
       ),
     ).rejects.toMatchObject({
       status: 409,

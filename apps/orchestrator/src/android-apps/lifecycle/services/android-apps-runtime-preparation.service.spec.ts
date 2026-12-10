@@ -70,7 +70,7 @@ describe('AndroidAppsRuntimePreparationService profile deletion', () => {
   it('preserves a busy volume and fences uploads until its history update finishes', async () => {
     const { resources, service, state, volumeAccess } = makeService();
     const app = makeApp();
-    const volume = 'rebroid-data-demo-work-app-1';
+    const volume = 'rebroid-data-app1-work';
     await volumeAccess.withUpload(volume, async () => {
       await expect(
         service.deleteSavedPersistentProfile(app, 'work'),
@@ -100,7 +100,7 @@ describe('AndroidAppsRuntimePreparationService profile deletion', () => {
     await service.deleteSavedPersistentProfile(app, ' work ');
 
     expect(resources.removeVolume).toHaveBeenCalledWith(
-      'rebroid-data-demo-work-app-1',
+      'rebroid-data-app1-work',
     );
     expect(app.savedProfilesJson).toBe(
       JSON.stringify([
@@ -157,7 +157,7 @@ describe('AndroidAppsRuntimePreparationService profile deletion', () => {
     await service.deleteSavedPersistentProfile(app, 'work');
 
     expect(resources.removeVolume).toHaveBeenCalledWith(
-      'rebroid-data-demo-work-app-1',
+      'rebroid-data-app1-work',
     );
     expect(state.saveFields).toHaveBeenCalledWith(app, 'savedProfilesJson');
   });
@@ -166,7 +166,7 @@ describe('AndroidAppsRuntimePreparationService profile deletion', () => {
     const { service, resources, state } = makeService();
     const app = makeApp({
       profileName: 'Work',
-      volumeName: 'rebroid-data-demo-work-app-1',
+      volumeName: 'rebroid-data-app1-work',
     });
     await expect(
       service.deleteSavedPersistentProfile(app, 'work'),
@@ -222,20 +222,20 @@ describe('AndroidAppsRuntimePreparationService profile deletion', () => {
       profileName: 'Work',
     });
     expect(app.profileName).toBe('Work');
-    expect(app.volumeName).toBe('rebroid-data-demo-work-app-1');
+    expect(app.volumeName).toBe('rebroid-data-app1-work');
   });
 
   it('preserves an existing volume whose original profile is missing from history', async () => {
     const { service, resources, state } = makeService();
     resources.inspectVolume.mockResolvedValue({
-      Name: 'rebroid-data-demo-archived-app-1',
+      Name: 'rebroid-data-app1-archived',
     });
     const app = makeApp();
     await expect(
       service.prepareRuntimeProfile(app, { profileName: 'Archived' }),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(resources.inspectVolume).toHaveBeenCalledWith(
-      'rebroid-data-demo-archived-app-1',
+      'rebroid-data-app1-archived',
     );
     expect(app.profileName).toBe('default');
     expect(state.saveFields).not.toHaveBeenCalled();
@@ -257,9 +257,9 @@ describe('AndroidAppsRuntimePreparationService profile deletion', () => {
 
   it.each([
     { profileName: 'legacy', volumeName: 'original-volume' },
-    { profileName: 'Work', volumeName: 'rebroid-data-demo-work-app-1' },
+    { profileName: 'Work', volumeName: 'rebroid-data-app1-work' },
     { profileName: 'temporary', profileMode: ApplicationProfileMode.Temporary },
-    { profileName: 'work', volumeName: 'rebroid-data-demo-work-app-1' },
+    { profileName: 'work', volumeName: 'rebroid-data-app1-work' },
   ])(
     'keeps the stored identity and history on a default start of $profileName',
     async (patch) => {
@@ -278,9 +278,9 @@ describe('AndroidAppsRuntimePreparationService profile deletion', () => {
     const app = makeApp();
     await service.prepareRuntimeProfile(app, { profileName: 'archive' });
     expect(resources.inspectVolume).toHaveBeenCalledWith(
-      'rebroid-data-demo-archive-app-1',
+      'rebroid-data-app1-archive',
     );
-    expect(app.volumeName).toBe('rebroid-data-demo-archive-app-1');
+    expect(app.volumeName).toBe('rebroid-data-app1-archive');
     expect(state.saveFields).toHaveBeenCalledWith(
       app,
       'profileMode',

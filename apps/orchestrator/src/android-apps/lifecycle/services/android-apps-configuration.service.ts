@@ -46,6 +46,7 @@ import {
   appNameKey,
 } from '../utils/application-names';
 import { errorBody } from '../../../common/errors/error-body';
+import { assertContainerArgsAccess } from '../utils/application-container-args-access';
 
 type ApplicationSettings = Awaited<ReturnType<SettingsService['getSettings']>>;
 
@@ -111,6 +112,11 @@ export class AndroidAppsConfigurationService {
       imageAccess,
       this.redroidConfig.privileged,
     );
+    assertContainerArgsAccess(dto.containerArgs, {
+      // The trusted web service marks platform administrators with image access "admin".
+      administrator: imageAccess === 'admin',
+      privileged: this.redroidConfig.privileged,
+    });
     const ownerUserId = dto.ownerUserId?.trim() || null;
     const name = dto.name.trim();
     return this.ownerConfiguration.run(ownerUserId, async () => {
@@ -288,6 +294,11 @@ export class AndroidAppsConfigurationService {
       }
     }
     const saved = await this.transitions.updateConfiguration(id, (app) => {
+      assertContainerArgsAccess(dto.containerArgs, {
+        administrator: imageAccess === 'admin',
+        privileged: this.redroidConfig.privileged,
+        current: app.containerArgs,
+      });
       // The image may have changed since it was resolved; a stale resolution only applies when it still differs.
       const nextImage =
         image && image.containerImage !== app.containerImage ? image : null;

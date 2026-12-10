@@ -129,7 +129,12 @@ export class AndroidAppsRuntimeActivationService {
         configuration.rendering?.renderDevice,
       );
     });
-    await this.prepareAndroid(app, reservation);
+    try {
+      await this.prepareAndroid(app, reservation);
+    } catch (error) {
+      await this.stopAfterAndroidFailure(app, error);
+      throw error;
+    }
   }
 
   private logEngineSummary(applicationId: string) {
@@ -143,6 +148,38 @@ export class AndroidAppsRuntimeActivationService {
           `Could not collect container engine summary for ${applicationId}: ${getErrorMessage(error)}`,
         );
       });
+  }
+
+  /** Android that never became ready, or never got its ADB guard, must not keep running. */
+  private async stopAfterAndroidFailure(
+    app: AndroidApplication,
+    error: unknown,
+  ) {
+    // A lost reservation or a cancellation hands the runtime to the operation that took over.
+    if (
+      error instanceof AndroidAppReservationLostError ||
+      this.tracker.isCancelled(app.id) ||
+      !app.containerId
+    ) {
+      return;
+    }
+    const containerId = app.containerId;
+    try {
+      await this.logs.append(
+        app.id,
+        'Stopping runtime after Android preparation failed',
+        { containerId, message: getErrorMessage(error) },
+      );
+    } catch {
+      // Diagnostics must not keep the runtime running.
+    }
+    try {
+      await this.lifecycle.stopContainer(containerId, 10);
+    } catch (stopError) {
+      this.logger.error(
+        `Could not stop ${app.id} after Android preparation failed: ${getErrorMessage(stopError)}`,
+      );
+    }
   }
 
   private async ensureImageAvailable(
@@ -259,6 +296,8 @@ export class AndroidAppsRuntimeActivationService {
       reservation,
       { containerId: container.id, appliedRendering: app.appliedRendering },
       {
+        containerImage: app.containerImage,
+        runtimeKind: app.runtimeKind,
         containerArgs: app.containerArgs,
         memoryLimitMb: app.memoryLimitMb,
         cpuLimitCpus: app.cpuLimitCpus,
@@ -307,9 +346,17 @@ export class AndroidAppsRuntimeActivationService {
         retryAttempts: 10,
       },
     );
-    await this.logs.append(app.id, 'Container start requested', {
-      containerId: app.containerId,
-    });
+    // The container is running now, so a diagnostics failure must not abandon it before Android
+    // preparation, which stops it on failure.
+    try {
+      await this.logs.append(app.id, 'Container start requested', {
+        containerId: app.containerId,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Could not record the container start for ${app.id}: ${getErrorMessage(error)}`,
+      );
+    }
     this.tracker.ensureActive(app.id);
   }
 

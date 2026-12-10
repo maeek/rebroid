@@ -5,6 +5,7 @@ import { AndroidAppsRuntimeDeviceService } from './android-apps-runtime-device.s
 import { AndroidAppsRuntimeDiagnosticsService } from './android-apps-runtime-diagnostics.service';
 import { RuntimeDataFilesService } from './runtime-data-files.service';
 import { RuntimeDownloadFilesService } from './runtime-download-files.service';
+import type { RuntimeFileScope } from '../utils/runtime-file-path';
 
 @Injectable()
 export class AndroidAppsRuntimeAccessService {
@@ -36,20 +37,32 @@ export class AndroidAppsRuntimeAccessService {
     request: MultipartUploadRequest,
     requestedPath?: string,
     overwrite = false,
+    scope?: RuntimeFileScope,
   ) {
-    return this.dataFiles.uploadFile(id, request, requestedPath, overwrite);
+    return this.dataFiles.uploadFile(
+      id,
+      request,
+      requestedPath,
+      overwrite,
+      scope,
+    );
   }
 
-  createDirectory(id: string, parentPath: string, name: string) {
-    return this.dataFiles.createDirectory(id, parentPath, name);
+  createDirectory(
+    id: string,
+    parentPath: string,
+    name: string,
+    scope?: RuntimeFileScope,
+  ) {
+    return this.dataFiles.createDirectory(id, parentPath, name, scope);
   }
 
-  renameFile(id: string, path: string, name: string) {
-    return this.dataFiles.renameFile(id, path, name);
+  renameFile(id: string, path: string, name: string, scope?: RuntimeFileScope) {
+    return this.dataFiles.renameFile(id, path, name, scope);
   }
 
-  deleteFile(id: string, path: string) {
-    return this.dataFiles.deleteFile(id, path);
+  deleteFile(id: string, path: string, scope?: RuntimeFileScope) {
+    return this.dataFiles.deleteFile(id, path, scope);
   }
 
   previewFile(id: string, path?: string) {

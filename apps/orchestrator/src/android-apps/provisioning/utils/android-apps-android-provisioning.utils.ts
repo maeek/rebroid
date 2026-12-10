@@ -1,3 +1,5 @@
+import { adbGuestGuardScript } from '../../common/utils/android-adb-guest-guard';
+
 interface AndroidBootReadiness {
   ready: boolean;
   probe: string;
@@ -15,7 +17,12 @@ const androidBootProbeProperties = [
   'init.svc.adbd',
 ] as const;
 
-export const androidBootProbeCommand = (): string[] => {
+// The probe runs from the moment the guest shell answers, long before apps start. It also installs the
+// ADB guard on every attempt, which restores the rule if netd resets the OUTPUT chain during boot.
+export const androidBootProbeCommand = (
+  adbPort: number,
+  privileged: boolean,
+): string[] => {
   const expressions = androidBootProbeProperties.flatMap((property) => [
     '-e',
     `'s/^\\[${property.replaceAll('.', '\\.')}\\]: \\[\\(.*\\)\\]$/${property}=\\1/p'`,
@@ -23,7 +30,12 @@ export const androidBootProbeCommand = (): string[] => {
   return [
     'sh',
     '-lc',
-    `properties=$(getprop) || exit $?; printf '%s\\n' "$properties" | sed -n ${expressions.join(' ')}`,
+    [
+      adbGuestGuardScript(adbPort, privileged),
+      'properties=$(getprop) || exit $?',
+      'adb_guard >/dev/null 2>&1 || true',
+      `printf '%s\\n' "$properties" | sed -n ${expressions.join(' ')}`,
+    ].join('\n'),
   ];
 };
 

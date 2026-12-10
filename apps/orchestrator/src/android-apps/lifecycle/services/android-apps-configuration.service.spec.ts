@@ -165,6 +165,24 @@ describe('resolved application image authorization', () => {
     },
   );
 
+  it('rejects extra container arguments from non-admins on a privileged device', async () => {
+    await expect(
+      service.create(
+        {
+          name: 'Test app',
+          containerImage: 'docker.io/redroid/redroid:latest',
+          containerArgs: 'persist.adb.tcp.port=6000',
+        },
+        undefined,
+        'redroid',
+      ),
+    ).rejects.toMatchObject({
+      status: 403,
+      response: { code: 'application_container_args_forbidden' },
+    });
+    expect(resolveKind).not.toHaveBeenCalled();
+  });
+
   it('allows a registry-qualified official Redroid image', async () => {
     resolveKind.mockRejectedValueOnce(new Error('Inspection reached'));
     await expect(
@@ -335,6 +353,33 @@ describe('changing the runtime image', () => {
     ).rejects.toMatchObject({ status: 403 });
     expect(resolveKind).not.toHaveBeenCalled();
     expect(patches).toHaveLength(0);
+  });
+
+  it('limits non-admins to display settings in container arguments on a privileged device', async () => {
+    const { service, patches } = setup();
+    await expect(
+      service.update(
+        'app',
+        { containerArgs: 'service.adb.listen_addrs=tcp:6000' },
+        'redroid',
+      ),
+    ).rejects.toMatchObject({
+      status: 403,
+      response: { code: 'application_container_args_forbidden' },
+    });
+    expect(patches).toHaveLength(0);
+
+    await service.update(
+      'app',
+      { containerArgs: 'androidboot.redroid_width=1440' },
+      'redroid',
+    );
+    await service.update(
+      'app',
+      { containerArgs: 'service.adb.listen_addrs=tcp:6000' },
+      'admin',
+    );
+    expect(patches).toHaveLength(2);
   });
 
   it('leaves the image and container alone when the image is unchanged', async () => {

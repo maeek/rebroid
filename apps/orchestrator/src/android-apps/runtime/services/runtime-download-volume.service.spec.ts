@@ -90,12 +90,13 @@ describe('RuntimeDownloadVolumeService', () => {
     ).resolves.toBe('body');
     expect(resources.createVolume).toHaveBeenCalledWith(
       'app-1',
-      'rebroid-data-demo-app-default-app-1',
+      'rebroid-data-app1-default',
+      'default',
     );
   });
 
   it('protects the physical volume until all concurrent uploads to its aliases finish', async () => {
-    const volume = 'rebroid-data-demo-app-work-app-1';
+    const volume = 'rebroid-data-app1-work';
     let finishSecond!: () => void;
     resources.createVolume.mockResolvedValueOnce(undefined).mockReturnValueOnce(
       new Promise<void>((resolve) => {
@@ -120,10 +121,7 @@ describe('RuntimeDownloadVolumeService', () => {
       await expect(volumeAccess.withRemoval(volume, remove)).rejects.toThrow(
         ConflictException,
       );
-      await volumeAccess.withRemoval(
-        'rebroid-data-demo-app-personal-app-1',
-        remove,
-      );
+      await volumeAccess.withRemoval('rebroid-data-app1-personal', remove);
       expect(remove).toHaveBeenCalledTimes(1);
     } finally {
       finishSecond();

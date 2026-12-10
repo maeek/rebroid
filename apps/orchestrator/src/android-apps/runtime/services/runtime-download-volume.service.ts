@@ -92,7 +92,7 @@ export class RuntimeDownloadVolumeService {
     }
 
     return this.volumeAccess.withUpload(volumeName, async () => {
-      await this.resources.createVolume(app.id, volumeName);
+      await this.resources.createVolume(app.id, volumeName, profileName);
       const directory = await this.getDirectory(volumeName, true);
       if (!directory)
         throw new ServiceUnavailableException(unavailableVolumeMessage);

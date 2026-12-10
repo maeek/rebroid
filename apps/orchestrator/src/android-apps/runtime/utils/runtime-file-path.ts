@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { posix } from 'node:path';
 
 const dataDirectory = '/data';
@@ -7,6 +7,39 @@ export const downloadDirectory = posix.join(
   dataDirectory,
   ...downloadSubdirectories,
 );
+const sharedStorageDirectory = posix.join(dataDirectory, 'media', '0');
+
+// Who may change files where: everyone, or only the device's shared storage.
+export const runtimeFileScopes = ['all', 'shared-storage'] as const;
+export type RuntimeFileScope = (typeof runtimeFileScopes)[number];
+
+// Files outside shared storage are read by root at boot, and a privileged device reaches the host.
+export const runtimeFileWriteRoot = (
+  scope: RuntimeFileScope,
+  privileged: boolean,
+) =>
+  scope === 'shared-storage' && privileged
+    ? sharedStorageDirectory
+    : dataDirectory;
+
+export function assertRuntimeFileWritable(
+  path: string,
+  root: string,
+  allowRoot: boolean,
+) {
+  if (
+    root === dataDirectory ||
+    path.startsWith(`${root}/`) ||
+    (allowRoot && path === root)
+  ) {
+    return;
+  }
+  throw new ForbiddenException({
+    statusCode: 403,
+    code: 'runtime_file_scope',
+    message: `Only administrators can change files outside ${root} while devices run privileged.`,
+  });
+}
 
 export function normalizeDataPath(requestedPath?: string) {
   const normalized = posix

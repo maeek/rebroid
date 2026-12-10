@@ -38,6 +38,11 @@ import {
 } from '../dto/application-runtime-files-query.dto';
 import { ApplicationScreenshotDto } from '../dto/application-screenshot.dto';
 import { AndroidAppsRuntimeAccessService } from '../services/android-apps-runtime-access.service';
+import type { RuntimeFileScope } from '../utils/runtime-file-path';
+import {
+  ApiRuntimeFileScope,
+  RuntimeFileScopeHeader,
+} from './runtime-file-scope-header';
 
 @ApiTags('app-runtime')
 @Controller('devices')
@@ -71,37 +76,44 @@ export class AndroidAppsRuntimeController {
     },
   })
   @ApiOkResponse({ type: ApplicationRuntimeFileUploadDto })
+  @ApiRuntimeFileScope()
   uploadFile(
     @Param('id') id: string,
     @Query() query: ApplicationRuntimeDataFileUploadQueryDto,
     @Req() request: FastifyRequest,
+    @RuntimeFileScopeHeader() scope: RuntimeFileScope,
   ) {
     return this.runtime.uploadFile(
       id,
       request.raw,
       query.path,
       query.overwrite === 'true',
+      scope,
     );
   }
 
   @Post(':id/runtime/data-directories')
   @ApiOperation({ summary: 'Create a directory in the active data volume.' })
   @ApiOkResponse({ type: ApplicationRuntimeFileDto })
+  @ApiRuntimeFileScope()
   createDirectory(
     @Param('id') id: string,
     @Body() dto: CreateApplicationRuntimeDirectoryDto,
+    @RuntimeFileScopeHeader() scope: RuntimeFileScope,
   ) {
-    return this.runtime.createDirectory(id, dto.parentPath, dto.name);
+    return this.runtime.createDirectory(id, dto.parentPath, dto.name, scope);
   }
 
   @Patch(':id/runtime/data-files')
   @ApiOperation({ summary: 'Rename a file or directory in place.' })
   @ApiOkResponse({ type: ApplicationRuntimeFileDto })
+  @ApiRuntimeFileScope()
   renameFile(
     @Param('id') id: string,
     @Body() dto: RenameApplicationRuntimeFileDto,
+    @RuntimeFileScopeHeader() scope: RuntimeFileScope,
   ) {
-    return this.runtime.renameFile(id, dto.path, dto.name);
+    return this.runtime.renameFile(id, dto.path, dto.name, scope);
   }
 
   @Delete(':id/runtime/data-files')
@@ -110,11 +122,13 @@ export class AndroidAppsRuntimeController {
       'Permanently delete a file or directory from the active data volume.',
   })
   @ApiOkResponse({ type: DeleteApplicationRuntimeFileDto })
+  @ApiRuntimeFileScope()
   deleteFile(
     @Param('id') id: string,
     @Query() query: ApplicationRuntimeFilesQueryDto,
+    @RuntimeFileScopeHeader() scope: RuntimeFileScope,
   ) {
-    return this.runtime.deleteFile(id, query.path ?? '/data');
+    return this.runtime.deleteFile(id, query.path ?? '/data', scope);
   }
 
   @Get(':id/runtime/data-files/preview')

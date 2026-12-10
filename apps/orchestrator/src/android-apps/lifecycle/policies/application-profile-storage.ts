@@ -6,6 +6,7 @@ import { ApplicationProfileMode } from '../../contracts/application-profile-mode
 interface ProfileStorageState {
   id: string;
   name: string;
+  networkName: string;
   profileMode: ApplicationProfileMode;
   profileName: string | null;
   volumeName: string;

@@ -1,9 +1,14 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  DOCKER_CONTAINER_LIFECYCLE,
+  type DockerContainerLifecyclePort,
+} from '../../../docker/contracts/docker-container-lifecycle.port';
 import { getErrorMessage } from '../../../common/error-message';
 import type { ApplicationFailureOperation } from '../../contracts/application-failure';
 import {
   applicationFailure,
   failureStatusMessage,
+  isFailedStart,
 } from '../../common/utils/application-failure';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
@@ -36,6 +41,8 @@ export class AndroidAppsLifecycleRecoveryService implements OnModuleInit {
     private readonly removal: AndroidAppsRemovalService,
     private readonly startLifecycle: AndroidAppsStartLifecycleService,
     private readonly transitions: AndroidAppsLifecycleTransitionService,
+    @Inject(DOCKER_CONTAINER_LIFECYCLE)
+    private readonly containers: DockerContainerLifecyclePort,
   ) {}
 
   onModuleInit() {
@@ -64,13 +71,12 @@ export class AndroidAppsLifecycleRecoveryService implements OnModuleInit {
         continue;
       }
       if (job.kind === AndroidAppLifecycleJobKind.Recreate) {
-        await this.transitions.completeJob(
-          job,
-          interruptedPatch(
-            'recreate',
-            'Runtime recreation was interrupted by an orchestrator restart.',
-          ),
+        const patch = interruptedPatch(
+          'recreate',
+          'Runtime recreation was interrupted by an orchestrator restart.',
         );
+        await this.transitions.completeJob(job, patch);
+        await this.stopUnpreparedRuntime(app, patch);
         continue;
       }
       if (!this.matchesPersistedState(app, job.kind)) {
@@ -85,13 +91,12 @@ export class AndroidAppsLifecycleRecoveryService implements OnModuleInit {
         !reservedApplicationIds.has(app.id) &&
         this.requiresLifecycleJob(app)
       ) {
-        await this.transitions.markState(
-          app.id,
-          interruptedPatch(
-            orphanedOperation(app),
-            'The lifecycle reservation was missing during startup recovery.',
-          ),
+        const patch = interruptedPatch(
+          orphanedOperation(app),
+          'The lifecycle reservation was missing during startup recovery.',
         );
+        await this.transitions.markState(app.id, patch);
+        await this.stopUnpreparedRuntime(app, patch);
       }
     }
   }
@@ -156,10 +161,24 @@ export class AndroidAppsLifecycleRecoveryService implements OnModuleInit {
   ) {
     const technical = `Persisted ${job.kind} job did not match application state ${app.status}/${app.lifecycleStage} after a restart.`;
     this.logger.warn(`${technical} (${app.id})`);
-    await this.transitions.completeJob(
-      job,
-      interruptedPatch(jobOperations[job.kind], technical),
-    );
+    const patch = interruptedPatch(jobOperations[job.kind], technical);
+    await this.transitions.completeJob(job, patch);
+    await this.stopUnpreparedRuntime(app, patch);
+  }
+
+  /** A start cut short by a restart may have left Android running without readiness or its ADB guard. */
+  private async stopUnpreparedRuntime(
+    app: AndroidApplication,
+    patch: ReturnType<typeof interruptedPatch>,
+  ) {
+    if (!app.containerId || !isFailedStart(patch.failure)) return;
+    try {
+      await this.containers.stopContainer(app.containerId, 10);
+    } catch (error) {
+      this.logger.warn(
+        `Could not stop the interrupted runtime of ${app.id}: ${getErrorMessage(error)}`,
+      );
+    }
   }
 }
 

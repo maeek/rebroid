@@ -7,6 +7,7 @@ it('protects the recorded active volume and deduplicates tracked storage on full
     {
       id: 'app',
       name: 'Application',
+      networkName: 'stored-net-application-app',
       profileMode: mode,
       profileName: 'current',
       volumeName: 'stored-data-application-backup-app',
@@ -40,6 +41,7 @@ it('removes only the requested persistent identity and keeps normalized history 
   const app = {
     id: 'app',
     name: 'Application',
+    networkName: 'stored-net-application-app',
     profileMode: mode,
     profileName: 'current',
     volumeName: '',
@@ -62,4 +64,37 @@ it('removes only the requested persistent identity and keeps normalized history 
       'stored',
     ).planRemoval('work'),
   ).toBe('missing');
+});
+
+it('keeps profile volumes under the name the app was created with', () => {
+  const mode = ApplicationProfileMode.Persistent;
+  const policy = new ApplicationProfileStorage(
+    {
+      id: 'app',
+      name: 'Renamed phone',
+      networkName: 'stored-net-application-app',
+      profileMode: mode,
+      profileName: 'current',
+      volumeName: 'stored-data-application-current-app',
+      savedProfilesJson: JSON.stringify([
+        { mode, name: 'current' },
+        { mode, name: 'backup' },
+      ]),
+    },
+    'stored',
+  );
+
+  expect(policy.select({ profileName: 'backup' }).volumeName).toBe(
+    'stored-data-application-backup-app',
+  );
+  expect(policy.select({ profileName: 'current' })).toMatchObject({
+    volumeName: 'stored-data-application-current-app',
+    admission: 'available',
+  });
+  expect(policy.trackedVolumes()).toEqual(
+    new Set([
+      'stored-data-application-current-app',
+      'stored-data-application-backup-app',
+    ]),
+  );
 });

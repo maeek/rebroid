@@ -40,6 +40,7 @@ import {
   type DeviceRuntimeObservationPort,
 } from '../../../device-runtime/contracts/device-runtime-observation.port';
 import { deviceRuntimeRef } from '../../common/utils/device-runtime-ref';
+import { isFailedStart } from '../../common/utils/application-failure';
 
 @Injectable()
 export class AndroidAppsRuntimePreparationService {
@@ -378,8 +379,13 @@ export class AndroidAppsRuntimePreparationService {
         return true;
       }
 
-      app.status = AndroidApplicationStatus.Running;
-      app.lifecycleStage = AndroidApplicationLifecycleStage.Ready;
+      const failedStart = isFailedStart(app.failure);
+      app.status = failedStart
+        ? AndroidApplicationStatus.Error
+        : AndroidApplicationStatus.Running;
+      app.lifecycleStage = failedStart
+        ? AndroidApplicationLifecycleStage.Error
+        : AndroidApplicationLifecycleStage.Ready;
       app.statusMessage = 'Stop failed. Runtime container is still running.';
       await this.logs.append(app.id, 'Stop failed', { error: message });
       await this.writer.saveFields(
