@@ -1,4 +1,7 @@
-import { assertUnattendedWorkflow } from './automation-runner-policy';
+import {
+  assertUnattendedWorkflow,
+  workflowUsesAi,
+} from './automation-runner-policy';
 import { resolveWorkflowInputs } from '../definition/workflow-inputs';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
@@ -139,6 +142,8 @@ export class AutomationRunnerService
     const definition = JSON.parse(
       automation.definitionJson,
     ) as AutomationDefinition;
+    // Gate the run before it reserves or starts a device, not when it reaches the AI step.
+    if (workflowUsesAi(definition)) this.features.assertEnabled('feature.ai');
     if (trigger !== AutomationRunTrigger.Manual)
       assertUnattendedWorkflow(definition);
     if (definition.spec.inputs?.length || options.inputs !== undefined) {

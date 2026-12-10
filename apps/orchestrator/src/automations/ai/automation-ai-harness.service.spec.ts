@@ -388,7 +388,7 @@ describe('AutomationAiHarnessService', () => {
           kind: 'finish',
           status: 'completed',
           finalText: 'Żappka was opened.',
-          evidenceIds: ['action:2'],
+          evidenceIds: ['snapshot:screen-2'],
           completedSubgoalIds: [],
         }),
       ],
@@ -494,7 +494,7 @@ describe('AutomationAiHarnessService', () => {
           kind: 'finish',
           status: 'completed',
           finalText: 'Settings is open.',
-          evidenceIds: ['action:1'],
+          evidenceIds: ['snapshot:screen-2'],
           completedSubgoalIds: [],
         }),
       ],
@@ -520,13 +520,13 @@ describe('AutomationAiHarnessService', () => {
       status: 'completed',
       completed: true,
       toolCalls: 1,
-      evidence: { evidenceIds: ['action:1'] },
+      evidence: { evidenceIds: ['snapshot:screen-2'] },
     });
     expect(events).toContainEqual(
       expect.objectContaining({
         type: 'ai.message.completed',
         data: expect.objectContaining({
-          evidenceIds: ['action:1'],
+          evidenceIds: ['snapshot:screen-2'],
           observationIds: ['screen-2'],
         }),
       }),
@@ -649,7 +649,9 @@ describe('AutomationAiHarnessService', () => {
     expect(events).toContainEqual(
       expect.objectContaining({
         type: 'ai.guardrail.triggered',
-        message: 'Completed status requires observed evidence.',
+        message: expect.stringContaining(
+          'requires evidence observed after the last screen action',
+        ),
       }),
     );
     expect(executeCommand).toHaveBeenCalledWith(

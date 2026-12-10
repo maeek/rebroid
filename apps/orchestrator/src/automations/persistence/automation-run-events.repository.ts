@@ -70,6 +70,8 @@ type RunTransition =
   | {
       status: AutomationRunStatus.Running;
       shortcutRuntimeKey?: string;
+      /** The attachment a run connected after it was queued while the device was offline. */
+      targetAttachmentId?: string;
       targetProfileMode: string | null;
       targetProfileName: string | null;
       startedAt: Date;

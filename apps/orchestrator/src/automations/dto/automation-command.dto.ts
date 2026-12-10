@@ -17,6 +17,12 @@ export class AutomationCommandDto {
   @ApiProperty({ type: String, isArray: true })
   requiredPermissions!: string[];
 
+  @ApiProperty({
+    description:
+      'Whether only platform administrators may use this command, because it reaches root in a privileged device container.',
+  })
+  administratorOnly!: boolean;
+
   @ApiProperty({ type: Object })
   inputSchema!: Record<string, unknown>;
 

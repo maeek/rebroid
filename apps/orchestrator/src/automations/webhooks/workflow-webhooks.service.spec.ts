@@ -26,7 +26,10 @@ afterEach(() => {
   else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = previousKeyring;
 });
 
-const fixture = async () => {
+const fixture = async ({
+  steps = [] as unknown[],
+  features = { assertEnabled: (() => {}) as (feature: string) => void },
+} = {}) => {
   const db = await new SerializedSqliteDataSource({
     type: 'better-sqlite3',
     database: ':memory:',
@@ -45,7 +48,7 @@ const fixture = async () => {
         kind: 'AndroidAutomation',
         metadata: { name: 'Release' },
         spec: {
-          steps: [],
+          steps,
           inputs: [
             {
               key: 'tag',
@@ -74,7 +77,7 @@ const fixture = async () => {
     workflows,
     { assertOwnerAccess: async () => ({ kind: 'managed' }) } as never,
     auth as never,
-    { assertEnabled: () => {} } as never,
+    features as never,
     writer,
     new AutomationRunEventBus(writer),
     runner as never,
@@ -808,6 +811,36 @@ it('requires the reviewed workflow revision on listener creation and update, inc
     await expect(update(revision + 2)).resolves.toMatchObject({
       listeners: [{ revision: listener.revision + 1 }],
     });
+  } finally {
+    await db.destroy();
+  }
+});
+
+it('does not start a webhook run of an AI workflow while AI is off', async () => {
+  let aiEnabled = true;
+  const { db, repo, service, endpoint, capability, listen, runner } =
+    await fixture({
+      steps: [{ id: 'agent', uses: 'ai.run', with: { prompt: 'Check' } }],
+      features: {
+        assertEnabled: (feature: string) => {
+          if (feature === 'feature.ai' && !aiEnabled)
+            throw new Error('AI is turned off.');
+        },
+      },
+    });
+  try {
+    await listen('first');
+    aiEnabled = false;
+    await service.deliver(
+      capability,
+      JSON.stringify({ release: { tag: 'v1' } }),
+    );
+    const [delivery] = await repo.deliveries('owner', endpoint.id);
+    expect(delivery.outcomes.map((item) => item.status)).toEqual([
+      'unavailable',
+    ]);
+    expect(runner.dispatchCommittedRun).not.toHaveBeenCalled();
+    await expect(listen('second')).rejects.toThrow('AI is turned off.');
   } finally {
     await db.destroy();
   }

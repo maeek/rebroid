@@ -65,6 +65,7 @@ const createExecution = ({
   executeSteps = jest.fn().mockResolvedValue({ failed: false }),
   assertAllowed = jest.fn().mockResolvedValue({ canUseInternet: false }),
   resolve = jest.fn().mockResolvedValue(runnable),
+  assertEnabled = jest.fn(),
 } = {}) => {
   const runs = {
     findById: jest.fn().mockResolvedValue(queuedRun),
@@ -93,6 +94,7 @@ const createExecution = ({
     ),
     ephemeral as never,
     metrics,
+    { assertEnabled } as never,
   );
   return {
     service,
@@ -107,6 +109,32 @@ const createExecution = ({
 };
 
 describe('AutomationRunExecutionService', () => {
+  it('fails an AI workflow before starting Android once AI has been turned off', async () => {
+    const { service, events, executeSteps, start } = createExecution({
+      resolve: jest.fn().mockResolvedValue({
+        ...runnable,
+        definition: { spec: { steps: [{ uses: 'ai.run', with: {} }] } },
+      }),
+      getTarget: jest.fn().mockResolvedValue(stoppedTarget),
+      assertEnabled: jest.fn(() => {
+        throw new Error('AI is turned off.');
+      }),
+    });
+
+    await service.execute({ ...runInput(), targetOptions: startIfNeeded });
+
+    expect(start).not.toHaveBeenCalled();
+    expect(executeSteps).not.toHaveBeenCalled();
+    expect(events.transitionRun).toHaveBeenCalledWith(
+      queuedRun.id,
+      expect.objectContaining({
+        status: AutomationRunStatus.Failed,
+        error: 'AI is turned off.',
+      }),
+      undefined,
+    );
+  });
+
   it('records target preparation before execution for a workflow that starts Android', async () => {
     const startRequest = deferred<typeof stoppedTarget>();
     const startEntered = deferred<void>();
@@ -716,4 +744,149 @@ describe('AutomationRunExecutionService', () => {
       }
     },
   );
+});
+
+describe('AutomationRunExecutionService with an offline remembered device', () => {
+  it('connects it for the run, binds the run to the attachment and disconnects it afterwards', async () => {
+    const externalRun = {
+      ...queuedRun,
+      targetDeviceId: 'phone',
+      targetKind: 'external',
+      targetAttachmentId: null,
+      trigger: AutomationRunTrigger.Schedule,
+    };
+    const offline = {
+      id: 'phone',
+      kind: 'external',
+      ownerUserId: queuedRun.ownerUserId,
+      attachmentId: null,
+      unattendedConnect: true,
+    };
+    const getAutomationDevice = jest
+      .fn()
+      .mockResolvedValueOnce(offline)
+      .mockResolvedValue({ ...offline, attachmentId: 'connected' });
+    const connectExternalUnattended = jest
+      .fn()
+      .mockResolvedValue({ attachmentId: 'connected', connected: true });
+    const releaseExternalUnattended = jest.fn().mockResolvedValue(undefined);
+    const assertAllowed = jest.fn().mockResolvedValue({
+      canUseInternet: false,
+      maxOpenApps: 2,
+      maxSessionSeconds: 600,
+    });
+    const executeSteps = jest.fn().mockResolvedValue({ failed: false });
+    const events = {
+      transitionRun: jest.fn().mockResolvedValue({
+        ...externalRun,
+        status: AutomationRunStatus.Running,
+      }),
+      emitWhileQueued: jest.fn(),
+    };
+    const service = new AutomationRunExecutionService(
+      { findById: jest.fn().mockResolvedValue(externalRun) } as never,
+      events as never,
+      { resolve: jest.fn().mockResolvedValue(runnable) } as never,
+      { executeSteps } as never,
+      new AutomationRunnerTargetService(
+        {
+          getAutomationDevice,
+          connectExternalUnattended,
+          releaseExternalUnattended,
+          captureAutomationTarget: async (app: typeof offline) => app,
+          withAutomationTarget: async (
+            app: typeof offline,
+            _signal: AbortSignal,
+            operation: (device: typeof offline) => Promise<unknown>,
+          ) => operation(app),
+        } as never,
+        { assertAllowed } as never,
+      ),
+      { delete: jest.fn() } as never,
+      new MetricsService(),
+      { assertEnabled: jest.fn() } as never,
+    );
+
+    await service.execute(runInput());
+
+    expect(assertAllowed.mock.calls.map(([, , , target]) => target)).toEqual([
+      { operation: 'connect' },
+      { operation: 'attach', attachmentId: 'connected' },
+      { operation: 'attach', attachmentId: 'connected' },
+    ]);
+    expect(connectExternalUnattended).toHaveBeenCalledWith(
+      'phone',
+      queuedRun.ownerUserId,
+      { maxOpenDevices: 2, maxSessionSeconds: 600 },
+      expect.any(AbortSignal),
+    );
+    expect(events.transitionRun).toHaveBeenNthCalledWith(
+      1,
+      queuedRun.id,
+      expect.objectContaining({
+        status: AutomationRunStatus.Running,
+        targetAttachmentId: 'connected',
+      }),
+    );
+    expect(executeSteps).toHaveBeenCalled();
+    expect(releaseExternalUnattended).toHaveBeenCalledWith(
+      'phone',
+      'connected',
+    );
+    // The run still reserves the device while it disconnects.
+    expect(releaseExternalUnattended.mock.invocationCallOrder[0]).toBeLessThan(
+      events.transitionRun.mock.invocationCallOrder[1],
+    );
+    expect(events.transitionRun).toHaveBeenLastCalledWith(
+      queuedRun.id,
+      expect.objectContaining({ status: AutomationRunStatus.Success }),
+      undefined,
+    );
+  });
+
+  it('fails without connecting a device the owner has not let workflows connect', async () => {
+    const connectExternalUnattended = jest.fn();
+    const events = { transitionRun: jest.fn(), emitWhileQueued: jest.fn() };
+    const service = new AutomationRunExecutionService(
+      {
+        findById: jest.fn().mockResolvedValue({
+          ...queuedRun,
+          targetDeviceId: 'phone',
+          targetKind: 'external',
+          targetAttachmentId: null,
+        }),
+      } as never,
+      events as never,
+      { resolve: jest.fn().mockResolvedValue(runnable) } as never,
+      { executeSteps: jest.fn() } as never,
+      new AutomationRunnerTargetService(
+        {
+          getAutomationDevice: jest.fn().mockResolvedValue({
+            id: 'phone',
+            kind: 'external',
+            ownerUserId: queuedRun.ownerUserId,
+            attachmentId: null,
+            unattendedConnect: false,
+          }),
+          connectExternalUnattended,
+        } as never,
+        { assertAllowed: jest.fn() } as never,
+      ),
+      { delete: jest.fn() } as never,
+      new MetricsService(),
+      { assertEnabled: jest.fn() } as never,
+    );
+
+    await service.execute(runInput());
+
+    expect(connectExternalUnattended).not.toHaveBeenCalled();
+    expect(events.transitionRun).toHaveBeenCalledWith(
+      queuedRun.id,
+      expect.objectContaining({
+        status: AutomationRunStatus.Failed,
+        error: expect.stringContaining('offline'),
+      }),
+      undefined,
+    );
+  });
 });

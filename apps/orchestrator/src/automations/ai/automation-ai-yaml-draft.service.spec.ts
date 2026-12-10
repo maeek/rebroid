@@ -112,6 +112,7 @@ const createService = (openAi = false) => {
     new ContainerNetworkAutomationCommandsService(),
     new GenericAutomationCommandsService(),
     new AiAutomationCommandsService(),
+    { privileged: true } as never,
   );
   registry.onModuleInit();
   const definitions = new AutomationDefinitionService(

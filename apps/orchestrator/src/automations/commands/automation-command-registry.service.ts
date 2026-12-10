@@ -14,6 +14,10 @@ import { AndroidAutomationCommandsService } from './android-automation-commands.
 import { AiAutomationCommandsService } from './ai-automation-commands.service';
 import { ContainerNetworkAutomationCommandsService } from './container-network-automation-commands.service';
 import { GenericAutomationCommandsService } from './generic-automation-commands.service';
+import { RedroidRuntimeConfigService } from '../../config/redroid-runtime-config.service';
+
+// Free-form Android shell runs as root in the device. In a privileged container that reaches the host.
+const deviceRootPermission = 'automations:run-adb-shell';
 
 @Injectable()
 export class AutomationCommandRegistryService implements OnModuleInit {
@@ -24,6 +28,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
     private readonly networkCommands: ContainerNetworkAutomationCommandsService,
     private readonly genericCommands: GenericAutomationCommandsService,
     private readonly aiCommands: AiAutomationCommandsService,
+    private readonly redroid: RedroidRuntimeConfigService,
   ) {}
 
   onModuleInit() {
@@ -45,6 +50,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
   }
 
   listCommands(): AutomationCommandDto[] {
+    const privileged = this.redroid.privileged;
     return [...this.commands.values()]
       .map(
         ({
@@ -62,6 +68,8 @@ export class AutomationCommandRegistryService implements OnModuleInit {
             label,
             description,
             requiredPermissions,
+            administratorOnly:
+              privileged && requiredPermissions.includes(deviceRootPermission),
             inputSchema,
             outputs: normalizeCommandOutputs(outputs),
             editor: buildCommandEditorMetadata(inputSchema, editor),

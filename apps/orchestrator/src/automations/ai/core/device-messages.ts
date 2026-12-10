@@ -12,7 +12,7 @@ const DEVICE_CONTROLLER_SYSTEM_PROMPT = [
   'After a rejection, correct its fields using the current snapshot and input schema. After a command failure, inspect the latest screen and choose a different route or revise the inputs. Verify first if the command may have taken effect. An unchanged screen alone does not prove the desired state.',
   'Use invoke_capability only for a capability listed in the current snapshot context.',
   'Raw ADB shell is unavailable. Request escalation only when no typed action or capability can satisfy the task.',
-  'Finish completed only with cited evidence IDs that prove the requested outcome. Otherwise continue, ask the user, or finish blocked.',
+  'Finish completed only with cited evidence IDs that prove the requested outcome and were observed after your last screen action. Otherwise continue, ask the user, or finish blocked.',
   'Do not reveal hidden reasoning. Keep intent, expectedOutcome, and finalText concise.',
 ].join('\n');
 

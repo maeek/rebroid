@@ -59,6 +59,51 @@ describe('automation authorization transport', () => {
     },
   );
 
+  it.each<
+    [
+      { open?: string; session?: string },
+      { maxOpenApps?: number; maxSessionSeconds?: number } | null,
+    ]
+  >([
+    [
+      { open: '2', session: '600' },
+      { maxOpenApps: 2, maxSessionSeconds: 600 },
+    ],
+    [
+      { open: 'unlimited' },
+      { maxOpenApps: undefined, maxSessionSeconds: undefined },
+    ],
+    [{ open: '2', session: 'soon' }, null],
+    [{}, null],
+  ])(
+    'reads the owner limits for a workflow connection (%j)',
+    async (limits, expected) => {
+      const headers = new Headers();
+      if (limits.open) headers.set('x-rebroid-max-open-apps', limits.open);
+      if (limits.session)
+        headers.set('x-rebroid-max-session-seconds', limits.session);
+      global.fetch = jest
+        .fn()
+        .mockResolvedValue(new Response(null, { status: 204, headers }));
+      const service = new AutomationRunAuthorizationService(
+        new ConfigService({
+          app: { webInternalUrl: 'http://web:3101', sharedSecret: 'secret' },
+        }),
+      );
+      const result = service.assertAllowed(
+        'owner',
+        { spec: { steps: [] } } as never,
+        'phone',
+        { operation: 'connect' },
+      );
+      if (expected) await expect(result).resolves.toMatchObject(expected);
+      else
+        await expect(result).rejects.toMatchObject({
+          code: 'authorization_invalid_quota',
+        });
+    },
+  );
+
   it('keeps the request ID when the web service cannot be reached', async () => {
     const fetch = jest.fn().mockRejectedValue(new TypeError('fetch failed'));
     global.fetch = fetch;

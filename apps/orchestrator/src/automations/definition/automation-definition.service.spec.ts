@@ -13,6 +13,7 @@ const createService = () => {
     new ContainerNetworkAutomationCommandsService(),
     new GenericAutomationCommandsService(),
     new AiAutomationCommandsService(),
+    { privileged: true } as never,
   );
   registry.onModuleInit();
   const conditions = new AutomationConditionService();
@@ -460,6 +461,31 @@ spec:
     expect(permissions.get('container.network.allowCidr')).toContain(
       'automations:manage-network',
     );
+  });
+
+  it('limits device root commands to administrators while devices run privileged', () => {
+    const administratorOnly = (privileged: boolean) => {
+      const registry = new AutomationCommandRegistryService(
+        new AndroidAutomationCommandsService(),
+        new ContainerNetworkAutomationCommandsService(),
+        new GenericAutomationCommandsService(),
+        new AiAutomationCommandsService(),
+        { privileged } as never,
+      );
+      registry.onModuleInit();
+      return registry
+        .listCommands()
+        .filter((command) => command.administratorOnly)
+        .map((command) => command.uses)
+        .sort();
+    };
+
+    expect(administratorOnly(true)).toEqual([
+      'android.adbShell',
+      'android.getSetting',
+      'android.openSystemSettings',
+    ]);
+    expect(administratorOnly(false)).toEqual([]);
   });
 
   it('exposes command-owned editor metadata derived from schemas', () => {

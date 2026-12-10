@@ -40,6 +40,7 @@ const createService = (
     devices?: object;
     commands?: object;
     workflows?: object;
+    features?: object;
   } = {},
 ) => {
   const runs = {
@@ -72,7 +73,7 @@ const createService = (
       ephemeral,
       execution,
       new MetricsService(),
-      { assertEnabled: jest.fn() } as never,
+      (overrides.features ?? { assertEnabled: jest.fn() }) as never,
       (overrides.commands ?? {}) as never,
       (overrides.workflows ?? {}) as never,
       overrides.devices as never,
@@ -129,6 +130,47 @@ describe('AutomationRunnerService', () => {
       }),
     );
   });
+
+  it.each([
+    ['an AI step', { uses: 'ai.run', with: { prompt: 'Open settings' } }],
+    [
+      'an AI vision model',
+      { uses: 'screen.findText', with: { text: 'OK', visionProviderId: 'p' } },
+    ],
+  ])(
+    'refuses a workflow with %s while AI is off, before reserving a device',
+    (_kind, step) => {
+      const assertEnabled = jest.fn((feature: string) => {
+        if (feature === 'feature.ai') throw new Error('AI is turned off.');
+      });
+      const { service, events } = createService({
+        features: { assertEnabled },
+      });
+      const automation = {
+        id: 'w',
+        ownerUserId: 'owner',
+        definitionJson: JSON.stringify({
+          spec: {
+            steps: [
+              { id: 'launch', uses: 'android.launchApp', with: {} },
+              {
+                id: 'branch',
+                type: 'condition',
+                condition: {},
+                then: [{ id: 'nested', ...step }],
+              },
+            ],
+          },
+        }),
+      } as never;
+      expect(() =>
+        service.enqueue(automation, AutomationRunTrigger.Schedule, {
+          targetDeviceId: 'target',
+        }),
+      ).toThrow('AI is turned off.');
+      expect(events.enqueueRun).not.toHaveBeenCalled();
+    },
+  );
 
   it('recovers the accepted run on a shortcut retry without dispatching it twice', async () => {
     const shortcutInvocation = {

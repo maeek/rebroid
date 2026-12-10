@@ -11,7 +11,10 @@ type FinishVerification =
 
 export const verifyAutomationAiFinish = (
   decision: FinishDecision,
-  state: Pick<DeviceAgentState, 'evidence' | 'subgoals'>,
+  state: Pick<
+    DeviceAgentState,
+    'evidence' | 'subgoals' | 'completionEvidenceIds'
+  >,
 ): FinishVerification => {
   const knownEvidence = new Set(state.evidence.map((evidence) => evidence.id));
   const unknownEvidence = decision.evidenceIds.filter(
@@ -23,18 +26,15 @@ export const verifyAutomationAiFinish = (
       reason: `Completion referenced unknown evidence: ${unknownEvidence.join(', ')}.`,
     };
   }
-  const eligibleEvidence = new Set(
-    state.evidence
-      .filter((evidence) => evidence.eligibleForCompletion !== false)
-      .map((evidence) => evidence.id),
-  );
+  const eligibleEvidence = state.completionEvidenceIds;
   if (
     decision.status === 'completed' &&
     !decision.evidenceIds.some((id) => eligibleEvidence.has(id))
   ) {
     return {
       ok: false,
-      reason: 'Completed status requires observed evidence.',
+      reason:
+        'Completed status requires evidence observed after the last screen action. Observe the screen again and cite it.',
     };
   }
 

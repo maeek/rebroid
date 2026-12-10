@@ -16,7 +16,14 @@ const state = (): Parameters<typeof verifyAutomationAiFinish>[1] => ({
       summary: 'Settings is visible.',
       snapshotId: 'screen-1',
     },
+    {
+      id: 'snapshot:screen-0',
+      kind: 'snapshot',
+      summary: 'Home screen.',
+      snapshotId: 'screen-0',
+    },
   ],
+  completionEvidenceIds: new Set(['snapshot:screen-1']),
 });
 
 const finish = (patch: Record<string, unknown> = {}) =>
@@ -50,13 +57,21 @@ describe('verifyAutomationAiFinish', () => {
     });
   });
 
-  it('requires observed evidence for successful completion', () => {
+  it('requires current observed evidence for successful completion', () => {
     expect(
       verifyAutomationAiFinish(finish({ evidenceIds: [] }), state()),
     ).toEqual({
       ok: false,
-      reason: 'Completed status requires observed evidence.',
+      reason: expect.stringContaining(
+        'requires evidence observed after the last screen action',
+      ),
     });
+    expect(
+      verifyAutomationAiFinish(
+        finish({ evidenceIds: ['snapshot:screen-0'] }),
+        state(),
+      ),
+    ).toMatchObject({ ok: false });
   });
 
   it('marks verified subgoals complete', () => {

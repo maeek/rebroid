@@ -42,6 +42,8 @@ export interface DeviceAgentState {
   readonly plannerText: string;
   readonly subgoals: readonly DeviceAgentSubgoal[];
   readonly evidence: readonly DeviceAgentEvidence[];
+  /** Evidence that still describes the device: nothing has acted on the screen since it was taken. */
+  readonly completionEvidenceIds: ReadonlySet<string>;
   readonly trajectory: readonly DeviceAgentTrajectoryEntry[];
   readonly actions: number;
   readonly consecutiveFailures: number;
@@ -51,6 +53,7 @@ export interface DeviceAgentState {
 export class DeviceAgentRunState implements DeviceAgentState {
   private readonly history: DeviceAgentTrajectoryEntry[] = [];
   private readonly evidenceLog: DeviceAgentEvidence[];
+  private readonly currentEvidence = new Set<string>();
   private goals: readonly DeviceAgentSubgoal[] = [];
   private actionCount = 0;
   private failureCount = 0;
@@ -75,6 +78,11 @@ export class DeviceAgentRunState implements DeviceAgentState {
         snapshotId,
       },
     ];
+    this.currentEvidence.add(`snapshot:${snapshotId}`);
+  }
+
+  get completionEvidenceIds(): ReadonlySet<string> {
+    return this.currentEvidence;
   }
 
   get observation() {
@@ -152,8 +160,11 @@ export class DeviceAgentRunState implements DeviceAgentState {
       .slice(-12)
       .reverse()
       .flatMap((item) => {
-        if (item.kind === 'snapshot')
-          return [`- Observed screen [evidence=${item.id}]`];
+        if (item.kind === 'snapshot') {
+          return this.currentEvidence.has(item.id)
+            ? [`- Observed screen [evidence=${item.id}]`]
+            : [];
+        }
         if (
           item.eligibleForCompletion &&
           item.snapshotId === this.observation.snapshotId
@@ -333,6 +344,13 @@ export class DeviceAgentRunState implements DeviceAgentState {
       eligibleForCompletion: !failed,
     };
     this.evidenceLog.push(evidence);
+    // A screen action, even a failed one, may change the device, so earlier observations no longer
+    // prove its state. An action itself never proves an outcome; only what is observed after it.
+    if (result.kind === 'action') this.currentEvidence.clear();
+    if (screen)
+      this.currentEvidence.add(`snapshot:${screen.observation.snapshotId}`);
+    if (!failed && result.kind !== 'action')
+      this.currentEvidence.add(evidence.id);
     this.history.push({
       action: sanitizeAiText(action, 240),
       outcome: sanitizeAiText(

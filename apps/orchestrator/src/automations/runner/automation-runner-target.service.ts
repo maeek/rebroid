@@ -6,6 +6,7 @@ import { AndroidApplicationStatus } from '../../android-apps/contracts/android-a
 import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
 import {
   ANDROID_APPS_AUTOMATION,
+  type AndroidAutomationApplication,
   type ManagedAutomationApplication,
   type AndroidAutomationTarget,
   type AndroidAppsAutomationPort,
@@ -23,7 +24,10 @@ type TargetProfile = {
 };
 
 export type AutomationTargetPreparationPhase =
-  'checking-target' | 'starting-app' | 'waiting-for-android';
+  | 'checking-target'
+  | 'starting-app'
+  | 'waiting-for-android'
+  | 'connecting-device';
 
 const matchesProfile = (
   app: ManagedAutomationApplication,
@@ -31,6 +35,29 @@ const matchesProfile = (
 ) =>
   app.profileMode === profile.profileMode &&
   (app.profileName || 'default') === profile.profileName;
+
+export type PreparedAutomationTarget = {
+  target: AndroidAutomationTarget;
+  canUseInternet: boolean;
+  defaultAiCapabilities?: string[];
+  /** Authorizes the external owner and command again before device work. */
+  authorizeTarget?: (signal?: AbortSignal, command?: string) => Promise<void>;
+  /** Disconnects a device that preparation connected for this run. */
+  release?: () => Promise<void>;
+};
+
+type PrepareTargetInput = {
+  ownerUserId: string;
+  targetDeviceId: string;
+  definition: AutomationDefinition;
+  options: AutomationRunTargetOptions;
+  abortSignal: AbortSignal;
+  admitTargetWork: AdmitAutomationTargetWork;
+  onPreparationPhase?: (
+    phase: AutomationTargetPreparationPhase,
+    profile?: TargetProfile,
+  ) => Promise<void>;
+};
 
 @Injectable()
 export class AutomationRunnerTargetService {
@@ -48,70 +75,193 @@ export class AutomationRunnerTargetService {
     abortSignal,
     admitTargetWork,
     onPreparationPhase,
-  }: {
-    ownerUserId: string;
-    targetDeviceId: string;
-    definition: AutomationDefinition;
-    options: AutomationRunTargetOptions;
-    abortSignal: AbortSignal;
-    admitTargetWork: AdmitAutomationTargetWork;
-    onPreparationPhase?: (
-      phase: AutomationTargetPreparationPhase,
-      profile?: TargetProfile,
-    ) => Promise<void>;
-  }) {
+  }: PrepareTargetInput): Promise<PreparedAutomationTarget> {
     abortSignal.throwIfAborted();
     if (onPreparationPhase) await onPreparationPhase('checking-target');
     abortSignal.throwIfAborted();
-    const initial = await (this.apps.getAutomationDevice?.(targetDeviceId) ??
+    let initial = await (this.apps.getAutomationDevice?.(targetDeviceId) ??
       this.apps.get(targetDeviceId));
     abortSignal.throwIfAborted();
     if (initial.kind === 'external' || options.targetKind === 'external') {
-      const attachmentId = options.targetAttachmentId;
-      if (
-        initial.kind !== 'external' ||
-        initial.ownerUserId !== ownerUserId ||
-        !attachmentId ||
-        initial.attachmentId !== attachmentId
-      ) {
-        throw new ConflictException({
-          code: 'external_adb_attachment_changed',
-          message:
-            'The external device was offline at enqueue or its verified attachment changed.',
-        });
-      }
+      let attachmentId = options.targetAttachmentId;
+      let release: (() => Promise<void>) | undefined;
       const issue = externalDefinitionIssue(definition);
-      if (issue) throw new ConflictException(issue);
-      const authorize = (signal?: AbortSignal, command?: string) =>
-        this.authorization.assertAllowed(
+      if (
+        initial.kind === 'external' &&
+        initial.ownerUserId === ownerUserId &&
+        !attachmentId &&
+        initial.unattendedConnect &&
+        !issue
+      ) {
+        const connection = await this.connectUnattended({
           ownerUserId,
-          definition,
           targetDeviceId,
-          {
-            ...(options.assertWebhookGrant && { webhook: true as const }),
-            operation: 'attach',
-            attachmentId,
-            ...(options.apiGrant && {
-              apiTokenId: options.apiGrant.apiTokenId,
-            }),
-            ...(command && { command }),
-          },
-          signal,
-        );
-      const permissions = await authorize(abortSignal);
-      await options.assertWebhookGrant?.();
-      const target = await this.apps.captureAutomationTarget(
-        initial,
-        abortSignal,
-      );
-      return {
-        target,
-        ...permissions,
-        authorizeTarget: async (signal?: AbortSignal, command?: string) => {
-          await authorize(signal, command);
-        },
-      };
+          definition,
+          options,
+          abortSignal,
+          admitTargetWork,
+          onPreparationPhase,
+        });
+        attachmentId = connection.attachmentId;
+        if (connection.connected) {
+          const connected = connection.attachmentId;
+          release = () =>
+            this.apps.releaseExternalUnattended!(targetDeviceId, connected);
+        }
+        initial = await this.apps.getAutomationDevice!(targetDeviceId);
+      }
+      try {
+        return await this.prepareExternal({
+          initial,
+          ownerUserId,
+          targetDeviceId,
+          definition,
+          options,
+          abortSignal,
+          attachmentId,
+          issue,
+          release,
+        });
+      } catch (error) {
+        await release?.().catch(() => undefined);
+        throw error;
+      }
     }
+    return this.prepareManaged({
+      initial,
+      ownerUserId,
+      targetDeviceId,
+      definition,
+      options,
+      abortSignal,
+      admitTargetWork,
+      onPreparationPhase,
+    });
+  }
+
+  /**
+   * Connects a remembered external device that was offline when the run was queued.
+   * The owner is authorized again, with their open-device and session limits, first.
+   */
+  private async connectUnattended({
+    ownerUserId,
+    targetDeviceId,
+    definition,
+    options,
+    abortSignal,
+    admitTargetWork,
+    onPreparationPhase,
+  }: PrepareTargetInput) {
+    if (
+      !this.apps.connectExternalUnattended ||
+      !this.apps.releaseExternalUnattended ||
+      !this.apps.getAutomationDevice
+    )
+      throw new ConflictException('External devices are unavailable.');
+    if (onPreparationPhase) await onPreparationPhase('connecting-device');
+    abortSignal.throwIfAborted();
+    const grant = await this.authorization.assertAllowed(
+      ownerUserId,
+      definition,
+      targetDeviceId,
+      {
+        ...(options.assertWebhookGrant && { webhook: true as const }),
+        ...(options.apiGrant && { apiTokenId: options.apiGrant.apiTokenId }),
+        operation: 'connect',
+      },
+      abortSignal,
+    );
+    await options.assertWebhookGrant?.();
+    abortSignal.throwIfAborted();
+    return admitTargetWork(() =>
+      this.apps.connectExternalUnattended!(
+        targetDeviceId,
+        ownerUserId,
+        {
+          maxOpenDevices: grant.maxOpenApps,
+          maxSessionSeconds: grant.maxSessionSeconds,
+        },
+        abortSignal,
+      ),
+    );
+  }
+
+  private async prepareExternal({
+    initial,
+    ownerUserId,
+    targetDeviceId,
+    definition,
+    options,
+    abortSignal,
+    attachmentId,
+    issue,
+    release,
+  }: Omit<PrepareTargetInput, 'admitTargetWork' | 'onPreparationPhase'> & {
+    initial: AndroidAutomationApplication;
+    attachmentId?: string | null;
+    issue: ReturnType<typeof externalDefinitionIssue>;
+    release?: () => Promise<void>;
+  }) {
+    if (
+      initial.kind !== 'external' ||
+      initial.ownerUserId !== ownerUserId ||
+      !attachmentId ||
+      initial.attachmentId !== attachmentId
+    ) {
+      throw new ConflictException({
+        code: 'external_adb_attachment_changed',
+        message:
+          'The external device was offline at enqueue or its verified attachment changed.',
+      });
+    }
+    if (issue) throw new ConflictException(issue);
+    const authorize = (signal?: AbortSignal, command?: string) =>
+      this.authorization.assertAllowed(
+        ownerUserId,
+        definition,
+        targetDeviceId,
+        {
+          ...(options.assertWebhookGrant && { webhook: true as const }),
+          operation: 'attach',
+          attachmentId,
+          ...(options.apiGrant && {
+            apiTokenId: options.apiGrant.apiTokenId,
+          }),
+          ...(command && { command }),
+        },
+        signal,
+      );
+    const permissions = await authorize(abortSignal);
+    await options.assertWebhookGrant?.();
+    const target = await this.apps.captureAutomationTarget(
+      initial,
+      abortSignal,
+    );
+    return {
+      target,
+      canUseInternet: permissions.canUseInternet,
+      ...(permissions.defaultAiCapabilities && {
+        defaultAiCapabilities: permissions.defaultAiCapabilities,
+      }),
+      authorizeTarget: async (signal?: AbortSignal, command?: string) => {
+        await authorize(signal, command);
+      },
+      ...(release && { release }),
+    };
+  }
+
+  private async prepareManaged({
+    initial,
+    ownerUserId,
+    targetDeviceId,
+    definition,
+    options,
+    abortSignal,
+    admitTargetWork,
+    onPreparationPhase,
+  }: PrepareTargetInput & { initial: AndroidAutomationApplication }) {
+    if (initial.kind === 'external')
+      throw new ConflictException('This operation requires a managed device.');
     const currentProfileOnly = options.currentProfileOnly === true;
     const profile: TargetProfile = {
       profileMode: (options.targetProfileMode ??

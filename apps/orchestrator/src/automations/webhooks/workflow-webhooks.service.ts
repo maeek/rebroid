@@ -9,8 +9,12 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import type { AutomationDefinition } from '@rebroid/automation-core/definition';
-import { assertUnattendedWorkflow } from '../runner/automation-runner-policy';
+import {
+  assertUnattendedWorkflow,
+  workflowUsesAi,
+} from '../runner/automation-runner-policy';
 import { externalDefinitionIssue } from '@rebroid/automation-core/device-capabilities';
+import type { AndroidAutomationApplication } from '../../android-apps/contracts/android-apps-automation.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
   resolveWorkflowInputs,
@@ -58,6 +62,16 @@ interface Candidate {
   outcome: WebhookOutcome;
   admission?: Admission;
 }
+
+/** An offline remembered device connects when the run starts; it is authorized as a connection. */
+const webhookOperation = (
+  target: AndroidAutomationApplication,
+  listener: ListenerConfig,
+) => {
+  if (target.kind === 'external')
+    return target.attachmentId ? 'attach' : 'connect';
+  return listener.startPolicy === 'start-if-needed' ? 'start' : 'attach';
+};
 
 @Injectable()
 export class WorkflowWebhooksService {
@@ -181,6 +195,7 @@ export class WorkflowWebhooksService {
     listener: ListenerConfig,
   ) {
     assertUnattendedWorkflow(definition);
+    if (workflowUsesAi(definition)) this.features.assertEnabled('feature.ai');
     const target = await this.targets.assertOwnerAccess(
       owner,
       listener.targetDeviceId,
@@ -188,7 +203,7 @@ export class WorkflowWebhooksService {
     if (target.kind === 'external') {
       this.features.assertEnabled('feature.external-devices');
       if (
-        !target.attachmentId ||
+        (!target.attachmentId && !target.unattendedConnect) ||
         listener.startPolicy === 'start-if-needed' ||
         listener.profileMode ||
         listener.profileName ||
@@ -200,8 +215,7 @@ export class WorkflowWebhooksService {
     }
     await this.auth.assertAllowed(owner, definition, listener.targetDeviceId, {
       webhook: true,
-      operation:
-        listener.startPolicy === 'start-if-needed' ? 'start' : 'attach',
+      operation: webhookOperation(target, listener),
       ...(target.kind === 'external' &&
         target.attachmentId && { attachmentId: target.attachmentId }),
       profileMode: listener.profileMode,

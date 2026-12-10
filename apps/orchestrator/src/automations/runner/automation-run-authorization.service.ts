@@ -28,7 +28,7 @@ export class AutomationRunAuthorizationService {
     definition: AutomationDefinition,
     targetDeviceId: string,
     target: {
-      operation: 'attach' | 'start';
+      operation: 'attach' | 'start' | 'connect';
       webhook?: true;
       apiTokenId?: string;
       attachmentId?: string;
@@ -114,27 +114,45 @@ export class AutomationRunAuthorizationService {
       canUseInternet,
       ...(capabilityHeader === null ? {} : { defaultAiCapabilities }),
     };
-    if (target.operation !== 'start')
-      return { ...permissions, maxOpenApps: undefined };
-    const quota = response.headers.get('x-rebroid-max-open-apps');
-    if (quota === 'unlimited')
-      return { ...permissions, maxOpenApps: undefined };
-    if (
-      quota === null ||
-      !/^\d+$/.test(quota) ||
-      !Number.isSafeInteger(Number(quota))
-    ) {
+    if (target.operation === 'attach')
+      return {
+        ...permissions,
+        maxOpenApps: undefined,
+        maxSessionSeconds: undefined,
+      };
+    const invalidQuota = (message: string) => {
       const code = 'authorization_invalid_quota';
       this.logger.warn({ requestId, code });
-      throw new AutomationAuthorizationError(
+      return new AutomationAuthorizationError(message, requestId, code);
+    };
+    const maxOpenApps = readLimit(
+      response.headers.get('x-rebroid-max-open-apps'),
+    );
+    if (maxOpenApps === null)
+      throw invalidQuota(
         'Workflow authorization did not provide a valid open application limit.',
-        requestId,
-        code,
       );
-    }
-    return { ...permissions, maxOpenApps: Number(quota) };
+    if (target.operation === 'start')
+      return { ...permissions, maxOpenApps, maxSessionSeconds: undefined };
+    // A connection keeps the owner's session limit, as when they connect it themselves.
+    const maxSessionSeconds = readLimit(
+      response.headers.get('x-rebroid-max-session-seconds') ?? 'unlimited',
+    );
+    if (maxSessionSeconds === null)
+      throw invalidQuota(
+        'Workflow authorization did not provide a valid session limit.',
+      );
+    return { ...permissions, maxOpenApps, maxSessionSeconds };
   }
 }
+
+/** Reads `unlimited` or a whole number; `null` means the header is invalid. */
+const readLimit = (value: string | null) => {
+  if (value === 'unlimited') return undefined;
+  if (value === null || !/^\d+$/.test(value)) return null;
+  const limit = Number(value);
+  return Number.isSafeInteger(limit) ? limit : null;
+};
 
 const authorizationResponseFailure = (status: number) => {
   if (status === 401)

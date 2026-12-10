@@ -1,3 +1,4 @@
+import { deviceUserStoragePathIssue } from '@rebroid/android-application-core/device-storage';
 import { z } from 'zod';
 import { applicationViewerControlCommands } from '../../android-apps/contracts/application-viewer-control';
 
@@ -122,8 +123,9 @@ const remotePathSchema = z
   .string()
   .min(1)
   .max(500)
-  .refine((value) => value.startsWith('/'), {
-    message: 'Path must be absolute.',
+  .superRefine((value, context) => {
+    const issue = deviceUserStoragePathIssue(value);
+    if (issue) context.addIssue({ code: 'custom', message: issue });
   });
 
 export const fileSchema = z.object({

@@ -19,6 +19,7 @@ const command = (uses: string): AutomationCommandDto => ({
   label: uses,
   description: '',
   requiredPermissions: [],
+  administratorOnly: false,
   inputSchema: {},
   outputs: [],
   editor: { inputDefaults: {}, inputFieldOrder: [], yamlSnippetFields: [] },

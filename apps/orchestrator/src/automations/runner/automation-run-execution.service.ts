@@ -1,6 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
-import { assertUnattendedWorkflow } from './automation-runner-policy';
+import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import {
+  assertUnattendedWorkflow,
+  workflowUsesAi,
+} from './automation-runner-policy';
 import {
   AutomationRunStatus,
   AutomationRunTrigger,
@@ -37,6 +41,7 @@ const preparationMessages: Record<AutomationTargetPreparationPhase, string> = {
   'checking-target': 'Checking the app and profile.',
   'starting-app': 'Starting the app with the selected profile.',
   'waiting-for-android': 'Waiting for Android to be ready.',
+  'connecting-device': 'Connecting the remembered device.',
 };
 
 @Injectable()
@@ -51,10 +56,23 @@ export class AutomationRunExecutionService {
     private readonly targets: AutomationRunnerTargetService,
     private readonly ephemeralAutomations: EphemeralAutomationRegistryService,
     private readonly metrics: MetricsService,
+    private readonly features: FeatureFlagsService,
   ) {}
 
   async execute(input: AutomationRunExecutionInput) {
     let endExecution: (() => void) | undefined;
+    // Releases a device this run connected. It runs before the run finishes, while the
+    // run still reserves the device, so a later run cannot bind to the released attachment.
+    let release: (() => Promise<void>) | undefined;
+    const releaseTarget = async () => {
+      const pending = release;
+      release = undefined;
+      await pending?.().catch((error: unknown) => {
+        this.logger.warn(
+          `Could not disconnect the device for automation run ${input.runId}: ${getErrorMessage(error)}`,
+        );
+      });
+    };
     try {
       const runnable =
         input.capturedWorkflow ??
@@ -76,8 +94,18 @@ export class AutomationRunExecutionService {
 
       if (queuedRun.trigger === AutomationRunTrigger.Schedule)
         assertUnattendedWorkflow(runnable.definition);
+      // AI can be turned off, or the workflow edited, after the run was admitted.
+      const assertAiAvailable = () => {
+        if (workflowUsesAi(runnable.definition))
+          this.features.assertEnabled('feature.ai');
+      };
+      assertAiAvailable();
       await input.targetOptions.assertInputBindings?.();
-      const { target, ...permissions } = await this.targets.prepareTarget({
+      const {
+        target,
+        release: releasePrepared,
+        ...permissions
+      } = await this.targets.prepareTarget({
         ownerUserId: queuedRun.ownerUserId,
         targetDeviceId: queuedRun.targetDeviceId,
         definition: runnable.definition,
@@ -109,7 +137,9 @@ export class AutomationRunExecutionService {
               }
             },
       });
+      release = releasePrepared;
       if (input.abortSignal.aborted) return;
+      assertAiAvailable();
 
       const run = await this.events.transitionRun(queuedRun.id, {
         status: AutomationRunStatus.Running,
@@ -121,6 +151,10 @@ export class AutomationRunExecutionService {
           target.kind === 'external' ? null : target.profileMode,
         targetProfileName:
           target.kind === 'external' ? null : target.profileName || 'default',
+        ...(target.kind === 'external' &&
+          target.attachmentId !== queuedRun.targetAttachmentId && {
+            targetAttachmentId: target.attachmentId,
+          }),
         startedAt: new Date(),
         error: null,
       });
@@ -170,6 +204,7 @@ export class AutomationRunExecutionService {
         await state.authorizeTarget?.(input.abortSignal);
         await this.targets.assertStillCurrent(target, input.abortSignal);
       }
+      await releaseTarget();
       await this.finishRun(
         run.id,
         execution.failed
@@ -179,6 +214,7 @@ export class AutomationRunExecutionService {
       );
     } catch (error) {
       if (input.abortSignal.aborted) return;
+      await releaseTarget();
       await this.finishRun(
         input.runId,
         AutomationRunStatus.Failed,
@@ -198,6 +234,7 @@ export class AutomationRunExecutionService {
         `Automation run ${input.runId} failed unexpectedly: ${getErrorMessage(error)}`,
       );
     } finally {
+      await releaseTarget();
       endExecution?.();
       this.ephemeralAutomations.delete(input.automationId);
     }

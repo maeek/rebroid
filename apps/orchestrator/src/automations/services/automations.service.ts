@@ -379,10 +379,17 @@ export class AutomationsService {
         'External devices do not support managed profiles.',
       );
     }
+    // An API run may leave the attachment out when the owner lets workflows connect the device.
+    const connectsForRun =
+      apiGrant !== undefined &&
+      device?.kind === 'external' &&
+      device.unattendedConnect === true &&
+      dto.attachmentId === undefined;
     if (
-      device?.kind === 'external'
+      !connectsForRun &&
+      (device?.kind === 'external'
         ? !dto.attachmentId || dto.attachmentId !== device.attachmentId
-        : dto.attachmentId !== undefined
+        : dto.attachmentId !== undefined)
     ) {
       throw new ConflictException(
         'The verified device attachment has changed.',

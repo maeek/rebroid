@@ -5,6 +5,7 @@ import {
   hasCompleteUiHierarchy,
 } from '@rebroid/android-application-core/ui-text';
 import { z } from 'zod';
+import { fileSchema } from './android-automation-command-schemas';
 import {
   AutomationCommandContext,
   AutomationCommandDefinition,
@@ -18,16 +19,6 @@ const textSchema = z.object({
     .refine((text) => Boolean(text.trim())),
   match: z.enum(['exact', 'contains']).default('exact'),
   source: z.enum(['label', 'xml']).default('label'),
-});
-
-const fileSchema = z.object({
-  path: z
-    .string()
-    .min(1)
-    .max(500)
-    .refine((value) => value.startsWith('/'), {
-      message: 'Path must be absolute.',
-    }),
 });
 
 const readUiXml = async ({
