@@ -14,7 +14,6 @@ import { removePlatformNetworkAction } from '@/server/orchestrator/platform/netw
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { platformResourceViewHref, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
 import { DetailFields } from '@/shared/ui/detail-fields'
-import { JsonViewer } from '@/shared/ui/json-viewer'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
@@ -23,6 +22,7 @@ import { PlatformLabelsSection } from '@/shared/ui/platform/platform-labels-sect
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
 import { readNetworkInspect } from './inspect/docker-inspect'
+import { DockerInspectView } from './inspect/docker-inspect-view'
 import { InspectTabLink } from './inspect-tab-link'
 import { PlatformResourceViewNavigation } from './platform-resource-view-navigation'
 import type { PlatformNetworkDetails } from '@/shared/contracts/platform'
@@ -324,8 +324,8 @@ export const RuntimeNetworkPageContent = ({
           view={view}
         />
         {view === 'inspect' ? (
-          <JsonViewer
-            title='Raw inspect'
+          <DockerInspectView
+            resource='network'
             value={details?.inspect ?? null}
             loading={loading || !details}
           />

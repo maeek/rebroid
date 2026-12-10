@@ -22,7 +22,6 @@ import { platformResourceViewHref, type PlatformResourceView } from '@/shared/mo
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { resolvePlatformImageRuntimeMetadata } from '@/shared/model/runtime-image/runtime-image-metadata'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
-import { JsonViewer } from '@/shared/ui/json-viewer'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
@@ -30,6 +29,7 @@ import { formatPlatformBytes, formatPlatformDate } from '@/shared/ui/platform/pl
 import { PlatformLabelsSection } from '@/shared/ui/platform/platform-labels-section'
 import { StateView } from '@/shared/ui/state-view'
 import { readImageInspect } from './inspect/docker-inspect'
+import { DockerInspectView } from './inspect/docker-inspect-view'
 import { InspectTabLink } from './inspect-tab-link'
 import { PlatformResourceViewNavigation } from './platform-resource-view-navigation'
 import type { PlatformImageDetails } from '@/shared/contracts/platform'
@@ -381,8 +381,8 @@ export const RuntimeImagePageContent = ({
         />
         {feedback}
         {view === 'inspect' ? (
-          <JsonViewer
-            title='Raw inspect'
+          <DockerInspectView
+            resource='image'
             value={details?.inspect ?? null}
             loading={loading || !details}
           />

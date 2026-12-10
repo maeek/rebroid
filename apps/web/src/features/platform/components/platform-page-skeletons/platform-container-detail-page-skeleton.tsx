@@ -3,7 +3,7 @@
 import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { readContainerResourceView, type ContainerResourceView } from '@/shared/model/container-resource-href'
-import { JsonViewer } from '@/shared/ui/json-viewer'
+import { DockerInspectView } from '../../details/inspect/docker-inspect-view'
 import { ContainerDetailLayout } from '../../details/runtime-container-detail/container-detail-layout'
 import { ContainerLogsContent } from '../../details/runtime-container-detail/container-logs-section'
 import { ContainerOverviewLoading } from '../../details/runtime-container-detail/container-overview-section'
@@ -28,8 +28,8 @@ const ContainerLoadingContent = ({ view = 'overview' }: { view?: ContainerResour
     {view === 'logs' ? <ContainerLogsContent loading /> : null}
     {view === 'terminal' ? <ContainerTerminalContent loading /> : null}
     {view === 'inspect' ? (
-      <JsonViewer
-        title='Raw inspect'
+      <DockerInspectView
+        resource='container'
         value={null}
         loading
       />

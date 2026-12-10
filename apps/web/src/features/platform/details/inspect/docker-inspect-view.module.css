@@ -1,0 +1,18 @@
+/* An open group's toggle carries aria-expanded, which row actions read as an open popup. Groups show copy on hover only. */
+@media (hover: hover) and (pointer: fine) {
+  .groupRow:not(:hover, :focus-within) [data-row-actions]:not(:has([data-feedback-active='true'])) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* Key, value and copy on one line from the small breakpoint up; the key column narrows with depth. */
+.valueRow {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+@media (width >= 40rem) {
+  .valueRow {
+    grid-template-columns: minmax(0, var(--inspect-key-width, 14rem)) minmax(0, 1fr) auto;
+  }
+}

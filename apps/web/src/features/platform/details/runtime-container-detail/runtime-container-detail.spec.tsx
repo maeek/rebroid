@@ -118,7 +118,7 @@ describe('container resource details', () => {
       within(screen.getByRole('region', { name: 'Network' })).getByRole('link', { name: 'private-network' })
     ).toHaveAttribute('href', '/runtime/networks/network-id')
     expect(within(screen.getByRole('region', { name: 'Labels' })).getByText('runtime')).toBeVisible()
-    expect(screen.queryByRole('region', { name: 'Raw inspect JSON' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Filter keys and values' })).toBeNull()
     expect(screen.getByRole('link', { name: /Full Docker JSON/ })).toHaveAttribute(
       'href',
       '/runtime/containers/container-id?view=inspect'
@@ -131,10 +131,13 @@ describe('container resource details', () => {
     expect(screen.getByText('Container command')).toHaveTextContent('0 arguments')
   })
 
-  it('shows the raw inspect JSON on the Inspect tab', () => {
+  it('shows the inspect fields on the Inspect tab and the unchanged JSON one switch away', () => {
     page('inspect')
     expect(screen.getByRole('link', { name: 'Inspect' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('region', { name: 'Raw inspect JSON' })).toHaveTextContent('runtime')
+    expect(screen.getByText('Name')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Copy Name' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'JSON' }))
+    expect(screen.getByRole('region', { name: 'Inspect JSON' })).toHaveTextContent('runtime')
   })
 
   it('sends a stopped device container to its device to start it', () => {

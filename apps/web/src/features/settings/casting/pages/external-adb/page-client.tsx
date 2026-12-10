@@ -14,9 +14,14 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import { CastingSessionsSection } from '../../casting-sessions-section'
 import { useCastingSidecarController } from '../../use-casting-sidecar-controller'
 import { AllowedEndpointsSection } from './allowed-endpoints-section'
+import { RememberedDevicesSection } from './remembered-devices-section'
 import type { CastingApplication } from '../../casting-sidecar-utils'
 import type { DisplaySidecarSession, ServiceContainer, ServiceHealth } from '@/shared/contracts/diagnostics'
-import type { ExternalDeviceAvailability, ExternalTcpPolicy } from '@/shared/contracts/external-device'
+import type {
+  ExternalDeviceAvailability,
+  ExternalDeviceTrustPolicy,
+  ExternalTcpPolicy
+} from '@/shared/contracts/external-device'
 
 const brokerStatus = {
   available: {
@@ -56,6 +61,7 @@ export const ExternalAdbPageClient = ({
   availability,
   container,
   policy,
+  trustPolicy,
   owners,
   sessions,
   loading = false
@@ -63,6 +69,7 @@ export const ExternalAdbPageClient = ({
   container?: ServiceContainer
   availability?: ExternalDeviceAvailability
   policy?: ExternalTcpPolicy
+  trustPolicy?: ExternalDeviceTrustPolicy
   owners: Array<{ id: string; name: string }>
   sessions: DisplaySidecarSession[] | null
   loading?: boolean
@@ -143,6 +150,10 @@ export const ExternalAdbPageClient = ({
       <AllowedEndpointsSection
         key={policy?.revision}
         initialPolicy={policy}
+      />
+      <RememberedDevicesSection
+        key={trustPolicy ? 'loaded' : 'loading'}
+        initialPolicy={trustPolicy}
       />
       {!loading && sessions === null && !controller.sessions.length ? (
         <Notice

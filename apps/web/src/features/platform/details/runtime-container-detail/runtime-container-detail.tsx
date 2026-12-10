@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
-import { JsonViewer } from '@/shared/ui/json-viewer'
 import { readContainerInspect } from '../inspect/docker-inspect'
+import { DockerInspectView } from '../inspect/docker-inspect-view'
 import { ContainerActionDialog } from './container-action-dialog'
 import { ContainerDetailProvider } from './container-detail-context'
 import { ContainerDetailLayout } from './container-detail-layout'
@@ -96,8 +96,8 @@ export const RuntimeContainerDetail = (props: RuntimeContainerDetailProps) => {
           </>
         ) : null}
         {view === 'inspect' ? (
-          <JsonViewer
-            title='Raw inspect'
+          <DockerInspectView
+            resource='container'
             value={props.details.inspect}
           />
         ) : null}

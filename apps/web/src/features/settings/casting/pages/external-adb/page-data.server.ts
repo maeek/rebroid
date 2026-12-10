@@ -7,9 +7,10 @@ import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 
 export const loadExternalAdbPageData = async (health: OrchestratorHealth) => {
   const admin = await requireAdmin()
-  const [availability, policy, owners, containers] = await Promise.all([
+  const [availability, policy, trustPolicy, owners, containers] = await Promise.all([
     externalDeviceClient.availability(),
     externalDeviceClient.tcpPolicy(admin.id),
+    externalDeviceClient.trustPolicy(admin.id),
     listOwnerLabels(),
     loadServiceContainers(health)
   ])
@@ -21,6 +22,7 @@ export const loadExternalAdbPageData = async (health: OrchestratorHealth) => {
     container: containers.externalAdb,
     availability,
     policy,
+    trustPolicy,
     owners,
     sessions
   }
