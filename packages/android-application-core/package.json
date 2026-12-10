@@ -10,6 +10,10 @@
       "types": "./dist/android-device.d.ts",
       "default": "./dist/android-device.js"
     },
+    "./device-storage": {
+      "types": "./dist/device-storage.d.ts",
+      "default": "./dist/device-storage.js"
+    },
     "./ui-text": {
       "types": "./dist/ui-text.d.ts",
       "default": "./dist/ui-text.js"
@@ -31,6 +35,9 @@
     "*": {
       "android-device": [
         "dist/android-device.d.ts"
+      ],
+      "device-storage": [
+        "dist/device-storage.d.ts"
       ],
       "ui-text": [
         "dist/ui-text.d.ts"

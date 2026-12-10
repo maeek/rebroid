@@ -103,6 +103,33 @@ export interface ExternalAdbTcpPolicy {
   endpoints: string[];
 }
 
+/** Days a remembered device skips verification. `null` means it does not expire. */
+export const externalDeviceTrustDurations = [7, 30, 90, 365] as const;
+export type ExternalDeviceTrustDuration =
+  (typeof externalDeviceTrustDurations)[number];
+export interface ExternalDeviceTrustPolicy {
+  enabled: boolean;
+  days: ExternalDeviceTrustDuration | null;
+}
+export const defaultExternalDeviceTrustPolicy: ExternalDeviceTrustPolicy = {
+  enabled: true,
+  days: 30,
+};
+export const isExternalDeviceTrustPolicy = (
+  value: unknown,
+): value is ExternalDeviceTrustPolicy => {
+  if (!value || typeof value !== "object") return false;
+  const { enabled, days } = value as Record<string, unknown>;
+  return (
+    typeof enabled === "boolean" &&
+    (days === null ||
+      externalDeviceTrustDurations.includes(
+        days as ExternalDeviceTrustDuration,
+      )) &&
+    Object.keys(value).every((key) => key === "enabled" || key === "days")
+  );
+};
+
 export interface ExternalDeviceConnection {
   displaySize?: { width: number; height: number };
   state: ExternalDeviceState;
