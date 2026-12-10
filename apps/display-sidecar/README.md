@@ -22,6 +22,12 @@ cd apps/display-sidecar/webrtc-bridge && go test ./...
 
 Text input uses Android key events first. When Android cannot map the text, the sidecar pushes a small UI Automator helper ([android-input](android-input)) that inserts text into the focused field without touching the clipboard or IME. To rebuild it locally, set `ANDROID_HOME` to an SDK with Platform 35 and Build Tools 35.0.0, put JDK 21 on the path, and run `sh apps/display-sidecar/android-input/build.sh`. To run the device regression, focus a text field containing only `rebroid-input-test`, set `REBROID_INPUT_TEST_SERIAL` to the device's ADB serial and run the test suite.
 
+## Failure isolation
+
+One device or viewer failing must not take the sidecar down for everyone else. An exception or rejection that escapes a socket, timer or promise callback is logged and the process keeps serving ([process-fault-guard.ts](src/process-fault-guard.ts)). Ten of them within a minute shut the process down so the container restarts it. A worker thread kills the process when the event loop stalls for 30 seconds, because Docker never restarts an unhealthy container. A process cannot signal itself as PID 1, so the container runs with an init process.
+
+Run each listener of a close or abort fan-out through `isolate` from [fault-isolation.ts](src/modules/shared/fault-isolation.ts), give spawned processes and accepted sockets an `'error'` listener, and truncate WebSocket close reasons with `closeReason`.
+
 ## Protected scrcpy lifecycle
 
 ADB commands, listener registration, socket acquisition (video, then audio, then control), process launch, retry and cleanup are order-sensitive. Do not reorder or merge these steps for style. A consumer disconnect releases only its own transport and must not stop the source's ADB connection or scrcpy process.

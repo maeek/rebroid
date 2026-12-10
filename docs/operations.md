@@ -22,6 +22,8 @@ Service names are `edge`, `web`, `orchestrator`, `display-sidecar`, `external-ad
 - Check the device's **Diagnostics** tab for logs and **Startup timings**.
 - If the container exits immediately, check binder support with the [ReDroid host checks](deployment.md#redroid-host-checks).
 - If you enabled GPU rendering, switch back to **Software** under **Administration → Platform settings → Android defaults** and start the device again.
+- If startup fails with "Could not block apps on the device from connecting to it", Android's `iptables` could not add a rule inside the device. On privileged devices, Rebroid adds that rule so apps cannot reach the device's root ADB service. Load the iptables filter modules on the host as described in [ReDroid host checks](deployment.md#redroid-host-checks), then start the device again.
+- If **System health** reports reduced ADB protection for privileged devices, load `xt_owner` and `xt_addrtype` the same way and restart those devices.
 - If Android boots but ADB times out, use **Restart display service** under **Administration → Device infrastructure → Managed display service** (this interrupts open viewers) and retry.
 - If Start and Restart both fail, stop the device and choose **Runtime actions → Recreate runtime**.
 
@@ -64,7 +66,7 @@ Rebroid's state lives in Docker volumes. To back up, stop the stack and copy the
 | `shared-secrets`       | Internal service secrets.                                    |
 | `external-adb-keys`    | The broker's ADB identity, trusted by your external devices. |
 
-Android profile data is stored in separate volumes created per device, prefixed with `rebroid-`. Back up `web-data`, `orchestrator-data` and `orchestrator-keys` together; they reference each other.
+Android profile data is stored in separate volumes created per device and profile, named `rebroid-data-<short ID>-<profile>`, where the short ID is the first 12 characters of the device ID. Renaming a device keeps its volumes. To list a device's volumes, filter by its full ID: `docker volume ls --filter label=com.rebroid.application-id=<device ID>`. Back up `web-data`, `orchestrator-data` and `orchestrator-keys` together; they reference each other.
 
 ## Stored state
 
@@ -107,7 +109,7 @@ To rotate, add a new random 32-byte key (64 hex digits) at the start of the comm
 1. Turn off **External devices** under **Administration → Platform settings → Feature management**.
 2. Back up and then delete the `external-adb-keys` volume, and recreate the broker with `docker compose -f deploy/compose.yaml up -d external-adb`.
 3. On each device, revoke USB debugging authorizations and approve the new key.
-4. Turn **External devices** back on and verify each device.
+4. Turn **External devices** back on and verify each device. Remembered devices verify automatically again once they accept the new key.
 
 **Broker service secret:** stop `external-adb`, `orchestrator` and `web`, delete `external-adb/broker-secret` from the `shared-secrets` volume, then start them again. The orchestrator generates a new one.
 

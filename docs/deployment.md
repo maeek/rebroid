@@ -7,7 +7,7 @@ Rebroid ships as a Docker Compose stack for a single Linux host. For settings no
 - Native Linux on x86-64 (amd64). Docker Desktop, Podman machine and other VM-backed desktop engines are not supported.
 - A **rootful** Docker Engine, or rootful Podman with Netavark. Rootless engines cannot run ReDroid's privileged containers or manage host firewall rules.
 - Docker Compose 2.24.4 or later.
-- Android binder support in the kernel. See [ReDroid host checks](#redroid-host-checks).
+- Android binder support and the iptables filter modules in the kernel. See [ReDroid host checks](#redroid-host-checks).
 - A host firewall Rebroid can manage: Docker's `DOCKER-USER` chain (iptables), nftables, or Podman with Netavark.
 - Internet access for image pulls or builds, Android images and OCR models.
 - For Google Play images: at least 10 GB free disk and 3 GB (4 GB recommended) of memory available to Docker.
@@ -192,7 +192,25 @@ docker info
 ls -la /dev/binderfs /dev/binder /dev/hwbinder /dev/vndbinder
 ```
 
-The binder devices must exist. See the [ReDroid documentation](https://github.com/remote-android/redroid-doc) for kernel module setup on your distribution. On SELinux hosts, setting `CONTAINER_SECURITY_OPTS=label=disable` on the orchestrator may be required. Other runtime options are listed in [Configuration](configuration.md#orchestrator).
+The binder devices must exist. See the [ReDroid documentation](https://github.com/remote-android/redroid-doc) for kernel module setup on your distribution.
+
+Each device adds iptables rules inside Android that keep its own apps away from its ADB service. They need these host kernel modules:
+
+| Module                                                         | Needed for                                                                                                                                                                   |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ip_tables`, `ip6_tables`, `iptable_filter`, `ip6table_filter` | Required. Without them, privileged devices fail to start with "Could not block apps on the device from connecting to it".                                                    |
+| `xt_owner`, `xt_addrtype`                                      | Recommended. Without them, privileged devices still start, but apps are blocked only from the ADB port rather than from every local port. **System health** shows a warning. |
+
+Load them and keep them loaded after a reboot:
+
+```bash
+sudo modprobe -a ip_tables ip6_tables iptable_filter ip6table_filter xt_owner xt_addrtype
+printf '%s\n' ip_tables ip6_tables iptable_filter ip6table_filter xt_owner xt_addrtype | sudo tee /etc/modules-load.d/rebroid.conf
+```
+
+Restart affected devices afterwards.
+
+If `modprobe` cannot find a module, install your distribution's extra kernel modules, such as `linux-modules-extra-$(uname -r)` on Ubuntu. On SELinux hosts, setting `CONTAINER_SECURITY_OPTS=label=disable` on the orchestrator may be required. Other runtime options are listed in [Configuration](configuration.md#orchestrator).
 
 Rebroid is tested with ReDroid 13 to 16 images. Other images may work.
 

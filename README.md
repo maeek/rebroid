@@ -121,7 +121,7 @@ Optional AI can draft a workflow from a description, or operate a device from a 
 **Requirements**
 
 - ✅ Linux on x86-64, with Docker Engine running as root and Docker Compose 2.24.4 or later
-- ✅ A kernel with Android binder support ([how to check](docs/deployment.md#redroid-host-checks))
+- ✅ A kernel with Android binder support and the iptables filter modules ([how to check](docs/deployment.md#redroid-host-checks))
 - ❌ macOS, Windows, Docker Desktop and rootless Docker are not supported as hosts (any browser works as a client)
 
 **1. Start Rebroid**
