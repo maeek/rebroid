@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Inject,
   Injectable,
   Logger,
@@ -81,6 +82,7 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
 
     let opened = false;
     let cleanupFailed = false;
+    let failure: TerminalOpenFailure | undefined;
     try {
       const applicationId = await this.findRuntimeApplication(target, signal);
       if (!applicationId) {
@@ -134,13 +136,12 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
           }
         },
       );
-    } catch {
+    } catch (error) {
+      if (!opened) failure = classifyOpenFailure(error, Boolean(user));
       if (socket.readyState === 1) {
         socket.close(
           1011,
-          opened
-            ? 'Terminal session failed.'
-            : 'Could not open shell for the selected container user.',
+          failure ? openFailureReasons[failure] : 'Terminal session failed.',
         );
       }
     } finally {
@@ -153,6 +154,7 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
         event: 'docker.container.terminal.close',
         ...metadata,
         outcome: typeof outcome === 'string' ? outcome : 'runtime_changed',
+        ...(failure ? { failure } : {}),
       };
       if (cleanupFailed) this.logger.error(event);
       else this.logger.log(event);
@@ -181,3 +183,37 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
     return labels['com.rebroid.application-id'] || null;
   }
 }
+
+type TerminalOpenFailure = 'busy' | 'not_ready' | 'user' | 'shell';
+
+/** Close reasons shown in the browser. They never include engine output. */
+const openFailureReasons: Record<TerminalOpenFailure, string> = {
+  busy: 'The device is changing state. Try again when it finishes.',
+  not_ready:
+    'The device is not ready for a terminal yet. Try again once it is running.',
+  user: 'That user does not exist in this container.',
+  shell: 'Could not start a shell in this container.',
+};
+
+const classifyOpenFailure = (
+  error: unknown,
+  userSelected: boolean,
+): TerminalOpenFailure => {
+  if (error instanceof ConflictException) {
+    const response = error.getResponse();
+    const code =
+      typeof response === 'object' && 'code' in response
+        ? response.code
+        : undefined;
+    return code === 'application_busy' ? 'busy' : 'not_ready';
+  }
+  // Engines report an unknown exec user as a failed exec; match only its kind.
+  if (
+    userSelected &&
+    error instanceof Error &&
+    /\b(user|passwd)\b/i.test(error.message)
+  ) {
+    return 'user';
+  }
+  return 'shell';
+};

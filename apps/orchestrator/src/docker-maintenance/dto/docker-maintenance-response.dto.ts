@@ -92,6 +92,17 @@ export class DockerPlatformContainerDto {
   networks!: string[];
 }
 
+export class DockerPlatformContainerLogEntryDto {
+  @ApiProperty({ enum: ['stdout', 'stderr'] })
+  stream!: 'stdout' | 'stderr';
+
+  @ApiProperty({ type: String, nullable: true })
+  timestamp!: string | null;
+
+  @ApiProperty()
+  text!: string;
+}
+
 export class DockerPlatformContainerLogDto {
   @ApiProperty({ enum: ['container'] })
   source!: 'container';
@@ -99,8 +110,8 @@ export class DockerPlatformContainerLogDto {
   @ApiProperty()
   collectedAt!: string;
 
-  @ApiProperty()
-  output!: string;
+  @ApiProperty({ type: [DockerPlatformContainerLogEntryDto] })
+  entries!: DockerPlatformContainerLogEntryDto[];
 }
 
 export class DockerPlatformContainerStatsDto {

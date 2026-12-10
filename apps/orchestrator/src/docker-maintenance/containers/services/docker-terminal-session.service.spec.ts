@@ -1,4 +1,5 @@
 import type { WebSocket } from '@fastify/websocket';
+import { ConflictException } from '@nestjs/common';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import type { AndroidAppsFacadeService } from '../../../android-apps/common/services/android-apps-facade.service';
@@ -39,18 +40,19 @@ function setup() {
       },
     },
   });
+  const withPlatformContainerTerminal = jest.fn(
+    async (
+      _app: string,
+      _id: string,
+      _started: string,
+      _controller: AbortController,
+      operation: () => Promise<void>,
+    ) => operation(),
+  );
   const service = new DockerTerminalSessionService(
     { open },
     { inspectContainer } as unknown as DockerContainerLifecyclePort,
-    {
-      withPlatformContainerTerminal: async (
-        _app: string,
-        _id: string,
-        _started: string,
-        _controller: AbortController,
-        operation: () => Promise<void>,
-      ) => operation(),
-    } as AndroidAppsFacadeService,
+    { withPlatformContainerTerminal } as unknown as AndroidAppsFacadeService,
   );
   const reauthorize = jest.fn().mockResolvedValue(identity);
   return {
@@ -59,12 +61,13 @@ function setup() {
     open,
     close,
     inspectContainer,
+    withPlatformContainerTerminal,
     reauthorize,
     ready,
-    connect: () =>
+    connect: (user?: string) =>
       service.connect(
         socket as unknown as WebSocket,
-        target,
+        { ...target, ...(user ? { user } : {}) },
         identity,
         reauthorize,
       ),
@@ -116,6 +119,33 @@ describe('DockerTerminalSessionService', () => {
     expect(session.open).not.toHaveBeenCalled();
     expect(session.socket.eventNames()).toEqual([]);
     expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('explains that a device which is still starting cannot open a shell', async () => {
+    const session = setup();
+    session.withPlatformContainerTerminal.mockRejectedValue(
+      new ConflictException({ code: 'application_state_changed' }),
+    );
+    await session.connect();
+    expect(session.socket.close).toHaveBeenCalledWith(
+      1011,
+      'The device is not ready for a terminal yet. Try again once it is running.',
+    );
+    expect(session.open).not.toHaveBeenCalled();
+  });
+
+  it('reports an unknown container user without engine output', async () => {
+    const session = setup();
+    session.open.mockRejectedValue(
+      new Error(
+        'unable to find user nobody: no matching entries in passwd file',
+      ),
+    );
+    await session.connect('nobody');
+    expect(session.socket.close).toHaveBeenCalledWith(
+      1011,
+      'That user does not exist in this container.',
+    );
   });
 
   it('reports failed process cleanup to the socket without a successful exit frame', async () => {

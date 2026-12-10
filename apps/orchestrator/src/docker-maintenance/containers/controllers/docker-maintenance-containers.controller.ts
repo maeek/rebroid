@@ -62,10 +62,15 @@ export class DockerMaintenanceContainersController {
     summary: 'Read recent Docker logs for a platform container.',
   })
   @ApiOkResponse({ type: DockerPlatformContainerLogDto })
-  getContainerLogs(@Param('id') id: string, @Query('tail') tail?: string) {
+  getContainerLogs(
+    @Param('id') id: string,
+    @Query('tail') tail?: string,
+    @Query('sinceSeconds') sinceSeconds?: string,
+  ) {
     return this.containers.getPlatformContainerLogs(
       id,
       tail ? Number(tail) : undefined,
+      sinceSeconds ? Number(sinceSeconds) : undefined,
     );
   }
 
