@@ -444,13 +444,20 @@
                       "physical",
                       "challenge",
                       "android_prompt",
-                      "phone_code"
+                      "phone_code",
+                      "trusted"
                     ]
                   },
                   "code": {
                     "type": "string",
                     "pattern": "^[0-9]{6}$",
                     "writeOnly": true
+                  },
+                  "trustDigest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "writeOnly": true,
+                    "description": "Stored digest of the device-held secret for trusted proof."
                   }
                 }
               }
@@ -464,6 +471,90 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExternalAdbConnectionDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sidecar-secret": []
+          }
+        ],
+        "tags": [
+          "external-adb"
+        ]
+      }
+    },
+    "/rebroid/external-adb/devices/{id}/attempts/{attemptId}/trust": {
+      "post": {
+        "operationId": "ExternalAdbController_trust",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attemptId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalAdbTrustDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sidecar-secret": []
+          }
+        ],
+        "tags": [
+          "external-adb"
+        ]
+      },
+      "delete": {
+        "operationId": "ExternalAdbController_untrust",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attemptId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalAdbUntrustDto"
                 }
               }
             }
@@ -2681,6 +2772,29 @@
           "androidPromptObserved",
           "challenge",
           "fingerprint"
+        ]
+      },
+      "ExternalAdbTrustDto": {
+        "type": "object",
+        "properties": {
+          "digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "digest"
+        ]
+      },
+      "ExternalAdbUntrustDto": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "removed"
         ]
       },
       "ExternalAdbDetachedDto": {

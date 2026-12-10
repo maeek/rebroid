@@ -2631,6 +2631,19 @@
               "example": "false",
               "type": "string"
             }
+          },
+          {
+            "name": "x-rebroid-file-scope",
+            "in": "header",
+            "description": "Where the caller may change files, supplied by the trusted web service.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "shared-storage"
+              ]
+            }
           }
         ],
         "requestBody": {
@@ -2678,6 +2691,19 @@
             "in": "path",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-file-scope",
+            "in": "header",
+            "description": "Where the caller may change files, supplied by the trusted web service.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "shared-storage"
+              ]
             }
           }
         ],
@@ -2751,6 +2777,19 @@
               "example": "default",
               "type": "string"
             }
+          },
+          {
+            "name": "x-rebroid-file-scope",
+            "in": "header",
+            "description": "Where the caller may change files, supplied by the trusted web service.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "shared-storage"
+              ]
+            }
           }
         ],
         "responses": {
@@ -2781,6 +2820,19 @@
             "in": "path",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-file-scope",
+            "in": "header",
+            "description": "Where the caller may change files, supplied by the trusted web service.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "shared-storage"
+              ]
             }
           }
         ],
@@ -3993,6 +4045,122 @@
         ]
       }
     },
+    "/api/v1/devices/external/trust-policy": {
+      "get": {
+        "operationId": "ExternalAndroidDevicesController_readTrustPolicy",
+        "parameters": [
+          {
+            "name": "x-rebroid-device-use",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-enroll",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-admin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-user",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalDeviceTrustPolicyDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "external-devices"
+        ]
+      },
+      "put": {
+        "operationId": "ExternalAndroidDevicesController_updateTrustPolicy",
+        "parameters": [
+          {
+            "name": "x-rebroid-device-use",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-enroll",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-admin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-user",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExternalDeviceTrustPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalDeviceTrustPolicyDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "external-devices"
+        ]
+      }
+    },
     "/api/v1/devices/external/{id}": {
       "get": {
         "operationId": "ExternalAndroidDevicesController_get",
@@ -4394,6 +4562,148 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/VerifyExternalAndroidDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalAndroidDeviceDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "external-devices"
+        ]
+      }
+    },
+    "/api/v1/devices/external/{id}/trust": {
+      "delete": {
+        "operationId": "ExternalAndroidDevicesController_forgetTrust",
+        "parameters": [
+          {
+            "name": "x-rebroid-device-use",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-enroll",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-admin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-user",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalAndroidDeviceDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "external-devices"
+        ]
+      }
+    },
+    "/api/v1/devices/external/{id}/unattended-connect": {
+      "put": {
+        "operationId": "ExternalAndroidDevicesController_setUnattendedConnect",
+        "parameters": [
+          {
+            "name": "x-rebroid-device-use",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-enroll",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-admin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-user",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "enabled"
+                ],
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                }
               }
             }
           }
@@ -14629,6 +14939,10 @@
               "not_configured",
               "unavailable"
             ]
+          },
+          "rememberDevices": {
+            "type": "boolean",
+            "description": "Whether people can choose to skip verification next time."
           }
         },
         "required": [
@@ -14736,6 +15050,20 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "remembered": {
+            "type": "boolean",
+            "description": "Whether connecting skips verification for this device."
+          },
+          "rememberedUntil": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "When remembered verification ends. Null means it does not expire."
+          },
+          "unattendedConnect": {
+            "type": "boolean",
+            "description": "Whether workflows may connect this remembered device without a person present."
           }
         },
         "required": [
@@ -14745,7 +15073,10 @@
           "ownerUserId",
           "transport",
           "connection",
-          "createdAt"
+          "createdAt",
+          "remembered",
+          "rememberedUntil",
+          "unattendedConnect"
         ]
       },
       "ExternalDeviceCandidateDto": {
@@ -14873,6 +15204,30 @@
           "endpoints"
         ]
       },
+      "ExternalDeviceTrustPolicyDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether people can choose to skip verification next time."
+          },
+          "days": {
+            "type": "integer",
+            "enum": [
+              7,
+              30,
+              90,
+              365
+            ],
+            "nullable": true,
+            "description": "Days a remembered device skips verification. Null never expires."
+          }
+        },
+        "required": [
+          "enabled",
+          "days"
+        ]
+      },
       "RegisterExternalAndroidDeviceDto": {
         "type": "object",
         "properties": {
@@ -14942,6 +15297,10 @@
             "type": "string",
             "writeOnly": true,
             "pattern": "^[0-9]{6}$"
+          },
+          "remember": {
+            "type": "boolean",
+            "description": "Skip verification on later connections to this device."
           }
         },
         "required": [
@@ -15074,6 +15433,10 @@
               "type": "string"
             }
           },
+          "administratorOnly": {
+            "type": "boolean",
+            "description": "Whether only platform administrators may use this command, because it reaches root in a privileged device container."
+          },
           "inputSchema": {
             "type": "object"
           },
@@ -15092,6 +15455,7 @@
           "label",
           "description",
           "requiredPermissions",
+          "administratorOnly",
           "inputSchema",
           "outputs",
           "editor"
@@ -18856,11 +19220,13 @@
               "application_state_changed",
               "application_name_taken",
               "application_image_forbidden",
+              "application_container_args_forbidden",
               "apk_unavailable",
               "apk_blocked",
               "apk_package_unavailable",
               "open_app_quota_exceeded",
               "runtime_file_exists",
+              "runtime_file_scope",
               "network_egress_forbidden",
               "control_rejected",
               "control_not_dispatched",
@@ -18873,6 +19239,7 @@
               "external_adb_attempt_conflict",
               "external_adb_broker_unavailable",
               "external_adb_endpoint_forbidden",
+              "external_device_trust_disabled",
               "feature_disabled",
               "feature_unsupported",
               "feature_read_only",

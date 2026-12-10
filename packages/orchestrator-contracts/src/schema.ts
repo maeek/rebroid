@@ -1292,6 +1292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/devices/external/trust-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExternalAndroidDevicesController_readTrustPolicy"];
+        put: operations["ExternalAndroidDevicesController_updateTrustPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/devices/external/{id}": {
         parameters: {
             query?: never;
@@ -1366,6 +1382,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["ExternalAndroidDevicesController_verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/external/{id}/trust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["ExternalAndroidDevicesController_forgetTrust"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/external/{id}/unattended-connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ExternalAndroidDevicesController_setUnattendedConnect"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3938,6 +3986,8 @@ export interface components {
             status: "not_configured" | "feature_disabled" | "broker_unavailable" | "available";
             /** @enum {string} */
             usb?: "configured" | "not_configured" | "unavailable";
+            /** @description Whether people can choose to skip verification next time. */
+            rememberDevices?: boolean;
         };
         ExternalDisplaySizeDto: {
             width: number;
@@ -3965,6 +4015,15 @@ export interface components {
             connection: components["schemas"]["ExternalDeviceConnectionDto"];
             /** Format: date-time */
             createdAt: string;
+            /** @description Whether connecting skips verification for this device. */
+            remembered: boolean;
+            /**
+             * Format: date-time
+             * @description When remembered verification ends. Null means it does not expire.
+             */
+            rememberedUntil: string | null;
+            /** @description Whether workflows may connect this remembered device without a person present. */
+            unattendedConnect: boolean;
         };
         ExternalDeviceCandidateDto: {
             /** Format: uuid */
@@ -3999,6 +4058,15 @@ export interface components {
             /** @description IPv4 CIDR ranges and individual IPv4 address:port entries. */
             endpoints: string[];
         };
+        ExternalDeviceTrustPolicyDto: {
+            /** @description Whether people can choose to skip verification next time. */
+            enabled: boolean;
+            /**
+             * @description Days a remembered device skips verification. Null never expires.
+             * @enum {integer|null}
+             */
+            days: 7 | 30 | 90 | 365 | null;
+        };
         RegisterExternalAndroidDeviceDto: {
             name: string;
             /** @enum {string} */
@@ -4022,6 +4090,8 @@ export interface components {
             /** @enum {string} */
             proof: "physical" | "challenge" | "android_prompt" | "phone_code";
             code?: string;
+            /** @description Skip verification on later connections to this device. */
+            remember?: boolean;
         };
         ForgottenExternalDeviceDto: {
             /** Format: uuid */
@@ -4061,6 +4131,8 @@ export interface components {
             /** @example Sends a supported viewer control command. */
             description: string;
             requiredPermissions: string[];
+            /** @description Whether only platform administrators may use this command, because it reaches root in a privileged device container. */
+            administratorOnly: boolean;
             inputSchema: Record<string, never>;
             outputs: Record<string, never>[];
             editor: Record<string, never>;
@@ -5135,7 +5207,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -6809,7 +6881,10 @@ export interface operations {
                 /** @description Replace an existing file with the same name. Omitted uploads fail on conflicts. */
                 overwrite?: string;
             };
-            header?: never;
+            header?: {
+                /** @description Where the caller may change files, supplied by the trusted web service. */
+                "x-rebroid-file-scope"?: "all" | "shared-storage";
+            };
             path: {
                 id: string;
             };
@@ -6844,7 +6919,10 @@ export interface operations {
                 /** @description Persistent profile name to browse when profileMode is persistent. */
                 profileName?: string;
             };
-            header?: never;
+            header?: {
+                /** @description Where the caller may change files, supplied by the trusted web service. */
+                "x-rebroid-file-scope"?: "all" | "shared-storage";
+            };
             path: {
                 id: string;
             };
@@ -6865,7 +6943,10 @@ export interface operations {
     AndroidAppsRuntimeController_renameFile: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Where the caller may change files, supplied by the trusted web service. */
+                "x-rebroid-file-scope"?: "all" | "shared-storage";
+            };
             path: {
                 id: string;
             };
@@ -6890,7 +6971,10 @@ export interface operations {
     AndroidAppsRuntimeController_createDirectory: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Where the caller may change files, supplied by the trusted web service. */
+                "x-rebroid-file-scope"?: "all" | "shared-storage";
+            };
             path: {
                 id: string;
             };
@@ -7507,6 +7591,58 @@ export interface operations {
             };
         };
     };
+    ExternalAndroidDevicesController_readTrustPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-rebroid-device-use"?: string;
+                "x-rebroid-device-enroll"?: string;
+                "x-rebroid-device-admin"?: string;
+                "x-rebroid-device-user": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalDeviceTrustPolicyDto"];
+                };
+            };
+        };
+    };
+    ExternalAndroidDevicesController_updateTrustPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-rebroid-device-use"?: string;
+                "x-rebroid-device-enroll"?: string;
+                "x-rebroid-device-admin"?: string;
+                "x-rebroid-device-user": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExternalDeviceTrustPolicyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalDeviceTrustPolicyDto"];
+                };
+            };
+        };
+    };
     ExternalAndroidDevicesController_get: {
         parameters: {
             query?: never;
@@ -7666,6 +7802,64 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VerifyExternalAndroidDeviceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalAndroidDeviceDto"];
+                };
+            };
+        };
+    };
+    ExternalAndroidDevicesController_forgetTrust: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-rebroid-device-use"?: string;
+                "x-rebroid-device-enroll"?: string;
+                "x-rebroid-device-admin"?: string;
+                "x-rebroid-device-user": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalAndroidDeviceDto"];
+                };
+            };
+        };
+    };
+    ExternalAndroidDevicesController_setUnattendedConnect: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-rebroid-device-use"?: string;
+                "x-rebroid-device-enroll"?: string;
+                "x-rebroid-device-admin"?: string;
+                "x-rebroid-device-user": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                };
             };
         };
         responses: {

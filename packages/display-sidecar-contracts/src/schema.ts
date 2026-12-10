@@ -150,6 +150,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rebroid/external-adb/devices/{id}/attempts/{attemptId}/trust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ExternalAdbController_trust"];
+        delete: operations["ExternalAdbController_untrust"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rebroid/display/health": {
         parameters: {
             query?: never;
@@ -855,6 +871,12 @@ export interface components {
             androidPromptObserved: boolean;
             challenge: string | null;
             fingerprint: string | null;
+        };
+        ExternalAdbTrustDto: {
+            digest: string;
+        };
+        ExternalAdbUntrustDto: {
+            removed: boolean;
         };
         ExternalAdbDetachedDto: {
             detached: boolean;
@@ -1720,8 +1742,10 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    proof: "physical" | "challenge" | "android_prompt" | "phone_code";
+                    proof: "physical" | "challenge" | "android_prompt" | "phone_code" | "trusted";
                     code?: string;
+                    /** @description Stored digest of the device-held secret for trusted proof. */
+                    trustDigest?: string;
                 };
             };
         };
@@ -1732,6 +1756,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExternalAdbConnectionDto"];
+                };
+            };
+        };
+    };
+    ExternalAdbController_trust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalAdbTrustDto"];
+                };
+            };
+        };
+    };
+    ExternalAdbController_untrust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalAdbUntrustDto"];
                 };
             };
         };
