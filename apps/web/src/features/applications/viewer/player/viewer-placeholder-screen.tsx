@@ -51,30 +51,34 @@ export const ViewerPlaceholderScreen = ({
           ) : (
             <ViewerPlaceholderIcon app={app} />
           ))}
-        <div className='flex flex-col items-center gap-3'>
-          <ViewerPlaceholderAction
-            app={app}
-            canStart={Boolean(canStart)}
-            isStarting={Boolean(isStarting)}
-            toneClassName={viewerPlaceholder.toneClassName}
-            Icon={viewerPlaceholder.Icon}
-            showSpinner={viewerPlaceholder.showSpinner}
-            onStart={onStart}
-          />
-          <div className='flex flex-col gap-2'>
-            <h3 className='text-lg font-medium text-foreground'>{viewerPlaceholder.title}</h3>
-            <Visible when={!viewerPlaceholder.showProgress && !provisioningSteps}>
-              <p className='text-sm text-foreground-muted [overflow-wrap:anywhere]'>{viewerPlaceholder.description}</p>
-            </Visible>
-          </div>
-        </div>
-        {actions}
         {app && provisioningSteps ? (
+          // The steps carry their own progress and heading, so the spinner and title would only repeat them.
           <ProvisioningStepsList
             app={app}
             steps={provisioningSteps}
           />
-        ) : null}
+        ) : (
+          <div className='flex flex-col items-center gap-3'>
+            <ViewerPlaceholderAction
+              app={app}
+              canStart={Boolean(canStart)}
+              isStarting={Boolean(isStarting)}
+              toneClassName={viewerPlaceholder.toneClassName}
+              Icon={viewerPlaceholder.Icon}
+              showSpinner={viewerPlaceholder.showSpinner}
+              onStart={onStart}
+            />
+            <div className='flex flex-col gap-2'>
+              <h3 className='text-lg font-medium text-foreground'>{viewerPlaceholder.title}</h3>
+              <Visible when={!viewerPlaceholder.showProgress}>
+                <p className='text-sm text-foreground-muted [overflow-wrap:anywhere]'>
+                  {viewerPlaceholder.description}
+                </p>
+              </Visible>
+            </div>
+          </div>
+        )}
+        {actions}
         <Visible when={viewerPlaceholder.showProgress && !provisioningSteps}>
           <ImagePullProgress
             statusMessage={app?.statusMessage}

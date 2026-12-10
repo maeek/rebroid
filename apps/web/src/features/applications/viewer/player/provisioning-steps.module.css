@@ -1,0 +1,53 @@
+/* One segment per setup step. Finished segments fill from the left, the current one carries a sweeping highlight
+   while its work runs, and waiting segments stay as an empty track. */
+.segment {
+  position: relative;
+  overflow: hidden;
+  block-size: 0.25rem;
+  border-radius: 9999px;
+  background: hsl(var(--foreground) / 10%);
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: hsl(var(--primary));
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.segment[data-state='done'] .fill {
+  transform: scaleX(1);
+}
+
+.segment[data-state='current'] {
+  background: hsl(var(--primary) / 22%);
+}
+
+/* Without motion the current segment is half filled, so it still reads as under way. */
+.segment[data-state='current'] .fill {
+  transform: scaleX(0.5);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fill {
+    transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .segment[data-state='current'] .fill {
+    inset-inline: auto;
+    inline-size: 40%;
+    transform: none;
+    animation: sweep 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+}
+
+@keyframes sweep {
+  from {
+    inset-inline-start: -40%;
+  }
+  to {
+    inset-inline-start: 100%;
+  }
+}
