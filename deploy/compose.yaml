@@ -86,6 +86,7 @@ services:
     image: localhost/rebroid/display-sidecar:local
     container_name: rebroid-display-sidecar
     restart: unless-stopped
+    init: true
     environment:
       DISPLAY_WEBRTC_UDP_PORT: ${DISPLAY_WEBRTC_UDP_PORT:-40000}
       DISPLAY_WEBRTC_ICE_HOST:

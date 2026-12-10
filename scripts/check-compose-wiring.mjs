@@ -64,6 +64,8 @@ function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
   const { orchestrator, web, edge } = services;
   const display = services["display-sidecar"];
   const firewall = services["firewall-agent"];
+  // adb daemonizes its server; an init process reaps it instead of Node as PID 1.
+  assert.equal(display.init, true);
   assert.equal(orchestrator.environment.WEB_INTERNAL_URL, "http://web:3101");
   assert.equal(
     orchestrator.environment.OCR_SIDECAR_BASE_URL,
