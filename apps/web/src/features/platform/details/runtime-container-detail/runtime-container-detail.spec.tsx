@@ -194,7 +194,11 @@ describe('container resource details', () => {
 
   it('keeps the container header and last available log tail through a failed read and retry', async () => {
     const initial = Promise.withResolvers<ActionResult<PlatformContainerLog>>()
-    const log: PlatformContainerLog = { source: 'container', collectedAt: '2026-01-01', output: 'Ready to serve' }
+    const log: PlatformContainerLog = {
+      source: 'container',
+      collectedAt: '2026-01-01',
+      entries: [{ stream: 'stdout', timestamp: null, text: 'Ready to serve' }]
+    }
     vi.mocked(getPlatformContainerLogsAction)
       .mockResolvedValueOnce(actionOk(log))
       .mockResolvedValueOnce(actionError({ message: 'Docker unavailable', requestId: 'docker-ref' }))

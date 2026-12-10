@@ -35,8 +35,9 @@ export const orchestratorPlatformClient = {
     return emptyRequest<PlatformContainerSummary>(`/platform/docker/containers/${encodePathSegment(id)}/summary`)
   },
 
-  getPlatformContainerLogs(id: string, tail = 500) {
+  getPlatformContainerLogs(id: string, tail = 500, sinceSeconds: number | null = null) {
     const query = new URLSearchParams({ tail: String(tail) })
+    if (sinceSeconds !== null) query.set('sinceSeconds', String(sinceSeconds))
     return emptyRequest<PlatformContainerLog>(
       `/platform/docker/containers/${encodePathSegment(id)}/logs?${query.toString()}`
     )

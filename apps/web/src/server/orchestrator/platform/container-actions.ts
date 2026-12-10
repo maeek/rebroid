@@ -2,7 +2,7 @@
 
 import { runSafeAction } from '@/server/actions/safe-action'
 import { requireAdmin } from '@/server/auth/authorization'
-import { readContainerLogTail } from '@/shared/model/platform/container-log-tail'
+import { readContainerLogTail, readContainerLogWindow } from '@/shared/model/platform/container-log-tail'
 import { orchestratorPlatformClient } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
 import { runAuditedPlatformAction } from './platform-audit'
@@ -24,11 +24,19 @@ export const getPlatformContainerAction = async (id: string) => {
   return { ...details, container: container ?? details.container }
 }
 
-export const getPlatformContainerLogsAction = async (id: string, tail: number = 500) =>
+export const getPlatformContainerLogsAction = async (
+  id: string,
+  tail: number = 500,
+  sinceSeconds: number | null = null
+) =>
   runSafeAction(
     async () => {
       await requireAdmin()
-      return orchestratorPlatformClient.getPlatformContainerLogs(id, readContainerLogTail(tail))
+      return orchestratorPlatformClient.getPlatformContainerLogs(
+        id,
+        readContainerLogTail(tail),
+        readContainerLogWindow(sinceSeconds)
+      )
     },
     { fallbackMessage: 'Could not load container logs.', logLabel: 'getPlatformContainerLogsAction failed' }
   )

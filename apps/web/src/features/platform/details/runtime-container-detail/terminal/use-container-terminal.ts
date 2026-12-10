@@ -7,16 +7,17 @@ import type { Terminal } from '@xterm/xterm'
 export type TerminalStatus = 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error'
 const frameLimit = 16 * 1024
 const inputLimit = 64 * 1024
-export const terminalFontSizes = { min: 10, max: 20, initial: 13 } as const
+export const terminalFontSizes = { min: 10, max: 20, initial: 14 } as const
 
 export const useContainerTerminal = (id?: string, startedAt?: string) => {
   const host = useRef<HTMLDivElement>(null)
   const attempt = useRef<AbortController | null>(null)
   const terminalRef = useRef<{ terminal: Terminal; fit: FitAddon } | null>(null)
-  const lastUser = useRef('')
   const [status, setStatus] = useState<TerminalStatus>('idle')
   const [message, setMessage] = useState('')
   const [connectedAt, setConnectedAt] = useState<number | null>(null)
+  /** Whether a terminal screen is open, so its output stays visible after the session ends. */
+  const [hasScreen, setHasScreen] = useState(false)
   const [fontSize, setFontSizeState] = useState<number>(terminalFontSizes.initial)
 
   useEffect(() => () => attempt.current?.abort(), [])
@@ -24,7 +25,6 @@ export const useContainerTerminal = (id?: string, startedAt?: string) => {
   const connect = async (user: string) => {
     const element = host.current
     if (!id || !startedAt || !element) return
-    lastUser.current = user
     attempt.current?.abort()
     const controller = new AbortController()
     attempt.current = controller
@@ -37,6 +37,7 @@ export const useContainerTerminal = (id?: string, startedAt?: string) => {
       socket?.close()
       terminal?.dispose()
       terminalRef.current = null
+      setHasScreen(false)
     }
     signal.addEventListener('abort', close, { once: true })
     setStatus('connecting')
@@ -46,18 +47,33 @@ export const useContainerTerminal = (id?: string, startedAt?: string) => {
     try {
       const [{ Terminal }, { FitAddon }] = await Promise.all([import('@xterm/xterm'), import('@xterm/addon-fit')])
       if (signal.aborted) return
+      const style = getComputedStyle(element)
       const term = new Terminal({
         cursorBlink: true,
         disableStdin: true,
         scrollback: 2_000,
         screenReaderMode: true,
         fontSize,
-        fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace',
+        lineHeight: 1.5,
+        // The host uses the design system's monospace stack.
+        fontFamily: style.fontFamily,
         linkHandler: { activate: () => undefined },
         theme: {
-          background: getComputedStyle(element).backgroundColor,
-          foreground: getComputedStyle(element).color
+          background: style.backgroundColor,
+          foreground: style.color,
+          cursor: style.color,
+          selectionBackground: style.getPropertyValue('--terminal-selection').trim() || undefined
         }
+      })
+      // Ctrl+Shift+C and Ctrl+Shift+V copy and paste, as in desktop terminals; plain Ctrl+C stays an interrupt.
+      term.attachCustomKeyEventHandler(event => {
+        if (event.type !== 'keydown' || !event.ctrlKey || !event.shiftKey) return true
+        if (event.code === 'KeyC') {
+          const text = term.getSelection()
+          if (text) void navigator.clipboard?.writeText(text).catch(() => undefined)
+          return false
+        }
+        return event.code !== 'KeyV'
       })
       terminal = term
       const fit = new FitAddon()
@@ -65,6 +81,7 @@ export const useContainerTerminal = (id?: string, startedAt?: string) => {
       term.open(element)
       fit.fit()
       terminalRef.current = { terminal: term, fit }
+      setHasScreen(true)
       const url = new URL(`/terminal/docker/containers/${encodeURIComponent(id)}`, window.location.origin)
       url.protocol = 'wss:'
       url.searchParams.set('startedAt', startedAt)
@@ -174,9 +191,9 @@ export const useContainerTerminal = (id?: string, startedAt?: string) => {
     status,
     message,
     connectedAt,
+    hasScreen,
     fontSize,
     connect,
-    reconnect: () => connect(lastUser.current),
     disconnect,
     setFontSize,
     insert,

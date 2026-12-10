@@ -2,19 +2,23 @@
 
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { Notice } from '@/components/ui/notice'
+import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
+import { cn } from '@/lib/utils'
 import { getPlatformContainerLogsAction } from '@/server/orchestrator/platform/container-actions'
 import { actionError, type ActionError, type ActionResult } from '@/shared/actions/action-result'
 import {
   containerLogTailOptions,
+  containerLogWindowOptions,
   defaultContainerLogTail,
   readContainerLogTail,
-  type ContainerLogTail
+  readContainerLogWindow,
+  type ContainerLogTail,
+  type ContainerLogWindow
 } from '@/shared/model/platform/container-log-tail'
-import { LogsConsole } from '@/shared/ui/logs/logs-console'
+import { LogsConsole, LogsToggleButton } from '@/shared/ui/logs/logs-console'
 import { formatPlatformDate } from '@/shared/ui/platform/platform-detail-parts'
-import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
+import { formatUptime } from './container-detail-utils'
 import type { PlatformContainerLog } from '@/shared/contracts/platform'
 
 /** How often Follow reads the log tail again while the container runs. */
@@ -38,6 +42,7 @@ export const ContainerLogsSection = ({
   const [settled, setSettled] = useState<{ request: LogRequest; error?: ActionError }>()
   const [following, setFollowing] = useState(running)
   const [tail, setTail] = useState<ContainerLogTail>(defaultContainerLogTail)
+  const [logWindow, setLogWindow] = useState<ContainerLogWindow>(null)
   const request = refreshRequest?.initial === pendingLogs ? (refreshRequest?.result ?? pendingLogs) : pendingLogs
 
   useEffect(() => {
@@ -57,8 +62,8 @@ export const ContainerLogsSection = ({
   const pending = Boolean(request && settled?.request !== request)
   const failure = settled?.request === request ? settled?.error : undefined
 
-  const load = (lines: ContainerLogTail = tail) =>
-    setRefreshRequest({ initial: pendingLogs, result: getPlatformContainerLogsAction(containerId, lines) })
+  const load = (lines: ContainerLogTail = tail, since: ContainerLogWindow = logWindow) =>
+    setRefreshRequest({ initial: pendingLogs, result: getPlatformContainerLogsAction(containerId, lines, since) })
 
   const followTick = useEffectEvent(() => {
     if (!pending) load()
@@ -70,6 +75,7 @@ export const ContainerLogsSection = ({
     return () => clearInterval(timer)
   }, [following, running])
 
+  const live = following && running
   return (
     <ContainerLogsContent
       logs={logs}
@@ -77,79 +83,130 @@ export const ContainerLogsSection = ({
       loading={pending && !logs}
       isRefreshingLogs={pending}
       refreshLogs={
-        following && running
+        live
           ? undefined
           : () => {
               if (!pending) load()
             }
       }
       downloadName={`${containerName ?? containerId}-logs.txt`}
+      following={live}
       controls={
-        <ContainerLogsControls
-          following={following && running}
-          canFollow={running}
-          onFollowingChange={setFollowing}
+        <LogsToggleButton
+          pressed={live}
+          disabled={!running}
+          onClick={() => setFollowing(!live)}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              'size-1.5 rounded-full',
+              live ? 'bg-primary motion-safe:animate-pulse' : 'bg-foreground-subtle'
+            )}
+          />
+          {live ? 'Following' : 'Follow'}
+        </LogsToggleButton>
+      }
+      filters={
+        <ContainerLogsFilters
           tail={tail}
+          logWindow={logWindow}
           onTailChange={value => {
             setTail(value)
-            load(value)
+            load(value, logWindow)
+          }}
+          onWindowChange={value => {
+            setLogWindow(value)
+            load(tail, value)
           }}
         />
       }
-      following={following && running}
+      detail={`${windowLabel(logWindow)} · last ${tail.toLocaleString()} lines`}
     />
   )
 }
 
-const ContainerLogsControls = ({
-  following,
-  canFollow,
-  onFollowingChange,
-  tail,
-  onTailChange
-}: {
-  following: boolean
-  canFollow: boolean
-  onFollowingChange: (value: boolean) => void
-  tail: ContainerLogTail
-  onTailChange: (value: ContainerLogTail) => void
-}) => (
-  <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
-    <label
-      htmlFor='container-logs-follow'
-      className='flex items-center gap-2 text-sm text-foreground-muted'
-    >
-      <Switch
-        id='container-logs-follow'
-        checked={following}
-        disabled={!canFollow}
-        onCheckedChange={onFollowingChange}
-      />
-      Follow
-    </label>
-    <Select
-      value={String(tail)}
-      onValueChange={value => onTailChange(readContainerLogTail(Number(value)))}
-    >
-      <SelectTrigger
-        aria-label='Log lines'
-        className='h-9 w-fit min-w-36'
-      >
-        <SelectValue>Last {tail.toLocaleString()} lines</SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {containerLogTailOptions.map(option => (
-          <SelectItem
-            key={option}
-            value={String(option)}
-          >
-            Last {option.toLocaleString()} lines
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  </div>
+const windowLabel = (logWindow: ContainerLogWindow) =>
+  logWindow === null
+    ? 'All time'
+    : (containerLogWindowOptions.find(option => option.seconds === logWindow)?.label ?? 'All time')
+
+const FilterLabel = ({ label, children }: { label: string; children: ReactNode }) => (
+  <span className='flex items-center gap-1.5 text-xs text-foreground-muted'>
+    <span aria-hidden>{label}</span>
+    {children}
+  </span>
 )
+
+const ContainerLogsFilters = ({
+  tail,
+  logWindow,
+  onTailChange,
+  onWindowChange
+}: {
+  tail: ContainerLogTail
+  logWindow: ContainerLogWindow
+  onTailChange: (value: ContainerLogTail) => void
+  onWindowChange: (value: ContainerLogWindow) => void
+}) => (
+  <>
+    <FilterLabel label='Since'>
+      <Select
+        value={String(logWindow)}
+        onValueChange={value => onWindowChange(readContainerLogWindow(value === 'null' ? null : Number(value)))}
+      >
+        <SelectTrigger
+          aria-label='Log time window'
+          className='h-8 w-fit min-w-32'
+        >
+          <SelectValue>{windowLabel(logWindow)}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {containerLogWindowOptions.map(option => (
+            <SelectItem
+              key={String(option.seconds)}
+              value={String(option.seconds)}
+            >
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </FilterLabel>
+    <FilterLabel label='Tail'>
+      <Select
+        value={String(tail)}
+        onValueChange={value => onTailChange(readContainerLogTail(Number(value)))}
+      >
+        <SelectTrigger
+          aria-label='Log lines'
+          className='h-8 w-fit min-w-28'
+        >
+          <SelectValue>{tail.toLocaleString()} lines</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {containerLogTailOptions.map(option => (
+            <SelectItem
+              key={option}
+              value={String(option)}
+            >
+              {option.toLocaleString()} lines
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </FilterLabel>
+  </>
+)
+
+/** How long ago the newest line was written, from the log's own timestamps. */
+const newestLineAge = (logs?: PlatformContainerLog) => {
+  const newest = logs?.entries.findLast(entry => entry.timestamp)?.timestamp
+  if (!logs || !newest) return undefined
+  const seconds = Math.max(0, Math.round((Date.parse(logs.collectedAt) - Date.parse(newest)) / 1000))
+  if (Number.isNaN(seconds)) return undefined
+  return `newest ${formatUptime(seconds * 1000)} ago`
+}
 
 export const ContainerLogsContent = ({
   logs,
@@ -158,24 +215,29 @@ export const ContainerLogsContent = ({
   refreshLogs,
   loading = false,
   controls,
+  filters,
+  detail,
   following = false,
   downloadName
 }: {
-  logs?: { collectedAt: string; output: string }
+  logs?: PlatformContainerLog
   failure?: ActionError
   isRefreshingLogs?: boolean
   refreshLogs?: () => void
   loading?: boolean
   controls?: ReactNode
+  filters?: ReactNode
+  detail?: string
   following?: boolean
   downloadName?: string
 }) => {
+  const age = newestLineAge(logs)
   return (
-    <PlatformResourceSection
+    <Section
       aria-label='Logs'
       surface='plain'
       className='lg:flex-1'
-      contentClassName='gap-4 lg:flex-1'
+      contentClassName='gap-3 lg:flex-1'
     >
       {failure ? (
         <Notice
@@ -190,20 +252,21 @@ export const ContainerLogsContent = ({
       ) : null}
       <LogsConsole
         loading={loading}
-        log={logs}
+        log={logs ? { collectedAt: logs.collectedAt, entries: logs.entries } : undefined}
         isRefreshing={isRefreshingLogs}
         refreshResult={{ version: logs, succeeded: !failure }}
         onRefresh={refreshLogs}
         emptyMessage={failure ? 'Log output is unavailable.' : 'No logs returned for this container.'}
-        collectedAtPrefix='Collected'
-        formatCollectedAt={formatPlatformDate}
         controls={controls}
-        status={following ? `Following · every ${containerLogFollowIntervalMs / 1000} s` : undefined}
+        filters={filters}
+        live={following}
+        status={[following ? 'Following' : 'Paused', age].filter(Boolean).join(' · ')}
+        detail={detail ?? (logs ? `Collected ${formatPlatformDate(logs.collectedAt)}` : undefined)}
         downloadName={downloadName}
         followOutput={following}
-        className='lg:flex-1 lg:grid-rows-[auto_minmax(12rem,1fr)_auto]'
-        outputClassName='max-lg:h-[40dvh] max-lg:min-h-80 max-lg:max-h-[32rem] lg:[contain:size]'
+        className='lg:flex-1'
+        outputClassName='max-lg:h-[50dvh] max-lg:min-h-80 lg:[contain:size]'
       />
-    </PlatformResourceSection>
+    </Section>
   )
 }
