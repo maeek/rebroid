@@ -1,18 +1,16 @@
 'use client'
 
-import { ReactNode, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
   IconArrowDown,
   IconChevronDown,
   IconChevronUp,
   IconDownload,
   IconRefresh,
-  IconSearch,
-  IconTextWrap
+  IconSearch
 } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
-import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -20,38 +18,41 @@ import { useFollowOutput } from '@/hooks/use-follow-output'
 import { useRefreshConfirmation, type RefreshResult } from '@/hooks/use-refresh-confirmation'
 import { formatDateLocale } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { StateIllustration } from '@/shared/ui/state-illustration'
-import { parseLogOutput } from './ansi-log-output'
+import { formatLogTime, lineToText, toConsoleLines, type LogStream, type LogsConsoleLine } from './log-lines'
 import { findLogMatches, highlightLine, maxLogMatches, type LogMatch } from './log-search'
 
 type LogsConsoleEntry = {
   collectedAt: string
-  output: string
+  /** Raw text; split into lines here. */
+  output?: string
+  /** Lines that already carry their stream and timestamp. Takes precedence over `output`. */
+  entries?: LogsConsoleLine[]
 }
 
 const IconToolButton = ({
   label,
-  pressed,
   disabled,
   onClick,
+  className,
+  variant = 'ghost',
   children
 }: {
   label: string
-  pressed?: boolean
   disabled?: boolean
   onClick: () => void
+  className?: string
+  variant?: 'ghost' | 'outline'
   children: ReactNode
 }) => (
   <Tooltip>
     <TooltipTrigger asChild>
       <Button
         type='button'
-        variant='ghost'
-        size='icon-md'
+        variant={variant}
+        size='icon-sm'
         aria-label={label}
-        aria-pressed={pressed}
         disabled={disabled}
-        className='aria-pressed:bg-control-border aria-pressed:text-foreground'
+        className={className}
         onClick={onClick}
       >
         {children}
@@ -59,6 +60,37 @@ const IconToolButton = ({
     </TooltipTrigger>
     <TooltipContent>{label}</TooltipContent>
   </Tooltip>
+)
+
+/** A pressed-state button for view options, tinted while on. */
+export const LogsToggleButton = ({
+  pressed,
+  onClick,
+  tone = 'primary',
+  disabled,
+  children
+}: {
+  pressed: boolean
+  onClick: () => void
+  tone?: 'primary' | 'danger'
+  disabled?: boolean
+  children: ReactNode
+}) => (
+  <Button
+    type='button'
+    variant='outline'
+    size='sm'
+    aria-pressed={pressed}
+    disabled={disabled}
+    onClick={onClick}
+    className={cn(
+      'tabular-nums',
+      tone === 'primary' && 'aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-primary',
+      tone === 'danger' && 'aria-pressed:border-danger/40 aria-pressed:bg-danger/10 aria-pressed:text-danger'
+    )}
+  >
+    {children}
+  </Button>
 )
 
 const downloadText = (text: string, fileName: string) => {
@@ -71,11 +103,19 @@ const downloadText = (text: string, fileName: string) => {
   setTimeout(() => URL.revokeObjectURL(url), 0)
 }
 
-const lineCount = (count: number) => `${count.toLocaleString()} ${count === 1 ? 'line' : 'lines'}`
+const formatLineCount = (count: number) => `${count.toLocaleString()} ${count === 1 ? 'line' : 'lines'}`
+
+const lineGrid = (lineNumbers: boolean, timestamps: boolean) => {
+  if (lineNumbers && timestamps) return 'grid-cols-[3.25rem_auto_minmax(0,1fr)]'
+  if (lineNumbers) return 'grid-cols-[3.25rem_minmax(0,1fr)]'
+  if (timestamps) return 'grid-cols-[auto_minmax(0,1fr)]'
+  return 'grid-cols-[minmax(0,1fr)]'
+}
 
 export const LogsConsole = ({
   loading = false,
   controls,
+  filters,
   log,
   isRefreshing = false,
   onRefresh,
@@ -91,10 +131,15 @@ export const LogsConsole = ({
   showCollectedAt = true,
   downloadName = 'logs.txt',
   lineNumbers = true,
-  status
+  live = false,
+  status,
+  detail
 }: {
   loading?: boolean
+  /** Controls at the start of the toolbar, such as Follow. */
   controls?: ReactNode
+  /** Controls after the search, such as a time window or line count. */
+  filters?: ReactNode
   log?: LogsConsoleEntry
   isRefreshing?: boolean
   onRefresh?: () => void
@@ -112,17 +157,38 @@ export const LogsConsole = ({
   /** File name for the Download button. */
   downloadName?: string
   lineNumbers?: boolean
-  /** Extra text for the status bar, such as how the tail is limited. */
+  /** Marks the output as updating on its own, with a live dot in the status bar. */
+  live?: boolean
+  /** Text before the line count in the status bar, such as how often it updates. */
   status?: ReactNode
+  /** Text at the end of the status bar. Defaults to when the log was collected. */
+  detail?: ReactNode
 }) => {
-  const output = log?.output || ''
-  const parsed = useMemo(() => parseLogOutput(output), [output])
-  const { outputRef, onScroll, isAtBottom, scrollToLatest } = useFollowOutput<HTMLPreElement>(output, followOutput)
-  const refreshConfirmation = useRefreshConfirmation(isRefreshing, refreshResult)
+  const lines = useMemo(() => toConsoleLines(log), [log])
+  const hasStreams = Boolean(log?.entries?.length)
+  const hasTimestamps = useMemo(() => lines.some(line => line.timestamp), [lines])
+  const [hiddenStreams, setHiddenStreams] = useState<ReadonlySet<LogStream>>(() => new Set())
+  const [showTimestamps, setShowTimestamps] = useState(true)
   const [wrap, setWrap] = useState(false)
+  const visible = useMemo(
+    () => (hiddenStreams.size ? lines.filter(line => !line.stream || !hiddenStreams.has(line.stream)) : lines),
+    [lines, hiddenStreams]
+  )
+  const streamCounts = useMemo(() => {
+    const counts = { stdout: 0, stderr: 0 }
+    for (const line of lines) if (line.stream) counts[line.stream] += 1
+    return counts
+  }, [lines])
+  const timestamps = hasTimestamps && showTimestamps
+  const visibleText = useMemo(() => visible.map(line => lineToText(line, timestamps)).join('\n'), [visible, timestamps])
+  const collectedAt = useMemo(() => new Date(log?.collectedAt ?? 0), [log?.collectedAt])
+
+  const { outputRef, onScroll, isAtBottom, scrollToLatest } = useFollowOutput<HTMLPreElement>(visibleText, followOutput)
+  const refreshConfirmation = useRefreshConfirmation(isRefreshing, refreshResult)
   const [query, setQuery] = useState('')
   const search = useDeferredValue(query.trim())
-  const matches = useMemo(() => findLogMatches(parsed.lines, search), [parsed.lines, search])
+  const segments = useMemo(() => visible.map(line => line.segments), [visible])
+  const matches = useMemo(() => findLogMatches(segments, search), [segments, search])
   const [selected, setSelected] = useState(0)
   const current = matches.length ? Math.min(selected, matches.length - 1) : -1
   const currentMark = useRef<HTMLElement | null>(null)
@@ -159,45 +225,64 @@ export const LogsConsole = ({
     }
   }
 
-  const hasText = Boolean(parsed.text)
+  const toggleStream = (stream: LogStream) =>
+    setHiddenStreams(previous => {
+      const next = new Set(previous)
+      if (next.has(stream)) next.delete(stream)
+      else next.add(stream)
+      return next
+    })
+
+  const hasText = visible.length > 0
   const matchLabel = matches.length >= maxLogMatches ? `${maxLogMatches}+` : String(matches.length)
+  const lineSummary =
+    visible.length === lines.length
+      ? formatLineCount(lines.length)
+      : `${visible.length.toLocaleString()} of ${formatLineCount(lines.length)}`
+  let endDetail = detail
+  if (endDetail === undefined && log?.collectedAt && showCollectedAt) {
+    endDetail = `${collectedAtPrefix} ${(formatCollectedAt ?? formatDateLocale)(log.collectedAt)}`
+  }
 
   return (
-    <div className={cn('grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-3', className)}>
-      <div className='flex flex-wrap items-end justify-between gap-2'>
-        {controls ? <div className='min-w-0 flex-1'>{controls}</div> : null}
-        <div className='ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1 max-sm:w-full max-sm:justify-between'>
-          <div className='relative min-w-0 max-sm:flex-1'>
-            <IconSearch
-              aria-hidden
-              className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-foreground-muted'
-            />
-            <Input
-              type='search'
-              aria-label='Search logs'
-              placeholder='Search'
-              value={query}
-              disabled={loading}
-              onChange={event => {
-                setQuery(event.target.value)
-                setSelected(0)
-                setJump(value => value + 1)
-              }}
-              onKeyDown={onSearchKeyDown}
-              className={cn('w-56 pl-9 max-sm:w-full', search && 'pr-16')}
-            />
-            {search ? (
-              <span
-                aria-live='polite'
-                className='pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-foreground-muted tabular-nums'
-              >
-                {matches.length ? `${current + 1}/${matchLabel}` : 'No matches'}
-              </span>
-            ) : null}
-          </div>
+    <div className={cn('flex min-h-0 min-w-0 flex-col gap-3', className)}>
+      <div
+        role='toolbar'
+        aria-label='Log controls'
+        className='flex flex-wrap items-center gap-2 rounded-panel bg-surface-panel p-2'
+      >
+        {controls}
+        <div className='flex h-8 min-w-0 flex-[1_1_16rem] items-center gap-1 rounded-control border border-control-border bg-background pr-0.5 pl-2.5 focus-within:border-primary/50 sm:max-w-96'>
+          <IconSearch
+            aria-hidden
+            className='size-3.5 shrink-0 text-foreground-muted'
+          />
+          <input
+            type='search'
+            aria-label='Search logs'
+            placeholder='Search'
+            value={query}
+            disabled={loading}
+            onChange={event => {
+              setQuery(event.target.value)
+              setSelected(0)
+              setJump(value => value + 1)
+            }}
+            onKeyDown={onSearchKeyDown}
+            className='h-full min-w-0 flex-1 bg-transparent font-mono text-sm outline-none placeholder:font-sans placeholder:text-foreground-muted'
+          />
+          {search ? (
+            <span
+              aria-live='polite'
+              className='shrink-0 px-1 text-xs whitespace-nowrap text-foreground-muted tabular-nums'
+            >
+              {matches.length ? `${current + 1} of ${matchLabel}` : 'No matches'}
+            </span>
+          ) : null}
           <IconToolButton
             label='Previous match'
             disabled={!matches.length}
+            className='size-7'
             onClick={() => step(-1)}
           >
             <IconChevronUp
@@ -208,6 +293,7 @@ export const LogsConsole = ({
           <IconToolButton
             label='Next match'
             disabled={!matches.length}
+            className='size-7'
             onClick={() => step(1)}
           >
             <IconChevronDown
@@ -215,93 +301,143 @@ export const LogsConsole = ({
               className='size-4'
             />
           </IconToolButton>
-          <IconToolButton
-            label='Wrap lines'
-            pressed={wrap}
-            onClick={() => setWrap(value => !value)}
-          >
-            <IconTextWrap
-              aria-hidden
-              className='size-4'
-            />
-          </IconToolButton>
-          <IconToolButton
-            label='Download'
-            disabled={loading || !hasText}
-            onClick={() => downloadText(parsed.text, downloadName)}
-          >
-            <IconDownload
-              aria-hidden
-              className='size-4'
-            />
-          </IconToolButton>
-          <CopyButton
-            size='md'
-            variant='ghost'
-            value={parsed.text}
-            disabled={loading || !hasText}
-          />
-          {onRefresh ? (
-            <MutationButton
-              type='button'
-              variant='ghost'
-              disabled={loading || refreshDisabled}
-              pending={isRefreshing}
-              pendingLabel='Refresh'
-              success={refreshResult ? refreshConfirmation.confirmed : undefined}
-              successLabel='Updated'
-              onClick={() => {
-                refreshConfirmation.begin()
-                onRefresh()
-              }}
-            >
-              <IconRefresh
-                aria-hidden
-                className='size-4'
-              />
-              Refresh
-            </MutationButton>
-          ) : null}
         </div>
+        {hasStreams ? (
+          <div
+            role='group'
+            aria-label='Streams'
+            className='flex gap-1'
+          >
+            <LogsToggleButton
+              pressed={!hiddenStreams.has('stdout')}
+              onClick={() => toggleStream('stdout')}
+            >
+              stdout {streamCounts.stdout.toLocaleString()}
+            </LogsToggleButton>
+            <LogsToggleButton
+              tone='danger'
+              pressed={!hiddenStreams.has('stderr')}
+              onClick={() => toggleStream('stderr')}
+            >
+              stderr {streamCounts.stderr.toLocaleString()}
+            </LogsToggleButton>
+          </div>
+        ) : null}
+        <span
+          aria-hidden
+          className='flex-1 max-md:hidden'
+        />
+        {filters}
+        {hasTimestamps ? (
+          <LogsToggleButton
+            pressed={showTimestamps}
+            onClick={() => setShowTimestamps(value => !value)}
+          >
+            Timestamps
+          </LogsToggleButton>
+        ) : null}
+        <LogsToggleButton
+          pressed={wrap}
+          onClick={() => setWrap(value => !value)}
+        >
+          Wrap
+        </LogsToggleButton>
+        <CopyButton
+          iconOnly
+          variant='outline'
+          value={visibleText}
+          disabled={loading || !hasText}
+        />
+        <IconToolButton
+          label='Download'
+          disabled={loading || !hasText}
+          variant='outline'
+          onClick={() => downloadText(visibleText, downloadName)}
+        >
+          <IconDownload
+            aria-hidden
+            className='size-4'
+          />
+        </IconToolButton>
+        {onRefresh ? (
+          <MutationButton
+            type='button'
+            variant='outline'
+            size='sm'
+            disabled={loading || refreshDisabled}
+            pending={isRefreshing}
+            pendingLabel='Refresh'
+            success={refreshResult ? refreshConfirmation.confirmed : undefined}
+            successLabel='Updated'
+            onClick={() => {
+              refreshConfirmation.begin()
+              onRefresh()
+            }}
+          >
+            <IconRefresh
+              aria-hidden
+              className='size-4'
+            />
+            Refresh
+          </MutationButton>
+        ) : null}
       </div>
-      <div className='relative grid min-h-0 min-w-0'>
+      <div className='relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-panel bg-terminal text-terminal-foreground'>
         <pre
           ref={outputRef}
           onScroll={onScroll}
           aria-label={outputLabel}
           tabIndex={loading ? undefined : 0}
           className={cn(
-            'relative min-h-0 overflow-auto transform-gpu rounded-control border border-surface-border/45 bg-surface-band/55 py-3 font-mono text-xs leading-5 text-foreground-muted [counter-reset:log-line] supports-[backdrop-filter]:bg-background/34',
-            lineNumbers && hasText ? 'pr-4' : 'px-4',
+            'min-h-0 flex-1 overflow-auto py-2.5 font-mono text-[0.8125rem] leading-[1.3125rem] outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset',
             outputClassName,
             wrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'
           )}
         >
           {loading ? (
-            <Skeleton
-              as='span'
-              className='block h-4 w-96 max-w-full'
-            />
+            <span className='flex flex-col gap-2 px-4 py-1'>
+              <Skeleton
+                as='span'
+                className='block h-3.5 w-96 max-w-full bg-terminal-control'
+              />
+              <Skeleton
+                as='span'
+                className='block h-3.5 w-72 max-w-full bg-terminal-control'
+              />
+            </span>
           ) : null}
           {!loading && hasText
-            ? parsed.lines.map((line, index) => {
+            ? visible.map((line, index) => {
                 const lineMatches = matchesByLine.get(index) ?? []
                 const pieces = highlightLine(
-                  line,
+                  line.segments,
                   lineMatches.map(match => ({ start: match.start, end: match.end, current: match.index === current }))
                 )
+                const stderr = line.stream === 'stderr'
                 return (
                   <span
-                    key={index}
+                    key={line.number}
+                    data-stream={line.stream}
+                    data-line={lineNumbers ? line.number : undefined}
                     className={cn(
-                      'block min-h-5 [counter-increment:log-line]',
+                      'grid min-h-[1.3125rem] gap-x-3 px-4',
+                      // Numbers come from an attribute so they stay out of copied text and the accessible name.
                       lineNumbers &&
-                        'grid grid-cols-[3.5rem_minmax(0,1fr)] before:pr-3 before:text-right before:text-foreground-subtle before:select-none before:content-[counter(log-line)]',
+                        'before:text-right before:text-terminal-subtle before:tabular-nums before:select-none before:content-[attr(data-line)]',
+                      lineGrid(lineNumbers, timestamps),
                       wrap ? 'w-full' : 'w-max min-w-full',
-                      lineMatches.length > 0 && 'bg-warning/5'
+                      stderr && 'bg-terminal-danger-row'
                     )}
                   >
-                    <span className='min-w-0'>
+                    {timestamps ? (
+                      <span
+                        title={line.timestamp ?? undefined}
+                        className='text-terminal-muted/80 tabular-nums select-none'
+                      >
+                        {line.timestamp ? formatLogTime(line.timestamp, collectedAt) : ''}
+                      </span>
+                    ) : null}
+                    <span className={cn('min-w-0', stderr && 'text-terminal-danger')}>
                       {pieces.map((piece, pieceIndex) =>
                         piece.match ? (
                           <mark
@@ -311,7 +447,7 @@ export const LogsConsole = ({
                             }
                             data-current={piece.match === 'current' || undefined}
                             style={piece.style}
-                            className='rounded-[2px] bg-warning/30 text-inherit data-current:bg-warning data-current:text-warning-foreground'
+                            className='rounded-[3px] bg-terminal-match px-px text-terminal-match-foreground data-current:bg-terminal-match-current data-current:text-terminal-match-current-foreground'
                           >
                             {piece.content}
                           </mark>
@@ -332,18 +468,13 @@ export const LogsConsole = ({
               })
             : null}
           {!loading && !hasText ? (
-            <span className='flex items-center gap-2 px-4 whitespace-normal'>
-              <StateIllustration
-                kind='activity'
-                size='inline'
-                align='start'
-              />
-              {emptyMessage}
+            <span className='block px-4 py-1 whitespace-normal text-terminal-muted'>
+              {lines.length ? 'All lines are hidden by the stream filters.' : emptyMessage}
             </span>
           ) : null}
         </pre>
         {!loading && !isAtBottom ? (
-          <div className='pointer-events-none absolute inset-x-0 bottom-3 flex justify-center'>
+          <div className='pointer-events-none absolute inset-x-0 bottom-12 flex justify-center'>
             <Button
               size='sm'
               variant='secondary'
@@ -361,20 +492,23 @@ export const LogsConsole = ({
             </Button>
           </div>
         ) : null}
-      </div>
-      {log || status ? (
-        <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-foreground-muted'>
-          <span className='flex flex-wrap gap-x-2'>
-            {log ? <span>{lineCount(parsed.lines.length)}</span> : null}
-            {status ? <span>{status}</span> : null}
-          </span>
-          {log && showCollectedAt ? (
-            <span>
-              {collectedAtPrefix} {log.collectedAt ? (formatCollectedAt ?? formatDateLocale)(log.collectedAt) : ''}
+        {log || status || endDetail ? (
+          <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-terminal-border bg-terminal-bar px-4 py-2 text-xs text-terminal-muted'>
+            <span className='flex flex-wrap items-center gap-x-2'>
+              {live ? (
+                <span
+                  aria-hidden
+                  className='size-1.5 rounded-full bg-terminal-prompt motion-safe:animate-pulse'
+                />
+              ) : null}
+              {status ? <span>{status}</span> : null}
+              {status && log ? <span aria-hidden>·</span> : null}
+              {log ? <span className='tabular-nums'>{lineSummary}</span> : null}
             </span>
-          ) : null}
-        </div>
-      ) : null}
+            {endDetail ? <span className='tabular-nums'>{endDetail}</span> : null}
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 }

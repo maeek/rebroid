@@ -75,3 +75,6 @@ export const parseLogOutput = (output: string): ParsedLog => {
     )
   }
 }
+
+/** Parses one log line on its own, for logs that arrive already split into lines. */
+export const parseLogLine = (line: string): LogSegment[] => parseLogOutput(line).lines.flat()

@@ -125,17 +125,43 @@ describe('LogsConsole', () => {
     const marks = () => within(output).getAllByText(/^error$/i, { selector: 'mark' })
     expect(marks()).toHaveLength(2)
     expect(marks()[0]).toHaveAttribute('data-current', 'true')
-    expect(screen.getByText('1/2')).toBeVisible()
+    expect(screen.getByText('1 of 2')).toBeVisible()
     fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Search logs' }), { key: 'Enter' })
-    expect(screen.getByText('2/2')).toBeVisible()
+    expect(screen.getByText('2 of 2')).toBeVisible()
     expect(marks()[1]).toHaveAttribute('data-current', 'true')
     fireEvent.click(screen.getByRole('button', { name: 'Previous match' }))
-    expect(screen.getByText('1/2')).toBeVisible()
+    expect(screen.getByText('1 of 2')).toBeVisible()
 
     expect(output).toHaveClass('whitespace-pre')
-    fireEvent.click(screen.getByRole('button', { name: 'Wrap lines' }))
-    expect(screen.getByRole('button', { name: 'Wrap lines' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Wrap' }))
+    expect(screen.getByRole('button', { name: 'Wrap' })).toHaveAttribute('aria-pressed', 'true')
     expect(output).toHaveClass('whitespace-pre-wrap')
+  })
+
+  it('filters lines by stream and shows recorded times', () => {
+    render(
+      <LogsConsole
+        emptyMessage='No logs'
+        log={{
+          collectedAt: '2026-11-08T10:00:05Z',
+          entries: [
+            { stream: 'stdout', timestamp: '2026-11-08T10:00:00.250Z', text: 'servicemanager started' },
+            { stream: 'stderr', timestamp: '2026-11-08T10:00:01Z', text: 'could not open /dev/hwbinder' }
+          ]
+        }}
+      />
+    )
+    const output = screen.getByLabelText('Log output')
+    expect(within(output).getByText('could not open /dev/hwbinder')).toBeVisible()
+    expect(within(output).getByTitle('2026-11-08T10:00:00.250Z')).toHaveTextContent(/\.250$/)
+
+    fireEvent.click(screen.getByRole('button', { name: 'stderr 1' }))
+    expect(screen.getByRole('button', { name: 'stderr 1' })).toHaveAttribute('aria-pressed', 'false')
+    expect(within(output).queryByText('could not open /dev/hwbinder')).toBeNull()
+    expect(screen.getByText('1 of 2 lines')).toBeVisible()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Timestamps' }))
+    expect(within(output).queryByTitle('2026-11-08T10:00:00.250Z')).toBeNull()
   })
 
   it('downloads the visible text', () => {
