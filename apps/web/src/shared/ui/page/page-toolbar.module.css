@@ -401,22 +401,53 @@
   color: hsl(var(--primary));
 }
 
+/* Grids: a pill that hugs its count and actions, centered under the grid whether the parent is a grid or a flex column. */
 .floatingSelectionBar {
   position: sticky;
   z-index: 20;
   inset-block-end: calc(var(--console-bottom-inset, 0px) + 1rem);
   display: flex;
   justify-self: center;
+  align-self: center;
   box-sizing: border-box;
+  inline-size: fit-content;
   max-inline-size: min(100%, 40rem);
+  margin-inline: auto;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+  gap: 0.25rem;
+  padding: 0.25rem;
   border: 1px solid hsl(var(--surface-border) / 0.6);
   border-radius: 999px;
   background-color: hsl(var(--surface-elevated));
   box-shadow: var(--shadow-floating);
   color: hsl(var(--foreground));
+}
+
+.floatingSelectionCount {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  block-size: var(--page-header-control-visual-size);
+  padding-inline: 0.875rem;
+  border-radius: 999px;
+  background-color: hsl(var(--primary) / 0.14);
+  color: hsl(var(--primary));
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.floatingSelectionDivider {
+  flex: none;
+  inline-size: 1px;
+  block-size: 1.25rem;
+  margin-inline: 0.25rem;
+  background-color: hsl(var(--surface-border));
+}
+
+.floatingSelectionBar .selectionActions {
+  padding-inline: 0;
 }
 
 /* Idle, the bar only keeps its live region for screen readers; it must not take room below the grid. */
@@ -433,7 +464,25 @@
 }
 
 .floatingSelectionBar [data-slot='button'] {
+  block-size: var(--page-header-control-visual-size);
+  min-block-size: var(--page-header-control-visual-size);
+  padding-inline: 0.875rem;
   border-radius: 999px;
+}
+
+/* Phones: the bar sizes to its content, so tighter padding keeps a typical two-action bar inside the screen. */
+@media (width < 40rem) {
+  .floatingSelectionCount {
+    padding-inline: 0.625rem;
+  }
+
+  .floatingSelectionDivider {
+    margin-inline: 0;
+  }
+
+  .floatingSelectionBar [data-slot='button'] {
+    padding-inline: 0.625rem;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

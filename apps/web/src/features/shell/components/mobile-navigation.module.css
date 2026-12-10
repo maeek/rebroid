@@ -58,3 +58,38 @@
     display: none;
   }
 }
+
+/*
+ * A takeover bar (mobile-chrome-takeover.module.css) borrows this container: the bar stays put while its tabs slide up
+ * and out, and the takeover's own content slides in on top of the same surface.
+ */
+:global(body:has([data-mobile-chrome-takeover])) .bar {
+  pointer-events: none;
+}
+
+:global(body:has([data-mobile-chrome-takeover])) .bar > :not(.glow) {
+  translate: 0 -0.75rem;
+  opacity: 0;
+  visibility: hidden;
+}
+
+:global(body:has([data-mobile-chrome-takeover])) .bar > .glow {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar > :not(.glow) {
+    transition:
+      color 150ms ease-out,
+      translate 260ms cubic-bezier(0.2, 0.75, 0.25, 1),
+      opacity 180ms ease-out,
+      visibility 0s;
+  }
+
+  :global(body:has([data-mobile-chrome-takeover])) .bar > :not(.glow) {
+    transition:
+      translate 260ms cubic-bezier(0.2, 0.75, 0.25, 1),
+      opacity 140ms ease-out,
+      visibility 0s 260ms;
+  }
+}

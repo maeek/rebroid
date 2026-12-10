@@ -1,0 +1,54 @@
+/*
+ * A bar that takes over the mobile navigation: while any element carries data-mobile-chrome-takeover, the navigation
+ * keeps its container but slides its tabs away (see mobile-navigation.module.css), and the element marked .dock sits
+ * exactly on that container, at its height, with its content sliding in. The navigation paints the surface, so .surface
+ * only drops the bar's own border, background and shadow. Above the mobile layout both classes do nothing.
+ *
+ * The doubled class outranks each bar's own positioning and surface rules, whichever stylesheet loads last.
+ */
+@media (width < 64rem) {
+  .dock.dock[data-mobile-chrome-takeover] {
+    position: fixed;
+    inset-inline: 0.75rem;
+    inset-block: auto calc(0.5rem + env(safe-area-inset-bottom));
+    z-index: 41;
+    box-sizing: border-box;
+    /* Self-alignment would size a fixed box to its content instead of between its insets. */
+    justify-self: normal;
+    align-self: normal;
+    inline-size: auto;
+    max-inline-size: 28rem;
+    block-size: var(--mobile-navigation-height);
+    margin: 0 auto;
+    overflow: clip;
+    border-radius: var(--radius-overlay);
+    animation: none;
+  }
+
+  /* A surface inside the dock fills it; a dock that is its own surface already has the navigation's height. */
+  .dock[data-mobile-chrome-takeover] .surface.surface {
+    box-sizing: border-box;
+    block-size: 100%;
+  }
+
+  :is(.dock[data-mobile-chrome-takeover] .surface, .dock[data-mobile-chrome-takeover].surface).surface {
+    border-color: transparent;
+    border-radius: var(--radius-overlay);
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dock.dock[data-mobile-chrome-takeover] > * {
+      animation: takeover-content-in 260ms cubic-bezier(0.2, 0.75, 0.25, 1);
+    }
+  }
+}
+
+@keyframes takeover-content-in {
+  from {
+    opacity: 0;
+    translate: 0 100%;
+  }
+}
