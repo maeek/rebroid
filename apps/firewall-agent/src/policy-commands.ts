@@ -19,6 +19,35 @@ export class FirewallPolicyRecoveryPendingError extends Error {
   }
 }
 
+/**
+ * Restores committed rules at startup and keeps retrying with backoff until it succeeds, so a
+ * transient failure (the xtables lock, the engine still creating its chains) does not leave the
+ * agent unavailable until someone restarts it. Kernel rules from an earlier run stay in place meanwhile.
+ */
+export const keepRestoringPolicies = (
+  restore: () => FirewallPolicyRecovery,
+  {
+    initialDelayMs = 1_000,
+    maxDelayMs = 60_000,
+    onFailure = (_error: unknown, _retryInMs: number) => {},
+    schedule = (retry: () => void, delayMs: number) => {
+      setTimeout(retry, delayMs);
+    },
+  } = {},
+) => {
+  let recovery = restore();
+  const attempt = (delayMs: number) => {
+    if (recovery.commands) return;
+    onFailure(recovery.error, delayMs);
+    schedule(() => {
+      recovery = restore();
+      attempt(Math.min(delayMs * 2, maxDelayMs));
+    }, delayMs);
+  };
+  attempt(initialDelayMs);
+  return () => recovery;
+};
+
 export class FirewallPolicyCommands {
   private needsRecovery = false;
 

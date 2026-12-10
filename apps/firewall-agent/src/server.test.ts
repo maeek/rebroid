@@ -8,7 +8,10 @@ import { PassThrough } from "node:stream";
 import { createFirewallAgentConfig } from "./config";
 import type { FirewallPolicy } from "@rebroid/firewall-policy-core/policy";
 import type { FirewallAdapter } from "./firewall";
-import { FirewallPolicyCommands } from "./policy-commands";
+import {
+  FirewallPolicyCommands,
+  keepRestoringPolicies,
+} from "./policy-commands";
 import { FirewallPolicyStore } from "./policy-store";
 import { createFirewallAgentServer } from "./server";
 
@@ -258,6 +261,47 @@ test("server reports failed recovery and rejects authenticated policy commands",
   assert.deepEqual(await requestAgent(server, "PUT", "/v1/reconcile"), {
     status: 503,
     body: { message },
+  });
+});
+
+test("startup restoration retries with backoff and the server becomes ready once it succeeds", async (context) => {
+  const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
+  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  const store = new FirewallPolicyStore(join(directory, "policies.json"));
+  let failures = 3;
+  const backend: FirewallAdapter = {
+    ...adapter,
+    reconcile() {
+      if (failures-- > 0) throw new Error("xtables lock is busy");
+    },
+  };
+  const pending: Array<() => void> = [];
+  const delays: number[] = [];
+  const recovery = keepRestoringPolicies(
+    () => FirewallPolicyCommands.restore(store, () => backend),
+    {
+      initialDelayMs: 1_000,
+      maxDelayMs: 3_000,
+      onFailure: (_error, delayMs) => delays.push(delayMs),
+      schedule: (retry) => pending.push(retry),
+    },
+  );
+  const server = createFirewallAgentServer({
+    getSecret: () => "secret",
+    recovery,
+  });
+
+  assert.equal((await requestAgent(server, "GET", "/v1/health")).status, 503);
+  while (pending.length) pending.shift()!();
+  assert.deepEqual(delays, [1_000, 2_000, 3_000]);
+  assert.deepEqual(await requestAgent(server, "GET", "/v1/health"), {
+    status: 200,
+    body: {
+      ok: true,
+      status: "healthy",
+      adapter: "test",
+      message: "Firewall agent is ready.",
+    },
   });
 });
 

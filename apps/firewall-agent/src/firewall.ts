@@ -39,6 +39,8 @@ class ExecFileFirewallCommandRunner implements FirewallCommandRunner {
         output: execFileSync(binary, args, {
           encoding: "utf8",
           input: options.input,
+          // Hosts with large third-party rule sets list more than Node's 1 MiB default.
+          maxBuffer: 64 * 1024 * 1024,
           stdio: ["pipe", "pipe", "pipe"],
         }),
       };
@@ -84,8 +86,10 @@ export class IptablesAdapter implements FirewallAdapter {
       }
       activeChains.add(chain);
       declarations.push(`:${chain} - [0:0]`);
+      // Allowed traffic returns to the engine's own forwarding rules. ACCEPT here would end FORWARD
+      // and skip Docker's isolation between networks, letting a restricted device reach other devices.
       for (const cidr of policy.allowCidrs) {
-        updates.push(`-A ${chain} -d ${cidr} -j ACCEPT`);
+        updates.push(`-A ${chain} -d ${cidr} -j RETURN`);
       }
       updates.push(
         `-A ${chain} -j REJECT`,
@@ -181,11 +185,15 @@ export const detectAdapter = (
   if (requested === "nftables") return new NftablesAdapter(runner);
   if (requested !== "auto")
     throw new Error(`Unsupported firewall adapter: ${requested}`);
-  if (runner.run("iptables", ["-S", "DOCKER-USER"], { ignoreFailure: true }).ok)
+  // Wait for the xtables lock so a busy engine at boot does not select the wrong backend.
+  const iptablesHas = (chain: string) =>
+    runner.run("iptables", ["--wait", IPTABLES_LOCK_WAIT, "-S", chain], {
+      ignoreFailure: true,
+    }).ok;
+  if (iptablesHas("DOCKER-USER"))
     return new IptablesAdapter("DOCKER-USER", runner);
   if (runner.run("nft", ["list", "tables"], { ignoreFailure: true }).ok)
     return new NftablesAdapter(runner);
-  if (runner.run("iptables", ["-S", "FORWARD"], { ignoreFailure: true }).ok)
-    return new IptablesAdapter("FORWARD", runner);
+  if (iptablesHas("FORWARD")) return new IptablesAdapter("FORWARD", runner);
   throw new Error("No supported host firewall backend was detected.");
 };

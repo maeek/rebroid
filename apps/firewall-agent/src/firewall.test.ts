@@ -101,7 +101,7 @@ test("forwarding jumps are replaced atomically before unused chains are removed"
         "*filter",
         ":REBROID_FW - [0:0]",
         ":RB_APP_APP1 - [0:0]",
-        "-A RB_APP_APP1 -d 10.0.0.0/8 -j ACCEPT",
+        "-A RB_APP_APP1 -d 10.0.0.0/8 -j RETURN",
         "-A RB_APP_APP1 -j REJECT",
         "-A REBROID_FW -s 172.18.0.2 -j RB_APP_APP1",
         "-D DOCKER-USER -j REBROID_FW",

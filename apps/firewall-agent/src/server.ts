@@ -73,20 +73,27 @@ async function readJsonBody(
 
 interface FirewallAgentServerOptions {
   getSecret: () => string;
-  recovery: FirewallPolicyRecovery;
+  /** The current startup recovery, which can change while restoration is retried. */
+  recovery: FirewallPolicyRecovery | (() => FirewallPolicyRecovery);
 }
+
+const startupErrorOf = (recovery: FirewallPolicyRecovery) => {
+  if (recovery.commands) return "";
+  return recovery.error instanceof Error
+    ? `Firewall backend is unavailable: ${recovery.error.message}`
+    : "Firewall backend is unavailable.";
+};
 
 export const createFirewallAgentServer = ({
   getSecret,
   recovery,
 }: FirewallAgentServerOptions) => {
-  const { commands, adapterName } = recovery;
-  const startupError = commands
-    ? ""
-    : recovery.error instanceof Error
-      ? `Firewall backend is unavailable: ${recovery.error.message}`
-      : "Firewall backend is unavailable.";
+  const currentRecovery =
+    typeof recovery === "function" ? recovery : () => recovery;
   const server = createServer(async (request, response) => {
+    const current = currentRecovery();
+    const { commands, adapterName } = current;
+    const startupError = startupErrorOf(current);
     if (request.url === "/v1/health" && request.method === "GET") {
       const error = [
         getSecret()
