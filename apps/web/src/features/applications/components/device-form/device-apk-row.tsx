@@ -107,7 +107,7 @@ export const DeviceApkRow = ({
     content = (
       <div className='flex min-w-0 flex-wrap items-center gap-3'>
         <PackageTile />
-        <div className='grid min-w-0 flex-1 gap-1.5'>
+        <div className='grid min-w-0 flex-[1_1_10rem] gap-1.5'>
           <p className='flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm'>
             <span className='font-medium [overflow-wrap:anywhere]'>{file.name}</span>
             {file.detail ? <span className='text-xs text-foreground-muted'>{file.detail}</span> : null}
@@ -150,7 +150,7 @@ export const DeviceApkRow = ({
     content = (
       <div className='flex min-w-0 flex-wrap items-center gap-3'>
         <PackageTile />
-        <div className='grid min-w-0 flex-1 gap-0.5'>
+        <div className='grid min-w-0 flex-[1_1_10rem] gap-0.5'>
           <p className='text-sm font-medium'>Drop an APK here</p>
           <p className='text-xs text-foreground-muted'>or pick one</p>
         </div>

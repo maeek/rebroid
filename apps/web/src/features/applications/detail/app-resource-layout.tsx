@@ -35,7 +35,7 @@ export const AppResourceLayout = ({
 )
 
 export const AppResourceOverviewLayout = ({ summary, actions }: { summary: ReactNode; actions?: ReactNode }) => (
-  <div className='grid items-start gap-6 '>
+  <div className='grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-6'>
     {summary}
     {actions}
   </div>
