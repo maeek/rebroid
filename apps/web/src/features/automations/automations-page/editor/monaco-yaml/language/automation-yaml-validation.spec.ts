@@ -51,6 +51,7 @@ const commands: AutomationCommand[] = [
     label: 'Swipe normalized',
     description: 'Swipes between normalized coordinates.',
     requiredPermissions: ['automations:run'],
+    administratorOnly: false,
     inputSchema: {
       type: 'object',
       properties: {
@@ -89,6 +90,7 @@ const commands: AutomationCommand[] = [
     label: 'Locate',
     description: 'Finds visible UI elements.',
     requiredPermissions: ['automations:run'],
+    administratorOnly: false,
     inputSchema: {
       type: 'object',
       properties: {
@@ -120,6 +122,7 @@ const commands: AutomationCommand[] = [
     label: 'AI run',
     description: 'Runs an AI harness.',
     requiredPermissions: ['automations:run-ai'],
+    administratorOnly: false,
     inputSchema: {
       type: 'object',
       properties: {

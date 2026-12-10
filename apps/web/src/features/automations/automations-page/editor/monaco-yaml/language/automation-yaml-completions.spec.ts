@@ -46,6 +46,7 @@ const commands: AutomationCommand[] = [
     label: 'Viewer command',
     description: 'Sends a supported viewer control command.',
     requiredPermissions: ['automations:run'],
+    administratorOnly: false,
     inputSchema: {
       type: 'object',
       properties: {
@@ -66,6 +67,7 @@ const commands: AutomationCommand[] = [
     label: 'Reset policy',
     description: 'Resets network policy.',
     requiredPermissions: ['automations:run'],
+    administratorOnly: false,
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     outputs: [{ key: 'summary', label: 'Summary', type: 'string', description: 'Step summary.' }],
     editor: {
@@ -79,6 +81,7 @@ const commands: AutomationCommand[] = [
     label: 'Swipe',
     description: 'Swipes between two coordinates.',
     requiredPermissions: ['automations:run'],
+    administratorOnly: false,
     inputSchema: {
       type: 'object',
       properties: {
@@ -103,6 +106,7 @@ const commands: AutomationCommand[] = [
     label: 'AI run',
     description: 'Runs an AI harness.',
     requiredPermissions: ['automations:run-ai'],
+    administratorOnly: false,
     inputSchema: {
       type: 'object',
       properties: {

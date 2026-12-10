@@ -29,6 +29,7 @@ const previewCommands: AutomationCommand[] = getAutomationActionDefinitions().ma
   label: commandLabels[action.uses] ?? action.label ?? action.uses,
   description: action.description ?? '',
   requiredPermissions: [],
+  administratorOnly: false,
   inputSchema:
     action.uses === 'debug.log' ? { type: 'object', properties: { message: { type: 'string' } } } : { type: 'object' },
   outputs: [summaryOutput],

@@ -175,7 +175,8 @@ export function AutomationTriggerFormDialog({
                       {selectedApplication &&
                         (form.external ? (
                           <p className='text-sm text-foreground-muted'>
-                            The device must have a verified connection when the schedule runs.
+                            The device needs a verified connection when the schedule runs, unless you let workflows
+                            connect it.
                           </p>
                         ) : (
                           <>
@@ -446,7 +447,8 @@ export function AutomationTriggerFormDialog({
                       {selectedApplication &&
                         (form.external ? (
                           <p className='text-sm text-foreground-muted'>
-                            The device must have a verified connection when the schedule runs.
+                            The device needs a verified connection when the schedule runs, unless you let workflows
+                            connect it.
                           </p>
                         ) : (
                           <>

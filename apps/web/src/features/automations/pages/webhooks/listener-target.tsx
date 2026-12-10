@@ -85,7 +85,7 @@ export function ListenerTargetFields({
       </FormField>
       {device && !managed && (
         <p className='text-sm text-foreground-muted'>
-          This device needs a verified attachment when the delivery arrives.
+          This device needs a verified connection when the delivery arrives, unless you let workflows connect it.
         </p>
       )}
       {managed && canStart && (

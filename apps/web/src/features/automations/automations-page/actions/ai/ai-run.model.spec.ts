@@ -16,6 +16,7 @@ const command = (uses: string): AutomationCommand => ({
   label: uses,
   description: '',
   requiredPermissions: [],
+  administratorOnly: false,
   inputSchema: {},
   outputs: [],
   editor: {

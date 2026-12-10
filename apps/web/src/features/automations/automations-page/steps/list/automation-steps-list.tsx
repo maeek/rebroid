@@ -34,6 +34,7 @@ import {
   findStepLocation,
   moveStepByOffset,
   moveStepToList,
+  otherStepIds,
   replaceStepInList,
   ROOT_STEP_LIST_ID,
   updateStepList
@@ -235,7 +236,13 @@ export function AutomationStepsList({
     (listId: string, index: number, nextStep: AutomationStepForm) => {
       const previousId = findStepById(safeSteps, nextStep.clientKey)?.id.trim()
       const nextId = nextStep.id.trim()
-      if (previousId && nextId && previousId !== nextId) {
+      // References to an ID another step shares are ambiguous, so they are left alone.
+      if (
+        previousId &&
+        nextId &&
+        previousId !== nextId &&
+        !otherStepIds(safeSteps, nextStep.clientKey).has(previousId)
+      ) {
         onChange(
           rewriteAutomationStepReferences(
             replaceStepInList(safeSteps, listId, index, nextStep),

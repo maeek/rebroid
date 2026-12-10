@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaultConditionStep, defaultStep, type AutomationConditionStepForm } from '../../editor/builder-utils'
-import { moveStepByOffset, moveStepToList, ROOT_STEP_LIST_ID } from './automation-step-tree'
+import { moveStepByOffset, moveStepToList, otherStepIds, ROOT_STEP_LIST_ID } from './automation-step-tree'
 
 const conditionListId = (step: AutomationConditionStepForm, slot: 'then' | 'else') => `${step.clientKey}:${slot}`
 
@@ -84,5 +84,21 @@ describe('automation step tree moves', () => {
 
     expect(movedDown.map(step => step.clientKey)).toEqual([second.clientKey, third.clientKey, first.clientKey])
     expect(movedUp.map(step => step.clientKey)).toEqual([third.clientKey, first.clientKey, second.clientKey])
+  })
+})
+
+describe('otherStepIds', () => {
+  it('lists the saved IDs of every other step, nested and generated ones included', () => {
+    const first = { ...defaultStep('debug.log', 1), id: 'first' }
+    const nested = { ...defaultStep('android.wait', 1), id: 'nested' }
+    const unnamed = { ...defaultStep('debug.log', 1), id: '' }
+    const condition = { ...defaultConditionStep(2), id: 'branch', thenSteps: [nested] }
+
+    const ids = otherStepIds([first, condition, unnamed], first.clientKey)
+
+    expect(ids.size).toBe(3)
+    expect(ids.has('branch') && ids.has('nested')).toBe(true)
+    expect([...ids].some(id => id.endsWith('-3'))).toBe(true)
+    expect(ids.has('first')).toBe(false)
   })
 })

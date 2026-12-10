@@ -18,15 +18,19 @@ import type { AutomationStepForm } from '../../editor/builder-utils'
 export function AutomationStepSettingsDialog({
   open,
   step,
+  takenIds,
   onOpenChange,
   onApply
 }: {
   open: boolean
   step: AutomationStepForm | null
+  takenIds: ReadonlySet<string>
   onOpenChange: (open: boolean) => void
   onApply: (stepId: string) => void
 }) {
   const [stepId, setStepId] = useState('')
+  const nextId = stepId.trim()
+  const error = stepIdError(nextId, step?.id.trim() ?? '', takenIds)
 
   useEffect(() => {
     if (open) setStepId(step?.id ?? '')
@@ -47,6 +51,7 @@ export function AutomationStepSettingsDialog({
           label='Step ID'
           description='Used when referencing this step from other steps.'
           layout='vertical'
+          error={error}
         >
           <Input
             id='automation-selected-step-id'
@@ -63,8 +68,9 @@ export function AutomationStepSettingsDialog({
             Cancel
           </Button>
           <Button
+            disabled={Boolean(error)}
             onClick={() => {
-              onApply(stepId)
+              onApply(nextId)
               onOpenChange(false)
             }}
           >
@@ -75,4 +81,15 @@ export function AutomationStepSettingsDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+// Steps refer to each other by ID, so a rename must not reuse another step's ID or clear a set one.
+// The orchestrator rejects longer step IDs on save.
+const maxStepIdLength = 120
+
+const stepIdError = (nextId: string, currentId: string, takenIds: ReadonlySet<string>) => {
+  if (!nextId) return currentId ? 'Enter a step ID. Other steps may refer to this one.' : undefined
+  if (nextId.length > maxStepIdLength) return `Use ${maxStepIdLength} characters or fewer.`
+  if (nextId !== currentId && takenIds.has(nextId)) return 'Another step already uses this ID.'
+  return undefined
 }

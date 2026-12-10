@@ -29,6 +29,7 @@ function Field({
     label: uses,
     description: '',
     requiredPermissions: [],
+    administratorOnly: false,
     inputSchema: { properties: { [field]: { type: 'string' } } },
     outputs: [],
     editor: { inputDefaults: {}, inputFieldOrder: [field], yamlSnippetFields: [] }

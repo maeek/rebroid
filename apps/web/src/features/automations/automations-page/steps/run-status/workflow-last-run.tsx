@@ -60,7 +60,11 @@ const toLastRun = (run: AutomationRun, previous: WorkflowLastRun): WorkflowLastR
   }))
 })
 
-/** Shows the latest run's result on each step, and follows a run that is still queued or running. */
+/**
+ * Shows the latest run's result on each step, and follows a run that is still queued or running.
+ * It renders the same tree whether or not it follows a run, so a run starting or finishing never
+ * remounts the step list and its open dialogs, drafts and selections.
+ */
 export function WorkflowLastRunProvider({
   workflowId,
   initial,
@@ -70,38 +74,11 @@ export function WorkflowLastRunProvider({
   initial: WorkflowLastRun | null
   children: ReactNode
 }) {
-  if (initial && isActiveRunStatus(initial.status)) {
-    return (
-      <LiveLastRunProvider
-        workflowId={workflowId}
-        initial={initial}
-      >
-        {children}
-      </LiveLastRunProvider>
-    )
-  }
-  return (
-    <LastRunValue
-      workflowId={workflowId}
-      run={initial}
-    >
-      {children}
-    </LastRunValue>
-  )
-}
-
-function LiveLastRunProvider({
-  workflowId,
-  initial,
-  children
-}: {
-  workflowId: string
-  initial: WorkflowLastRun
-  children: ReactNode
-}) {
+  const following = initial !== null && isActiveRunStatus(initial.status)
   const live = useQuery({
-    queryKey: ['workflow-editor-last-run', workflowId, initial.id],
+    queryKey: ['workflow-editor-last-run', workflowId, initial?.id],
     queryFn: async ({ signal }) => {
+      if (!initial) throw new Error('There is no run to follow.')
       const params = new URLSearchParams({ workflow: workflowId })
       const run = await getBff<AutomationRun>(
         `/api/bff/automations/runs/${encodeURIComponent(initial.id)}?${params}`,
@@ -109,13 +86,14 @@ function LiveLastRunProvider({
       )
       return toLastRun(run, initial)
     },
+    enabled: following,
     refetchInterval: query => (query.state.data && !isActiveRunStatus(query.state.data.status) ? false : 2000),
     retry: false
   })
   return (
     <LastRunValue
       workflowId={workflowId}
-      run={live.data ?? initial}
+      run={following ? (live.data ?? initial) : initial}
     >
       {children}
     </LastRunValue>

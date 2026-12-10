@@ -11,6 +11,7 @@ const commands: AutomationCommand[] = [
 ].map(command => ({
   ...command,
   requiredPermissions: [],
+  administratorOnly: false,
   inputSchema: {},
   outputs: [],
   editor: { inputDefaults: {}, inputFieldOrder: [], yamlSnippetFields: [] }

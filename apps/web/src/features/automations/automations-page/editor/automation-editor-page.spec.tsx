@@ -5,6 +5,7 @@ import { getBff, sendBff } from '@/lib/http/bff'
 import { saveAutomationAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { AutomationStepEditor } from '../steps/editors/automation-step-editor'
 import { AutomationEditorPage } from './automation-editor-page'
 import { buildYaml, defaultStep, definitionToForm, type AutomationStepForm } from './builder-utils'
@@ -101,7 +102,8 @@ const renderEditor = (initialAutomation?: Automation, commands: AutomationComman
         canUseAi={false}
         canManageAi={false}
       />
-    </FeatureFlagsProvider>
+    </FeatureFlagsProvider>,
+    { wrapper: QueryClientWrapper }
   )
 
 const saveButton = () => screen.getByRole('button', { name: 'Save' })
@@ -170,6 +172,7 @@ it('blocks Visual Save and Export until the input referenced by a step is declar
       label: 'Log',
       description: '',
       requiredPermissions: [],
+      administratorOnly: false,
       inputSchema: { properties: { message: { type: 'string' } } },
       outputs: [],
       editor: { inputDefaults: {}, inputFieldOrder: ['message'], yamlSnippetFields: [] }
@@ -378,6 +381,7 @@ it.each([false, true])(
         label: 'Check text',
         description: '',
         requiredPermissions: [],
+        administratorOnly: false,
         inputSchema: { properties: { text: { type: 'string' } } },
         outputs: [],
         editor: { inputDefaults: {}, inputFieldOrder: ['text'], yamlSnippetFields: [] }

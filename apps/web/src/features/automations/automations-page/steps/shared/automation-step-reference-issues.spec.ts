@@ -94,6 +94,7 @@ describe('workflow step reference issues', () => {
       label: uses,
       description: '',
       requiredPermissions: [],
+      administratorOnly: false,
       inputSchema: { properties: { [field]: { type } } },
       outputs: [],
       editor: { inputDefaults: {}, inputFieldOrder: [field], yamlSnippetFields: [] }

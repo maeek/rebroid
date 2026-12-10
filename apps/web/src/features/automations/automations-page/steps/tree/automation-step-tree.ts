@@ -219,3 +219,12 @@ export const moveStepByOffset = (steps: AutomationStepForm[], listId: string, st
   if (!source || source.listId !== listId) return steps
   return moveStepToList(steps, stepId, listId, source.index + (offset === 1 ? 2 : -1))
 }
+
+/** The IDs every step except the given one will be saved with, generated IDs included. */
+export const otherStepIds = (steps: AutomationStepForm[], clientKey: string) => {
+  const ids = new Set<string>()
+  visitStepScopes(steps, (step, id) => {
+    if (step.clientKey !== clientKey) ids.add(id)
+  })
+  return ids
+}

@@ -33,6 +33,7 @@ import { getStepDraggableId, getStepRowDropId } from '../list/automation-step-dr
 import { useAutomationStepsContext } from '../list/automation-steps-context'
 import { StepLastRunStatus } from '../run-status/workflow-last-run'
 import { stepSummary, stepTitle } from '../shared/automation-step-utils'
+import { otherStepIds } from '../tree/automation-step-tree'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 
 export function AutomationStepOutlineRow({
@@ -77,7 +78,8 @@ export function AutomationStepOutlineRow({
     onToggleBlock,
     onMoveStep,
     onStepChange,
-    onSetYamlStepKey
+    onSetYamlStepKey,
+    rootSteps
   } = useAutomationStepsContext()
   // Close the menu and release page isolation before moving its trigger.
   const pendingMenuMove = useRef<-1 | 1 | null>(null)
@@ -303,12 +305,15 @@ export function AutomationStepOutlineRow({
       <AutomationStepSettingsDialog
         open={stepSettingsOpen}
         step={step}
+        takenIds={stepSettingsOpen ? otherStepIds(rootSteps, step.clientKey) : noStepIds}
         onOpenChange={setStepSettingsOpen}
         onApply={stepId => onStepChange(listId, index, { ...step, id: stepId })}
       />
     </>
   )
 }
+
+const noStepIds: ReadonlySet<string> = new Set()
 
 function MenuShortcut({ children }: { children: string }) {
   return (
