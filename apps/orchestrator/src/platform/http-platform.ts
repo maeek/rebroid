@@ -9,6 +9,7 @@ import {
 import fastifyHelmet from '@fastify/helmet';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
+import { HttpErrorEnvelopeFilter } from './http-error-envelope.filter';
 import { PinoNestLogger } from './pino-nest-logger';
 
 type LogDestination = { write(message: string): void };
@@ -106,6 +107,7 @@ export const configureFastifyPlatform = async (app: NestFastifyApplication) => {
     });
   }
 
+  app.useGlobalFilters(new HttpErrorEnvelopeFilter());
   app.useGlobalPipes(
     new HttpValidationPipe({
       whitelist: true,

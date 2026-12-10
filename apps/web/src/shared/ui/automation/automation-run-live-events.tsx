@@ -6,7 +6,7 @@ import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/u
 import { Notice } from '@/components/ui/notice'
 import { cn } from '@/lib/utils'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
-import { workflowAuthorizationFailure, workflowRunFailureMessage } from '@/shared/model/workflow-run-failure'
+import { workflowAuthorizationFailure, workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
 import { WorkflowOcrExchangeDetails } from '@/shared/ui/automation/workflow-ocr-exchange-details'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { JsonViewer } from '@/shared/ui/json-viewer'

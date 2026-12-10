@@ -4,6 +4,7 @@ import { PlatformNetwork, PlatformNetworkDetails } from '../../docker.types';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
 import { platformNetworkFromInspect } from '../utils/platform-network.utils';
 import type { DockerPlatformNetworksPort } from '../../contracts/docker-platform-networks.port';
+import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 
 @Injectable()
 export class DockerPlatformNetworksService implements DockerPlatformNetworksPort {
@@ -20,6 +21,7 @@ export class DockerPlatformNetworksService implements DockerPlatformNetworksPort
     await this.engine.mutate(
       () => this.engine.docker.getNetwork(networkId).remove(),
       `Remove platform network ${networkId}`,
+      { resources: [dockerResource.network(networkId)] },
     );
     return { id: networkId, removed: true };
   }

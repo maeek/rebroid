@@ -13,7 +13,11 @@ import { AppsListBulkDialog } from './apps-list-bulk-dialog'
 import { AppsListProvider, type BulkAction } from './apps-list-context'
 import { useAppsListController } from './use-apps-list-controller'
 
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
+const refreshPage = vi.hoisted(() => vi.fn())
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ refresh: refreshPage })
+}))
 vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: undefined, isFetched: false }) }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/lib/http/bff', async importOriginal => ({
@@ -110,6 +114,8 @@ it.each([
   expect(within(dialog).getByRole('status')).toHaveTextContent('1 accepted · 1 pending · 1 failed')
   const request = action === 'stop' ? requestApplicationStopAction : requestApplicationDeletionAction
   expect(request).toHaveBeenCalledTimes(3)
+  for (const call of vi.mocked(request).mock.calls) expect(call.at(-1)).toEqual({ refreshPages: false })
+  expect(refreshPage).not.toHaveBeenCalled()
 
   await act(() => {
     last.resolve()
@@ -117,4 +123,5 @@ it.each([
   })
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(screen.getByLabelText('Selected IDs')).toHaveTextContent('Beta')
+  expect(refreshPage).toHaveBeenCalledTimes(1)
 })

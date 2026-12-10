@@ -1,5 +1,5 @@
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 
 export const formatBytes = (bytes: number) => {
   if (bytes < 1024) {
@@ -30,7 +30,7 @@ export const downloadDataUrl = (dataUrl: string, fileName: string) => {
 export const runtimeActionErrorToast = (title: string, error: unknown) => {
   toast({
     title,
-    description: getDisplayErrorMessage(error),
+    ...failureToastFields(error),
     variant: 'danger'
   })
 }

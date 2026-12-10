@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { requestApplicationDeletionAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
@@ -54,7 +54,7 @@ export const AppViewerDeleteAction = ({
     } catch (error) {
       toast({
         title: isProvisioning ? 'Could not cancel app provisioning' : 'Could not delete app',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
       setIsDeleting(false)

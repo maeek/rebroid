@@ -6,6 +6,7 @@ import { ApkLibraryPageClient } from '@/features/applications/apks/pages/library
 import { ApkLibraryPageLoading } from '@/features/applications/apks/pages/library/page-skeleton'
 import { CreateAppPageLoading } from '@/features/applications/create/create-app-page-loading'
 import { CreateAppPreview } from '@/features/applications/create/create-app-preview'
+import { AppFailureGalleryPreview } from '@/features/applications/detail/app-failure-gallery-preview'
 import { AppLoadingDisplayContext } from '@/features/applications/detail/app-loading-display-context'
 import { AppPageSkeleton, AppProfilesPageSkeleton } from '@/features/applications/detail/app-page-skeleton'
 import { AppResourcePreview } from '@/features/applications/detail/app-resource-preview'
@@ -245,6 +246,7 @@ export default async function SkeletonContractPage({
   if (editor === 'failure-unavailable') return <PageFailurePreview kind='unavailable' />
   if (editor === 'failure-not-found') return <PageFailurePreview kind='not-found' />
   if (editor === 'failure-error') return <PageFailurePreview kind='error' />
+  if (editor === 'failure-gallery') return <AppFailureGalleryPreview />
   if (editor === 'feedback') return <FeedbackPreview />
   if (editor === 'app-loading')
     return (

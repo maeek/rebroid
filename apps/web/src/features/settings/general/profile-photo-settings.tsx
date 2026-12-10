@@ -7,7 +7,7 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Section } from '@/components/ui/section'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { updateCurrentProfileAction } from '@/server/users/actions/update-current-profile-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
@@ -43,7 +43,7 @@ export const ProfilePhotoSettings = ({
       saveFeedback.confirmSaved(user.avatarDataUrl)
       onSaved()
     } catch (error) {
-      toast({ title: 'Could not save profile photo', description: getDisplayErrorMessage(error), variant: 'danger' })
+      toast({ title: 'Could not save profile photo', ...failureToastFields(error), variant: 'danger' })
     } finally {
       setSaving(false)
     }

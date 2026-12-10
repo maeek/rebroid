@@ -1,6 +1,5 @@
 import type { DockerOperationOptions } from './docker-operation-options';
 import type Dockerode from 'dockerode';
-import type { ContainerRuntimeState } from '../docker.types';
 
 export const DOCKER_CONTAINER_LIFECYCLE = Symbol('DOCKER_CONTAINER_LIFECYCLE');
 
@@ -14,10 +13,6 @@ export interface DockerContainerLifecyclePort {
     applicationId?: string,
     options?: DockerOperationOptions,
   ): Promise<Dockerode.ContainerInfo | undefined>;
-  getContainerRuntimeState(
-    containerId: string,
-    options?: DockerOperationOptions,
-  ): Promise<ContainerRuntimeState>;
   getContainerLogs(
     containerId: string,
     tail?: number,

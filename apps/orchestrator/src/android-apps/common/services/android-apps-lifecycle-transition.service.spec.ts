@@ -200,7 +200,7 @@ describe('committed application changes', () => {
       displayLabels: async () => new Map<string, string>(),
     });
     const docker = {
-      getContainerRuntimeState: jest
+      observe: jest
         .fn()
         .mockImplementationOnce(async () => {
           await rows.update(app.id, { lastScrcpyActivityAt });
@@ -271,7 +271,7 @@ describe('committed application changes', () => {
     });
     await sweep.stopInactiveApplications();
     expect(docker.stopContainer).toHaveBeenCalledTimes(1);
-    expect(docker.getContainerRuntimeState).toHaveBeenCalledTimes(2);
+    expect(docker.observe).toHaveBeenCalledTimes(2);
     await expect(queries.getStored(app.id)).resolves.toMatchObject({
       status: AndroidApplicationStatus.Stopped,
       lifecycleStage: AndroidApplicationLifecycleStage.Stopped,

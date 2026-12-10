@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import {
   createImageBuildRecipeAction,
   removeImageBuildContextFileAction,
@@ -150,7 +150,7 @@ export const useRuntimeImageBuilderController = ({
     } catch (error) {
       toast({
         title: 'Could not upload context file',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -182,7 +182,7 @@ export const useRuntimeImageBuilderController = ({
       if (name !== 'AbortError') {
         toast({
           title: 'Could not connect folder',
-          description: getDisplayErrorMessage(error),
+          ...failureToastFields(error),
           variant: 'danger'
         })
       }
@@ -239,7 +239,7 @@ export const useRuntimeImageBuilderController = ({
     } catch (error) {
       toast({
         title: 'Could not upload detected context',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     }
@@ -259,7 +259,7 @@ export const useRuntimeImageBuilderController = ({
     } catch (error) {
       toast({
         title: 'Could not remove context file',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -283,7 +283,7 @@ export const useRuntimeImageBuilderController = ({
     } catch (error) {
       toast({
         title: 'Could not save recipe',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {

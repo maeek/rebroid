@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { mapAndroidApplicationToAppDefinition } from '@/features/applications/domain/app-mapper'
@@ -37,23 +37,35 @@ const renderSettings = () => {
   return { onUpdated }
 }
 
-const saveDestinations = (value: string) => {
-  fireEvent.change(screen.getByRole('textbox', { name: 'Additional IPv4 destinations' }), { target: { value } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save network access' }))
+const addDestination = (value: string) => {
+  const input = screen.getByRole('textbox', { name: 'Add IPv4 destination' })
+  fireEvent.change(input, { target: { value } })
+  fireEvent.keyDown(input, { key: 'Enter' })
 }
+
+const listedDestinations = () =>
+  within(screen.getByRole('list', { name: 'Allowed destinations' }))
+    .queryAllByRole('button', { name: /^Remove / })
+    .map(button => button.getAttribute('aria-label')?.replace('Remove ', ''))
+
+const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
 describe('App network policy settings', () => {
   beforeEach(() => vi.resetAllMocks())
 
-  it('edits saved destinations directly and reports when changes take effect', async () => {
+  it('adds destinations to the list and saves them from the changes bar', async () => {
     const cidrs = ['10.0.0.0/24', '192.0.2.10/32']
     vi.mocked(updateNetworkPolicyAction).mockResolvedValue(actionOk(updateWithDestinations(cidrs)))
     const { onUpdated } = renderSettings()
-    expect(screen.getByRole('button', { name: 'Save network access' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull()
     expect(screen.getByText('On next start')).toBeVisible()
-    expect(screen.getByRole('textbox', { name: 'Additional IPv4 destinations' })).toHaveValue('10.0.0.0/24')
+    expect(screen.getByRole('radio', { name: /Approved destinations only/ })).toBeChecked()
+    expect(listedDestinations()).toEqual(['10.0.0.0/24'])
 
-    saveDestinations('10.0.0.0/24\n192.0.2.10')
+    addDestination('192.0.2.10')
+    expect(listedDestinations()).toEqual(cidrs)
+    expect(screen.getByText('Single address')).toBeVisible()
+    save()
 
     await waitFor(() =>
       expect(onUpdated).toHaveBeenCalledWith(expect.objectContaining({ networkPolicyAllowCidrs: cidrs }))
@@ -70,7 +82,9 @@ describe('App network policy settings', () => {
   it('clears the saved destinations when the list is emptied', async () => {
     vi.mocked(updateNetworkPolicyAction).mockResolvedValue(actionOk(updateWithDestinations([])))
     renderSettings()
-    saveDestinations('')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove 10.0.0.0/24' }))
+    expect(screen.getByRole('textbox', { name: 'Add IPv4 destination' })).toHaveFocus()
+    save()
 
     await waitFor(() =>
       expect(updateNetworkPolicyAction).toHaveBeenCalledExactlyOnceWith(applicationPreview.id, {
@@ -79,14 +93,15 @@ describe('App network policy settings', () => {
     )
   })
 
-  it('shows a line error and preserves the text when a destination is invalid', () => {
+  it('names an invalid destination and keeps the typed text', () => {
     renderSettings()
-    saveDestinations('10.0.0.0/24\nnot-an-ip')
+    addDestination('192.0.2.1, not-an-ip')
 
-    const list = screen.getByRole('textbox', { name: 'Additional IPv4 destinations' })
-    expect(list).toHaveAccessibleDescription(/Line 2 has an invalid IPv4 address or range/)
-    expect(list).toHaveValue('10.0.0.0/24\nnot-an-ip')
-    expect(updateNetworkPolicyAction).not.toHaveBeenCalled()
+    const input = screen.getByRole('textbox', { name: 'Add IPv4 destination' })
+    expect(input).toHaveAccessibleDescription(/not-an-ip is not an IPv4 address or CIDR range/)
+    expect(input).toHaveValue('192.0.2.1, not-an-ip')
+    expect(listedDestinations()).toEqual(['10.0.0.0/24'])
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull()
   })
 
   it('keeps a failed draft available for correction or retry', async () => {
@@ -94,12 +109,13 @@ describe('App network policy settings', () => {
       actionError({ message: 'Wait for the app to finish starting.', code: 'conflict' }, 'net-123')
     )
     const { onUpdated } = renderSettings()
-    saveDestinations('10.0.0.0/24\n192.0.2.10')
+    addDestination('192.0.2.10')
+    save()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Request ID net-123')
     expect(onUpdated).not.toHaveBeenCalled()
-    expect(screen.getByRole('textbox', { name: 'Additional IPv4 destinations' })).toHaveValue('10.0.0.0/24\n192.0.2.10')
-    expect(screen.getByRole('button', { name: 'Save network access' })).toBeEnabled()
+    expect(listedDestinations()).toEqual(['10.0.0.0/24', '192.0.2.10/32'])
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled()
   })
 
   it('distinguishes a saved policy from a failed live enforcement attempt', async () => {
@@ -109,7 +125,8 @@ describe('App network policy settings', () => {
     )
     vi.mocked(getBff).mockResolvedValue(updateWithDestinations(cidrs))
     const { onUpdated } = renderSettings()
-    saveDestinations('10.0.0.0/24\n192.0.2.10')
+    addDestination('192.0.2.10')
+    save()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Settings saved. Check firewall enforcement.')
     expect(getBff).toHaveBeenCalledWith(`/api/bff/devices/${applicationPreview.id}`)
@@ -129,13 +146,13 @@ describe('App network policy settings', () => {
       })
     )
     renderSettings()
-    const draft = '10.0.0.0/24\n192.0.2.10'
-    saveDestinations(draft)
+    addDestination('192.0.2.10')
+    save()
 
     const notice = await screen.findByRole('alert')
     expect(notice).toHaveTextContent('Request ID save-1')
     expect(notice).toHaveTextContent('Request ID read-2')
-    expect(screen.getByRole('textbox', { name: 'Additional IPv4 destinations' })).toHaveValue(draft)
+    expect(listedDestinations()).toEqual(['10.0.0.0/24', '192.0.2.10/32'])
   })
 
   it('shows the Network settings shell without revealing an assumed outbound mode while loading', () => {
@@ -146,12 +163,7 @@ describe('App network policy settings', () => {
     )
     expect(screen.getByRole('heading', { name: 'Firewall enforcement' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Network access' })).toBeVisible()
-    expect(
-      screen.getByText(
-        'Rebroid automatically allows its API, display service, and platform defaults. Add other destinations in the IPv4 field.'
-      )
-    ).toHaveAttribute('aria-hidden', 'true')
     expect(screen.queryByText('Approved destinations only')).toBeNull()
-    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('radiogroup')).toBeNull()
   })
 })

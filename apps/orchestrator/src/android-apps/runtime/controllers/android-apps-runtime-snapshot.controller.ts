@@ -5,12 +5,15 @@ import {
   Headers,
   Param,
   ParseUUIDPipe,
+  Res,
 } from '@nestjs/common';
+import type { FastifyReply } from 'fastify';
 import {
   ApiHeader,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { ApplicationRuntimeSnapshotDto } from '../dto/application-runtime-snapshot.dto';
@@ -33,13 +36,24 @@ export class AndroidAppsRuntimeSnapshotController {
     description:
       'Authenticated account ID supplied by the trusted web service.',
   })
+  @ApiHeader({
+    name: 'if-none-match',
+    required: false,
+    description: 'The ETag of a thumbnail the caller already holds.',
+  })
   @ApiOkResponse({ type: ApplicationRuntimeSnapshotDto })
+  @ApiResponse({
+    status: 304,
+    description: 'The caller already holds the latest thumbnail.',
+  })
   @ApiNotFoundResponse({
     description: 'The application snapshot is unavailable.',
   })
-  read(
+  async read(
     @Param('id', ParseUUIDPipe) id: string,
     @Headers(ownerHeader) owner: unknown,
+    @Headers('if-none-match') ifNoneMatch: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     if (
       typeof owner !== 'string' ||
@@ -49,6 +63,18 @@ export class AndroidAppsRuntimeSnapshotController {
     ) {
       throw new BadRequestException('Invalid snapshot owner.');
     }
-    return this.snapshots.read(id, owner);
+    const { etag, snapshot } = await this.snapshots.read(
+      id,
+      owner,
+      typeof ifNoneMatch === 'string' && ifNoneMatch.length <= 128
+        ? ifNoneMatch
+        : undefined,
+    );
+    if (etag) reply.header('etag', etag);
+    if (!snapshot) {
+      reply.status(304);
+      return undefined;
+    }
+    return snapshot;
   }
 }

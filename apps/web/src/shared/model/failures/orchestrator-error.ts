@@ -1,0 +1,96 @@
+import type { OrchestratorErrorCode } from '@/shared/contracts/orchestrator-error'
+
+/**
+ * How the console words each orchestrator error code.
+ *
+ * - `passthrough`: the orchestrator message is authored for operators and safe to show.
+ * - a string: the console's own copy replaces the orchestrator message.
+ * - `fallback`: the code says too little; the caller's fallback describes the outcome.
+ *
+ * The record is exhaustive, so a new orchestrator code fails the type check until it has an entry.
+ */
+const passthrough = Symbol('passthrough')
+const fallback = Symbol('fallback')
+type CatalogEntry = typeof passthrough | typeof fallback | string
+
+const serviceUnavailable =
+  'A platform service is unavailable. Try again, or ask a platform administrator to check service health.'
+
+const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
+  validation: fallback,
+  unauthenticated:
+    'The web service could not authenticate with the orchestrator. Ask a platform administrator to check the shared secret.',
+  forbidden: 'You do not have permission to do that.',
+  not_found: 'This item no longer exists. Refresh the page to see the current state.',
+  method_not_allowed: fallback,
+  conflict: fallback,
+  payload_too_large: 'The upload is larger than the platform allows.',
+  rate_limited: 'Too many requests. Wait a moment, then try again.',
+  bad_request: fallback,
+  upstream_error: serviceUnavailable,
+  unavailable: serviceUnavailable,
+  upstream_timeout: 'A platform service took too long to respond. Try again.',
+  internal: fallback,
+  application_busy: passthrough,
+  application_removing: passthrough,
+  application_not_running: passthrough,
+  application_state_changed: passthrough,
+  application_name_taken: 'This owner already has an app with that name. Enter a different name.',
+  application_image_forbidden: 'You do not have permission to use this runtime image.',
+  apk_unavailable: 'The selected APK is unavailable for this app.',
+  apk_blocked: passthrough,
+  apk_package_unavailable: passthrough,
+  open_app_quota_exceeded: passthrough,
+  runtime_file_exists: passthrough,
+  network_egress_forbidden: passthrough,
+  control_rejected: 'The device did not accept that control. Try again.',
+  control_not_dispatched: 'The control was not sent to the device. Try again.',
+  control_outcome_unknown:
+    'Rebroid could not confirm whether the device received that control. Check the screen before retrying.',
+  container_engine_unavailable:
+    'The container engine is unavailable. Ask a platform administrator to check the Docker or Podman connection, then try again.',
+  display_sidecar_unavailable:
+    'The display service is unavailable. Ask a platform administrator to check the display sidecar, then try again.',
+  display_sidecar_invalid_response:
+    'The display service returned an unexpected response. Ask a platform administrator to check the display sidecar.',
+  external_adb_already_registered: passthrough,
+  external_adb_attachment_changed: 'The device connection changed. Reconnect the device, then try again.',
+  external_adb_attempt_conflict: passthrough,
+  external_adb_broker_unavailable:
+    'External ADB is unavailable. Ask a platform administrator to check the ADB broker, then try again.',
+  external_adb_endpoint_forbidden: passthrough,
+  feature_disabled: 'This feature is turned off. Ask a platform administrator to turn it on.',
+  feature_unsupported: 'This deployment does not support that feature.',
+  feature_read_only: 'The deployment controls this feature, so it cannot be changed here.',
+  feature_revision_conflict: 'Feature settings changed since you loaded them. Reload and try again.',
+  feature_dependency_conflict: fallback,
+  unknown_feature: fallback,
+  workflow_inputs_changed:
+    'Review the current workflow inputs and supply their inputRevision before starting a new run.',
+  webhook_workflow_changed: 'Workflow changed. Reload and review its inputs before saving the listener.',
+  webhook_method_not_allowed: 'This webhook does not accept that HTTP method.',
+  webhook_key_unavailable:
+    'The webhook encryption key is unavailable. Check the orchestrator workflow keyring and try again.'
+}
+
+const knownCodes = new Set<string>(Object.keys(orchestratorErrors))
+
+export const isOrchestratorErrorCode = (value: unknown): value is OrchestratorErrorCode =>
+  typeof value === 'string' && knownCodes.has(value)
+
+/** Codes whose orchestrator message the console shows as written. */
+export const passthroughOrchestratorErrorCodes = (Object.keys(orchestratorErrors) as OrchestratorErrorCode[]).filter(
+  code => orchestratorErrors[code] === passthrough
+)
+
+/**
+ * The message to show for an orchestrator error, or null when the caller's
+ * fallback should describe the outcome instead.
+ */
+export const orchestratorErrorMessage = (code: unknown, orchestratorMessage: string) => {
+  if (!isOrchestratorErrorCode(code)) return null
+  const entry = orchestratorErrors[code]
+  if (entry === fallback) return null
+  if (entry === passthrough) return orchestratorMessage.trim() || null
+  return entry
+}

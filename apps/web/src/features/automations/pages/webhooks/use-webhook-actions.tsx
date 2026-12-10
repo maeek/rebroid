@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import {
   copyWebhookLinkAction,
   rotateWebhookAction,
@@ -56,7 +56,7 @@ export function useWebhookActions(enabled: boolean, finalFocus: FinalFocus, inEd
     if (resolved.status === 'rejected') {
       toast({
         title: 'Could not copy webhook link',
-        description: getDisplayErrorMessage(resolved.reason),
+        ...failureToastFields(resolved.reason),
         variant: 'danger'
       })
     } else if (written.status === 'rejected') {

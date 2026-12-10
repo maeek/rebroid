@@ -197,7 +197,7 @@ export class AutomationRunnerRecorderService {
         parentStepId: result.parentStepId,
         message,
         data: result.output
-          ? { uses: result.uses, output: result.output }
+          ? { uses: result.uses, output: withoutInlineImages(result.output) }
           : { uses: result.uses },
       },
       result,
@@ -209,3 +209,27 @@ export class AutomationRunnerRecorderService {
     return saved;
   }
 }
+
+const inlineImage = /^data:image\/[a-z0-9.+-]+;base64,/i;
+
+/**
+ * The step result keeps the full output. Its event carries the same output
+ * without inline images, so live delivery and replay stay small.
+ */
+export function withoutInlineImages(value: unknown): unknown {
+  if (typeof value === 'string') {
+    return inlineImage.test(value) ? omittedImage : value;
+  }
+  if (Array.isArray(value)) return value.map(withoutInlineImages);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        withoutInlineImages(item),
+      ]),
+    );
+  }
+  return value;
+}
+
+const omittedImage = '[image omitted; see the step result]';

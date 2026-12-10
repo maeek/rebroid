@@ -3,62 +3,48 @@
 import { useRef, useState } from 'react'
 import { isExternalAdbTcpNetwork, maxExternalAdbTcpEndpoints } from '@rebroid/android-application-core/android-device'
 import { IconPlus } from '@tabler/icons-react'
-import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger
-} from '@/components/ui/dialog'
-import { FormField } from '@/components/ui/form-field'
-import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { updateExternalTcpPolicyAction } from '@/server/orchestrator/external-devices/broker-actions'
+import { IpRangeAddField, IpRangeList, IpRangeListItem } from '@/shared/ui/network/ip-range-list'
 import type { ExternalTcpPolicy } from '@/shared/contracts/external-device'
 
 const deploymentListNote = 'This change saves the list in Rebroid and replaces the deployment defaults.'
 
 export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: ExternalTcpPolicy }) => {
   const [policy, setPolicy] = useState(initialPolicy)
-  const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState<string | null>(null)
   const [entry, setEntry] = useState('')
   const [fieldError, setFieldError] = useState('')
-  const [mutationError, setMutationError] = useState('')
+  const [removeError, setRemoveError] = useState('')
   const [feedback, setFeedback] = useState('')
-  const [pending, setPending] = useState(false)
+  const [pending, setPending] = useState<'add' | 'remove'>()
   const input = useRef<HTMLInputElement>(null)
-  const addTrigger = useRef<HTMLButtonElement>(null)
   const removeTrigger = useRef<HTMLButtonElement | null>(null)
   const fromDeployment = policy?.revision === 0
 
-  const save = async (endpoints: string[], success: string) => {
+  const save = async (kind: 'add' | 'remove', endpoints: string[], success: string) => {
     if (!policy || pending) return
-    setPending(true)
-    setMutationError('')
+    const reportError = kind === 'add' ? setFieldError : setRemoveError
+    setPending(kind)
+    reportError('')
     setFeedback('')
     try {
       const result = await updateExternalTcpPolicyAction({ revision: policy.revision, endpoints })
       if (!result.ok) {
-        setMutationError(`${result.error.message} Reference ${result.requestId}.`)
+        reportError(`${result.error.message} Reference ${result.requestId}.`)
         return
       }
       setPolicy(result.data)
       setFeedback(success)
-      setAdding(false)
+      if (kind === 'add') setEntry('')
       setRemoving(null)
     } catch {
-      setMutationError('Could not update the allowlist. Try again.')
+      reportError('Could not update the allowlist. Try again.')
     } finally {
-      setPending(false)
+      setPending(undefined)
     }
   }
 
@@ -75,163 +61,95 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
       input.current?.focus()
       return
     }
-    void save([...policy.endpoints, network], 'Network allowed.')
+    void save('add', [...policy.endpoints, network], `${network} allowed.`)
   }
 
   return (
     <>
-      <Dialog
-        open={adding}
-        onOpenChange={(open, event) => {
-          if (pending) {
-            event.cancel()
-            return
-          }
-          if (open) setMutationError('')
-          setAdding(open)
-        }}
-        onOpenChangeComplete={open => {
-          if (open) return
-          setEntry('')
-          setFieldError('')
-        }}
-      >
-        <Section
-          surface='panel'
-          aria-label='TCP allowlist'
-          title={
-            <span
-              id='allowed-endpoints'
-              className='scroll-mt-6'
-            >
-              TCP allowlist
-            </span>
-          }
-          description='Devices need an allowed address to use TCP ADB.'
-          titleClassName='max-sm:flex-col max-sm:gap-3'
-          actions={
-            policy ? (
-              <DialogTrigger asChild>
-                <Button
-                  ref={addTrigger}
-                  disabled={pending}
-                >
-                  <IconPlus aria-hidden />
-                  Allow network
-                </Button>
-              </DialogTrigger>
-            ) : (
-              <Skeleton className='h-9 w-32' />
-            )
-          }
-          contentClassName='gap-3'
-        >
-          {!policy ? (
-            <div className='flex items-center justify-between gap-4 border-t border-surface-border/60 pt-3'>
-              <Skeleton className='h-4 w-36' />
-              <Skeleton className='h-8 w-20' />
-            </div>
-          ) : policy.endpoints.length ? (
-            <ul
-              aria-label='TCP allowlist'
-              className='divide-y divide-surface-border/60 border-t border-surface-border/60'
-            >
-              {policy.endpoints.map(endpoint => (
-                <li
-                  key={endpoint}
-                  className='flex min-w-0 items-center justify-between gap-3 py-2'
-                >
-                  <code
-                    className='min-w-0 text-sm tabular-nums [overflow-wrap:anywhere]'
-                    translate='no'
-                  >
-                    {endpoint}
-                  </code>
-                  <Button
-                    type='button'
-                    variant='ghost'
-                    size='sm'
-                    aria-label={`Remove ${endpoint}`}
-                    disabled={pending}
-                    onClick={event => {
-                      removeTrigger.current = event.currentTarget
-                      setMutationError('')
-                      setRemoving(endpoint)
-                    }}
-                  >
-                    Remove
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className='border-t border-surface-border/60 pt-3 text-sm text-foreground-muted'>
-              No addresses are allowed yet.
-            </p>
-          )}
-          {feedback ? <Notice tone='success'>{feedback}</Notice> : null}
-        </Section>
-        <DialogContent
-          data-editor-dialog=''
-          initialFocus={interaction => (interaction === 'touch' ? true : input.current)}
-        >
-          <DialogHeader>
-            <DialogTitle>Allow TCP network</DialogTitle>
-            <DialogDescription>
-              This allows any TCP port in the range. Enrollment still requires permission.
-            </DialogDescription>
-          </DialogHeader>
-          <form
-            className='grid gap-4'
-            onSubmit={event => {
-              event.preventDefault()
-              allowNetwork()
-            }}
+      <Section
+        surface='panel'
+        aria-label='TCP allowlist'
+        title={
+          <span
+            id='allowed-endpoints'
+            className='scroll-mt-6'
           >
-            <FormField
-              label='IPv4 CIDR range'
-              description='Use /32 to allow a single address.'
-              layout='vertical'
-              error={fieldError || undefined}
-            >
-              <Input
-                ref={input}
-                name='network'
-                autoComplete='off'
-                autoCapitalize='off'
-                spellCheck={false}
-                placeholder='10.20.0.0/24…'
-                value={entry}
-                readOnly={pending}
-                onChange={event => {
-                  setEntry(event.target.value)
-                  setFieldError('')
-                }}
-              />
-            </FormField>
-            {fromDeployment ? <p className='text-sm text-foreground-muted'>{deploymentListNote}</p> : null}
-            {mutationError ? <Notice tone='danger'>{mutationError}</Notice> : null}
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button
-                  type='button'
-                  variant='secondary'
-                  disabled={pending}
-                >
-                  Cancel
-                </Button>
-              </DialogClose>
+            TCP allowlist
+          </span>
+        }
+        description='Devices on these networks can connect over TCP ADB. Enrollment still needs permission.'
+        contentClassName='gap-4'
+      >
+        {policy ? (
+          <IpRangeAddField
+            label='IPv4 CIDR range'
+            placeholder='10.20.0.0/24'
+            description={
+              <>
+                Any TCP port in the range is allowed. Use /32 for a single address.
+                {fromDeployment ? ` ${deploymentListNote}` : null}
+              </>
+            }
+            inputRef={input}
+            value={entry}
+            error={fieldError || undefined}
+            readOnly={pending === 'add'}
+            onValueChange={value => {
+              setEntry(value)
+              setFieldError('')
+            }}
+            onAdd={allowNetwork}
+            action={
               <MutationButton
-                type='submit'
-                pending={pending}
+                type='button'
+                pending={pending === 'add'}
                 pendingLabel='Allowing…'
+                disabled={Boolean(pending)}
+                onClick={allowNetwork}
               >
+                <IconPlus aria-hidden />
                 Allow network
               </MutationButton>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+            }
+          />
+        ) : (
+          <div className='flex gap-2'>
+            <Skeleton className='h-9 flex-1 rounded-control' />
+            <Skeleton className='h-9 w-36 rounded-full' />
+          </div>
+        )}
+        {!policy ? (
+          <Skeleton className='h-12 w-full rounded-control' />
+        ) : policy.endpoints.length ? (
+          <IpRangeList label='TCP allowlist'>
+            {policy.endpoints.map(endpoint => (
+              <IpRangeListItem
+                key={endpoint}
+                cidr={endpoint}
+                disabled={Boolean(pending)}
+                onRemove={trigger => {
+                  removeTrigger.current = trigger
+                  setRemoveError('')
+                  setRemoving(endpoint)
+                }}
+              />
+            ))}
+          </IpRangeList>
+        ) : (
+          <div className='grid gap-1 rounded-control border border-dashed border-surface-border/70 px-4 py-5 text-center'>
+            <p className='text-sm font-medium'>No addresses are allowed yet.</p>
+            <p className='text-xs text-foreground-muted touch:text-sm'>
+              Allow a network so devices on it can connect over TCP ADB.
+            </p>
+          </div>
+        )}
+        <p
+          role='status'
+          className='sr-only'
+        >
+          {feedback}
+        </p>
+      </Section>
       <ConfirmMutationDialog
         title='Remove TCP access?'
         description={
@@ -242,18 +160,19 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
         }
         confirmLabel='Remove access'
         pendingLabel='Removing…'
-        pending={pending && removing !== null}
+        pending={pending === 'remove'}
         open={removing !== null}
-        error={mutationError}
-        finalFocus={() => (removeTrigger.current?.isConnected ? removeTrigger.current : addTrigger.current)}
+        error={removeError}
+        finalFocus={() => (removeTrigger.current?.isConnected ? removeTrigger.current : input.current)}
         onOpenChange={open => {
           if (!open) setRemoving(null)
         }}
         onConfirm={() => {
           if (policy && removing)
             void save(
+              'remove',
               policy.endpoints.filter(endpoint => endpoint !== removing),
-              'Allowlist entry removed.'
+              `${removing} removed from the allowlist.`
             )
         }}
       >

@@ -5,7 +5,7 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { pickGeneralUiSettings, type GeneralUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { resetGeneralUiSettings, saveGeneralUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
@@ -43,7 +43,7 @@ export const ConsoleDefaultsPageClient = ({
     } catch (error) {
       toast({
         title: 'Could not save settings',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -62,7 +62,7 @@ export const ConsoleDefaultsPageClient = ({
     } catch (error) {
       toast({
         title: 'Could not reset settings',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {

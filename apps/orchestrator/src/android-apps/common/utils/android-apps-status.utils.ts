@@ -12,15 +12,6 @@ const sizeMultipliers: Record<string, number> = {
   tb: 1024 ** 4,
 };
 
-export const isStartupCommandFinishedMessage = (message: string) =>
-  message.toLowerCase().includes('completed immediately') ||
-  message.toLowerCase().includes('plain images such as ubuntu');
-
-export const extractExitCode = (message: string) => {
-  const match = message.match(/exit code (\d+)/i);
-  return match ? Number(match[1]) : null;
-};
-
 export const parseImagePullProgress = (
   statusMessage: string | null,
   lifecycleStage: AndroidApplicationLifecycleStage,

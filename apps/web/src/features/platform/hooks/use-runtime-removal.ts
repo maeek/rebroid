@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { type ActionResult, unwrapActionResult } from '@/shared/actions/action-result'
 import { successfulBulkIds } from '@/shared/actions/bulk-action-results'
 import { summarizePlatformBulkRemoveResults } from '../components/runtime-grid-query-utils'
@@ -41,7 +41,7 @@ export const useRuntimeRemoval = <T extends { id: string }>({
     } catch (caughtError) {
       toast({
         title: `Could not remove ${resource}`,
-        description: getDisplayErrorMessage(caughtError),
+        ...failureToastFields(caughtError),
         variant: 'danger'
       })
     } finally {

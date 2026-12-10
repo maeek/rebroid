@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { createUserGroupAction } from '@/server/users/actions/create-user-group-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
@@ -90,7 +90,7 @@ export const CreateGroupDialog = ({
     } catch (error) {
       toast({
         title: 'Could not create group',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {

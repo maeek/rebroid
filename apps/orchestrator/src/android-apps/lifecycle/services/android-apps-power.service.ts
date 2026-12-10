@@ -32,6 +32,11 @@ import { AndroidAppsRuntimePreparationService } from './android-apps-runtime-pre
 import { AndroidAppsStartLifecycleService } from './android-apps-start-lifecycle.service';
 import { LifecycleBackgroundJobRunner } from './lifecycle-background-job-runner.service';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
+import { errorBody } from '../../../common/errors/error-body';
+import {
+  failureFromError,
+  failureStatusMessage,
+} from '../../common/utils/application-failure';
 
 type StopOptions = { reason?: string; details?: Record<string, unknown> };
 
@@ -66,7 +71,11 @@ export class AndroidAppsPowerService {
       await this.reconciler.reconcileResultById(id);
     if (outcome === 'unavailable') {
       throw new ServiceUnavailableException(
-        'Could not verify the current app container with Docker. Check the Docker connection and try again.',
+        errorBody(
+          'container_engine_unavailable',
+          'Could not verify the current app container with Docker. Check the Docker connection and try again.',
+          { retryable: true },
+        ),
       );
     }
     this.assertRunnable(app);
@@ -77,7 +86,10 @@ export class AndroidAppsPowerService {
         dto.expectedProfile.profileName !== (app.profileName || 'default'))
     ) {
       throw new ConflictException(
-        'Application profile changed before the workflow could start it.',
+        errorBody(
+          'application_state_changed',
+          'Application profile changed before the workflow could start it.',
+        ),
       );
     }
     if (app.networkPolicyEnabled) {
@@ -89,7 +101,11 @@ export class AndroidAppsPowerService {
       app.lifecycleStage === AndroidApplicationLifecycleStage.Stopping
     ) {
       throw new ConflictException(
-        'Wait for the current stop or removal to finish before starting the app.',
+        errorBody(
+          'application_busy',
+          'Wait for the current stop or removal to finish before starting the app.',
+          { retryable: true },
+        ),
       );
     }
     if (
@@ -117,7 +133,7 @@ export class AndroidAppsPowerService {
       status: AndroidApplicationStatus.Provisioning,
       lifecycleStage: AndroidApplicationLifecycleStage.ContainerStarting,
       statusMessage: 'Starting application container.',
-      lastError: null,
+      failure: null,
       provisioningStartedAt: new Date(),
       provisioningCompletedAt: null,
     };
@@ -146,7 +162,11 @@ export class AndroidAppsPowerService {
     const app = await this.reconciler.reconcileById(id);
     if (this.backgroundJobs.hasWork(id)) {
       throw new ConflictException(
-        'Wait for the active application job to finish before recreating the runtime.',
+        errorBody(
+          'application_busy',
+          'Wait for the active application job to finish before recreating the runtime.',
+          { retryable: true },
+        ),
       );
     }
     if (app.networkPolicyEnabled) {
@@ -161,7 +181,7 @@ export class AndroidAppsPowerService {
           status: AndroidApplicationStatus.Provisioning,
           lifecycleStage: AndroidApplicationLifecycleStage.ContainerStarting,
           statusMessage: 'Recreating the application container and network.',
-          lastError: null,
+          failure: null,
           provisioningStartedAt: new Date(),
           provisioningCompletedAt: null,
         },
@@ -180,7 +200,12 @@ export class AndroidAppsPowerService {
       app.status === AndroidApplicationStatus.Removing ||
       app.status === AndroidApplicationStatus.Removed
     ) {
-      throw new ConflictException('Cannot stop an application being removed.');
+      throw new ConflictException(
+        errorBody(
+          'application_removing',
+          'This app is being removed, so it cannot be stopped.',
+        ),
+      );
     }
     await this.transitions.assertNoRecreation(id);
     return this.backgroundJobs.interrupt(id, () =>
@@ -270,13 +295,15 @@ export class AndroidAppsPowerService {
         app.recreateContainerOnNextStart = false;
       }
     } catch (error) {
-      const message =
-        'Application stopped, but runtime cleanup could not finish.';
       await this.transitions.markState(id, {
         status: AndroidApplicationStatus.Error,
         lifecycleStage: AndroidApplicationLifecycleStage.Error,
-        statusMessage: message,
-        lastError: message,
+        statusMessage: failureStatusMessage('stop'),
+        failure: {
+          ...failureFromError(error, 'stop'),
+          code: 'cleanup_failed',
+          retryable: true,
+        },
         lastStoppedAt: new Date(),
         containerId: app.containerId,
         ...(!app.containerId && { appliedRendering: null }),
@@ -288,7 +315,7 @@ export class AndroidAppsPowerService {
       status: AndroidApplicationStatus.Stopped,
       lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
       statusMessage: stoppedStatusMessage(app),
-      lastError: null,
+      failure: null,
       lastStoppedAt: new Date(),
       containerId: app.containerId,
       ...(!app.containerId && { appliedRendering: null }),
@@ -302,7 +329,9 @@ export class AndroidAppsPowerService {
 
   private assertRunnable(app: AndroidApplication) {
     if (app.status === AndroidApplicationStatus.Removed) {
-      throw new ConflictException('Removed applications cannot be started.');
+      throw new ConflictException(
+        errorBody('application_removing', 'Removed apps cannot be started.'),
+      );
     }
   }
 }

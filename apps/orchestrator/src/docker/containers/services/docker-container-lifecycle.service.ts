@@ -2,10 +2,10 @@ import { Injectable, PayloadTooLargeException } from '@nestjs/common';
 import { addAbortSignal, Readable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { DockerEngineService } from '../../docker-engine.service';
-import { ContainerRuntimeState } from '../../docker.types';
 import { decodeDockerLogStream } from '../utils/docker-log-stream';
 import type { DockerContainerLifecyclePort } from '../../contracts/docker-container-lifecycle.port';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
+import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 
 @Injectable()
 export class DockerContainerLifecycleService implements DockerContainerLifecyclePort {
@@ -57,42 +57,6 @@ export class DockerContainerLifecycleService implements DockerContainerLifecycle
       this.assertManagedRuntime(container.Labels, applicationId, name);
     }
     return container;
-  }
-
-  async getContainerRuntimeState(
-    containerId: string,
-    options?: DockerOperationOptions,
-  ): Promise<ContainerRuntimeState> {
-    try {
-      const inspect = await this.inspectContainer(containerId, options);
-      return {
-        exists: true,
-        running: Boolean(inspect.State?.Running),
-        status: inspect.State?.Status ?? null,
-        exitCode:
-          typeof inspect.State?.ExitCode === 'number'
-            ? inspect.State.ExitCode
-            : null,
-        oomKilled: Boolean(inspect.State?.OOMKilled),
-        error: inspect.State?.Error || null,
-        startedAt: inspect.State?.StartedAt || null,
-        finishedAt: inspect.State?.FinishedAt || null,
-      };
-    } catch (error) {
-      if (this.engine.isDockerNotFound(error)) {
-        return {
-          exists: false,
-          running: false,
-          status: null,
-          exitCode: null,
-          oomKilled: false,
-          error: null,
-          finishedAt: null,
-        };
-      }
-
-      throw error;
-    }
   }
 
   async getContainerLogs(
@@ -166,7 +130,7 @@ export class DockerContainerLifecycleService implements DockerContainerLifecycle
       await this.engine.mutate(
         () => container.start(),
         `Start container ${containerId}`,
-        options,
+        { ...options, resources: [dockerResource.container(containerId)] },
       );
     } catch (error) {
       if (!this.engine.isDockerNotModified(error)) {
@@ -181,6 +145,7 @@ export class DockerContainerLifecycleService implements DockerContainerLifecycle
       await this.engine.mutate(
         () => container.stop({ t: timeoutSeconds }),
         `Stop container ${containerId}`,
+        { resources: [dockerResource.container(containerId)] },
       );
     } catch (error) {
       if (
@@ -227,6 +192,7 @@ export class DockerContainerLifecycleService implements DockerContainerLifecycle
         await this.engine.mutate(
           () => container.remove({ force, v: removeVolumes }),
           `Remove container ${containerId}`,
+          { resources: [dockerResource.container(containerId)] },
         );
         return;
       } catch (error) {

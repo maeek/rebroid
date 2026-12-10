@@ -26,13 +26,15 @@ const app = {
   running: false,
   lifecycleStage: 'error',
   statusDetail: { code: 'error', tone: 'error', title: 'Startup failed', description: 'Android did not boot.' },
-  applicationError: {
-    hint: 'Inspect boot output.',
+  failure: {
     code: 'unknown',
-    phase: 'provisioning',
-    message: 'Boot failed.',
+    operation: 'start',
+    stage: 'android_booting',
     retryable: true,
-    exitCode: null
+    technical: 'Boot failed.',
+    exitCode: null,
+    occurredAt: '2026-11-07T10:05:00.000Z',
+    cause: null
   },
   memoryLimitMb: null,
   cpuLimitCpus: null,
@@ -72,12 +74,14 @@ describe('AppResourceHome', () => {
     expect(screen.getByText('Activity unavailable')).toBeVisible()
   })
   it('shows stored state and pending changes without exposing diagnostics to an unauthorized user', () => {
-    setup()
+    // The BFF removes technical text for users without backend-detail access.
+    setup({}, false, { ...app, failure: { ...app.failure, technical: null } })
     render(<AppResourceHome view='overview' />)
-    expect(screen.getByText('Startup failed')).toBeTruthy()
+    expect(screen.getByText('Could not start the app')).toBeTruthy()
     expect(screen.getByText('Runtime update pending')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Diagnostics' })).toBeNull()
-    expect(screen.queryByText('Inspect boot output.')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Inspect failure' })).toBeNull()
+    expect(screen.queryByText('Boot failed.')).toBeNull()
     expect(screen.getAllByText('Runtime default')).toHaveLength(2)
     expect(screen.queryByRole('link', { name: 'Open viewer' })).toBeNull()
   })
@@ -127,7 +131,7 @@ describe('AppResourceHome', () => {
     expect(
       within(screen.getByRole('navigation', { name: 'App sections' })).getByRole('link', { name: 'Diagnostics' })
     ).toHaveAttribute('href', '/devices/app-1?view=diagnostics')
-    expect(screen.getByText('Inspect boot output.')).toBeTruthy()
+    expect(screen.getByText('Boot failed.')).toBeTruthy()
     expect(screen.getByText('Diagnostic log content')).toBeTruthy()
     const startupTimings = screen.getByText('Startup timings')
     expect(startupTimings).toBeVisible()

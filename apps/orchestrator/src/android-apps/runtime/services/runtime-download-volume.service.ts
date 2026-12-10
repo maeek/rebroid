@@ -1,5 +1,5 @@
 import { ProfileVolumeAccess } from '../../common/services/profile-volume-access.service';
-import { runtimeResourceNames } from '../../../network-isolation/runtime-resource-names';
+import { runtimeResourceNames } from '../../common/utils/runtime-resource-names';
 import {
   Inject,
   ConflictException,

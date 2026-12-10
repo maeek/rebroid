@@ -67,11 +67,10 @@ export const previewApp: AppDefinition = {
   scrcpyTransport: 'websocket',
   adbPort: 5555,
   inactivityTimeoutSeconds: 900,
-  lastError: 'Android boot timed out.',
   createdAt: new Date('2026-11-07T10:00:00Z'),
   updatedAt: new Date('2026-11-07T10:05:00Z'),
   imagePullProgress: null,
-  applicationError: null,
+  failure: null,
   apk: { version: '1.0' },
   savedProfiles: []
 }

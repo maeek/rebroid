@@ -1,16 +1,11 @@
 import {
   ConflictException,
-  Inject,
   Injectable,
   Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import {
-  DOCKER_ENGINE,
-  type DockerEnginePort,
-} from '../../../docker/contracts/docker-engine.port';
 import type { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
 import {
@@ -22,7 +17,10 @@ import {
   type AndroidRuntimeIdentity,
 } from '../../common/utils/android-runtime-identity';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
-import { AndroidAppRuntimeSnapshotsRepository } from '../../persistence/android-app-runtime-snapshots.repository';
+import {
+  AndroidAppRuntimeSnapshotsRepository,
+  type SnapshotMetadata,
+} from '../../persistence/android-app-runtime-snapshots.repository';
 import { AndroidAppsSidecarAdbService } from '../../viewer/services/android-apps-sidecar-adb.service';
 import type { ApplicationRuntimeSnapshotDto } from '../dto/application-runtime-snapshot.dto';
 import {
@@ -34,6 +32,8 @@ const captureTimeoutMs = 12_000;
 const captureConcurrency = 4;
 const sweepTimeoutMs = 45_000;
 const previewDemandMs = 2 * 60_000;
+/** Devices nobody is viewing keep a recent preview without a capture every sweep. */
+const idleCaptureIntervalMs = 5 * 60_000;
 const maximumDemandEntries = 1_024;
 
 @Injectable()
@@ -50,8 +50,6 @@ export class AndroidAppsRuntimeSnapshotService {
     private readonly runtimeOperations: AndroidAppsRuntimeOperationGate,
     private readonly snapshots: AndroidAppRuntimeSnapshotsRepository,
     private readonly adb: AndroidAppsSidecarAdbService,
-    @Inject(DOCKER_ENGINE)
-    private readonly engine: DockerEnginePort,
   ) {}
 
   @Cron(CronExpression.EVERY_MINUTE, {
@@ -127,10 +125,15 @@ export class AndroidAppsRuntimeSnapshotService {
     );
   }
 
+  /**
+   * Reads the latest thumbnail. When `ifNoneMatch` names the stored content,
+   * access and the runtime are still verified but the image is not returned.
+   */
   async read(
     id: string,
     ownerUserId: string,
-  ): Promise<ApplicationRuntimeSnapshotDto> {
+    ifNoneMatch?: string,
+  ): Promise<RuntimeSnapshotRead> {
     const signal = AbortSignal.timeout(3_000);
     try {
       const app = await this.queries.getStored(id);
@@ -146,7 +149,14 @@ export class AndroidAppsRuntimeSnapshotService {
         if (!oldest.done) this.demandedUntil.delete(oldest.value);
       }
       this.demandedUntil.set(id, performance.now() + previewDemandMs);
-      const snapshot = await this.snapshots.read(id);
+      const metadata = ifNoneMatch
+        ? await this.snapshots.readMetadata(id)
+        : null;
+      const unchanged =
+        !!metadata?.contentHash &&
+        snapshotEtag(metadata.contentHash) === ifNoneMatch;
+      const content = unchanged ? null : await this.snapshots.read(id);
+      const snapshot = unchanged ? metadata : content;
       if (!snapshot || snapshot.runtimeKey !== snapshotRuntimeKey(app))
         throw this.unavailable();
       return await this.runtimeOperations.withCurrentRuntime(
@@ -163,10 +173,17 @@ export class AndroidAppsRuntimeSnapshotService {
           ) {
             throw this.unavailable();
           }
+          const etag = snapshot.contentHash
+            ? snapshotEtag(snapshot.contentHash)
+            : null;
+          if (!content) return { etag, snapshot: null };
           return {
-            mimeType: 'image/webp',
-            dataUrl: `data:image/webp;base64,${snapshot.content.toString('base64')}`,
-            capturedAt: snapshot.capturedAt,
+            etag,
+            snapshot: {
+              mimeType: 'image/webp',
+              dataUrl: `data:image/webp;base64,${content.content.toString('base64')}`,
+              capturedAt: snapshot.capturedAt,
+            },
           };
         },
       );
@@ -191,6 +208,13 @@ export class AndroidAppsRuntimeSnapshotService {
     try {
       previous = await this.snapshots.readMetadata(expected.id);
       signal.throwIfAborted();
+      if (
+        !this.demandedUntil.has(expected.id) &&
+        this.isRecentFor(previous, expected)
+      ) {
+        // Reads verify the live runtime, and a failed read marks the device as demanded.
+        return;
+      }
       await this.runtimeOperations.withCurrentRuntime(
         expected,
         signal,
@@ -238,10 +262,7 @@ export class AndroidAppsRuntimeSnapshotService {
         },
       );
     } catch (error) {
-      if (
-        error instanceof AndroidRuntimeNotRunningError ||
-        this.engine.isDockerNotFound(error)
-      ) {
+      if (error instanceof AndroidRuntimeNotRunningError) {
         if (previous)
           await this.snapshots.deleteObserved(expected.id, previous);
         return;
@@ -278,11 +299,20 @@ export class AndroidAppsRuntimeSnapshotService {
     }
   }
 
+  /** A recent thumbnail of the same runtime; a restarted one is captured again. */
+  private isRecentFor(
+    snapshot: SnapshotMetadata | null,
+    runtime: AndroidRuntimeIdentity,
+  ) {
+    if (!snapshot || snapshot.runtimeKey !== snapshotRuntimeKey(runtime))
+      return false;
+    const age = Date.now() - Date.parse(snapshot.capturedAt);
+    return age >= 0 && age < idleCaptureIntervalMs;
+  }
+
   private isUnavailableRuntime(error: unknown) {
     return (
-      error instanceof ConflictException ||
-      error instanceof NotFoundException ||
-      this.engine.isDockerNotFound(error)
+      error instanceof ConflictException || error instanceof NotFoundException
     );
   }
 
@@ -290,3 +320,11 @@ export class AndroidAppsRuntimeSnapshotService {
     return new NotFoundException('Application snapshot is unavailable.');
   }
 }
+
+/** `snapshot: null` means the caller already holds the content named by `etag`. */
+export interface RuntimeSnapshotRead {
+  etag: string | null;
+  snapshot: ApplicationRuntimeSnapshotDto | null;
+}
+
+const snapshotEtag = (contentHash: string) => `"${contentHash}"`;

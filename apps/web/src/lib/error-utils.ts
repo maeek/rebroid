@@ -25,11 +25,28 @@ function displayMessage(message: string, fallback: string) {
   return message
 }
 
-export function getDisplayErrorMessage(
-  error: unknown,
-  fallback = 'The server did not return details for this failure.'
-): string {
-  const message = displayMessage(errorMessage(error), fallback)
-  const requestId = error instanceof ActionResultError ? error.failure.requestId : undefined
-  return requestId && requestId !== 'local' ? `${message} Reference: ${requestId}` : message
+const defaultFailureMessage = 'The server did not return details for this failure.'
+
+/** The user-facing message for a failure, without its support reference. */
+export function getFailureMessage(error: unknown, fallback = defaultFailureMessage): string {
+  return displayMessage(errorMessage(error), fallback)
 }
+
+/** The request ID a user can pass to an administrator, when the server issued one. */
+export function getFailureReference(error: unknown): string | undefined {
+  const requestId = error instanceof ActionResultError ? error.failure.requestId : undefined
+  return requestId && requestId !== 'local' ? requestId : undefined
+}
+
+/** A one-line message for inline text, with the support reference appended. */
+export function getDisplayErrorMessage(error: unknown, fallback = defaultFailureMessage): string {
+  const message = getFailureMessage(error, fallback)
+  const requestId = getFailureReference(error)
+  return requestId ? `${message} Reference: ${requestId}` : message
+}
+
+/** Message and support reference for a failure toast; the toast shows the reference in its details. */
+export const failureToastFields = (error: unknown, fallback?: string) => ({
+  description: getFailureMessage(error, fallback),
+  requestId: getFailureReference(error)
+})

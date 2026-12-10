@@ -1,5 +1,6 @@
 'use client'
 
+import { FailureDetails } from '@/components/ui/failure-details'
 import {
   Toast,
   ToastAction,
@@ -55,6 +56,7 @@ function ToastList() {
                 <Visible when={description}>
                   <ToastDescription>{description}</ToastDescription>
                 </Visible>
+                <FailureDetails requestId={currentToast.data?.requestId} />
                 <Visible when={actionProps}>
                   <ToastAction />
                 </Visible>

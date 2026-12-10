@@ -2,7 +2,7 @@
 
 import { useCallback, type RefObject } from 'react'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { sendBff } from '@/lib/http/bff'
 import { workflowFileName } from './automation-editor-utils'
 import { definitionToForm, type AutomationStepForm } from './builder-utils'
@@ -59,7 +59,7 @@ export const useAutomationWorkflowFiles = ({
       } catch (error) {
         toast({
           title: 'Could not import workflow',
-          description: getDisplayErrorMessage(error),
+          ...failureToastFields(error),
           variant: 'danger'
         })
       } finally {

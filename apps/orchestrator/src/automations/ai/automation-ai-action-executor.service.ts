@@ -82,9 +82,11 @@ export class AutomationAiActionExecutor {
         input: resolved.input,
         signal: context.abortSignal,
         deadline: args.deadline,
-        visionSnapshot: usesCurrentVisionSnapshot(resolved.uses)
-          ? state.observation
-          : undefined,
+        visionSnapshot:
+          usesCurrentVisionSnapshot(resolved.uses) ||
+          measuresAgainstObservation(resolved.uses)
+            ? state.observation
+            : undefined,
       });
       dispatch = { result };
     } catch (error) {
@@ -441,3 +443,7 @@ const commandRecoveryHint = (
 
 const usesCurrentVisionSnapshot = (uses: string) =>
   uses === 'vision.locate' || uses === 'vision.observe';
+
+/** Normalized gestures map onto the screenshot the decision was made on. */
+const measuresAgainstObservation = (uses: string) =>
+  uses === 'android.tapNormalized' || uses === 'android.swipeNormalized';

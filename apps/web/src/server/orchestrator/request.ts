@@ -25,7 +25,14 @@ export class OrchestratorRequestError extends Error {
     message: string,
     readonly status: number,
     readonly requestId = 'unknown',
-    readonly details?: { code?: string; fields?: string[]; allowedMethods?: string[] }
+    readonly details?: {
+      code?: string
+      fields?: string[]
+      allowedMethods?: string[]
+      retryable?: boolean
+      /** The orchestrator never answered: the connection failed or timed out. */
+      transport?: boolean
+    }
   ) {
     super(message)
     this.name = 'OrchestratorRequestError'
@@ -43,6 +50,7 @@ const parseResponseError = (response: Response, text: string, requestId: string)
   return new OrchestratorRequestError(getErrorMessage(body, response.statusText), response.status, requestId, {
     code: typeof details.code === 'string' ? details.code : undefined,
     fields: Array.isArray(details.fields) ? details.fields.filter(field => typeof field === 'string') : undefined,
+    ...(typeof details.retryable === 'boolean' && { retryable: details.retryable }),
     ...(Array.isArray(details.allowedMethods) && {
       allowedMethods: details.allowedMethods.filter(method => typeof method === 'string')
     })
@@ -52,6 +60,8 @@ const parseResponseError = (response: Response, text: string, requestId: string)
 interface OrchestratorRequestInit extends RequestInit {
   timeoutMs?: number
   duplex?: 'half'
+  /** Treat 304 Not Modified as a successful response. */
+  allowNotModified?: boolean
 }
 
 type RuntimeParser<T> = ((value: unknown) => T) | { parse: (value: unknown) => T }
@@ -96,13 +106,14 @@ const transportError = (error: unknown, path: string, method: string, requestId:
   return new OrchestratorRequestError(
     `Orchestrator request failed: ${error instanceof Error ? error.message : 'unknown error'}`,
     errorHasTimedOut(error) || errorHasTimedOut(signal.reason) ? 504 : 502,
-    requestId
+    requestId,
+    { transport: true }
   )
 }
 
 const fetchResponse = async (path: string, init?: OrchestratorRequestInit) => {
   const requestId = await getRequestId(new Headers(init?.headers).get('x-request-id'))
-  const { timeoutMs = defaultTimeoutMs(init?.method), ...requestInit } = init ?? {}
+  const { timeoutMs = defaultTimeoutMs(init?.method), allowNotModified = false, ...requestInit } = init ?? {}
   const method = requestInit.method ?? 'GET'
   const signal = deadlineSignal(requestInit.signal, timeoutMs)
   let response: Response
@@ -119,7 +130,7 @@ const fetchResponse = async (path: string, init?: OrchestratorRequestInit) => {
     throw transportError(error, path, method, requestId, signal)
   }
 
-  if (!response.ok) {
+  if (!response.ok && !(allowNotModified && response.status === 304)) {
     const body = await readResponseBody(response, path, method, requestId, signal)
     throw parseResponseError(response, body, requestId)
   }

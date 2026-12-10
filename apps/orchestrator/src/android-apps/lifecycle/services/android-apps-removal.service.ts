@@ -15,6 +15,11 @@ import {
 } from '../entities/android-app-lifecycle-job.entity';
 import { AndroidAppsRemovalCleanupService } from './android-apps-removal-cleanup.service';
 import { LifecycleBackgroundJobRunner } from './lifecycle-background-job-runner.service';
+import { errorBody } from '../../../common/errors/error-body';
+import {
+  failureFromError,
+  failureStatusMessage,
+} from '../../common/utils/application-failure';
 
 const REMOVAL_ATTEMPTS = 12;
 const REMOVAL_RETRY_DELAY_MS = 5_000;
@@ -41,7 +46,10 @@ export class AndroidAppsRemovalService {
     ) {
       if (app.removeDataOnRemoval !== removeData) {
         throw new ConflictException(
-          'Removal is already in progress with different data options.',
+          errorBody(
+            'application_busy',
+            'Removal is already in progress with different data options.',
+          ),
         );
       }
     } else {
@@ -109,8 +117,12 @@ export class AndroidAppsRemovalService {
           await this.transitions.failJob(reservation, message, {
             status: AndroidApplicationStatus.Removing,
             lifecycleStage: AndroidApplicationLifecycleStage.Removing,
-            statusMessage: `Removal cleanup paused: ${message}`,
-            lastError: message,
+            statusMessage: failureStatusMessage('remove'),
+            failure: {
+              ...failureFromError(error, 'remove'),
+              code: 'cleanup_failed',
+              retryable: true,
+            },
           });
           return;
         }

@@ -6,7 +6,6 @@ import type {
   RestrictedRuntimePolicyTarget,
 } from '../../android-apps/contracts/android-apps-runtime-inventory.port';
 import type { DockerContainerLifecyclePort } from '../../docker/contracts/docker-container-lifecycle.port';
-import type { DockerEnginePort } from '../../docker/contracts/docker-engine.port';
 import type { DockerNetworkRuntimePort } from '../../docker/contracts/docker-network-runtime.port';
 import type { DockerSidecarPort } from '../../docker/contracts/docker-sidecar.port';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
@@ -14,6 +13,7 @@ import type { FirewallAgentClientService } from './firewall-agent-client.service
 import { NetworkPolicyBootstrapService } from './network-policy-bootstrap.service';
 import { NetworkPolicyRuntimeService } from './network-policy-runtime.service';
 import { NetworkPolicyService } from './network-policy.service';
+import { DockerDeviceRuntimeObservationService } from '../../docker/containers/services/docker-device-runtime-observation.service';
 
 jest.mock('node:timers/promises', () => ({
   setTimeout: jest.fn().mockResolvedValue(undefined),
@@ -73,9 +73,12 @@ function setup(...apps: RestrictedRuntimePolicyTarget[]) {
   };
   const features = { isEnabled: () => true } as unknown as FeatureFlagsService;
   const containerPort = containers as unknown as DockerContainerLifecyclePort;
-  const runtimes = new NetworkPolicyRuntimeService(containerPort, {
-    isDockerNotFound: (error: unknown) => error === notFound,
-  } as DockerEnginePort);
+  const runtimes = new NetworkPolicyRuntimeService(
+    new DockerDeviceRuntimeObservationService(
+      containers as never,
+      { isDockerNotFound: (error: unknown) => error === notFound } as never,
+    ),
+  );
   const policies = new NetworkPolicyService(
     config,
     runtimes,

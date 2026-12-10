@@ -35,6 +35,11 @@ import { AndroidAppsProvisioningAndroidService } from './android-apps-provisioni
 import { AndroidAppsRuntimeConfigurationService } from './android-apps-runtime-configuration.service';
 
 import { AndroidKeyboardLayoutService } from './android-keyboard-layout.service';
+import {
+  DEVICE_RUNTIME_OBSERVATION,
+  type DeviceRuntimeObservationPort,
+} from '../../../device-runtime/contracts/device-runtime-observation.port';
+import { deviceRuntimeRef } from '../../common/utils/device-runtime-ref';
 
 type ActivationSource = 'provision' | 'start';
 type RuntimeConfiguration = Awaited<
@@ -64,6 +69,8 @@ export class AndroidAppsRuntimeActivationService {
     private readonly logs: AndroidAppsLogService,
     private readonly configurations: AndroidAppsRuntimeConfigurationService,
     private readonly keyboardLayout: AndroidKeyboardLayoutService,
+    @Inject(DEVICE_RUNTIME_OBSERVATION)
+    private readonly runtimes: DeviceRuntimeObservationPort,
   ) {}
 
   async activate(
@@ -82,7 +89,7 @@ export class AndroidAppsRuntimeActivationService {
       const containerId = app.containerId;
       if (
         !containerId ||
-        (await this.lifecycle.getContainerRuntimeState(containerId)).exists
+        (await this.runtimes.observe(deviceRuntimeRef(app, containerId))).exists
       ) {
         throw error;
       }

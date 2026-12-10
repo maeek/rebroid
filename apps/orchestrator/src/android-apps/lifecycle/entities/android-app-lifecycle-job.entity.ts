@@ -15,6 +15,18 @@ export enum AndroidAppLifecycleJobKind {
   Remove = 'remove',
 }
 
+const lifecycleJobLabels: Record<AndroidAppLifecycleJobKind, string> = {
+  [AndroidAppLifecycleJobKind.Provision]: 'setup',
+  [AndroidAppLifecycleJobKind.Start]: 'start',
+  [AndroidAppLifecycleJobKind.Recreate]: 'runtime recreation',
+  [AndroidAppLifecycleJobKind.InstallApk]: 'APK install',
+  [AndroidAppLifecycleJobKind.Remove]: 'removal',
+};
+
+/** The operation a lifecycle job performs, in words an operator reads. */
+export const lifecycleJobLabel = (kind: AndroidAppLifecycleJobKind) =>
+  lifecycleJobLabels[kind];
+
 export enum AndroidAppLifecycleJobStatus {
   Pending = 'pending',
   Running = 'running',

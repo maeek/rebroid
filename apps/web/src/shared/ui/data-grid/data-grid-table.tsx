@@ -469,11 +469,14 @@ export const DataGridTable = <TData,>({
           'data-[state=selected]:bg-primary/8',
           'data-[state=selected]:hover:bg-primary/12 dark:data-[state=selected]:bg-primary/10',
           'oled:data-[state=selected]:bg-primary/12 oled:data-[state=selected]:hover:bg-primary/16',
+          'aria-[current=true]:bg-primary/8 aria-[current=true]:hover:bg-primary/12 dark:aria-[current=true]:bg-primary/10',
+          'oled:aria-[current=true]:bg-primary/12 oled:aria-[current=true]:hover:bg-primary/16',
           rowActivation &&
             'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
           !rowActivation && 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
         )}
         data-state={selection?.selectedIds.has(getRowId(row.original)) ? 'selected' : undefined}
+        aria-current={rowActivation?.activeId === getRowId(row.original) || undefined}
         tabIndex={tabIndex}
         onFocus={virtualized ? () => setFocusedId(row.id) : undefined}
         onBlur={

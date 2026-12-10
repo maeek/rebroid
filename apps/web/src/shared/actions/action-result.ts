@@ -17,6 +17,8 @@ export interface ActionError {
   requestId: string
   status?: number
   fieldErrors?: Record<string, string[]>
+  /** Whether repeating the same request can succeed without other changes. */
+  retryable?: boolean
 }
 
 type ActionSuccess<T = void> = { ok: true; data: T; requestId: string }

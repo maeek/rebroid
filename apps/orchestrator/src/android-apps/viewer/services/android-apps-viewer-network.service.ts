@@ -2,12 +2,13 @@ import { addAbortListener } from 'node:events';
 import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../../common/error-message';
 import { OperationDeadline } from '../../../common/operation-deadline';
-import type { DockerOperationOptions } from '../../../docker/contracts/docker-operation-options';
 import { AndroidAppsTcpAdbService } from '../../common/services/android-apps-tcp-adb.service';
 import {
-  DOCKER_CONTAINER_LIFECYCLE,
-  type DockerContainerLifecyclePort,
-} from '../../../docker/contracts/docker-container-lifecycle.port';
+  DEVICE_RUNTIME_OBSERVATION,
+  type DeviceRuntimeObservationOptions,
+  type DeviceRuntimeObservationPort,
+} from '../../../device-runtime/contracts/device-runtime-observation.port';
+import { deviceRuntimeRef } from '../../common/utils/device-runtime-ref';
 import {
   DOCKER_NETWORK_RUNTIME,
   type DockerNetworkRuntimePort,
@@ -110,26 +111,31 @@ export class AndroidAppsViewerNetworkService {
     private readonly writer: AndroidAppsStateWriter,
     private readonly queries: AndroidAppsQueryService,
     private readonly policyGate: AndroidAppsPolicyGate,
-    @Inject(DOCKER_CONTAINER_LIFECYCLE)
-    private readonly lifecycle: DockerContainerLifecyclePort,
+    @Inject(DEVICE_RUNTIME_OBSERVATION)
+    private readonly runtimes: DeviceRuntimeObservationPort,
     private readonly features: FeatureFlagsService,
   ) {}
 
   async observeProvisioningAdbTarget(
     app: AndroidApplication,
-    options?: DockerOperationOptions,
+    options?: DeviceRuntimeObservationOptions,
   ): Promise<ObservedAdbTarget> {
     const { containerId } = app;
     if (!containerId)
       return { adbHost: app.containerName, containerStartedAt: null };
 
-    const inspect = await this.lifecycle.inspectContainer(containerId, options);
-    const ip = inspect.NetworkSettings?.Networks?.[app.networkName]?.IPAddress;
+    const observed = await this.runtimes.observe(
+      deviceRuntimeRef(app, containerId),
+      options,
+    );
     const containerStartedAt =
-      ip && inspect.Id === containerId && inspect.State?.Running
-        ? inspect.State.StartedAt || null
+      observed.address && observed.identityVerified && observed.running
+        ? observed.startedAt
         : null;
-    return { adbHost: ip || app.containerName, containerStartedAt };
+    return {
+      adbHost: observed.address ?? app.containerName,
+      containerStartedAt,
+    };
   }
 
   rememberProvisionedAdb(

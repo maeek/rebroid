@@ -137,10 +137,100 @@ describe('AndroidAppsLifecycleRecoveryService', () => {
       job,
       expect.objectContaining({
         status: AndroidApplicationStatus.Error,
-        lastError: expect.stringContaining('recreation was interrupted'),
+        failure: expect.objectContaining({
+          code: 'lifecycle_interrupted',
+          operation: 'recreate',
+          retryable: true,
+        }),
       }),
     );
     expect(backgroundJobs.schedule).not.toHaveBeenCalled();
     expect(apkInstall.resume).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      AndroidAppLifecycleJobKind.Start,
+      AndroidApplicationStatus.Error,
+      AndroidApplicationLifecycleStage.Error,
+    ],
+    [
+      AndroidAppLifecycleJobKind.InstallApk,
+      AndroidApplicationStatus.Running,
+      AndroidApplicationLifecycleStage.Error,
+    ],
+  ])(
+    'keeps the recorded failure of a parked %s job across a restart',
+    async (kind, status, lifecycleStage) => {
+      const app = { id: 'app-1', status, lifecycleStage };
+      const job = {
+        applicationId: 'app-1',
+        kind,
+        status: AndroidAppLifecycleJobStatus.Pending,
+        lastError: 'Managed container exited with exit code 137.',
+        payloadJson: null,
+      };
+      const { backgroundJobs, service, transitions } = createService(
+        [app],
+        [job],
+      );
+
+      await service.recover();
+
+      expect(transitions.completeJob).not.toHaveBeenCalled();
+      expect(transitions.markState).not.toHaveBeenCalled();
+      expect(transitions.requeueInterruptedJob).not.toHaveBeenCalled();
+      expect(backgroundJobs.schedule).not.toHaveBeenCalled();
+    },
+  );
+
+  it('resumes a removal that paused after cleanup failures', async () => {
+    const app = {
+      id: 'app-1',
+      status: AndroidApplicationStatus.Removing,
+      lifecycleStage: AndroidApplicationLifecycleStage.Removing,
+    };
+    const job = {
+      applicationId: 'app-1',
+      kind: AndroidAppLifecycleJobKind.Remove,
+      status: AndroidAppLifecycleJobStatus.Pending,
+      lastError: 'Volume is busy.',
+      payloadJson: null,
+    };
+    const { removal, service, transitions } = createService([app], [job]);
+
+    await service.recover();
+
+    expect(transitions.requeueInterruptedJob).toHaveBeenCalledWith(job);
+    expect(removal.resume).toHaveBeenCalledWith(job);
+  });
+
+  it('records an interrupted operation with its kind instead of internal state', async () => {
+    const app = {
+      id: 'app-1',
+      status: AndroidApplicationStatus.Stopped,
+      lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
+    };
+    const job = {
+      applicationId: 'app-1',
+      kind: AndroidAppLifecycleJobKind.Start,
+      status: AndroidAppLifecycleJobStatus.Running,
+      lastError: null,
+      payloadJson: null,
+    };
+    const { service, transitions } = createService([app], [job]);
+
+    await service.recover();
+
+    expect(transitions.completeJob).toHaveBeenCalledWith(
+      job,
+      expect.objectContaining({
+        statusMessage: 'Start failed.',
+        failure: expect.objectContaining({
+          code: 'lifecycle_interrupted',
+          operation: 'start',
+        }),
+      }),
+    );
   });
 });

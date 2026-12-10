@@ -5,7 +5,7 @@ import { IconPlugConnectedX } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { sendBff } from '@/lib/http/bff'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
 
@@ -25,7 +25,7 @@ export function DeviceDisconnectProvider({ deviceId, children }: { deviceId?: st
       } catch (error) {
         toast({
           title: 'Could not disconnect the device',
-          description: getDisplayErrorMessage(error, 'Check the connection and try again.'),
+          ...failureToastFields(error, 'Check the connection and try again.'),
           variant: 'danger'
         })
       } finally {

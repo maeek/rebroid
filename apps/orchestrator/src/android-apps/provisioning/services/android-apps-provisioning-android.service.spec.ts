@@ -10,6 +10,7 @@ import {
   truncateDiagnosticText,
 } from '../utils/android-apps-android-provisioning.utils';
 import { AndroidAppsProvisioningAndroidService } from './android-apps-provisioning-android.service';
+import type { DeviceRuntimeObservationPort } from '../../../device-runtime/contracts/device-runtime-observation.port';
 
 jest.mock('node:timers/promises', () => ({
   setTimeout: (
@@ -50,15 +51,14 @@ describe('Android startup probe scheduling', () => {
 
   function setup(collectBootEvents = false) {
     const exec = {
-      execInContainerWithOutput: jest
+      runWithOutput: jest
         .fn()
         .mockResolvedValue({ stdout: '', stderr: '', exitCode: 0 }),
-      execInContainer: jest.fn().mockResolvedValue(undefined),
+      run: jest.fn().mockResolvedValue(undefined),
     };
-    const lifecycle = {
-      getContainerRuntimeState: jest
-        .fn()
-        .mockResolvedValue({ exists: true, running: true }),
+    const lifecycle = {};
+    const runtimes = {
+      observe: jest.fn().mockResolvedValue({ exists: true, running: true }),
     };
     const engine = {
       isTransientDockerTransportError: jest.fn(
@@ -84,7 +84,7 @@ describe('Android startup probe scheduling', () => {
     const tracker = new AndroidAppsProvisioningTrackerService();
     const logs = { append: jest.fn().mockResolvedValue(undefined) };
     const android = new AndroidAppsProvisioningAndroidService(
-      exec as unknown as DockerContainerExecPort,
+      exec as unknown as DeviceGuestShellPort,
       lifecycle as unknown as DockerContainerLifecyclePort,
       engine as unknown as DockerEnginePort,
       sidecar as unknown as DockerSidecarPort,
@@ -101,11 +101,22 @@ describe('Android startup probe scheduling', () => {
         },
       }),
       new AndroidAppsTcpAdbService(
-        exec as unknown as DockerContainerExecPort,
+        exec as unknown as DeviceGuestShellPort,
         engine as unknown as DockerEnginePort,
       ),
+      runtimes as unknown as DeviceRuntimeObservationPort,
     );
-    return { android, exec, lifecycle, engine, sidecar, viewer, tracker, logs };
+    return {
+      android,
+      exec,
+      lifecycle,
+      runtimes,
+      engine,
+      sidecar,
+      viewer,
+      tracker,
+      logs,
+    };
   }
 
   beforeEach(() => jest.useFakeTimers({ now: 0 }));
@@ -116,39 +127,35 @@ describe('Android startup probe scheduling', () => {
 
   it('filters one Android property snapshot before returning it from Docker', async () => {
     const { android, exec } = setup();
-    exec.execInContainerWithOutput.mockImplementation(
-      async (_id, command: string[]) => {
-        const shell = spawnSync(
-          'sh',
+    exec.runWithOutput.mockImplementation(async (_id, command: string[]) => {
+      const shell = spawnSync(
+        'sh',
+        [
+          '-c',
           [
-            '-c',
-            [
-              "getprop() { [ \"$#\" -eq 0 ] || return 1; printf '%s\\n' '[dev.bootcomplete]: [1]' '[init.svc.adbd]: [running]' '[devXbootcomplete]: [0]' '[unrelated]: [private]'; }",
-              command[2],
-            ].join('\n'),
-          ],
-          { encoding: 'utf8' },
-        );
-        expect(shell.status).toBe(0);
-        expect(shell.stdout).toBe(
-          'dev.bootcomplete=1\ninit.svc.adbd=running\n',
-        );
-        return { stdout: shell.stdout, stderr: shell.stderr };
-      },
-    );
+            "getprop() { [ \"$#\" -eq 0 ] || return 1; printf '%s\\n' '[dev.bootcomplete]: [1]' '[init.svc.adbd]: [running]' '[devXbootcomplete]: [0]' '[unrelated]: [private]'; }",
+            command[2],
+          ].join('\n'),
+        ],
+        { encoding: 'utf8' },
+      );
+      expect(shell.status).toBe(0);
+      expect(shell.stdout).toBe('dev.bootcomplete=1\ninit.svc.adbd=running\n');
+      return { stdout: shell.stdout, stderr: shell.stderr };
+    });
     await android.waitForAndroidBoot(app);
-    expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(1);
+    expect(exec.runWithOutput).toHaveBeenCalledTimes(1);
   });
 
   it.each([true, false])(
     'keeps guest boot events optional and outside readiness (enabled: %s)',
     async (collectBootEvents) => {
-      const { android, exec, lifecycle } = setup(collectBootEvents);
+      const { android, exec, runtimes } = setup(collectBootEvents);
       const log = jest
         .spyOn(Logger.prototype, 'log')
         .mockImplementation(() => {});
       jest.setSystemTime(11_000);
-      lifecycle.getContainerRuntimeState.mockResolvedValue({
+      runtimes.observe.mockResolvedValue({
         exists: true,
         running: true,
         startedAt: new Date(10_000).toISOString(),
@@ -156,14 +163,14 @@ describe('Android startup probe scheduling', () => {
       const remote = jest
         .spyOn(android, 'prepareRemoteAccess')
         .mockResolvedValue(undefined);
-      exec.execInContainerWithOutput
+      exec.runWithOutput
         .mockResolvedValueOnce({ stdout: 'dev.bootcomplete=0', stderr: '' })
         .mockResolvedValueOnce({ stdout: 'dev.bootcomplete=1', stderr: '' });
       let finishEvents!: () => void;
       const pending = new Promise<void>((resolve) => {
         finishEvents = resolve;
       });
-      exec.execInContainerWithOutput.mockImplementationOnce(async () => {
+      exec.runWithOutput.mockImplementationOnce(async () => {
         await pending;
         return {
           stdout: [
@@ -183,18 +190,18 @@ describe('Android startup probe scheduling', () => {
       await jest.advanceTimersByTimeAsync(1_000);
       await runtime;
       expect(remote).toHaveBeenCalledTimes(1);
-      expect(lifecycle.getContainerRuntimeState).toHaveBeenCalledTimes(2);
+      expect(runtimes.observe).toHaveBeenCalledTimes(2);
       expect(log).not.toHaveBeenCalledWith(
         expect.objectContaining({ event: 'android_boot_guest_events' }),
       );
       await jest.advanceTimersByTimeAsync(1);
-      expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(
+      expect(exec.runWithOutput).toHaveBeenCalledTimes(
         collectBootEvents ? 3 : 2,
       );
       finishEvents();
       await jest.advanceTimersByTimeAsync(0);
       if (collectBootEvents) {
-        expect(exec.execInContainerWithOutput).toHaveBeenLastCalledWith(
+        expect(exec.runWithOutput).toHaveBeenLastCalledWith(
           app.containerId,
           expect.arrayContaining(['events', '-T', '10.000', '-m', '32']),
           expect.objectContaining({
@@ -269,7 +276,7 @@ describe('Android startup probe scheduling', () => {
 
   it('admits both boot and attachment before preparing remote access', async () => {
     const { android, sidecar, exec } = setup();
-    exec.execInContainerWithOutput.mockResolvedValue({
+    exec.runWithOutput.mockResolvedValue({
       stdout: 'dev.bootcomplete=1',
       stderr: '',
       exitCode: 0,
@@ -290,7 +297,7 @@ describe('Android startup probe scheduling', () => {
     );
     await jest.advanceTimersByTimeAsync(0);
     expect(sidecar.ensureSidecarOnNetwork).toHaveBeenCalledTimes(1);
-    expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(1);
+    expect(exec.runWithOutput).toHaveBeenCalledTimes(1);
     expect(beforeRemote).not.toHaveBeenCalled();
     finishAttachment();
     await preparation;
@@ -339,9 +346,9 @@ describe('Android startup probe scheduling', () => {
     const diagnosticLog = jest
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => {});
-    const { android, exec, lifecycle } = setup();
+    const { android, exec, runtimes } = setup();
     const probeTimes: number[] = [];
-    exec.execInContainerWithOutput.mockImplementation(async () => {
+    exec.runWithOutput.mockImplementation(async () => {
       probeTimes.push(Date.now());
       return {
         stdout: Date.now() >= 4_000 ? 'dev.bootcomplete=1' : '',
@@ -352,7 +359,7 @@ describe('Android startup probe scheduling', () => {
     await jest.advanceTimersByTimeAsync(6_000);
     await expect(boot).resolves.toBeUndefined();
     expect(probeTimes).toEqual([0, 1_000, 3_000, 6_000]);
-    expect(lifecycle.getContainerRuntimeState).toHaveBeenCalledTimes(7);
+    expect(runtimes.observe).toHaveBeenCalledTimes(7);
     const observations = diagnosticLog.mock.calls
       .map(
         ([entry]) =>
@@ -371,10 +378,10 @@ describe('Android startup probe scheduling', () => {
     const diagnosticLog = jest
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => {});
-    const { android, exec, lifecycle, logs } = setup();
+    const { android, exec, runtimes, logs } = setup();
     const wait = (ms: number) =>
       new Promise<void>((resolve) => setTimeout(resolve, ms));
-    exec.execInContainerWithOutput.mockImplementation(
+    exec.runWithOutput.mockImplementation(
       async (
         _id: string,
         _command: string[],
@@ -389,7 +396,7 @@ describe('Android startup probe scheduling', () => {
         };
       },
     );
-    lifecycle.getContainerRuntimeState.mockImplementation(
+    runtimes.observe.mockImplementation(
       async (_id: string, options: DockerOperationOptions) => {
         await wait(100);
         options.onDispatched?.();
@@ -435,8 +442,8 @@ describe('Android startup probe scheduling', () => {
     expect(JSON.stringify(diagnosticLog.mock.calls)).not.toContain(
       'not included',
     );
-    expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(1);
-    expect(lifecycle.getContainerRuntimeState).toHaveBeenCalledTimes(1);
+    expect(exec.runWithOutput).toHaveBeenCalledTimes(1);
+    expect(runtimes.observe).toHaveBeenCalledTimes(1);
     expect(logs.append).toHaveBeenCalledTimes(1);
   });
 
@@ -457,9 +464,9 @@ describe('Android startup probe scheduling', () => {
     const diagnosticLog = jest
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => {});
-    const { android, exec, lifecycle, logs } = setup();
+    const { android, exec, runtimes, logs } = setup();
     const failure = unavailableGuestShell();
-    exec.execInContainerWithOutput
+    exec.runWithOutput
       .mockRejectedValueOnce(failure)
       .mockRejectedValueOnce(failure)
       .mockRejectedValueOnce(failure)
@@ -472,8 +479,8 @@ describe('Android startup probe scheduling', () => {
     expect(logs.append).not.toHaveBeenCalled();
     await jest.advanceTimersByTimeAsync(1_000);
     await expect(boot).resolves.toBeUndefined();
-    expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(6);
-    expect(lifecycle.getContainerRuntimeState).toHaveBeenCalledTimes(6);
+    expect(exec.runWithOutput).toHaveBeenCalledTimes(6);
+    expect(runtimes.observe).toHaveBeenCalledTimes(6);
     expect(
       diagnosticLog.mock.calls.filter(
         ([entry]) =>
@@ -516,8 +523,8 @@ describe('Android startup probe scheduling', () => {
   });
 
   it('bounds an unavailable initial guest shell by the overall boot budget', async () => {
-    const { android, exec, lifecycle, logs } = setup();
-    exec.execInContainerWithOutput.mockRejectedValue(unavailableGuestShell());
+    const { android, exec, lifecycle, runtimes, logs } = setup();
+    exec.runWithOutput.mockRejectedValue(unavailableGuestShell());
     const getContainerLogs = jest.fn().mockResolvedValue('guest not available');
     Object.assign(lifecycle, { getContainerLogs });
 
@@ -526,9 +533,9 @@ describe('Android startup probe scheduling', () => {
     );
     await jest.advanceTimersByTimeAsync(15_000);
     await failed;
-    expect(lifecycle.getContainerRuntimeState).toHaveBeenCalledTimes(15);
+    expect(runtimes.observe).toHaveBeenCalledTimes(15);
     // Fifteen boot observations plus the separately bounded diagnostic command.
-    expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(16);
+    expect(exec.runWithOutput).toHaveBeenCalledTimes(16);
     expect(getContainerLogs).toHaveBeenCalledTimes(1);
     expect(logs.append).toHaveBeenCalledWith(
       app.id,
@@ -543,17 +550,17 @@ describe('Android startup probe scheduling', () => {
     unavailableGuestShell('getprop: permission denied'),
     new Error('exec /bin/sh: no such file or directory'),
   ])('does not retry unrelated guest command failure: %s', async (failure) => {
-    const { android, exec, lifecycle } = setup();
-    exec.execInContainerWithOutput.mockRejectedValue(failure);
+    const { android, exec, runtimes } = setup();
+    exec.runWithOutput.mockRejectedValue(failure);
     await expect(android.waitForAndroidBoot(app)).rejects.toBe(failure);
-    expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(1);
-    expect(lifecycle.getContainerRuntimeState).toHaveBeenCalledTimes(1);
+    expect(exec.runWithOutput).toHaveBeenCalledTimes(1);
+    expect(runtimes.observe).toHaveBeenCalledTimes(1);
   });
 
   it('does not treat guest shell disappearance after a successful probe as initial startup', async () => {
     const { android, exec } = setup();
     const failure = unavailableGuestShell();
-    exec.execInContainerWithOutput
+    exec.runWithOutput
       .mockResolvedValueOnce({ stdout: 'dev.bootcomplete=0', stderr: '' })
       .mockRejectedValueOnce(failure);
     const failed = expect(android.waitForAndroidBoot(app)).rejects.toBe(
@@ -561,7 +568,7 @@ describe('Android startup probe scheduling', () => {
     );
     await jest.advanceTimersByTimeAsync(1_000);
     await failed;
-    expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(2);
+    expect(exec.runWithOutput).toHaveBeenCalledTimes(2);
   });
 
   it.each([
@@ -570,9 +577,9 @@ describe('Android startup probe scheduling', () => {
   ])(
     'stops guest-shell retries when the runtime is terminal ($expected)',
     async (state) => {
-      const { android, exec, lifecycle } = setup();
-      exec.execInContainerWithOutput.mockRejectedValue(unavailableGuestShell());
-      lifecycle.getContainerRuntimeState
+      const { android, exec, runtimes } = setup();
+      exec.runWithOutput.mockRejectedValue(unavailableGuestShell());
+      runtimes.observe
         .mockResolvedValueOnce({ exists: true, running: true })
         .mockResolvedValueOnce(state);
       const failed = expect(android.waitForAndroidBoot(app)).rejects.toThrow(
@@ -580,13 +587,13 @@ describe('Android startup probe scheduling', () => {
       );
       await jest.advanceTimersByTimeAsync(1_000);
       await failed;
-      expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(2);
+      expect(exec.runWithOutput).toHaveBeenCalledTimes(2);
     },
   );
 
   it('cancels while waiting for the initial guest shell without admitting another probe', async () => {
     const { android, exec, tracker, logs } = setup();
-    exec.execInContainerWithOutput.mockRejectedValue(unavailableGuestShell());
+    exec.runWithOutput.mockRejectedValue(unavailableGuestShell());
     const failed = expect(android.waitForAndroidBoot(app)).rejects.toThrow(
       'cancelled',
     );
@@ -594,18 +601,18 @@ describe('Android startup probe scheduling', () => {
     tracker.cancel(app.id);
     await failed;
     await jest.advanceTimersByTimeAsync(1_000);
-    expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(1);
+    expect(exec.runWithOutput).toHaveBeenCalledTimes(1);
     expect(logs.append).not.toHaveBeenCalled();
   });
 
   it('recovers an uncertain runtime read without trusting ready properties alone', async () => {
-    const { android, exec, lifecycle, logs } = setup();
-    exec.execInContainerWithOutput.mockResolvedValue({
+    const { android, exec, runtimes, logs } = setup();
+    exec.runWithOutput.mockResolvedValue({
       stdout: 'dev.bootcomplete=1',
       stderr: '',
       exitCode: 0,
     });
-    lifecycle.getContainerRuntimeState.mockRejectedValueOnce(
+    runtimes.observe.mockRejectedValueOnce(
       Object.assign(new Error('reset'), { code: 'ECONNRESET' }),
     );
     const boot = android.waitForAndroidBoot(app);
@@ -613,7 +620,7 @@ describe('Android startup probe scheduling', () => {
     expect(logs.append).not.toHaveBeenCalled();
     await jest.advanceTimersByTimeAsync(1_000);
     await boot;
-    expect(lifecycle.getContainerRuntimeState).toHaveBeenCalledTimes(2);
+    expect(runtimes.observe).toHaveBeenCalledTimes(2);
     expect(logs.append).toHaveBeenCalledWith(
       app.id,
       'Android boot completed',
@@ -627,33 +634,33 @@ describe('Android startup probe scheduling', () => {
   ])(
     'fails terminal runtime observations even with ready properties ($expected)',
     async (state) => {
-      const { android, exec, lifecycle } = setup();
-      exec.execInContainerWithOutput.mockResolvedValue({
+      const { android, exec, runtimes } = setup();
+      exec.runWithOutput.mockResolvedValue({
         stdout: 'dev.bootcomplete=1',
         stderr: '',
         exitCode: 0,
       });
-      lifecycle.getContainerRuntimeState.mockResolvedValue(state);
+      runtimes.observe.mockResolvedValue(state);
       await expect(android.waitForAndroidBoot(app)).rejects.toThrow(
         state.expected,
       );
-      expect(lifecycle.getContainerRuntimeState).toHaveBeenCalledTimes(1);
+      expect(runtimes.observe).toHaveBeenCalledTimes(1);
     },
   );
 
   it('fails permanent inspection errors without retrying or diagnostics', async () => {
-    const { android, lifecycle, logs } = setup();
-    lifecycle.getContainerRuntimeState.mockRejectedValue(
+    const { android, runtimes, logs } = setup();
+    runtimes.observe.mockRejectedValue(
       Object.assign(new Error('forbidden'), { statusCode: 403 }),
     );
     await expect(android.waitForAndroidBoot(app)).rejects.toThrow('forbidden');
-    expect(lifecycle.getContainerRuntimeState).toHaveBeenCalledTimes(1);
+    expect(runtimes.observe).toHaveBeenCalledTimes(1);
     expect(logs.append).not.toHaveBeenCalled();
   });
 
   it('bounds repeated transient observation failures', async () => {
-    const { android, lifecycle } = setup();
-    lifecycle.getContainerRuntimeState.mockRejectedValue(
+    const { android, runtimes } = setup();
+    runtimes.observe.mockRejectedValue(
       Object.assign(new Error('reset'), { code: 'ECONNRESET' }),
     );
     const failed = expect(android.waitForAndroidBoot(app)).rejects.toThrow(
@@ -661,12 +668,12 @@ describe('Android startup probe scheduling', () => {
     );
     await jest.advanceTimersByTimeAsync(3_000);
     await failed;
-    expect(lifecycle.getContainerRuntimeState).toHaveBeenCalledTimes(3);
+    expect(runtimes.observe).toHaveBeenCalledTimes(3);
   });
 
   it('withdraws a pending boot observation on cancellation without reporting readiness', async () => {
-    const { android, lifecycle, tracker, logs } = setup();
-    lifecycle.getContainerRuntimeState.mockImplementation(
+    const { android, runtimes, tracker, logs } = setup();
+    runtimes.observe.mockImplementation(
       (_id: string, options: { signal: AbortSignal }) =>
         new Promise((_, reject) => {
           options.signal.addEventListener(
@@ -690,17 +697,15 @@ describe('Android startup probe scheduling', () => {
     const getContainerLogs = jest.fn();
     Object.assign(lifecycle, { getContainerLogs });
     const remaining: number[] = [];
-    exec.execInContainerWithOutput.mockImplementation(
-      (_id, _command, options) => {
-        remaining.push(options.deadline.remainingMs());
-        return new Promise((_, reject) =>
-          setTimeout(
-            () => reject(new OperationDeadlineExceededError()),
-            options.deadline.remainingMs(),
-          ),
-        );
-      },
-    );
+    exec.runWithOutput.mockImplementation((_id, _command, options) => {
+      remaining.push(options.deadline.remainingMs());
+      return new Promise((_, reject) =>
+        setTimeout(
+          () => reject(new OperationDeadlineExceededError()),
+          options.deadline.remainingMs(),
+        ),
+      );
+    });
     const failed = expect(android.waitForAndroidBoot(app)).rejects.toThrow(
       'Timed out waiting for Android to finish booting after 15s',
     );
@@ -717,7 +722,7 @@ describe('Android startup probe scheduling', () => {
 
   it('uses a monotonic boot budget across wall clock changes', async () => {
     const { android, exec } = setup();
-    exec.execInContainerWithOutput.mockImplementation(async () => {
+    exec.runWithOutput.mockImplementation(async () => {
       jest.setSystemTime(Date.now() + 60_000);
       return {
         stdout: performance.now() >= 1_000 ? 'dev.bootcomplete=1' : '',
@@ -728,7 +733,7 @@ describe('Android startup probe scheduling', () => {
     const boot = android.waitForAndroidBoot(app);
     await jest.advanceTimersByTimeAsync(1_000);
     await expect(boot).resolves.toBeUndefined();
-    expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(2);
+    expect(exec.runWithOutput).toHaveBeenCalledTimes(2);
   });
 
   it.each([
@@ -737,16 +742,16 @@ describe('Android startup probe scheduling', () => {
   ])(
     'handles observations settling at the boot deadline ($expected)',
     async ({ running, expected }) => {
-      const { android, exec, lifecycle, logs } = setup();
+      const { android, exec, lifecycle, runtimes, logs } = setup();
       const diagnosticLog = jest.spyOn(Logger.prototype, 'log');
       Object.assign(lifecycle, {
         getContainerLogs: jest.fn().mockResolvedValue(''),
       });
-      exec.execInContainerWithOutput.mockImplementation(async () => ({
+      exec.runWithOutput.mockImplementation(async () => ({
         stdout: performance.now() >= 14_000 ? 'dev.bootcomplete=1' : '',
         stderr: `Sample at ${performance.now()}`,
       }));
-      lifecycle.getContainerRuntimeState.mockImplementation(async () => {
+      runtimes.observe.mockImplementation(async () => {
         if (performance.now() < 14_000) {
           return { exists: true, running: true };
         }
@@ -775,7 +780,7 @@ describe('Android startup probe scheduling', () => {
   );
 
   it('reuses setup facts on a retry and refreshes both after an observed sidecar restart', async () => {
-    const { android, lifecycle, sidecar, viewer } = setup();
+    const { android, runtimes, sidecar, viewer } = setup();
     sidecar.connectAdb
       .mockResolvedValueOnce({ ...connected, connected: false })
       .mockImplementationOnce(async () => {
@@ -793,7 +798,7 @@ describe('Android startup probe scheduling', () => {
       expect.any(AbortSignal),
       'transport',
     );
-    expect(lifecycle.getContainerRuntimeState).toHaveBeenCalledTimes(3);
+    expect(runtimes.observe).toHaveBeenCalledTimes(3);
     expect(sidecar.ensureSidecarOnNetwork).toHaveBeenCalledTimes(2);
     expect(viewer.observeProvisioningAdbTarget).toHaveBeenCalledTimes(2);
     expect(viewer.rememberProvisionedAdb).toHaveBeenCalledTimes(1);
@@ -826,14 +831,14 @@ describe('Android startup probe scheduling', () => {
   });
 
   it('reuses a recent boot-overlapped attachment with fresh runtime and target observations', async () => {
-    const { android, sidecar, lifecycle, viewer } = setup();
+    const { android, sidecar, runtimes, viewer } = setup();
     const attachment = await android.prepareNetworkAttachment(
       app,
       'reservation',
     );
     await android.prepareRemoteAccess(app, 'reservation', attachment);
     expect(sidecar.ensureSidecarOnNetwork).toHaveBeenCalledTimes(1);
-    expect(lifecycle.getContainerRuntimeState).toHaveBeenCalledTimes(1);
+    expect(runtimes.observe).toHaveBeenCalledTimes(1);
     expect(viewer.observeProvisioningAdbTarget).toHaveBeenCalledTimes(1);
     expect(sidecar.connectAdb).toHaveBeenCalledTimes(1);
   });
@@ -882,7 +887,7 @@ describe('Android startup probe scheduling', () => {
   it('fails TCP property setup before stopping or starting adbd if setprop fails', async () => {
     const { android, exec } = setup();
     await android.prepareRemoteAccess(app);
-    const [, command] = exec.execInContainerWithOutput.mock.calls[0]!;
+    const [, command] = exec.runWithOutput.mock.calls[0]!;
     const shell = spawnSync(
       'sh',
       [
@@ -902,10 +907,8 @@ describe('Android startup probe scheduling', () => {
   });
 
   it('waits for an admitted sidecar attachment to settle before retrying', async () => {
-    const { android, lifecycle, engine, sidecar } = setup();
-    lifecycle.getContainerRuntimeState.mockRejectedValueOnce(
-      new Error('reset'),
-    );
+    const { android, runtimes, engine, sidecar } = setup();
+    runtimes.observe.mockRejectedValueOnce(new Error('reset'));
     engine.isTransientDockerTransportError.mockReturnValue(true);
     sidecar.ensureSidecarOnNetwork.mockImplementationOnce(
       () =>
@@ -938,13 +941,13 @@ describe('Android startup probe scheduling', () => {
         bootCompletedAt,
       ),
     ).rejects.toThrow('Timed out preparing Android remote access after 10s');
-    expect(exec.execInContainerWithOutput).not.toHaveBeenCalled();
+    expect(exec.runWithOutput).not.toHaveBeenCalled();
     expect(sidecar.connectAdb).not.toHaveBeenCalled();
   });
 
   it('uses the time spent configuring the guest against the readiness deadline', async () => {
     const { android, exec, sidecar, viewer } = setup();
-    exec.execInContainerWithOutput.mockImplementationOnce(
+    exec.runWithOutput.mockImplementationOnce(
       () => new Promise((resolve) => setTimeout(resolve, 10_001)),
     );
     const result = expect(android.prepareRemoteAccess(app)).rejects.toThrow(
@@ -1034,7 +1037,7 @@ describe('Android boot diagnostics utils', () => {
   });
 });
 import { ConfigService } from '@nestjs/config';
-import type { DockerContainerExecPort } from '../../../docker/contracts/docker-container-exec.port';
+import type { DeviceGuestShellPort } from '../../../device-runtime/contracts/device-guest-shell.port';
 import type { DockerContainerLifecyclePort } from '../../../docker/contracts/docker-container-lifecycle.port';
 import type { DockerEnginePort } from '../../../docker/contracts/docker-engine.port';
 import type { DockerSidecarPort } from '../../../docker/contracts/docker-sidecar.port';

@@ -1,4 +1,5 @@
-import { NetworkIsolationService } from '../../../network-isolation/network-isolation.service';
+import type { DockerNetworkRuntimePort } from '../../../docker/contracts/docker-network-runtime.port';
+import type { DockerResourceRuntimePort } from '../../../docker/contracts/docker-resource-runtime.port';
 import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
 import { DockerContainerLifecycleService } from '../../../docker/containers/services/docker-container-lifecycle.service';
 import { AndroidApplication } from '../../android-application.entity';
@@ -15,7 +16,6 @@ const createService = (
   const releaseStartupGuard = jest.fn().mockResolvedValue(undefined);
   const start = jest.fn().mockResolvedValue(undefined);
   const service = new AndroidAppsRuntimeNetworkService(
-    {} as NetworkIsolationService,
     { apply, guardStartup, releaseStartupGuard } as unknown as NetworkPolicyService,
     {
       append: jest.fn().mockResolvedValue(undefined),
@@ -26,6 +26,8 @@ const createService = (
     } as unknown as AndroidAppsStateWriter,
     {} as AndroidAppsViewerNetworkService,
     { stopContainer } as unknown as DockerContainerLifecycleService,
+    {} as DockerNetworkRuntimePort,
+    {} as DockerResourceRuntimePort,
   );
   return { service, stopContainer, guardStartup, releaseStartupGuard, start };
 };

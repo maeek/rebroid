@@ -137,6 +137,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
           explainDeviceError: (error: unknown) => error,
         } as never,
         { prepare: jest.fn() } as never,
+        { observe: jest.fn() } as never,
       );
       const apk = { launchInstalledApk: jest.fn() };
       const startWorker = new AndroidAppsStartLifecycleService(
@@ -193,7 +194,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
       await stopping.promise;
       expect(docker.stopContainer).not.toHaveBeenCalled();
       await expect(commands.start(app.id)).rejects.toThrow(
-        'Another application command',
+        'Another command for this app',
       );
       releaseCreate.release();
       if (removeRuntimeOnStop) {

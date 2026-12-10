@@ -15,7 +15,7 @@ import {
 import { useRuntimeImagePull } from '@/features/platform/components/use-runtime-image-pull'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { platformResourceViewHref, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
@@ -106,7 +106,7 @@ export const RuntimeImageDetail = ({
     } catch (error) {
       toast({
         title: 'Could not remove image',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {

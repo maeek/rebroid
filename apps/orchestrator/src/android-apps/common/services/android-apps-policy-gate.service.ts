@@ -1,4 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
+import { errorBody } from '../../../common/errors/error-body';
 
 @Injectable()
 export class AndroidAppsPolicyGate {
@@ -7,7 +8,11 @@ export class AndroidAppsPolicyGate {
   async run<T>(id: string, operation: () => Promise<T>): Promise<T> {
     if (this.pending.has(id)) {
       throw new ConflictException(
-        'A network policy change is already in progress for this app.',
+        errorBody(
+          'application_busy',
+          'A network policy change is already in progress for this app.',
+          { retryable: true },
+        ),
       );
     }
     this.pending.add(id);

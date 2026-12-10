@@ -10,7 +10,11 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { ActivityProvider, useActivityController, useActivityData } from './activity-context'
 import styles from './activity-events.module.css'
 import { compactActivityParams } from './activity-format'
-import { ActivityEventDetailSheet } from './details/activity-event-detail-sheet'
+import {
+  ActivityEventInspectorPanel,
+  ActivityEventInspectorSheet,
+  useDockedActivityInspector
+} from './details/activity-event-inspector'
 import { ActivityPurgeDialog } from './dialogs/activity-purge-dialog'
 import { ActivityRetentionDialog } from './dialogs/activity-retention-dialog'
 import { ActivityFilterPanel } from './filters/activity-filter-panel'
@@ -24,6 +28,7 @@ import type { AuditEvent, AuditSearchHit } from '@/shared/contracts/audit'
 const ActivityEventsContent = () => {
   const controller = useActivityController()
   const { application, filters, loading, sorting } = useActivityData()
+  const { observe: observeInspectorRoom, docked } = useDockedActivityInspector()
   const inspectHit = async (id: number) => {
     const params = new URLSearchParams({ id: String(id) })
     if (application) params.set('deviceId', application.id)
@@ -93,12 +98,20 @@ const ActivityEventsContent = () => {
           actions={application ? undefined : <ActivityEventsActions />}
           refresh={<ActivityEventsRefresh />}
         >
-          <ActivityEventsDataTable />
-          <ActivityEventsPagination />
+          <div
+            ref={observeInspectorRoom}
+            className={styles.split}
+          >
+            <div className={styles.splitMain}>
+              <ActivityEventsDataTable />
+              <ActivityEventsPagination />
+            </div>
+            <ActivityEventInspectorPanel docked={docked} />
+          </div>
         </DataGridWorkspace>
       </Section>
 
-      <ActivityEventDetailSheet />
+      <ActivityEventInspectorSheet docked={docked} />
       {!application ? <ActivityRetentionDialog /> : null}
       {!application ? <ActivityPurgeDialog /> : null}
     </>

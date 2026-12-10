@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { firewallServiceSettingsSchema } from '@/shared/contracts/firewall-service-settings'
 import { ocrServiceSettingsSchema } from '@/shared/contracts/ocr-service-settings'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
@@ -93,7 +93,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
     } catch (error) {
       toast({
         title: `Could not save ${serviceName} settings`,
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {

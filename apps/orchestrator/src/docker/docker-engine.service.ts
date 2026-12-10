@@ -14,7 +14,10 @@ import { DockerMetricsObserver } from './engine/services/docker-metrics-observer
 import { DockerOperationExecutor } from './engine/services/docker-operation-executor.service';
 import type { DockerEnginePort } from './contracts/docker-engine.port';
 import type { DockerOperationLimits } from './contracts/docker-operation-limits';
-import type { DockerOperationOptions } from './contracts/docker-operation-options';
+import type {
+  DockerMutationOptions,
+  DockerOperationOptions,
+} from './contracts/docker-operation-options';
 
 export { dockerConnectionOptions };
 
@@ -127,7 +130,7 @@ export class DockerEngineService implements DockerEnginePort {
   mutate<T>(
     operation: () => Promise<T>,
     description = 'Docker mutation',
-    options?: DockerOperationOptions,
+    options?: DockerMutationOptions,
   ) {
     return this.executor.mutate(
       () => this.trackInventoryMutation(operation),

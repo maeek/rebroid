@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { Toast as ToastPrimitives } from '@base-ui/react/toast'
+import { failureToastFields } from '@/lib/error-utils'
 import { recordNotification } from '@/shared/model/notifications/notification-inbox'
 
 type ToastVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
@@ -13,6 +14,7 @@ type ToastAction = {
 
 type ToastData = {
   variant?: ToastVariant
+  requestId?: string
 }
 
 type ToastInput = {
@@ -28,6 +30,8 @@ type ToastInput = {
   action?: ToastAction
   /** Keep a copy in the notification inbox. Defaults to true for errors and warnings. */
   record?: boolean
+  /** Support reference for a failure, shown in the toast's details disclosure. */
+  requestId?: string
   data?: ToastData
   onClose?: () => void
   onRemove?: () => void
@@ -69,6 +73,7 @@ function normalizeToastOptions(props: ToastInput, close: () => void) {
       : undefined,
     data: {
       ...props.data,
+      ...(props.requestId && { requestId: props.requestId }),
       variant
     },
     onClose: props.onClose,
@@ -127,4 +132,8 @@ function useToast() {
   }
 }
 
-export { TOAST_LIMIT, toastManager, useToast, toast }
+/** Shows a failure: the outcome as the title, the reason below, the reference on demand. */
+const toastFailure = (title: string, error: unknown, options: Omit<ToastInput, 'title' | 'description'> = {}) =>
+  toast({ title, ...failureToastFields(error), variant: 'danger', ...options })
+
+export { TOAST_LIMIT, toastFailure, toastManager, useToast, toast }

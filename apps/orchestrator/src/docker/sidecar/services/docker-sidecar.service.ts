@@ -27,6 +27,7 @@ import type {
   DockerSidecarAttachmentTimings,
   DockerSidecarPort,
 } from '../../contracts/docker-sidecar.port';
+import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 
 interface DiscoveredSidecar {
   container: Dockerode.Container;
@@ -503,12 +504,18 @@ export class DockerSidecarService implements OnModuleInit, DockerSidecarPort {
           NetworkingConfig: networkingConfig,
         }),
       `Create display sidecar ${this.displaySidecarContainerName}`,
-      options,
+      {
+        ...options,
+        resources: [dockerResource.container(this.displaySidecarContainerName)],
+      },
     );
     await this.engine.mutate(
       () => container.start(),
       `Start display sidecar ${container.id}`,
-      options,
+      {
+        ...options,
+        resources: [dockerResource.container(this.displaySidecarContainerName)],
+      },
     );
     signal?.throwIfAborted();
     deadline?.throwIfExpired();

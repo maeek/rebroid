@@ -2,8 +2,8 @@ import type { Logger } from '@nestjs/common';
 import {
   ContainerCommandFailedException,
   type ContainerCommandResult,
-  type ContainerRuntimeState,
 } from '../../../docker/docker.types';
+import type { DeviceRuntimeState } from '../../../device-runtime/contracts/device-runtime-observation.port';
 import { parseAndroidBootReadiness } from '../utils/android-apps-android-provisioning.utils';
 import type { BootPropertyObservation } from '../utils/android-boot-observation';
 import type { AndroidBootOperationTimer } from '../utils/android-boot-operation-timer';
@@ -19,7 +19,7 @@ type SettledProbe = {
   observationStartedAt: number;
   probeResult: PromiseSettledResult<ContainerCommandResult | undefined>;
   propertyTimer: AndroidBootOperationTimer | undefined;
-  runtime: PromiseSettledResult<ContainerRuntimeState>;
+  runtime: PromiseSettledResult<DeviceRuntimeState>;
   runtimeTimer: AndroidBootOperationTimer;
   guestShellObserved: boolean;
   cancelled: boolean;

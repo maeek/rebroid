@@ -19,7 +19,7 @@ import {
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
 import {
-  AndroidApplicationError,
+  AndroidApplicationFailure,
   AndroidApplicationStatusDetail,
   AndroidImagePullProgress,
   AndroidNetworkPolicyResult,
@@ -67,11 +67,8 @@ class AndroidApplicationStatusResponseDto {
 }
 
 class AndroidApplicationErrorResponseDto {
-  @ApiProperty({ type: String, nullable: true })
-  lastError!: string | null;
-
-  @ApiProperty({ type: () => AndroidApplicationError, nullable: true })
-  application!: AndroidApplicationError | null;
+  @ApiProperty({ type: () => AndroidApplicationFailure, nullable: true })
+  failure!: AndroidApplicationFailure | null;
 }
 
 class AndroidApplicationRuntimeResourcesDto {
@@ -301,8 +298,7 @@ export class AndroidApplicationDetailStateDto {
         provisioningCompletedAt: toIso(app.provisioningCompletedAt),
       },
       errors: {
-        lastError: app.lastError,
-        application: app.applicationError,
+        failure: app.failure,
       },
       updatedAt: toIso(app.updatedAt) ?? new Date().toISOString(),
     };

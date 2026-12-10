@@ -9,7 +9,7 @@ import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-ch
 import { MutationButton } from '@/components/ui/mutation-button'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { updateUserAction } from '@/server/users/actions/update-user-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { resolveEffectiveAccess } from '@/shared/permissions/effective-access'
@@ -70,7 +70,7 @@ export const UserEditPage = ({
     } catch (error) {
       toast({
         title: 'Could not save user',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {

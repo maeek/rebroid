@@ -21,6 +21,12 @@ import {
 } from '@rebroid/android-application-core/viewer-control';
 import { ApplicationProfileMode } from './contracts/application-profile-mode';
 import {
+  applicationFailureCodes,
+  applicationFailureOperations,
+  type ApplicationFailureCode,
+  type ApplicationFailureOperation,
+} from './contracts/application-failure';
+import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from './contracts/android-application-status';
@@ -46,39 +52,58 @@ export class AndroidImagePullProgress {
   percent!: number;
 }
 
-export class AndroidApplicationError {
+export class AndroidApplicationFailureCause {
+  @ApiProperty({ enum: applicationFailureCodes })
+  code!: ApplicationFailureCode;
+
+  @ApiProperty({ enum: applicationFailureOperations })
+  operation!: ApplicationFailureOperation;
+
   @ApiProperty({
-    enum: [
-      'container_command_failed',
-      'container_exited',
-      'container_oom_killed',
-      'container_missing',
-      'startup_command_finished',
-      'unknown',
-    ],
+    type: String,
+    nullable: true,
+    description: 'Raw engine or runtime detail. Diagnose access only.',
   })
-  code!:
-    | 'container_command_failed'
-    | 'container_exited'
-    | 'container_oom_killed'
-    | 'container_missing'
-    | 'startup_command_finished'
-    | 'unknown';
+  technical!: string | null;
 
-  @ApiProperty({ enum: ['provisioning', 'runtime', 'unknown'] })
-  phase!: 'provisioning' | 'runtime' | 'unknown';
+  @ApiProperty({ example: '2026-05-15T20:40:00.000Z' })
+  occurredAt!: string;
+}
 
-  @ApiProperty()
-  message!: string;
+export class AndroidApplicationFailure {
+  @ApiProperty({ enum: applicationFailureCodes })
+  code!: ApplicationFailureCode;
 
-  @ApiProperty()
+  @ApiProperty({ enum: applicationFailureOperations })
+  operation!: ApplicationFailureOperation;
+
+  @ApiProperty({
+    enum: AndroidApplicationLifecycleStage,
+    nullable: true,
+    description: 'The lifecycle stage the operation had reached.',
+  })
+  stage!: AndroidApplicationLifecycleStage | null;
+
+  @ApiProperty({
+    description: 'Whether repeating the operation can succeed unchanged.',
+  })
   retryable!: boolean;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Raw engine or runtime detail. Diagnose access only.',
+  })
+  technical!: string | null;
 
   @ApiProperty({ type: Number, nullable: true })
   exitCode!: number | null;
 
-  @ApiProperty({ type: String, nullable: true })
-  hint!: string | null;
+  @ApiProperty({ example: '2026-05-15T20:40:00.000Z' })
+  occurredAt!: string;
+
+  @ApiProperty({ type: () => AndroidApplicationFailureCause, nullable: true })
+  cause!: AndroidApplicationFailureCause | null;
 }
 
 export class AndroidNetworkPolicyResult {
@@ -378,17 +403,14 @@ export class AndroidApplication {
   provisioningCompletedAt!: Date | null;
 
   @ApiPropertyOptional({
-    example: 'Container command failed with exit code 1',
+    type: () => AndroidApplicationFailure,
     nullable: true,
   })
-  @Column({ type: 'text', nullable: true })
-  lastError!: string | null;
+  @Column({ type: 'simple-json', nullable: true })
+  failure!: AndroidApplicationFailure | null;
 
   @ApiPropertyOptional({ type: AndroidImagePullProgress, nullable: true })
   imagePullProgress!: AndroidImagePullProgress | null;
-
-  @ApiPropertyOptional({ type: AndroidApplicationError, nullable: true })
-  applicationError!: AndroidApplicationError | null;
 
   @ApiProperty({ example: '2026-05-15T20:39:29.000Z' })
   @CreateDateColumn()

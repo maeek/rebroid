@@ -3,11 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { signOut } from 'next-auth/react'
-import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { toastFailure } from '@/hooks/use-toast'
 import { ActionResultError } from '@/shared/actions/action-result'
-
-const isSessionError = (message: string) => /session|sign in|unauthenticated|unauthorized|authentication/i.test(message)
 
 export const useApplicationActionRunner = () => {
   const router = useRouter()
@@ -20,13 +17,12 @@ export const useApplicationActionRunner = () => {
       router.refresh()
       return true
     } catch (error) {
-      const message = getDisplayErrorMessage(error)
-      if (error instanceof ActionResultError ? error.failure.code === 'unauthenticated' : isSessionError(message)) {
+      if (error instanceof ActionResultError && error.failure.code === 'unauthenticated') {
         await signOut({ callbackUrl: '/login', redirect: true })
         return false
       }
 
-      toast({ title, description: message, variant: 'danger' })
+      toastFailure(title, error)
       return false
     } finally {
       setIsRunningAction(false)

@@ -1,4 +1,7 @@
-import { AutomationRunnerRecorderService } from './automation-runner-recorder.service';
+import {
+  AutomationRunnerRecorderService,
+  withoutInlineImages,
+} from './automation-runner-recorder.service';
 
 const run = { id: 'run', ownerUserId: 'owner' } as never;
 const step = { stepId: 'observe', path: 'steps[0]' } as never;
@@ -82,4 +85,18 @@ it('cancellation stops waiting for a blocked write and discards unpublished exch
   }
   await blocked;
   expect(emitWhileRunning).toHaveBeenCalledTimes(1);
+});
+
+it('keeps inline images out of step events while the step result keeps them', () => {
+  expect(
+    withoutInlineImages({
+      dataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+      text: 'data:text/plain;base64,aGk=',
+      matches: [{ preview: 'data:image/jpeg;base64,/9j/', score: 0.9 }],
+    }),
+  ).toEqual({
+    dataUrl: '[image omitted; see the step result]',
+    text: 'data:text/plain;base64,aGk=',
+    matches: [{ preview: '[image omitted; see the step result]', score: 0.9 }],
+  });
 });

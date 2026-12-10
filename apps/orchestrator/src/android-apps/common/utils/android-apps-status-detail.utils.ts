@@ -7,7 +7,7 @@ import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
-import { errorStatusTitle } from './android-apps-error-status.utils';
+import { failureStatusMessage } from './application-failure';
 
 export const deriveStatusDetail = (
   app: AndroidApplication,
@@ -34,11 +34,10 @@ export const deriveStatusDetail = (
   ) {
     return {
       code: 'error',
-      title: errorStatusTitle(app),
-      description:
-        app.applicationError?.hint ??
-        description ??
-        'The orchestrator reported an error while preparing the app.',
+      title: app.failure
+        ? failureStatusMessage(app.failure.operation).replace(/\.$/, '')
+        : 'App failed',
+      description: null,
       tone: 'error',
     };
   }

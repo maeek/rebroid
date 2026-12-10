@@ -13,6 +13,7 @@ import {
   calculateContainerNetworkUsageBytes,
 } from '../../utils/docker-runtime.utils';
 import type { DockerResourceRuntimePort } from '../../contracts/docker-resource-runtime.port';
+import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 
 const STATS_FRESHNESS_MS = 5_000;
 const MAX_CACHED_STATS = 256;
@@ -100,6 +101,7 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
             Labels: this.engine.labels(applicationId, 'volume'),
           }),
         `Create volume ${volumeName}`,
+        { resources: [dockerResource.volume(volumeName)] },
       );
     } catch (error) {
       if (!this.engine.isResourceAlreadyExists(error)) {
@@ -120,6 +122,7 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
       await this.engine.mutate(
         () => this.engine.docker.getVolume(volumeName).remove(),
         `Remove volume ${volumeName}`,
+        { resources: [dockerResource.volume(volumeName)] },
       );
     } catch (error) {
       if (!this.engine.isDockerNotFound(error)) {

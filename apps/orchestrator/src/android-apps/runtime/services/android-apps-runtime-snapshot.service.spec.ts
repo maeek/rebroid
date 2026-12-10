@@ -12,6 +12,7 @@ import { AndroidApplicationStatus } from '../../contracts/android-application-st
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
 import { AndroidAppRuntimeSnapshotsRepository } from '../../persistence/android-app-runtime-snapshots.repository';
 import { AndroidAppsRuntimeSnapshotService } from './android-apps-runtime-snapshot.service';
+import { DockerDeviceRuntimeObservationService } from '../../../docker/containers/services/docker-device-runtime-observation.service';
 
 describe('runtime snapshots', () => {
   const app = Object.assign(new AndroidApplication(), {
@@ -81,11 +82,13 @@ describe('runtime snapshots', () => {
       queries as never,
       new AndroidAppsRuntimeOperationGate(
         queries as never,
-        containers as never,
+        new DockerDeviceRuntimeObservationService(
+          containers as never,
+          { isDockerNotFound: () => false } as never,
+        ),
       ),
       repository,
       { captureSnapshotPng } as never,
-      { isDockerNotFound: () => false } as never,
     );
   });
 
@@ -131,7 +134,6 @@ describe('runtime snapshots', () => {
           }),
         } as never,
         {} as never,
-        { isDockerNotFound: () => false } as never,
       );
     try {
       await expect(
@@ -176,17 +178,53 @@ describe('runtime snapshots', () => {
       status: 404,
     });
     expect(inspectContainer).not.toHaveBeenCalled();
-    const snapshot = await service.read(app.id, 'owner');
+    const { etag, snapshot } = await service.read(app.id, 'owner');
     expect(snapshot).toMatchObject({
       mimeType: 'image/webp',
       capturedAt: newCaptureTime,
     });
-    const buffer = Buffer.from(snapshot.dataUrl.split(',')[1], 'base64');
+    const buffer = Buffer.from(snapshot!.dataUrl.split(',')[1], 'base64');
     await expect(sharp(buffer).metadata()).resolves.toMatchObject({
       format: 'webp',
       width: 240,
       height: 480,
     });
+    expect(etag).toMatch(/^"[a-f0-9]{64}"$/);
+
+    inspectContainer.mockClear();
+    await expect(service.read(app.id, 'owner', etag!)).resolves.toEqual({
+      etag,
+      snapshot: null,
+    });
+    expect(inspectContainer).toHaveBeenCalledTimes(1);
+    running = false;
+    await expect(service.read(app.id, 'owner', etag!)).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('captures idle devices less often than viewed ones', async () => {
+    const image = await captureSnapshotPng();
+    captureSnapshotPng
+      .mockClear()
+      .mockResolvedValue({ ...image, capturedAt: new Date().toISOString() });
+    await service.captureRunningApplications();
+    await service.captureRunningApplications();
+    expect(captureSnapshotPng).toHaveBeenCalledTimes(1);
+    await service.read(app.id, 'owner');
+    await service.captureRunningApplications();
+    expect(captureSnapshotPng).toHaveBeenCalledTimes(2);
+  });
+
+  it('captures an idle device again as soon as its runtime restarts', async () => {
+    const image = await captureSnapshotPng();
+    captureSnapshotPng
+      .mockClear()
+      .mockResolvedValue({ ...image, capturedAt: new Date().toISOString() });
+    await service.captureRunningApplications();
+    stored = { ...stored, lastStartedAt: new Date('2026-11-13T10:05:00Z') };
+    await service.captureRunningApplications();
+    expect(captureSnapshotPng).toHaveBeenCalledTimes(2);
   });
 
   it('rejects an image from an earlier start and cleans it up even if the next capture fails', async () => {
@@ -214,7 +252,7 @@ describe('runtime snapshots', () => {
       { mode: 0o600 },
     );
     await expect(service.read(app.id, 'owner')).resolves.toMatchObject({
-      capturedAt: captureTime,
+      snapshot: { capturedAt: captureTime },
     });
     stored = { ...stored, ownerUserId: 'new-owner' };
     await expect(service.read(app.id, 'owner')).rejects.toMatchObject({

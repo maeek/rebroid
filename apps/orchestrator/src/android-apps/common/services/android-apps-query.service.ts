@@ -16,7 +16,6 @@ import { ListAndroidApplicationSummariesDto } from '../dto/list-android-applicat
 import { ListAndroidApplicationNavigationDto } from '../dto/list-android-application-navigation.dto';
 import { ListAndroidApplicationsDto } from '../dto/list-android-applications.dto';
 import { androidAppDetailRevision } from '../utils/android-app-detail-revision';
-import { deriveApplicationError } from '../utils/android-apps-error-status.utils';
 import {
   isRuntimeInactive,
   type InactivityCandidate,
@@ -96,7 +95,6 @@ export class AndroidAppsQueryService {
   async listSummaries(query: ListAndroidApplicationSummariesDto) {
     const apps = await this.applications.findForSummaries(query);
     return apps.map((app) => {
-      app.applicationError = deriveApplicationError(app);
       app.statusDetail = deriveStatusDetail(app);
       return app;
     });

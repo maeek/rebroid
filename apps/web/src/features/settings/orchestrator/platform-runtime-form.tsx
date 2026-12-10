@@ -8,7 +8,7 @@ import { Notice } from '@/components/ui/notice'
 import { PlatformRuntimeFieldsSection } from '@/features/settings/orchestrator/platform-runtime-fields-section'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { androidRenderingSettingsSchema } from '@/shared/contracts/android-rendering-settings'
 import {
   resetOrchestratorUiSettings,
@@ -89,7 +89,7 @@ export const PlatformRuntimeForm = ({
     } catch (error) {
       toast({
         title: 'Could not save settings',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -108,7 +108,7 @@ export const PlatformRuntimeForm = ({
     } catch (error) {
       toast({
         title: 'Could not restore defaults',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {

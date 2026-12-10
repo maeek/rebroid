@@ -9,7 +9,7 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { fieldValuesEqual } from '@/components/ui/field-changes'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import {
   createAutomationTriggerAction,
   deleteAutomationTriggerAction,
@@ -229,7 +229,7 @@ export function AutomationTriggersPage({
     } catch (error) {
       toast({
         title: 'Could not save schedule',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -250,7 +250,7 @@ export function AutomationTriggersPage({
     } catch (error) {
       toast({
         title: 'Could not update schedule',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -277,7 +277,7 @@ export function AutomationTriggersPage({
       })
       toast({
         title: 'Could not start scheduled run',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -298,7 +298,7 @@ export function AutomationTriggersPage({
     } catch (error) {
       toast({
         title: 'Could not delete schedule',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {

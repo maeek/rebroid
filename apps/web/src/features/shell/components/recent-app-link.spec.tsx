@@ -3,7 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { getBff, sendBff } from '@/lib/http/bff'
+import { getRevalidatedBff, sendBff } from '@/lib/http/bff'
 import { requestApplicationStopAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { actionOk } from '@/shared/actions/action-result'
 import * as recentApps from '@/shared/model/recent-apps/recent-apps'
@@ -20,7 +20,7 @@ vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
   requestApplicationStopAction: vi.fn()
 }))
 vi.mock('@/server/recent-apps/actions', () => ({ dismissRecentAppAction: vi.fn() }))
-vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), getRevalidatedBff: vi.fn(), sendBff: vi.fn() }))
 
 const appStatuses = [
   ['running', 'Running', true],
@@ -137,7 +137,7 @@ describe('recent app context menu', () => {
 })
 
 it('loads an authorized sidebar snapshot on focus and closes it when the app stops', async () => {
-  const fetchSnapshot = vi.mocked(getBff)
+  const fetchSnapshot = vi.mocked(getRevalidatedBff)
   fetchSnapshot.mockResolvedValue({ dataUrl: 'data:image/webp;base64,AA==' })
   const client = new QueryClient()
   const entry = (status: 'running' | 'stopped') => (

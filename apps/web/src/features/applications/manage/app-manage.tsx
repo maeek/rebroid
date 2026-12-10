@@ -29,7 +29,7 @@ import { AppViewerDeleteAction } from '@/features/applications/viewer/actions/ap
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields, getDisplayErrorMessage } from '@/lib/error-utils'
 import { setAppIconAction } from '@/server/app-icons/actions/set-app-icon-action'
 import {
   updateApkAction,
@@ -293,7 +293,7 @@ export const AppManage = () => {
     } catch (error) {
       toast({
         title: 'Could not save the device',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -357,7 +357,6 @@ export const AppManage = () => {
           <AppViewerStatusSection
             app={currentApp}
             canDiagnose={canViewBackendDetails || (canViewLogs && !isForeignOwnedApp)}
-            showErrorDetails={canViewBackendDetails}
           />
         </div>
         <EditorFormContext.Provider value={false}>

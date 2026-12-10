@@ -1,5 +1,5 @@
 import type {
-  AndroidApplicationError,
+  AndroidApplicationFailure,
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
   AndroidApplicationStatusDetail,
@@ -43,7 +43,6 @@ export interface AppDefinition {
   scrcpyTransport: ScrcpyTransport
   adbPort: number
   inactivityTimeoutSeconds: number
-  lastError: string | null
   lastStartedAt?: Date
   lastStoppedAt?: Date
   provisioningStartedAt?: Date
@@ -52,7 +51,7 @@ export interface AppDefinition {
   updatedAt: Date
   detailRevision?: string
   imagePullProgress: AndroidImagePullProgress | null
-  applicationError: AndroidApplicationError | null
+  failure: AndroidApplicationFailure | null
   apk: {
     version: string
     newVersion?: string

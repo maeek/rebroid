@@ -8,7 +8,7 @@ import {
 } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/schedule-utils'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import {
   createScheduledTaskAction,
   deleteScheduledTaskAction,
@@ -103,7 +103,7 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
     } catch (error) {
       toast({
         title: 'Could not save scheduled task',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -121,7 +121,7 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
       if (quiet) throw error
       toast({
         title: 'Could not update scheduled task',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -148,7 +148,7 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
       if (quiet) throw error
       toast({
         title: 'Could not run scheduled task',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -171,7 +171,7 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
       if (quiet) throw error
       toast({
         title: 'Could not delete scheduled task',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {

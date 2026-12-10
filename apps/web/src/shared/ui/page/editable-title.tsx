@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ReactNode } from 'react'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { cn } from '@/lib/utils'
 
 const focusStyle = 'rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -35,7 +35,7 @@ export function EditableTitle({
         const result = onRename?.(name)
         if (result) await result
       } catch (failure) {
-        toast({ title: 'Could not save name', description: getDisplayErrorMessage(failure), variant: 'danger' })
+        toast({ title: 'Could not save name', ...failureToastFields(failure), variant: 'danger' })
         return
       } finally {
         saving.current = false

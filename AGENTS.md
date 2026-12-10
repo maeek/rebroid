@@ -18,7 +18,7 @@
 
 - Runtime integrations belong in the owning app. New handwritten packages need two runtime app consumers. Generated API contracts are type-only. App code imports from the owning file. Packages expose explicit public entrypoints.
 - Keep transport translation in controllers, persistence in repositories, and pure policy independent of either. Use the owning module's folder conventions and co-locate focused tests.
-- Orchestrator modules consume each other's contracts, facades or module exports. Declare capability interfaces independently of their adapters and bind implementations to tokens with `useExisting`. Docker callers use `docker/contracts` and `DockerModule`. Automations use `ANDROID_APPS_AUTOMATION`.
+- Orchestrator modules consume each other's contracts, facades or module exports. Declare capability interfaces independently of their adapters and bind implementations to tokens with `useExisting`. Docker callers use `docker/contracts` and `DockerModule`. Device code observes runtimes and runs guest commands through `device-runtime/contracts`, not Docker ports. Automations use `ANDROID_APPS_AUTOMATION`.
 - Browser/server DTOs live in `apps/web/src/shared/contracts`. Client modules may import a server-owned module to invoke a Server Action if its first directive is `'use server'`. Ordinary browser requests use the BFF. The edge routes viewer media, authorized event subscriptions and terminal connections.
 - Keep TypeScript strict, validate untrusted values at boundaries, and avoid nested ternaries.
 
@@ -38,4 +38,17 @@
 - `README.md` and `docs/` are for people running Rebroid: setup, configuration, usage and troubleshooting. Keep them short and free of implementation details. Update the relevant [guide](README.md#documentation) when setup, configuration or an operator procedure changes.
 - Architecture and development detail belongs in `CONTRIBUTING.md` or the owning app's `README.md`.
 - Keep research, proposals and review notes in the ignored `docs/research/` directory.
-- For GitHub issue operations, follow the [issue tracker guide](docs/agents/issue-tracker.md).
+
+## Agent skills
+
+### Issue tracker
+
+Agent issues and specs are local markdown files under the git-ignored `docs/research/issues/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage roles, each written as its own name in a `Status:` line. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md` and `docs/adr/`, both created lazily. See `docs/agents/domain.md`.

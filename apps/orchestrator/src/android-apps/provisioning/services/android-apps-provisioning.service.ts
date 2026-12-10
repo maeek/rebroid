@@ -19,6 +19,10 @@ import {
 import type { AndroidAppLifecycleReservation } from '../../lifecycle/entities/android-app-lifecycle-job.entity';
 import { AndroidAppsApkInstallLifecycleService } from './android-apps-apk-install-lifecycle.service';
 import { AndroidAppsRuntimeActivationService } from './android-apps-runtime-activation.service';
+import {
+  failureFromError,
+  failureStatusMessage,
+} from '../../common/utils/application-failure';
 
 @Injectable()
 export class AndroidAppsProvisioningService {
@@ -55,13 +59,15 @@ export class AndroidAppsProvisioningService {
         return;
       }
 
-      const message = getErrorMessage(error);
-      this.logger.error(`Provisioning failed for ${applicationId}: ${message}`);
-      await this.transitions.failJob(reservation, message, {
+      const failure = failureFromError(error, 'provision');
+      this.logger.error(
+        `Provisioning failed for ${applicationId}: ${failure.technical}`,
+      );
+      await this.transitions.failJob(reservation, failure.technical ?? '', {
         status: AndroidApplicationStatus.Error,
         lifecycleStage: AndroidApplicationLifecycleStage.Error,
-        statusMessage: message,
-        lastError: message,
+        statusMessage: failureStatusMessage('provision'),
+        failure,
       });
     }
   }
@@ -75,7 +81,7 @@ export class AndroidAppsProvisioningService {
       statusMessage:
         'Checking whether the container image is available locally.',
       provisioningStartedAt: new Date(),
-      lastError: null,
+      failure: null,
     });
 
     const app = await this.queries.getStored(applicationId);
@@ -124,7 +130,7 @@ export class AndroidAppsProvisioningService {
       lifecycleStage: AndroidApplicationLifecycleStage.Ready,
       statusMessage: 'Application is running.',
       provisioningCompletedAt: new Date(),
-      lastError: null,
+      failure: null,
     });
   }
 

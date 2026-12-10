@@ -1,9 +1,8 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
-import { isIPv4 } from 'node:net';
 import {
-  DOCKER_CONTAINER_LIFECYCLE,
-  type DockerContainerLifecyclePort,
-} from '../../../docker/contracts/docker-container-lifecycle.port';
+  DEVICE_RUNTIME_OBSERVATION,
+  type DeviceRuntimeObservationPort,
+} from '../../../device-runtime/contracts/device-runtime-observation.port';
 import type { AndroidApplication } from '../../android-application.entity';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import type {
@@ -15,6 +14,8 @@ import {
   type AndroidRuntimeIdentity,
 } from '../utils/android-runtime-identity';
 import { AndroidAppsQueryService } from './android-apps-query.service';
+import { errorBody } from '../../../common/errors/error-body';
+import { deviceRuntimeRef } from '../utils/device-runtime-ref';
 
 type ActiveOperations = Map<Promise<unknown>, (() => void) | undefined>;
 
@@ -27,8 +28,8 @@ export class AndroidAppsRuntimeOperationGate {
 
   constructor(
     private readonly queries: AndroidAppsQueryService,
-    @Inject(DOCKER_CONTAINER_LIFECYCLE)
-    private readonly containers: DockerContainerLifecyclePort,
+    @Inject(DEVICE_RUNTIME_OBSERVATION)
+    private readonly runtimes: DeviceRuntimeObservationPort,
   ) {}
 
   capture(app: ManagedAutomationApplication, signal: AbortSignal) {
@@ -99,7 +100,13 @@ export class AndroidAppsRuntimeOperationGate {
     cancel?: () => void,
   ): Promise<T> {
     if (this.interrupting.has(id)) {
-      throw new ConflictException('An Android runtime change is in progress.');
+      throw new ConflictException(
+        errorBody(
+          'application_busy',
+          'An Android runtime change is in progress. Try again when it finishes.',
+          { retryable: true },
+        ),
+      );
     }
 
     const active: ActiveOperations = this.operations.get(id) ?? new Map();
@@ -114,38 +121,39 @@ export class AndroidAppsRuntimeOperationGate {
     }
   }
 
+  /**
+   * A missing runtime, or one this device does not own, is reported as not
+   * running so callers drop state bound to the previous runtime.
+   */
   async observeContainer(
     app: Pick<AndroidApplication, 'id' | 'containerId' | 'networkName'>,
     signal?: AbortSignal,
   ) {
     if (!app.containerId) return null;
-    const container = await this.containers.inspectContainer(
-      app.containerId,
+    const observed = await this.runtimes.observe(
+      deviceRuntimeRef(app, app.containerId),
       signal ? { signal } : undefined,
     );
-    if (container.Id !== app.containerId) return null;
-
-    const state = container.State;
-    const running = Boolean(state?.Running && !state.Restarting);
-    const labels = container.Config?.Labels;
-    const host =
-      container.NetworkSettings?.Networks?.[app.networkName]?.IPAddress;
-    const managedAdbHost =
-      running &&
-      !state?.Paused &&
-      labels?.['com.rebroid.managed'] === 'true' &&
-      labels['com.rebroid.application-id'] === app.id &&
-      labels['com.rebroid.component'] === 'runtime' &&
-      host &&
-      isIPv4(host)
-        ? host
-        : null;
-    return { running, containerStartedAt: state?.StartedAt, managedAdbHost };
+    if (!observed.exists || !observed.identityVerified) {
+      return { running: false, containerStartedAt: null, managedAdbHost: null };
+    }
+    return {
+      running: observed.running,
+      containerStartedAt: observed.startedAt,
+      managedAdbHost:
+        observed.running && !observed.paused ? observed.address : null,
+    };
   }
 
   async interrupt<T>(id: string, operation: () => Promise<T>): Promise<T> {
     if (this.interrupting.has(id)) {
-      throw new ConflictException('An Android runtime change is in progress.');
+      throw new ConflictException(
+        errorBody(
+          'application_busy',
+          'An Android runtime change is in progress. Try again when it finishes.',
+          { retryable: true },
+        ),
+      );
     }
     this.interrupting.add(id);
     try {
@@ -171,7 +179,10 @@ export class AndroidAppsRuntimeOperationGate {
 
   private runtimeChanged() {
     return new ConflictException(
-      'The Android runtime changed during this workflow run.',
+      errorBody(
+        'application_state_changed',
+        'The Android runtime changed during this workflow run.',
+      ),
     );
   }
 }

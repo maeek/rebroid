@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { IconAlertTriangle, IconLoader2, IconPlayerPlay } from '@tabler/icons-react'
+import { presentApplicationFailure } from '@/shared/model/failures/application-failure'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
 export type ViewerPlaceholder = {
@@ -79,6 +80,17 @@ export const getViewerPlaceholder = (app?: AppDefinition): ViewerPlaceholder => 
   }
 
   const rule = statusPlaceholders[app.status] ?? fallbackPlaceholder
+  if (app.status === 'error') {
+    const failure = presentApplicationFailure(app.failure, { hasContainerCommand: Boolean(app.containerArgs?.trim()) })
+    return {
+      title: failure.title,
+      description: failure.description,
+      toneClassName: rule.toneClassName,
+      Icon: rule.Icon,
+      showSpinner: false,
+      showProgress: false
+    }
+  }
 
   return {
     title: getPlaceholderTitle(app, rule),

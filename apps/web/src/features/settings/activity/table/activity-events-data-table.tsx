@@ -182,7 +182,8 @@ export const ActivityEventsDataTable = () => {
       }
       rowActivation={{
         getLabel: event => `Inspect ${auditActionLabel(event.action)} by ${auditActorLabel(event)}`,
-        onActivate: setSelectedEvent
+        onActivate: setSelectedEvent,
+        activeId: controller.selectedEvent ? String(controller.selectedEvent.id) : undefined
       }}
       rowContextMenu={row => (
         <ContextMenuItem onSelect={() => setSelectedEvent(row.original)}>

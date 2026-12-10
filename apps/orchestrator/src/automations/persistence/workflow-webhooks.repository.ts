@@ -142,7 +142,12 @@ export class WorkflowWebhooksRepository {
       !allowedMethods.includes(method)
     )
       throw new HttpException(
-        { statusCode: 405, code: 'webhook_method_not_allowed', allowedMethods },
+        {
+          statusCode: 405,
+          code: 'webhook_method_not_allowed',
+          message: 'This webhook does not accept that HTTP method.',
+          allowedMethods,
+        },
         405,
       );
     return endpoint;

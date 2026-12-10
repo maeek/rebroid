@@ -16,7 +16,7 @@ import { Visible } from '@/components/ui/visible'
 import { useOpenAppAsMe } from '@/hooks/use-open-app-as-me'
 import { useStopConfirmation } from '@/hooks/use-stop-confirmation'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { cn } from '@/lib/utils'
 import {
   requestApplicationStartAction,
@@ -107,7 +107,7 @@ export const RecentAppLink = ({
     } catch (error) {
       toast({
         title: 'Could not remove app from recent',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -126,7 +126,7 @@ export const RecentAppLink = ({
     } catch (error) {
       toast({
         title: 'Could not stop app',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {

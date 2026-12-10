@@ -6,6 +6,37 @@
   display: grid;
 }
 
+/*
+ * The table and the docked event details share the space the page leaves for its grid: the row is as tall as
+ * the taller of the two, up to the screen's bottom, and each scrolls on its own. Specific enough to win over the
+ * page's grid-fill rules, which would otherwise stack these wrappers.
+ */
+.activity .split {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 1rem;
+  min-block-size: 0;
+}
+
+.activity .splitMain {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.inspector {
+  display: flex;
+  flex: 0 0 26rem;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
 @container activity (width < 44rem) {
   .activity td[data-column-id='__row_menu'] {
     display: none;

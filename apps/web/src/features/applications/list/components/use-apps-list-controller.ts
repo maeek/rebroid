@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
 import { getAppsRefreshIntervalMs } from '@/features/applications/domain/refresh'
 import {
   applyGalleryPowerAcknowledgement,
@@ -18,7 +19,7 @@ import {
   summarizeBulkStopAppsResult
 } from '@/features/applications/list/model/apps-list-selection'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import {
   requestApplicationDeletionAction,
@@ -61,6 +62,7 @@ export const useAppsListController = ({
   const [bulkAction, setBulkAction] = useState<BulkAction | null>(null)
   const [pendingAppAction, setPendingAppAction] = useState<PendingAppAction | null>(null)
   const [bulkProgress, setBulkProgress] = useState<BulkAppProgress | null>(null)
+  const router = useRouter()
   const bulkInFlight = useRef(false)
   const isBulkWorking = bulkProgress !== null
   const pendingRefreshOverridesRef = useRef<Map<string, AppsListRefreshOverride>>(new Map())
@@ -148,7 +150,7 @@ export const useAppsListController = ({
       updateApp(app)
       toast({
         title: 'Could not start app',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     }
@@ -164,14 +166,16 @@ export const useAppsListController = ({
       updateApp(app)
       toast({
         title: 'Could not stop app',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     }
   }
 
-  const requestDeletion = async (app: AppGalleryItem, removeDataOnDelete: boolean) => {
-    const acknowledgement = unwrapActionResult(await requestApplicationDeletionAction(app.id, removeDataOnDelete))
+  const requestDeletion = async (app: AppGalleryItem, removeDataOnDelete: boolean, refreshPages = true) => {
+    const acknowledgement = unwrapActionResult(
+      await requestApplicationDeletionAction(app.id, removeDataOnDelete, { refreshPages })
+    )
     if (acknowledgement.deleted) removeApp(app.id)
     else updateApp(optimisticRemovingApp(app), true, app.updatedAt.getTime())
     return app.id
@@ -186,7 +190,7 @@ export const useAppsListController = ({
       updateApp(app)
       toast({
         title: 'Could not delete app',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     }
@@ -252,10 +256,10 @@ export const useAppsListController = ({
         requestedApps.map(async app => {
           try {
             if (stopping) {
-              const command = unwrapActionResult(await requestApplicationStopAction(app.id))
+              const command = unwrapActionResult(await requestApplicationStopAction(app.id, { refreshPages: false }))
               updateApp(applyGalleryPowerAcknowledgement(app, command), true, app.updatedAt.getTime())
             } else {
-              await requestDeletion(app, removeDataOnDelete)
+              await requestDeletion(app, removeDataOnDelete, false)
             }
             updateProgress('accepted')
             return app.id
@@ -267,7 +271,10 @@ export const useAppsListController = ({
         })
       )
 
-      if (results.some(result => result.status === 'fulfilled')) notifyRecentAppsUpdated()
+      if (results.some(result => result.status === 'fulfilled')) {
+        notifyRecentAppsUpdated()
+        router.refresh()
+      }
       toast(
         stopping
           ? summarizeBulkStopAppsResult(results)

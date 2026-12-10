@@ -1,6 +1,10 @@
 import { OperationDeadline } from '../../../common/operation-deadline';
 import type { AndroidAppsTcpAdbService } from '../../common/services/android-apps-tcp-adb.service';
-import type { DockerContainerLifecyclePort } from '../../../docker/contracts/docker-container-lifecycle.port';
+import {
+  missingDeviceRuntime,
+  type DeviceRuntimeObservation,
+  type DeviceRuntimeObservationPort,
+} from '../../../device-runtime/contracts/device-runtime-observation.port';
 import type { DockerNetworkRuntimePort } from '../../../docker/contracts/docker-network-runtime.port';
 import type { DockerSidecarPort } from '../../../docker/contracts/docker-sidecar.port';
 import type { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
@@ -43,11 +47,19 @@ const runtime = {
 const adbHost = '172.18.0.2';
 const containerStartedAt = '2026-11-12T22:52:50.818Z';
 
-function inspectRuntime(startedAt = containerStartedAt, ip = adbHost) {
+function inspectRuntime(
+  startedAt = containerStartedAt,
+  ip = adbHost,
+): DeviceRuntimeObservation {
   return {
-    Id: runtime.containerId,
-    State: { Running: true, StartedAt: startedAt },
-    NetworkSettings: { Networks: { [runtime.networkName]: { IPAddress: ip } } },
+    ...missingDeviceRuntime,
+    exists: true,
+    identityVerified: true,
+    running: true,
+    phase: 'running',
+    status: 'running',
+    startedAt,
+    address: ip,
   };
 }
 
@@ -66,7 +78,7 @@ function setup(current = runtime) {
     getContainerIpOnNetwork: jest.fn().mockResolvedValue(adbHost),
   };
   const lifecycle = {
-    inspectContainer: jest.fn().mockResolvedValue(inspectRuntime()),
+    observe: jest.fn().mockResolvedValue(inspectRuntime()),
   };
   const policy = {
     apply: jest.fn(),
@@ -97,7 +109,7 @@ function setup(current = runtime) {
     writer as unknown as AndroidAppsStateWriter,
     queries as unknown as AndroidAppsQueryService,
     gate,
-    lifecycle as unknown as DockerContainerLifecyclePort,
+    lifecycle as unknown as DeviceRuntimeObservationPort,
     features as unknown as FeatureFlagsService,
   );
   return {
@@ -293,7 +305,7 @@ describe('shared viewer target preparation', () => {
       udid: `${adbHost}:5555`,
       viewerTarget: target,
     });
-    expect(lifecycle.inspectContainer).toHaveBeenCalledTimes(2);
+    expect(lifecycle.observe).toHaveBeenCalledTimes(2);
     expect(sidecar.ensureSidecarOnNetwork).toHaveBeenCalledTimes(1);
     expect(policy.refreshViewerPolicy).toHaveBeenCalledWith(runtime);
     expect(sidecar.connectAdb).not.toHaveBeenCalled();
@@ -368,11 +380,11 @@ describe('shared viewer target preparation', () => {
         target: connected,
         purpose: 'interactive',
       });
-      lifecycle.inspectContainer.mockResolvedValue(inspect);
+      lifecycle.observe.mockResolvedValue(inspect);
 
       await viewer.prepareViewerTarget(runtime);
       expect(sidecar.connectAdb).toHaveBeenCalledWith(
-        inspect.NetworkSettings.Networks[runtime.networkName].IPAddress,
+        inspect.address,
         runtime.adbPort,
       );
     },
@@ -407,7 +419,7 @@ describe('shared viewer target preparation', () => {
       jest.advanceTimersByTime(10_000);
 
       await viewer.prepareViewerTarget(runtime);
-      expect(lifecycle.inspectContainer).not.toHaveBeenCalled();
+      expect(lifecycle.observe).not.toHaveBeenCalled();
       expect(sidecar.connectAdb).toHaveBeenCalledWith(adbHost, runtime.adbPort);
     } finally {
       jest.useRealTimers();
@@ -426,7 +438,7 @@ describe('shared viewer target preparation', () => {
     });
 
     await viewer.prepareViewerTarget(updatedRuntime);
-    expect(lifecycle.inspectContainer).not.toHaveBeenCalled();
+    expect(lifecycle.observe).not.toHaveBeenCalled();
     expect(policy.refreshViewerPolicy).toHaveBeenCalledWith(updatedRuntime);
     expect(sidecar.connectAdb).toHaveBeenCalledWith(adbHost, runtime.adbPort);
   });
@@ -673,8 +685,12 @@ describe('recovered viewer TCP ADB preparation', () => {
       signal: new AbortController().signal,
     };
     await viewer.observeProvisioningAdbTarget(runtime, options);
-    expect(lifecycle.inspectContainer).toHaveBeenCalledWith(
-      runtime.containerId,
+    expect(lifecycle.observe).toHaveBeenCalledWith(
+      {
+        applicationId: runtime.id,
+        runtimeId: runtime.containerId,
+        networkName: runtime.networkName,
+      },
       options,
     );
   });

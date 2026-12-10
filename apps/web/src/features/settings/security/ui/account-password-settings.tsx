@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Section } from '@/components/ui/section'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { changeCurrentPasswordAction } from '@/server/users/actions/change-current-password-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 
@@ -16,11 +16,12 @@ export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean
   const [newPassword, setNewPassword] = useState('')
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
   const [isChangingPassword, setIsChangingPassword] = useState(false)
+  const [mismatch, setMismatch] = useState(false)
   const disabled = loading || isChangingPassword
 
   const changePassword = async () => {
     if (newPassword !== confirmNewPassword) {
-      toast({ title: 'Could not change password', description: 'New passwords do not match.', variant: 'danger' })
+      setMismatch(true)
       return
     }
 
@@ -32,7 +33,7 @@ export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean
     } catch (error) {
       toast({
         title: 'Could not change password',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -68,19 +69,27 @@ export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean
             autoComplete='new-password'
             disabled={disabled}
             value={newPassword}
-            onChange={event => setNewPassword(event.target.value)}
+            onChange={event => {
+              setMismatch(false)
+              setNewPassword(event.target.value)
+            }}
           />
         </FormField>
         <FormField
           label='Confirm new password'
           layout='vertical'
+          error={mismatch ? 'Enter the same new password in both fields.' : undefined}
         >
           <Input
             type='password'
             autoComplete='new-password'
             disabled={disabled}
             value={confirmNewPassword}
-            onChange={event => setConfirmNewPassword(event.target.value)}
+            aria-invalid={mismatch || undefined}
+            onChange={event => {
+              setMismatch(false)
+              setConfirmNewPassword(event.target.value)
+            }}
           />
         </FormField>
       </div>

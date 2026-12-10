@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getBff } from '@/lib/http/bff'
+import { getRevalidatedBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { AppGalleryCard } from './app-gallery-card'
 import type { AppGalleryCardData } from './app-gallery-tile'
 
-vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
+vi.mock('@/lib/http/bff', () => ({ getRevalidatedBff: vi.fn() }))
 vi.mock('@/hooks/use-open-app-as-me', () => ({
   useOpenAppAsMe: () => ({ isCloning: false, openAppAsMe: vi.fn() })
 }))
@@ -31,15 +31,15 @@ describe('app gallery snapshot', () => {
   })
 
   it('fetches on focus only while the app is running and has snapshot access', async () => {
-    vi.mocked(getBff).mockResolvedValue(firstSnapshot)
+    vi.mocked(getRevalidatedBff).mockResolvedValue(firstSnapshot)
     const client = new QueryClient()
     const view = render(gallery(client, { ...app, canViewSnapshot: false }))
     const link = () => screen.getByRole('link', { name: 'Open Test app' })
     fireEvent.focus(link())
-    expect(getBff).not.toHaveBeenCalled()
+    expect(getRevalidatedBff).not.toHaveBeenCalled()
     view.rerender(gallery(client, app))
     expect(screen.queryByAltText(label)).toBeNull()
-    expect(getBff).not.toHaveBeenCalled()
+    expect(getRevalidatedBff).not.toHaveBeenCalled()
     fireEvent.focus(link())
     const preview = await screen.findByAltText(label)
     expect(preview).toHaveAttribute('src', firstSnapshot.dataUrl)
@@ -47,12 +47,12 @@ describe('app gallery snapshot', () => {
     expect(link()).not.toContainElement(preview)
     view.rerender(gallery(client, { ...app, status: 'stopped' }))
     expect(screen.queryByAltText(label)).toBeNull()
-    expect(getBff).toHaveBeenCalledTimes(1)
+    expect(getRevalidatedBff).toHaveBeenCalledTimes(1)
   })
 
   it('refreshes every minute and clears the previous image when access is denied', async () => {
     vi.useFakeTimers()
-    vi.mocked(getBff)
+    vi.mocked(getRevalidatedBff)
       .mockResolvedValueOnce(firstSnapshot)
       .mockResolvedValueOnce(secondSnapshot)
       .mockRejectedValueOnce(new ActionResultError({ code: 'forbidden', message: 'Forbidden', requestId: 'test' }))
@@ -68,14 +68,14 @@ describe('app gallery snapshot', () => {
       await act(() => vi.advanceTimersByTimeAsync(60_000))
       expect(screen.queryByAltText(label)).toBeNull()
       expect(screen.getByText('Preview unavailable')).toBeVisible()
-      expect(getBff).toHaveBeenCalledTimes(3)
+      expect(getRevalidatedBff).toHaveBeenCalledTimes(3)
     } finally {
       view.unmount()
     }
   })
 
   it('cancels an in-flight refresh when the app stops', async () => {
-    vi.mocked(getBff).mockImplementation((_url, signal) => {
+    vi.mocked(getRevalidatedBff).mockImplementation((_url, signal) => {
       return new Promise((_, reject) => {
         signal?.addEventListener('abort', () => reject(new Error('Snapshot request aborted')), { once: true })
       })
@@ -83,9 +83,9 @@ describe('app gallery snapshot', () => {
     const client = new QueryClient()
     const view = render(gallery(client, app))
     fireEvent.focus(screen.getByRole('link', { name: 'Open Test app' }))
-    await waitFor(() => expect(getBff).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(getRevalidatedBff).toHaveBeenCalledTimes(1))
     expect(screen.getByText('Loading preview…')).toBeVisible()
-    const signal = vi.mocked(getBff).mock.calls[0][1]
+    const signal = vi.mocked(getRevalidatedBff).mock.calls[0][1]
     view.rerender(gallery(client, { ...app, status: 'stopped' }))
     expect(signal?.aborted).toBe(true)
   })
@@ -103,7 +103,7 @@ describe('app gallery snapshot', () => {
       }
     )
     try {
-      vi.mocked(getBff).mockResolvedValue(firstSnapshot)
+      vi.mocked(getRevalidatedBff).mockResolvedValue(firstSnapshot)
       render(
         <QueryClientProvider client={new QueryClient()}>
           <ul>
@@ -115,7 +115,7 @@ describe('app gallery snapshot', () => {
         </QueryClientProvider>
       )
       const link = screen.getByRole('link', { name: 'Open Test app' })
-      expect(getBff).not.toHaveBeenCalled()
+      expect(getRevalidatedBff).not.toHaveBeenCalled()
       act(() => reveal([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))
       const screenImage = await screen.findByAltText('Screen of Test app')
       expect(link).toContainElement(screenImage)

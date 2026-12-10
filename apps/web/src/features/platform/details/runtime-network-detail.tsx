@@ -9,7 +9,7 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { removePlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { platformResourceViewHref, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
@@ -48,7 +48,7 @@ export const RuntimeNetworkDetail = ({
     } catch (error) {
       toast({
         title: 'Could not remove network',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {

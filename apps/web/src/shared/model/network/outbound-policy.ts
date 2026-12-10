@@ -6,9 +6,6 @@ export const unrestrictedAccessLabel = 'Unrestricted'
 export const outboundAccessLabel = (restricted: boolean) =>
   restricted ? approvedDestinationsLabel : unrestrictedAccessLabel
 
-export const managedDestinationsDescription =
-  'Rebroid automatically allows its API, display service, and platform defaults. Add other destinations in the IPv4 field.'
-
 const enforcementStates = {
   enforced: {
     label: 'Enforced',

@@ -1,9 +1,11 @@
 import {
   Body,
+  ConflictException,
   Controller,
   Get,
   Logger,
   Module,
+  NotFoundException,
   Post,
   Req,
 } from '@nestjs/common';
@@ -12,6 +14,7 @@ import { Test } from '@nestjs/testing';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { FastifyRequest } from 'fastify';
+import { errorBody } from '../common/errors/error-body';
 import { CreateAndroidApplicationDto } from '../android-apps/common/dto/create-android-application.dto';
 import { MetricsController } from '../metrics/metrics.controller';
 import { MetricsService } from '../metrics/metrics.service';
@@ -40,6 +43,27 @@ class SmokeController {
       'Error: operation failed\n    at test.ts:1:1',
     );
     return { ok: true };
+  }
+
+  @Get('busy')
+  busy() {
+    throw new ConflictException(
+      errorBody(
+        'application_busy',
+        'Wait for the current start to finish, then try again.',
+        { retryable: true },
+      ),
+    );
+  }
+
+  @Get('missing')
+  missing() {
+    throw new NotFoundException('Application not found.');
+  }
+
+  @Get('explode')
+  explode() {
+    throw new Error('database file /var/lib/rebroid/state.db is locked');
   }
 
   @Get('health/live')
@@ -224,13 +248,65 @@ describe('Fastify HTTP platform', () => {
     });
 
     expect(response.statusCode).toBe(400);
-    expect(response.json()).toMatchObject({
+    const body = response.json();
+    expect(body).toMatchObject({
       statusCode: 400,
+      code: 'validation',
       fields: ['name', 'memoryLimitMb'],
-      message: expect.arrayContaining([
-        expect.stringContaining('name'),
-        expect.stringContaining('memoryLimitMb'),
-      ]),
+    });
+    expect(body.message).toEqual(expect.stringContaining('name'));
+    expect(body.message).toEqual(expect.stringContaining('memoryLimitMb'));
+    expect(body).not.toHaveProperty('error');
+  });
+
+  it('keeps registered codes and adds status codes to every error', async () => {
+    const headers = { 'x-orchestrator-secret': 'test-secret' };
+    const coded = await app.inject({
+      method: 'GET',
+      url: '/api/v1/busy',
+      headers,
+    });
+    expect(coded.statusCode).toBe(409);
+    expect(coded.json()).toEqual({
+      statusCode: 409,
+      code: 'application_busy',
+      message: 'Wait for the current start to finish, then try again.',
+      retryable: true,
+    });
+
+    const plain = await app.inject({
+      method: 'GET',
+      url: '/api/v1/missing',
+      headers,
+    });
+    expect(plain.json()).toEqual({
+      statusCode: 404,
+      code: 'not_found',
+      message: 'Application not found.',
+    });
+
+    const unauthenticated = await app.inject({
+      method: 'GET',
+      url: '/api/v1/echo',
+    });
+    expect(unauthenticated.json()).toMatchObject({
+      statusCode: 401,
+      code: 'unauthenticated',
+    });
+  });
+
+  it('hides unexpected failures behind an internal error', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/explode',
+      headers: { 'x-orchestrator-secret': 'test-secret' },
+    });
+
+    expect(response.statusCode).toBe(500);
+    expect(response.json()).toEqual({
+      statusCode: 500,
+      code: 'internal',
+      message: 'The orchestrator could not complete the request.',
     });
   });
 

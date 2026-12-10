@@ -37,7 +37,7 @@ describe('AndroidAppsRuntimeActivationService', () => {
     } as never;
     const lifecycle = {
       startContainer,
-      getContainerRuntimeState: jest.fn().mockResolvedValue({ exists }),
+      observe: jest.fn().mockResolvedValue({ exists }),
       inspectContainer: jest.fn(),
       removeContainer: jest.fn(),
     };
@@ -79,6 +79,7 @@ describe('AndroidAppsRuntimeActivationService', () => {
         { remove: jest.fn() } as never,
       ),
       keyboardLayout as never,
+      lifecycle as never,
     );
     const app: AndroidApplication = Object.assign(new AndroidApplication(), {
       id: 'app',
@@ -153,7 +154,7 @@ describe('AndroidAppsRuntimeActivationService', () => {
       expect(network.attachRuntimeSupport).not.toHaveBeenCalled();
       expect(createApplicationContainer).not.toHaveBeenCalled();
       expect(startContainer).not.toHaveBeenCalled();
-      expect(lifecycle.getContainerRuntimeState).not.toHaveBeenCalled();
+      expect(lifecycle.observe).not.toHaveBeenCalled();
     },
   );
 

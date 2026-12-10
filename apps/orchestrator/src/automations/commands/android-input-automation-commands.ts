@@ -238,11 +238,21 @@ export const createAndroidInputAutomationCommands = () =>
     },
   ] as unknown as AutomationCommandDefinition[];
 
+/**
+ * The display size normalized coordinates refer to. An AI action chose its
+ * point on the observation it is bound to, so that observation's size is used;
+ * other callers measure a fresh screenshot.
+ */
 const readDisplaySize = async ({
   app,
   adb,
   abortSignal,
+  visionSnapshot,
 }: AutomationCommandContext) => {
+  const observed = visionSnapshot?.aiImage;
+  if (observed?.width && observed.height) {
+    return { width: observed.width, height: observed.height };
+  }
   const { width, height } = await readAiScreenshotMetadata(
     await adb.screenshot(app, abortSignal),
   );

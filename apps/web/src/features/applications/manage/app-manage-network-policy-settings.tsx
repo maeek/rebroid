@@ -1,24 +1,25 @@
 'use client'
 
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Button } from '@/components/ui/button'
+import { IconShield, IconShieldCheck, IconShieldExclamation, IconShieldX } from '@tabler/icons-react'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
-import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
-import { StatusBadge } from '@/components/ui/status-badge'
 import { AppNetworkPolicyEditorSection } from '@/features/applications/components/app-network-policy-editor-section'
 import { parseOutboundDestinations } from '@/features/applications/components/outbound-destinations'
 import { mapAndroidApplicationToAppDefinition } from '@/features/applications/domain/app-mapper'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
+import { cn } from '@/lib/utils'
 import {
   applyNetworkPolicyAction,
   updateNetworkPolicyAction
 } from '@/server/orchestrator/applications/actions/configuration/network-policy-actions'
 import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { outboundEnforcement } from '@/shared/model/network/outbound-policy'
+import { SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
+import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { AndroidApplication, UpdateNetworkPolicyInput } from '@/shared/contracts/application'
@@ -49,6 +50,7 @@ export const AppManageNetworkPolicySettings = ({
   }>()
   const [pending, setPending] = useState<'save' | 'retry'>()
   const submitting = useRef(false)
+  const formRef = useRef<HTMLFormElement>(null)
   const restricted = accessDraft ?? app.networkPolicyEnabled
   const savedDestinations = app.networkPolicyAllowCidrs.join('\n')
   const destinations = destinationDraft ?? savedDestinations
@@ -132,43 +134,48 @@ export const AppManageNetworkPolicySettings = ({
   }
 
   return (
-    <NetworkPolicyLayout
-      enforcement={enforcement}
-      actions={
-        canRetry && !dirty ? (
-          <MutationButton
-            type='button'
-            variant='secondary'
-            pending={pending === 'retry'}
-            pendingLabel='Retrying…'
-            disabled={Boolean(pending)}
-            onClick={() => void submit()}
-          >
-            Retry enforcement
-          </MutationButton>
-        ) : undefined
-      }
-      feedback={
-        failure ? (
-          <Notice
-            tone='danger'
-            title={failure.saved ? 'Settings saved. Check firewall enforcement.' : 'Could not update network access'}
-            description={failure.message}
-          >
-            {failure.requestId ? <p className='text-xs text-foreground-muted'>Request ID {failure.requestId}</p> : null}
-            {failure.recovery ? (
-              <p className='text-sm'>
-                Could not verify the saved policy.
-                {failure.recovery.requestId ? ` Request ID ${failure.recovery.requestId}` : null}
-              </p>
-            ) : null}
-          </Notice>
-        ) : null
-      }
+    <form
+      ref={formRef}
+      onSubmit={handleSave}
     >
-      <form onSubmit={handleSave}>
+      <NetworkPolicyLayout
+        enforcement={enforcement}
+        actions={
+          canRetry && !dirty ? (
+            <MutationButton
+              type='button'
+              variant='outline'
+              size='sm'
+              pending={pending === 'retry'}
+              pendingLabel='Retrying…'
+              disabled={Boolean(pending)}
+              onClick={() => void submit()}
+            >
+              Retry enforcement
+            </MutationButton>
+          ) : undefined
+        }
+        feedback={
+          failure ? (
+            <Notice
+              tone='danger'
+              title={failure.saved ? 'Settings saved. Check firewall enforcement.' : 'Could not update network access'}
+              description={failure.message}
+            >
+              {failure.requestId ? (
+                <p className='text-xs text-foreground-muted'>Request ID {failure.requestId}</p>
+              ) : null}
+              {failure.recovery ? (
+                <p className='text-sm'>
+                  Could not verify the saved policy.
+                  {failure.recovery.requestId ? ` Request ID ${failure.recovery.requestId}` : null}
+                </p>
+              ) : null}
+            </Notice>
+          ) : null
+        }
+      >
         <AppNetworkPolicyEditorSection
-          modified={{ restricted: restricted !== app.networkPolicyEnabled, destinations: destinationsChanged }}
           restricted={restricted}
           onRestrictedChange={networkPolicyEnabled =>
             setAccessDraft(networkPolicyEnabled === app.networkPolicyEnabled ? undefined : networkPolicyEnabled)
@@ -181,44 +188,41 @@ export const AppManageNetworkPolicySettings = ({
           destinationsError={destinationsError}
           disabled={Boolean(pending)}
           canUseInternet={canUseInternet}
-        >
-          {dirty && app.status === 'running' ? (
-            <p className='text-sm text-foreground-muted'>Saving updates the firewall for the running app.</p>
-          ) : null}
-          <div className='flex flex-wrap gap-2'>
-            <MutationButton
-              type='submit'
-              pending={pending === 'save'}
-              animate
-              pendingLabel='Saving…'
-              success={saveFeedback.saved}
-              disabled={!dirty || Boolean(pending)}
-            >
-              Save network access
-            </MutationButton>
-            {dirty ? (
-              <Button
-                type='button'
-                variant='ghost'
-                disabled={Boolean(pending)}
-                onClick={() => {
-                  resetDraft()
-                  setFailure(undefined)
-                }}
-              >
-                Discard changes
-              </Button>
-            ) : null}
-          </div>
-        </AppNetworkPolicyEditorSection>
-        <UnsavedChangesGuard
-          dirty={dirty}
-          onDiscard={resetDraft}
         />
-      </form>
-    </NetworkPolicyLayout>
+      </NetworkPolicyLayout>
+      <UnsavedChangesBar
+        changeCount={Number(restricted !== app.networkPolicyEnabled) + Number(destinationsChanged)}
+        note={app.status === 'running' ? 'Applies to the running device' : undefined}
+        saving={pending === 'save'}
+        saved={saveFeedback.saved}
+        disabled={pending === 'retry'}
+        onSave={() => formRef.current?.requestSubmit()}
+        onDiscard={() => {
+          resetDraft()
+          setFailure(undefined)
+        }}
+      />
+      <UnsavedChangesGuard
+        dirty={dirty}
+        onDiscard={resetDraft}
+      />
+    </form>
   )
 }
+
+const enforcementIcons = {
+  success: IconShieldCheck,
+  warning: IconShieldExclamation,
+  danger: IconShieldX,
+  neutral: IconShield
+} as const
+
+const enforcementGlyphClassNames = {
+  success: 'bg-success/14 text-success',
+  warning: 'bg-warning/14 text-warning',
+  danger: 'bg-danger/14 text-danger',
+  neutral: 'bg-surface-band text-foreground-muted'
+} as const
 
 const FirewallEnforcementSection = ({
   state,
@@ -226,27 +230,45 @@ const FirewallEnforcementSection = ({
 }: {
   state?: ReturnType<typeof outboundEnforcement>
   actions?: ReactNode
-}) => (
-  <Section
-    title='Firewall enforcement'
-    surface='plain'
-    headingSpacing='compact'
-  >
-    <div className='flex flex-wrap items-center justify-between gap-3'>
-      <div className='flex flex-wrap items-center gap-2'>
-        {state ? (
-          <>
-            <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
-            <p className='text-sm text-foreground-muted'>{state.description}</p>
-          </>
-        ) : (
-          <Skeleton className='h-6 w-64 max-w-full' />
-        )}
-      </div>
-      {actions}
-    </div>
-  </Section>
-)
+}) => {
+  const Icon = state ? enforcementIcons[state.tone] : IconShield
+  return (
+    <SettingsSection title='Firewall enforcement'>
+      <SettingsItem
+        title={
+          <span className='flex min-w-0 items-center gap-3'>
+            <span
+              aria-hidden='true'
+              className={cn(
+                'grid size-9 shrink-0 place-items-center rounded-control [&_svg]:size-[1.125rem]',
+                state ? enforcementGlyphClassNames[state.tone] : 'bg-surface-band'
+              )}
+            >
+              <Icon />
+            </span>
+            <span className='grid min-w-0 gap-0.5'>
+              {state ? (
+                <>
+                  <span>{state.label}</span>
+                  <span className='text-xs leading-relaxed font-normal text-foreground-muted touch:text-sm/5'>
+                    {state.description}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Skeleton className='h-4 w-24' />
+                  <Skeleton className='h-3 w-64 max-w-full' />
+                </>
+              )}
+            </span>
+          </span>
+        }
+      >
+        {actions}
+      </SettingsItem>
+    </SettingsSection>
+  )
+}
 
 const NetworkPolicyLayout = ({
   enforcement,
@@ -259,14 +281,14 @@ const NetworkPolicyLayout = ({
   feedback?: ReactNode
   children: ReactNode
 }) => (
-  <div className='grid min-w-0 gap-6'>
+  <SettingsSections>
     <FirewallEnforcementSection
       state={enforcement}
       actions={actions}
     />
     {feedback}
     {children}
-  </div>
+  </SettingsSections>
 )
 
 const noop = () => undefined
@@ -279,8 +301,6 @@ export const AppNetworkPolicySettingsLoading = () => (
       onDestinationsChange={noop}
       canUseInternet={false}
       disabled
-    >
-      <Button disabled>Save network access</Button>
-    </AppNetworkPolicyEditorSection>
+    />
   </NetworkPolicyLayout>
 )

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import Dockerode from 'dockerode';
 import { setTimeout as delay } from 'node:timers/promises';
+import { DockerMutationQueue } from '../utils/docker-mutation-queue';
 import { DockerOperationQueue } from '../utils/docker-operation-queue';
 import { dockerOperationScope } from '../utils/docker-operation-scope';
 import {
@@ -8,7 +9,10 @@ import {
   OperationDeadlineExceededError,
 } from '../../../common/operation-deadline';
 import type { DockerOperationLimits } from '../../contracts/docker-operation-limits';
-import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
+import type {
+  DockerMutationOptions,
+  DockerOperationOptions,
+} from '../../contracts/docker-operation-options';
 import { DockerConnection } from './docker-connection.factory';
 import { DockerErrorClassifier } from './docker-error-classifier.service';
 import { DockerMetricsObserver } from './docker-metrics-observer.service';
@@ -25,7 +29,7 @@ export class DockerOperationExecutor {
   private readonly logger = new Logger(DockerOperationExecutor.name);
   private readonly limitRead = new DockerOperationQueue();
   private readonly limitLongOperation = new DockerOperationQueue();
-  private readonly mutationQueue = new DockerOperationQueue();
+  private readonly mutationQueue = new DockerMutationQueue();
   private pendingMutations = 0;
   private pendingLongOperations = 0;
   private slowRequestWarningMs = 60_000;
@@ -131,23 +135,37 @@ export class DockerOperationExecutor {
     return pending;
   }
 
+  /**
+   * Mutations that name the Docker objects they change run alongside
+   * mutations on other objects. Without resources a mutation is host-wide
+   * and runs alone.
+   */
   async mutate<T>(
     operation: () => Promise<T>,
     description = 'Docker mutation',
-    options?: DockerOperationOptions,
+    options?: DockerMutationOptions,
   ) {
     const operationName = this.stableOperation(description);
     let queued = true;
     this.pendingMutations += 1;
     this.metrics.queueDockerOperation('mutation', 1);
     try {
-      return await this.mutationQueue.run(() => {
-        queued = false;
-        this.metrics.queueDockerOperation('mutation', -1);
-        this.notifyDispatched(options);
-        // Once dispatched, mutation ownership lasts until Docker settles.
-        return this.observe('mutation', operationName, description, operation);
-      }, options);
+      return await this.mutationQueue.run(
+        options?.resources,
+        () => {
+          queued = false;
+          this.metrics.queueDockerOperation('mutation', -1);
+          this.notifyDispatched(options);
+          // Once dispatched, mutation ownership lasts until Docker settles.
+          return this.observe(
+            'mutation',
+            operationName,
+            description,
+            operation,
+          );
+        },
+        options,
+      );
     } catch (error) {
       this.logger.warn(
         `${description} failed: ${this.errors.errorMessage(error)}`,

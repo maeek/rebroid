@@ -47,12 +47,12 @@ export const sanitizeApplicationDetailState = (
         : null
     },
     errors: {
-      lastError: app.errors.lastError ? redactBackendDetails(app.errors.lastError) : null,
-      application: app.errors.application
+      // Raw engine text is diagnose-only; the console words failures by code.
+      failure: app.errors.failure
         ? {
-            ...app.errors.application,
-            message: redactBackendDetails(app.errors.application.message),
-            hint: app.errors.application.hint ? redactBackendDetails(app.errors.application.hint) : null
+            ...app.errors.failure,
+            technical: null,
+            cause: app.errors.failure.cause ? { ...app.errors.failure.cause, technical: null } : null
           }
         : null
     }

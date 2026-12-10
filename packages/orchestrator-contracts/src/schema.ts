@@ -1244,6 +1244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/devices/external/wireless-pair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ExternalAndroidDevicesController_pairWireless"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/devices/external/tcp-check": {
         parameters: {
             query?: never;
@@ -1740,6 +1756,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/automations/runs/history/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AutomationsController_searchOwnerRunHistory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/automations/triggers": {
         parameters: {
             query?: never;
@@ -1846,6 +1878,22 @@ export interface paths {
         get: operations["AutomationsController_listRuns"];
         put?: never;
         post: operations["AutomationsController_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automations/{id}/run-history/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AutomationsController_searchRunHistory"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2010,6 +2058,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["WorkflowWebhooksController_updateListener"];
+        trace?: never;
+    };
+    "/api/v1/workflow-webhooks/workflows/{workflowId}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkflowWebhooksController_workflowDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/workflow-webhooks/{id}/deliveries": {
@@ -2543,6 +2607,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scheduled-tasks/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ScheduledTasksController_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scheduled-tasks/actions": {
         parameters: {
             query?: never;
@@ -2695,86 +2775,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["HealthController_diagnosticsSummary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/scheduled-tasks/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ScheduledTasksController_preview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/automations/{id}/run-history/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["AutomationsController_searchRunHistory"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/devices/external/wireless-pair": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["ExternalAndroidDevicesController_pairWireless"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/automations/runs/history/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["AutomationsController_searchOwnerRunHistory"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/workflow-webhooks/workflows/{workflowId}/deliveries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["WorkflowWebhooksController_workflowDeliveries"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3454,19 +3454,37 @@ export interface components {
             provisioningStartedAt: string | null;
             provisioningCompletedAt: string | null;
         };
-        AndroidApplicationError: {
+        AndroidApplicationFailureCause: {
             /** @enum {string} */
-            code: "container_command_failed" | "container_exited" | "container_oom_killed" | "container_missing" | "startup_command_finished" | "unknown";
+            code: "container_command_failed" | "container_exited" | "container_oom_killed" | "container_missing" | "startup_command_finished" | "container_engine_unavailable" | "operation_timed_out" | "lifecycle_interrupted" | "cleanup_failed" | "unknown";
             /** @enum {string} */
-            phase: "provisioning" | "runtime" | "unknown";
-            message: string;
+            operation: "provision" | "start" | "install_apk" | "stop" | "remove" | "recreate" | "runtime";
+            /** @description Raw engine or runtime detail. Diagnose access only. */
+            technical: string | null;
+            /** @example 2026-05-15T20:40:00.000Z */
+            occurredAt: string;
+        };
+        AndroidApplicationFailure: {
+            /** @enum {string} */
+            code: "container_command_failed" | "container_exited" | "container_oom_killed" | "container_missing" | "startup_command_finished" | "container_engine_unavailable" | "operation_timed_out" | "lifecycle_interrupted" | "cleanup_failed" | "unknown";
+            /** @enum {string} */
+            operation: "provision" | "start" | "install_apk" | "stop" | "remove" | "recreate" | "runtime";
+            /**
+             * @description The lifecycle stage the operation had reached.
+             * @enum {string|null}
+             */
+            stage: "queued" | "image_checking" | "image_pulling" | "volume_creating" | "network_creating" | "orchestrator_network_connecting" | "container_creating" | "container_starting" | "android_booting" | "apk_installing" | "ready" | "stopping" | "stopped" | "removing" | "removed" | "error" | null;
+            /** @description Whether repeating the operation can succeed unchanged. */
             retryable: boolean;
+            /** @description Raw engine or runtime detail. Diagnose access only. */
+            technical: string | null;
             exitCode: number | null;
-            hint: string | null;
+            /** @example 2026-05-15T20:40:00.000Z */
+            occurredAt: string;
+            cause: components["schemas"]["AndroidApplicationFailureCause"] | null;
         };
         AndroidApplicationErrorResponseDto: {
-            lastError: string | null;
-            application: components["schemas"]["AndroidApplicationError"] | null;
+            failure: components["schemas"]["AndroidApplicationFailure"] | null;
         };
         AndroidApplicationRuntimeResourcesDto: {
             memoryLimitMb: number | null;
@@ -3954,6 +3972,21 @@ export interface components {
             label: string;
             state: string;
         };
+        WirelessPairingDto: {
+            /** @enum {string} */
+            method: "qr" | "code";
+            password: string;
+            /** @description Pairing IP address and port for code pairing. */
+            endpoint?: string;
+            /** @description Random service instance in the QR code. */
+            service?: string;
+        };
+        WirelessPairingResultDto: {
+            /** @enum {string} */
+            status: "waiting" | "paired" | "not_allowed" | "network_blocked" | "failed" | "busy" | "discovery_unavailable";
+            pairingEndpoint?: string;
+            connectionEndpoint?: string;
+        };
         ExternalTcpEndpointDto: {
             endpoint: string;
         };
@@ -4407,6 +4440,56 @@ export interface components {
             token: string;
             expiresAt: string;
         };
+        WorkflowRunHistoryQueryDto: {
+            /** @example user_123 */
+            ownerUserId: string;
+            /** @example 1 */
+            page?: number;
+            /** @example 20 */
+            pageSize?: number;
+            /** @example login smoke */
+            q?: string;
+            /** @example app-123 */
+            targetDeviceId?: string;
+            /** @example updatedAt:desc,name:asc */
+            sort?: string;
+            /** @enum {string} */
+            status?: "queued" | "running" | "success" | "failed" | "canceled";
+            /** @enum {string} */
+            trigger?: "manual" | "api" | "schedule" | "webhook";
+            /** @description Visible devices whose display names match the search. */
+            matchingTargetIds?: string[];
+            /** @description The nextCursor of the previous page. Pages after the first exclude runs that started later; page is ignored. */
+            cursor?: string;
+        };
+        AutomationRunHistoryRowDto: {
+            id: string;
+            automationId: string;
+            targetDeviceId: string;
+            /** @enum {string} */
+            targetKind?: "managed" | "external";
+            targetProfileMode: string | null;
+            targetProfileName: string | null;
+            /** @enum {string} */
+            trigger: "manual" | "api" | "schedule" | "webhook";
+            /** @enum {string} */
+            status: "queued" | "running" | "success" | "failed" | "canceled";
+            startedAt: string | null;
+            completedAt: string | null;
+            error: string | null;
+            createdAt: string;
+            stepCount: number;
+            completedSteps: number;
+            failedSteps: number;
+        };
+        WorkflowRunHistoryPageDto: {
+            items: components["schemas"]["AutomationRunHistoryRowDto"][];
+            total: number;
+            page: number;
+            pageSize: number;
+            /** @description Pass as cursor to read the next page; null on the last page. */
+            nextCursor: string | null;
+        };
         AutomationTriggerDto: {
             configuredSecrets?: string[];
             inputRevision?: number;
@@ -4585,26 +4668,6 @@ export interface components {
         ApiRunReceiptDto: {
             /** Format: uuid */
             id: string;
-        };
-        AutomationRunHistoryRowDto: {
-            id: string;
-            automationId: string;
-            targetDeviceId: string;
-            /** @enum {string} */
-            targetKind?: "managed" | "external";
-            targetProfileMode: string | null;
-            targetProfileName: string | null;
-            /** @enum {string} */
-            trigger: "manual" | "api" | "schedule" | "webhook";
-            /** @enum {string} */
-            status: "queued" | "running" | "success" | "failed" | "canceled";
-            startedAt: string | null;
-            completedAt: string | null;
-            error: string | null;
-            createdAt: string;
-            stepCount: number;
-            completedSteps: number;
-            failedSteps: number;
         };
         PullContainerImageDto: {
             /** @example redroid/redroid:14.0.0-latest */
@@ -4950,6 +5013,12 @@ export interface components {
             images: components["schemas"]["DockerPruneResponseDto"];
             volumes: components["schemas"]["DockerPruneResponseDto"];
         };
+        SchedulePreviewDto: {
+            /** @example Europe/Warsaw */
+            timeZone: string;
+            /** Format: date-time */
+            nextRunAt: string;
+        };
         ScheduledTaskActionDto: {
             /** @enum {string} */
             type: "clean_orphaned_apk_files" | "prune_images" | "prune_containers" | "prune_networks" | "prune_volumes" | "prune_all" | "clean_runtime_logs" | "clean_workflow_history" | "clean_interrupted_image_builds" | "clean_image_build_history";
@@ -5056,56 +5125,20 @@ export interface components {
             ocr: boolean;
             services: components["schemas"]["OrchestratorDiagnosticsServicesDto"];
         };
-        SchedulePreviewDto: {
-            /** @example Europe/Warsaw */
-            timeZone: string;
-            /** Format: date-time */
-            nextRunAt: string;
-        };
-        WorkflowRunHistoryPageDto: {
-            items: components["schemas"]["AutomationRunHistoryRowDto"][];
-            total: number;
-            page: number;
-            pageSize: number;
-            /** @description Pass as cursor to read the next page; null on the last page. */
-            nextCursor: string | null;
-        };
-        WorkflowRunHistoryQueryDto: {
-            /** @example user_123 */
-            ownerUserId: string;
-            /** @example 1 */
-            page?: number;
-            /** @example 20 */
-            pageSize?: number;
-            /** @example login smoke */
-            q?: string;
-            /** @example app-123 */
-            targetDeviceId?: string;
-            /** @example updatedAt:desc,name:asc */
-            sort?: string;
+        OrchestratorErrorResponseDto: {
+            /** @example 409 */
+            statusCode: number;
             /** @enum {string} */
-            status?: "queued" | "running" | "success" | "failed" | "canceled";
-            /** @enum {string} */
-            trigger?: "manual" | "api" | "schedule" | "webhook";
-            /** @description Visible devices whose display names match the search. */
-            matchingTargetIds?: string[];
-            /** @description The nextCursor of the previous page. Pages after the first exclude runs that started later; page is ignored. */
-            cursor?: string;
-        };
-        WirelessPairingDto: {
-            /** @enum {string} */
-            method: "qr" | "code";
-            password: string;
-            /** @description Pairing IP address and port for code pairing. */
-            endpoint?: string;
-            /** @description Random service instance in the QR code. */
-            service?: string;
-        };
-        WirelessPairingResultDto: {
-            /** @enum {string} */
-            status: "waiting" | "paired" | "not_allowed" | "network_blocked" | "failed" | "busy" | "discovery_unavailable";
-            pairingEndpoint?: string;
-            connectionEndpoint?: string;
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable";
+            /** @example Wait for the current start to finish. */
+            message: string;
+            /**
+             * @example [
+             *       "name"
+             *     ]
+             */
+            fields?: string[];
+            retryable?: boolean;
         };
     };
     responses: never;
@@ -7161,6 +7194,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description The ETag of a thumbnail the caller already holds. */
+                "if-none-match"?: string;
                 /** @description Authenticated account ID supplied by the trusted web service. */
                 "x-rebroid-snapshot-owner": string;
             };
@@ -7178,6 +7213,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ApplicationRuntimeSnapshotDto"];
                 };
+            };
+            /** @description The caller already holds the latest thumbnail. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description The application snapshot is unavailable. */
             404: {
@@ -7347,6 +7389,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExternalDeviceCandidateDto"][];
+                };
+            };
+        };
+    };
+    ExternalAndroidDevicesController_pairWireless: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-rebroid-device-use"?: string;
+                "x-rebroid-device-enroll"?: string;
+                "x-rebroid-device-admin"?: string;
+                "x-rebroid-device-user": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WirelessPairingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WirelessPairingResultDto"];
                 };
             };
         };
@@ -8235,6 +8305,29 @@ export interface operations {
             };
         };
     };
+    AutomationsController_searchOwnerRunHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowRunHistoryQueryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunHistoryPageDto"];
+                };
+            };
+        };
+    };
     AutomationsController_listTriggers: {
         parameters: {
             query: {
@@ -8550,6 +8643,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutomationRunDto"];
+                };
+            };
+        };
+    };
+    AutomationsController_searchRunHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowRunHistoryQueryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRunHistoryPageDto"];
                 };
             };
         };
@@ -9290,6 +9408,45 @@ export interface operations {
                         }[];
                         affectedWorkflows?: string[];
                     };
+                };
+            };
+        };
+    };
+    WorkflowWebhooksController_workflowDeliveries: {
+        parameters: {
+            query: {
+                ownerUserId: string;
+            };
+            header?: never;
+            path: {
+                workflowId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        createdAt: string;
+                        outcomes: {
+                            targetDeviceId?: string;
+                            /** Format: uuid */
+                            listenerId: string;
+                            workflowId: string;
+                            /** Format: uuid */
+                            runId?: string;
+                            /** @enum {string} */
+                            status: "queued" | "target_busy" | "invalid_inputs" | "workflow_changed" | "unavailable";
+                        }[];
+                        endpointId: string;
+                        endpointName: string;
+                    }[];
                 };
             };
         };
@@ -10114,6 +10271,27 @@ export interface operations {
             };
         };
     };
+    ScheduledTasksController_preview: {
+        parameters: {
+            query: {
+                cronExpression: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchedulePreviewDto"];
+                };
+            };
+        };
+    };
     ScheduledTasksController_listActions: {
         parameters: {
             query?: never;
@@ -10385,142 +10563,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrchestratorDiagnosticsDto"];
-                };
-            };
-        };
-    };
-    ScheduledTasksController_preview: {
-        parameters: {
-            query: {
-                cronExpression: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SchedulePreviewDto"];
-                };
-            };
-        };
-    };
-    AutomationsController_searchRunHistory: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkflowRunHistoryQueryDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkflowRunHistoryPageDto"];
-                };
-            };
-        };
-    };
-    ExternalAndroidDevicesController_pairWireless: {
-        parameters: {
-            query?: never;
-            header: {
-                "x-rebroid-device-use"?: string;
-                "x-rebroid-device-enroll"?: string;
-                "x-rebroid-device-admin"?: string;
-                "x-rebroid-device-user": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WirelessPairingDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WirelessPairingResultDto"];
-                };
-            };
-        };
-    };
-    AutomationsController_searchOwnerRunHistory: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkflowRunHistoryQueryDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkflowRunHistoryPageDto"];
-                };
-            };
-        };
-    };
-    WorkflowWebhooksController_workflowDeliveries: {
-        parameters: {
-            query: {
-                ownerUserId: string;
-            };
-            header?: never;
-            path: {
-                workflowId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        id: string;
-                        createdAt: string;
-                        outcomes: {
-                            targetDeviceId?: string;
-                            /** Format: uuid */
-                            listenerId: string;
-                            workflowId: string;
-                            /** Format: uuid */
-                            runId?: string;
-                            /** @enum {string} */
-                            status: "queued" | "target_busy" | "invalid_inputs" | "workflow_changed" | "unavailable";
-                        }[];
-                        endpointId: string;
-                        endpointName: string;
-                    }[];
                 };
             };
         };

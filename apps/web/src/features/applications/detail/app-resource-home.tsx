@@ -70,7 +70,6 @@ export const AppResourceHome = ({
         <AppViewerStatusSection
           app={app}
           canDiagnose={canDiagnose && view !== 'diagnostics'}
-          showErrorDetails={canViewDetails}
         />
       }
     >

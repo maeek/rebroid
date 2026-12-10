@@ -22,23 +22,23 @@ it('validates the CIDR and lists it only after it is saved', async () => {
   render(<AllowedEndpointsSection initialPolicy={{ revision: 0, endpoints: [] }} />)
   expect(screen.getByText('No addresses are allowed yet.')).toBeVisible()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Allow network' }))
-  const dialog = within(screen.getByRole('dialog', { name: 'Allow TCP network' }))
-  expect(dialog.getByText(/replaces the deployment defaults/)).toBeVisible()
-  const input = dialog.getByRole('textbox', { name: 'IPv4 CIDR range' })
+  const input = screen.getByRole('textbox', { name: 'IPv4 CIDR range' })
+  expect(input).toHaveAccessibleDescription(/replaces the deployment defaults/)
   fireEvent.change(input, { target: { value: '192.168.1.20/24' } })
-  fireEvent.click(dialog.getByRole('button', { name: 'Allow network' }))
-  expect(dialog.getByText(/Enter an IPv4 CIDR/)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Allow network' }))
+  expect(input).toHaveAccessibleDescription(/Enter an IPv4 CIDR/)
   expect(updatePolicy).not.toHaveBeenCalled()
 
   fireEvent.change(input, { target: { value: network } })
-  fireEvent.click(dialog.getByRole('button', { name: 'Allow network' }))
-  expect(await screen.findByText('Network allowed.')).toBeVisible()
-  expect(updatePolicy).toHaveBeenCalledWith({ revision: 0, endpoints: [network] })
+  fireEvent.keyDown(input, { key: 'Enter' })
   expect(await screen.findByRole('button', { name: `Remove ${network}` })).toBeVisible()
+  expect(updatePolicy).toHaveBeenCalledWith({ revision: 0, endpoints: [network] })
+  expect(screen.getByRole('status')).toHaveTextContent(`${network} allowed.`)
+  expect(screen.getByText('256 addresses')).toBeVisible()
+  expect(input).toHaveValue('')
 })
 
-it('preserves the address in the dialog when saving fails', async () => {
+it('keeps the address in the field when saving fails', async () => {
   updatePolicy.mockResolvedValue({
     ok: false,
     requestId: 'policy-conflict',
@@ -49,14 +49,12 @@ it('preserves the address in the dialog when saving fails', async () => {
     }
   })
   render(<AllowedEndpointsSection initialPolicy={{ revision: 2, endpoints: [] }} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Allow network' }))
-  const dialog = within(screen.getByRole('dialog', { name: 'Allow TCP network' }))
-  const input = dialog.getByRole('textbox', { name: 'IPv4 CIDR range' })
+  const input = screen.getByRole('textbox', { name: 'IPv4 CIDR range' })
   fireEvent.change(input, { target: { value: network } })
-  fireEvent.click(dialog.getByRole('button', { name: 'Allow network' }))
-  expect(await dialog.findByText(/Reference policy-conflict/)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Allow network' }))
+  expect(await screen.findByText(/Reference policy-conflict/)).toBeVisible()
   expect(input).toHaveValue(network)
-  expect(screen.queryByText('Network allowed.')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: `Remove ${network}` })).not.toBeInTheDocument()
 })
 
 it('only removes an endpoint after confirmation and can save an empty allowlist', async () => {
@@ -66,6 +64,7 @@ it('only removes an endpoint after confirmation and can save an empty allowlist'
     data: { revision: 2, endpoints: [] }
   })
   render(<AllowedEndpointsSection initialPolicy={{ revision: 1, endpoints: [endpoint] }} />)
+  expect(screen.getByText('Single address, port 5555')).toBeVisible()
   const remove = screen.getByRole('button', { name: `Remove ${endpoint}` })
   fireEvent.click(remove)
   const dialog = within(screen.getByRole('dialog', { name: 'Remove TCP access?' }))
@@ -77,7 +76,7 @@ it('only removes an endpoint after confirmation and can save an empty allowlist'
 
   fireEvent.click(remove)
   fireEvent.click(screen.getByRole('button', { name: 'Remove access' }))
-  expect(await screen.findByText('Allowlist entry removed.')).toBeVisible()
+  expect(await screen.findByText('No addresses are allowed yet.')).toBeVisible()
   expect(updatePolicy).toHaveBeenCalledWith({ revision: 1, endpoints: [] })
-  expect(screen.getByText('No addresses are allowed yet.')).toBeVisible()
+  expect(screen.getByRole('status')).toHaveTextContent(`${endpoint} removed from the allowlist.`)
 })

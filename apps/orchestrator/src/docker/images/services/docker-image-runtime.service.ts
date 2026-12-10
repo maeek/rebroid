@@ -7,6 +7,7 @@ import type {
   DockerImageRuntimePort,
   DockerImagePullPhase,
 } from '../../contracts/docker-image-runtime.port';
+import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 
 type DockerImageProgress = {
   stream?: string;
@@ -202,6 +203,7 @@ export class DockerImageRuntimeService implements DockerImageRuntimePort {
     await this.engine.mutate(
       () => this.engine.docker.getImage(inspect.Id).tag({ repo, tag }),
       `Mark pulled image ${inspect.Id} as managed`,
+      { resources: [dockerResource.image(inspect.Id)] },
     );
   }
 
@@ -209,6 +211,7 @@ export class DockerImageRuntimeService implements DockerImageRuntimePort {
     return this.engine.mutate(
       () => this.engine.docker.getImage(image).remove({ force }),
       `Remove image ${image}`,
+      { resources: [dockerResource.image(image)] },
     );
   }
 }

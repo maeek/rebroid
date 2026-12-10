@@ -11,9 +11,10 @@ import {
   type ActionResult,
   type OperationErrorCode
 } from '@/shared/actions/action-result'
+import { orchestratorErrorMessage } from '@/shared/model/failures/orchestrator-error'
 
 const defaultActionFailureMessage = 'The action failed. Try again or check the server logs.'
-const orchestratorTransportPrefix = 'Orchestrator request failed:'
+const unreachableOrchestratorMessage = 'Could not reach the orchestrator. Check the runtime service and try again.'
 
 const asErrorRecord = (error: unknown): Record<string, unknown> | null =>
   typeof error === 'object' && error !== null ? (error as Record<string, unknown>) : null
@@ -25,9 +26,15 @@ const errorStatus = (error: unknown) => {
   return typeof record?.status === 'number' ? record.status : undefined
 }
 
+/** The orchestrator never produced an answer, as opposed to answering with an error. */
+const isUnreachable = (error: OrchestratorRequestError) =>
+  Boolean(error.details?.transport) || (!error.details?.code && [502, 503, 504].includes(error.status))
+
 const operationErrorCode = (error: unknown): OperationErrorCode => {
   if (error instanceof PublicActionError) return error.code
   const status = errorStatus(error)
+  // A 401 from the orchestrator rejects the web service's shared secret, not the user's session.
+  if (error instanceof OrchestratorRequestError && status === 401) return 'upstream_error'
   if (status === 400 || status === 422) return 'validation'
   if (status === 401) return 'unauthenticated'
   if (status === 403) return 'forbidden'
@@ -41,30 +48,11 @@ const operationErrorCode = (error: unknown): OperationErrorCode => {
 }
 
 const safeMessageForActionError = (error: unknown, fallbackMessage: string) => {
-  if (error instanceof PublicActionError) {
-    return error.message
-  }
-
+  if (error instanceof PublicActionError) return error.message
   if (error instanceof OrchestratorRequestError) {
-    if (error.status === 409 && error.details?.code === 'workflow_inputs_changed') {
-      return 'Review the current workflow inputs and supply their inputRevision before starting a new run.'
-    }
-    if (error.status === 409 && error.details?.code === 'webhook_workflow_changed') {
-      return 'Workflow changed. Reload and review its inputs before saving the listener.'
-    }
-    if (error.status === 503 && error.details?.code === 'webhook_key_unavailable') {
-      return 'The webhook encryption key is unavailable. Check the orchestrator workflow keyring and try again.'
-    }
-    if (
-      error.message.startsWith(orchestratorTransportPrefix) ||
-      error.status === 502 ||
-      error.status === 503 ||
-      error.status === 504
-    ) {
-      return 'Could not reach the orchestrator. Check the runtime service and try again.'
-    }
+    if (isUnreachable(error)) return unreachableOrchestratorMessage
+    return orchestratorErrorMessage(error.details?.code, error.message) ?? fallbackMessage
   }
-
   return fallbackMessage
 }
 
@@ -79,6 +67,8 @@ export const toActionError = (
     code: operationErrorCode(error),
     requestId,
     ...(status ? { status } : {}),
+    ...(error instanceof OrchestratorRequestError &&
+      error.details?.retryable !== undefined && { retryable: error.details.retryable }),
     ...(error instanceof PublicActionError && error.fieldErrors ? { fieldErrors: error.fieldErrors } : {})
   }
 }

@@ -9,7 +9,7 @@ import { FormField } from '@/components/ui/form-field'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields, getDisplayErrorMessage } from '@/lib/error-utils'
 import {
   checkAutomationAiProviderCandidateHealthAction,
   createAutomationAiProviderAction,
@@ -165,7 +165,7 @@ export const OrchestratorAiProvidersPageClient = ({
     } catch (error) {
       toast({
         title: 'Could not save AI settings',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     }

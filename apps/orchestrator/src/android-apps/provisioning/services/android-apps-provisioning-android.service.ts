@@ -13,9 +13,9 @@ import {
   OperationDeadlineExceededError,
 } from '../../../common/operation-deadline';
 import {
-  DOCKER_CONTAINER_EXEC,
-  type DockerContainerExecPort,
-} from '../../../docker/contracts/docker-container-exec.port';
+  DEVICE_GUEST_SHELL,
+  type DeviceGuestShellPort,
+} from '../../../device-runtime/contracts/device-guest-shell.port';
 import {
   DOCKER_CONTAINER_LIFECYCLE,
   type DockerContainerLifecyclePort,
@@ -52,6 +52,16 @@ import {
   androidBootEventCommand,
   parseAndroidBootEvents,
 } from '../utils/android-boot-events';
+import {
+  ApplicationFailureError,
+  runtimeExitFailureCode,
+} from '../../common/utils/application-failure';
+import {
+  DEVICE_RUNTIME_OBSERVATION,
+  type DeviceRuntimeObservationPort,
+  type DeviceRuntimeState,
+} from '../../../device-runtime/contracts/device-runtime-observation.port';
+import { deviceRuntimeRef } from '../../common/utils/device-runtime-ref';
 
 const adbSetupObservationTtlMs = 3_000;
 const bootDiagnosticTimeoutMs = 5_000;
@@ -92,8 +102,8 @@ export class AndroidAppsProvisioningAndroidService {
   private bootEventReadPending = false;
 
   constructor(
-    @Inject(DOCKER_CONTAINER_EXEC)
-    private readonly exec: DockerContainerExecPort,
+    @Inject(DEVICE_GUEST_SHELL)
+    private readonly guest: DeviceGuestShellPort,
     @Inject(DOCKER_CONTAINER_LIFECYCLE)
     private readonly lifecycle: DockerContainerLifecyclePort,
     @Inject(DOCKER_ENGINE)
@@ -105,6 +115,8 @@ export class AndroidAppsProvisioningAndroidService {
     private readonly viewerNetwork: AndroidAppsViewerNetworkService,
     private readonly config: ConfigService,
     private readonly tcpAdb: AndroidAppsTcpAdbService,
+    @Inject(DEVICE_RUNTIME_OBSERVATION)
+    private readonly runtimes: DeviceRuntimeObservationPort,
   ) {}
 
   async prepareRuntime(
@@ -212,8 +224,8 @@ export class AndroidAppsProvisioningAndroidService {
       let propertySettledAtMs = 0;
       const [probeResult, runtime] = await Promise.allSettled([
         propertyTimer?.run((onDispatched) =>
-          this.exec
-            .execInContainerWithOutput(app.containerId, probeCommand, {
+          this.guest
+            .runWithOutput(app.containerId, probeCommand, {
               deadline: observationDeadline,
               signal,
               onDispatched,
@@ -223,7 +235,7 @@ export class AndroidAppsProvisioningAndroidService {
             }),
         ),
         runtimeTimer.run((onDispatched) =>
-          this.lifecycle.getContainerRuntimeState(app.containerId, {
+          this.runtimes.observe(deviceRuntimeRef(app, app.containerId), {
             deadline: observationDeadline,
             signal,
             onDispatched,
@@ -250,7 +262,7 @@ export class AndroidAppsProvisioningAndroidService {
         isRetryableError: (error) => this.isRetryableBootObservation(error),
       });
       if (decision.kind === 'runtime-exited') {
-        throw new Error(this.androidBootExitedMessage(decision.runtime));
+        throw this.androidBootExitedError(decision.runtime);
       }
       if (decision.kind === 'deadline-expired') break;
       if (decision.kind === 'failed') throw decision.error;
@@ -353,7 +365,7 @@ export class AndroidAppsProvisioningAndroidService {
       await this.tracker.withCancellation(
         observation.applicationId,
         async (signal) => {
-          const { stdout } = await this.exec.execInContainerWithOutput(
+          const { stdout } = await this.guest.runWithOutput(
             observation.containerId,
             androidBootEventCommand(startedAtMs),
             { deadline: new OperationDeadline(bootEventTimeoutMs), signal },
@@ -551,7 +563,7 @@ export class AndroidAppsProvisioningAndroidService {
           : undefined;
       try {
         const [runtime, attachment, target] = await Promise.allSettled([
-          this.lifecycle.getContainerRuntimeState(app.containerId, {
+          this.runtimes.observe(deviceRuntimeRef(app, app.containerId), {
             deadline,
             signal,
           }),
@@ -590,7 +602,7 @@ export class AndroidAppsProvisioningAndroidService {
       deadline.throwIfExpired();
 
       if (!runtimeState.exists || !runtimeState.running) {
-        throw new Error(this.androidBootExitedMessage(runtimeState));
+        throw this.androidBootExitedError(runtimeState);
       }
 
       if (!sidecarTarget.configured || !sidecarTarget.connected) {
@@ -723,11 +735,15 @@ export class AndroidAppsProvisioningAndroidService {
     }
   }
 
-  private androidBootExitedMessage(
-    runtimeState: Awaited<
-      ReturnType<DockerContainerLifecyclePort['getContainerRuntimeState']>
-    >,
-  ) {
+  private androidBootExitedError(runtimeState: DeviceRuntimeState) {
+    return new ApplicationFailureError(
+      runtimeExitFailureCode(runtimeState, true),
+      this.androidBootExitedMessage(runtimeState),
+      runtimeState.exitCode ?? null,
+    );
+  }
+
+  private androidBootExitedMessage(runtimeState: DeviceRuntimeState) {
     if (!runtimeState.exists) {
       return 'Managed container no longer exists before Android finished booting.';
     }
@@ -775,7 +791,7 @@ export class AndroidAppsProvisioningAndroidService {
 
     let probe: string;
     try {
-      const { stdout, stderr } = await this.exec.execInContainerWithOutput(
+      const { stdout, stderr } = await this.guest.runWithOutput(
         app.containerId,
         command,
         { deadline, signal },

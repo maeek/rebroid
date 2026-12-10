@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { getErrorMessage } from '../../../common/error-message';
 import { AndroidApplication } from '../../android-application.entity';
 import {
   AndroidAppsLifecycleTransitionService,
@@ -20,6 +19,10 @@ import { AndroidAppsRemovalCleanupService } from './android-apps-removal-cleanup
 import { AndroidAppsApkInstallLifecycleService } from '../../provisioning/services/android-apps-apk-install-lifecycle.service';
 import { AndroidAppsProvisioningApkService } from '../../provisioning/services/android-apps-provisioning-apk.service';
 import { AndroidAppsRuntimeActivationService } from '../../provisioning/services/android-apps-runtime-activation.service';
+import {
+  failureFromError,
+  failureStatusMessage,
+} from '../../common/utils/application-failure';
 
 @Injectable()
 export class AndroidAppsStartLifecycleService {
@@ -79,7 +82,7 @@ export class AndroidAppsStartLifecycleService {
         status: AndroidApplicationStatus.Running,
         lifecycleStage: AndroidApplicationLifecycleStage.Ready,
         statusMessage: 'Application is running.',
-        lastError: null,
+        failure: null,
         provisioningCompletedAt: new Date(),
       });
     } catch (error) {
@@ -89,20 +92,25 @@ export class AndroidAppsStartLifecycleService {
         return;
       }
 
-      const message = getErrorMessage(error);
+      const operation = recreating ? 'recreate' : 'start';
+      const failure = failureFromError(error, operation);
+      const message = failure.technical ?? '';
       this.logger.error(`Start failed for ${applicationId}: ${message}`);
       const patch = {
         status: AndroidApplicationStatus.Error,
         lifecycleStage: AndroidApplicationLifecycleStage.Error,
-        statusMessage: message,
-        lastError: message,
+        statusMessage: failureStatusMessage(operation),
+        failure,
       };
       if (recreating) {
         await this.transitions.completeJob(reservation, patch);
       } else {
         await this.transitions.failJob(reservation, message, patch);
       }
-      await this.logs.append(applicationId, 'Start failed', { error: message });
+      await this.logs.append(applicationId, 'Start failed', {
+        code: failure.code,
+        error: message,
+      });
     }
   }
 

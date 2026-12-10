@@ -11,6 +11,7 @@ import {
   AndroidAppLifecycleJob,
   AndroidAppLifecycleJobKind,
   AndroidAppLifecycleJobStatus,
+  lifecycleJobLabel,
   type AndroidAppLifecycleReservation,
 } from '../../lifecycle/entities/android-app-lifecycle-job.entity';
 import {
@@ -20,6 +21,8 @@ import {
 import { AndroidAppsLogService } from './android-apps-log.service';
 import { AndroidAppRuntimeSnapshotsRepository } from '../../persistence/android-app-runtime-snapshots.repository';
 import type { AndroidApplicationLifecyclePatch } from './android-apps-state-writer.service';
+import { errorBody } from '../../../common/errors/error-body';
+import { settleFailure } from '../utils/application-failure';
 
 const allowedStatusTransitions: Record<
   AndroidApplicationStatus,
@@ -114,7 +117,13 @@ export class AndroidAppsLifecycleTransitionService {
 
   async assertNoRecreation(applicationId: string) {
     if (await this.hasRecreateJob(applicationId)) {
-      throw new ConflictException('Application runtime is being recreated.');
+      throw new ConflictException(
+        errorBody(
+          'application_busy',
+          'The app runtime is being recreated. Wait for it to finish, then try again.',
+          { retryable: true },
+        ),
+      );
     }
   }
 
@@ -129,7 +138,10 @@ export class AndroidAppsLifecycleTransitionService {
         app.status === AndroidApplicationStatus.Removed
       ) {
         throw new ConflictException(
-          'Applications being removed cannot be updated.',
+          errorBody(
+            'application_removing',
+            'This app is being removed, so it cannot be changed.',
+          ),
         );
       }
       this.assertRecreateNotActive(
@@ -184,12 +196,19 @@ export class AndroidAppsLifecycleTransitionService {
           (existing && !existing.lastError))
       ) {
         throw new ConflictException(
-          'Stop the app and wait for any lifecycle operation to finish before recreating it.',
+          errorBody(
+            'application_busy',
+            'Stop the app and wait for any lifecycle operation to finish before recreating it.',
+          ),
         );
       }
       if (existing && existing.kind !== kind && !replaceExisting) {
         throw new ConflictException(
-          `Application "${applicationId}" is reserved by a ${existing.kind} lifecycle job.`,
+          errorBody(
+            'application_busy',
+            `Wait for the current ${lifecycleJobLabel(existing.kind)} to finish, then try again.`,
+            { retryable: true },
+          ),
         );
       }
       if (
@@ -458,7 +477,13 @@ export class AndroidAppsLifecycleTransitionService {
 
   private assertRecreateNotActive(job: AndroidAppLifecycleJob | null) {
     if (job?.kind === AndroidAppLifecycleJobKind.Recreate) {
-      throw new ConflictException('Application runtime is being recreated.');
+      throw new ConflictException(
+        errorBody(
+          'application_busy',
+          'The app runtime is being recreated. Wait for it to finish, then try again.',
+          { retryable: true },
+        ),
+      );
     }
   }
 
@@ -537,10 +562,19 @@ export class AndroidAppsLifecycleTransitionService {
       !allowedStatusTransitions[app.status].includes(nextStatus)
     ) {
       throw new ConflictException(
-        `Android application cannot transition from ${app.status} to ${nextStatus}.`,
+        errorBody(
+          'application_state_changed',
+          'The app changed state while this request was processed. Refresh and try again.',
+          { fromStatus: app.status, toStatus: nextStatus },
+        ),
       );
     }
-    Object.assign(app, patch);
+    Object.assign(
+      app,
+      patch.failure
+        ? { ...patch, failure: settleFailure(patch.failure, app) }
+        : patch,
+    );
   }
 }
 

@@ -2,13 +2,12 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { mapWithConcurrency } from '../../../common/map-with-concurrency';
 import { getErrorMessage } from '../../../common/error-message';
-import {
-  DOCKER_CONTAINER_LIFECYCLE,
-  type DockerContainerLifecyclePort,
-} from '../../../docker/contracts/docker-container-lifecycle.port';
-import { ContainerRuntimeState } from '../../../docker/docker.types';
+import type { DeviceRuntimeState } from '../../../device-runtime/contracts/device-runtime-observation.port';
 import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
-import { AndroidApplication } from '../../android-application.entity';
+import {
+  AndroidApplication,
+  AndroidApplicationFailure,
+} from '../../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
@@ -20,6 +19,17 @@ import { AndroidAppsProvisioningTrackerService } from './android-apps-provisioni
 import { AndroidAppsQueryService } from './android-apps-query.service';
 import { AndroidAppsStateWriter } from './android-apps-state-writer.service';
 import { AndroidAppsStatusService } from './android-apps-status.service';
+import {
+  applicationFailure,
+  failureStatusMessage,
+  runtimeExitFailureCode,
+  settleFailure,
+} from '../utils/application-failure';
+import {
+  DEVICE_RUNTIME_OBSERVATION,
+  type DeviceRuntimeObservationPort,
+} from '../../../device-runtime/contracts/device-runtime-observation.port';
+import { deviceRuntimeRef } from '../utils/device-runtime-ref';
 
 const MAX_RECONCILIATION_CONCURRENCY = 4;
 
@@ -38,8 +48,8 @@ export class AndroidAppsRuntimeStateReconciler {
 
   constructor(
     private readonly config: ConfigService,
-    @Inject(DOCKER_CONTAINER_LIFECYCLE)
-    private readonly lifecycle: DockerContainerLifecyclePort,
+    @Inject(DEVICE_RUNTIME_OBSERVATION)
+    private readonly runtimes: DeviceRuntimeObservationPort,
     private readonly networkPolicy: NetworkPolicyService,
     private readonly status: AndroidAppsStatusService,
     private readonly queries: AndroidAppsQueryService,
@@ -108,10 +118,10 @@ export class AndroidAppsRuntimeStateReconciler {
       };
     }
 
-    let runtimeState: ContainerRuntimeState;
+    let runtimeState: DeviceRuntimeState;
     try {
-      runtimeState = await this.lifecycle.getContainerRuntimeState(
-        app.containerId,
+      runtimeState = await this.runtimes.observe(
+        deviceRuntimeRef(app, app.containerId),
       );
     } catch (error) {
       const message = `Could not inspect container state: ${getErrorMessage(error)}`;
@@ -161,7 +171,7 @@ export class AndroidAppsRuntimeStateReconciler {
 
   private reconcileRuntimeState(
     app: AndroidApplication,
-    runtimeState: ContainerRuntimeState,
+    runtimeState: DeviceRuntimeState,
   ) {
     if (app.lifecycleStage === AndroidApplicationLifecycleStage.Stopping) {
       if (this.isStoppingStateStale(app)) {
@@ -187,7 +197,7 @@ export class AndroidAppsRuntimeStateReconciler {
       app.lifecycleStage = AndroidApplicationLifecycleStage.Stopped;
       app.statusMessage =
         'Managed container was removed. A new container will be created on start.';
-      app.lastError = null;
+      app.failure = null;
       app.lastStoppedAt = new Date();
     }
   }
@@ -204,13 +214,13 @@ export class AndroidAppsRuntimeStateReconciler {
     app.lifecycleStage = AndroidApplicationLifecycleStage.Ready;
     app.statusMessage =
       'Runtime container is running. State recovered from Docker.';
-    app.lastError = null;
+    app.failure = null;
     app.lastStartedAt = app.lastStartedAt ?? new Date();
   }
 
   private reconcileStoppedContainer(
     app: AndroidApplication,
-    runtimeState: ContainerRuntimeState,
+    runtimeState: DeviceRuntimeState,
   ) {
     if (app.status !== AndroidApplicationStatus.Running) {
       return;
@@ -229,35 +239,43 @@ export class AndroidAppsRuntimeStateReconciler {
 
     this.markRuntimeError(
       app,
-      this.status.containerExitedMessage(app, runtimeState),
+      applicationFailure(
+        runtimeExitFailureCode(runtimeState, false),
+        'runtime',
+        this.status.containerExitedMessage(app, runtimeState),
+        runtimeState.exitCode ?? null,
+      ),
     );
   }
 
   private markStopped(
     app: AndroidApplication,
-    runtimeState: ContainerRuntimeState,
+    runtimeState: DeviceRuntimeState,
     message: string,
   ) {
     app.status = AndroidApplicationStatus.Stopped;
     app.lifecycleStage = AndroidApplicationLifecycleStage.Stopped;
     app.statusMessage = message;
-    app.lastError = null;
+    app.failure = null;
     app.lastStoppedAt = runtimeState.finishedAt
       ? new Date(runtimeState.finishedAt)
       : new Date();
   }
 
-  private markRuntimeError(app: AndroidApplication, message: string) {
+  private markRuntimeError(
+    app: AndroidApplication,
+    failure: AndroidApplicationFailure,
+  ) {
+    app.failure = settleFailure(failure, app);
     app.status = AndroidApplicationStatus.Error;
     app.lifecycleStage = AndroidApplicationLifecycleStage.Error;
-    app.statusMessage = message;
-    app.lastError = message;
+    app.statusMessage = failureStatusMessage(failure.operation);
     app.lastStoppedAt = new Date();
   }
 
   private recoverStaleStoppingState(
     app: AndroidApplication,
-    runtimeState: ContainerRuntimeState,
+    runtimeState: DeviceRuntimeState,
   ) {
     this.logger.warn(
       `Recovering stale stopping state for ${app.id} from Docker runtime state.`,
@@ -268,7 +286,7 @@ export class AndroidAppsRuntimeStateReconciler {
       app.lifecycleStage = AndroidApplicationLifecycleStage.Ready;
       app.statusMessage =
         'Stop did not complete. Runtime container is still running.';
-      app.lastError = null;
+      app.failure = null;
       return;
     }
 
@@ -291,7 +309,7 @@ export class AndroidAppsRuntimeStateReconciler {
       status: app.status,
       lifecycleStage: app.lifecycleStage,
       statusMessage: app.statusMessage,
-      lastError: app.lastError,
+      failure: app.failure?.occurredAt ?? null,
       lastStartedAt: app.lastStartedAt?.toISOString() ?? null,
       lastStoppedAt: app.lastStoppedAt?.toISOString() ?? null,
     });

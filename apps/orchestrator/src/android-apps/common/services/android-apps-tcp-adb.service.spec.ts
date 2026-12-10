@@ -3,7 +3,7 @@ import {
   OperationDeadline,
   OperationDeadlineExceededError,
 } from '../../../common/operation-deadline';
-import type { DockerContainerExecPort } from '../../../docker/contracts/docker-container-exec.port';
+import type { DeviceGuestShellPort } from '../../../device-runtime/contracts/device-guest-shell.port';
 import type { DockerEnginePort } from '../../../docker/contracts/docker-engine.port';
 import { AndroidAppsTcpAdbService } from './android-apps-tcp-adb.service';
 
@@ -31,7 +31,7 @@ const target = { containerId: 'container-1', adbPort: 5555 };
 const ready = { stdout: 'ready', stderr: '', exitCode: 0 };
 const setup = () => {
   const exec = {
-    execInContainerWithOutput: jest.fn().mockResolvedValue(ready),
+    runWithOutput: jest.fn().mockResolvedValue(ready),
   };
   const engine = {
     isTransientDockerTransportError: jest.fn().mockReturnValue(false),
@@ -40,7 +40,7 @@ const setup = () => {
     exec,
     engine,
     preparation: new AndroidAppsTcpAdbService(
-      exec as unknown as DockerContainerExecPort,
+      exec as unknown as DeviceGuestShellPort,
       engine as unknown as DockerEnginePort,
     ),
   };
@@ -73,8 +73,7 @@ describe('shared Android TCP ADB preparation', () => {
       const deadline = new OperationDeadline(10_000);
       const signal = new AbortController().signal;
       await preparation.prepare(target, deadline, signal);
-      const [, command, options] =
-        exec.execInContainerWithOutput.mock.calls[0]!;
+      const [, command, options] = exec.runWithOutput.mock.calls[0]!;
       const result = spawnSync(
         'sh',
         [
@@ -101,7 +100,7 @@ describe('shared Android TCP ADB preparation', () => {
   it('does not stop or start adbd after property setup fails', async () => {
     const { preparation, exec } = setup();
     await preparation.prepare(target, new OperationDeadline(10_000));
-    const [, command] = exec.execInContainerWithOutput.mock.calls[0]!;
+    const [, command] = exec.runWithOutput.mock.calls[0]!;
     const result = spawnSync(
       'sh',
       [
@@ -124,41 +123,39 @@ describe('shared Android TCP ADB preparation', () => {
     jest.useFakeTimers();
     const { preparation, exec, engine } = setup();
     const failure = new Error('connection reset');
-    exec.execInContainerWithOutput.mockRejectedValue(failure);
+    exec.runWithOutput.mockRejectedValue(failure);
     engine.isTransientDockerTransportError.mockReturnValue(true);
     const pending = preparation.prepare(target, new OperationDeadline(10_000));
     const rejected = expect(pending).rejects.toBe(failure);
     await jest.advanceTimersByTimeAsync(2_000);
     await rejected;
-    expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(3);
+    expect(exec.runWithOutput).toHaveBeenCalledTimes(3);
   });
 
   it('returns the shared preparation result after a transient retry', async () => {
     jest.useFakeTimers();
     const { preparation, exec, engine } = setup();
-    exec.execInContainerWithOutput.mockRejectedValueOnce(new Error('reset'));
+    exec.runWithOutput.mockRejectedValueOnce(new Error('reset'));
     engine.isTransientDockerTransportError.mockReturnValue(true);
     const pending = preparation.prepare(target, new OperationDeadline(10_000));
     await jest.advanceTimersByTimeAsync(500);
     await expect(pending).resolves.toEqual(ready);
-    expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(2);
+    expect(exec.runWithOutput).toHaveBeenCalledTimes(2);
   });
 
   it('does not retry a permanent command failure', async () => {
     const { preparation, exec } = setup();
-    exec.execInContainerWithOutput.mockRejectedValue(
-      new Error('setprop denied'),
-    );
+    exec.runWithOutput.mockRejectedValue(new Error('setprop denied'));
     await expect(
       preparation.prepare(target, new OperationDeadline(10_000)),
     ).rejects.toThrow('setprop denied');
-    expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(1);
+    expect(exec.runWithOutput).toHaveBeenCalledTimes(1);
   });
 
   it('stops retry admission when the deadline expires during backoff', async () => {
     jest.useFakeTimers();
     const { preparation, exec, engine } = setup();
-    exec.execInContainerWithOutput.mockRejectedValue(new Error('reset'));
+    exec.runWithOutput.mockRejectedValue(new Error('reset'));
     engine.isTransientDockerTransportError.mockReturnValue(true);
     const pending = preparation.prepare(target, new OperationDeadline(200));
     const rejected = expect(pending).rejects.toBeInstanceOf(
@@ -166,13 +163,13 @@ describe('shared Android TCP ADB preparation', () => {
     );
     await jest.advanceTimersByTimeAsync(200);
     await rejected;
-    expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(1);
+    expect(exec.runWithOutput).toHaveBeenCalledTimes(1);
   });
 
   it('withdraws retry wait when the caller cancels', async () => {
     jest.useFakeTimers();
     const { preparation, exec, engine } = setup();
-    exec.execInContainerWithOutput.mockRejectedValue(new Error('reset'));
+    exec.runWithOutput.mockRejectedValue(new Error('reset'));
     engine.isTransientDockerTransportError.mockReturnValue(true);
     const controller = new AbortController();
     const pending = preparation.prepare(
@@ -185,7 +182,7 @@ describe('shared Android TCP ADB preparation', () => {
     controller.abort(new Error('cancelled'));
     await rejected;
     await jest.advanceTimersByTimeAsync(2_000);
-    expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(1);
+    expect(exec.runWithOutput).toHaveBeenCalledTimes(1);
   });
 
   it('does not dispatch cancelled or expired preparation', async () => {
@@ -202,7 +199,7 @@ describe('shared Android TCP ADB preparation', () => {
     await expect(
       preparation.prepare(target, new OperationDeadline(0)),
     ).rejects.toBeInstanceOf(OperationDeadlineExceededError);
-    expect(exec.execInContainerWithOutput).not.toHaveBeenCalled();
+    expect(exec.runWithOutput).not.toHaveBeenCalled();
   });
 
   it.each([0, 65536, 3.5, Number.NaN])(
@@ -215,7 +212,7 @@ describe('shared Android TCP ADB preparation', () => {
           new OperationDeadline(10_000),
         ),
       ).rejects.toThrow('valid TCP ADB port');
-      expect(exec.execInContainerWithOutput).not.toHaveBeenCalled();
+      expect(exec.runWithOutput).not.toHaveBeenCalled();
     },
   );
 });

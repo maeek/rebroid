@@ -10,7 +10,6 @@ import { DockerModule } from './docker/docker.module';
 import { DockerMaintenanceModule } from './docker-maintenance/docker-maintenance.module';
 import { HealthModule } from './health/health.module';
 import { MetricsModule } from './metrics/metrics.module';
-import { NetworkIsolationModule } from './network-isolation/network-isolation.module';
 import { NetworkPolicyModule } from './network-policy/network-policy.module';
 import { ScheduledTasksModule } from './scheduled-tasks/scheduled-tasks.module';
 import { SecurityModule } from './security/security.module';
@@ -24,7 +23,6 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     DatabaseModule,
     ScheduleModule.forRoot(),
     DockerModule,
-    NetworkIsolationModule,
     NetworkPolicyModule,
     ApkModule,
     AndroidAppsModule,

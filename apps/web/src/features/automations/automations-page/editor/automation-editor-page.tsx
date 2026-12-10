@@ -8,7 +8,7 @@ import { Notice } from '@/components/ui/notice'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { useUnsavedNavigation } from '@/hooks/use-unsaved-navigation'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import {
   deleteAutomationAction,
@@ -266,7 +266,7 @@ export function AutomationEditorPage({
     } catch (error) {
       toast({
         title: 'Could not save workflow',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -286,7 +286,7 @@ export function AutomationEditorPage({
     } catch (error) {
       toast({
         title: 'Could not delete workflow',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
       setBusy(false)

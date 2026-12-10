@@ -14,12 +14,13 @@ import {
   applicationLogMaxBytes,
   normalizeApplicationLogTail,
 } from '../utils/application-log-tail';
+import type { AndroidApplicationFailure } from '../../android-application.entity';
 
 type RuntimeLogPatch = Partial<{
   status: AndroidApplicationStatus;
   lifecycleStage: AndroidApplicationLifecycleStage;
   statusMessage: string | null;
-  lastError: string | null;
+  failure: AndroidApplicationFailure | null;
 }>;
 
 @Injectable()
@@ -48,7 +49,7 @@ export class AndroidAppsLogService implements AndroidAppsRuntimeLogMaintenancePo
     const shouldLog =
       patch.status !== undefined ||
       patch.lifecycleStage !== undefined ||
-      patch.lastError !== undefined;
+      patch.failure !== undefined;
 
     if (!shouldLog) {
       return;
@@ -58,7 +59,11 @@ export class AndroidAppsLogService implements AndroidAppsRuntimeLogMaintenancePo
       status: patch.status,
       lifecycleStage: patch.lifecycleStage,
       message: patch.statusMessage,
-      error: patch.lastError,
+      ...(patch.failure && {
+        failure: patch.failure.code,
+        operation: patch.failure.operation,
+        error: patch.failure.technical,
+      }),
     };
 
     await this.append(applicationId, this.lifecycleMessage(patch), context);
@@ -143,7 +148,7 @@ export class AndroidAppsLogService implements AndroidAppsRuntimeLogMaintenancePo
   }
 
   private lifecycleMessage(patch: RuntimeLogPatch) {
-    if (patch.lastError) {
+    if (patch.failure) {
       return 'Lifecycle failed';
     }
 

@@ -1,6 +1,7 @@
 import { AUTOMATION_DRAFT_TIMEOUT_MS } from '@rebroid/automation-core/yaml-draft'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, request, requestVoid, responseRequest } from '../request'
+import { withoutStepImages } from './run-step-images'
 import type {
   Automation,
   AutomationOption,
@@ -118,10 +119,12 @@ export const orchestratorAutomationsClient = {
     return requestVoid(`${path}/${encodePathSegment(targetDeviceId)}?${ownerQuery(ownerUserId)}`)
   },
 
-  getRun(ownerUserId: string, runId: string, signal?: AbortSignal) {
-    return emptyRequest<AutomationRun>(`/automations/runs/${encodePathSegment(runId)}?${ownerQuery(ownerUserId)}`, {
-      signal
-    })
+  async getRun(ownerUserId: string, runId: string, signal?: AbortSignal) {
+    const run = await emptyRequest<AutomationRun>(
+      `/automations/runs/${encodePathSegment(runId)}?${ownerQuery(ownerUserId)}`,
+      { signal }
+    )
+    return withoutStepImages(run)
   },
 
   cancelRun(ownerUserId: string, runId: string) {

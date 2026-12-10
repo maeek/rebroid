@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import websocket from '@fastify/websocket';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { OrchestratorErrorResponseDto } from './common/errors/error-response.dto';
 import { AutomationRunEventStreamService } from './automations/events/automation-run-event-stream.service';
 import { registerDockerTerminalWebSocket } from './docker-maintenance/containers/controllers/docker-terminal-websocket';
 import { DockerTerminalAuthorizationService } from './docker-maintenance/containers/services/docker-terminal-authorization.service';
@@ -57,7 +58,9 @@ async function bootstrap() {
     .build();
 
   if (config.get<boolean>('app.enableApiDocs')) {
-    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    const document = SwaggerModule.createDocument(app, swaggerConfig, {
+      extraModels: [OrchestratorErrorResponseDto],
+    });
     SwaggerModule.setup('docs', app, document, {
       swaggerOptions: {
         persistAuthorization: true,

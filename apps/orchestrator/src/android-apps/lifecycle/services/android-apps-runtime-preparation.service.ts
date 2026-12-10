@@ -35,6 +35,11 @@ import {
 import { StartAndroidApplicationDto } from '../dto/start-android-application.dto';
 import { SwitchApplicationProfileDto } from '../dto/switch-application-profile.dto';
 import { UpdateAndroidApplicationDto } from '../../common/dto/update-android-application.dto';
+import {
+  DEVICE_RUNTIME_OBSERVATION,
+  type DeviceRuntimeObservationPort,
+} from '../../../device-runtime/contracts/device-runtime-observation.port';
+import { deviceRuntimeRef } from '../../common/utils/device-runtime-ref';
 
 @Injectable()
 export class AndroidAppsRuntimePreparationService {
@@ -53,6 +58,8 @@ export class AndroidAppsRuntimePreparationService {
     private readonly logs: AndroidAppsLogService,
     private readonly writer: AndroidAppsStateWriter,
     private readonly volumeAccess: ProfileVolumeAccess,
+    @Inject(DEVICE_RUNTIME_OBSERVATION)
+    private readonly runtimes: DeviceRuntimeObservationPort,
   ) {}
 
   async switchProfile(
@@ -199,8 +206,8 @@ export class AndroidAppsRuntimePreparationService {
       return;
     }
 
-    const runtimeState = await this.lifecycle.getContainerRuntimeState(
-      app.containerId,
+    const runtimeState = await this.runtimes.observe(
+      deviceRuntimeRef(app, app.containerId),
     );
     if (runtimeState.running) {
       throw new ConflictException(
@@ -239,8 +246,8 @@ export class AndroidAppsRuntimePreparationService {
       return;
     }
 
-    const runtimeState = await this.lifecycle.getContainerRuntimeState(
-      app.containerId,
+    const runtimeState = await this.runtimes.observe(
+      deviceRuntimeRef(app, app.containerId),
     );
     if (runtimeState.running) {
       app.recreateContainerOnNextStart = true;
@@ -324,7 +331,7 @@ export class AndroidAppsRuntimePreparationService {
     await this.logs.append(app.id, 'Removing failed container before restart', {
       containerId: app.containerId,
       containerName: app.containerName,
-      lastError: app.lastError,
+      failure: app.failure?.code ?? null,
     });
     await this.removeManagedContainer(app);
     app.recreateContainerOnNextStart = false;
@@ -360,8 +367,8 @@ export class AndroidAppsRuntimePreparationService {
 
     const message = getErrorMessage(error);
     try {
-      const runtimeState = await this.lifecycle.getContainerRuntimeState(
-        app.containerId,
+      const runtimeState = await this.runtimes.observe(
+        deviceRuntimeRef(app, app.containerId),
       );
       if (!runtimeState.exists) {
         app.containerId = null;

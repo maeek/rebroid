@@ -146,7 +146,9 @@ export class AndroidAppsDisplaySidecarService {
       }
       throw new ConflictException({
         code:
-          typeof payload.code === 'string' ? payload.code : 'control_rejected',
+          payload.code === 'control_not_dispatched'
+            ? 'control_not_dispatched'
+            : 'control_rejected',
         message:
           typeof payload.message === 'string'
             ? payload.message

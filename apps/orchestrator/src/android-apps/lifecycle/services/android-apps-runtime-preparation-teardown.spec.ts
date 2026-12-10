@@ -15,6 +15,7 @@ const setup = () => {
     {} as never,
     { saveFields: async () => {} } as never,
     new ProfileVolumeAccess(),
+    { observe: jest.fn() } as never,
   );
   const app = {
     id: 'app-1',

@@ -3,6 +3,8 @@
   bottom: calc(var(--console-bottom-inset) + 1rem);
   z-index: 30;
   height: 0;
+  /* Room below the last row, so the bar never covers it at the end of the page. */
+  margin-top: 3.5rem;
   display: flex;
   justify-content: center;
   pointer-events: none;

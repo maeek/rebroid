@@ -126,7 +126,7 @@ export class InitializeSqliteSchema1800000009000 implements MigrationInterface {
             type: 'datetime',
             isNullable: true,
           },
-          { name: 'lastError', type: 'text', isNullable: true },
+          { name: 'failure', type: 'text', isNullable: true },
           ...timestampColumns,
         ],
       }),

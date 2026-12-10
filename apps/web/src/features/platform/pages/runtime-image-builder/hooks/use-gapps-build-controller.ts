@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { sendBff } from '@/lib/http/bff'
 import { buildTargetImageError } from '../model/build-validation'
 import { gappsBuildPhases } from '../model/gapps-build'
@@ -58,7 +58,7 @@ export const useGappsBuildController = ({ presetResponse, initialJob, uploadedAp
       await sendBff<unknown>('/api/bff/platform/image-builds/gapps/cache', { androidVersion }, 'DELETE')
       toast({ title: `Android ${androidVersion} GApps cache cleared`, variant: 'success' })
     } catch (error) {
-      toast({ title: 'Could not clear cache', description: getDisplayErrorMessage(error), variant: 'danger' })
+      toast({ title: 'Could not clear cache', ...failureToastFields(error), variant: 'danger' })
     } finally {
       clearing.current = false
       setIsClearing(false)

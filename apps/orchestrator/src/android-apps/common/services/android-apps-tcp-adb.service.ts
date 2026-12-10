@@ -2,9 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import { setTimeout as delay } from 'node:timers/promises';
 import { OperationDeadline } from '../../../common/operation-deadline';
 import {
-  DOCKER_CONTAINER_EXEC,
-  type DockerContainerExecPort,
-} from '../../../docker/contracts/docker-container-exec.port';
+  DEVICE_GUEST_SHELL,
+  type DeviceGuestShellPort,
+} from '../../../device-runtime/contracts/device-guest-shell.port';
 import {
   DOCKER_ENGINE,
   type DockerEnginePort,
@@ -17,8 +17,8 @@ const guestTimeoutMs = 10_000;
 @Injectable()
 export class AndroidAppsTcpAdbService {
   constructor(
-    @Inject(DOCKER_CONTAINER_EXEC)
-    private readonly exec: DockerContainerExecPort,
+    @Inject(DEVICE_GUEST_SHELL)
+    private readonly guest: DeviceGuestShellPort,
     @Inject(DOCKER_ENGINE)
     private readonly engine: DockerEnginePort,
   ) {}
@@ -60,15 +60,11 @@ export class AndroidAppsTcpAdbService {
       signal?.throwIfAborted();
       deadline.throwIfExpired();
       try {
-        return await this.exec.execInContainerWithOutput(
-          target.containerId,
-          command,
-          {
-            deadline,
-            signal,
-            guestTimeoutMs,
-          },
-        );
+        return await this.guest.runWithOutput(target.containerId, command, {
+          deadline,
+          signal,
+          guestTimeoutMs,
+        });
       } catch (error) {
         signal?.throwIfAborted();
         deadline.throwIfExpired();

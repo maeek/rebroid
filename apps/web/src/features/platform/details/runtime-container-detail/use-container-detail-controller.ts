@@ -7,7 +7,7 @@ import {
   type ContainerPendingAction
 } from '@/features/platform/details/runtime-container-detail/container-detail-utils'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import {
   requestApplicationStartAction,
   requestApplicationStopAction
@@ -58,7 +58,7 @@ export const useContainerDetailController = (container: PlatformContainerSummary
     } catch (error) {
       toast({
         title: actionDialogCopy[pendingAction].errorTitle,
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {

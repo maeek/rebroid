@@ -7,7 +7,7 @@ import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import {
   applyNetworkPolicyAction,
   reconcileNetworkPoliciesAction
@@ -158,7 +158,7 @@ export const FirewallSettings = ({
     } catch (error) {
       toast({
         title: 'Could not sync firewall rules',
-        description: getDisplayErrorMessage(error, 'Check the firewall service and try again.'),
+        ...failureToastFields(error, 'Check the firewall service and try again.'),
         variant: 'danger'
       })
     } finally {

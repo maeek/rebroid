@@ -1,0 +1,144 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { IconFilter } from '@tabler/icons-react'
+import { Button } from '@/components/ui/button'
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
+import { Surface } from '@/components/ui/surface'
+import { useDialogPayload } from '@/hooks/use-dialog-payload'
+import { auditActorLabel, auditTargetLabel } from '@/shared/model/audit-event-presentation'
+import { useActivityController, useActivityData } from '../activity-context'
+import styles from '../activity-events.module.css'
+import { ActivityEventDetail } from './activity-event-detail'
+import type { ActivityEventNavigation } from './activity-event-detail'
+import type { AuditEvent } from '@/shared/contracts/audit'
+
+/* Room for the inspector beside a table that still shows its columns: 56rem at the default root size. */
+const dockedMinWidth = 896
+
+/**
+ * Whether event details dock beside the table, from the width the activity area really has: a device's Activity
+ * tab shares the screen with its display, so the window's width says little. Narrower areas use a bottom sheet.
+ */
+export const useDockedActivityInspector = () => {
+  const [node, setNode] = useState<HTMLElement | null>(null)
+  const [docked, setDocked] = useState(false)
+
+  useEffect(() => {
+    if (!node || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => setDocked(entry.contentRect.width >= dockedMinWidth))
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [node])
+
+  return { observe: setNode, docked }
+}
+
+const useInspectorProps = (event: AuditEvent | null) => {
+  const controller = useActivityController()
+  const { application, loading } = useActivityData()
+  const close = () => controller.setSelectedEvent(null)
+  if (!event) return null
+
+  const rows = controller.rows
+  const index = rows.findIndex(row => row.id === event.id)
+  const navigation: ActivityEventNavigation | undefined =
+    index >= 0
+      ? {
+          index,
+          total: rows.length,
+          onPrevious: index > 0 ? () => controller.setSelectedEvent(rows[index - 1]) : undefined,
+          onNext: index < rows.length - 1 ? () => controller.setSelectedEvent(rows[index + 1]) : undefined
+        }
+      : undefined
+
+  // App activity is already scoped to one device and has no filters to narrow.
+  const canFilter = !application && !loading
+  const actorId = event.actorUserId
+  const actions =
+    canFilter && (actorId || event.resourceId) ? (
+      <>
+        {actorId ? (
+          <Button
+            variant='outline'
+            size='sm'
+            onClick={() => controller.setFilterValue('actor', actorId)}
+          >
+            <IconFilter />
+            Events by {auditActorLabel(event)}
+          </Button>
+        ) : null}
+        {event.resourceId ? (
+          <Button
+            variant='outline'
+            size='sm'
+            onClick={() =>
+              controller.pushParams({
+                resourceType: event.resourceType ?? undefined,
+                resourceId: event.resourceId ?? undefined
+              })
+            }
+          >
+            <IconFilter />
+            Events on {auditTargetLabel(event)}
+          </Button>
+        ) : null}
+      </>
+    ) : null
+
+  return { event, navigation, actions, onClose: close }
+}
+
+/** Event details docked beside the table on wide screens. Escape closes it; the table keeps focus and scroll. */
+export const ActivityEventInspectorPanel = ({ docked }: { docked: boolean }) => {
+  const { selectedEvent } = useActivityController()
+  const props = useInspectorProps(docked ? selectedEvent : null)
+  if (!props) return null
+
+  return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape from the panel's own controls closes it.
+    <aside
+      aria-label='Event details'
+      className={styles.inspector}
+      onKeyDown={keyEvent => {
+        if (keyEvent.key === 'Escape') props.onClose()
+      }}
+    >
+      <Surface
+        level='panel'
+        className='grid max-h-full min-h-0 overflow-hidden'
+      >
+        <ActivityEventDetail {...props} />
+      </Surface>
+    </aside>
+  )
+}
+
+/** Event details as a bottom sheet where the screen is too narrow to dock them. */
+export const ActivityEventInspectorSheet = ({ docked }: { docked: boolean }) => {
+  const { selectedEvent, setSelectedEvent } = useActivityController()
+  const { payload, onOpenChangeComplete } = useDialogPayload(docked ? null : selectedEvent)
+  const props = useInspectorProps(payload)
+
+  return (
+    <Drawer
+      open={!docked && Boolean(selectedEvent)}
+      onOpenChange={open => {
+        if (!open) setSelectedEvent(null)
+      }}
+      onOpenChangeComplete={onOpenChangeComplete}
+    >
+      <DrawerContent className='mx-auto max-h-[88dvh] sm:max-w-2xl'>
+        <DrawerDescription className='sr-only'>Recorded details of this audit event.</DrawerDescription>
+        {props ? (
+          <ActivityEventDetail
+            {...props}
+            renderTitle={title => <DrawerTitle className='text-xl/7 font-medium tracking-normal'>{title}</DrawerTitle>}
+          />
+        ) : (
+          <DrawerTitle className='sr-only'>Event details</DrawerTitle>
+        )}
+      </DrawerContent>
+    </Drawer>
+  )
+}

@@ -1,7 +1,14 @@
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
 import type { AndroidAutomationTarget } from '../../contracts/android-apps-automation.port';
-import { AndroidAppsRuntimeOperationGate } from './android-apps-runtime-operation-gate.service';
+import {
+  missingDeviceRuntime,
+  type DeviceRuntimeObservation,
+} from '../../../device-runtime/contracts/device-runtime-observation.port';
+import {
+  AndroidAppsRuntimeOperationGate,
+  AndroidRuntimeNotRunningError,
+} from './android-apps-runtime-operation-gate.service';
 
 const firstStart = '2026-11-12T10:00:00.000000001Z';
 const secondStart = '2026-11-12T10:00:00.000000002Z';
@@ -23,19 +30,29 @@ const target: AndroidAutomationTarget = {
   networkPolicyAllowCidrs: '[]',
 };
 
-const inspectRuntime = (StartedAt = firstStart) => ({
-  Id: target.containerId,
-  State: { Running: true, StartedAt },
+const observeRuntime = (
+  startedAt = firstStart,
+  overrides: Partial<DeviceRuntimeObservation> = {},
+): DeviceRuntimeObservation => ({
+  ...missingDeviceRuntime,
+  exists: true,
+  identityVerified: true,
+  running: true,
+  phase: 'running',
+  status: 'running',
+  startedAt,
+  address: '172.20.0.2',
+  ...overrides,
 });
 
 it('rejects the next command after Docker restarts the same container with unchanged stored state', async () => {
-  const inspectContainer = jest
+  const observe = jest
     .fn()
-    .mockResolvedValueOnce(inspectRuntime())
-    .mockResolvedValueOnce(inspectRuntime(secondStart));
+    .mockResolvedValueOnce(observeRuntime())
+    .mockResolvedValueOnce(observeRuntime(secondStart));
   const gate = new AndroidAppsRuntimeOperationGate(
     { getStored: async () => target } as never,
-    { inspectContainer } as never,
+    { observe } as never,
   );
   const bound = await gate.capture(target, new AbortController().signal);
   const tap = jest.fn();
@@ -53,7 +70,7 @@ it('rejects a tap after the observed runtime restarts in the same container', as
     .mockResolvedValueOnce({ ...target, lastStartedAt: new Date(200) });
   const gate = new AndroidAppsRuntimeOperationGate(
     { getStored } as never,
-    { inspectContainer: async () => inspectRuntime() } as never,
+    { observe: async () => observeRuntime() } as never,
   );
   await gate.run(target, undefined, async () => 'screen');
   const tap = jest.fn();
@@ -68,10 +85,10 @@ it('treats an omitted workflow profile name as default and rejects a different o
     .fn()
     .mockResolvedValueOnce({ ...target, profileName: null })
     .mockResolvedValueOnce({ ...target, ownerUserId: 'another-owner' });
-  const inspectContainer = jest.fn().mockResolvedValue(inspectRuntime());
+  const observe = jest.fn().mockResolvedValue(observeRuntime());
   const gate = new AndroidAppsRuntimeOperationGate(
     { getStored } as never,
-    { inspectContainer } as never,
+    { observe } as never,
   );
 
   await expect(gate.run(target, undefined, async () => 'screen')).resolves.toBe(
@@ -80,13 +97,13 @@ it('treats an omitted workflow profile name as default and rejects a different o
   await expect(gate.run(target, undefined, jest.fn())).rejects.toThrow(
     'The Android runtime changed during this workflow run.',
   );
-  expect(inspectContainer).toHaveBeenCalledTimes(1);
+  expect(observe).toHaveBeenCalledTimes(1);
 });
 
 it('fences new operations while Stop drains an admitted mutation', async () => {
   const gate = new AndroidAppsRuntimeOperationGate(
     { getStored: jest.fn().mockResolvedValue(target) } as never,
-    { inspectContainer: async () => inspectRuntime() } as never,
+    { observe: async () => observeRuntime() } as never,
   );
   let resume!: () => void;
   let entered!: () => void;
@@ -119,7 +136,7 @@ it('fences new operations while Stop drains an admitted mutation', async () => {
 it('cancels an open terminal before draining it for Stop', async () => {
   const gate = new AndroidAppsRuntimeOperationGate(
     { getStored: jest.fn().mockResolvedValue(target) } as never,
-    { inspectContainer: async () => inspectRuntime() } as never,
+    { observe: async () => observeRuntime() } as never,
   );
   const controller = new AbortController();
   let entered!: () => void;
@@ -152,7 +169,7 @@ it('cancels an open terminal before draining it for Stop', async () => {
 it('defers an idle Stop while runtime work is admitted, leaving manual Stop free to interrupt', async () => {
   const gate = new AndroidAppsRuntimeOperationGate(
     { getStored: async () => target } as never,
-    { inspectContainer: async () => inspectRuntime() } as never,
+    { observe: async () => observeRuntime() } as never,
   );
   const cancel = jest.fn();
   const action = jest.fn();
@@ -198,4 +215,48 @@ it('retains a shared cancellation callback while another operation still needs i
     await Promise.all([second, stopping]);
   }
   expect(stop).toHaveBeenCalledTimes(1);
+});
+
+it('reports a missing or foreign runtime as not running', async () => {
+  const observe = jest
+    .fn()
+    .mockResolvedValueOnce(missingDeviceRuntime)
+    .mockResolvedValueOnce(
+      observeRuntime(firstStart, { identityVerified: false }),
+    );
+  const gate = new AndroidAppsRuntimeOperationGate(
+    { getStored: async () => target } as never,
+    { observe } as never,
+  );
+  const tap = jest.fn();
+
+  await expect(gate.run(target, undefined, tap)).rejects.toBeInstanceOf(
+    AndroidRuntimeNotRunningError,
+  );
+  await expect(gate.run(target, undefined, tap)).rejects.toBeInstanceOf(
+    AndroidRuntimeNotRunningError,
+  );
+  expect(tap).not.toHaveBeenCalled();
+  expect(observe).toHaveBeenCalledWith(
+    {
+      applicationId: target.id,
+      runtimeId: target.containerId,
+      networkName: target.networkName,
+    },
+    undefined,
+  );
+});
+
+it('withholds the ADB host while the runtime is paused', async () => {
+  const gate = new AndroidAppsRuntimeOperationGate(
+    { getStored: async () => target } as never,
+    {
+      observe: async () =>
+        observeRuntime(firstStart, { paused: true, phase: 'transitioning' }),
+    } as never,
+  );
+
+  await expect(
+    gate.withCurrentRuntime(target, undefined, async (_app, host) => host),
+  ).resolves.toBeNull();
 });

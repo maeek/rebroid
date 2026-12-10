@@ -17,7 +17,7 @@ import { getCustomDisplayConfig } from '@/features/applications/components/devic
 import { parseOutboundDestinations } from '@/features/applications/components/outbound-destinations'
 import { useAppRuntimeValidation } from '@/features/applications/hooks/use-app-runtime-validation'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { sendBff } from '@/lib/http/bff'
 import { submitCreateApplicationAction } from '@/server/orchestrator/applications/actions/configuration/create-update-actions'
 import { isActionResult } from '@/shared/actions/action-result'
@@ -303,7 +303,7 @@ export const CreateAppForm = ({
           error => {
             toast({
               title: 'Could not save the app icon',
-              description: getDisplayErrorMessage(error, 'You can add an icon from the app’s Configuration page.'),
+              ...failureToastFields(error, 'You can add an icon from the app’s Configuration page.'),
               variant: 'danger'
             })
           }

@@ -12,6 +12,7 @@ import {
   parseDockerDeviceMappings,
   type DockerDeviceMapping,
 } from '../../contracts/docker-device-mapping';
+import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 
 @Injectable()
 export class DockerContainerProvisioningService implements DockerContainerProvisioningPort {
@@ -139,6 +140,13 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
           },
         }),
       `Create application container ${spec.containerName}`,
+      {
+        resources: [
+          dockerResource.container(spec.containerName),
+          dockerResource.network(spec.networkName),
+          ...(spec.volumeName ? [dockerResource.volume(spec.volumeName)] : []),
+        ],
+      },
     );
   }
 

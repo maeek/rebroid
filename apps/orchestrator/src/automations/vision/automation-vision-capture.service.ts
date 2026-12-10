@@ -40,15 +40,22 @@ export class AutomationVisionCaptureService {
   ): Promise<AutomationVisionCapture> {
     const { abortSignal, adb, withTarget, recordOcrExchange } = context;
     abortSignal?.throwIfAborted();
+    // Capturing both together keeps the image and hierarchy close in time.
+    // Both settle before the target is released, even when one fails.
     const readScreen = async (app: AutomationCommandContext['app']) => {
-      const screenshot = await adb.screenshot(app, abortSignal);
-      abortSignal?.throwIfAborted();
-      const ui = await adb.dumpUi(app, abortSignal).catch((error: unknown) => ({
-        status: 'failed' as const,
-        error:
-          error instanceof Error ? error.message : 'UI hierarchy dump failed.',
-      }));
-      return { screenshot, ui };
+      const [screenshot, ui] = await Promise.allSettled([
+        adb.screenshot(app, abortSignal),
+        adb.dumpUi(app, abortSignal).catch((error: unknown) => ({
+          status: 'failed' as const,
+          error:
+            error instanceof Error
+              ? error.message
+              : 'UI hierarchy dump failed.',
+        })),
+      ]);
+      if (screenshot.status === 'rejected') throw screenshot.reason;
+      if (ui.status === 'rejected') throw ui.reason;
+      return { screenshot: screenshot.value, ui: ui.value };
     };
     const { screenshot, ui } = await (withTarget
       ? withTarget(abortSignal, readScreen)

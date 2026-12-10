@@ -20,9 +20,9 @@ import {
   type DockerContainerArchivePort,
 } from '../../../docker/contracts/docker-container-archive.port';
 import {
-  DOCKER_CONTAINER_EXEC,
-  type DockerContainerExecPort,
-} from '../../../docker/contracts/docker-container-exec.port';
+  DEVICE_GUEST_SHELL,
+  type DeviceGuestShellPort,
+} from '../../../device-runtime/contracts/device-guest-shell.port';
 import { ContainerCommandFailedException } from '../../../docker/docker.types';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
@@ -38,8 +38,8 @@ export class AndroidAppsProvisioningApkService {
   constructor(
     @Inject(DOCKER_CONTAINER_ARCHIVE)
     private readonly archive: DockerContainerArchivePort,
-    @Inject(DOCKER_CONTAINER_EXEC)
-    private readonly exec: DockerContainerExecPort,
+    @Inject(DEVICE_GUEST_SHELL)
+    private readonly guest: DeviceGuestShellPort,
     private readonly logs: AndroidAppsLogService,
     private readonly writer: AndroidAppsStateWriter,
     @Inject(APK_PACKAGE_INSPECTION)
@@ -76,7 +76,7 @@ export class AndroidAppsProvisioningApkService {
       source: app.apkFilePath,
       target: targetPath,
     });
-    await this.exec.execInContainer(app.containerId, [
+    await this.guest.run(app.containerId, [
       'sh',
       '-lc',
       `mkdir -p ${targetDir}`,
@@ -92,7 +92,7 @@ export class AndroidAppsProvisioningApkService {
       targetDir,
       targetName,
     );
-    await this.exec.execInContainer(app.containerId, [
+    await this.guest.run(app.containerId, [
       'sh',
       '-lc',
       `chmod 0644 ${shellQuote(targetPath)} && sync`,
@@ -219,7 +219,7 @@ export class AndroidAppsProvisioningApkService {
     context: { target: string } | { packageName: string },
   ) {
     try {
-      return await this.exec.execInContainerWithOutput(containerId, [
+      return await this.guest.runWithOutput(containerId, [
         'sh',
         '-lc',
         command,
@@ -240,7 +240,7 @@ export class AndroidAppsProvisioningApkService {
 
   /** Reads third-party package names from Android package manager. */
   private async listThirdPartyPackages(containerId: string) {
-    const result = await this.exec.execInContainerWithOutput(containerId, [
+    const result = await this.guest.runWithOutput(containerId, [
       'sh',
       '-lc',
       "pm list packages -3 2>/dev/null | sed 's/^package://'",
@@ -253,7 +253,7 @@ export class AndroidAppsProvisioningApkService {
   }
 
   private async inspectStagedApk(containerId: string, apkPath: string) {
-    const result = await this.exec.execInContainerWithOutput(containerId, [
+    const result = await this.guest.runWithOutput(containerId, [
       'sh',
       '-lc',
       [

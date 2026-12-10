@@ -14,9 +14,9 @@ import {
   type DockerContainerArchivePort,
 } from '../../../docker/contracts/docker-container-archive.port';
 import {
-  DOCKER_CONTAINER_EXEC,
-  type DockerContainerExecPort,
-} from '../../../docker/contracts/docker-container-exec.port';
+  DEVICE_GUEST_SHELL,
+  type DeviceGuestShellPort,
+} from '../../../device-runtime/contracts/device-guest-shell.port';
 import { ContainerCommandFailedException } from '../../../docker/docker.types';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import type { AndroidApplication } from '../../android-application.entity';
@@ -68,8 +68,8 @@ export class RuntimeDataFilesService {
   constructor(
     @Inject(DOCKER_CONTAINER_ARCHIVE)
     private readonly archive: DockerContainerArchivePort,
-    @Inject(DOCKER_CONTAINER_EXEC)
-    private readonly exec: DockerContainerExecPort,
+    @Inject(DEVICE_GUEST_SHELL)
+    private readonly guest: DeviceGuestShellPort,
     private readonly reconciler: AndroidAppsRuntimeStateReconciler,
     private readonly uploads: RuntimeUploadStreamService,
     private readonly previews: RuntimeFilePreviewService,
@@ -398,10 +398,11 @@ export class RuntimeDataFilesService {
     lines: string[],
   ) {
     try {
-      const { stdout } = await this.exec.execInContainerWithOutput(
-        app.containerId,
-        ['sh', '-lc', lines.join('\n')],
-      );
+      const { stdout } = await this.guest.runWithOutput(app.containerId, [
+        'sh',
+        '-lc',
+        lines.join('\n'),
+      ]);
       return stdout;
     } catch (error) {
       if (!(error instanceof ContainerCommandFailedException)) {

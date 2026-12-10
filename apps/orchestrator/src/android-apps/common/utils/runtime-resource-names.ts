@@ -1,4 +1,4 @@
-import { dockerSafeName } from '../common/docker-name';
+import { dockerSafeName } from '../../../common/docker-name';
 
 export const runtimeResourceNames = (
   app: { id: string; name: string },

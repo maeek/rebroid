@@ -25,6 +25,7 @@ const makeService = () => {
     {} as never,
     state as never,
     volumeAccess,
+    { observe: jest.fn() } as never,
   );
 
   return { resources, service, state, volumeAccess };

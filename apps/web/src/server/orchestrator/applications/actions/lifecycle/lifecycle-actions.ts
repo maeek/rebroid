@@ -21,6 +21,18 @@ import {
 import { requestTrackedApplicationDeletion } from './deletion-cleanup'
 import type { ApplicationPowerAcknowledgement, SwitchApplicationProfileInput } from '@/shared/contracts/application'
 
+/**
+ * A bulk change sends one action per device. Each can skip refreshing the
+ * pages, and the caller refreshes them once when the batch ends.
+ */
+export type LifecycleActionOptions = { refreshPages?: boolean }
+
+const refreshPages = (id: string, options?: LifecycleActionOptions) => {
+  if (options?.refreshPages === false) return
+  revalidateApplicationList()
+  revalidateApplicationDetail(id)
+}
+
 const assertValidApplicationId = (id: string) => {
   if (!isApplicationId(id)) throw new PublicActionError('Application not found.', { code: 'not_found', status: 404 })
 }
@@ -63,7 +75,7 @@ export const requestApplicationStartAction = async (id: string, input?: SwitchAp
     { fallbackMessage: 'Could not start app.' }
   )
 
-export const requestApplicationStopAction = async (id: string) =>
+export const requestApplicationStopAction = async (id: string, options?: LifecycleActionOptions) =>
   runSafeAction<ApplicationPowerAcknowledgement>(
     async () => {
       assertValidApplicationId(id)
@@ -74,8 +86,7 @@ export const requestApplicationStopAction = async (id: string) =>
       )
       const command = await orchestratorAppLifecycleClient.stopApplication(id)
       recordApplicationAudit(user.ownerUserId, 'application.stop', { id, name: command.name })
-      revalidateApplicationList()
-      revalidateApplicationDetail(id)
+      refreshPages(id, options)
       return {
         status: command.status,
         lifecycleStage: command.lifecycleStage,
@@ -132,7 +143,11 @@ export const deleteApplicationProfileAction = async (id: string, profileName: st
     { fallbackMessage: 'Could not remove the saved profile.' }
   )
 
-export const requestApplicationDeletionAction = async (id: string, removeData = true) =>
+export const requestApplicationDeletionAction = async (
+  id: string,
+  removeData = true,
+  options?: LifecycleActionOptions
+) =>
   runSafeAction(
     async requestId => {
       assertValidApplicationId(id)
@@ -151,8 +166,7 @@ export const requestApplicationDeletionAction = async (id: string, removeData = 
         }
       }
       recordApplicationAudit(user.ownerUserId, 'application.delete', { id }, { removeData })
-      revalidateApplicationList()
-      revalidateApplicationDetail(id)
+      refreshPages(id, options)
       return acknowledgement
     },
     { fallbackMessage: 'Could not delete app.' }

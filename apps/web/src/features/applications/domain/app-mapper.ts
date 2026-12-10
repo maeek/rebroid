@@ -13,14 +13,13 @@ const mapApplicationDetailState = ({ status, errors, updatedAt }: AndroidApplica
   statusMessage: status.message,
   statusDetail: status.detail,
   recreateContainerOnNextStart: status.recreateRequired,
-  lastError: errors.lastError,
   lastStartedAt: status.lastStartedAt ? new Date(status.lastStartedAt) : undefined,
   lastStoppedAt: status.lastStoppedAt ? new Date(status.lastStoppedAt) : undefined,
   provisioningStartedAt: status.provisioningStartedAt ? new Date(status.provisioningStartedAt) : undefined,
   provisioningCompletedAt: status.provisioningCompletedAt ? new Date(status.provisioningCompletedAt) : undefined,
   updatedAt: new Date(updatedAt),
   imagePullProgress: status.progress,
-  applicationError: errors.application
+  failure: errors.failure
 })
 
 export const mergeApplicationDetailRefresh = (

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Notice } from '@/components/ui/notice'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { updateFeatureFlagsAction } from '@/server/orchestrator/settings/actions'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -65,7 +65,7 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
         router.refresh()
         toast({
           title: 'Could not update feature',
-          description: getDisplayErrorMessage(error, 'Refresh to check the current feature setting.'),
+          ...failureToastFields(error, 'Refresh to check the current feature setting.'),
           variant: 'danger'
         })
       } finally {

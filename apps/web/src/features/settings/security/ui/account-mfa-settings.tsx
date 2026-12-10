@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Section } from '@/components/ui/section'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { disableMfaAction } from '@/server/users/actions/mfa-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 
@@ -34,7 +34,7 @@ export const AccountMfaSettings = ({
       })
       await signOut({ callbackUrl: '/login', redirect: true })
     } catch (error) {
-      toast({ title: 'Could not disable MFA', description: getDisplayErrorMessage(error), variant: 'danger' })
+      toast({ title: 'Could not disable MFA', ...failureToastFields(error), variant: 'danger' })
     } finally {
       setIsUpdatingMfa(false)
     }

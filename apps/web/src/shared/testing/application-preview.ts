@@ -23,7 +23,7 @@ export const applicationPreview: AndroidApplication = {
     provisioningStartedAt: null,
     provisioningCompletedAt: null
   },
-  errors: { lastError: null, application: null },
+  errors: { failure: null },
   runtime: {
     image: 'redroid/redroid:14.0.0-latest',
     kind: 'redroid',

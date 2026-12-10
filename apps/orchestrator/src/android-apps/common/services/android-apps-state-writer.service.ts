@@ -12,6 +12,7 @@ import { AndroidApplicationStatus } from '../../contracts/android-application-st
 import { AndroidAppRuntimeSnapshotsRepository } from '../../persistence/android-app-runtime-snapshots.repository';
 import { viewerActivityRuntimeKey } from '../utils/android-runtime-identity';
 import { AndroidAppsStatusService } from './android-apps-status.service';
+import { errorBody } from '../../../common/errors/error-body';
 
 export type AndroidApplicationLifecyclePatch = Partial<
   Pick<
@@ -19,7 +20,7 @@ export type AndroidApplicationLifecyclePatch = Partial<
     | 'status'
     | 'lifecycleStage'
     | 'statusMessage'
-    | 'lastError'
+    | 'failure'
     | 'provisioningStartedAt'
     | 'provisioningCompletedAt'
     | 'lastStoppedAt'
@@ -50,7 +51,10 @@ export class AndroidAppsStateWriter {
     );
     if (result.affected !== 1)
       throw new ConflictException(
-        'Application is no longer available for runtime preparation.',
+        errorBody(
+          'application_state_changed',
+          'The app changed while it was being prepared. Refresh and try again.',
+        ),
       );
   }
 
@@ -70,7 +74,10 @@ export class AndroidAppsStateWriter {
     const saved = await this.applications.findById(app.id);
     if (!saved)
       throw new ConflictException(
-        'Application is no longer available for runtime preparation.',
+        errorBody(
+          'application_state_changed',
+          'The app changed while it was being prepared. Refresh and try again.',
+        ),
       );
     return this.status.decorateApplication(saved);
   }
@@ -133,7 +140,10 @@ export class AndroidAppsStateWriter {
         viewerActivityRuntimeKey(runtime) !== runtimeKey
       ) {
         throw new ConflictException(
-          'The display session runtime is no longer current.',
+          errorBody(
+            'application_state_changed',
+            'The app runtime changed. Reopen the viewer.',
+          ),
         );
       }
       return runtime;

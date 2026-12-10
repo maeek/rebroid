@@ -7,9 +7,9 @@ import {
   type DockerContainerArchivePort,
 } from '../../../docker/contracts/docker-container-archive.port';
 import {
-  DOCKER_CONTAINER_EXEC,
-  type DockerContainerExecPort,
-} from '../../../docker/contracts/docker-container-exec.port';
+  DEVICE_GUEST_SHELL,
+  type DeviceGuestShellPort,
+} from '../../../device-runtime/contracts/device-guest-shell.port';
 import { assertMutableApplication } from '../../common/utils/mutable-application';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
@@ -32,8 +32,8 @@ export class RuntimeDownloadFilesService {
   constructor(
     @Inject(DOCKER_CONTAINER_ARCHIVE)
     private readonly archive: DockerContainerArchivePort,
-    @Inject(DOCKER_CONTAINER_EXEC)
-    private readonly exec: DockerContainerExecPort,
+    @Inject(DEVICE_GUEST_SHELL)
+    private readonly guest: DeviceGuestShellPort,
     private readonly logs: AndroidAppsLogService,
     private readonly reconciler: AndroidAppsRuntimeStateReconciler,
     private readonly volumes: RuntimeDownloadVolumeService,
@@ -90,7 +90,7 @@ export class RuntimeDownloadFilesService {
   }
 
   private async listRunningDownloadFiles(containerId: string) {
-    const { stdout } = await this.exec.execInContainerWithOutput(containerId, [
+    const { stdout } = await this.guest.runWithOutput(containerId, [
       'sh',
       '-lc',
       [
@@ -139,7 +139,7 @@ export class RuntimeDownloadFilesService {
     stream: Readable,
     fileName: string,
   ): Promise<ApplicationRuntimeFileUploadDto> {
-    await this.exec.execInContainer(containerId, [
+    await this.guest.run(containerId, [
       'sh',
       '-lc',
       `mkdir -p ${shellQuote(downloadDirectory)}`,
@@ -168,7 +168,7 @@ export class RuntimeDownloadFilesService {
   ) {
     const filePath = `${downloadDirectory}/${fileName}`;
 
-    await this.exec.execInContainer(containerId, [
+    await this.guest.run(containerId, [
       'sh',
       '-lc',
       [
@@ -197,7 +197,7 @@ export class RuntimeDownloadFilesService {
     const filePath = `${downloadDirectory}/${fileName}`;
     const publicPath = `/sdcard/Download/${fileName}`;
 
-    await this.exec.execInContainer(containerId, [
+    await this.guest.run(containerId, [
       'sh',
       '-lc',
       [

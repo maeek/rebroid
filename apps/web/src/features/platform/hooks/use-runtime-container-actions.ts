@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import {
   removePlatformContainerAction,
   stopPlatformContainerAction
@@ -49,7 +49,7 @@ export const useRuntimeContainerActions = ({
     } catch (caughtError) {
       toast({
         title: pendingAction.type === 'stop' ? 'Could not stop container' : 'Could not remove container',
-        description: getDisplayErrorMessage(caughtError),
+        ...failureToastFields(caughtError),
         variant: 'danger'
       })
     } finally {

@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { lstat, mkdir, open, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -21,10 +21,15 @@ const metadataSchema = z.object({
   runtimeKey: z.string().regex(/^[a-f0-9]{64}$/),
   containerStartedAt: z.string().min(1).max(64),
   capturedAt: z.iso.datetime(),
+  /** SHA-256 of the image, so readers can skip unchanged content. */
+  contentHash: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
 });
 const maximumRecordBytes = maximumSnapshotBytes + maximumHeaderBytes;
 
-type SnapshotMetadata = z.infer<typeof metadataSchema>;
+export type SnapshotMetadata = z.infer<typeof metadataSchema>;
 type RuntimeSnapshot = SnapshotMetadata & { content: Buffer };
 
 const missing = (error: unknown) =>
@@ -106,7 +111,7 @@ export class AndroidAppRuntimeSnapshotsRepository {
 
   replace(
     id: string,
-    { content, ...metadata }: Omit<RuntimeSnapshot, 'recordId'>,
+    { content, ...metadata }: Omit<RuntimeSnapshot, 'recordId' | 'contentHash'>,
     isCurrent: () => Promise<boolean>,
   ) {
     return this.writes.run(id, async () => {
@@ -116,7 +121,11 @@ export class AndroidAppRuntimeSnapshotsRepository {
       await this.ensureDirectory();
       const path = this.path(id);
       const recordId = randomUUID();
-      const header = metadataSchema.parse({ ...metadata, recordId });
+      const header = metadataSchema.parse({
+        ...metadata,
+        recordId,
+        contentHash: createHash('sha256').update(content).digest('hex'),
+      });
       await writePrivateFile(
         path,
         Buffer.concat([Buffer.from(`${JSON.stringify(header)}\n`), content]),

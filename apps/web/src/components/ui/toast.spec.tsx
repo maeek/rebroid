@@ -1,6 +1,7 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { toast } from '@/hooks/use-toast'
+import { toast, toastFailure } from '@/hooks/use-toast'
+import { ActionResultError } from '@/shared/actions/action-result'
 import { resetNotificationInbox, useNotificationInbox } from '@/shared/model/notifications/notification-inbox'
 import { Toaster } from './toaster'
 
@@ -15,6 +16,21 @@ describe('Toast', () => {
     const close = await screen.findByRole('button', { name: 'Close' })
     expect(close).not.toHaveClass('opacity-0')
     fireEvent.click(close)
+  })
+
+  it('shows a failure reason and keeps its reference in the details disclosure', () => {
+    render(<Toaster />)
+    act(() => {
+      toastFailure(
+        'Could not stop app',
+        new ActionResultError({ code: 'conflict', message: 'This app is being removed.', requestId: 'req-42' }),
+        { timeout: 0 }
+      )
+    })
+    expect(screen.getByText('Could not stop app')).toBeTruthy()
+    expect(screen.getByText('This app is being removed.')).toBeTruthy()
+    expect(screen.getByText('Error details')).toBeTruthy()
+    expect(screen.getByText('Reference: req-42')).not.toBeVisible()
   })
 
   it('keeps its identity when updated and dismissed', async () => {

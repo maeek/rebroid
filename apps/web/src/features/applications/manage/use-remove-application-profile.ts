@@ -2,7 +2,7 @@
 
 import { useApplicationViewerContext } from '@/features/applications/detail/application-viewer-context'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { deleteApplicationProfileAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 
@@ -14,7 +14,7 @@ export const useRemoveApplicationProfile = () => {
     try {
       unwrapActionResult(await deleteApplicationProfileAction(app.id, profileName))
     } catch (error) {
-      toast({ title: 'Could not remove profile', description: getDisplayErrorMessage(error), variant: 'danger' })
+      toast({ title: 'Could not remove profile', ...failureToastFields(error), variant: 'danger' })
       throw error
     }
 

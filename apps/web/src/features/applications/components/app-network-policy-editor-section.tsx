@@ -1,103 +1,192 @@
-import { useContext, type ReactNode } from 'react'
-import { FormField } from '@/components/ui/form-field'
+'use client'
+
+import { useContext, useRef, useState, type ReactNode } from 'react'
+import { Radio } from '@base-ui/react/radio'
+import { RadioGroup } from '@base-ui/react/radio-group'
+import { IconPlus, IconShieldLock, IconWorld } from '@tabler/icons-react'
+import { Button } from '@/components/ui/button'
 import { FormLoadingContext } from '@/components/ui/form-loading-boundary'
-import { Section } from '@/components/ui/section'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { SkeletonMask } from '@/components/ui/skeleton'
-import { Textarea } from '@/components/ui/textarea'
-import {
-  approvedDestinationsLabel,
-  managedDestinationsDescription,
-  outboundAccessLabel,
-  unrestrictedAccessLabel
-} from '@/shared/model/network/outbound-policy'
+import { Skeleton } from '@/components/ui/skeleton'
+import { focusRingClassName } from '@/components/ui/surface'
+import { cn } from '@/lib/utils'
+import { approvedDestinationsLabel, unrestrictedAccessLabel } from '@/shared/model/network/outbound-policy'
+import { IpRangeAddField, IpRangeList, IpRangeListFixedItem, IpRangeListItem } from '@/shared/ui/network/ip-range-list'
+import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-layout'
+import { addOutboundDestinations, outboundDestinationEntries } from './outbound-destinations'
 
 type AppNetworkPolicyEditorSectionProps = {
-  modified?: { restricted: boolean; destinations: boolean }
   restricted?: boolean
   onRestrictedChange: (enabled: boolean) => void
   destinations: string
   onDestinationsChange: (text: string) => void
   canUseInternet: boolean
   disabled?: boolean
-  modeError?: string
   destinationsError?: string
-  children?: ReactNode
 }
+
+type AccessMode = 'approved' | 'unrestricted'
+
+const AccessOption = ({
+  value,
+  icon,
+  title,
+  description,
+  disabled
+}: {
+  value: AccessMode
+  icon: ReactNode
+  title: string
+  description: string
+  disabled?: boolean
+}) => (
+  <Radio.Root
+    value={value}
+    disabled={disabled}
+    className={cn(
+      'group relative flex min-w-0 cursor-pointer items-start gap-3 rounded-control border border-control-border/35 bg-control/40 p-4 pr-10 text-left transition-[background-color,border-color] duration-150 ease-out hover:border-control-border-strong/50 hover:bg-control-hover data-[checked]:border-primary/55 data-[checked]:bg-primary/8 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55 data-[disabled]:hover:border-control-border/35 data-[disabled]:hover:bg-control/40',
+      focusRingClassName
+    )}
+  >
+    <span
+      aria-hidden='true'
+      className='grid size-9 shrink-0 place-items-center rounded-control bg-surface-band text-foreground-muted transition-colors duration-150 group-data-[checked]:bg-primary/15 group-data-[checked]:text-primary [&_svg]:size-[1.125rem]'
+    >
+      {icon}
+    </span>
+    <span className='grid min-w-0 gap-1'>
+      <span className='text-sm leading-5 font-medium touch:text-base/6'>{title}</span>
+      <span className='text-xs leading-relaxed text-foreground-muted touch:text-sm/5'>{description}</span>
+    </span>
+    <span
+      aria-hidden='true'
+      className='absolute top-4 right-4 grid size-4 place-items-center rounded-full border border-control-border-strong/65 transition-colors group-data-[checked]:border-primary'
+    >
+      <Radio.Indicator className='size-2 rounded-full bg-primary' />
+    </span>
+  </Radio.Root>
+)
+
+const destinationCount = (count: number) => (count === 1 ? '1 destination' : `${count} destinations`)
 
 export const AppNetworkPolicyEditorSection = ({
   restricted,
-  modified,
   onRestrictedChange,
   destinations,
   onDestinationsChange,
   canUseInternet,
   disabled,
-  modeError,
-  destinationsError,
-  children
+  destinationsError
 }: AppNetworkPolicyEditorSectionProps) => {
   const loading = useContext(FormLoadingContext)
-  const mode = restricted ? 'approved' : 'unrestricted'
-  const modeDescription = restricted || loading ? managedDestinationsDescription : 'Allow all outbound destinations.'
-  const mask = (text: string) => (loading ? <SkeletonMask>{text}</SkeletonMask> : text)
+  const [entry, setEntry] = useState('')
+  const [entryError, setEntryError] = useState<string>()
+  const input = useRef<HTMLInputElement>(null)
+  const entries = outboundDestinationEntries(destinations)
+
+  const add = () => {
+    const result = addOutboundDestinations(entries, entry, canUseInternet)
+    if (!result.destinations) {
+      setEntryError(result.error)
+      return
+    }
+    onDestinationsChange(result.destinations.join('\n'))
+    setEntry('')
+    setEntryError(undefined)
+  }
 
   return (
-    <Section
+    <SettingsSection
       title='Network access'
-      surface='plain'
-      className='@container'
-      contentClassName='gap-5'
+      description='Choose where this device can connect. Rebroid services always stay reachable.'
     >
-      <div className='grid items-start gap-4 @min-[42rem]:grid-cols-2 @min-[42rem]:gap-x-form-column'>
-        <FormField
-          label='Outbound access'
-          modified={modified?.restricted}
-          error={modeError}
-          layout='vertical'
-          description={mask(modeDescription)}
-        >
-          <Select
-            value={loading ? undefined : mode}
+      <SettingsBlock>
+        {loading ? (
+          <div
+            aria-hidden='true'
+            className='grid gap-2 @min-[34rem]/settings-panel:grid-cols-2'
+          >
+            <Skeleton className='h-[5.25rem] rounded-control' />
+            <Skeleton className='h-[5.25rem] rounded-control' />
+          </div>
+        ) : (
+          <RadioGroup
+            aria-label='Outbound access'
+            value={restricted ? 'approved' : 'unrestricted'}
             disabled={disabled}
-            onValueChange={value => onRestrictedChange(value === 'approved')}
+            onValueChange={(value: AccessMode) => onRestrictedChange(value === 'approved')}
+            className='grid gap-2 @min-[34rem]/settings-panel:grid-cols-2'
           >
-            <SelectTrigger className='w-full'>
-              <SelectValue>{!loading && outboundAccessLabel(Boolean(restricted))}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='approved'>{approvedDestinationsLabel}</SelectItem>
-              <SelectItem
-                value='unrestricted'
-                disabled={!canUseInternet}
-              >
-                {unrestrictedAccessLabel}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </FormField>
-        {restricted || loading ? (
-          <FormField
-            label={mask('Additional IPv4 destinations')}
-            modified={modified?.destinations}
-            description={mask('Add IPv4 addresses or CIDR ranges, one per line or separated by commas.')}
-            error={destinationsError}
-            layout='vertical'
-          >
-            <Textarea
-              className='font-mono'
-              rows={3}
-              spellCheck={false}
-              autoCapitalize='none'
-              placeholder='10.20.0.0/16'
-              value={destinations}
-              disabled={disabled}
-              onChange={event => onDestinationsChange(event.target.value)}
+            <AccessOption
+              value='approved'
+              icon={<IconShieldLock aria-hidden />}
+              title={approvedDestinationsLabel}
+              description='Rebroid services and the destinations you list below.'
             />
-          </FormField>
-        ) : null}
-      </div>
-      {children}
-    </Section>
+            <AccessOption
+              value='unrestricted'
+              icon={<IconWorld aria-hidden />}
+              title={unrestrictedAccessLabel}
+              description={
+                canUseInternet ? 'Any destination on the internet.' : 'Needs permission to use the internet.'
+              }
+              disabled={!canUseInternet}
+            />
+          </RadioGroup>
+        )}
+      </SettingsBlock>
+      {restricted && !loading ? (
+        <SettingsBlock className='grid gap-4'>
+          <div className='flex min-w-0 items-baseline justify-between gap-3'>
+            <h3 className='text-sm font-medium touch:text-base'>Allowed destinations</h3>
+            <span className='text-xs text-foreground-muted tabular-nums touch:text-sm'>
+              {destinationCount(entries.length)}
+            </span>
+          </div>
+          <IpRangeAddField
+            label='Add IPv4 destination'
+            placeholder='10.20.0.0/16'
+            description='An address or a CIDR range. Paste several at once, separated by commas or spaces.'
+            inputRef={input}
+            value={entry}
+            error={entryError ?? destinationsError}
+            disabled={disabled}
+            onValueChange={value => {
+              setEntry(value)
+              setEntryError(undefined)
+            }}
+            onAdd={add}
+            action={
+              <Button
+                type='button'
+                variant='outline'
+                disabled={disabled}
+                onClick={add}
+              >
+                <IconPlus aria-hidden />
+                Add
+              </Button>
+            }
+          />
+          <IpRangeList label='Allowed destinations'>
+            <IpRangeListFixedItem
+              title='Rebroid services'
+              description='API, display service and platform defaults'
+            />
+            {entries.map(cidr => (
+              <IpRangeListItem
+                key={cidr}
+                cidr={cidr}
+                disabled={disabled}
+                onRemove={() => {
+                  onDestinationsChange(entries.filter(item => item !== cidr).join('\n'))
+                  // The row and its button go away, so keep keyboard focus in the editor.
+                  input.current?.focus()
+                }}
+              />
+            ))}
+          </IpRangeList>
+        </SettingsBlock>
+      ) : null}
+    </SettingsSection>
   )
 }

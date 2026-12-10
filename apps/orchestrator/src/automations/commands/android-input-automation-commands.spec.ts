@@ -60,4 +60,18 @@ describe('normalized Android input commands', () => {
       undefined,
     );
   });
+
+  it('measures an AI gesture against the observation it was chosen on', async () => {
+    const command = commands.find(
+      (command) => command.uses === 'android.tapNormalized',
+    )!;
+
+    await command.execute({ x: 0.25, y: 0.5 }, {
+      ...context,
+      visionSnapshot: { aiImage: { width: 1080, height: 2400 } },
+    } as unknown as AutomationCommandContext);
+
+    expect(screenshot).not.toHaveBeenCalled();
+    expect(tap).toHaveBeenCalledWith(app, 270, 1200, undefined);
+  });
 });

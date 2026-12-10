@@ -3392,6 +3392,15 @@
             }
           },
           {
+            "name": "if-none-match",
+            "in": "header",
+            "description": "The ETag of a thumbnail the caller already holds.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "x-rebroid-snapshot-owner",
             "in": "header",
             "description": "Authenticated account ID supplied by the trusted web service.",
@@ -3411,6 +3420,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The caller already holds the latest thumbnail."
           },
           "404": {
             "description": "The application snapshot is unavailable."
@@ -3727,6 +3739,70 @@
                   "items": {
                     "$ref": "#/components/schemas/ExternalDeviceCandidateDto"
                   }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "external-devices"
+        ]
+      }
+    },
+    "/api/v1/devices/external/wireless-pair": {
+      "post": {
+        "operationId": "ExternalAndroidDevicesController_pairWireless",
+        "parameters": [
+          {
+            "name": "x-rebroid-device-use",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-enroll",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-admin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-user",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WirelessPairingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WirelessPairingResultDto"
                 }
               }
             }
@@ -5656,6 +5732,37 @@
         ]
       }
     },
+    "/api/v1/automations/runs/history/search": {
+      "post": {
+        "operationId": "AutomationsController_searchOwnerRunHistory",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowRunHistoryQueryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRunHistoryPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "automations"
+        ]
+      }
+    },
     "/api/v1/automations/triggers": {
       "get": {
         "operationId": "AutomationsController_listTriggers",
@@ -6248,6 +6355,46 @@
                   "items": {
                     "$ref": "#/components/schemas/AutomationRunDto"
                   }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "automations"
+        ]
+      }
+    },
+    "/api/v1/automations/{id}/run-history/search": {
+      "post": {
+        "operationId": "AutomationsController_searchRunHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowRunHistoryQueryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRunHistoryPageDto"
                 }
               }
             }
@@ -8544,6 +8691,112 @@
         ]
       }
     },
+    "/api/v1/workflow-webhooks/workflows/{workflowId}/deliveries": {
+      "get": {
+        "operationId": "WorkflowWebhooksController_workflowDeliveries",
+        "parameters": [
+          {
+            "name": "ownerUserId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "user_123",
+              "type": "string"
+            }
+          },
+          {
+            "name": "workflowId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      },
+                      "outcomes": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "targetDeviceId": {
+                              "type": "string"
+                            },
+                            "listenerId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "workflowId": {
+                              "type": "string"
+                            },
+                            "runId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "target_busy",
+                                "invalid_inputs",
+                                "workflow_changed",
+                                "unavailable"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "listenerId",
+                            "workflowId",
+                            "status"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "endpointId": {
+                        "type": "string"
+                      },
+                      "endpointName": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "createdAt",
+                      "outcomes",
+                      "endpointId",
+                      "endpointName"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "workflow-webhooks"
+        ]
+      }
+    },
     "/api/v1/workflow-webhooks/{id}/deliveries": {
       "get": {
         "operationId": "WorkflowWebhooksController_deliveries",
@@ -9811,6 +10064,39 @@
         ]
       }
     },
+    "/api/v1/scheduled-tasks/preview": {
+      "get": {
+        "operationId": "ScheduledTasksController_preview",
+        "parameters": [
+          {
+            "name": "cronExpression",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minLength": 5,
+              "maxLength": 120,
+              "example": "0 3 * * *",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulePreviewDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "scheduled-tasks"
+        ]
+      }
+    },
     "/api/v1/scheduled-tasks/actions": {
       "get": {
         "operationId": "ScheduledTasksController_listActions",
@@ -10153,280 +10439,6 @@
         },
         "tags": [
           "health"
-        ]
-      }
-    },
-    "/api/v1/scheduled-tasks/preview": {
-      "get": {
-        "operationId": "ScheduledTasksController_preview",
-        "parameters": [
-          {
-            "name": "cronExpression",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "minLength": 5,
-              "maxLength": 120,
-              "example": "0 3 * * *",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SchedulePreviewDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "scheduled-tasks"
-        ]
-      }
-    },
-    "/api/v1/automations/{id}/run-history/search": {
-      "post": {
-        "operationId": "AutomationsController_searchRunHistory",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkflowRunHistoryQueryDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WorkflowRunHistoryPageDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "automations"
-        ]
-      }
-    },
-    "/api/v1/devices/external/wireless-pair": {
-      "post": {
-        "operationId": "ExternalAndroidDevicesController_pairWireless",
-        "parameters": [
-          {
-            "name": "x-rebroid-device-use",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-rebroid-device-enroll",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-rebroid-device-admin",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-rebroid-device-user",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WirelessPairingDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WirelessPairingResultDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "external-devices"
-        ]
-      }
-    },
-    "/api/v1/automations/runs/history/search": {
-      "post": {
-        "operationId": "AutomationsController_searchOwnerRunHistory",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkflowRunHistoryQueryDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WorkflowRunHistoryPageDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "automations"
-        ]
-      }
-    },
-    "/api/v1/workflow-webhooks/workflows/{workflowId}/deliveries": {
-      "get": {
-        "operationId": "WorkflowWebhooksController_workflowDeliveries",
-        "parameters": [
-          {
-            "name": "ownerUserId",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "example": "user_123",
-              "type": "string"
-            }
-          },
-          {
-            "name": "workflowId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                      },
-                      "createdAt": {
-                        "type": "string"
-                      },
-                      "outcomes": {
-                        "type": "array",
-                        "items": {
-                          "type": "object",
-                          "properties": {
-                            "targetDeviceId": {
-                              "type": "string"
-                            },
-                            "listenerId": {
-                              "type": "string",
-                              "format": "uuid",
-                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                            },
-                            "workflowId": {
-                              "type": "string"
-                            },
-                            "runId": {
-                              "type": "string",
-                              "format": "uuid",
-                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                            },
-                            "status": {
-                              "type": "string",
-                              "enum": [
-                                "queued",
-                                "target_busy",
-                                "invalid_inputs",
-                                "workflow_changed",
-                                "unavailable"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "listenerId",
-                            "workflowId",
-                            "status"
-                          ],
-                          "additionalProperties": false
-                        }
-                      },
-                      "endpointId": {
-                        "type": "string"
-                      },
-                      "endpointName": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "createdAt",
-                      "outcomes",
-                      "endpointId",
-                      "endpointName"
-                    ],
-                    "additionalProperties": false
-                  }
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "workflow-webhooks"
         ]
       }
     }
@@ -12770,7 +12782,7 @@
           "provisioningCompletedAt"
         ]
       },
-      "AndroidApplicationError": {
+      "AndroidApplicationFailureCause": {
         "type": "object",
         "properties": {
           "code": {
@@ -12781,61 +12793,148 @@
               "container_oom_killed",
               "container_missing",
               "startup_command_finished",
+              "container_engine_unavailable",
+              "operation_timed_out",
+              "lifecycle_interrupted",
+              "cleanup_failed",
               "unknown"
             ]
           },
-          "phase": {
+          "operation": {
             "type": "string",
             "enum": [
-              "provisioning",
-              "runtime",
+              "provision",
+              "start",
+              "install_apk",
+              "stop",
+              "remove",
+              "recreate",
+              "runtime"
+            ]
+          },
+          "technical": {
+            "type": "string",
+            "nullable": true,
+            "description": "Raw engine or runtime detail. Diagnose access only."
+          },
+          "occurredAt": {
+            "type": "string",
+            "example": "2026-05-15T20:40:00.000Z"
+          }
+        },
+        "required": [
+          "code",
+          "operation",
+          "technical",
+          "occurredAt"
+        ]
+      },
+      "AndroidApplicationFailure": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "container_command_failed",
+              "container_exited",
+              "container_oom_killed",
+              "container_missing",
+              "startup_command_finished",
+              "container_engine_unavailable",
+              "operation_timed_out",
+              "lifecycle_interrupted",
+              "cleanup_failed",
               "unknown"
             ]
           },
-          "message": {
-            "type": "string"
+          "operation": {
+            "type": "string",
+            "enum": [
+              "provision",
+              "start",
+              "install_apk",
+              "stop",
+              "remove",
+              "recreate",
+              "runtime"
+            ]
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "image_checking",
+              "image_pulling",
+              "volume_creating",
+              "network_creating",
+              "orchestrator_network_connecting",
+              "container_creating",
+              "container_starting",
+              "android_booting",
+              "apk_installing",
+              "ready",
+              "stopping",
+              "stopped",
+              "removing",
+              "removed",
+              "error"
+            ],
+            "nullable": true,
+            "description": "The lifecycle stage the operation had reached."
           },
           "retryable": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether repeating the operation can succeed unchanged."
+          },
+          "technical": {
+            "type": "string",
+            "nullable": true,
+            "description": "Raw engine or runtime detail. Diagnose access only."
           },
           "exitCode": {
             "type": "number",
             "nullable": true
           },
-          "hint": {
+          "occurredAt": {
             "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "code",
-          "phase",
-          "message",
-          "retryable",
-          "exitCode",
-          "hint"
-        ]
-      },
-      "AndroidApplicationErrorResponseDto": {
-        "type": "object",
-        "properties": {
-          "lastError": {
-            "type": "string",
-            "nullable": true
+            "example": "2026-05-15T20:40:00.000Z"
           },
-          "application": {
+          "cause": {
             "nullable": true,
             "type": "object",
             "allOf": [
               {
-                "$ref": "#/components/schemas/AndroidApplicationError"
+                "$ref": "#/components/schemas/AndroidApplicationFailureCause"
               }
             ]
           }
         },
         "required": [
-          "lastError",
-          "application"
+          "code",
+          "operation",
+          "stage",
+          "retryable",
+          "technical",
+          "exitCode",
+          "occurredAt",
+          "cause"
+        ]
+      },
+      "AndroidApplicationErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "failure": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AndroidApplicationFailure"
+              }
+            ]
+          }
+        },
+        "required": [
+          "failure"
         ]
       },
       "AndroidApplicationRuntimeResourcesDto": {
@@ -13254,6 +13353,7 @@
           "displaySize": {
             "nullable": true,
             "description": "Configured screen size, so previews keep the device shape before it has run. Null when the image decides it.",
+            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AndroidApplicationDisplaySizeDto"
@@ -13402,6 +13502,7 @@
           "displaySize": {
             "nullable": true,
             "description": "Configured screen size, so previews keep the device shape before it has run. Null when the image decides it.",
+            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AndroidApplicationDisplaySizeDto"
@@ -14657,6 +14758,60 @@
           "candidateId",
           "label",
           "state"
+        ]
+      },
+      "WirelessPairingDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "qr",
+              "code"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "endpoint": {
+            "type": "string",
+            "description": "Pairing IP address and port for code pairing."
+          },
+          "service": {
+            "type": "string",
+            "description": "Random service instance in the QR code."
+          }
+        },
+        "required": [
+          "method",
+          "password"
+        ]
+      },
+      "WirelessPairingResultDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "paired",
+              "not_allowed",
+              "network_blocked",
+              "failed",
+              "busy",
+              "discovery_unavailable"
+            ]
+          },
+          "pairingEndpoint": {
+            "type": "string"
+          },
+          "connectionEndpoint": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
         ]
       },
       "ExternalTcpEndpointDto": {
@@ -16253,6 +16408,191 @@
           "expiresAt"
         ]
       },
+      "WorkflowRunHistoryQueryDto": {
+        "type": "object",
+        "properties": {
+          "ownerUserId": {
+            "type": "string",
+            "example": "user_123"
+          },
+          "page": {
+            "type": "number",
+            "example": 1,
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 20,
+            "minimum": 1,
+            "maximum": 100
+          },
+          "q": {
+            "type": "string",
+            "example": "login smoke"
+          },
+          "targetDeviceId": {
+            "type": "string",
+            "example": "app-123"
+          },
+          "sort": {
+            "type": "string",
+            "example": "updatedAt:desc,name:asc"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "success",
+              "failed",
+              "canceled"
+            ]
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "api",
+              "schedule",
+              "webhook"
+            ]
+          },
+          "matchingTargetIds": {
+            "description": "Visible devices whose display names match the search.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cursor": {
+            "type": "string",
+            "description": "The nextCursor of the previous page. Pages after the first exclude runs that started later; page is ignored."
+          }
+        },
+        "required": [
+          "ownerUserId"
+        ]
+      },
+      "AutomationRunHistoryRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "automationId": {
+            "type": "string"
+          },
+          "targetDeviceId": {
+            "type": "string"
+          },
+          "targetKind": {
+            "type": "string",
+            "enum": [
+              "managed",
+              "external"
+            ]
+          },
+          "targetProfileMode": {
+            "type": "string",
+            "nullable": true
+          },
+          "targetProfileName": {
+            "type": "string",
+            "nullable": true
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "api",
+              "schedule",
+              "webhook"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "success",
+              "failed",
+              "canceled"
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "completedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "stepCount": {
+            "type": "number"
+          },
+          "completedSteps": {
+            "type": "number"
+          },
+          "failedSteps": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "automationId",
+          "targetDeviceId",
+          "targetProfileMode",
+          "targetProfileName",
+          "trigger",
+          "status",
+          "startedAt",
+          "completedAt",
+          "error",
+          "createdAt",
+          "stepCount",
+          "completedSteps",
+          "failedSteps"
+        ]
+      },
+      "WorkflowRunHistoryPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutomationRunHistoryRowDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as cursor to read the next page; null on the last page."
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "nextCursor"
+        ]
+      },
       "AutomationTriggerDto": {
         "type": "object",
         "properties": {
@@ -16801,94 +17141,6 @@
         },
         "required": [
           "id"
-        ]
-      },
-      "AutomationRunHistoryRowDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "automationId": {
-            "type": "string"
-          },
-          "targetDeviceId": {
-            "type": "string"
-          },
-          "targetKind": {
-            "type": "string",
-            "enum": [
-              "managed",
-              "external"
-            ]
-          },
-          "targetProfileMode": {
-            "type": "string",
-            "nullable": true
-          },
-          "targetProfileName": {
-            "type": "string",
-            "nullable": true
-          },
-          "trigger": {
-            "type": "string",
-            "enum": [
-              "manual",
-              "api",
-              "schedule",
-              "webhook"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "queued",
-              "running",
-              "success",
-              "failed",
-              "canceled"
-            ]
-          },
-          "startedAt": {
-            "type": "string",
-            "nullable": true
-          },
-          "completedAt": {
-            "type": "string",
-            "nullable": true
-          },
-          "error": {
-            "type": "string",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string"
-          },
-          "stepCount": {
-            "type": "number"
-          },
-          "completedSteps": {
-            "type": "number"
-          },
-          "failedSteps": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "id",
-          "automationId",
-          "targetDeviceId",
-          "targetProfileMode",
-          "targetProfileName",
-          "trigger",
-          "status",
-          "startedAt",
-          "completedAt",
-          "error",
-          "createdAt",
-          "stepCount",
-          "completedSteps",
-          "failedSteps"
         ]
       },
       "PullContainerImageDto": {
@@ -18127,6 +18379,23 @@
           "volumes"
         ]
       },
+      "SchedulePreviewDto": {
+        "type": "object",
+        "properties": {
+          "timeZone": {
+            "type": "string",
+            "example": "Europe/Warsaw"
+          },
+          "nextRunAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "timeZone",
+          "nextRunAt"
+        ]
+      },
       "ScheduledTaskActionDto": {
         "type": "object",
         "properties": {
@@ -18523,172 +18792,85 @@
           "services"
         ]
       },
-      "SchedulePreviewDto": {
+      "OrchestratorErrorResponseDto": {
         "type": "object",
         "properties": {
-          "timeZone": {
-            "type": "string",
-            "example": "Europe/Warsaw"
-          },
-          "nextRunAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "timeZone",
-          "nextRunAt"
-        ]
-      },
-      "WorkflowRunHistoryPageDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AutomationRunHistoryRowDto"
-            }
-          },
-          "total": {
-            "type": "number"
-          },
-          "page": {
-            "type": "number"
-          },
-          "pageSize": {
-            "type": "number"
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true,
-            "description": "Pass as cursor to read the next page; null on the last page."
-          }
-        },
-        "required": [
-          "items",
-          "total",
-          "page",
-          "pageSize",
-          "nextCursor"
-        ]
-      },
-      "WorkflowRunHistoryQueryDto": {
-        "type": "object",
-        "properties": {
-          "ownerUserId": {
-            "type": "string",
-            "example": "user_123"
-          },
-          "page": {
+          "statusCode": {
             "type": "number",
-            "example": 1,
-            "minimum": 1
+            "example": 409
           },
-          "pageSize": {
-            "type": "number",
-            "example": 20,
-            "minimum": 1,
-            "maximum": 100
-          },
-          "q": {
-            "type": "string",
-            "example": "login smoke"
-          },
-          "targetDeviceId": {
-            "type": "string",
-            "example": "app-123"
-          },
-          "sort": {
-            "type": "string",
-            "example": "updatedAt:desc,name:asc"
-          },
-          "status": {
+          "code": {
             "type": "string",
             "enum": [
-              "queued",
-              "running",
-              "success",
-              "failed",
-              "canceled"
+              "validation",
+              "unauthenticated",
+              "forbidden",
+              "not_found",
+              "method_not_allowed",
+              "conflict",
+              "payload_too_large",
+              "rate_limited",
+              "bad_request",
+              "upstream_error",
+              "unavailable",
+              "upstream_timeout",
+              "internal",
+              "application_busy",
+              "application_removing",
+              "application_not_running",
+              "application_state_changed",
+              "application_name_taken",
+              "application_image_forbidden",
+              "apk_unavailable",
+              "apk_blocked",
+              "apk_package_unavailable",
+              "open_app_quota_exceeded",
+              "runtime_file_exists",
+              "network_egress_forbidden",
+              "control_rejected",
+              "control_not_dispatched",
+              "control_outcome_unknown",
+              "container_engine_unavailable",
+              "display_sidecar_unavailable",
+              "display_sidecar_invalid_response",
+              "external_adb_already_registered",
+              "external_adb_attachment_changed",
+              "external_adb_attempt_conflict",
+              "external_adb_broker_unavailable",
+              "external_adb_endpoint_forbidden",
+              "feature_disabled",
+              "feature_unsupported",
+              "feature_read_only",
+              "feature_revision_conflict",
+              "feature_dependency_conflict",
+              "unknown_feature",
+              "workflow_inputs_changed",
+              "webhook_workflow_changed",
+              "webhook_method_not_allowed",
+              "webhook_key_unavailable"
             ]
           },
-          "trigger": {
+          "message": {
             "type": "string",
-            "enum": [
-              "manual",
-              "api",
-              "schedule",
-              "webhook"
-            ]
+            "example": "Wait for the current start to finish."
           },
-          "matchingTargetIds": {
-            "description": "Visible devices whose display names match the search.",
+          "fields": {
+            "example": [
+              "name"
+            ],
             "type": "array",
             "items": {
               "type": "string"
             }
           },
-          "cursor": {
-            "description": "The nextCursor of the previous page. Pages after the first exclude runs that started later; page is ignored.",
-            "type": "string"
+          "retryable": {
+            "type": "boolean"
           }
         },
         "required": [
-          "ownerUserId"
-        ]
-      },
-      "WirelessPairingDto": {
-        "type": "object",
-        "properties": {
-          "method": {
-            "type": "string",
-            "enum": [
-              "qr",
-              "code"
-            ]
-          },
-          "password": {
-            "type": "string",
-            "writeOnly": true
-          },
-          "endpoint": {
-            "type": "string",
-            "description": "Pairing IP address and port for code pairing."
-          },
-          "service": {
-            "type": "string",
-            "description": "Random service instance in the QR code."
-          }
-        },
-        "required": [
-          "method",
-          "password"
-        ]
-      },
-      "WirelessPairingResultDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "waiting",
-              "paired",
-              "not_allowed",
-              "network_blocked",
-              "failed",
-              "busy",
-              "discovery_unavailable"
-            ]
-          },
-          "pairingEndpoint": {
-            "type": "string"
-          },
-          "connectionEndpoint": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "status"
+          "statusCode",
+          "code",
+          "message"
         ]
       }
     }

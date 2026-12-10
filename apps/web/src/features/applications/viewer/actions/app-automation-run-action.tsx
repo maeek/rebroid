@@ -22,7 +22,7 @@ import { useRemoveApplicationProfile } from '@/features/applications/manage/use-
 import { SaveWorkflowShortcut } from '@/features/shortcuts/save-workflow-shortcut'
 import { usePickerOptions } from '@/hooks/use-picker-options'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields, getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
@@ -123,7 +123,7 @@ export const AppAutomationRunAction = ({
     } catch (error) {
       toast({
         title: 'Could not run workflow',
-        description: getDisplayErrorMessage(error, 'Check run history before starting the workflow again.'),
+        ...failureToastFields(error, 'Check run history before starting the workflow again.'),
         variant: 'danger'
       })
     } finally {

@@ -313,7 +313,7 @@ export const DisplayViewerFrame = ({
             void copyDeviceSelection(clipboardSessionId, signal(), prefix).catch(() => {
               if (!lifetime.signal.aborted)
                 toast({
-                  title: 'Could not copy to this browser.',
+                  title: 'Could not copy to this browser',
                   description: 'Choose Read Android clipboard, then Copy to this device.',
                   variant: 'danger'
                 })
@@ -324,11 +324,19 @@ export const DisplayViewerFrame = ({
       onPasteText: clipboardSessionId
         ? text => {
             if (text.length > 64 * 1024) {
-              toast({ title: 'Paste up to 65,536 characters at once.', variant: 'danger' })
+              toast({
+                title: 'Paste is too long',
+                description: 'Paste up to 65,536 characters at once.',
+                variant: 'danger'
+              })
               return
             }
             void requestClipboard(clipboardSessionId, { action: 'paste', text }, signal(), prefix).catch(() =>
-              toast({ title: 'Could not confirm paste. Check the device before retrying.', variant: 'danger' })
+              toast({
+                title: 'Could not confirm paste',
+                description: 'Check the device before retrying.',
+                variant: 'danger'
+              })
             )
           }
         : undefined,

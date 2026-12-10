@@ -12,6 +12,7 @@ import type { ApplicationImageAccess } from '../utils/application-image-access';
 import { AndroidAppsConfigurationService } from './android-apps-configuration.service';
 import { AndroidAppsPowerService } from './android-apps-power.service';
 import { AndroidAppsRemovalService } from './android-apps-removal.service';
+import { errorBody } from '../../../common/errors/error-body';
 
 @Injectable()
 export class AndroidAppsLifecycleService {
@@ -117,7 +118,11 @@ export class AndroidAppsLifecycleService {
   private async runCommand<T>(id: string, operation: () => Promise<T>) {
     if (this.pendingCommands.has(id)) {
       throw new ConflictException(
-        'Another application command is being processed.',
+        errorBody(
+          'application_busy',
+          'Another command for this app is being processed. Try again in a moment.',
+          { retryable: true },
+        ),
       );
     }
     this.pendingCommands.add(id);

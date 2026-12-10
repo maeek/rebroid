@@ -70,6 +70,8 @@ export type DataGridSelectionState = {
 export type DataGridRowActivation<TData> = {
   getLabel: (row: TData) => string
   onActivate: (row: TData) => void
+  /** The row whose details are open beside the grid; marked as the current row. */
+  activeId?: string
 }
 
 export type DataGridRowFocus = {

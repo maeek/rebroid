@@ -10,6 +10,10 @@ async function requestBff<T>(url: string, options: RequestInit): Promise<T> {
 
 export const getBff = <T>(url: string, signal?: AbortSignal) => requestBff<T>(url, { cache: 'no-store', signal })
 
+/** Lets the browser revalidate a cached response, for routes that send an ETag. */
+export const getRevalidatedBff = <T>(url: string, signal?: AbortSignal) =>
+  requestBff<T>(url, { cache: 'no-cache', signal })
+
 export const sendBff = <T>(
   url: string,
   body: unknown,

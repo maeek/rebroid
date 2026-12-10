@@ -1,5 +1,4 @@
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
-import { getErrorMessage } from '../../../common/error-message';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
 import { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
@@ -15,6 +14,10 @@ import {
 } from '../../lifecycle/entities/android-app-lifecycle-job.entity';
 import { LifecycleBackgroundJobRunner } from '../../lifecycle/services/lifecycle-background-job-runner.service';
 import { AndroidAppsProvisioningApkService } from './android-apps-provisioning-apk.service';
+import {
+  failureFromError,
+  failureStatusMessage,
+} from '../../common/utils/application-failure';
 
 @Injectable()
 export class AndroidAppsApkInstallLifecycleService {
@@ -41,7 +44,7 @@ export class AndroidAppsApkInstallLifecycleService {
       status: AndroidApplicationStatus.Running,
       lifecycleStage: AndroidApplicationLifecycleStage.ApkInstalling,
       statusMessage,
-      lastError: null,
+      failure: null,
     };
     if (current?.kind === AndroidAppLifecycleJobKind.Recreate) {
       // Keep Recreate reserved and recoverable as a Recreate until APK preparation finishes.
@@ -100,18 +103,19 @@ export class AndroidAppsApkInstallLifecycleService {
         return;
       }
 
-      const message = getErrorMessage(error);
+      const failure = failureFromError(error, 'install_apk');
       this.logger.error(
-        `Background APK install failed for ${applicationId}: ${message}`,
+        `Background APK install failed for ${applicationId}: ${failure.technical}`,
       );
-      await this.transitions.failJob(reservation, message, {
+      await this.transitions.failJob(reservation, failure.technical ?? '', {
         status: AndroidApplicationStatus.Running,
         lifecycleStage: AndroidApplicationLifecycleStage.Error,
-        statusMessage: `APK install failed: ${message}`,
-        lastError: message,
+        statusMessage: failureStatusMessage('install_apk'),
+        failure,
       });
       await this.logs.append(applicationId, 'Background APK install failed', {
-        error: message,
+        code: failure.code,
+        error: failure.technical,
       });
     }
   }
@@ -135,7 +139,7 @@ export class AndroidAppsApkInstallLifecycleService {
       status: AndroidApplicationStatus.Running,
       lifecycleStage: AndroidApplicationLifecycleStage.Ready,
       statusMessage: 'Application is running.',
-      lastError: null,
+      failure: null,
       provisioningCompletedAt: new Date(),
     });
   }

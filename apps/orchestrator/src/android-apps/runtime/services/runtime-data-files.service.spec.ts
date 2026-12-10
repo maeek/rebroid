@@ -18,7 +18,7 @@ describe('RuntimeDataFilesService', () => {
     copyFileToContainer: jest.Mock;
     readFileFromContainer: jest.Mock;
   };
-  let exec: { execInContainerWithOutput: jest.Mock };
+  let exec: { runWithOutput: jest.Mock };
   let service: RuntimeDataFilesService;
   let operations: AndroidAppsRuntimeOperationGate;
 
@@ -28,7 +28,7 @@ describe('RuntimeDataFilesService', () => {
       readFileFromContainer: jest.fn(),
     };
     exec = {
-      execInContainerWithOutput: jest.fn().mockResolvedValue({
+      runWithOutput: jest.fn().mockResolvedValue({
         stdout: '',
         stderr: '',
         exitCode: 0,
@@ -62,10 +62,10 @@ describe('RuntimeDataFilesService', () => {
   });
 
   const command = () =>
-    (exec.execInContainerWithOutput.mock.calls.at(-1)?.[1] as string[])[2];
+    (exec.runWithOutput.mock.calls.at(-1)?.[1] as string[])[2];
 
   it('lists one directory level without recursively counting children', async () => {
-    exec.execInContainerWithOutput.mockResolvedValue({
+    exec.runWithOutput.mockResolvedValue({
       stdout:
         'directory\tPictures\t1700000000\t0\nfile\treadme.txt\t999999999999999\t12\n',
       stderr: '',
@@ -106,7 +106,7 @@ describe('RuntimeDataFilesService', () => {
     });
     expect(command()).toContain('mkdir "$target"');
 
-    exec.execInContainerWithOutput.mockResolvedValueOnce({
+    exec.runWithOutput.mockResolvedValueOnce({
       stdout: 'file\t1700000200\t42',
       stderr: '',
       exitCode: 0,
@@ -122,7 +122,7 @@ describe('RuntimeDataFilesService', () => {
     });
     expect(command()).toContain('mv "$source" "$target"');
 
-    exec.execInContainerWithOutput.mockResolvedValueOnce({
+    exec.runWithOutput.mockResolvedValueOnce({
       stdout: 'directory',
       stderr: '',
       exitCode: 0,
@@ -144,7 +144,7 @@ describe('RuntimeDataFilesService', () => {
     await expect(
       service.renameFile('app-1', '/data/', 'renamed'),
     ).rejects.toBeInstanceOf(ConflictException);
-    expect(exec.execInContainerWithOutput).not.toHaveBeenCalled();
+    expect(exec.runWithOutput).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -153,7 +153,7 @@ describe('RuntimeDataFilesService', () => {
   ])(
     'maps guarded runtime command conflicts (%s)',
     async (exitCode, message) => {
-      exec.execInContainerWithOutput.mockRejectedValue(
+      exec.runWithOutput.mockRejectedValue(
         new ContainerCommandFailedException({
           message: 'command failed',
           command: ['sh'],
@@ -170,7 +170,7 @@ describe('RuntimeDataFilesService', () => {
   );
 
   it('atomically publishes a non-overwrite upload from private staging', async () => {
-    exec.execInContainerWithOutput.mockResolvedValueOnce({
+    exec.runWithOutput.mockResolvedValueOnce({
       stdout: '/data/Documents',
       stderr: '',
       exitCode: 0,
@@ -194,7 +194,7 @@ describe('RuntimeDataFilesService', () => {
       expect.stringMatching(/^\/data\/Documents\/\.rebroid-upload-[0-9a-f-]+$/),
       'report.txt',
     );
-    const scripts = exec.execInContainerWithOutput.mock.calls.map(
+    const scripts = exec.runWithOutput.mock.calls.map(
       (call) => (call[1] as string[])[2],
     );
     expect(scripts[1]).toContain('mkdir -m 700 "$staging_dir"');
@@ -210,7 +210,7 @@ describe('RuntimeDataFilesService', () => {
   });
 
   it('maps a finalization race to conflict and removes upload staging', async () => {
-    exec.execInContainerWithOutput
+    exec.runWithOutput
       .mockResolvedValueOnce({
         stdout: '/data/Documents',
         stderr: '',
@@ -250,7 +250,7 @@ describe('RuntimeDataFilesService', () => {
 
     expect(archive.copyFileToContainer).toHaveBeenCalledTimes(1);
     const cleanupCommand = (
-      exec.execInContainerWithOutput.mock.calls.at(-1)?.[1] as string[]
+      exec.runWithOutput.mock.calls.at(-1)?.[1] as string[]
     )[2];
     expect(cleanupCommand).toContain('rm -rf "$staging_dir"');
   });
@@ -266,7 +266,7 @@ describe('RuntimeDataFilesService', () => {
     })
       .png()
       .toBuffer();
-    exec.execInContainerWithOutput.mockResolvedValue({
+    exec.runWithOutput.mockResolvedValue({
       stdout:
         '/data/Pictures/photo.png\t5|7|13|2026-11-12 10:00:00.012345678 +0000|2026-11-12 10:00:00.012345679 +0000',
       stderr: '',
@@ -293,7 +293,7 @@ describe('RuntimeDataFilesService', () => {
       '/data/Pictures/photo.png',
       { maximumBytes: 25 * 1024 * 1024 },
     );
-    exec.execInContainerWithOutput.mockResolvedValue({
+    exec.runWithOutput.mockResolvedValue({
       stdout:
         '/data/Pictures/photo.png\t5|7|13|2026-11-12 10:00:00.012345678 +0000|2026-11-12 10:00:00.012345680 +0000',
     });
@@ -302,7 +302,7 @@ describe('RuntimeDataFilesService', () => {
   });
 
   it('rejects unsupported preview media', async () => {
-    exec.execInContainerWithOutput.mockResolvedValue({
+    exec.runWithOutput.mockResolvedValue({
       stdout: '/data/document.txt\t1700000400',
       stderr: '',
       exitCode: 0,
@@ -318,13 +318,11 @@ describe('RuntimeDataFilesService', () => {
 
   it('fences a preview already reading a file when a runtime mutation settles', async () => {
     const path = '/data/photo.png';
-    exec.execInContainerWithOutput.mockImplementation(
-      async (_id, args: string[]) => ({
-        stdout: args[2].includes('mv "$source" "$target"')
-          ? 'file\t1700000300\t13'
-          : `${path}\t5|7|13|2026-11-12 10:00:00.012345678 +0000|2026-11-12 10:00:00.012345679 +0000`,
-      }),
-    );
+    exec.runWithOutput.mockImplementation(async (_id, args: string[]) => ({
+      stdout: args[2].includes('mv "$source" "$target"')
+        ? 'file\t1700000300\t13'
+        : `${path}\t5|7|13|2026-11-12 10:00:00.012345678 +0000|2026-11-12 10:00:00.012345679 +0000`,
+    }));
     let startRead!: () => void;
     const started = new Promise<void>((resolve) => {
       startRead = resolve;
@@ -346,7 +344,7 @@ describe('RuntimeDataFilesService', () => {
   });
 
   it('maps the archive read ceiling to a payload-too-large response', async () => {
-    exec.execInContainerWithOutput.mockResolvedValue({
+    exec.runWithOutput.mockResolvedValue({
       stdout: '/data/large.png\t1700000500',
       stderr: '',
       exitCode: 0,
@@ -363,7 +361,7 @@ describe('RuntimeDataFilesService', () => {
   it('rejects an oversized runtime download before base64 encoding', async () => {
     const path = '/data/large.bin';
     const maximumBytes = 25 * 1024 * 1024;
-    exec.execInContainerWithOutput.mockResolvedValue({
+    exec.runWithOutput.mockResolvedValue({
       stdout: path,
       stderr: '',
       exitCode: 0,

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { saveOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { terminalBuildStatuses } from '../model/context-selection'
@@ -50,7 +50,7 @@ export const useActiveImageBuild = (initialJob: ContainerImageBuildJob | null) =
       setActiveJob(job)
       toast({ title: successTitle, variant: 'success' })
     } catch (error) {
-      toast({ title: 'Could not start build', description: getDisplayErrorMessage(error), variant: 'danger' })
+      toast({ title: 'Could not start build', ...failureToastFields(error), variant: 'danger' })
     } finally {
       pending.current = false
       setMutation(null)
@@ -68,7 +68,7 @@ export const useActiveImageBuild = (initialJob: ContainerImageBuildJob | null) =
         toast({ title: 'Build cancelled', variant: 'success' })
       }
     } catch (error) {
-      toast({ title: 'Could not cancel build', description: getDisplayErrorMessage(error), variant: 'danger' })
+      toast({ title: 'Could not cancel build', ...failureToastFields(error), variant: 'danger' })
     } finally {
       pending.current = false
       setMutation(null)
@@ -84,7 +84,7 @@ export const useActiveImageBuild = (initialJob: ContainerImageBuildJob | null) =
     } catch (error) {
       toast({
         title: 'Could not update default image',
-        description: getDisplayErrorMessage(error),
+        ...failureToastFields(error),
         variant: 'danger'
       })
     } finally {

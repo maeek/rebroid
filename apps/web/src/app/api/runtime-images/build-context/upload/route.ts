@@ -12,12 +12,11 @@ export const runtime = 'nodejs'
 
 const maxUploadBytes = 65 * 1024 * 1024 // 65 MB
 const defaultUploadFailureMessage = 'Build context upload failed.'
-const orchestratorTransportPrefix = 'Orchestrator request failed:'
 
 const uploadErrorResponse = (error: unknown) => {
   if (error instanceof PublicActionError) return { status: error.status, message: error.message }
   if (error instanceof OrchestratorRequestError) {
-    if (error.message.startsWith(orchestratorTransportPrefix)) {
+    if (error.details?.transport) {
       return {
         status: 502,
         message: 'Could not reach the orchestrator. Check the runtime service and try again.'

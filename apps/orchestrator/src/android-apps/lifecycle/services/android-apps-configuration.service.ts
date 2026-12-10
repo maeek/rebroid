@@ -45,6 +45,7 @@ import {
   availableCloneName,
   appNameKey,
 } from '../utils/application-names';
+import { errorBody } from '../../../common/errors/error-body';
 
 type ApplicationSettings = Awaited<ReturnType<SettingsService['getSettings']>>;
 
@@ -346,7 +347,11 @@ export class AndroidAppsConfigurationService {
     const app = await this.getAppForProfileChange(id);
     if (this.backgroundJobs.hasWork(id)) {
       throw new ConflictException(
-        'Wait for the active application job before switching profiles.',
+        errorBody(
+          'application_busy',
+          'Wait for the current app operation to finish before switching profiles.',
+          { retryable: true },
+        ),
       );
     }
     await this.runtimePreparation.switchProfile(app, dto);
@@ -375,7 +380,11 @@ export class AndroidAppsConfigurationService {
         }
         if (this.backgroundJobs.hasWork(id)) {
           throw new ConflictException(
-            'Wait for the active application job before changing the attached APK.',
+            errorBody(
+              'application_busy',
+              'Wait for the current app operation to finish before changing the attached APK.',
+              { retryable: true },
+            ),
           );
         }
         return this.transitions.updateConfiguration(id, (stored) => {

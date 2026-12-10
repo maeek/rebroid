@@ -76,6 +76,51 @@ describe('safe server actions', () => {
     })
   })
 
+  it('shows authored orchestrator messages by code and hides the rest', async () => {
+    const { toActionError } = await import('./safe-action')
+    const busy = new OrchestratorRequestError('Wait for the current start to finish, then try again.', 409, 'r', {
+      code: 'application_busy',
+      retryable: true
+    })
+    expect(toActionError(busy, 'r')).toMatchObject({
+      code: 'conflict',
+      message: 'Wait for the current start to finish, then try again.',
+      retryable: true
+    })
+
+    const engine = new OrchestratorRequestError('connect ENOENT /var/run/docker.sock', 503, 'r', {
+      code: 'container_engine_unavailable'
+    })
+    expect(toActionError(engine, 'r', 'Could not start app.').message).toMatch(/^The container engine is unavailable/)
+
+    const generic = new OrchestratorRequestError('UNIQUE constraint failed: android_devices.name', 409, 'r', {
+      code: 'conflict'
+    })
+    expect(toActionError(generic, 'r', 'Could not start app.').message).toBe('Could not start app.')
+  })
+
+  it('separates an unreachable orchestrator from one that answered with a service error', async () => {
+    const { toActionError } = await import('./safe-action')
+    const unreachable = new OrchestratorRequestError('Orchestrator request failed: fetch failed', 502, 'r', {
+      transport: true
+    })
+    expect(toActionError(unreachable, 'r').message).toBe(
+      'Could not reach the orchestrator. Check the runtime service and try again.'
+    )
+
+    const unavailable = new OrchestratorRequestError('Docker is down', 503, 'r', { code: 'unavailable' })
+    expect(toActionError(unavailable, 'r')).toMatchObject({
+      code: 'upstream_unavailable',
+      message: 'A platform service is unavailable. Try again, or ask a platform administrator to check service health.'
+    })
+  })
+
+  it('does not treat a rejected shared secret as an ended user session', async () => {
+    const { toActionError } = await import('./safe-action')
+    const failure = new OrchestratorRequestError('Unauthorized', 401, 'r', { code: 'unauthenticated' })
+    expect(toActionError(failure, 'r').code).toBe('upstream_error')
+  })
+
   it('preserves orchestrator request status without exposing its message', async () => {
     const { runSafeAction } = await import('./safe-action')
 

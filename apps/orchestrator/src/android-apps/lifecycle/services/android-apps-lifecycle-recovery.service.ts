@@ -1,5 +1,10 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { getErrorMessage } from '../../../common/error-message';
+import type { ApplicationFailureOperation } from '../../contracts/application-failure';
+import {
+  applicationFailure,
+  failureStatusMessage,
+} from '../../common/utils/application-failure';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
 import {
@@ -53,15 +58,19 @@ export class AndroidAppsLifecycleRecoveryService implements OnModuleInit {
         await this.transitions.discardJob(job);
         continue;
       }
+      if (job.lastError && this.keepsParkedFailure(app)) {
+        // A failed operation parks its job with the error until the next
+        // command replaces it. Its failure is already recorded on the app.
+        continue;
+      }
       if (job.kind === AndroidAppLifecycleJobKind.Recreate) {
-        const message =
-          'Runtime recreation was interrupted. Start the app or run Recreate again.';
-        await this.transitions.completeJob(job, {
-          status: AndroidApplicationStatus.Error,
-          lifecycleStage: AndroidApplicationLifecycleStage.Error,
-          statusMessage: message,
-          lastError: message,
-        });
+        await this.transitions.completeJob(
+          job,
+          interruptedPatch(
+            'recreate',
+            'Runtime recreation was interrupted by an orchestrator restart.',
+          ),
+        );
         continue;
       }
       if (!this.matchesPersistedState(app, job.kind)) {
@@ -76,14 +85,13 @@ export class AndroidAppsLifecycleRecoveryService implements OnModuleInit {
         !reservedApplicationIds.has(app.id) &&
         this.requiresLifecycleJob(app)
       ) {
-        await this.transitions.markState(app.id, {
-          status: AndroidApplicationStatus.Error,
-          lifecycleStage: AndroidApplicationLifecycleStage.Error,
-          statusMessage:
-            'Interrupted lifecycle state has no persisted job and requires a new command.',
-          lastError:
-            'Lifecycle reservation was missing during startup recovery.',
-        });
+        await this.transitions.markState(
+          app.id,
+          interruptedPatch(
+            orphanedOperation(app),
+            'The lifecycle reservation was missing during startup recovery.',
+          ),
+        );
       }
     }
   }
@@ -135,17 +143,53 @@ export class AndroidAppsLifecycleRecoveryService implements OnModuleInit {
     );
   }
 
+  private keepsParkedFailure(app: AndroidApplication) {
+    return (
+      app.status === AndroidApplicationStatus.Error ||
+      app.lifecycleStage === AndroidApplicationLifecycleStage.Error
+    );
+  }
+
   private async failInconsistentJob(
     app: AndroidApplication,
     job: AndroidAppLifecycleJob,
   ) {
-    const message = `Persisted ${job.kind} job does not match application state ${app.status}/${app.lifecycleStage}.`;
-    this.logger.warn(`${message} (${app.id})`);
-    await this.transitions.completeJob(job, {
-      status: AndroidApplicationStatus.Error,
-      lifecycleStage: AndroidApplicationLifecycleStage.Error,
-      statusMessage: message,
-      lastError: message,
-    });
+    const technical = `Persisted ${job.kind} job did not match application state ${app.status}/${app.lifecycleStage} after a restart.`;
+    this.logger.warn(`${technical} (${app.id})`);
+    await this.transitions.completeJob(
+      job,
+      interruptedPatch(jobOperations[job.kind], technical),
+    );
   }
 }
+
+const jobOperations: Record<
+  AndroidAppLifecycleJobKind,
+  ApplicationFailureOperation
+> = {
+  [AndroidAppLifecycleJobKind.Provision]: 'provision',
+  [AndroidAppLifecycleJobKind.Start]: 'start',
+  [AndroidAppLifecycleJobKind.Recreate]: 'recreate',
+  [AndroidAppLifecycleJobKind.InstallApk]: 'install_apk',
+  [AndroidAppLifecycleJobKind.Remove]: 'remove',
+};
+
+const orphanedOperation = (
+  app: AndroidApplication,
+): ApplicationFailureOperation => {
+  if (app.status === AndroidApplicationStatus.Removing) return 'remove';
+  if (app.lifecycleStage === AndroidApplicationLifecycleStage.ApkInstalling) {
+    return 'install_apk';
+  }
+  return app.provisioningCompletedAt ? 'start' : 'provision';
+};
+
+const interruptedPatch = (
+  operation: ApplicationFailureOperation,
+  technical: string,
+) => ({
+  status: AndroidApplicationStatus.Error,
+  lifecycleStage: AndroidApplicationLifecycleStage.Error,
+  statusMessage: failureStatusMessage(operation),
+  failure: applicationFailure('lifecycle_interrupted', operation, technical),
+});

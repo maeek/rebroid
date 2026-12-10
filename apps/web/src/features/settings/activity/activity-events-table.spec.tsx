@@ -1,4 +1,5 @@
 import { act, fireEvent, render as renderBase, screen, within } from '@testing-library/react'
+import { useRouter } from 'next/navigation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { purgeAllAuditEventsAction } from '@/server/audit/actions'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
@@ -8,7 +9,7 @@ import { previewActivityProps } from './activity-preview-data'
 const render = (ui: Parameters<typeof renderBase>[0], options?: Parameters<typeof renderBase>[1]) =>
   renderBase(ui, { wrapper: QueryClientWrapper, ...options })
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ useRouter: vi.fn(() => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() })) }))
 vi.mock('@/server/audit/actions', () => ({ purgeAllAuditEventsAction: vi.fn(), saveAuditRetentionAction: vi.fn() }))
 
 beforeEach(() => vi.clearAllMocks())
@@ -28,8 +29,54 @@ describe('audit log workspace', () => {
     expect(within(inspector).getByText('trigger-8646f9d2-2b10-4be0-a960-33792a0618fb')).toBeVisible()
     expect(within(inspector).getByText('192.0.2.10')).toBeVisible()
     expect(within(inspector).getByText('Example browser')).toBeVisible()
+    expect(within(inspector).getByText('Alex Morgan updated Nightly inventory sync')).toBeVisible()
+    expect(within(inspector).getByText('{"frequency":"daily","time":"03:00"}')).toBeVisible()
+    fireEvent.click(within(inspector).getByRole('radio', { name: 'JSON' }))
     expect(within(inspector).getByRole('region', { name: 'Event data JSON' })).toHaveTextContent('03:00')
     expect(within(inspector).getByRole('button', { name: 'Copy Action' })).toBeInTheDocument()
+  })
+
+  it('steps through events from the inspector and filters by the event actor', async () => {
+    const push = vi.fn()
+    vi.mocked(useRouter).mockReturnValue({ push, refresh: vi.fn(), prefetch: vi.fn() } as never)
+    render(<ActivityEventsTable {...previewActivityProps} />)
+    fireEvent.keyDown(screen.getByRole('row', { name: 'Inspect Update trigger by Alex Morgan' }), { key: 'Enter' })
+    const inspector = await screen.findByRole('dialog', { name: 'Update trigger' })
+    expect(within(inspector).getByText('Event 42 · 1 of 4')).toBeVisible()
+    expect(within(inspector).getByRole('button', { name: 'Previous event' })).toBeDisabled()
+    fireEvent.click(within(inspector).getByRole('button', { name: 'Next event' }))
+    expect(await within(inspector).findByText(/· 2 of 4$/)).toBeVisible()
+    expect(within(inspector).getByRole('button', { name: 'Previous event' })).toBeEnabled()
+    fireEvent.click(within(inspector).getByRole('button', { name: 'Previous event' }))
+    fireEvent.click(await within(inspector).findByRole('button', { name: 'Events by Alex Morgan' }))
+    expect(push).toHaveBeenCalledWith(expect.stringContaining('actor=alex'), { scroll: false })
+  })
+
+  it('docks the inspector beside a wide table and marks the open row', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private readonly callback: ResizeObserverCallback) {}
+        observe() {
+          this.callback([{ contentRect: { width: 1200 } } as ResizeObserverEntry], this as never)
+        }
+        disconnect() {}
+      }
+    )
+    try {
+      render(<ActivityEventsTable {...previewActivityProps} />)
+      const row = screen.getByRole('row', { name: 'Inspect Update trigger by Alex Morgan' })
+      fireEvent.keyDown(row, { key: 'Enter' })
+      const panel = await screen.findByRole('complementary', { name: 'Event details' })
+      expect(within(panel).getByRole('heading', { name: 'Update trigger' })).toBeVisible()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(row).toHaveAttribute('aria-current', 'true')
+      fireEvent.keyDown(panel, { key: 'Escape' })
+      expect(screen.queryByRole('complementary', { name: 'Event details' })).not.toBeInTheDocument()
+      expect(row).not.toHaveAttribute('aria-current')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('labels filters on their interactive inputs and supports searchable actions', async () => {

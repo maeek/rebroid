@@ -18,6 +18,10 @@ import { DOCKER_PLATFORM_CONTAINERS } from '../contracts/docker-platform-contain
 
 import { DOCKER_GAPPS_WORKER } from '../contracts/docker-gapps-worker.port';
 import { DockerGappsWorkerService } from './services/docker-gapps-worker.service';
+import { DockerDeviceRuntimeObservationService } from './services/docker-device-runtime-observation.service';
+import { DEVICE_RUNTIME_OBSERVATION } from '../../device-runtime/contracts/device-runtime-observation.port';
+import { DEVICE_GUEST_SHELL } from '../../device-runtime/contracts/device-guest-shell.port';
+import { DockerDeviceGuestShellService } from './services/docker-device-guest-shell.service';
 
 @Module({
   imports: [
@@ -35,6 +39,13 @@ import { DockerGappsWorkerService } from './services/docker-gapps-worker.service
     DockerContainerLifecycleService,
     DockerContainerProvisioningService,
     DockerPlatformContainersService,
+    DockerDeviceRuntimeObservationService,
+    DockerDeviceGuestShellService,
+    { provide: DEVICE_GUEST_SHELL, useExisting: DockerDeviceGuestShellService },
+    {
+      provide: DEVICE_RUNTIME_OBSERVATION,
+      useExisting: DockerDeviceRuntimeObservationService,
+    },
     {
       provide: DOCKER_CONTAINER_ARCHIVE,
       useExisting: DockerContainerArchiveService,
@@ -58,6 +69,8 @@ import { DockerGappsWorkerService } from './services/docker-gapps-worker.service
     },
   ],
   exports: [
+    DEVICE_RUNTIME_OBSERVATION,
+    DEVICE_GUEST_SHELL,
     DOCKER_GAPPS_WORKER,
     DockerContainerArchiveService,
     DockerContainerExecService,

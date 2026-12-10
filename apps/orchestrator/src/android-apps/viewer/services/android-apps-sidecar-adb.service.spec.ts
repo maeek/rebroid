@@ -2,6 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
 import { AndroidAppsSidecarAdbService } from './android-apps-sidecar-adb.service';
+import { missingDeviceRuntime } from '../../../device-runtime/contracts/device-runtime-observation.port';
 
 describe('AndroidAppsSidecarAdbService UI text deadline', () => {
   const deferred = <T>() => {
@@ -74,9 +75,13 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
     const gate = new AndroidAppsRuntimeOperationGate(
       { getStored: async () => target } as never,
       {
-        inspectContainer: async () => ({
-          Id: target.containerId,
-          State: { Running: true, StartedAt: target.containerStartedAt },
+        observe: async () => ({
+          ...missingDeviceRuntime,
+          exists: true,
+          identityVerified: true,
+          running: true,
+          phase: 'running',
+          startedAt: target.containerStartedAt,
         }),
       } as never,
     );

@@ -7,7 +7,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { failureToastFields } from '@/lib/error-utils'
 import { beginMfaSetupAction, confirmMfaSetupAction } from '@/server/users/actions/mfa-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { AuthPanel } from './auth-panel'
@@ -27,7 +27,7 @@ export function MfaSetupPanel() {
       setMfaPassword('')
       setMfaCode('')
     } catch (error) {
-      toast({ title: 'Could not start MFA setup', description: getDisplayErrorMessage(error), variant: 'danger' })
+      toast({ title: 'Could not start MFA setup', ...failureToastFields(error), variant: 'danger' })
     } finally {
       setIsUpdatingMfa(false)
     }
@@ -42,7 +42,7 @@ export function MfaSetupPanel() {
       setRecoveryCodes(result.recoveryCodes)
       toast({ title: 'Multi-factor authentication enabled', variant: 'success' })
     } catch (error) {
-      toast({ title: 'Could not enable MFA', description: getDisplayErrorMessage(error), variant: 'danger' })
+      toast({ title: 'Could not enable MFA', ...failureToastFields(error), variant: 'danger' })
     } finally {
       setIsUpdatingMfa(false)
     }

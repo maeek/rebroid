@@ -1,4 +1,4 @@
-import { ContainerRuntimeState } from '../../../docker/docker.types';
+import type { DeviceRuntimeState } from '../../../device-runtime/contracts/device-runtime-observation.port';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 
@@ -14,7 +14,7 @@ export const stoppedStatusMessage = (app: AndroidApplication) => {
 
 export const containerExitedMessage = (
   app: AndroidApplication,
-  runtimeState: ContainerRuntimeState,
+  runtimeState: DeviceRuntimeState,
 ) => {
   const status = runtimeState.status ?? 'exited';
   const exitCode =

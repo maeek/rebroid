@@ -20,7 +20,7 @@ describe('application detail refresh', () => {
   const state = {
     updatedAt: '2026-11-20T12:00:00.000Z',
     status: { message: 'ADB timed out at 192.0.2.2', detail: null, progress: null },
-    errors: { lastError: null, application: null }
+    errors: { failure: null }
   }
   const refresh = (known = `${revision}.0`) =>
     GET(new Request(`https://rebroid.example/api/bff/devices/${id}/detail?revision=${known}`), {

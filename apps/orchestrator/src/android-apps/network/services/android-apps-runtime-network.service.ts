@@ -1,6 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { setTimeout as delay } from 'node:timers/promises';
-import { NetworkIsolationService } from '../../../network-isolation/network-isolation.service';
 import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
 import { AppliedNetworkPolicy } from '../../../network-policy/types/network-policy.types';
 import { getErrorMessage } from '../../../common/error-message';
@@ -8,6 +7,14 @@ import {
   DOCKER_CONTAINER_LIFECYCLE,
   type DockerContainerLifecyclePort,
 } from '../../../docker/contracts/docker-container-lifecycle.port';
+import {
+  DOCKER_NETWORK_RUNTIME,
+  type DockerNetworkRuntimePort,
+} from '../../../docker/contracts/docker-network-runtime.port';
+import {
+  DOCKER_RESOURCE_RUNTIME,
+  type DockerResourceRuntimePort,
+} from '../../../docker/contracts/docker-resource-runtime.port';
 import { AndroidApplication } from '../../android-application.entity';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
 import { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
@@ -19,30 +26,33 @@ export class AndroidAppsRuntimeNetworkService {
   private readonly logger = new Logger(AndroidAppsRuntimeNetworkService.name);
 
   constructor(
-    private readonly networkIsolation: NetworkIsolationService,
     private readonly networkPolicy: NetworkPolicyService,
     private readonly logs: AndroidAppsLogService,
     private readonly writer: AndroidAppsStateWriter,
     private readonly viewerNetwork: AndroidAppsViewerNetworkService,
     @Inject(DOCKER_CONTAINER_LIFECYCLE)
     private readonly containers: DockerContainerLifecyclePort,
+    @Inject(DOCKER_NETWORK_RUNTIME)
+    private readonly networks: DockerNetworkRuntimePort,
+    @Inject(DOCKER_RESOURCE_RUNTIME)
+    private readonly resources: DockerResourceRuntimePort,
   ) {}
 
-  /** Creates the app network boundary. Viewer support attaches lazily when needed. */
+  /**
+   * Creates the app's isolated network, and its data volume when the profile
+   * persists. Viewer support attaches lazily when needed.
+   */
   async createRuntimeBoundary(app: AndroidApplication) {
-    await this.networkIsolation.createRuntimeBoundary(
-      app.id,
-      app.profileMode === ApplicationProfileMode.Persistent,
-      {
-        networkName: app.networkName,
-        volumeName: app.volumeName,
-      },
-    );
+    if (app.profileMode === ApplicationProfileMode.Persistent) {
+      await this.resources.createVolume(app.id, app.volumeName);
+    }
+    await this.networks.createIsolatedNetwork(app.id, app.networkName);
+    await this.attachRuntimeSupport(app);
   }
 
   /** Reattaches control-plane support. Viewer support attaches lazily when needed. */
   async attachRuntimeSupport(app: AndroidApplication) {
-    await this.networkIsolation.connectOrchestrator(app.networkName);
+    await this.networks.connectOrchestratorToNetwork(app.networkName);
   }
 
   /** Releases viewer network support before deleting the app network. */

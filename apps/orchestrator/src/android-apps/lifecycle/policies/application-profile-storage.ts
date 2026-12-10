@@ -1,4 +1,4 @@
-import { runtimeResourceNames } from '../../../network-isolation/runtime-resource-names';
+import { runtimeResourceNames } from '../../common/utils/runtime-resource-names';
 import { selectApplicationProfile } from '../../common/utils/application-profile-selection';
 import { parseSavedProfiles } from '../../common/utils/android-apps-profile-history.utils';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';

@@ -1,17 +1,14 @@
 import { Section } from '@/components/ui/section'
 import { Visible } from '@/components/ui/visible'
+import { failureCodeLabel, failureOperationLabel } from '@/shared/model/failures/application-failure'
 import { AppInfoRow } from './app-info-row'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
-type ApplicationError = NonNullable<AppDefinition['applicationError']>
+type ApplicationFailure = NonNullable<AppDefinition['failure']>
 
 const getApkName = (app?: AppDefinition) => app?.apkOriginalName ?? 'No APK uploaded'
 
 const getApkCopyValue = (app?: AppDefinition) => app?.apkOriginalName ?? undefined
-
-const getLastError = (app?: AppDefinition) => app?.lastError ?? undefined
-
-const getApplicationError = (app?: AppDefinition) => app?.applicationError ?? undefined
 
 const OptionalArtifactRow = ({
   label,
@@ -31,52 +28,29 @@ const OptionalArtifactRow = ({
   </Visible>
 )
 
-const ApplicationErrorCodeRow = ({ error }: { error?: ApplicationError }) => {
-  if (!error) {
-    return null
-  }
-
+const ApplicationFailureRows = ({ failure }: { failure?: ApplicationFailure }) => {
+  if (!failure) return null
+  const exitCode = failure.exitCode === null ? undefined : String(failure.exitCode)
   return (
-    <AppInfoRow
-      label='Error code'
-      value={`${error.code} (${error.phase})`}
-      copyValue={`${error.code}:${error.phase}`}
-    />
+    <>
+      <AppInfoRow
+        label='Last failure'
+        value={`${failureCodeLabel(failure.code)} during ${failureOperationLabel(failure.operation).toLowerCase()}`}
+        copyValue={`${failure.code}:${failure.operation}`}
+      />
+      <OptionalArtifactRow
+        label='Exit code'
+        value={exitCode}
+      />
+      <OptionalArtifactRow
+        label='Technical message'
+        value={failure.technical ?? undefined}
+      />
+    </>
   )
 }
-
-const ApplicationErrorExitCodeRow = ({ error }: { error?: ApplicationError }) => {
-  const exitCode = error?.exitCode
-
-  if (exitCode === null || exitCode === undefined) {
-    return null
-  }
-
-  return (
-    <AppInfoRow
-      label='Exit code'
-      value={String(exitCode)}
-      copyValue={String(exitCode)}
-    />
-  )
-}
-
-const ApplicationErrorRows = ({ error }: { error?: ApplicationError }) => (
-  <>
-    <Visible when={error}>
-      <ApplicationErrorCodeRow error={error} />
-    </Visible>
-    <ApplicationErrorExitCodeRow error={error} />
-    <OptionalArtifactRow
-      label='Hint'
-      value={error?.hint ?? undefined}
-    />
-  </>
-)
 
 export const AppInfoArtifactsSection = ({ app }: { app?: AppDefinition }) => {
-  const applicationError = getApplicationError(app)
-
   return (
     <Section
       surface='plain'
@@ -89,11 +63,7 @@ export const AppInfoArtifactsSection = ({ app }: { app?: AppDefinition }) => {
         value={getApkName(app)}
         copyValue={getApkCopyValue(app)}
       />
-      <OptionalArtifactRow
-        label='Last error'
-        value={getLastError(app)}
-      />
-      <ApplicationErrorRows error={applicationError} />
+      <ApplicationFailureRows failure={app?.failure ?? undefined} />
     </Section>
   )
 }

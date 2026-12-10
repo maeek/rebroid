@@ -24,17 +24,6 @@ export interface ApplicationContainerSpec {
   optionalDevices?: string[];
 }
 
-export interface ContainerRuntimeState {
-  exists: boolean;
-  running: boolean;
-  status: string | null;
-  exitCode: number | null;
-  oomKilled: boolean;
-  error: string | null;
-  startedAt?: string | null;
-  finishedAt: string | null;
-}
-
 interface ManagedContainerResourceUsage {
   cpuUsagePercent: number;
   memoryUsageBytes: number;

@@ -1,4 +1,4 @@
-import { runtimeResourceNames } from '../../../network-isolation/runtime-resource-names';
+import { runtimeResourceNames } from '../../common/utils/runtime-resource-names';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { RedroidRuntimeConfigService } from '../../../config/redroid-runtime-config.service';
 import { DockerEngineConfigService } from '../../../config/docker-engine-config.service';
@@ -77,7 +77,7 @@ export class AndroidApplicationFactory {
       lastStoppedAt: null,
       provisioningStartedAt: null,
       provisioningCompletedAt: null,
-      lastError: null,
+      failure: null,
     };
   }
 

@@ -9,6 +9,7 @@ import type {
   DockerNetworkConnectObservation,
   DockerNetworkRuntimePort,
 } from '../../contracts/docker-network-runtime.port';
+import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 
 @Injectable()
 export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
@@ -190,7 +191,13 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
           }
         },
         `Connect container ${containerId} to network ${networkName}`,
-        options,
+        {
+          ...options,
+          resources: [
+            dockerResource.network(networkName),
+            dockerResource.container(containerId),
+          ],
+        },
       );
     } catch (error) {
       if (!dispatched) throw error;
@@ -241,6 +248,12 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
             Force: true,
           }),
         `Disconnect container ${containerId} from network ${networkName}`,
+        {
+          resources: [
+            dockerResource.network(networkName),
+            dockerResource.container(containerId),
+          ],
+        },
       );
     } catch (error) {
       if (this.engine.isDockerNotFound(error)) return;
@@ -286,6 +299,12 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
       await this.engine.mutate(
         () => this.engine.docker.getNetwork(inspect.Id).remove(),
         `Remove network ${networkName}`,
+        {
+          resources: [
+            dockerResource.network(networkName),
+            dockerResource.network(inspect.Id),
+          ],
+        },
       );
     } catch (error) {
       if (!this.engine.isDockerNotFound(error)) {
@@ -342,6 +361,7 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
           Labels: this.engine.labels(applicationId, 'network'),
         }),
       `Create network ${networkName}`,
+      { resources: [dockerResource.network(networkName)] },
     );
   }
 
@@ -377,6 +397,7 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
     await this.engine.mutate(
       () => network.remove(),
       `Remove stale network ${networkName}`,
+      { resources: [dockerResource.network(networkName)] },
     );
     return this.createNetwork(applicationId, networkName);
   }

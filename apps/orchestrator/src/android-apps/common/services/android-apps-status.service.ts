@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AndroidApplication } from '../../android-application.entity';
 import { parseImagePullProgress } from '../utils/android-apps-status.utils';
-import { deriveApplicationError } from '../utils/android-apps-error-status.utils';
 import { deriveNetworkPolicyResult } from '../utils/android-apps-network-policy-result.utils';
 import { deriveStatusDetail } from '../utils/android-apps-status-detail.utils';
 import {
@@ -17,7 +16,6 @@ export class AndroidAppsStatusService {
       app.lifecycleStage,
     );
     app.networkPolicyResult = deriveNetworkPolicyResult(app);
-    app.applicationError = deriveApplicationError(app);
     app.statusDetail = deriveStatusDetail(app);
     return app;
   }
@@ -28,7 +26,7 @@ export class AndroidAppsStatusService {
 
   containerExitedMessage(
     app: AndroidApplication,
-    runtimeState: import('../../../docker/docker.types').ContainerRuntimeState,
+    runtimeState: import('../../../device-runtime/contracts/device-runtime-observation.port').DeviceRuntimeState,
   ) {
     return containerExitedMessage(app, runtimeState);
   }
