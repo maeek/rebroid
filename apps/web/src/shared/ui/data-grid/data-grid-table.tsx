@@ -22,6 +22,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { cn } from '@/lib/utils'
 import { useCoarsePointer } from '@/shared/ui/use-coarse-pointer'
 import { useListVirtualizer } from '@/shared/ui/use-list-virtualizer'
+import { useRegisterClearSelection } from './data-grid-clear-selection'
 import { DataGridColumnResize } from './data-grid-column-resize'
 import { DataGridEmptyState, DataGridEmptyContext } from './data-grid-empty-state'
 import { DataGridFilteredFooter } from './data-grid-filtered-footer'
@@ -398,6 +399,14 @@ export const DataGridTable = <TData,>({
   // A loading grid that will offer selection takes the touch layout now, so columns and rows do not move on load.
   const touchSelectionPlaceholder = Boolean(coarsePointer && loading && (selection || loading.selectable))
   const selecting = Boolean(selection?.selectedIds.size) || Boolean(touchSelection && selectMode)
+  useRegisterClearSelection(
+    selection
+      ? () => {
+          selection.onSelectedIdsChange(new Set())
+          setSelectMode(false)
+        }
+      : undefined
+  )
   const longPress = useRef<{ timer?: number; x: number; y: number; fired: boolean }>({ x: 0, y: 0, fired: false })
   const toggleSelected = (id: string) => {
     if (!selection || selection.disabled || selection.canSelectId?.(id) === false) return

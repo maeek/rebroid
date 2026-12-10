@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { DataGrid } from './data-grid'
 import { DataGridEmptyState } from './data-grid-empty-state'
 import { DataGridSelectionSlot } from './data-grid-selection-bar'
 import { DataGridWorkspace } from './data-grid-workspace'
@@ -120,5 +122,35 @@ describe('DataGridWorkspace', () => {
     expect(onRemove).toHaveBeenCalledOnce()
     expect(screen.getByText('2 selected')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Stop selected' })).toBeTruthy()
+  })
+
+  it('clears the grid selection from the floating bar, which gives the mobile navigation back', () => {
+    const SelectableGrid = () => {
+      const [selectedIds, setSelectedIds] = useState(new Set(['a']))
+      return (
+        <DataGridWorkspace
+          search=''
+          searchPlaceholder='Search rows'
+          onSearchChange={() => undefined}
+          onSearch={() => undefined}
+          selectedCount={selectedIds.size}
+          bulkActions={<button type='button'>Stop selected</button>}
+        >
+          <DataGrid
+            columns={[{ accessorKey: 'name', header: 'Name' }]}
+            data={[{ id: 'a', name: 'Alpha' }]}
+            getRowId={row => row.id}
+            selection={{ selectedIds, onSelectedIdsChange: setSelectedIds }}
+          />
+        </DataGridWorkspace>
+      )
+    }
+    render(<SelectableGrid />)
+
+    const bar = screen.getByRole('group', { name: 'Selection actions' })
+    expect(bar).toHaveAttribute('data-mobile-chrome-takeover')
+    fireEvent.click(within(bar).getByRole('button', { name: 'Clear selection' }))
+    expect(screen.queryByText('1 selected')).toBeNull()
+    expect(bar).not.toHaveAttribute('data-mobile-chrome-takeover')
   })
 })

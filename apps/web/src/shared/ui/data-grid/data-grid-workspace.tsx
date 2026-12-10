@@ -12,6 +12,7 @@ import {
   useWorkspaceSearchScope,
   type LocalSearchItem
 } from '@/shared/ui/workspace-search/search-context'
+import { DataGridClearSelectionContext, useClearSelectionHandle } from './data-grid-clear-selection'
 import { DataGridEmptyContext } from './data-grid-empty-state'
 import { DataGridFilterSheetContent, DataGridFilterTrigger } from './data-grid-filter-controls'
 import { DataGridFilterSummary } from './data-grid-filter-summary'
@@ -144,6 +145,7 @@ export const DataGridWorkspace = ({
     : activeFilters
   const filterCount = activeFilters.length + Number(Boolean(appliedSearch.trim()))
   const hasSelection = selectionMode || selectedCount > 0
+  const clearSelection = useClearSelectionHandle()
   const compact = toolbarLayout === 'compact'
   const scopeName = searchPlaceholder.replace(/^Search\s+/i, '')
   const { anchorRef, filterHost } = useWorkspaceSearchScope({
@@ -248,25 +250,28 @@ export const DataGridWorkspace = ({
                 count={selectedCount}
                 sticky={stickyMobileSelection}
                 floating
+                onClear={() => clearSelection.current?.()}
               >
                 {bulkActions}
               </DataGridSelectionBar>
             ) : null
           }
         >
-          <SearchGridContext.Provider value={anchorRef}>
-            <div className='relative grid min-w-0 gap-3'>
-              {updating && !disabled ? (
-                <div
-                  role='status'
-                  className='pointer-events-none absolute inset-x-0 bottom-full mb-1 h-0.5 rounded-full bg-primary/60 motion-safe:animate-pulse'
-                >
-                  <span className='sr-only'>Updating results…</span>
-                </div>
-              ) : null}
-              {children}
-            </div>
-          </SearchGridContext.Provider>
+          <DataGridClearSelectionContext.Provider value={clearSelection}>
+            <SearchGridContext.Provider value={anchorRef}>
+              <div className='relative grid min-w-0 gap-3'>
+                {updating && !disabled ? (
+                  <div
+                    role='status'
+                    className='pointer-events-none absolute inset-x-0 bottom-full mb-1 h-0.5 rounded-full bg-primary/60 motion-safe:animate-pulse'
+                  >
+                    <span className='sr-only'>Updating results…</span>
+                  </div>
+                ) : null}
+                {children}
+              </div>
+            </SearchGridContext.Provider>
+          </DataGridClearSelectionContext.Provider>
         </DataGridSelectionContext.Provider>
       </DataGridEmptyContext.Provider>
     </Container>
