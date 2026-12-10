@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="apps/web/public/rebroid-icon-192.png" width="88" alt="Rebroid logo">
+
 # Rebroid
 
 **Run Android apps on your own Linux host and control them from your browser.**
@@ -7,9 +9,9 @@
 [![Latest release](https://img.shields.io/github/v/release/maeek/rebroid?include_prereleases&sort=semver)](https://github.com/maeek/rebroid/releases)
 [![Release images](https://img.shields.io/github/actions/workflow/status/maeek/rebroid/publish-images.yml?label=images)](https://github.com/maeek/rebroid/actions/workflows/publish-images.yml)
 
-![Rebroid with a live Android tablet beside a running workflow’s summary](docs/images/viewer.webp)
+[Quick start](#quick-start) · [Tour](#tour) · [Features](#features) · [FAQ](#faq) · [Documentation](#documentation)
 
-[Quick start](#quick-start) · [Features](#features) · [Screenshots](#screenshots) · [FAQ](#faq) · [Documentation](#documentation)
+<img src="docs/images/overview.webp" alt="Rebroid overview with live thumbnails of five Android devices, recent activity, workflow runs and host capacity">
 
 </div>
 
@@ -22,6 +24,86 @@ It's built for testing apps, reaching Android-only tools remotely, and running d
 > [!WARNING]
 > Rebroid is in pre-release. An update can require starting with a clean database, so check [Stored state](docs/operations.md#stored-state) and back up before updating.
 
+## Tour
+
+### 📱 A live Android screen in your browser
+
+Open any device and its screen sits beside its tabs. Tap, type with your own keyboard layout, share the clipboard and hear sound while you browse files, change settings or review workflow runs. Go fullscreen or pop the screen out into its own window.
+
+<img src="docs/images/live-screen.webp" alt="Device page with the internal storage file browser next to the device’s live screen and its control bar">
+
+### 🪟 Mini-player that follows you
+
+Leave the device page and the screen follows you in a mini-player. Move it, resize it or collapse it, keep using the device's buttons, and jump back to the full viewer in one click.
+
+<img src="docs/images/mini-player.webp" alt="Container details page with the device’s live screen floating in a mini-player in the corner">
+
+### ⚙️ Workflows that tap, type and check for you
+
+Build a workflow in the visual editor or as YAML and switch between them at any time. Run it on demand, on a schedule or from a webhook, and follow every step in the run timeline.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/workflow-editor.webp" alt="Visual workflow editor with a step sequence and the selected step’s settings"></td>
+    <td width="50%"><img src="docs/images/workflow-yaml.webp" alt="YAML view of the same workflow"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Visual editor</b> · arrange steps and configure each one</td>
+    <td align="center"><b>YAML</b> · the same workflow as text, ready to export</td>
+  </tr>
+</table>
+
+Optional AI can draft a workflow from a description, or operate a device from a text prompt. You review every generated step before saving.
+
+<details>
+<summary><b>Draft a workflow with AI</b></summary>
+<br>
+<p align="center"><img src="docs/images/ai-workflow-draft.webp" alt="Draft workflow with AI dialog showing a prompt and a ready draft" width="420"></p>
+</details>
+
+### 🧰 Everything else
+
+<table>
+  <tr>
+    <td width="50%"><b>Device configuration</b><br>Swap the APK, Android image, screen size and resource limits.</td>
+    <td width="50%"><b>Outbound network access</b><br>Allow any destination or only the ones you approve, per device.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/device-configuration.webp" alt="Device configuration tab with APK, Android image, display and resource limit settings"></td>
+    <td><img src="docs/images/device-network.webp" alt="Device network tab with firewall enforcement status and the network access choice"></td>
+  </tr>
+  <tr>
+    <td><b>System health</b><br>Host resources, device capacity and the services Rebroid depends on.</td>
+    <td><b>Container terminal</b><br>A shell inside a device container, with quick commands.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/system-health.webp" alt="System health page with CPU, memory and service status"></td>
+    <td><img src="docs/images/container-terminal.webp" alt="Terminal connected to a device container with quick command buttons"></td>
+  </tr>
+  <tr>
+    <td><b>Feature management</b><br>Turn workflows, AI, streaming, external devices and more on or off.</td>
+    <td><b>Maintenance tasks</b><br>Scheduled Docker cleanup, data retention and integrity checks.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/feature-management.webp" alt="Feature management page with switches for platform capabilities"></td>
+    <td><img src="docs/images/maintenance-tasks.webp" alt="Maintenance tasks table with schedules and Run now actions"></td>
+  </tr>
+  <tr>
+    <td><b>Audit log</b><br>Every administrative and device action, with filters and CSV export.</td>
+    <td><b>Android defaults</b><br>Runtime image, GPU rendering, idle timeout and cleanup for every device.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/audit-log.webp" alt="Audit log table of events with actor, target and outcome"></td>
+    <td><img src="docs/images/android-defaults.webp" alt="Android defaults settings page with runtime image, rendering and lifecycle options"></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>Container details</b></summary>
+<br>
+<img src="docs/images/container-overview.webp" alt="Container details page with live CPU, memory and network graphs and runtime information">
+</details>
+
 ## Features
 
 | Area              | Highlights                                                                                             |
@@ -32,22 +114,7 @@ It's built for testing apps, reaching Android-only tools remotely, and running d
 | **Workflows**     | Visual or YAML editor; run on demand, on a schedule or from a webhook; full run timeline               |
 | **AI (optional)** | An agent that operates a device from a text prompt, and AI-drafted workflows                           |
 | **Security**      | Users, groups and permissions, MFA, audit log, per-device outbound firewall, APK review                |
-
-## Screenshots
-
-<table>
-  <tr>
-    <td width="50%"><b>Visual workflow editor</b><br>Arrange steps and configure each one, with the device beside you.</td>
-    <td width="50%"><b>Same workflow as YAML</b><br>Switch views any time, or export and import workflows.</td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/workflow-editor.webp" alt="Visual workflow editor with a step sequence and the selected step’s settings"></td>
-    <td><img src="docs/images/workflow-yaml.webp" alt="YAML view of the same workflow next to the live device"></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><b>Draft a workflow with AI</b><br>Describe what you want and review the generated steps before saving.<br><br><img src="docs/images/ai-workflow-draft.webp" alt="Draft workflow with AI dialog showing a prompt and a ready draft" width="420"></td>
-  </tr>
-</table>
+| **Operations**    | System health, container logs and terminal, Google Play image builds, scheduled maintenance tasks      |
 
 ## Quick start
 

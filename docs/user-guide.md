@@ -18,7 +18,7 @@ To start from an APK you already uploaded, open **APK library**, select it and c
 
 **Recovery.** If Start or Restart cannot recover a device, stop it and choose **Runtime actions → Recreate runtime**. This replaces the container and network and keeps profiles and settings.
 
-**Clean up on stop.** Under **Administration → Platform settings → Android defaults → App cleanup**, enable **Clean up Docker resources when an app stops** to remove the container and network every time a device stops. Persistent profiles are kept.
+**Clean up on stop.** Under **Administration → Platform settings → Android defaults → Lifecycle**, enable **Free Docker resources when an app stops** to remove the container, network and temporary volumes after a manual stop or inactivity timeout. Persistent profiles are kept.
 
 ## Live viewer
 
