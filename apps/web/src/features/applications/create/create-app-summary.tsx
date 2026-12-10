@@ -3,6 +3,7 @@
 import { useState, type ComponentType, type CSSProperties } from 'react'
 import {
   IconAlertTriangle,
+  IconArrowBackUp,
   IconApps,
   IconChevronUp,
   IconCircle,
@@ -11,6 +12,7 @@ import {
   IconCircleX,
   IconLoader2
 } from '@tabler/icons-react'
+import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { cn } from '@/lib/utils'
@@ -19,6 +21,7 @@ import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { DeviceFrame, DeviceStage, deviceScreenProps } from '@/shared/ui/device-frame/device-frame'
 import { getHslColorFromCharCode } from '@/utils/hsl-from-text'
 import type { CreateAppReadiness, CreateAppReadinessTone } from './create-app-readiness'
+import takeover from '@/shared/ui/page/mobile-chrome-takeover.module.css'
 
 type Display = { width: number; height: number; dpi?: number } | null
 
@@ -34,6 +37,10 @@ type CreateAppSummaryProps = {
   creating: boolean
   pendingLabel: string
   disabled: boolean
+  /** Narrow screens: the bar shows, in the navigation's place, only while the form is worth creating from. */
+  takeover: boolean
+  /** Starts over from a blank form, which also gives the mobile navigation back. */
+  onDiscard?: () => void
 }
 
 const createLabel = 'Create device'
@@ -54,10 +61,11 @@ const notesLabel = (count: number) => {
 
 /**
  * What Create will produce, what still blocks it and what happens after it. A sticky card beside the form on wide
- * pages; a bar pinned to the bottom elsewhere, which opens the same details in a drawer.
+ * desktop pages; elsewhere a bar pinned to the bottom, in the mobile navigation's place on narrow screens, which opens
+ * the same details in a drawer.
  */
 export const CreateAppSummary = (props: CreateAppSummaryProps) => {
-  const { formId, readiness, creating, pendingLabel, disabled } = props
+  const { formId, readiness, creating, pendingLabel, disabled, takeover: takesOver, onDiscard } = props
   const [detailsOpen, setDetailsOpen] = useState(false)
   const createDisabled = disabled || !readiness.ready
   const attention = readiness.items.filter(item => item.tone === 'warning' || item.tone === 'blocked').length
@@ -68,35 +76,56 @@ export const CreateAppSummary = (props: CreateAppSummaryProps) => {
   return (
     <aside
       aria-label='New device summary'
+      // Below the desktop layout the bar takes the mobile navigation's place, and gives it back on a blank form.
+      data-mobile-chrome-takeover={takesOver ? '' : undefined}
       className={cn(
+        takeover.dock,
+        !takesOver && 'max-lg:hidden',
         'sticky bottom-[calc(var(--console-bottom-inset)+1rem)] z-20 min-w-0',
-        '@min-[60rem]/create:top-[calc(var(--console-top-inset)+1rem)] @min-[60rem]/create:bottom-auto @min-[60rem]/create:self-start'
+        'lg:@min-[60rem]/create:top-[calc(var(--console-top-inset)+1rem)] lg:@min-[60rem]/create:bottom-auto lg:@min-[60rem]/create:self-start'
       )}
     >
       <div
         className={cn(
-          'flex min-w-0 items-center gap-2 rounded-full border border-surface-border/40 bg-surface-elevated py-1.5 pr-1.5 pl-4 shadow-floating oled:border-surface-border/70',
-          '@min-[60rem]/create:grid @min-[60rem]/create:gap-5 @min-[60rem]/create:rounded-panel @min-[60rem]/create:border-0 @min-[60rem]/create:bg-surface-editor @min-[60rem]/create:p-5 @min-[60rem]/create:shadow-none'
+          takeover.surface,
+          'flex min-w-0 items-center gap-2 rounded-full border border-surface-border/40 bg-surface-elevated py-1.5 pr-1.5 shadow-floating oled:border-surface-border/70 max-lg:pr-2',
+          onDiscard ? 'pl-1.5 max-lg:pl-2' : 'pl-4',
+          'lg:@min-[60rem]/create:grid lg:@min-[60rem]/create:gap-5 lg:@min-[60rem]/create:rounded-panel lg:@min-[60rem]/create:border-0 lg:@min-[60rem]/create:bg-surface-editor lg:@min-[60rem]/create:p-5 lg:@min-[60rem]/create:shadow-none'
         )}
       >
-        <div className='hidden @min-[60rem]/create:contents'>
+        <div className='hidden lg:@min-[60rem]/create:contents'>
           <CreateAppSummaryDetails {...props} />
         </div>
-        <div className='flex min-w-0 flex-1 items-center gap-2 @min-[60rem]/create:grid @min-[60rem]/create:gap-2'>
+        <div className='flex min-w-0 flex-1 items-center gap-2 lg:@min-[60rem]/create:grid lg:@min-[60rem]/create:gap-2'>
+          {onDiscard ? (
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon-sm'
+              aria-label='Discard'
+              className='shrink-0 bg-surface-band max-lg:size-10 lg:@min-[60rem]/create:hidden'
+              onClick={onDiscard}
+            >
+              <IconArrowBackUp
+                aria-hidden='true'
+                className='size-5'
+              />
+            </Button>
+          ) : null}
           <p
             role='status'
             aria-live='polite'
-            className='flex min-w-0 flex-1 items-center gap-2 text-sm @min-[60rem]/create:order-last @min-[60rem]/create:justify-center @min-[60rem]/create:text-xs @min-[60rem]/create:text-foreground-muted'
+            className='flex min-w-0 flex-1 items-center gap-2 text-sm lg:@min-[60rem]/create:order-last lg:@min-[60rem]/create:justify-center lg:@min-[60rem]/create:text-xs lg:@min-[60rem]/create:text-foreground-muted'
           >
             <span
               aria-hidden='true'
               className={cn(
-                'size-2 shrink-0 rounded-full @min-[60rem]/create:hidden',
+                'size-2 shrink-0 rounded-full lg:@min-[60rem]/create:hidden',
                 readiness.ready && attention === 0 ? 'bg-success' : 'bg-warning'
               )}
             />
-            <span className='truncate @min-[60rem]/create:hidden'>{barText}</span>
-            <span className='hidden @min-[60rem]/create:inline'>
+            <span className='truncate lg:@min-[60rem]/create:hidden'>{barText}</span>
+            <span className='hidden lg:@min-[60rem]/create:inline'>
               {creating ? 'Creating the device…' : readiness.hint}
             </span>
           </p>
@@ -105,7 +134,7 @@ export const CreateAppSummary = (props: CreateAppSummaryProps) => {
             onOpenChange={setDetailsOpen}
           >
             <DrawerTrigger
-              className='touch-control inline-flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-control-hover hover:text-foreground @min-[60rem]/create:hidden'
+              className='touch-control inline-flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-control-hover hover:text-foreground lg:@min-[60rem]/create:hidden'
               aria-label='Show what will be created'
             >
               <IconChevronUp
@@ -138,15 +167,15 @@ export const CreateAppSummary = (props: CreateAppSummaryProps) => {
             pending={creating}
             pendingLabel={pendingLabel}
             disabled={createDisabled}
-            className='shrink-0 @min-[60rem]/create:h-10 @min-[60rem]/create:w-full'
+            className='shrink-0 max-lg:h-10 max-lg:px-5 lg:@min-[60rem]/create:h-10 lg:@min-[60rem]/create:w-full'
           >
             <span
               aria-hidden='true'
-              className='@min-[60rem]/create:hidden'
+              className='lg:@min-[60rem]/create:hidden'
             >
               Create
             </span>
-            <span className='@max-[60rem]/create:sr-only'>{createLabel}</span>
+            <span className='max-lg:sr-only @max-[60rem]/create:sr-only'>{createLabel}</span>
           </MutationButton>
         </div>
       </div>

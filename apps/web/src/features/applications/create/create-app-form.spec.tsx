@@ -531,3 +531,29 @@ describe('Create app failure feedback', () => {
     expect(submit).toBeEnabled()
   })
 })
+
+describe('Create bar in the mobile navigation place', () => {
+  const summary = () => screen.getByRole('complementary', { name: 'New device summary' })
+
+  it('takes over only once the form is edited, and Discard starts over from a blank form', () => {
+    renderForm()
+    expect(summary()).not.toHaveAttribute('data-mobile-chrome-takeover')
+    expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull()
+
+    fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet' } })
+    expect(summary()).toHaveAttribute('data-mobile-chrome-takeover')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('')
+    expect(summary()).not.toHaveAttribute('data-mobile-chrome-takeover')
+  })
+
+  it('treats a preselected APK as an edit that Discard also drops', () => {
+    renderForm(false, { initialUploadedApk: playDependentApk })
+    expect(summary()).toHaveAttribute('data-mobile-chrome-takeover')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(summary()).not.toHaveAttribute('data-mobile-chrome-takeover')
+    expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('')
+  })
+})

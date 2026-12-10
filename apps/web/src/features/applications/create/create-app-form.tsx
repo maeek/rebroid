@@ -53,17 +53,7 @@ import type { PlatformImage } from '@/shared/contracts/platform'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
-export const CreateAppForm = ({
-  images,
-  initialContainerImage,
-  defaultImagePlayServices,
-  initialSettings,
-  permissions,
-  initialUploadedApk,
-  canBuildImages,
-  apkSelectionUnavailable = false,
-  loading = false
-}: {
+type CreateAppFormProps = {
   loading?: boolean
   images: PlatformImage[]
   initialContainerImage?: string
@@ -73,7 +63,34 @@ export const CreateAppForm = ({
   initialUploadedApk?: UploadedApk | null
   canBuildImages: boolean
   apkSelectionUnavailable?: boolean
-}) => {
+}
+
+/** Discard starts over from a blank form, so a preselected APK is dropped as well. */
+export const CreateAppForm = (props: CreateAppFormProps) => {
+  const [discards, setDiscards] = useState(0)
+  return (
+    <CreateAppFormContent
+      key={discards}
+      {...props}
+      initialUploadedApk={discards ? null : props.initialUploadedApk}
+      apkSelectionUnavailable={discards ? false : props.apkSelectionUnavailable}
+      onDiscard={() => setDiscards(count => count + 1)}
+    />
+  )
+}
+
+const CreateAppFormContent = ({
+  images,
+  initialContainerImage,
+  defaultImagePlayServices,
+  initialSettings,
+  permissions,
+  initialUploadedApk,
+  canBuildImages,
+  apkSelectionUnavailable = false,
+  loading = false,
+  onDiscard
+}: CreateAppFormProps & { onDiscard: () => void }) => {
   const topLoader = useTopLoader()
   const createFormId = useId()
   const settings = useOrchestratorUiSettings(initialSettings)
@@ -222,6 +239,12 @@ export const CreateAppForm = ({
   const networkSummary = restrictedNetwork ? 'Approved destinations only' : 'Unrestricted internet access'
   const trimmedName = formValues.name.trim()
   const isBusy = isCreating || apk.isUploadingApk || icon.pending
+  // Anything beyond a blank form, a preselected APK included, is worth a Create bar in the navigation's place.
+  const edited =
+    JSON.stringify(formValues) !== JSON.stringify({ ...defaultValues, containerImage: initialImage }) ||
+    uploadedApk !== null ||
+    apk.isUploadingApk ||
+    icon.onClearIcon !== undefined
   const destinations = parseOutboundDestinations(
     canConfigureEgress && formValues.networkPolicyEnabled ? destinationDraft : '',
     canUseInternet
@@ -363,7 +386,7 @@ export const CreateAppForm = ({
         >
           {/* The editor page stacks every field; this form uses settings rows with labels beside controls. */}
           <EditorFormContext.Provider value={false}>
-            <div className='grid min-w-0 items-start gap-6 @min-[60rem]/create:grid-cols-[minmax(0,1fr)_20rem] @min-[80rem]/create:grid-cols-[minmax(0,1fr)_22rem] @min-[60rem]/create:gap-8'>
+            <div className='grid min-w-0 items-start gap-6 lg:@min-[60rem]/create:grid-cols-[minmax(0,1fr)_20rem] @min-[80rem]/create:grid-cols-[minmax(0,1fr)_22rem] lg:@min-[60rem]/create:gap-8'>
               <SettingsSections>
                 {failure ? (
                   <div
@@ -496,6 +519,8 @@ export const CreateAppForm = ({
                 creating={isCreating}
                 pendingLabel={creationPhase === 'opening' ? 'Opening…' : 'Creating…'}
                 disabled={loading || isBusy}
+                takeover={edited || isCreating}
+                onDiscard={edited && !isCreating ? onDiscard : undefined}
               />
             </div>
           </EditorFormContext.Provider>
