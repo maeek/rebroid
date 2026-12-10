@@ -15,7 +15,14 @@ import {
   type ExternalDeviceTransport,
   type ExternalAdbTcpCheckStatus,
 } from "@rebroid/android-application-core/android-device";
-import { createHmac, randomBytes, randomInt, randomUUID } from "node:crypto";
+import {
+  createHash,
+  createHmac,
+  randomBytes,
+  randomInt,
+  randomUUID,
+  timingSafeEqual,
+} from "node:crypto";
 import { isProtectedBrokerAddress } from "./broker-network";
 import { networkInterfaces } from "node:os";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
@@ -33,6 +40,15 @@ const verificationWindowMs = 120_000;
 const observationWindowMs = 60_000;
 const maximumAttempts = 64;
 const maximumTcpChecks = 8;
+const trustDigestPattern = /^[a-f0-9]{64}$/;
+
+// The device keeps the secret; the orchestrator stores only its SHA-256 digest.
+// Device ids are UUIDs, so the path is safe to place in a shell command.
+const externalDeviceTrustPath = (deviceId: string) =>
+  `/data/local/tmp/rebroid-trust-${deviceId}`;
+
+const digestToken = (token: string) =>
+  createHash("sha256").update(token).digest("hex");
 
 interface Candidate {
   selector: string;
@@ -58,6 +74,7 @@ interface Attempt {
   phoneProof?: { code: string; remaining: number };
   usbReplug?: { port: string; transportId: string; unplugged: boolean };
   sawUsbReplug?: boolean;
+  trusted?: boolean;
   daemon?: AdbDaemon;
   serial?: string;
   transportId?: string;
@@ -307,8 +324,10 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
   async verify(
     deviceId: string,
     attemptId: string,
-    proof: "physical" | "challenge" | "android_prompt" | "phone_code",
+    proof:
+      "physical" | "challenge" | "android_prompt" | "phone_code" | "trusted",
     code?: string,
+    trustDigest?: string,
   ) {
     this.assertEnabled();
     const row = this.requireAttempt(deviceId, attemptId);
@@ -316,14 +335,27 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
       throw new ConflictException("Android transport is unavailable.");
     this.applyInventory(row, await this.inventory(row.daemon));
     if (row.connection.state === "ready") return row.connection;
-    if (row.connection.state !== "awaiting_verification")
+    // A remembered device also skips the USB replug that proves physical access.
+    const trustable =
+      proof === "trusted" && row.connection.state === "awaiting_usb_replug";
+    if (row.connection.state !== "awaiting_verification" && !trustable)
       throw new ConflictException("Android transport is unavailable.");
+    if (proof === "trusted") {
+      if (!trustDigest || !(await this.matchesTrust(row, trustDigest)))
+        throw new ConflictException("Device verification did not match.");
+      if (!this.current(row) || !row.transportId)
+        throw new ConflictException("Device disconnected during verification.");
+      row.trusted = true;
+      row.usbReplug = undefined;
+      row.connection = { ...row.connection, state: "awaiting_verification" };
+    }
     let verified =
       row.transport === "usb" &&
       proof === "physical" &&
       (row.sawUnauthorized || row.sawUsbReplug === true);
     if (row.transport === "tcp" && proof === "android_prompt")
       verified = row.sawUnauthorized;
+    if (proof === "trusted") verified = row.trusted === true;
     if (row.transport === "tcp" && proof === "phone_code") {
       if (!code) {
         // Delivery and its acknowledgement can arrive independently. Keep the
@@ -402,7 +434,9 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
     }
     row.client = client;
     row.retirement = new AbortController();
-    row.expires = Date.now() + 60 * 60_000;
+    // A verified attachment lasts while the orchestrator keeps observing it (monitorBy). The
+    // orchestrator's inactivity and quota policy ends sessions, not a fixed deadline here.
+    row.expires = Number.POSITIVE_INFINITY;
     row.connection = {
       ...row.connection,
       state: "ready",
@@ -413,6 +447,71 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
     for (const listener of this.verificationListeners)
       listener(row.connection.attachmentId!);
     return row.connection;
+  }
+
+  /** Writes a new device-held secret for a verified attachment and returns its digest. */
+  async trust(deviceId: string, attemptId: string) {
+    this.assertEnabled();
+    const row = this.requireReady(deviceId, attemptId);
+    const token = randomBytes(32).toString("hex");
+    const output = await requestAdb(
+      row.daemon!.socket,
+      [
+        `host:transport-id:${row.transportId}`,
+        `shell:umask 077 && printf %s ${token} > ${externalDeviceTrustPath(deviceId)} && echo REBROID_TRUST_SAVED`,
+      ],
+      "stream",
+    ).catch(() => "");
+    if (!output.trimEnd().endsWith("REBROID_TRUST_SAVED") || !this.current(row))
+      throw new ConflictException("Could not save the device trust.");
+    return { digest: digestToken(token) };
+  }
+
+  /** Removes the device-held secret while the device is still attached. */
+  async untrust(deviceId: string, attemptId: string) {
+    this.assertEnabled();
+    const row = this.requireReady(deviceId, attemptId);
+    const output = await requestAdb(
+      row.daemon!.socket,
+      [
+        `host:transport-id:${row.transportId}`,
+        `shell:rm -f ${externalDeviceTrustPath(deviceId)} && echo REBROID_TRUST_REMOVED`,
+      ],
+      "stream",
+    ).catch(() => "");
+    return {
+      removed: output.trimEnd().endsWith("REBROID_TRUST_REMOVED"),
+    };
+  }
+
+  private requireReady(deviceId: string, attemptId: string) {
+    const row = this.requireAttempt(deviceId, attemptId);
+    if (
+      row.connection.state !== "ready" ||
+      !row.connection.attachmentId ||
+      !row.daemon?.alive ||
+      !row.transportId
+    )
+      throw new ConflictException("Verified device attachment is unavailable.");
+    return row;
+  }
+
+  private async matchesTrust(row: Attempt, digest: string) {
+    if (!trustDigestPattern.test(digest) || !row.daemon?.alive) return false;
+    const value = await requestAdb(
+      row.daemon.socket,
+      [
+        `host:transport-id:${row.transportId}`,
+        `shell:cat ${externalDeviceTrustPath(row.deviceId)} 2>/dev/null`,
+      ],
+      "stream",
+    ).catch(() => "");
+    const token = value.trim();
+    if (!trustDigestPattern.test(token)) return false;
+    return timingSafeEqual(
+      Buffer.from(digestToken(token), "hex"),
+      Buffer.from(digest, "hex"),
+    );
   }
 
   requireVerified(attachmentId: string, deviceId?: string) {
@@ -577,7 +676,8 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
       row.transport === "usb" &&
       target.usbPath &&
       !row.sawUnauthorized &&
-      !row.sawUsbReplug
+      !row.sawUsbReplug &&
+      !row.trusted
     ) {
       row.usbReplug = {
         port: target.usbPath,

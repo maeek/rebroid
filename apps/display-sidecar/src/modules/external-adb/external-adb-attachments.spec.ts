@@ -341,6 +341,13 @@ test("TCP phones require the notification code from the current transport before
       attachments.requireVerified(ready.attachmentId!, id).transportId,
       transportId,
     );
+    // An observed attachment outlasts the first hour after verification.
+    for (let elapsed = 0; elapsed < 62 * 60_000; elapsed += 50_000)
+      assert.equal((await advanceObserved(50_000)).state, "ready");
+    assert.equal(
+      attachments.requireVerified(ready.attachmentId!, id).transportId,
+      transportId,
+    );
     transportId = "11";
     assert.equal((await attachments.inspect(id, attempt)).state, "offline");
     assert.throws(() => attachments.requireVerified(ready.attachmentId!, id));
@@ -364,5 +371,131 @@ test("TCP phones require the notification code from the current transport before
     attachments.onModuleDestroy();
     await new Promise<void>((resolve) => server.close(() => resolve()));
     await rm(directory, { force: true, recursive: true });
+  }
+});
+
+test("a remembered device skips verification only while it holds the matching secret", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "rebroid-trust-test-"));
+  const path = join(directory, "adb");
+  let inventory = "phone-1\tdevice usb:1-2 transport_id:7\n";
+  const files = new Map<string, string>();
+  const server = createServer((socket) => {
+    socket.on("data", (chunk) => {
+      const command = chunk.toString().slice(4);
+      if (command.startsWith("host:transport-id:")) {
+        socket.write("OKAY");
+        return;
+      }
+      if (command === "host:devices-l") {
+        socket.end(
+          `OKAY${Buffer.byteLength(inventory).toString(16).padStart(4, "0")}${inventory}`,
+        );
+        return;
+      }
+      const saved = command.match(
+        /^shell:umask 077 && printf %s ([a-f0-9]{64}) > (\S+) && echo REBROID_TRUST_SAVED$/,
+      );
+      const read = command.match(/^shell:cat (\S+) 2>\/dev\/null$/);
+      const removed = command.match(
+        /^shell:rm -f (\S+) && echo REBROID_TRUST_REMOVED$/,
+      );
+      if (saved) {
+        files.set(saved[2], saved[1]);
+        socket.end("OKAYREBROID_TRUST_SAVED\n");
+      } else if (read) socket.end(`OKAY${files.get(read[1]) ?? ""}`);
+      else if (removed) {
+        files.delete(removed[1]);
+        socket.end("OKAYREBROID_TRUST_REMOVED\n");
+      } else if (command.startsWith("shell:cmd display get-displays"))
+        socket.end("OKAYPhysical size: 1080x2400\n");
+      else socket.end("FAIL");
+    });
+  }).listen(path);
+  await once(server, "listening");
+  const daemon = {
+    socket: path,
+    alive: true,
+    relayPorts: new Set(),
+  } as AdbDaemon;
+  const config = {
+    externalAdbEnabled: true,
+    hasSharedSecret: true,
+    sharedSecret: "trust-test",
+    externalAdbTcpEndpoints: new Set(),
+    externalAdbUsbPorts: new Set(["1-2"]),
+  } as unknown as SidecarConfigService;
+  const features = new SidecarFeatureService(config);
+  features.apply({
+    revision: 1,
+    features: [
+      { key: "feature.display-virtual", effective: false },
+      { key: "feature.display-webrtc", effective: false },
+      { key: "feature.external-devices", effective: true },
+    ],
+  });
+  const attachments = new ExternalAdbAttachments(
+    config,
+    { open: () => Promise.resolve(daemon) } as ExternalAdbDaemon,
+    features,
+  );
+  const id = randomUUID();
+  const attempts = [randomUUID(), randomUUID(), randomUUID()];
+  try {
+    const [candidate] = await attachments.listCandidates();
+    const selector = attachments.resolveCandidate(
+      candidate.candidateId,
+    ).selector;
+    const [first, second, third] = attempts;
+    assert.equal(
+      (await attachments.connect(id, first, "usb", selector)).state,
+      "awaiting_usb_replug",
+    );
+    await assert.rejects(attachments.trust(id, first));
+    await assert.rejects(
+      attachments.verify(id, first, "trusted", undefined, "a".repeat(64)),
+    );
+    inventory = "";
+    await attachments.inspect(id, first);
+    inventory = "phone-1\tdevice usb:1-2 transport_id:8\n";
+    await attachments.inspect(id, first);
+    assert.equal(
+      (await attachments.verify(id, first, "physical")).state,
+      "ready",
+    );
+    const { digest } = await attachments.trust(id, first);
+    assert.match(digest, /^[a-f0-9]{64}$/);
+    assert.notEqual(files.get(`/data/local/tmp/rebroid-trust-${id}`), digest);
+    await attachments.detach(id, first);
+
+    // The replug that proves physical access is skipped for a remembered device.
+    assert.equal(
+      (await attachments.connect(id, second, "usb", selector)).state,
+      "awaiting_usb_replug",
+    );
+    await assert.rejects(
+      attachments.verify(id, second, "trusted", undefined, "b".repeat(64)),
+    );
+    const ready = await attachments.verify(
+      id,
+      second,
+      "trusted",
+      undefined,
+      digest,
+    );
+    assert.equal(ready.state, "ready");
+    assert.ok(attachments.requireVerified(ready.attachmentId!, id));
+    assert.equal((await attachments.inspect(id, second)).state, "ready");
+    assert.deepEqual(await attachments.untrust(id, second), { removed: true });
+    await attachments.detach(id, second);
+
+    await attachments.connect(id, third, "usb", selector);
+    await assert.rejects(
+      attachments.verify(id, third, "trusted", undefined, digest),
+    );
+  } finally {
+    for (const attempt of attempts) await attachments.detach(id, attempt);
+    attachments.onModuleDestroy();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await rm(directory, { recursive: true, force: true });
   }
 });

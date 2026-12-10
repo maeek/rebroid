@@ -224,3 +224,37 @@ test("marks the first retained audio packet after video resync", async () => {
   ]);
   assert.ok(queue.snapshot().droppedFrames >= 1);
 });
+
+test("a consumer completion that throws neither stalls nor escapes the drain", async (t) => {
+  const rejections: unknown[] = [];
+  const onRejection = (reason: unknown) => rejections.push(reason);
+  process.on("unhandledRejection", onRejection);
+  t.after(() => process.off("unhandledRejection", onRejection));
+  const written: bigint[] = [];
+  const queue = new GopAwareVideoQueue(
+    async (value) => {
+      written.push(value.timestampUs);
+    },
+    () => undefined,
+  );
+  queue.push(packet(0n, { config: true }));
+  queue.push(packet(1_000n, { keyFrame: true }), () => {
+    throw new Error("consumer close failed");
+  });
+  queue.push(packet(17_667n));
+  await wait(10);
+  assert.deepEqual(written, [0n, 1_000n, 17_667n]);
+
+  const failing = new GopAwareVideoQueue(
+    async () => {
+      throw new Error("socket write failed");
+    },
+    () => undefined,
+  );
+  failing.push(packet(0n, { config: true }));
+  failing.push(packet(1_000n, { keyFrame: true }), () => {
+    throw new Error("consumer close failed");
+  });
+  await wait(10);
+  assert.deepEqual(rejections, []);
+});

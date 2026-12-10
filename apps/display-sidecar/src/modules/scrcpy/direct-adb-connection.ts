@@ -36,6 +36,7 @@ const ADB_COMMAND = {
 
 const ADB_VERSION = 0x01000000;
 const ADB_MAX_PAYLOAD = 1024 * 1024;
+const TRANSPORT_KEEPALIVE_DELAY_MS = 15_000;
 
 interface DirectAdbReadMessage {
   payload: Buffer;
@@ -88,6 +89,8 @@ export class DirectAdbConnection {
       );
       this.transport.once("connect", () => {
         this.transport.setNoDelay(true);
+        // A device that vanishes without a FIN would otherwise hold the session open forever.
+        this.transport.setKeepAlive(true, TRANSPORT_KEEPALIVE_DELAY_MS);
         this.debug("direct adb transport connected");
         this.sendPacket(
           ADB_COMMAND.CNXN,
@@ -96,7 +99,7 @@ export class DirectAdbConnection {
           Buffer.from("host::rebroid\0"),
         );
       });
-      this.transport.once("error", (error) => {
+      this.transport.on("error", (error) => {
         this.debug(`direct adb transport failed: ${error.message}`);
         this.failOpen(error);
         this.closeStreams(error);
@@ -195,8 +198,12 @@ export class DirectAdbConnection {
     }
 
     this.closed = true;
-    this.closeStreams(error ?? new Error("Direct ADB transport closed"));
-    this.transport.destroy(error);
+    const failure = error ?? new Error("Direct ADB transport closed");
+    this.failOpen(failure);
+    this.closeStreams(failure);
+    // The pending open and the streams already carry the error. Passing it on would emit an
+    // 'error' event, which throws if the transport never connected and so has no listener.
+    this.transport.destroy();
   }
 
   private allocateLocalId() {
@@ -207,19 +214,38 @@ export class DirectAdbConnection {
   }
 
   private handleTransportData(chunk: Buffer) {
-    this.incoming.push(chunk);
-    while (true) {
-      const header = (this.pendingHeader ??= this.incoming.take(24));
-      if (!header) return;
-      const payload = this.incoming.take(header.readUInt32LE(12));
-      if (!payload) return;
-      this.pendingHeader = null;
-      this.handlePacket(
-        header.readUInt32LE(0),
-        header.readUInt32LE(4),
-        header.readUInt32LE(8),
-        payload,
-      );
+    if (this.closed) return;
+    // This runs inside the socket's data callback: a malformed packet or a failing stream handler
+    // ends this transport, never the process.
+    try {
+      this.incoming.push(chunk);
+      while (!this.closed) {
+        const header = (this.pendingHeader ??= this.incoming.take(24));
+        if (!header) return;
+        const command = header.readUInt32LE(0);
+        const length = header.readUInt32LE(12);
+        if ((command ^ 0xffffffff) >>> 0 !== header.readUInt32LE(20)) {
+          throw new Error("Direct ADB transport received a corrupt header");
+        }
+        if (length > ADB_MAX_PAYLOAD) {
+          throw new Error(
+            `Direct ADB packet of ${length} bytes exceeds ${ADB_MAX_PAYLOAD}`,
+          );
+        }
+        const payload = this.incoming.take(length);
+        if (!payload) return;
+        this.pendingHeader = null;
+        this.handlePacket(
+          command,
+          header.readUInt32LE(4),
+          header.readUInt32LE(8),
+          payload,
+        );
+      }
+    } catch (error) {
+      const failure = error instanceof Error ? error : new Error(String(error));
+      this.debug(`direct adb transport failed: ${failure.message}`);
+      this.destroy(failure);
     }
   }
 

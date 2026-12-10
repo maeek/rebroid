@@ -234,16 +234,28 @@ export class AdbService {
       .filter(Boolean);
   }
 
-  async forward(
+  /**
+   * Forwards a port that the adb server picks and holds, so no other session can take it between
+   * allocation and the forward. Returns that port.
+   */
+  async forwardToAvailablePort(
     udid: string,
-    localPort: number,
     remote: string,
     timeoutMs = 10_000,
   ) {
-    return this.adb(
-      ["-s", udid, "forward", `tcp:${localPort}`, remote],
+    const { stdout } = await this.adb(
+      ["-s", udid, "forward", "tcp:0", remote],
       timeoutMs,
     );
+    return this.forwardedPort(stdout);
+  }
+
+  protected forwardedPort(stdout: string) {
+    const port = Number(stdout.trim().split("\n").at(-1));
+    if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+      throw new Error("adb did not report the forwarded local port.");
+    }
+    return port;
   }
 
   async removeForward(udid: string, localPort: number, timeoutMs = 5_000) {

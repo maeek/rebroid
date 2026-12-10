@@ -11,6 +11,7 @@ import { z } from "zod";
 import { ExternalAdbAttachments } from "../external-adb/external-adb-attachments";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
 import { SidecarFeatureService } from "../shared/sidecar-feature.service";
+import { isolate } from "../shared/fault-isolation";
 import {
   CreateDisplaySessionBody,
   CreateDisplaySurfaceBody,
@@ -446,8 +447,12 @@ export class DisplaySessionService {
   }
 
   private notifyClosed(sessionId: string): void {
+    // Close listeners stop streams for this session. They also run from socket data callbacks via
+    // touch(), so a failure must not escape or skip the other listeners.
     for (const listener of this.closeListeners) {
-      listener(sessionId);
+      isolate(`display session ${sessionId} close listener`, () =>
+        listener(sessionId),
+      );
     }
   }
 

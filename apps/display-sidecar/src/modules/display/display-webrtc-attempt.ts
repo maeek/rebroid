@@ -25,6 +25,7 @@ import type {
 } from "./display-webrtc-bridge";
 import { WebrtcCommandQueueFullError } from "./display-webrtc-command-relay";
 import { findCompatibleH264Offer } from "./display-webrtc-codec";
+import { isolate, settleInBackground } from "../shared/fault-isolation";
 
 const connectTimeoutMs = 15_000;
 
@@ -115,7 +116,9 @@ export class DisplayWebrtcAttempt {
       signal.removeEventListener("abort", detachBootstrap);
       const attachment = bootstrapAttachment;
       bootstrapAttachment = undefined;
-      attachment?.detach("WebRTC bootstrap finished");
+      isolate("WebRTC bootstrap detach", () =>
+        attachment?.detach("WebRTC bootstrap finished"),
+      );
     };
     signal.addEventListener("abort", detachBootstrap, { once: true });
 
@@ -195,7 +198,7 @@ export class DisplayWebrtcAttempt {
     this.logger.debug(
       `[webrtc:${this.options.sessionId}:${this.attemptId}] attempt ended reason=${code}${source}`,
     );
-    this.options.onFinish();
+    isolate("WebRTC attempt finish", () => this.options.onFinish());
     this.controls.abort(reason);
     this.controller.abort(reason);
   }
@@ -270,8 +273,11 @@ export class DisplayWebrtcAttempt {
       () => {
         clearInterval(queueMetricsTimer);
         clearTimeout(connectTimer);
-        attachment?.detach("WebRTC consumer closed");
-        sink.close();
+        // Abort listeners run inside whatever callback stopped the attempt.
+        isolate("WebRTC consumer detach", () =>
+          attachment?.detach("WebRTC consumer closed"),
+        );
+        isolate("WebRTC sink close", () => sink.close());
       },
       { once: true },
     );
@@ -310,9 +316,12 @@ export class DisplayWebrtcAttempt {
           actualEncoder: bootstrap.actualEncoder,
           declaredLevelSupportsRequestedRate,
         });
-        void attachment.closed.then(() => {
-          this.stop(undefined, "media_consumer_closed");
-        });
+        settleInBackground(
+          "WebRTC media consumer close",
+          attachment.closed.then(() => {
+            this.stop(undefined, "media_consumer_closed");
+          }),
+        );
       } catch (error) {
         this.stop(error, "source_attach_failed");
       }
@@ -442,10 +451,13 @@ export class DisplayWebrtcAttempt {
     switch (message.type) {
       case "control":
         if (this.controls.signal.aborted) break;
-        void this.handleControlMessage(message.payload).then((payload) => {
-          if (payload && !this.controls.signal.aborted)
-            bridge.sendDataChannel(payload);
-        });
+        settleInBackground(
+          "WebRTC control message",
+          this.handleControlMessage(message.payload).then((payload) => {
+            if (payload && !this.controls.signal.aborted)
+              bridge.sendDataChannel(payload);
+          }),
+        );
         break;
       case "pointer-move": {
         if (this.controls.signal.aborted) break;

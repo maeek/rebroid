@@ -66,8 +66,13 @@ export class ExternalDisplayAdb extends AdbService {
     return this.ensureConnected(attachmentId);
   }
 
-  override async forward(attachmentId: string, port: number, remote: string) {
+  override async forwardToAvailablePort(attachmentId: string, remote: string) {
     const target = this.attachments.requireVerified(attachmentId);
+    const { stdout } = await this.externalRunner.text(
+      ["-s", attachmentId, "forward", "--no-rebind", "tcp:0", remote],
+      5_000,
+    );
+    const port = this.forwardedPort(stdout);
     const cleanup = () => {
       this.releaseForward.delete(port);
       void requestAdb(
@@ -76,20 +81,13 @@ export class ExternalDisplayAdb extends AdbService {
         "status",
       ).catch(() => undefined);
     };
-    const release = () => target.signal.removeEventListener("abort", cleanup);
-    target.signal.addEventListener("abort", cleanup, { once: true });
-    this.releaseForward.set(port, release);
-    try {
-      return await this.externalRunner.text(
-        ["-s", attachmentId, "forward", "--no-rebind", `tcp:${port}`, remote],
-        5_000,
-      );
-    } catch (error) {
-      release();
-      if (this.releaseForward.get(port) === release)
-        this.releaseForward.delete(port);
-      throw error;
-    }
+    this.releaseForward.set(port, () =>
+      target.signal.removeEventListener("abort", cleanup),
+    );
+    // The attachment may have ended while adb created the forward.
+    if (target.signal.aborted) cleanup();
+    else target.signal.addEventListener("abort", cleanup, { once: true });
+    return port;
   }
 
   override async removeForward(attachmentId: string, port: number) {

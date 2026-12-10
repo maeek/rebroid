@@ -24,6 +24,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import type { FastifyReply } from "fastify";
+import { deviceUserStoragePathIssue } from "@rebroid/android-application-core/device-storage";
 import { z } from "zod";
 import { SidecarAuthGuard } from "../shared/sidecar-auth.guard";
 import { AdbService } from "./adb.service";
@@ -64,6 +65,14 @@ const uiTextSchema = z.strictObject({
   intervalMs: z.number().int().min(250).max(10_000),
   operationId: z.uuid().optional(),
 });
+
+const userStoragePath = (path: unknown) => {
+  if (typeof path !== "string")
+    throw new BadRequestException("Path is required.");
+  const issue = deviceUserStoragePathIssue(path);
+  if (issue) throw new BadRequestException(issue);
+  return path;
+};
 
 const clampTail = (value: string | undefined) => {
   const parsed = Number(value ?? 300);
@@ -275,7 +284,11 @@ export class AdbController {
   @ApiBody({ type: AdbPushFileDto })
   @ApiOkResponse({ type: Object })
   async pushFile(@Param("udid") udid: string, @Body() body: AdbPushFileDto) {
-    await this.adb.pushFileContent(udid, body.path, body.contentBase64 ?? "");
+    await this.adb.pushFileContent(
+      udid,
+      userStoragePath(body.path),
+      body.contentBase64 ?? "",
+    );
     return { pushed: true };
   }
 
@@ -283,14 +296,14 @@ export class AdbController {
   @ApiQuery({ name: "path", required: true })
   @ApiOkResponse({ type: AdbPullFileResultDto })
   pullFile(@Param("udid") udid: string, @Query("path") path: string) {
-    return this.adb.pullFileContent(udid, path);
+    return this.adb.pullFileContent(udid, userStoragePath(path));
   }
 
   @Delete("files")
   @ApiBody({ type: AdbFileDto })
   @ApiOkResponse({ type: Object })
   async deleteFile(@Param("udid") udid: string, @Body() body: AdbFileDto) {
-    await this.adb.deleteFile(udid, body.path);
+    await this.adb.deleteFile(udid, userStoragePath(body.path));
     return { deleted: true };
   }
 
@@ -298,13 +311,13 @@ export class AdbController {
   @ApiQuery({ name: "path", required: true })
   @ApiOkResponse({ type: AdbFileExistsResultDto })
   async fileExists(@Param("udid") udid: string, @Query("path") path: string) {
-    return { exists: await this.adb.fileExists(udid, path) };
+    return { exists: await this.adb.fileExists(udid, userStoragePath(path)) };
   }
 
   @Get("files/list")
   @ApiQuery({ name: "path", required: true })
   @ApiOkResponse({ type: AdbListFilesResultDto })
   async listFiles(@Param("udid") udid: string, @Query("path") path: string) {
-    return { files: await this.adb.listFiles(udid, path) };
+    return { files: await this.adb.listFiles(udid, userStoragePath(path)) };
   }
 }

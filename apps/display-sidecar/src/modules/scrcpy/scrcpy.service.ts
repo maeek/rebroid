@@ -51,6 +51,7 @@ import { ScrcpyStreamSessionRegistry } from "./scrcpy-stream-session-registry";
 import { ScrcpySourceStream } from "./scrcpy-source-stream";
 import { ScrcpyVideoPacketStats } from "./scrcpy-video-packet-stats";
 import { ScrcpyVideoResetWatchdog } from "./scrcpy-video-reset-watchdog";
+import { closeReason, isolate } from "../shared/fault-isolation";
 import {
   ForwardedVideoSocket,
   ScrcpyAudioPacket,
@@ -218,7 +219,7 @@ export class ScrcpyService implements OnModuleDestroy {
           this.closeSource(
             options.sessionId,
             1011,
-            this.errorMessage(error).slice(0, 120),
+            closeReason(this.errorMessage(error)),
           );
         });
     }
@@ -610,8 +611,7 @@ export class ScrcpyService implements OnModuleDestroy {
         await this.adb.reverse(udid, localSocket, `tcp:${localPort}`);
         reverseActive = true;
       } else if (tunnelMode === "forward") {
-        localPort = await this.getAvailablePort();
-        await this.adb.forward(udid, localPort, localSocket);
+        localPort = await this.adb.forwardToAvailablePort(udid, localSocket);
         forwardActive = true;
       }
 
@@ -624,6 +624,12 @@ export class ScrcpyService implements OnModuleDestroy {
         serverJar,
       );
       serverLaunch = launch;
+      // Without a listener a failed spawn (EAGAIN, EMFILE, ENOMEM) throws out of the event loop.
+      launch.process.on("error", (error) => {
+        const reason = `display server launcher failed: ${error.message}`;
+        launcherFailure ??= new Error(reason);
+        if (resolveAttempt && !released) background(cleanup(reason), "cleanup");
+      });
       this.pipeServerLogs(launch.process, logPrefix, (line) => {
         const encoder = line.match(/(?:video\s+)?encoder:\s*([^,;]+)/i)?.[1];
         if (!encoder) return;
@@ -773,8 +779,10 @@ export class ScrcpyService implements OnModuleDestroy {
       });
 
       heartbeatTimer = setInterval(() => {
-        options.onActivity?.();
-        this.sendJson(sink, { type: "heartbeat" });
+        isolate(`${logPrefix} heartbeat`, () => {
+          options.onActivity?.();
+          this.sendJson(sink, { type: "heartbeat" });
+        });
       }, STREAM_HEARTBEAT_INTERVAL_MS);
       heartbeatTimer.unref?.();
 
@@ -887,12 +895,20 @@ export class ScrcpyService implements OnModuleDestroy {
         videoSocket.resume();
         let controlReadBuffer = Buffer.alloc(0);
         controlSocket?.on("data", (chunk: Buffer) => {
-          controlReadBuffer = this.forwardDeviceControlMessages(
-            sink,
-            sessionId,
-            controlReadBuffer,
-            chunk,
-          );
+          try {
+            controlReadBuffer = this.forwardDeviceControlMessages(
+              sink,
+              sessionId,
+              controlReadBuffer,
+              chunk,
+            );
+          } catch (error) {
+            // Device messages are advisory; drop the partial buffer and keep streaming.
+            controlReadBuffer = Buffer.alloc(0);
+            this.logger.warn(
+              `[${logPrefix}] dropped device control messages: ${this.errorMessage(error)}`,
+            );
+          }
         });
 
         videoSocket.once("close", () => {
@@ -1354,6 +1370,9 @@ export class ScrcpyService implements OnModuleDestroy {
       };
 
       server.on("connection", (socket) => {
+        // A device dropping before the attempt attaches its handlers would emit an unhandled
+        // 'error'. The socket still closes, and the attempt sees that.
+        socket.on("error", () => undefined);
         const waiter = waiters.shift();
         if (waiter) {
           waiter.resolve(socket);
@@ -1361,7 +1380,7 @@ export class ScrcpyService implements OnModuleDestroy {
         }
         accepted.push(socket);
       });
-      server.once("error", (error) => {
+      server.on("error", (error) => {
         rejectWaiters(error);
         reject(error);
       });
@@ -1418,25 +1437,6 @@ export class ScrcpyService implements OnModuleDestroy {
             stopAccepting();
             await drained;
           },
-        });
-      });
-    });
-  }
-
-  private getAvailablePort() {
-    return new Promise<number>((resolve, reject) => {
-      const server: Server = createServer();
-      server.once("error", reject);
-      server.listen(0, LOCALHOST, () => {
-        const address = server.address();
-        const port =
-          typeof address === "object" && address ? address.port : null;
-        server.close(() => {
-          if (!port) {
-            reject(new Error("Could not allocate a local TCP port."));
-            return;
-          }
-          resolve(port);
         });
       });
     });

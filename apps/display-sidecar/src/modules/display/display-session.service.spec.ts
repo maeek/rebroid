@@ -288,3 +288,18 @@ test("virtual display reuse cannot upgrade a restricted parent's capabilities", 
     /capabilities/,
   );
 });
+
+test("a failing close listener neither escapes the heartbeat nor skips the others", (t) => {
+  t.mock.timers.enable({ apis: ["Date"] });
+  const service = createService();
+  const session = service.create({ udid: "127.0.0.1:5555" });
+  const closed: string[] = [];
+  service.onClosed(() => {
+    throw new Error("webrtc stop failed");
+  });
+  service.onClosed((id) => closed.push(id));
+
+  t.mock.timers.tick(900_001);
+  assert.doesNotThrow(() => service.touch(session.id));
+  assert.deepEqual(closed, [session.id]);
+});

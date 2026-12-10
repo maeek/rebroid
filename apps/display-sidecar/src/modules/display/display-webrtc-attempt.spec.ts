@@ -491,3 +491,75 @@ test("a connected peer handles bursts without RTCP feedback", async (t) => {
     });
   }
 });
+
+test("stopping an attempt survives failing finish and detach handlers", async (t) => {
+  const source = new ScrcpySourceStream(
+    () => undefined,
+    () => undefined,
+    () => true,
+  );
+  for (const [timestampUs, hex, config, keyFrame] of [
+    [0n, "000000016742c032da0280b7fe5c050505020000000168ce06e2", true, false],
+    [1n, "00000001658884", false, true],
+  ] as const) {
+    source.writeVideo({
+      timestampUs,
+      config,
+      keyFrame,
+      data: Buffer.from(hex, "hex"),
+    });
+  }
+  let receive!: (message: WebrtcBridgeMessage) => void;
+  let open = true;
+  const bridge: WebrtcBridge = {
+    isOpen: () => open,
+    onClose: () => undefined,
+    listen: ({ onMessage }) => {
+      receive = onMessage;
+    },
+    sendOffer: () => receive({ type: "answer", sdp: "answer" }),
+    sendDataChannel: () => undefined,
+    writeVideo: async () => undefined,
+    writeAudio: async () => undefined,
+    stopAudio: () => undefined,
+    close: () => {
+      open = false;
+    },
+  };
+  const attempt = new DisplayWebrtcAttempt({
+    sessionId: "display",
+    sdp: [
+      "m=video 9 UDP/TLS/RTP/SAVPF 96",
+      "a=rtpmap:96 H264/90000",
+      "a=fmtp:96 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
+    ].join("\r\n"),
+    iceHost: "localhost",
+    maxFps: 60,
+    audio: false,
+    allowClipboard: false,
+    iceServers: [],
+    attachSource: (sink) => {
+      const attachment = source.attach(sink, { mode: "bootstrap" });
+      return {
+        ...attachment,
+        detach: () => {
+          throw new Error("source already gone");
+        },
+      };
+    },
+    launchBridge: () => bridge,
+    executeControl: () => {
+      throw new Error("Unexpected control command");
+    },
+    onFinish: () => {
+      throw new Error("admission already released");
+    },
+  });
+  t.after(() => source.close());
+
+  await attempt.run();
+  assert.doesNotThrow(() => attempt.stop(undefined, "display_session_closed"));
+  // Abort listener failures surface on a later tick as uncaught exceptions.
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(open, false);
+});

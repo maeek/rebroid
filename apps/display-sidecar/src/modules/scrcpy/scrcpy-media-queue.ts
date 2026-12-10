@@ -1,5 +1,6 @@
 import type { ScrcpyPacket } from "./scrcpy-packet-parser";
 import type { ScrcpyAudioPacket, ScrcpyVideoReset } from "./scrcpy.types";
+import { isolate, settleInBackground } from "../shared/fault-isolation";
 
 type Completion = (error?: Error, delivered?: boolean) => void;
 
@@ -260,7 +261,7 @@ export class GopAwareVideoQueue {
       return;
     }
     this.draining = true;
-    void this.drain();
+    settleInBackground("media queue drain", this.drain());
   }
 
   private async drain(): Promise<void> {
@@ -269,6 +270,7 @@ export class GopAwareVideoQueue {
       if (!pending) {
         break;
       }
+      let failure: Error | undefined;
       try {
         const flushed = this.write(
           pending.packet,
@@ -276,13 +278,19 @@ export class GopAwareVideoQueue {
           pending.reset,
         );
         if (flushed) await flushed;
-        pending.completion?.(undefined, true);
       } catch (error) {
-        const failure = errorFrom(error);
-        pending.completion?.(failure);
-        this.close(failure);
-        break;
+        failure = errorFrom(error);
       }
+      // Completions belong to consumers. Their failures must not stall the drain or escape it.
+      if (!failure) {
+        isolate("video queue completion", () =>
+          pending.completion?.(undefined, true),
+        );
+        continue;
+      }
+      isolate("video queue completion", () => pending.completion?.(failure));
+      isolate("video queue close", () => this.close(failure));
+      break;
     }
     this.draining = false;
     if (this.queue.length > 0) {
@@ -382,7 +390,7 @@ export class BoundedAudioQueue {
       return;
     }
     this.draining = true;
-    void this.drain();
+    settleInBackground("media queue drain", this.drain());
   }
 
   private async drain(): Promise<void> {
@@ -391,15 +399,19 @@ export class BoundedAudioQueue {
       if (!pending) {
         break;
       }
+      let failure: Error | undefined;
       try {
         await this.write(pending.packet, pending.discontinuity);
-        pending.completion?.();
       } catch (error) {
-        const failure = errorFrom(error);
-        pending.completion?.(failure);
-        this.close(failure);
-        break;
+        failure = errorFrom(error);
       }
+      if (!failure) {
+        isolate("audio queue completion", () => pending.completion?.());
+        continue;
+      }
+      isolate("audio queue completion", () => pending.completion?.(failure));
+      isolate("audio queue close", () => this.close(failure));
+      break;
     }
     this.draining = false;
     if (this.queue.length > 0) {

@@ -330,3 +330,102 @@ test(
     await acceptor.close();
   },
 );
+
+test(
+  "a launcher that fails to spawn ends only its own attempt",
+  { timeout: 5_000 },
+  async (t) => {
+    const closed = createServer();
+    closed.listen(0, "127.0.0.1");
+    await once(closed, "listening");
+    const deadPort = (closed.address() as AddressInfo).port;
+    await new Promise((resolve) => closed.close(resolve));
+    const child = Object.assign(new EventEmitter(), {
+      stdout: new EventEmitter(),
+      stderr: new EventEmitter(),
+      kill: () => false,
+    });
+    const service = new ScrcpyService(
+      {
+        ensureConnected: async () => undefined,
+        pushFile: async () => undefined,
+        forwardToAvailablePort: async () => deadPort,
+        removeForward: async () => undefined,
+        shell: async () => ({ stdout: "", stderr: "", exitCode: 0 }),
+        logcat: async () => ({ stdout: "", stderr: "", exitCode: 0 }),
+        spawnAdb: () => {
+          // A real ChildProcess reports a failed spawn as an asynchronous 'error' event.
+          setImmediate(() =>
+            child.emit("error", new Error("spawn adb EAGAIN")),
+          );
+          return child;
+        },
+      } as never,
+      { scrcpyVersion: "5.0.1", scrcpyControlChannel: true } as never,
+    );
+    const stream = new ScrcpySourceStream(
+      () => undefined,
+      () => undefined,
+      () => true,
+    );
+    service["sources"].set("display", {
+      profileKey: "fixture",
+      stream,
+      compatibility: Promise.resolve(null),
+      idleTimer: null,
+      resetTimer: null,
+      resetWatchdog: new ScrcpyVideoResetWatchdog(),
+      resetPending: false,
+      resetReason: "",
+      resetGeneration: 0,
+      resetCount: 0,
+      lastResetAt: 0,
+      resetStartedAt: 0,
+    });
+    let stop: (() => Promise<void>) | undefined;
+    t.after(() => stop?.());
+    const startedAt = Date.now();
+    await assert.rejects(
+      service["streamRawVideoAttemptWithTunnel"](
+        {
+          sessionId: "display",
+          udid: "fixture",
+          sink: stream,
+          codec: "h264",
+          audio: false,
+          maxSize: 1080,
+          maxFps: 60,
+          bitrate: 8_000_000,
+        },
+        (cleanup) => {
+          stop = cleanup;
+        },
+        "forward",
+      ),
+      /display server launcher failed: spawn adb EAGAIN/,
+    );
+    assert.ok(
+      Date.now() - startedAt < 2_000,
+      "the attempt stops retrying the socket once the launcher fails",
+    );
+  },
+);
+
+test(
+  "a reverse socket that fails before the attempt attaches handlers does not throw",
+  { timeout: 3_000 },
+  async (t) => {
+    const acceptor = await scrcpy["createReverseSocketAcceptor"]();
+    const device = createConnection(acceptor.port, "127.0.0.1");
+    t.after(async () => {
+      device.destroy();
+      await acceptor.close();
+    });
+    const socket = await acceptor.acceptSocket(1_000);
+    t.after(() => socket.destroy());
+    const reset = Object.assign(new Error("read ECONNRESET"), {
+      code: "ECONNRESET",
+    });
+    assert.doesNotThrow(() => socket.emit("error", reset));
+  },
+);

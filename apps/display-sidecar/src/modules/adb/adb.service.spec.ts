@@ -240,3 +240,30 @@ test("tries the compressed dump after a truncated Android hierarchy", async (t) 
   assert.equal(result.diagnostics?.compressed, true);
   assert.match(result.attempts[0].stderr, /incomplete UI hierarchy/);
 });
+
+test("forwards to a port the adb server allocates and holds", async (t) => {
+  const runner = new AdbCommandRunner({} as SidecarConfigService);
+  const calls: string[][] = [];
+  const outputs = ["38211\n", "not a port\n"];
+  t.mock.method(runner, "text", async (args: string[]) => {
+    calls.push(args);
+    return { stdout: outputs.shift() ?? "", stderr: "", exitCode: 0 };
+  });
+  const adb = new AdbService(runner);
+
+  assert.equal(
+    await adb.forwardToAvailablePort("device", "localabstract:scrcpy_1"),
+    38211,
+  );
+  assert.deepEqual(calls[0], [
+    "-s",
+    "device",
+    "forward",
+    "tcp:0",
+    "localabstract:scrcpy_1",
+  ]);
+  await assert.rejects(
+    adb.forwardToAvailablePort("device", "localabstract:scrcpy_1"),
+    /did not report the forwarded local port/,
+  );
+});

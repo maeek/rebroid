@@ -16,6 +16,7 @@ import { DisplayViewerAccessService } from "./display-viewer-access.service";
 import type { ScrcpyStreamAttachment } from "../scrcpy/scrcpy.types";
 import { resolveDisplayStreamProfile } from "./display-stream-profile";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
+import { closeReason } from "../shared/fault-isolation";
 
 @WebSocketGateway({
   path: "/rebroid/display/stream",
@@ -72,7 +73,11 @@ export class DisplayGateway implements OnGatewayConnection {
           void flushed.catch(() => client.terminate());
         },
         writeAudio: (payload) => this.writeBinary(client, payload),
-        close: (code, reason) => client.close(code, reason),
+        close: (code, reason) =>
+          client.close(
+            code,
+            reason === undefined ? undefined : closeReason(reason),
+          ),
       });
       let browserWatermark: {
         generation: number;
@@ -195,7 +200,7 @@ export class DisplayGateway implements OnGatewayConnection {
         }
         if (error instanceof NotFoundException) code = 4404;
         if (error instanceof UnauthorizedException) code = 1008;
-        client.close(code, message.slice(0, 120));
+        client.close(code, closeReason(message));
       }
     }
   }

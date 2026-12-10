@@ -39,3 +39,50 @@ test("live logcat uses a bounded command and cancels it when the client disconne
   await assert.rejects(reading, /cancelled/);
   assert.equal(raw.listenerCount("close"), 0);
 });
+
+test("file endpoints only reach the device's user storage", async (t) => {
+  const pushFileContent = t.mock.fn(async () => undefined);
+  const pullFileContent = t.mock.fn(async () => ({}));
+  const deleteFile = t.mock.fn(async () => undefined);
+  const fileExists = t.mock.fn(async () => true);
+  const listFiles = t.mock.fn(async () => []);
+  const controller = new AdbController(
+    {
+      pushFileContent,
+      pullFileContent,
+      deleteFile,
+      fileExists,
+      listFiles,
+    } as unknown as AdbService,
+    {} as AdbTextService,
+  );
+
+  for (const path of ["/system/bin/input", "/sdcard/../system/bin/input"]) {
+    await assert.rejects(
+      controller.pushFile("device", { path, contentBase64: "" }),
+      /Path must/,
+    );
+    assert.throws(() => controller.pullFile("device", path), /Path must/);
+    await assert.rejects(
+      controller.deleteFile("device", { path }),
+      /Path must/,
+    );
+    await assert.rejects(controller.fileExists("device", path), /Path must/);
+    await assert.rejects(controller.listFiles("device", path), /Path must/);
+  }
+  assert.equal(pushFileContent.mock.callCount(), 0);
+  assert.equal(pullFileContent.mock.callCount(), 0);
+  assert.equal(deleteFile.mock.callCount(), 0);
+  assert.equal(fileExists.mock.callCount(), 0);
+  assert.equal(listFiles.mock.callCount(), 0);
+
+  await controller.pushFile("device", {
+    path: "/sdcard/Download/a.txt",
+    contentBase64: "",
+  });
+  assert.deepEqual(pushFileContent.mock.calls[0].arguments, [
+    "device",
+    "/sdcard/Download/a.txt",
+    "",
+  ]);
+});

@@ -514,3 +514,27 @@ for (const naturalIdr of [false, true]) {
     }
   });
 }
+
+test("closing the source closes every consumer even when one close throws", () => {
+  const source = new ScrcpySourceStream(
+    () => undefined,
+    () => undefined,
+    () => true,
+  );
+  const failing = fakeSink();
+  const healthy = fakeSink();
+  failing.sink.close = () => {
+    throw new RangeError("The message must not be greater than 123 bytes");
+  };
+  source.attach(failing.sink);
+  source.attach(healthy.sink);
+  let listenerRan = false;
+  source.onClose(() => {
+    listenerRan = true;
+  });
+
+  assert.doesNotThrow(() => source.close(1011, "device offline"));
+  assert.equal(healthy.sink.isOpen(), false);
+  assert.equal(source.consumerCount(), 0);
+  assert.equal(listenerRan, true);
+});

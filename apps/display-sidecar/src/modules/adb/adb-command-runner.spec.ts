@@ -65,3 +65,30 @@ test("ADB command runner handles timeout and cancellation", async () => {
   controller.abort();
   await assert.rejects(pending, /was cancelled/);
 });
+
+test("ADB command runner settles when a daemon child keeps the output pipe open", async (t) => {
+  // `adb` can fork its server, which inherits the client's stdout until it redirects it.
+  const startedAt = Date.now();
+  const result = await runner().text(
+    [
+      "-e",
+      `const daemon = require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 10000)"], { stdio: "inherit", detached: true });
+       daemon.unref();
+       process.stderr.write(String(daemon.pid));
+       process.stdout.write("server started");`,
+    ],
+    8_000,
+  );
+  t.after(() => {
+    try {
+      process.kill(Number(result.stderr));
+    } catch {
+      // Already gone.
+    }
+  });
+  assert.equal(result.stdout, "server started");
+  assert.ok(
+    Date.now() - startedAt < 4_000,
+    "settles shortly after the client exits",
+  );
+});

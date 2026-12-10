@@ -19,6 +19,7 @@ test("direct ADB dispatches complete packets in wire order across socket read bo
     header.writeUInt32LE(a, 4);
     header.writeUInt32LE(b, 8);
     header.writeUInt32LE(data.length, 12);
+    header.writeUInt32LE((command ^ 0xffffffff) >>> 0, 20);
     return Buffer.concat([header, data]);
   });
   const wire = Buffer.concat(frames);
@@ -71,6 +72,7 @@ test(
       header.writeUInt32LE(command);
       header.writeUInt32LE(1, 4);
       header.writeUInt32LE(localId, 8);
+      header.writeUInt32LE((command ^ 0xffffffff) >>> 0, 20);
       peer.write(header);
     };
     peer.on("data", (chunk: Buffer) => {
@@ -161,3 +163,46 @@ test(
     await Promise.all([discarded, release]);
   },
 );
+
+test("direct ADB ends only its transport on a corrupt or oversized packet", async () => {
+  for (const [description, mutate] of [
+    ["corrupt magic", (header: Buffer) => header.writeUInt32LE(0, 20)],
+    [
+      "oversized payload",
+      (header: Buffer) => header.writeUInt32LE(0xffff_fff0, 12),
+    ],
+  ] as const) {
+    const connection = new DirectAdbConnection();
+    const command = 0x45545257;
+    const header = Buffer.alloc(24);
+    header.writeUInt32LE(command);
+    header.writeUInt32LE((command ^ 0xffffffff) >>> 0, 20);
+    mutate(header);
+    let delivered = 0;
+    connection["handlePacket"] = () => {
+      delivered++;
+    };
+    assert.doesNotThrow(
+      () => connection["handleTransportData"](header),
+      description,
+    );
+    assert.equal(connection.destroyed, true, description);
+    assert.equal(delivered, 0, description);
+    // Later bytes from the dead transport are ignored rather than buffered.
+    connection["handleTransportData"](Buffer.alloc(1024));
+    assert.equal(delivered, 0, description);
+  }
+});
+
+test("a failing packet handler ends the transport instead of escaping the socket callback", () => {
+  const connection = new DirectAdbConnection();
+  const command = 0x59414b4f;
+  const header = Buffer.alloc(24);
+  header.writeUInt32LE(command);
+  header.writeUInt32LE((command ^ 0xffffffff) >>> 0, 20);
+  connection["handlePacket"] = () => {
+    throw new Error("stream handler failed");
+  };
+  assert.doesNotThrow(() => connection["handleTransportData"](header));
+  assert.equal(connection.destroyed, true);
+});

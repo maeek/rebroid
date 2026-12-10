@@ -6,6 +6,7 @@ import { DisplayViewerAccessService } from "./display-viewer-access.service";
 import type { DisplayControlRequest } from "./display.types";
 import { DisplayControlService } from "./display-control.service";
 import { displayControlError } from "./display-control-response";
+import { closeReason } from "../shared/fault-isolation";
 
 @WebSocketGateway({ path: "/rebroid/display/control", maxPayload: 256 * 1024 })
 export class DisplayControlGateway implements OnGatewayConnection {
@@ -45,7 +46,7 @@ export class DisplayControlGateway implements OnGatewayConnection {
         canControl: admission.session.capabilities.includes("control"),
       });
     } catch (error) {
-      client.close(1008, this.errorMessage(error).slice(0, 120));
+      client.close(1008, closeReason(this.errorMessage(error)));
     }
   }
 

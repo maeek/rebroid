@@ -24,6 +24,8 @@ import {
   ExternalAdbInstructionsDto,
   ExternalAdbSelectorDto,
   ExternalAdbTcpCheckDto,
+  ExternalAdbTrustDto,
+  ExternalAdbUntrustDto,
 } from "./external-adb.dto";
 
 const connectSchema = z.discriminatedUnion("transport", [
@@ -38,6 +40,7 @@ const proofs = [
   "challenge",
   "android_prompt",
   "phone_code",
+  "trusted",
 ] as const;
 const tcpCheckSchema = z.strictObject({ endpoint: z.string().max(21) });
 
@@ -143,6 +146,13 @@ export class ExternalAdbController {
       properties: {
         proof: { type: "string", enum: [...proofs] },
         code: { type: "string", pattern: "^[0-9]{6}$", writeOnly: true },
+        trustDigest: {
+          type: "string",
+          pattern: "^[a-f0-9]{64}$",
+          writeOnly: true,
+          description:
+            "Stored digest of the device-held secret for trusted proof.",
+        },
       },
     },
   })
@@ -159,7 +169,12 @@ export class ExternalAdbController {
           .string()
           .regex(/^[0-9]{6}$/)
           .optional(),
+        trustDigest: z
+          .string()
+          .regex(/^[a-f0-9]{64}$/)
+          .optional(),
       })
+      .refine((value) => (value.proof === "trusted") === !!value.trustDigest)
       .safeParse(body);
     if (!input.success)
       throw new BadRequestException("Invalid verification proof.");
@@ -168,7 +183,27 @@ export class ExternalAdbController {
       attemptId,
       input.data.proof,
       input.data.code,
+      input.data.trustDigest,
     );
+  }
+
+  @Post("devices/:id/attempts/:attemptId/trust")
+  @HttpCode(200)
+  @ApiOkResponse({ type: ExternalAdbTrustDto })
+  trust(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("attemptId", ParseUUIDPipe) attemptId: string,
+  ) {
+    return this.attachments.trust(id, attemptId);
+  }
+
+  @Delete("devices/:id/attempts/:attemptId/trust")
+  @ApiOkResponse({ type: ExternalAdbUntrustDto })
+  untrust(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("attemptId", ParseUUIDPipe) attemptId: string,
+  ) {
+    return this.attachments.untrust(id, attemptId);
   }
 
   @Delete("devices/:id/attempts/:attemptId")

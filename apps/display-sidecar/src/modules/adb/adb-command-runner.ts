@@ -14,6 +14,9 @@ export interface AdbCommandResult {
   exitCode: number;
 }
 
+/** How long output may keep arriving after the adb client itself has exited. */
+const EXITED_OUTPUT_GRACE_MS = 500;
+
 type BoundedOutput = {
   chunks: Buffer[];
   byteLength: number;
@@ -110,6 +113,7 @@ export class AdbCommandRunner {
       const stderr = this.output();
       let termination: "timeout" | "cancelled" | null = null;
       let killTimer: NodeJS.Timeout | undefined;
+      let exitedTimer: NodeJS.Timeout | undefined;
       const terminate = (reason: "timeout" | "cancelled") => {
         if (termination) return;
         termination = reason;
@@ -121,6 +125,7 @@ export class AdbCommandRunner {
       const cleanup = () => {
         clearTimeout(timer);
         clearTimeout(killTimer);
+        clearTimeout(exitedTimer);
         signal?.removeEventListener("abort", cancel);
       };
       signal?.addEventListener("abort", cancel, { once: true });
@@ -131,6 +136,14 @@ export class AdbCommandRunner {
       child.stderr.on("data", (chunk: Buffer) =>
         this.push(stderr, chunk, this.config.adbTextOutputMaxBytes),
       );
+      // 'close' waits for every holder of the output pipes. A forked adb server can inherit them and
+      // outlive the client by hours, so stop reading shortly after the client exits.
+      child.once("exit", () => {
+        exitedTimer = setTimeout(() => {
+          child.stdout.destroy();
+          child.stderr.destroy();
+        }, EXITED_OUTPUT_GRACE_MS);
+      });
       child.on("error", () => {
         cleanup();
         reject(this.failure("could not be started."));

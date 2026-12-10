@@ -61,6 +61,16 @@ export class ExternalAdbInstructionsDto {
   fingerprint!: string | null;
 }
 
+export class ExternalAdbTrustDto {
+  @ApiProperty({ pattern: "^[a-f0-9]{64}$" })
+  digest!: string;
+}
+
+export class ExternalAdbUntrustDto {
+  @ApiProperty()
+  removed!: boolean;
+}
+
 export class ExternalAdbDetachedDto {
   @ApiProperty()
   detached!: boolean;

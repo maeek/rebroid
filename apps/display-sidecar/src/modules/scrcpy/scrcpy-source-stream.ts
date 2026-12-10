@@ -11,6 +11,7 @@ import type {
 } from "./scrcpy.types";
 import { codecConfiguration } from "../display/viewer/src/h264";
 import { canReplayVideoGop } from "./scrcpy-media-queue";
+import { isolate } from "../shared/fault-isolation";
 
 const MAX_CACHED_GOP_SPAN_US = 2_000_000n;
 const MAX_CACHED_GOP_BYTES = 16 * 1024 * 1024;
@@ -257,15 +258,22 @@ export class ScrcpySourceStream implements ScrcpyMediaSink {
       return;
     }
     this.closed = true;
+    // One consumer or listener failing must not leave the others attached to a dead source.
     for (const consumer of [...this.consumers.values()]) {
-      if (consumer.sink.isOpen()) {
-        consumer.sink.close(code, reason);
-      }
-      this.detachConsumer(consumer.id, false);
+      isolate("scrcpy consumer close", () => {
+        if (consumer.sink.isOpen()) {
+          consumer.sink.close(code, reason);
+        }
+      });
+      isolate("scrcpy consumer detach", () =>
+        this.detachConsumer(consumer.id, false),
+      );
     }
     const reasonBuffer = Buffer.from(reason);
     for (const listener of this.closeListeners) {
-      listener(code, reasonBuffer);
+      isolate("scrcpy source close listener", () =>
+        listener(code, reasonBuffer),
+      );
     }
     this.closeListeners.clear();
     this.cachedConfig = null;
@@ -304,8 +312,10 @@ export class ScrcpySourceStream implements ScrcpyMediaSink {
     consumer.detached = true;
     clearTimeout(consumer.overflowTimer);
     this.consumers.delete(consumerId);
-    if (closeSink && consumer.sink.isOpen()) {
-      consumer.sink.close(closeCode, reason);
+    if (closeSink) {
+      isolate("scrcpy consumer close", () => {
+        if (consumer.sink.isOpen()) consumer.sink.close(closeCode, reason);
+      });
     }
     consumer.resolveClosed();
     if (!this.closed && this.consumers.size === 0) {
