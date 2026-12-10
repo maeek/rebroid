@@ -1,4 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
+import type { ExternalDeviceTrustPolicy } from '@rebroid/android-application-core/android-device';
 import type { DockerOperationLimits } from '../docker/contracts/docker-operation-limits';
 import type { AutomationAiProviderModelRole } from './contracts/ai-provider';
 import { AiProviderSettingsService } from './ai-provider-settings.service';
@@ -43,6 +44,18 @@ export class SettingsService {
       };
     });
     return updated.externalAdbTcpPolicy!;
+  }
+
+  async readExternalDeviceTrustPolicy() {
+    return (await this.store.getStoredSettings()).externalDeviceTrustPolicy;
+  }
+
+  async updateExternalDeviceTrustPolicy(policy: ExternalDeviceTrustPolicy) {
+    const updated = await this.store.updateSettings((current) => ({
+      ...current,
+      externalDeviceTrustPolicy: { ...policy },
+    }));
+    return updated.externalDeviceTrustPolicy;
   }
 
   async readAndroidRendering() {

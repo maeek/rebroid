@@ -30,11 +30,13 @@ export const applicationErrorCodes = [
   'application_state_changed',
   'application_name_taken',
   'application_image_forbidden',
+  'application_container_args_forbidden',
   'apk_unavailable',
   'apk_blocked',
   'apk_package_unavailable',
   'open_app_quota_exceeded',
   'runtime_file_exists',
+  'runtime_file_scope',
   'network_egress_forbidden',
   'control_rejected',
   'control_not_dispatched',
@@ -55,6 +57,7 @@ export const externalDeviceErrorCodes = [
   'external_adb_attempt_conflict',
   'external_adb_broker_unavailable',
   'external_adb_endpoint_forbidden',
+  'external_device_trust_disabled',
 ] as const;
 
 /** Feature flags. */

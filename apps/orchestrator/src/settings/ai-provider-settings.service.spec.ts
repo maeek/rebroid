@@ -7,6 +7,7 @@ import { withProviderChatResponse } from '../common/ai-provider-request';
 const createSettings = (): StoredOrchestratorSettings => ({
   androidRendering: { mode: 'software', renderDevice: null },
   defaultContainerImage: 'redroid/redroid:latest',
+  externalDeviceTrustPolicy: { enabled: true, days: 30 },
   dockerImageRegistry: null,
   removeRuntimeOnStop: false,
   defaultScrcpyTransport: viewerTransport.WebRTC,

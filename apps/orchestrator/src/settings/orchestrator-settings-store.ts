@@ -5,9 +5,12 @@ import { dirname } from 'node:path';
 import { isDrmRenderDevice } from '@rebroid/android-application-core/redroid-runtime';
 import { viewerTransport } from '@rebroid/android-application-core/viewer-control';
 import {
+  defaultExternalDeviceTrustPolicy,
   isExternalAdbTcpAllowlistEntry,
+  isExternalDeviceTrustPolicy,
   maxExternalAdbTcpEndpoints,
   type ExternalAdbTcpPolicy,
+  type ExternalDeviceTrustPolicy,
 } from '@rebroid/android-application-core/android-device';
 import { writePrivateFile } from '../common/write-private-file';
 import { SerialQueue } from '../common/serial-queue';
@@ -42,6 +45,7 @@ export type StoredOrchestratorSettings = OrchestratorSettingsDto & {
   featureFlags: PersistedFeatureFlags;
   dockerOperationLimits?: DockerOperationLimits;
   externalAdbTcpPolicy?: ExternalAdbTcpPolicy;
+  externalDeviceTrustPolicy: ExternalDeviceTrustPolicy;
 };
 
 @Injectable()
@@ -116,6 +120,7 @@ export class OrchestratorSettingsStore {
       services: this.defaultServices(),
       aiProviders: defaultAiProviders(),
       featureFlags: this.defaultFeatureFlags(),
+      externalDeviceTrustPolicy: { ...defaultExternalDeviceTrustPolicy },
     };
   }
 
@@ -161,11 +166,25 @@ export class OrchestratorSettingsStore {
       externalAdbTcpPolicy: this.normalizeExternalAdbTcpPolicy(
         value.externalAdbTcpPolicy,
       ),
+      externalDeviceTrustPolicy: this.normalizeExternalDeviceTrustPolicy(
+        value.externalDeviceTrustPolicy,
+        defaults.externalDeviceTrustPolicy,
+      ),
       featureFlags: this.normalizeFeatureFlags(
         value.featureFlags,
         defaults.featureFlags,
       ),
     };
+  }
+
+  private normalizeExternalDeviceTrustPolicy(
+    policy: unknown,
+    defaults: ExternalDeviceTrustPolicy,
+  ): ExternalDeviceTrustPolicy {
+    if (policy === undefined) return defaults;
+    if (isExternalDeviceTrustPolicy(policy)) return { ...policy };
+    // A malformed saved policy turns remembered devices off rather than on.
+    return { ...defaults, enabled: false };
   }
 
   private normalizeExternalAdbTcpPolicy(policy?: ExternalAdbTcpPolicy) {

@@ -38,6 +38,10 @@ export class InitializeSqliteSchema1800000009000 implements MigrationInterface {
           { name: 'connection', type: 'text' },
           { name: 'lastActivityAt', type: 'datetime', isNullable: true },
           { name: 'maxSessionSeconds', type: 'integer', isNullable: true },
+          { name: 'trustDigest', type: 'varchar', isNullable: true },
+          { name: 'trustedAt', type: 'datetime', isNullable: true },
+          { name: 'trustExpiresAt', type: 'datetime', isNullable: true },
+          { name: 'unattendedConnect', type: 'boolean', default: '0' },
           createdAtColumn,
         ],
         checks: [
