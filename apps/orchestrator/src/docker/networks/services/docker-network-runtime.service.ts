@@ -374,14 +374,15 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
       () => network.inspect(),
       `Inspect network ${networkName}`,
     );
-    if (!inspect.Internal) {
-      return network;
-    }
-
+    // The network isolates this device, so never join one another app or tool owns.
     if (!this.isManagedAppNetwork(inspect.Labels, applicationId)) {
       throw new Error(
-        `Docker network ${networkName} is internal and is not managed by this application. Remove or rename it before provisioning so containers can use normal Docker egress.`,
+        `Docker network ${networkName} is not managed by this application. Remove or rename it before provisioning.`,
       );
+    }
+
+    if (!inspect.Internal) {
+      return network;
     }
 
     const attachedContainerIds = Object.keys(inspect.Containers ?? {});

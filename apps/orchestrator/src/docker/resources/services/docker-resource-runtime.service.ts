@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { waitForOperation } from '../../../common/wait-for-operation';
 import { DockerEngineService } from '../../docker-engine.service';
 import {
@@ -87,8 +87,12 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
   /**
    * Creates the persistent app volume if it does not exist already.
    */
-  async createVolume(applicationId: string, volumeName: string) {
-    const existing = await this.findVolumeByName(volumeName);
+  async createVolume(
+    applicationId: string,
+    volumeName: string,
+    profileName?: string | null,
+  ) {
+    const existing = await this.findVolumeByName(volumeName, applicationId);
     if (existing) {
       return existing;
     }
@@ -98,7 +102,10 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
         () =>
           this.engine.docker.createVolume({
             Name: volumeName,
-            Labels: this.engine.labels(applicationId, 'volume'),
+            Labels: {
+              ...this.engine.labels(applicationId, 'volume'),
+              ...(profileName ? { 'com.rebroid.profile': profileName } : {}),
+            },
           }),
         `Create volume ${volumeName}`,
         { resources: [dockerResource.volume(volumeName)] },
@@ -108,7 +115,7 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
         throw error;
       }
 
-      const duplicate = await this.findVolumeByName(volumeName);
+      const duplicate = await this.findVolumeByName(volumeName, applicationId);
       if (duplicate) {
         return duplicate;
       }
@@ -268,7 +275,8 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
     return totals;
   }
 
-  private async findVolumeByName(name: string) {
+  /** Finds the app's volume, refusing one that belongs to another app so data is never shared. */
+  private async findVolumeByName(name: string, applicationId: string) {
     const volumes = await this.engine.read(
       () =>
         this.engine.docker.listVolumes({
@@ -277,6 +285,16 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
       `List volumes while finding ${name}`,
     );
     const volume = volumes.Volumes?.find((item) => item.Name === name);
-    return volume ? this.engine.docker.getVolume(volume.Name) : undefined;
+    if (!volume) return undefined;
+    const owner = volume.Labels?.['com.rebroid.application-id'];
+    if (
+      volume.Labels?.['com.rebroid.managed'] !== 'true' ||
+      owner !== applicationId
+    ) {
+      throw new ConflictException(
+        `Docker volume ${name} is not managed by this application. Remove or rename it before using this profile.`,
+      );
+    }
+    return this.engine.docker.getVolume(volume.Name);
   }
 }

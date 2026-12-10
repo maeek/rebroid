@@ -24,9 +24,11 @@ export interface DockerResourceRuntimePort {
     cpuCores: number | null;
     dockerRootDir: string | null;
   }>;
+  /** Creates or reuses the app's volume, labelled with the app and profile it holds. */
   createVolume(
     applicationId: string,
     volumeName: string,
+    profileName?: string | null,
   ): Promise<Dockerode.Volume | Dockerode.VolumeCreateResponse>;
   removeVolume(volumeName: string): Promise<void>;
   inspectVolume(

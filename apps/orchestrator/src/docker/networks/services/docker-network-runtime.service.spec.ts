@@ -407,6 +407,40 @@ describe('DockerNetworkRuntimeService', () => {
     expect(engine.docker.createNetwork).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [
+      'another app',
+      {
+        'com.rebroid.managed': 'true',
+        'com.rebroid.application-id': 'app-2',
+        'com.rebroid.component': 'network',
+      },
+    ],
+    ['something else', {}],
+  ])(
+    'never joins a routable network of the same name owned by %s',
+    async (_owner, labels) => {
+      const engine = createEngine();
+      const service = new DockerNetworkRuntimeService(engine);
+      engine.docker.listNetworks.mockResolvedValue([
+        { Name: 'rebroid-net-app-1', Id: 'network-id' },
+      ]);
+      engine.docker.getNetwork.mockReturnValue({
+        inspect: jest.fn().mockResolvedValue({
+          Internal: false,
+          Labels: labels,
+          Containers: {},
+        }),
+        remove: jest.fn(),
+      });
+
+      await expect(
+        service.createIsolatedNetwork('app-1', 'rebroid-net-app-1'),
+      ).rejects.toThrow('is not managed by this application');
+      expect(engine.docker.createNetwork).not.toHaveBeenCalled();
+    },
+  );
+
   it('does not replace non-managed internal networks with the same name', async () => {
     const engine = createEngine();
     const service = new DockerNetworkRuntimeService(engine);
@@ -426,7 +460,7 @@ describe('DockerNetworkRuntimeService', () => {
     await expect(
       service.createIsolatedNetwork('app-1', 'rebroid-net-app-1'),
     ).rejects.toThrow(
-      'Docker network rebroid-net-app-1 is internal and is not managed by this application.',
+      'Docker network rebroid-net-app-1 is not managed by this application.',
     );
     expect(existingNetwork.remove).not.toHaveBeenCalled();
   });

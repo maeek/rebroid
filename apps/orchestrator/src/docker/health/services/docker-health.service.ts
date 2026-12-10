@@ -4,9 +4,15 @@ import { DockerSidecarService } from '../../sidecar/services/docker-sidecar.serv
 import { ServiceHealth } from '../../docker.types';
 import { assessRuntimeSuitability } from '../utils/runtime-suitability';
 import type { DockerHealthPort } from '../../contracts/docker-health.port';
+import type { DockerRuntimeCapabilitiesPort } from '../../contracts/docker-runtime-capabilities.port';
 
 @Injectable()
-export class DockerHealthService implements DockerHealthPort {
+export class DockerHealthService
+  implements DockerHealthPort, DockerRuntimeCapabilitiesPort
+{
+  /** The latest privileged device's report; unknown until one starts. */
+  private adbAppRule: boolean | null = null;
+
   constructor(
     private readonly engine: DockerEngineService,
     private readonly sidecar: DockerSidecarService,
@@ -34,7 +40,9 @@ export class DockerHealthService implements DockerHealthPort {
 
   async runtimeSuitabilityHealth(): Promise<ServiceHealth> {
     try {
-      return assessRuntimeSuitability(await this.engine.info());
+      return assessRuntimeSuitability(await this.engine.info(), {
+        adbAppRule: this.adbAppRule,
+      });
     } catch (error) {
       return {
         ok: false,
@@ -42,6 +50,10 @@ export class DockerHealthService implements DockerHealthPort {
         message: this.engine.errorMessage(error),
       };
     }
+  }
+
+  recordAdbAppRule(available: boolean) {
+    this.adbAppRule = available;
   }
 
   async displaySidecarHealth(): Promise<ServiceHealth> {

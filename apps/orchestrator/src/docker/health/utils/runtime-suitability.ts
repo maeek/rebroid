@@ -24,7 +24,19 @@ const suitabilityIssue = (
   return null;
 };
 
-export const assessRuntimeSuitability = (info: unknown): ServiceHealth => {
+export const adbAppRuleWarning =
+  'Privileged devices run with reduced ADB protection because the host does not provide the xt_owner and xt_addrtype kernel modules. Load them on the host, then restart those devices.';
+
+const adbProtection = (adbAppRule: boolean | null | undefined) => {
+  if (adbAppRule === true) return 'full';
+  if (adbAppRule === false) return 'ADB port only';
+  return null;
+};
+
+export const assessRuntimeSuitability = (
+  info: unknown,
+  observed: { adbAppRule?: boolean | null } = {},
+): ServiceHealth => {
   const engine = asRecord(info);
   const host = asRecord(engine?.host);
   const hostUpper = asRecord(engine?.Host);
@@ -56,7 +68,9 @@ export const assessRuntimeSuitability = (info: unknown): ServiceHealth => {
     host?.memoryLimit,
   );
   const operatingSystem = stringField(engine?.OperatingSystem);
-  const issue = suitabilityIssue(rootless, memoryLimit, operatingSystem);
+  const issue =
+    suitabilityIssue(rootless, memoryLimit, operatingSystem) ??
+    (observed.adbAppRule === false ? adbAppRuleWarning : null);
   return {
     ok: issue === null,
     status: issue ? 'unhealthy' : 'healthy',
@@ -81,6 +95,7 @@ export const assessRuntimeSuitability = (info: unknown): ServiceHealth => {
       ),
       memoryLimit,
       securityOptions: securityOptions.join(', ') || null,
+      privilegedAdbProtection: adbProtection(observed.adbAppRule),
     },
   };
 };

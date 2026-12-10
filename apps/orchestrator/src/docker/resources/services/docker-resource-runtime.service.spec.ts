@@ -193,4 +193,59 @@ describe('Docker resource inventory and stats', () => {
     await jest.advanceTimersByTimeAsync(0);
     expect(stats).toHaveBeenCalledTimes(5);
   });
+
+  it("labels a new volume with its app and profile and refuses another app's volume", async () => {
+    const createVolume = jest.fn(async (options: unknown) => options);
+    let listed: { Name: string; Labels: Record<string, string> }[] = [];
+    const engine = {
+      docker: {
+        createVolume,
+        listVolumes: async () => ({ Volumes: listed }),
+        getVolume: (name: string) => ({ name }),
+      },
+      read: <T>(operation: () => Promise<T>) => operation(),
+      mutate: <T>(operation: () => Promise<T>) => operation(),
+      labels: (applicationId: string, component: string) => ({
+        'com.rebroid.managed': 'true',
+        'com.rebroid.application-id': applicationId,
+        'com.rebroid.component': component,
+      }),
+    } as unknown as DockerEngineService;
+    const resources = new DockerResourceRuntimeService(
+      engine,
+      new DockerInventoryService(engine),
+    );
+
+    await resources.createVolume('app-1', 'rebroid-data-app1-work', 'Work');
+    expect(createVolume).toHaveBeenCalledWith({
+      Name: 'rebroid-data-app1-work',
+      Labels: {
+        'com.rebroid.managed': 'true',
+        'com.rebroid.application-id': 'app-1',
+        'com.rebroid.component': 'volume',
+        'com.rebroid.profile': 'Work',
+      },
+    });
+
+    listed = [
+      {
+        Name: 'rebroid-data-app1-work',
+        Labels: {
+          'com.rebroid.managed': 'true',
+          'com.rebroid.application-id': 'app-1',
+        },
+      },
+    ];
+    await expect(
+      resources.createVolume('app-1', 'rebroid-data-app1-work', 'Work'),
+    ).resolves.toEqual({ name: 'rebroid-data-app1-work' });
+    await expect(
+      resources.createVolume('app-2', 'rebroid-data-app1-work', 'Work'),
+    ).rejects.toThrow('is not managed by this application');
+    listed = [{ Name: 'rebroid-data-app1-work', Labels: {} }];
+    await expect(
+      resources.createVolume('app-1', 'rebroid-data-app1-work', 'Work'),
+    ).rejects.toThrow('is not managed by this application');
+    expect(createVolume).toHaveBeenCalledTimes(1);
+  });
 });
