@@ -519,13 +519,17 @@ describe('external device enrollment', () => {
     const rememberNewDevice = async () => {
       const device = await service.register(makeInput(), ownerEnroller);
       const first = await service.connect(device.id, ownerEnroller);
-      await service.verify(
+      const verified = await service.verify(
         device.id,
         first.connection.attemptId!,
         'phone_code',
         ownerEnroller,
         '123456',
-        true,
+      );
+      await service.rememberAttachment(
+        device.id,
+        verified.connection.attachmentId!,
+        ownerEnroller,
       );
       return { device, attemptId: first.connection.attemptId! };
     };
@@ -596,14 +600,18 @@ describe('external device enrollment', () => {
       });
       const off = await service.connect(device.id, ownerEnroller);
       expect(broker.verifyTrusted).toHaveBeenCalledTimes(1);
+      const verifiedOff = await service.verify(
+        device.id,
+        off.connection.attemptId!,
+        'phone_code',
+        ownerEnroller,
+        '123456',
+      );
       await expect(
-        service.verify(
+        service.rememberAttachment(
           device.id,
-          off.connection.attemptId!,
-          'phone_code',
+          verifiedOff.connection.attachmentId!,
           ownerEnroller,
-          '123456',
-          true,
         ),
       ).rejects.toMatchObject({ status: 403 });
     });
@@ -632,13 +640,17 @@ describe('external device enrollment', () => {
       await service.disconnect(device.id, owner);
 
       const repository = db.getRepository(ExternalAndroidDevice);
-      await service.verify(
+      const again = await service.verify(
         device.id,
         (await service.connect(device.id, ownerEnroller)).connection.attemptId!,
         'phone_code',
         ownerEnroller,
         '123456',
-        true,
+      );
+      await service.rememberAttachment(
+        device.id,
+        again.connection.attachmentId!,
+        ownerEnroller,
       );
       await service.disconnect(device.id, owner);
       await repository.update(
@@ -651,6 +663,69 @@ describe('external device enrollment', () => {
       const expired = await service.connect(device.id, ownerEnroller);
       expect(expired.connection.state).toBe('awaiting_verification');
       expect(broker.verifyTrusted).not.toHaveBeenCalled();
+    });
+
+    it('remembers only the current verified attachment, with workflow access for its owner', async () => {
+      const device = await service.register(makeInput(), ownerEnroller);
+      const attempt = await service.connect(device.id, ownerEnroller);
+      await expect(
+        service.rememberAttachment(device.id, randomUUID(), ownerEnroller),
+      ).rejects.toMatchObject({ status: 409 });
+      const verified = await service.verify(
+        device.id,
+        attempt.connection.attemptId!,
+        'phone_code',
+        ownerEnroller,
+        '123456',
+      );
+      const attachmentId = verified.connection.attachmentId!;
+      await expect(
+        service.rememberAttachment(device.id, randomUUID(), ownerEnroller),
+      ).rejects.toMatchObject({ status: 409 });
+      await expect(
+        service.rememberAttachment(device.id, attachmentId, owner),
+      ).rejects.toMatchObject({ status: 403 });
+      await expect(
+        service.rememberAttachment(device.id, attachmentId, admin, true),
+      ).rejects.toMatchObject({ status: 403 });
+      expect(broker.trust).not.toHaveBeenCalled();
+
+      await service.rememberAttachment(
+        device.id,
+        attachmentId,
+        ownerEnroller,
+        true,
+      );
+      await expect(remembered(device.id)).resolves.toMatchObject({
+        remembered: true,
+        unattendedConnect: true,
+      });
+
+      // A device that cannot save the secret is not remembered, nor connected by workflows.
+      config.set('app.externalAdb.tcpEndpoints', ['192.168.1.0/24']);
+      const other = await service.register(
+        { ...makeInput(), name: 'Other VM', endpoint: '192.168.1.21:5555' },
+        ownerEnroller,
+      );
+      const otherAttempt = await service.connect(other.id, ownerEnroller);
+      const otherVerified = await service.verify(
+        other.id,
+        otherAttempt.connection.attemptId!,
+        'phone_code',
+        ownerEnroller,
+        '123456',
+      );
+      broker.trust.mockRejectedValueOnce(new ConflictException());
+      await service.rememberAttachment(
+        other.id,
+        otherVerified.connection.attachmentId!,
+        ownerEnroller,
+        true,
+      );
+      await expect(remembered(other.id)).resolves.toMatchObject({
+        remembered: false,
+        unattendedConnect: false,
+      });
     });
 
     it('lets workflows connect a remembered device only after the owner allows it', async () => {

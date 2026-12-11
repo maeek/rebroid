@@ -41,6 +41,7 @@ import {
   ExternalTcpPolicyDto,
   ForgottenExternalDeviceDto,
   RegisterExternalAndroidDeviceDto,
+  RememberExternalAndroidDeviceDto,
   VerifyExternalAndroidDeviceDto,
 } from './external-android-device.dto';
 import {
@@ -70,7 +71,10 @@ const verification = z.strictObject({
     .string()
     .regex(/^[0-9]{6}$/)
     .optional(),
-  remember: z.boolean().optional(),
+});
+const remembering = z.strictObject({
+  attachmentId: z.uuid(),
+  unattendedConnect: z.boolean().optional(),
 });
 const tcpCheck = z.strictObject({ endpoint: z.string().max(21) });
 const tcpPolicy = z.strictObject({
@@ -309,7 +313,28 @@ export class ExternalAndroidDevicesController {
         input.data.proof,
         actorFrom(headers),
         input.data.code,
-        input.data.remember,
+      ),
+    );
+  }
+
+  @Post(':id/trust')
+  @HttpCode(200)
+  @ApiBody({ type: RememberExternalAndroidDeviceDto })
+  @ApiOkResponse({ type: ExternalAndroidDeviceDto })
+  async remember(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+    @Headers() headers: ActorHeaders,
+  ) {
+    const input = remembering.safeParse(body);
+    if (!input.success)
+      throw new BadRequestException('Invalid remembered device request.');
+    return ExternalAndroidDeviceDto.fromEntity(
+      await this.devices.rememberAttachment(
+        id,
+        input.data.attachmentId,
+        actorFrom(headers),
+        input.data.unattendedConnect,
       ),
     );
   }

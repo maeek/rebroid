@@ -139,10 +139,19 @@ export class VerifyExternalAndroidDeviceDto {
   proof!: ExternalDeviceVerificationProof;
   @ApiPropertyOptional({ writeOnly: true, pattern: '^[0-9]{6}$' })
   code?: string;
-  @ApiPropertyOptional({
-    description: 'Skip verification on later connections to this device.',
+}
+
+export class RememberExternalAndroidDeviceDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'The verified attachment whose device is remembered.',
   })
-  remember?: boolean;
+  attachmentId!: string;
+  @ApiPropertyOptional({
+    description:
+      'Also let workflows connect this device without a person present. Owner only.',
+  })
+  unattendedConnect?: boolean;
 }
 
 export class ExternalDeviceTrustPolicyDto implements ExternalDeviceTrustPolicy {

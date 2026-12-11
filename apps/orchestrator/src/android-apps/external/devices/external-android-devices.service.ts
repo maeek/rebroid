@@ -560,18 +560,12 @@ export class ExternalAndroidDevicesService
     proof: ExternalDeviceVerificationProof,
     actor: ExternalDeviceActor,
     code?: string,
-    remember = false,
   ) {
     this.requireEnrollment(actor);
     return this.exclusive(id, async () => {
       this.assertEnabled();
       const device = await this.getForConnection(id, actor);
       this.requireAttempt(device, attemptId);
-      if (remember && !(await this.readTrustPolicy()).enabled)
-        throw new ForbiddenException({
-          code: 'external_device_trust_disabled',
-          message: 'Remembered devices are turned off.',
-        });
       const measure = this.metrics?.beginExternalAttachmentOperation(
         device.transport,
         'verify',
@@ -587,9 +581,49 @@ export class ExternalAndroidDevicesService
         measure?.('error');
         throw error;
       }
-      return remember && recorded.connection.state === 'ready'
-        ? this.remember(recorded)
-        : recorded;
+      return recorded;
+    });
+  }
+
+  /**
+   * Remembers the device behind the current verified attachment, so later connections
+   * skip verification. The owner may also let workflows connect it in the same step.
+   */
+  async rememberAttachment(
+    id: string,
+    attachmentId: string,
+    actor: ExternalDeviceActor,
+    unattendedConnect = false,
+  ) {
+    this.requireEnrollment(actor);
+    if (unattendedConnect) this.requireUse(actor);
+    return await this.exclusive(id, async () => {
+      this.assertEnabled();
+      const device = await this.getForConnection(id, actor);
+      if (
+        device.connection.state !== 'ready' ||
+        device.connection.attachmentId !== attachmentId ||
+        !device.attemptId
+      )
+        throw new ConflictException({
+          code: 'external_adb_attachment_changed',
+          message: 'The verified connection changed. Connect the device again.',
+        });
+      if (unattendedConnect && device.ownerUserId !== actor.userId)
+        throw new ForbiddenException(
+          'Only the owner can let workflows connect this device.',
+        );
+      if (!(await this.readTrustPolicy()).enabled)
+        throw new ForbiddenException({
+          code: 'external_device_trust_disabled',
+          message: 'Remembered devices are turned off.',
+        });
+      const remembered = await this.remember(device);
+      if (unattendedConnect && isTrustedExternalDevice(remembered)) {
+        await this.devices.update({ id }, { unattendedConnect: true });
+        remembered.unattendedConnect = true;
+      }
+      return remembered;
     });
   }
 
