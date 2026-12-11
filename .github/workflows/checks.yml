@@ -106,6 +106,16 @@ jobs:
       - name: Install the OCR test dependencies
         run: python -m pip install -r apps/ocr-sidecar/requirements-test.txt
 
+      # The publish workflow builds this bake group; resolving it here fails a
+      # broken image definition before a release tag is pushed.
+      - name: Resolve the release image build
+        env:
+          BUILDX_BAKE_FILE_RELATIVE_PATHS: "1"
+          REBROID_IMAGE_TAG: v0.0.0-check
+        run: |
+          docker buildx bake --file deploy/compose.yaml --file deploy/docker-bake.hcl --print release > "$RUNNER_TEMP/bake.json"
+          jq -e '[.target[] | .tags[]] | length == 7 and all(startswith("ghcr.io/maeek/rebroid/") and endswith(":v0.0.0-check"))' "$RUNNER_TEMP/bake.json"
+
       - name: Run the backend service checks
         env:
           OCR_TEST_PYTHON: python
