@@ -10,7 +10,7 @@ import { RebroidIcon } from '@/shared/ui/branding/rebroid-icon'
 import { NavigationControls } from './navigation-controls/navigation-controls'
 import { NavigationHint } from './navigation-hint'
 import { ProtectedNavigation, type RecentAppsQuery } from './protected-navigation'
-import type { ShellUser } from './shell-user'
+import type { ShellUser } from '@/shared/contracts/shell-user'
 import styles from '@/shared/ui/branding/rebroid-wordmark.module.css'
 
 const sidebarId = 'desktop-navigation'

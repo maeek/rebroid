@@ -193,12 +193,14 @@ export const ServicesGrid = ({
 
   return (
     <DataGridWorkspace
-      search={searchDraft}
-      appliedSearch={search}
-      searchPlaceholder='Search services'
-      searchItems={searchItems}
-      onSearchChange={setSearchDraft}
-      onSearch={setSearch}
+      search={{
+        value: searchDraft,
+        applied: search,
+        placeholder: 'Search services',
+        items: searchItems,
+        onChange: setSearchDraft,
+        onSubmit: setSearch
+      }}
       disabled={loading}
     >
       <DataGrid

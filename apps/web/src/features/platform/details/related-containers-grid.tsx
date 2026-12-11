@@ -131,13 +131,15 @@ export const RelatedContainersGrid = ({
 
   return (
     <DataGridWorkspace
+      search={{
+        value: searchDraft,
+        applied: search,
+        placeholder: 'Search related containers',
+        items: searchItems,
+        onChange: setSearchDraft,
+        onSubmit: setSearch
+      }}
       disabled={loading}
-      search={searchDraft}
-      appliedSearch={search}
-      searchPlaceholder='Search related containers'
-      searchItems={searchItems}
-      onSearchChange={setSearchDraft}
-      onSearch={setSearch}
     >
       <DataGrid
         loading={loading}

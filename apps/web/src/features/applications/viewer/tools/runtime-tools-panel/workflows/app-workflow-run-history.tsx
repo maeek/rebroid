@@ -193,21 +193,23 @@ export function AppWorkflowRunHistory({
       }
     >
       <DataGridWorkspace
-        search={searchDraft}
-        appliedSearch={search}
-        searchPlaceholder='Search workflows or run IDs'
-        searchScopeLabel='Device run history'
-        searchItems={() => pages.rows.map(searchHit)}
-        searchRemoteItems={async (q, signal) => {
-          if (!endpoint || !enabled || loading) return []
-          const searchParams = new URLSearchParams({ page: '0', pageSize: '8', q })
-          const matches = await getBff<ApplicationWorkflowRunPage>(`${endpoint}?${searchParams}`, signal)
-          return matches.items.map(searchHit)
-        }}
-        onSearchChange={value => setSearchDraft(value.slice(0, 200))}
-        onSearch={value => {
-          setSearch(value.trim())
-          setPage(0)
+        search={{
+          value: searchDraft,
+          applied: search,
+          placeholder: 'Search workflows or run IDs',
+          scopeLabel: 'Device run history',
+          items: () => pages.rows.map(searchHit),
+          remoteItems: async (q, signal) => {
+            if (!endpoint || !enabled || loading) return []
+            const searchParams = new URLSearchParams({ page: '0', pageSize: '8', q })
+            const matches = await getBff<ApplicationWorkflowRunPage>(`${endpoint}?${searchParams}`, signal)
+            return matches.items.map(searchHit)
+          },
+          onChange: value => setSearchDraft(value.slice(0, 200)),
+          onSubmit: value => {
+            setSearch(value.trim())
+            setPage(0)
+          }
         }}
         disabled={loading}
         notice={

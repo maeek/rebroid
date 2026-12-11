@@ -67,7 +67,7 @@ export function SearchResultArtwork({ item, scope }: { item: LocalSearchItem; sc
         <AppIcon
           appName={item.title}
           icon={artwork.src}
-          className='size-8 text-[10px] transition-none'
+          className='size-8 text-3xs transition-none'
         />
       </span>
     )

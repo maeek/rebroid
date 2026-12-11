@@ -59,16 +59,16 @@ describe('useRuntimeImageBuilderController', () => {
       const input = document.createElement('input')
       Object.defineProperty(input, 'files', { value: [file] })
       act(() =>
-        result.current.contextSectionProps.onFolderInputChange({
+        result.current.contextSectionProps.local.onFolderInputChange({
           currentTarget: input
         } as ChangeEvent<HTMLInputElement>)
       )
     }
 
     selectFolder('first/config/settings.xml')
-    expect(result.current.contextSectionProps.resolvedContextReferences[0].status).toBe('uploadable')
+    expect(result.current.contextSectionProps.detected.references[0].status).toBe('uploadable')
     selectFolder('second/other/settings.xml')
-    expect(result.current.contextSectionProps.resolvedContextReferences[0].status).toBe('missing')
+    expect(result.current.contextSectionProps.detected.references[0].status).toBe('missing')
   })
 
   it('keeps recipe editing, context selection, and build start in one controller state', async () => {
@@ -77,8 +77,8 @@ describe('useRuntimeImageBuilderController', () => {
 
     act(() => {
       result.current.recipeSectionProps.onPatchValues({ name: 'Team image' })
-      result.current.contextSectionProps.onToggleContextFile('apk', true)
-      result.current.contextSectionProps.onToggleContextFile('permissions', true)
+      result.current.contextSectionProps.uploaded.onToggle('apk', true)
+      result.current.contextSectionProps.uploaded.onToggle('permissions', true)
     })
 
     expect(result.current.recipeSectionProps.values.name).toBe('Team image')
@@ -104,7 +104,9 @@ describe('useRuntimeImageBuilderController', () => {
     Object.defineProperty(input, 'files', { value: files })
 
     act(() => {
-      result.current.contextSectionProps.onFileInputChange({ currentTarget: input } as ChangeEvent<HTMLInputElement>)
+      result.current.contextSectionProps.local.onFileInputChange({
+        currentTarget: input
+      } as ChangeEvent<HTMLInputElement>)
       result.current.recipeSectionProps.onPatchValues({ gmsMode: 'none' })
       result.current.onDockerfileChange('FROM alpine:3\nCOPY first.txt second.txt /tmp/\n')
     })
@@ -161,8 +163,8 @@ describe('useRuntimeImageBuilderController', () => {
   it('prevents another start while a build is running', async () => {
     const { result } = renderBuilder(job('running'))
     act(() => {
-      result.current.contextSectionProps.onToggleContextFile('apk', true)
-      result.current.contextSectionProps.onToggleContextFile('permissions', true)
+      result.current.contextSectionProps.uploaded.onToggle('apk', true)
+      result.current.contextSectionProps.uploaded.onToggle('permissions', true)
     })
     await act(() => result.current.startBuild())
     expect(result.current.canStart).toBe(false)
@@ -173,8 +175,8 @@ describe('useRuntimeImageBuilderController', () => {
     vi.mocked(startImageBuildAction).mockImplementation(() => new Promise(() => undefined))
     const { result } = renderBuilder()
     act(() => {
-      result.current.contextSectionProps.onToggleContextFile('apk', true)
-      result.current.contextSectionProps.onToggleContextFile('permissions', true)
+      result.current.contextSectionProps.uploaded.onToggle('apk', true)
+      result.current.contextSectionProps.uploaded.onToggle('permissions', true)
     })
     act(() => {
       void result.current.startBuild()
@@ -188,8 +190,8 @@ describe('useRuntimeImageBuilderController', () => {
     vi.mocked(startImageBuildAction).mockRejectedValue(new Error('upstream unavailable'))
     const { result } = renderBuilder()
     act(() => {
-      result.current.contextSectionProps.onToggleContextFile('apk', true)
-      result.current.contextSectionProps.onToggleContextFile('permissions', true)
+      result.current.contextSectionProps.uploaded.onToggle('apk', true)
+      result.current.contextSectionProps.uploaded.onToggle('permissions', true)
     })
 
     await act(() => result.current.startBuild())

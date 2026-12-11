@@ -128,7 +128,7 @@ function GenerateTokenDialog({ scopes, onGenerated }: { scopes: ApiTokenScope[];
             </FormField>
             <fieldset className='min-w-0'>
               <legend className='mb-2 text-sm font-medium touch:text-base/6'>Scopes</legend>
-              <div className='scrollbar-thin grid max-h-56 grid-cols-1 min-[360px]:grid-cols-2 gap-x-2 overflow-y-auto overscroll-contain rounded-control border border-surface-border p-1'>
+              <div className='scrollbar-thin grid max-h-56 grid-cols-1 xs:grid-cols-2 gap-x-2 overflow-y-auto overscroll-contain rounded-control border border-surface-border p-1'>
                 {scopes.map(scope => (
                   <label
                     key={scope}

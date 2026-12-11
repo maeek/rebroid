@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/core/android/redroid-runtime'
 import { IconLoader2, IconPictureInPicture } from '@tabler/icons-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Visible } from '@/components/ui/visible'
 import { ViewerActionBar } from '@/features/applications/viewer/components/viewer-action-bar'
 import { DisplayViewerProvider } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-context'
@@ -50,6 +51,79 @@ const sessionUnavailable: EmbeddedViewerError = {
 }
 
 const subscribeToNothing = () => () => undefined
+
+const subscribeToVisibility = (onChange: () => void) => {
+  document.addEventListener('visibilitychange', onChange)
+  return () => document.removeEventListener('visibilitychange', onChange)
+}
+
+const useDocumentVisible = () =>
+  useSyncExternalStore(
+    subscribeToVisibility,
+    () => document.visibilityState === 'visible',
+    () => false
+  )
+
+type SessionRecord = { runtime: string; requestAt: number; value: ScrcpySession }
+
+type ViewerSessionRead = {
+  session?: { requestAt: number; value: ScrcpySession }
+  error: EmbeddedViewerError | null
+  /** Whether another read is due after the startup refresh interval. */
+  retrying: boolean
+}
+
+const failedSessionError = (code: string, requestId: string | undefined): EmbeddedViewerError => {
+  if (code === 'forbidden' || code === 'not_found' || code === 'unauthenticated') {
+    return { description: 'This display could not be opened with your account.', recovery: 'apps', requestId }
+  }
+  if (code === 'conflict') {
+    return { description: 'The app is not ready for viewing. Check its current status.', recovery: 'app', requestId }
+  }
+  return { ...sessionUnavailable, requestId }
+}
+
+/** Opens a display session, retrying while the runtime is still within its startup window. */
+const readViewerSession = async ({
+  appId,
+  previous,
+  deadline,
+  startupRetries
+}: {
+  appId: string
+  previous: ViewerSessionRead | undefined
+  deadline: Date | null
+  startupRetries: boolean
+}): Promise<ViewerSessionRead> => {
+  const session = previous?.session
+  // A retry that comes due after the deadline, for example when a hidden tab resumes, gives up without a request.
+  if (previous?.retrying && (!deadline || Date.now() >= deadline.getTime())) {
+    return { session, error: sessionUnavailable, retrying: false }
+  }
+  const canRetryLater = () =>
+    startupRetries && deadline !== null && Date.now() + redroidViewerRefreshIntervalMs < deadline.getTime()
+  const requestAt = performance.timeOrigin + performance.now()
+  try {
+    const result = await getScrcpySessionAction(appId)
+    if (!result.ok) {
+      if (result.error.code === 'upstream_unavailable' && canRetryLater()) {
+        return { session, error: null, retrying: true }
+      }
+      const requestId = result.requestId === 'local' ? undefined : result.requestId
+      return { session, error: failedSessionError(result.error.code, requestId), retrying: false }
+    }
+    const value = result.data
+    const ready = Boolean(value.displaySession?.viewerPath)
+    const retryable =
+      value.viewerServiceConfigured &&
+      value.viewerError?.code !== 'adb_missing' &&
+      value.viewerError?.retryable !== false
+    const retrying = !ready && retryable && canRetryLater()
+    return { session: { requestAt, value }, error: ready || retrying ? null : sessionUnavailable, retrying }
+  } catch {
+    return { session, error: sessionUnavailable, retrying: false }
+  }
+}
 
 /** The page origin; the server render uses a placeholder until hydration. */
 const useBrowserBaseUrl = () =>
@@ -148,136 +222,58 @@ export const DisplayViewerEmbed = ({
   onFirstFrame?: (observation?: ViewerFrameObservation, requestAt?: number) => void
 }) => {
   const pinnedViewer = usePinnedViewer()
+  const queryClient = useQueryClient()
   const mainDisplayPinned = pinnedViewer?.isDesktop === true && pinnedViewer.pinnedAppId === app.id
   const startedAt = app.lastStartedAt?.getTime() ?? null
+  const provisionedAt = app.provisioningCompletedAt?.getTime() ?? null
   const runtime = `${app.id}:${app.containerId}:${startedAt}`
   const [restoredSession] = useState(() => pinnedViewer?.getSession(app.id, runtime))
   const baseUrl = useBrowserBaseUrl()
-  const [sessionRecord, setSessionRecord] = useState<{
-    runtime: string
-    requestAt: number
-    value: ScrcpySession
-  } | null>(restoredSession ?? null)
-  const [failure, setFailure] = useState<{ runtime: string; error: EmbeddedViewerError } | null>(null)
-  const sessionError = failure?.runtime === runtime ? failure.error : null
-  const [surfaceRefreshVersion, setSurfaceRefreshVersion] = useState(0)
-  const [reload, setReload] = useState({ runtime: '', count: 0 })
-  const currentSession = sessionRecord?.runtime === runtime ? sessionRecord : null
-  const session = currentSession?.value
+  const documentVisible = useDocumentVisible()
+  const [reload, setReload] = useState({ runtime: '', count: 0, keepSession: false })
   const reloadCount = reload.runtime === runtime ? reload.count : 0
-  const reloadSession = () =>
-    setReload(current => ({ runtime, count: current.runtime === runtime ? current.count + 1 : 1 }))
-  const getStartupDeadline = useEffectEvent(() =>
-    getViewerStartupDeadline(startedAt, app.provisioningCompletedAt?.getTime() ?? null)
-  )
+  const keepSession = reload.runtime === runtime && reload.keepSession
+  const reloadSession = (options: { keepSession: boolean }) =>
+    setReload(current => ({
+      runtime,
+      count: current.runtime === runtime ? current.count + 1 : 1,
+      keepSession: options.keepSession
+    }))
+  const running = app.status === 'running'
+  const restored = running && reloadCount === 0 && runtime === restoredSession?.runtime
+  const sessionKey = ['application-viewer-session', app.id, runtime, reloadCount] as const
+  // A hidden tab defers the first read; startup retries pause while hidden and resume when visible.
+  const sessionRead = useQuery({
+    queryKey: sessionKey,
+    queryFn: () =>
+      readViewerSession({
+        appId: app.id,
+        previous: queryClient.getQueryData<ViewerSessionRead>(sessionKey),
+        deadline: getViewerStartupDeadline(startedAt, provisionedAt),
+        startupRetries: reloadCount === 0
+      }),
+    enabled: running && !restored && documentVisible,
+    placeholderData: previous => (keepSession ? previous : undefined),
+    refetchInterval: query => (query.state.data?.retrying ? redroidViewerRefreshIntervalMs : false),
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false
+  })
+  const readSession = running ? sessionRead.data?.session : undefined
+  const currentSession = useMemo<SessionRecord | null>(() => {
+    if (restored) return restoredSession ?? null
+    return readSession ? { runtime, ...readSession } : null
+  }, [readSession, restored, restoredSession, runtime])
+  const sessionError = running && !restored ? (sessionRead.data?.error ?? null) : null
+  const session = currentSession?.value
+  const surfaceRefreshVersion = currentSession?.requestAt ?? 0
   const dockedSession = useMemo(
     () => (currentSession ? { name: app.name, runtime, session: currentSession } : undefined),
     [app.name, currentSession, runtime]
   )
-
-  useEffect(() => {
-    const setSessionError = (error: EmbeddedViewerError | null) => setFailure(error ? { runtime, error } : null)
-    if (app.status !== 'running') {
-      // Stopping the app ends the display session this effect starts and retries.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSessionRecord(null)
-      setSessionError(null)
-      return
-    }
-    if (reloadCount === 0 && runtime === restoredSession?.runtime) return
-
-    let active = true
-    let retryTimer: number | null = null
-    const deadline = getStartupDeadline()
-    const startWhenVisible = () => {
-      if (document.visibilityState !== 'visible') return
-      document.removeEventListener('visibilitychange', startWhenVisible)
-      void loadSession()
-    }
-
-    const scheduleStartupRetry = () => {
-      if (reloadCount !== 0 || !deadline || Date.now() + redroidViewerRefreshIntervalMs >= deadline.getTime()) {
-        return false
-      }
-      retryTimer = window.setTimeout(() => {
-        retryTimer = null
-        if (document.visibilityState === 'visible') retryWhenVisible()
-        else document.addEventListener('visibilitychange', retryWhenVisible)
-      }, redroidViewerRefreshIntervalMs)
-      return true
-    }
-
-    const retryWhenVisible = () => {
-      if (document.visibilityState !== 'visible') return
-      document.removeEventListener('visibilitychange', retryWhenVisible)
-      if (deadline && Date.now() < deadline.getTime()) {
-        void loadSession()
-      } else {
-        setSessionError(sessionUnavailable)
-      }
-    }
-
-    const loadSession = async () => {
-      const requestAt = performance.timeOrigin + performance.now()
-      try {
-        const result = await getScrcpySessionAction(app.id)
-        if (!active) {
-          return
-        }
-
-        if (!result.ok) {
-          const retrying = result.error.code === 'upstream_unavailable' && scheduleStartupRetry()
-          const requestId = result.requestId === 'local' ? undefined : result.requestId
-          const code = result.error.code
-          if (retrying) setSessionError(null)
-          else if (code === 'forbidden' || code === 'not_found' || code === 'unauthenticated') {
-            setSessionError({
-              description: 'This display could not be opened with your account.',
-              recovery: 'apps',
-              requestId
-            })
-          } else if (code === 'conflict') {
-            setSessionError({
-              description: 'The app is not ready for viewing. Check its current status.',
-              recovery: 'app',
-              requestId
-            })
-          } else {
-            setSessionError({ ...sessionUnavailable, requestId })
-          }
-          return
-        }
-
-        const nextSession = result.data
-        setSessionRecord({ runtime, requestAt, value: nextSession })
-        setSurfaceRefreshVersion(current => current + 1)
-        const canRetry =
-          nextSession.viewerServiceConfigured &&
-          nextSession.viewerError?.code !== 'adb_missing' &&
-          nextSession.viewerError?.retryable !== false
-        const ready = nextSession.displaySession?.viewerPath
-        setSessionError(ready || (canRetry && scheduleStartupRetry()) ? null : sessionUnavailable)
-      } catch {
-        if (!active) {
-          return
-        }
-
-        setSessionError(sessionUnavailable)
-      }
-    }
-
-    if (document.visibilityState === 'visible') startWhenVisible()
-    else document.addEventListener('visibilitychange', startWhenVisible)
-
-    return () => {
-      active = false
-      if (retryTimer !== null) {
-        window.clearTimeout(retryTimer)
-      }
-      document.removeEventListener('visibilitychange', retryWhenVisible)
-      document.removeEventListener('visibilitychange', startWhenVisible)
-    }
-  }, [app.id, app.status, runtime, reloadCount, restoredSession])
 
   const mainDisplaySize = useMemo(() => getRedroidDisplayDimensionsFromArgs(app.containerArgs), [app.containerArgs])
   const surfaces = useMemo(
@@ -317,11 +313,7 @@ export const DisplayViewerEmbed = ({
         }
         streamingSettings={streamingSettings}
         error={error}
-        onRetry={() => {
-          setSessionRecord(null)
-          setFailure(null)
-          reloadSession()
-        }}
+        onRetry={() => reloadSession({ keepSession: false })}
       />
     )
   }
@@ -363,7 +355,7 @@ export const DisplayViewerEmbed = ({
           dockedSession,
           canClipboard: canClipboard && session.displaySession.capabilities.includes('clipboard'),
           canCaptureScreenshot: canCaptureScreenshot && session.displaySession.capabilities.includes('screenshot'),
-          onSurfacesChanged: reloadSession,
+          onSurfacesChanged: () => reloadSession({ keepSession: true }),
           onKeyboardCaptureChange: enabled => {
             onViewerSettingsChange?.({
               ...viewerSettings,

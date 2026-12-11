@@ -4,7 +4,7 @@ import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavai
 import { RuntimeNetworksPageClient, RuntimeNetworksPageLoading } from '../../components/runtime-networks-page-client'
 import { runtimeInventoryPageHeaders } from '../runtime-inventory-page-headers'
 import { loadRuntimeNetworksPageData } from './page-data.server'
-import type { PlatformGridSearchParams } from '../platform-grid-search'
+import type { PlatformGridSearchParams } from '@/shared/model/platform/platform-grid-search'
 
 const RuntimeNetworksPageContent = async ({ searchParams }: { searchParams?: Promise<PlatformGridSearchParams> }) => {
   const query = (await searchParams) ?? {}

@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useRef, useState } from 'react'
 import { IconCirclePlus, IconPencil, IconTrash, IconX } from '@tabler/icons-react'
 import dynamic from 'next/dynamic'
 import { Button } from '@/components/ui/button'
@@ -8,14 +8,15 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
+import { useValueChange } from '@/hooks/use-value-change'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
-import { getBff } from '@/lib/http/bff'
 import { deleteShortcutsAction } from '@/server/shortcuts/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { DeviceShortcutRow } from './device-shortcut-row'
 import { ShortcutRow } from './shortcut-row'
 import { ShortcutHeaderAction } from './shortcut-sidebar'
+import { useShortcutListItems } from './use-shortcut-list-items'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type {
   DeviceShortcut,
@@ -30,7 +31,6 @@ const emptyDescription: Record<ShortcutScope, string> = {
   all: 'Pin an app or device for quick access.'
 }
 
-const deniedCodes = ['unauthenticated', 'forbidden', 'not_found']
 const ShortcutEditor = dynamic(() => import('./shortcut-editor').then(module => module.ShortcutEditor))
 const DeviceShortcutEditor = dynamic(() =>
   import('./device-shortcut-editor').then(module => module.DeviceShortcutEditor)
@@ -50,13 +50,10 @@ export function ShortcutList({
   canStart: boolean
   canPinProfile: boolean
 }) {
-  const [items, setItems] = useState(initial.ok ? initial.data : [])
+  const { version, limit, items, error, denied, loading, expanded, fullyLoaded, setExpanded, reload, updateItems } =
+    useShortcutListItems({ scope, ownerId, initial })
   const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(items)
-  const [error, setError] = useState(initial.ok ? '' : getDisplayErrorMessage(new ActionResultError(initial.error)))
-  const [denied, setDenied] = useState(!initial.ok && deniedCodes.includes(initial.error.code))
-  const [loading, setLoading] = useState(false)
-  const [expanded, setExpanded] = useState(false)
-  const [fullyLoaded, setFullyLoaded] = useState(initial.ok && initial.data.length < (scope === 'all' ? 5 : 3))
+  useValueChange([version], clearSelection)
   const [editing, setEditing] = useState<
     | (({ kind: 'device'; shortcut?: DeviceShortcut } | { kind: 'workflow'; shortcut?: WorkflowShortcut }) & {
         trigger: HTMLElement
@@ -68,51 +65,7 @@ export function ShortcutList({
   const [removeError, setRemoveError] = useState('')
   const [removeStale, setRemoveStale] = useState(false)
   const removeTrigger = useRef<HTMLElement | null>(null)
-  const request = useRef<AbortController | null>(null)
-  const previous = useRef(initial)
-  useEffect(() => () => request.current?.abort(), [])
   const addButton = useRef<HTMLButtonElement>(null)
-  const limit = scope === 'all' ? 4 : 2
-  useEffect(() => {
-    if (previous.current === initial) return
-    previous.current = initial
-    clearSelection()
-    request.current?.abort()
-    setLoading(false)
-    setDenied(!initial.ok && deniedCodes.includes(initial.error.code))
-    if (!initial.ok) {
-      // Fresh server data cancels any reload still in flight before it replaces the list, so the two cannot interleave.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setError(getDisplayErrorMessage(new ActionResultError(initial.error)))
-      return
-    }
-    setError('')
-    setItems(initial.data)
-    setFullyLoaded(initial.data.length <= limit)
-    setExpanded(false)
-  }, [clearSelection, initial, limit])
-  async function reload(expand = false) {
-    request.current?.abort()
-    const controller = new AbortController()
-    request.current = controller
-    setLoading(true)
-    const query = new URLSearchParams({ scope })
-    if (!expand) query.set('limit', String(limit + 1))
-    try {
-      const result = await getBff<SavedShortcut[]>(`/api/bff/shortcuts?${query}`, controller.signal)
-      if (controller.signal.aborted) return
-      setItems(result)
-      setFullyLoaded(expand || result.length <= limit)
-      setExpanded(expand)
-      setError('')
-    } catch (cause) {
-      if (controller.signal.aborted) return
-      setDenied(cause instanceof ActionResultError && deniedCodes.includes(cause.failure.code))
-      setError(getDisplayErrorMessage(cause, 'Could not load shortcuts. Try again.'))
-    } finally {
-      if (!controller.signal.aborted) setLoading(false)
-    }
-  }
   if (denied) return null
   const hint = !items.length && !error ? emptyDescription[scope] : undefined
   const visible = expanded ? items : items.slice(0, limit)
@@ -137,7 +90,7 @@ export function ShortcutList({
     )
   }
   function save(saved: SavedShortcut) {
-    setItems(current =>
+    updateItems(current =>
       current.some(item => item.id === saved.id)
         ? current.map(item => (item.id === saved.id ? saved : item))
         : [...current, saved]
@@ -152,12 +105,12 @@ export function ShortcutList({
         setRemoveError(getDisplayErrorMessage(new ActionResultError(result.error)))
         if (result.error.code === 'conflict') {
           setRemoveStale(true)
-          void reload(expanded)
+          reload(expanded)
         }
         return
       }
       const removed = new Set(removal.map(item => item.id))
-      setItems(current => current.filter(item => !removed.has(item.id)))
+      updateItems(current => current.filter(item => !removed.has(item.id)))
       clearSelection()
       setRemoval(null)
     } catch (cause) {
@@ -256,7 +209,7 @@ export function ShortcutList({
               size='sm'
               variant='outline'
               disabled={loading}
-              onClick={() => void reload(expanded)}
+              onClick={() => reload(expanded)}
             >
               {loading ? 'Retrying…' : 'Retry'}
             </Button>
@@ -284,7 +237,7 @@ export function ShortcutList({
                 key={shortcut.id}
                 shortcut={shortcut}
                 ownerId={ownerId}
-                onStale={() => void reload(expanded)}
+                onStale={() => reload(expanded)}
                 {...rowActions}
               />
             )
@@ -302,7 +255,7 @@ export function ShortcutList({
             if (fullyLoaded) {
               if (expanded) clearSelection()
               setExpanded(!expanded)
-            } else void reload(true)
+            } else reload(true)
           }}
         >
           {expanded ? 'Show fewer' : 'Show more'}
@@ -339,7 +292,7 @@ export function ShortcutList({
             scope={scope}
             onSave={save}
             onClose={() => setEditing(null)}
-            onStale={() => void reload(expanded)}
+            onStale={() => reload(expanded)}
             finalFocus={() => (editing.trigger.isConnected ? editing.trigger : addButton.current)}
           />
         )}
@@ -347,13 +300,13 @@ export function ShortcutList({
           <ShortcutEditor
             scope={scope}
             shortcut={editing.shortcut}
-            onStale={() => void reload(expanded)}
+            onStale={() => reload(expanded)}
             canStart={canStart}
             canPinProfile={canPinProfile}
             finalFocus={() => (editing.trigger.isConnected ? editing.trigger : addButton.current)}
             onClose={() => setEditing(null)}
             onSave={save}
-            onRemove={id => setItems(current => current.filter(item => item.id !== id))}
+            onRemove={id => updateItems(current => current.filter(item => item.id !== id))}
           />
         ) : null}
       </Suspense>

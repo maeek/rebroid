@@ -169,12 +169,14 @@ export const GroupMembershipEditor = ({
         save.
       </p>
       <DataGridWorkspace
-        search={search}
-        searchLocallyByDefault
-        searchPlaceholder='Search assigned groups'
-        searchItems={searchItems}
-        onSearchChange={setSearch}
-        onSearch={() => undefined}
+        search={{
+          value: search,
+          locallyByDefault: true,
+          placeholder: 'Search assigned groups',
+          items: searchItems,
+          onChange: setSearch,
+          onSubmit: () => undefined
+        }}
         disabled={loading || disabled}
         actions={
           <GroupMembershipDialog

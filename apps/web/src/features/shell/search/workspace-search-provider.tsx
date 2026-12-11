@@ -16,7 +16,7 @@ import {
 } from '@/shared/ui/workspace-search/search-context'
 import { administrationSections, workspaceDestinations } from '../components/protected-navigation-config'
 import { WorkspaceSearchPopup } from './workspace-search-dialog'
-import type { ShellUser } from '../components/shell-user'
+import type { ShellUser } from '@/shared/contracts/shell-user'
 
 function pageSections(): LocalSearchItem[] {
   const main = document.querySelector('main') ?? document.body

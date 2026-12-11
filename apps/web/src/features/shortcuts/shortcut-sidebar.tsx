@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useId, useRef, useState, type ReactNode } from 'react'
 import { IconBookmarks, IconLayoutSidebarRightCollapse, IconLayoutSidebarRightExpand, IconX } from '@tabler/icons-react'
 import { usePathname } from 'next/navigation'
 import { createPortal } from 'react-dom'
@@ -11,7 +11,7 @@ import { WorkspaceSearchContent } from '@/features/shell/search/workspace-search
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { useValueChange } from '@/hooks/use-value-change'
 import { cn } from '@/lib/utils'
-import { parseSidebarCollapsed, shortcutsCollapsedCookie } from '@/shared/model/settings/sidebar-preference'
+import { shortcutsCollapsedCookie } from '@/shared/model/settings/sidebar-preference'
 import { destinationClassName, MobileNavigationLabel } from '@/shared/ui/page/mobile-navigation-label'
 import { CollapsedShortcutsTarget, WorkspaceHeaderContext } from '@/shared/ui/workspace-search/header-slot'
 import { DrawerSearchContext, type WorkspaceSearchSession } from '@/shared/ui/workspace-search/search-context'
@@ -44,13 +44,6 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
   const headerHosts = useContext(WorkspaceHeaderContext)
   const pending = !shortcutHost && headerHosts !== null && headerHosts.header !== null
   const [animateRail, setAnimateRail] = useState(false)
-  // The mobile drawer and desktop rail have different parents in the shell.
-  useEffect(() => {
-    const preference = document.cookie.split('; ').find(cookie => cookie.startsWith(shortcutsCollapsedCookie + '='))
-    // The cookie is read after hydration so the streamed server markup and first client render agree.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (preference) setCollapsed(parseSidebarCollapsed(preference.split('=')[1]))
-  }, [])
   useValueChange([pathname], () => setOpen(false))
   if (isDesktop === false) {
     return (

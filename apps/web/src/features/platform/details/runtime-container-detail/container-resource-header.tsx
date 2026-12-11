@@ -1,12 +1,20 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { IconDeviceMobile, IconDots, IconPlayerStopFilled, IconRefresh, IconTrash } from '@tabler/icons-react'
+import {
+  IconDeviceMobile,
+  IconDots,
+  IconPlayerPlayFilled,
+  IconPlayerStopFilled,
+  IconRefresh,
+  IconTrash
+} from '@tabler/icons-react'
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import { canStartPlatformContainer } from '@/features/platform/components/runtime-containers-section-model'
 import { ContainerStateBadge } from '@/features/platform/components/runtime-containers-table-parts'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { useContainerDetailContext, useContainerDetailControllerContext } from './container-detail-context'
@@ -16,8 +24,8 @@ import type { PlatformContainerSummary } from '@/shared/contracts/platform'
 type Container = PlatformContainerSummary['container']
 
 /**
- * Rendered after mount so the server and the first client paint agree; then ticks once a minute.
- * Not the shared minute clock: that one is floored to the minute, and uptime shows seconds.
+ * Rendered after mount so the server and the first client paint agree; then ticks once a minute, so it shows whole
+ * minutes only. Not the shared minute clock: that one is floored to wall-clock minutes, not to the container start.
  */
 const useUptime = (startedAt: string | null, running: boolean) => {
   const [now, setNow] = useState<number | null>(null)
@@ -29,87 +37,124 @@ const useUptime = (startedAt: string | null, running: boolean) => {
     return () => clearInterval(timer)
   }, [running, startedAt])
   const started = startedAt ? Date.parse(startedAt) : Number.NaN
-  return running && now !== null && !Number.isNaN(started) ? formatUptime(now - started) : null
+  return running && now !== null && !Number.isNaN(started) ? formatUptime(now - started, 'minutes') : null
+}
+
+const ContainerPowerAction = ({
+  container,
+  busy,
+  onAction,
+  onStart
+}: {
+  container?: Container
+  busy: boolean
+  onAction?: (action: ContainerPendingAction) => void
+  onStart?: () => void
+}) => {
+  const running = container?.state === 'running'
+  if (container && canStartPlatformContainer(container)) {
+    return (
+      <Button
+        type='button'
+        variant='secondary'
+        disabled={!onStart || busy}
+        onClick={onStart}
+      >
+        <IconPlayerPlayFilled className='size-4' />
+        Start
+      </Button>
+    )
+  }
+  if (!running && container?.applicationId) {
+    return (
+      <Button
+        asChild
+        variant='secondary'
+      >
+        <Link href={`/devices/${encodeURIComponent(container.applicationId)}`}>
+          <IconDeviceMobile className='size-4' />
+          Start from device
+        </Link>
+      </Button>
+    )
+  }
+  return (
+    <Button
+      type='button'
+      variant='secondary'
+      disabled={!onAction || !running || busy}
+      onClick={() => onAction?.('stop')}
+    >
+      <IconPlayerStopFilled className='size-4' />
+      Stop
+    </Button>
+  )
 }
 
 const ContainerActions = ({
   container,
-  onAction
+  busy = false,
+  onAction,
+  onStart
 }: {
   container?: Container
+  busy?: boolean
   onAction?: (action: ContainerPendingAction) => void
-}) => {
-  const running = container?.state === 'running'
-  return (
-    <div className='flex flex-wrap items-center gap-2'>
-      {container && canRestartThroughDevice(container) ? (
+  onStart?: () => void
+}) => (
+  <div className='flex flex-wrap items-center gap-2'>
+    {container && canRestartThroughDevice(container) ? (
+      <Button
+        type='button'
+        variant='secondary'
+        disabled={!onAction}
+        onClick={() => onAction?.('restart')}
+      >
+        <IconRefresh className='size-4' />
+        Restart
+      </Button>
+    ) : null}
+    <ContainerPowerAction
+      container={container}
+      busy={busy}
+      onAction={onAction}
+      onStart={onStart}
+    />
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <Button
           type='button'
           variant='secondary'
+          size='icon-md'
           disabled={!onAction}
-          onClick={() => onAction?.('restart')}
+          aria-label='More container actions'
+          className='aria-expanded:bg-control-border aria-expanded:hover:bg-control-border'
         >
-          <IconRefresh className='size-4' />
-          Restart
+          <IconDots
+            aria-hidden
+            className='size-4'
+          />
         </Button>
-      ) : null}
-      {running || !container?.applicationId ? (
-        <Button
-          type='button'
-          variant='secondary'
-          disabled={!onAction || !running}
-          onClick={() => onAction?.('stop')}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align='end'
+        className='min-w-44'
+      >
+        <DropdownMenuItem
+          className='gap-2 text-danger'
+          onSelect={() => onAction?.('remove')}
         >
-          <IconPlayerStopFilled className='size-4' />
-          Stop
-        </Button>
-      ) : (
-        <Button
-          asChild
-          variant='secondary'
-        >
-          <Link href={`/devices/${encodeURIComponent(container.applicationId)}`}>
-            <IconDeviceMobile className='size-4' />
-            Start from device
-          </Link>
-        </Button>
-      )}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type='button'
-            variant='secondary'
-            size='icon-md'
-            disabled={!onAction}
-            aria-label='More container actions'
-            className='aria-expanded:bg-control-border aria-expanded:hover:bg-control-border'
-          >
-            <IconDots
-              aria-hidden
-              className='size-4'
-            />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align='end'
-          className='min-w-44'
-        >
-          <DropdownMenuItem
-            className='gap-2 text-danger'
-            onSelect={() => onAction?.('remove')}
-          >
-            <IconTrash className='size-4' />
-            Remove
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
-  )
-}
+          <IconTrash className='size-4' />
+          Remove
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  </div>
+)
 
 export const ContainerResourceHeader = () => {
   const { container, startedAt } = useContainerDetailContext()
-  const { setPendingAction } = useContainerDetailControllerContext()
+  const { setPendingAction, startContainer, isActing } = useContainerDetailControllerContext()
   return (
     <ContainerResourceHeading
       container={container}
@@ -117,7 +162,9 @@ export const ContainerResourceHeader = () => {
       actions={
         <ContainerActions
           container={container}
+          busy={isActing}
           onAction={setPendingAction}
+          onStart={() => void startContainer()}
         />
       }
     />

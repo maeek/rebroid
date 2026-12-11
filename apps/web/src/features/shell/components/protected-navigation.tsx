@@ -18,8 +18,8 @@ import {
 import { NavLink, NestedNavigationMenu, SectionHeader } from './protected-navigation-parts'
 import { RecentAppLink } from './recent-app-link'
 import type { ShellNavigationHandler } from './shell-navigation-handler'
-import type { ShellUser } from './shell-user'
 import type { RecentApp } from '@/shared/contracts/recent-app'
+import type { ShellUser } from '@/shared/contracts/shell-user'
 
 export type RecentAppsQuery = { data?: RecentApp[]; mutate: () => Promise<RecentApp[] | undefined> }
 

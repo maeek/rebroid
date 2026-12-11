@@ -15,21 +15,16 @@ it('moves focus through the full folder without opening a file', () => {
   const onOpen = vi.fn()
   render(
     <RuntimeFileList
-      files={files}
       canManageFiles
-      error={null}
-      loading={false}
-      searchQuery=''
-      sort='name'
-      sortDirection='asc'
-      onDelete={vi.fn()}
-      onDownload={vi.fn()}
-      onOpen={onOpen}
-      onPrefetch={vi.fn()}
-      onRefresh={vi.fn()}
-      onRename={vi.fn()}
-      onSearchChange={vi.fn()}
-      onSort={vi.fn()}
+      listing={{ files, loading: false, error: null, onRefresh: vi.fn() }}
+      view={{ searchQuery: '', sort: 'name', sortDirection: 'asc', onSearchChange: vi.fn(), onSort: vi.fn() }}
+      actions={{
+        onOpen,
+        onPrefetch: vi.fn(),
+        onDownload: vi.fn(),
+        onRename: vi.fn(),
+        onDelete: vi.fn()
+      }}
     />
   )
 

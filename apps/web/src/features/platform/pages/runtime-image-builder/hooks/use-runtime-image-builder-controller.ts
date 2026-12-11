@@ -342,33 +342,41 @@ export const useRuntimeImageBuilderController = ({
       onSelectRecipe: selectRecipe
     },
     contextSectionProps: {
-      availableContextFiles,
-      removingContextFileId,
-      detectedContextUploadLabel: detectedContextUploadProgress
-        ? `Upload ${detectedContextUploadProgress.completed}/${detectedContextUploadProgress.total}`
-        : 'Prepare matching files',
-      detectedUploadableCount,
-      fileInputRef,
-      folderInputRef,
-      isConnectingContext,
-      isUploading,
-      isUploadingDetectedContext,
-      localContextFiles,
-      localContextLabel,
-      resolvedContextReferences,
-      selectedContextFileIds,
-      uploadFile,
-      uploadPath,
-      uploadProgress,
-      onConnectFolder: () => void connectFolder(),
-      onFileInputChange: (event: ChangeEvent<HTMLInputElement>) => handleLocalFileInput(event, false),
-      onFolderInputChange: (event: ChangeEvent<HTMLInputElement>) => handleLocalFileInput(event, true),
-      onRemoveContextFile: (id: string) => void removeContextFile(id),
-      onToggleContextFile: toggleContextFile,
-      onUpload: () => void handleUpload(),
-      onUploadDetectedContext: () => void handleUploadDetectedContext(),
-      onUploadFileChange: setUploadFile,
-      onUploadPathChange: setUploadPath
+      local: {
+        files: localContextFiles,
+        label: localContextLabel,
+        fileInputRef,
+        folderInputRef,
+        connecting: isConnectingContext,
+        onConnectFolder: () => void connectFolder(),
+        onFileInputChange: (event: ChangeEvent<HTMLInputElement>) => handleLocalFileInput(event, false),
+        onFolderInputChange: (event: ChangeEvent<HTMLInputElement>) => handleLocalFileInput(event, true)
+      },
+      detected: {
+        references: resolvedContextReferences,
+        uploadableCount: detectedUploadableCount,
+        uploadLabel: detectedContextUploadProgress
+          ? `Upload ${detectedContextUploadProgress.completed}/${detectedContextUploadProgress.total}`
+          : 'Prepare matching files',
+        uploading: isUploadingDetectedContext,
+        onUpload: () => void handleUploadDetectedContext()
+      },
+      uploaded: {
+        files: availableContextFiles,
+        selectedIds: selectedContextFileIds,
+        removingId: removingContextFileId,
+        onToggle: toggleContextFile,
+        onRemove: (id: string) => void removeContextFile(id)
+      },
+      singleUpload: {
+        file: uploadFile,
+        path: uploadPath,
+        progress: uploadProgress,
+        uploading: isUploading,
+        onFileChange: setUploadFile,
+        onPathChange: setUploadPath,
+        onUpload: () => void handleUpload()
+      }
     },
     buildSectionProps: {
       activeJob,

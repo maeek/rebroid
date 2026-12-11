@@ -52,48 +52,51 @@ const ActivityEventsContent = () => {
         contentClassName='gap-4'
       >
         <DataGridWorkspace
+          search={{
+            value: controller.localFilters.search ?? '',
+            applied: filters.search ?? '',
+            locallyByDefault: true,
+            placeholder: application ? 'Search activity' : 'Search audit log',
+            label: 'Search actor, action, resource, or details',
+            scopeLabel: application ? 'Device activity' : 'Audit log',
+            items: () =>
+              controller.rows.map(event => ({
+                key: String(event.id),
+                title: auditActionLabel(event.action),
+                detail: [auditActorLabel(event), auditTargetLabel(event), event.createdAt].join(' · '),
+                open: () => void inspectHit(event.id)
+              })),
+            remoteItems: async (q, signal) => {
+              const params = compactActivityParams({ ...filters, sort: serializeSortParam(sorting) })
+              const rows = await sendBff<AuditSearchHit[]>(
+                '/api/bff/search/activity',
+                { q, deviceId: application?.id, params: params.toString() },
+                'POST',
+                signal
+              )
+              return rows.map(({ id, title, detail }) => ({
+                key: String(id),
+                title,
+                detail,
+                open: () => void inspectHit(id)
+              }))
+            },
+            onChange: controller.setSearchDraft,
+            onSubmit: value => controller.setFilterValue('search', value.trim() || undefined)
+          }}
+          filter={{
+            content: application ? undefined : <ActivityFilterPanel />,
+            title: 'Filter activity',
+            description: 'Narrow events by actor, type, target, outcome, or time range.',
+            active: activeFilters.map(filter => ({
+              ...filter,
+              id: filter.key,
+              onRemove: () => controller.removeFilter(filter.key)
+            })),
+            onReset: controller.resetFilters
+          }}
           disabled={loading}
           updating={controller.isNavigating}
-          search={controller.localFilters.search ?? ''}
-          appliedSearch={filters.search ?? ''}
-          searchLocallyByDefault
-          searchPlaceholder={application ? 'Search activity' : 'Search audit log'}
-          searchLabel='Search actor, action, resource, or details'
-          searchScopeLabel={application ? 'Device activity' : 'Audit log'}
-          searchItems={() =>
-            controller.rows.map(event => ({
-              key: String(event.id),
-              title: auditActionLabel(event.action),
-              detail: [auditActorLabel(event), auditTargetLabel(event), event.createdAt].join(' · '),
-              open: () => void inspectHit(event.id)
-            }))
-          }
-          searchRemoteItems={async (q, signal) => {
-            const params = compactActivityParams({ ...filters, sort: serializeSortParam(sorting) })
-            const rows = await sendBff<AuditSearchHit[]>(
-              '/api/bff/search/activity',
-              { q, deviceId: application?.id, params: params.toString() },
-              'POST',
-              signal
-            )
-            return rows.map(({ id, title, detail }) => ({
-              key: String(id),
-              title,
-              detail,
-              open: () => void inspectHit(id)
-            }))
-          }}
-          onSearchChange={controller.setSearchDraft}
-          onSearch={value => controller.setFilterValue('search', value.trim() || undefined)}
-          filters={application ? undefined : <ActivityFilterPanel />}
-          filterTitle='Filter activity'
-          filterDescription='Narrow events by actor, type, target, outcome, or time range.'
-          activeFilters={activeFilters.map(filter => ({
-            ...filter,
-            id: filter.key,
-            onRemove: () => controller.removeFilter(filter.key)
-          }))}
-          onResetFilters={controller.resetFilters}
           searchActions={application ? <ActivityEventsActions /> : undefined}
           actions={application ? undefined : <ActivityEventsActions />}
           refresh={<ActivityEventsRefresh />}

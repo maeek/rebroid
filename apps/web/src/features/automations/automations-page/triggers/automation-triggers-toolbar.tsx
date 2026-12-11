@@ -48,6 +48,100 @@ export const AutomationTriggersToolbar = ({
 }) => (
   <DataGridWorkspace
     renderPage={renderPage}
+    search={{
+      applied: gridQuery.q ?? '',
+      value: search,
+      placeholder: 'Search schedules',
+      items: () =>
+        triggersPage.items.map(schedule => ({
+          key: schedule.id,
+          title: schedule.name,
+          detail: schedule.description || 'Schedule',
+          href: `/automations/${encodeURIComponent(schedule.automationId)}#schedule-${encodeURIComponent(schedule.id)}`
+        })),
+      onChange: onSearchChange,
+      onSubmit: onSearchSubmit
+    }}
+    filter={{
+      active: automationGridFilterSummary({ applications, gridQuery, onUpdateGrid }),
+      onReset: () =>
+        onUpdateGrid({
+          tag: undefined,
+          targetDeviceId: undefined,
+          enabled: undefined,
+          status: undefined,
+          lastRun: undefined,
+          page: 1
+        }),
+      content: (
+        <AutomationGridFilterControls
+          applications={applications}
+          gridQuery={gridQuery}
+          onUpdateGrid={onUpdateGrid}
+          tags={tags}
+        >
+          <FormField
+            label='State'
+            layout='vertical'
+          >
+            <Select
+              value={gridQuery.enabled ?? allFilterValue}
+              onValueChange={value =>
+                onUpdateGrid({
+                  enabled: value === allFilterValue ? undefined : value,
+                  page: 1
+                })
+              }
+            >
+              <SelectTrigger className='w-full'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={allFilterValue}>Any state</SelectItem>
+                <SelectItem value='true'>Enabled</SelectItem>
+                <SelectItem value='false'>Disabled</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
+        </AutomationGridFilterControls>
+      )
+    }}
+    selection={{
+      count: selectedCount,
+      actions: (
+        <>
+          <MutationButton
+            size='sm'
+            variant='ghost'
+            disabled={disabled}
+            pending={pending === 'enable'}
+            pendingLabel='Enabling…'
+            onClick={onEnable}
+          >
+            Enable
+          </MutationButton>
+          <MutationButton
+            size='sm'
+            variant='ghost'
+            disabled={disabled}
+            pending={pending === 'disable'}
+            pendingLabel='Disabling…'
+            onClick={onDisable}
+          >
+            Disable
+          </MutationButton>
+          <Button
+            size='sm'
+            variant='danger-ghost'
+            disabled={disabled}
+            onClick={onDelete}
+          >
+            <IconTrash className='size-4' />
+            Delete
+          </Button>
+        </>
+      )
+    }}
     disabled={disabled}
     refresh={
       <WorkflowListRefresh
@@ -55,96 +149,6 @@ export const AutomationTriggersToolbar = ({
         version={triggersPage}
         disabled={disabled}
       />
-    }
-    appliedSearch={gridQuery.q ?? ''}
-    search={search}
-    searchPlaceholder='Search schedules'
-    searchItems={() =>
-      triggersPage.items.map(schedule => ({
-        key: schedule.id,
-        title: schedule.name,
-        detail: schedule.description || 'Schedule',
-        href: `/automations/${encodeURIComponent(schedule.automationId)}#schedule-${encodeURIComponent(schedule.id)}`
-      }))
-    }
-    onSearchChange={onSearchChange}
-    onSearch={onSearchSubmit}
-    activeFilters={automationGridFilterSummary({ applications, gridQuery, onUpdateGrid })}
-    onResetFilters={() =>
-      onUpdateGrid({
-        tag: undefined,
-        targetDeviceId: undefined,
-        enabled: undefined,
-        status: undefined,
-        lastRun: undefined,
-        page: 1
-      })
-    }
-    selectedCount={selectedCount}
-    bulkActions={
-      <>
-        <MutationButton
-          size='sm'
-          variant='ghost'
-          disabled={disabled}
-          pending={pending === 'enable'}
-          pendingLabel='Enabling…'
-          onClick={onEnable}
-        >
-          Enable
-        </MutationButton>
-        <MutationButton
-          size='sm'
-          variant='ghost'
-          disabled={disabled}
-          pending={pending === 'disable'}
-          pendingLabel='Disabling…'
-          onClick={onDisable}
-        >
-          Disable
-        </MutationButton>
-        <Button
-          size='sm'
-          variant='danger-ghost'
-          disabled={disabled}
-          onClick={onDelete}
-        >
-          <IconTrash className='size-4' />
-          Delete
-        </Button>
-      </>
-    }
-    filters={
-      <AutomationGridFilterControls
-        applications={applications}
-        gridQuery={gridQuery}
-        onUpdateGrid={onUpdateGrid}
-        tags={tags}
-      >
-        <FormField
-          label='State'
-          layout='vertical'
-        >
-          <Select
-            value={gridQuery.enabled ?? allFilterValue}
-            onValueChange={value =>
-              onUpdateGrid({
-                enabled: value === allFilterValue ? undefined : value,
-                page: 1
-              })
-            }
-          >
-            <SelectTrigger className='w-full'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={allFilterValue}>Any state</SelectItem>
-              <SelectItem value='true'>Enabled</SelectItem>
-              <SelectItem value='false'>Disabled</SelectItem>
-            </SelectContent>
-          </Select>
-        </FormField>
-      </AutomationGridFilterControls>
     }
   >
     {children}

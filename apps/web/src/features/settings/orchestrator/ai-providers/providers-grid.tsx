@@ -140,42 +140,46 @@ export const ProvidersGrid = ({
       contentClassName='gap-4'
     >
       <DataGridWorkspace
+        search={{
+          value: searchDraft,
+          applied: search,
+          placeholder: 'Search AI providers',
+          items: searchItems,
+          onChange: setSearchDraft,
+          onSubmit: setSearch
+        }}
+        selection={{
+          count: selectedIds.size,
+          actions: (
+            <>
+              <Button
+                type='button'
+                variant='ghost'
+                disabled={busyId === 'bulk'}
+                onClick={onEnableSelected}
+              >
+                Enable selected
+              </Button>
+              <Button
+                type='button'
+                variant='ghost'
+                disabled={busyId === 'bulk'}
+                onClick={onDisableSelected}
+              >
+                Disable selected
+              </Button>
+              <Button
+                type='button'
+                variant='danger-ghost'
+                disabled={busyId === 'bulk'}
+                onClick={onDeleteSelected}
+              >
+                Delete selected
+              </Button>
+            </>
+          )
+        }}
         disabled={loading}
-        search={searchDraft}
-        appliedSearch={search}
-        searchPlaceholder='Search AI providers'
-        searchItems={searchItems}
-        onSearchChange={setSearchDraft}
-        onSearch={setSearch}
-        selectedCount={selectedIds.size}
-        bulkActions={
-          <>
-            <Button
-              type='button'
-              variant='ghost'
-              disabled={busyId === 'bulk'}
-              onClick={onEnableSelected}
-            >
-              Enable selected
-            </Button>
-            <Button
-              type='button'
-              variant='ghost'
-              disabled={busyId === 'bulk'}
-              onClick={onDisableSelected}
-            >
-              Disable selected
-            </Button>
-            <Button
-              type='button'
-              variant='danger-ghost'
-              disabled={busyId === 'bulk'}
-              onClick={onDeleteSelected}
-            >
-              Delete selected
-            </Button>
-          </>
-        }
       >
         <DataGrid
           columns={columns}

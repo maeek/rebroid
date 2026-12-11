@@ -1,12 +1,16 @@
-import { render, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { render as renderTree, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { loadOverviewAddDevice } from '@/features/platform/pages/platform-overview/creation-actions'
 import { OverviewAddDeviceButton } from '@/features/platform/pages/platform-overview/creation-buttons'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { readDeviceShortcutOptions, readShortcuts } from '@/server/shortcuts/queries'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { PersonalShortcuts } from './workflow-shortcuts'
 import type { PermissionMap } from '@/shared/permissions/permissions'
+
+const render = (ui: ReactElement | null) => renderTree(ui, { wrapper: QueryClientWrapper })
 
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<typeof import('next/navigation')>()),

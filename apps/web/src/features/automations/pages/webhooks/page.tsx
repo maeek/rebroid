@@ -115,22 +115,6 @@ export function WebhooksPage({
   const empty = !loading && endpoints.length === 0 && !query
   return (
     <DataGridWorkspace
-      search={search}
-      appliedSearch={appliedSearch}
-      searchPlaceholder='Search webhooks'
-      searchItems={() =>
-        endpoints.map(endpoint => ({
-          key: endpoint.id,
-          title: endpoint.name,
-          detail: webhookStatus(endpoint, now),
-          keywords: endpoint.id,
-          href: webhookHref(endpoint.id)
-        }))
-      }
-      onSearchChange={setSearch}
-      onSearch={setAppliedSearch}
-      disabled={loading}
-
       renderPage={(toolbar, content) => (
         <StandardPage gridToolbar>
           <CompactPageHeader
@@ -151,6 +135,22 @@ export function WebhooksPage({
           </PageContent>
         </StandardPage>
       )}
+      search={{
+        value: search,
+        applied: appliedSearch,
+        placeholder: 'Search webhooks',
+        items: () =>
+          endpoints.map(endpoint => ({
+            key: endpoint.id,
+            title: endpoint.name,
+            detail: webhookStatus(endpoint, now),
+            keywords: endpoint.id,
+            href: webhookHref(endpoint.id)
+          })),
+        onChange: setSearch,
+        onSubmit: setAppliedSearch
+      }}
+      disabled={loading}
       refresh={
         <WorkflowListRefresh
           label='Refresh webhooks'

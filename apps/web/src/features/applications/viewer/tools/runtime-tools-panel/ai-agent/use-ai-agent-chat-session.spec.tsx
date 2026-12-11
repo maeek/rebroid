@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
 import * as actions from '@/server/orchestrator/automations/automation-run-actions'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { useAiAgentChatSession } from './use-ai-agent-chat-session'
 import * as modelSettings from './use-ai-agent-model-settings'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
@@ -104,7 +105,7 @@ describe('useAiAgentChatSession', () => {
       .mockReturnValueOnce(initial.promise)
       .mockReturnValueOnce(retry.promise)
     vi.mocked(actions.runAdHocAiAutomationAction).mockResolvedValue({ ...run, id: 'new-run' })
-    const { result } = renderHook(() => useAiAgentChatSession({ app }))
+    const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
 
     act(() => result.current.setPrompt('Open settings'))
     await act(() => result.current.submit())
@@ -118,7 +119,7 @@ describe('useAiAgentChatSession', () => {
       initial.reject(new Error('Unavailable'))
       return initial.promise.catch(() => undefined)
     })
-    expect(result.current.historyLoadFailed).toBe(true)
+    await waitFor(() => expect(result.current.historyLoadFailed).toBe(true))
     expect(result.current.turns[0]?.prompt).toBe('Open settings')
 
     act(() => result.current.retryHistory())
@@ -136,7 +137,7 @@ describe('useAiAgentChatSession', () => {
   it('keeps local submission order and requires Run next when history restores an active task', async () => {
     const history = Promise.withResolvers<Awaited<ReturnType<typeof actions.listAdHocAiAutomationRunHistoryAction>>>()
     vi.mocked(actions.listAdHocAiAutomationRunHistoryAction).mockReturnValueOnce(history.promise)
-    const { result } = renderHook(() => useAiAgentChatSession({ app }))
+    const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
 
     await act(async () => {
       await result.current.submitPrompt('First')
@@ -157,7 +158,7 @@ describe('useAiAgentChatSession', () => {
 
   it('restores a failed prompt without reporting acceptance', async () => {
     vi.mocked(actions.runAdHocAiAutomationAction).mockRejectedValue(new Error('Unable to start'))
-    const { result } = renderHook(() => useAiAgentChatSession({ app }))
+    const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
     await waitFor(() => expect(result.current.isLoadingHistory).toBe(false))
     act(() => result.current.setPrompt('Open settings'))
     await act(() => result.current.submit())
@@ -168,7 +169,7 @@ describe('useAiAgentChatSession', () => {
   it('does not replace a new draft when the previous submission fails', async () => {
     const request = Promise.withResolvers<AutomationRun>()
     vi.mocked(actions.runAdHocAiAutomationAction).mockReturnValue(request.promise)
-    const { result } = renderHook(() => useAiAgentChatSession({ app }))
+    const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
     await waitFor(() => expect(result.current.isLoadingHistory).toBe(false))
     act(() => result.current.setPrompt('Open settings'))
     let submitting: Promise<void>
@@ -186,7 +187,7 @@ describe('useAiAgentChatSession', () => {
 
   it('acknowledges an accepted message and clears its draft', async () => {
     vi.mocked(actions.runAdHocAiAutomationAction).mockResolvedValue(run)
-    const { result } = renderHook(() => useAiAgentChatSession({ app }))
+    const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
     await waitFor(() => expect(result.current.isLoadingHistory).toBe(false))
     act(() => result.current.setPrompt('Open settings'))
     await act(() => result.current.submit())
@@ -201,7 +202,7 @@ describe('useAiAgentChatSession', () => {
     })
     vi.mocked(actions.clearAdHocAiAutomationRunsAction).mockReturnValue(clearPromise)
 
-    const { result } = renderHook(() => useAiAgentChatSession({ app }))
+    const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
     await waitFor(() => expect(result.current.turns).toHaveLength(1))
 
     let pendingClear: Promise<void>
@@ -230,7 +231,7 @@ describe('useAiAgentChatSession', () => {
       })
     )
     const onRunStarted = vi.fn()
-    const { result } = renderHook(() => useAiAgentChatSession({ app, onRunStarted }))
+    const { result } = renderHook(() => useAiAgentChatSession({ app, onRunStarted }), { wrapper: QueryClientWrapper })
     await waitFor(() => expect(result.current.turns).toHaveLength(1))
 
     let start: Promise<void>
@@ -262,7 +263,7 @@ describe('useAiAgentChatSession', () => {
     )
     const transcript = createTranscriptElement({ scrollTop: 700 })
 
-    const { result } = renderHook(() => useAiAgentChatSession({ app }))
+    const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
 
     act(() => {
       ;(result.current.transcriptRef as { current: HTMLDivElement | null }).current = transcript.element
@@ -289,7 +290,7 @@ describe('useAiAgentChatSession', () => {
     )
     const transcript = createTranscriptElement({ scrollTop: 850 })
 
-    const { result } = renderHook(() => useAiAgentChatSession({ app }))
+    const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
 
     act(() => {
       ;(result.current.transcriptRef as { current: HTMLDivElement | null }).current = transcript.element
@@ -307,7 +308,7 @@ describe('useAiAgentChatSession', () => {
 
   it('starts an explicitly approved follow-up with one-run shell escalation', async () => {
     vi.mocked(actions.runAdHocAiAutomationAction).mockResolvedValue(run)
-    const { result } = renderHook(() => useAiAgentChatSession({ app }))
+    const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
     await waitFor(() => expect(result.current.turns).toHaveLength(1))
 
     await act(async () => {
@@ -328,7 +329,7 @@ describe('useAiAgentChatSession', () => {
     const startRun = vi.mocked(actions.runAdHocAiAutomationAction)
     startRun.mockClear()
     startRun.mockResolvedValueOnce({ ...run, id: 'next-run' }).mockResolvedValueOnce({ ...run, id: 'queued-run' })
-    const { result } = renderHook(() => useAiAgentChatSession({ app }))
+    const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
     await waitFor(() => expect(result.current.turns).toHaveLength(1))
 
     await act(async () => {
@@ -357,7 +358,7 @@ describe('useAiAgentChatSession', () => {
       { run: { ...run, status: 'running' }, events: [userEvent] }
     ])
     vi.mocked(actions.cancelAutomationRunAction).mockResolvedValue({ ...run, status: 'canceled' })
-    const { result } = renderHook(() => useAiAgentChatSession({ app }))
+    const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
     await waitFor(() => expect(listEvents).toHaveBeenCalledWith(eventPath(1), expect.any(AbortSignal)))
 
     const assistantEvent = {
@@ -389,7 +390,9 @@ describe('useAiAgentChatSession', () => {
   })
 
   it('keeps stopped-device prompt drafts from starting a run', async () => {
-    const { result } = renderHook(() => useAiAgentChatSession({ app: { ...app, running: false } }))
+    const { result } = renderHook(() => useAiAgentChatSession({ app: { ...app, running: false } }), {
+      wrapper: QueryClientWrapper
+    })
     await waitFor(() => expect(result.current.turns).toHaveLength(1))
 
     act(() => {

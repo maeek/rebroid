@@ -7,9 +7,9 @@ import { pollingQueryKey } from '@/hooks/use-polling-query'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { ProtectedShell } from './protected-shell'
-import type { ShellUser } from './shell-user'
 import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 import type { RecentApp } from '@/shared/contracts/recent-app'
+import type { ShellUser } from '@/shared/contracts/shell-user'
 
 const user: ShellUser = {
   name: 'Preview operator',

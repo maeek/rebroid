@@ -4,6 +4,7 @@ import { previewApp } from '@/features/applications/detail/app-resource-preview-
 import { defaultViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
 import { getScrcpySessionAction } from '@/server/orchestrator/applications/actions/runtime/viewer-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { DisplayViewerEmbed } from './display-viewer-embed'
 import type { ScrcpySession } from '@/shared/contracts/application'
 
@@ -57,7 +58,8 @@ it('allows a retry when the managed display sidecar cannot execute ADB', async (
       viewerSettings={defaultViewerSettings}
       canControlViewer
       canCaptureScreenshot
-    />
+    />,
+    { wrapper: QueryClientWrapper }
   )
   const alert = within(await screen.findByRole('alert'))
   expect(alert.getByText('ADB is unavailable in the managed display service.')).toBeVisible()
@@ -75,7 +77,8 @@ it('shows a safe account recovery action without exposing the grant error', asyn
       viewerSettings={defaultViewerSettings}
       canControlViewer={false}
       canCaptureScreenshot={false}
-    />
+    />,
+    { wrapper: QueryClientWrapper }
   )
 
   const error = within(await screen.findByRole('alert'))
@@ -96,7 +99,8 @@ it('opens the embedded display session once when an initially hidden tab becomes
       viewerSettings={defaultViewerSettings}
       canControlViewer
       canCaptureScreenshot
-    />
+    />,
+    { wrapper: QueryClientWrapper }
   )
   try {
     expect(openSession).not.toHaveBeenCalled()
@@ -124,7 +128,8 @@ it('keeps the device frame and settings when a session is unavailable and can re
       canControlViewer
       canCaptureScreenshot
       streamingSettings={<button type='button'>Streaming settings</button>}
-    />
+    />,
+    { wrapper: QueryClientWrapper }
   )
 
   const frame = screen.getByRole('region', { name: 'Android display' })
@@ -163,7 +168,8 @@ it('retries after a long boot and stops when the same runtime’s Ready deadline
         viewerSettings={defaultViewerSettings}
         canControlViewer
         canCaptureScreenshot
-      />
+      />,
+      { wrapper: QueryClientWrapper }
     )
 
     await act(() => vi.advanceTimersByTimeAsync(0))
@@ -192,7 +198,8 @@ it('drops a scheduled startup retry when the tab resumes after the deadline', as
         viewerSettings={defaultViewerSettings}
         canControlViewer
         canCaptureScreenshot
-      />
+      />,
+      { wrapper: QueryClientWrapper }
     )
     await act(() => vi.advanceTimersByTimeAsync(0))
     vi.setSystemTime(Date.now() + 60_000)
@@ -216,7 +223,8 @@ it('surfaces a permanent session failure during the startup window', async () =>
         viewerSettings={defaultViewerSettings}
         canControlViewer
         canCaptureScreenshot
-      />
+      />,
+      { wrapper: QueryClientWrapper }
     )
     await act(() => vi.advanceTimersByTimeAsync(0))
     expect(screen.getByRole('link', { name: 'Back to devices' })).toBeVisible()

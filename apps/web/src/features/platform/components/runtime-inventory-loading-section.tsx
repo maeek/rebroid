@@ -27,13 +27,22 @@ export const RuntimeInventoryLoadingSection = <TData,>({
       contentClassName='gap-4'
     >
       <DataGridWorkspace
+        search={{ value: search, placeholder: searchPlaceholder, onChange: () => undefined, onSubmit: () => undefined }}
+        filter={{ content: <Skeleton className='h-9 w-full' />, onReset: () => undefined }}
+        selection={{
+          actions: actionLabels.map(label => (
+            <Button
+              key={label}
+              type='button'
+              variant='ghost'
+              disabled
+            >
+              {label}
+            </Button>
+          ))
+        }}
         updating={false}
         disabled
-        search={search}
-        searchPlaceholder={searchPlaceholder}
-        onSearchChange={() => undefined}
-        onSearch={() => undefined}
-        filters={<Skeleton className='h-9 w-full' />}
         actions={
           <PlatformResourceScopeFilter
             disabled
@@ -41,17 +50,6 @@ export const RuntimeInventoryLoadingSection = <TData,>({
             onValueChange={() => undefined}
           />
         }
-        onResetFilters={() => undefined}
-        bulkActions={actionLabels.map(label => (
-          <Button
-            key={label}
-            type='button'
-            variant='ghost'
-            disabled
-          >
-            {label}
-          </Button>
-        ))}
       >
         <DataGrid
           columns={columns}

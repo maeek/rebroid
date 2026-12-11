@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildContainersGridHref,
   canRunBulkContainerAction,
+  canStartPlatformContainer,
   selectVisibleOrphanedContainerIds,
   shouldStopContainerInBulkAction,
   summarizeContainerBulkActionResults
@@ -46,6 +47,14 @@ describe('orchestrator containers section model', () => {
     expect(shouldStopContainerInBulkAction(container({ state: 'exited' }))).toBe(false)
   })
 
+  it('starts only stopped platform containers, leaving device runtimes to their device', () => {
+    expect(canStartPlatformContainer(container({ state: 'exited', applicationId: null }))).toBe(true)
+    expect(canStartPlatformContainer(container({ state: 'created', applicationId: null }))).toBe(true)
+    expect(canStartPlatformContainer(container({ state: 'running', applicationId: null }))).toBe(false)
+    expect(canStartPlatformContainer(container({ state: 'dead', applicationId: null }))).toBe(false)
+    expect(canStartPlatformContainer(container({ state: 'exited', applicationId: 'app-1' }))).toBe(false)
+  })
+
   it('adds visible orphaned containers to the current selection', () => {
     const selectedIds = selectVisibleOrphanedContainerIds(
       [container({ id: 'a', orphaned: true }), container({ id: 'b', orphaned: false })],
@@ -55,7 +64,10 @@ describe('orchestrator containers section model', () => {
     expect([...selectedIds]).toEqual(['existing', 'a'])
   })
 
-  it('summarizes stop and remove bulk action results', () => {
+  it('summarizes start, stop and remove bulk action results', () => {
+    expect(summarizeContainerBulkActionResults([{ status: 'fulfilled', value: undefined }], 'start')).toEqual({
+      title: 'Selected containers started'
+    })
     expect(summarizeContainerBulkActionResults([{ status: 'fulfilled', value: undefined }], 'stop')).toEqual({
       title: 'Selected containers stopped'
     })

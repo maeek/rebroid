@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { cn } from '@/lib/utils'
 
 const storageKey = 'rebroid.workflow-editor.outline-width'
@@ -20,23 +20,34 @@ const readStoredWidth = () => {
   }
 }
 
+const widthListeners = new Set<() => void>()
+const subscribeToStoredWidth = (listener: () => void) => {
+  widthListeners.add(listener)
+  return () => widthListeners.delete(listener)
+}
+const serverWidth = () => defaultWidth
+
 /** Percentage of the editor given to the step sequence; the side panel takes the rest. */
 export function useWorkflowPaneWidth() {
-  const [width, setWidth] = useState(defaultWidth)
-  // Apply the saved width before the first paint so the panes never jump after hydration.
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- storage is browser-only, so it is read after hydration.
-  useLayoutEffect(() => setWidth(readStoredWidth()), [])
+  // Storage is browser-only: the server and hydration render use the default, then the saved width applies.
+  const storedWidth = useSyncExternalStore(subscribeToStoredWidth, readStoredWidth, serverWidth)
+  const [draggedWidth, setDraggedWidth] = useState<number>()
   const update = useCallback((next: number, persist = true) => {
     const value = clamp(Math.round(next * 10) / 10)
-    setWidth(value)
-    if (!persist) return
+    if (!persist) {
+      setDraggedWidth(value)
+      return
+    }
+    setDraggedWidth(undefined)
     try {
       window.localStorage.setItem(storageKey, String(value))
     } catch {
       // Private browsing can refuse storage; the width still applies for this visit.
+      setDraggedWidth(value)
     }
+    for (const listener of widthListeners) listener()
   }, [])
-  return { width, update }
+  return { width: draggedWidth ?? storedWidth, update }
 }
 
 export function WorkflowPaneResizer({

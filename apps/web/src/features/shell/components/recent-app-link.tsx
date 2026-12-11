@@ -78,7 +78,7 @@ export const RecentAppLink = ({
     <AppIcon
       appName={app.name}
       icon={app.icon}
-      className='size-6 text-[0.6rem]'
+      className='size-6 text-3xs'
     />
   )
 

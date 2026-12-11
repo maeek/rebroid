@@ -17,49 +17,67 @@ import type { AutomationRun, AutomationRunEvent } from '@/shared/contracts/autom
 
 type AppendRunEvents = (runId: string, events: AutomationRunEvent[]) => void
 
-export const useAiAgentRunActions = ({
-  activeTurn,
-  adHocTimeoutMs,
-  appendRunEvents,
-  app,
-  conversationVersionRef,
-  historyReady,
-  modelIsValid,
-  onRunStarted,
-  prompt,
-  queuedTurn,
-  reloadHistory,
-  runSequencesRef,
-  selectedModel,
-  selectedProvider,
-  selectedVisionModel,
-  selectedVisionProvider,
-  setError,
-  setPrompt,
-  setTurns,
-  turns
-}: {
-  activeTurn: ChatTurn | null
-  adHocTimeoutMs: number
-  appendRunEvents: AppendRunEvents
-  app: AiAgentTarget
-  conversationVersionRef: RefObject<number>
-  historyReady: boolean
-  modelIsValid: boolean
-  onRunStarted?: (run: AutomationRun) => void
-  prompt: string
-  queuedTurn: ChatTurn | undefined
-  reloadHistory: () => void
-  runSequencesRef: RefObject<Map<string, number>>
-  selectedModel: AutomationAiModelCatalogProvider['models'][number] | undefined
-  selectedProvider: AutomationAiModelCatalogProvider | undefined
-  selectedVisionModel: AutomationAiModelCatalogProvider['models'][number] | undefined
-  selectedVisionProvider: AutomationAiModelCatalogProvider | undefined
-  setError: (error: string | null) => void
-  setPrompt: Dispatch<SetStateAction<string>>
-  setTurns: Dispatch<SetStateAction<ChatTurn[]>>
+type CatalogModel = AutomationAiModelCatalogProvider['models'][number]
+
+/** The chat transcript and draft the run actions read and update. */
+export type AiAgentChatState = {
   turns: ChatTurn[]
+  setTurns: Dispatch<SetStateAction<ChatTurn[]>>
+  activeTurn: ChatTurn | null
+  queuedTurn: ChatTurn | undefined
+  prompt: string
+  setPrompt: Dispatch<SetStateAction<string>>
+  setError: (error: string | null) => void
+  appendRunEvents: AppendRunEvents
+  /** Changes when the conversation is cleared, so late results from an older one are dropped. */
+  versionRef: RefObject<number>
+  runSequencesRef: RefObject<Map<string, number>>
+}
+
+/** The models chosen for new runs. */
+export type AiAgentRunModels = {
+  provider: AutomationAiModelCatalogProvider | undefined
+  model: CatalogModel | undefined
+  visionProvider: AutomationAiModelCatalogProvider | undefined
+  visionModel: CatalogModel | undefined
+  isValid: boolean
+  adHocTimeoutMs: number
+}
+
+export const useAiAgentRunActions = ({
+  app,
+  chat,
+  models,
+  history,
+  onRunStarted
+}: {
+  app: AiAgentTarget
+  chat: AiAgentChatState
+  models: AiAgentRunModels
+  history: { ready: boolean; reload: () => void }
+  onRunStarted?: (run: AutomationRun) => void
 }) => {
+  const {
+    turns,
+    setTurns,
+    activeTurn,
+    queuedTurn,
+    prompt,
+    setPrompt,
+    setError,
+    appendRunEvents,
+    versionRef: conversationVersionRef,
+    runSequencesRef
+  } = chat
+  const {
+    provider: selectedProvider,
+    model: selectedModel,
+    visionProvider: selectedVisionProvider,
+    visionModel: selectedVisionModel,
+    isValid: modelIsValid,
+    adHocTimeoutMs
+  } = models
+  const { ready: historyReady, reload: reloadHistory } = history
   const submission = useConfirmedFeedback<string>()
   const submissionVersion = useRef(0)
   const [isCanceling, setIsCanceling] = useState(false)

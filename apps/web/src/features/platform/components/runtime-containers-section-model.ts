@@ -8,7 +8,7 @@ type ContainersGridHrefInput = {
   patch: Partial<PlatformContainersGridQuery>
 }
 
-export type ContainerBulkActionType = 'stop' | 'remove'
+export type ContainerBulkActionType = 'start' | 'stop' | 'remove'
 
 export const buildContainersGridHref = ({ gridQuery, patch }: ContainersGridHrefInput) =>
   buildPlatformGridHref({
@@ -18,6 +18,10 @@ export const buildContainersGridHref = ({ gridQuery, patch }: ContainersGridHref
   })
 
 export const canRunBulkContainerAction = (containers: PlatformContainer[]) => containers.length > 0
+
+/** Docker starts only created or exited containers; device runtimes start from their device. */
+export const canStartPlatformContainer = (container: { state: string; applicationId: string | null }) =>
+  (container.state === 'created' || container.state === 'exited') && !container.applicationId
 
 export const shouldStopContainerInBulkAction = (container: PlatformContainer) => container.state === 'running'
 
@@ -31,12 +35,13 @@ export const selectVisibleOrphanedContainerIds = (containers: PlatformContainer[
   return next
 }
 
+const bulkSummaryCopy: Record<ContainerBulkActionType, { success: string; failure: string }> = {
+  start: { success: 'Selected containers started', failure: 'Some containers could not be started' },
+  stop: { success: 'Selected containers stopped', failure: 'Some containers could not be stopped' },
+  remove: { success: 'Selected containers removed', failure: 'Some containers could not be removed' }
+}
+
 export const summarizeContainerBulkActionResults = (
   results: Array<PromiseSettledResult<unknown> | ActionResult<unknown>>,
   type: ContainerBulkActionType
-) =>
-  summarizeBulkResults(
-    results,
-    type === 'stop' ? 'Selected containers stopped' : 'Selected containers removed',
-    type === 'stop' ? 'Some containers could not be stopped' : 'Some containers could not be removed'
-  )
+) => summarizeBulkResults(results, bulkSummaryCopy[type].success, bulkSummaryCopy[type].failure)

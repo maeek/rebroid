@@ -152,19 +152,18 @@ export const SkeletonContractFixture = ({ Charts }: { Charts: ComponentType<{ lo
         contentClassName='gap-4'
       >
         <DataGridWorkspace
+          search={{ value: '', placeholder: 'Search resources', onChange: () => undefined, onSubmit: () => undefined }}
+          filter={{ content: <Input aria-label='Filter by state' /> }}
+          selection={{
+            count: selectedIds.size,
+            actions: (
+              <>
+                <Button variant='ghost'>Stop selected</Button>
+                <Button variant='danger-ghost'>Remove selected</Button>
+              </>
+            )
+          }}
           disabled={loading}
-          search=''
-          searchPlaceholder='Search resources'
-          onSearchChange={() => undefined}
-          onSearch={() => undefined}
-          filters={<Input aria-label='Filter by state' />}
-          selectedCount={selectedIds.size}
-          bulkActions={
-            <>
-              <Button variant='ghost'>Stop selected</Button>
-              <Button variant='danger-ghost'>Remove selected</Button>
-            </>
-          }
         >
           <div data-testid='contract-grid'>
             <DataGrid

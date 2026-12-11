@@ -160,162 +160,168 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
         data-testid={loading ? 'scheduler-grid-skeleton' : undefined}
       >
         <DataGridWorkspace
-          disabled={loading}
-          filterTitle='Filter scheduled tasks'
-          search={searchDraft}
-          appliedSearch={search}
-          searchPlaceholder='Search scheduled tasks'
-          searchItems={searchItems}
-          onSearchChange={setSearchDraft}
-          onSearch={setSearch}
-          filters={
-            <>
-              <FormField
-                label='Kind'
-                layout='vertical'
-              >
-                <Select
-                  value={kindFilter}
-                  onValueChange={setKindFilter}
-                >
-                  <SelectTrigger className='w-full'>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>Any kind</SelectItem>
-                    <SelectItem value='predefined'>Built-in</SelectItem>
-                    <SelectItem value='custom'>Custom</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormField>
-              <FormField
-                label='State'
-                layout='vertical'
-              >
-                <Select
-                  value={enabledFilter}
-                  onValueChange={setEnabledFilter}
-                >
-                  <SelectTrigger className='w-full'>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>Any state</SelectItem>
-                    <SelectItem value='enabled'>Enabled</SelectItem>
-                    <SelectItem value='paused'>Paused</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormField>
-              <FormField
-                label='Last result'
-                layout='vertical'
-              >
-                <Select
-                  value={statusFilter}
-                  onValueChange={setStatusFilter}
-                >
-                  <SelectTrigger className='w-full'>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>Any result</SelectItem>
-                    <SelectItem value='never_run'>Never run</SelectItem>
-                    <SelectItem value='success'>Success</SelectItem>
-                    <SelectItem value='failed'>Failed</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormField>
-            </>
-          }
-          activeFilters={[
-            ...(kindFilter !== 'all'
-              ? [
-                  {
-                    id: 'kind',
-                    label: 'Kind',
-                    value: kindFilter === 'predefined' ? 'Built-in' : 'Custom',
-                    onRemove: () => setKindFilter('all')
-                  }
-                ]
-              : []),
-            ...(enabledFilter !== 'all'
-              ? [
-                  {
-                    id: 'enabled',
-                    label: 'State',
-                    value: enabledFilter === 'enabled' ? 'Enabled' : 'Paused',
-                    onRemove: () => setEnabledFilter('all')
-                  }
-                ]
-              : []),
-            ...(statusFilter !== 'all'
-              ? [
-                  {
-                    id: 'status',
-                    label: 'Result',
-                    value: statusFilter === 'never_run' ? 'Never run' : statusFilter,
-                    onRemove: () => setStatusFilter('all')
-                  }
-                ]
-              : [])
-          ]}
-          onResetFilters={() => {
-            setKindFilter('all')
-            setEnabledFilter('all')
-            setStatusFilter('all')
+          search={{
+            value: searchDraft,
+            applied: search,
+            placeholder: 'Search scheduled tasks',
+            items: searchItems,
+            onChange: setSearchDraft,
+            onSubmit: setSearch
           }}
-          selectedCount={selectedTasks.length}
-          selectionMode={bulkRunProgress !== null}
-          bulkActions={
-            <>
-              <MutationButton
-                size='sm'
-                variant='ghost'
-                disabled={bulkPending || busyTaskId !== null}
-                pending={bulkRunProgress !== null}
-                pendingLabel={
-                  bulkRunProgress ? `${bulkRunProgress.settled} of ${bulkRunProgress.total} finished` : undefined
-                }
-                onClick={() => void runSelected()}
-              >
-                Run
-              </MutationButton>
-              <span
-                role='status'
-                aria-atomic='true'
-                className='sr-only'
-              >
-                {bulkRunProgress
-                  ? `${bulkRunProgress.settled} of ${bulkRunProgress.total} maintenance tasks finished.`
-                  : ''}
-              </span>
-              <Button
-                size='sm'
-                variant='ghost'
-                disabled={bulkPending || busyTaskId !== null}
-                onClick={() => void updateSelectedEnabled(true)}
-              >
-                Enable
-              </Button>
-              <Button
-                size='sm'
-                variant='ghost'
-                disabled={bulkPending || busyTaskId !== null}
-                onClick={() => void updateSelectedEnabled(false)}
-              >
-                Disable
-              </Button>
-              <Button
-                size='sm'
-                variant='danger-ghost'
-                disabled={bulkPending || busyTaskId !== null || !selectedTasksAreCustom}
-                onClick={() => setPendingDelete(selectedTasks)}
-              >
-                <IconTrash className='size-4' />
-                Delete
-              </Button>
-            </>
-          }
+          filter={{
+            title: 'Filter scheduled tasks',
+            content: (
+              <>
+                <FormField
+                  label='Kind'
+                  layout='vertical'
+                >
+                  <Select
+                    value={kindFilter}
+                    onValueChange={setKindFilter}
+                  >
+                    <SelectTrigger className='w-full'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='all'>Any kind</SelectItem>
+                      <SelectItem value='predefined'>Built-in</SelectItem>
+                      <SelectItem value='custom'>Custom</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormField>
+                <FormField
+                  label='State'
+                  layout='vertical'
+                >
+                  <Select
+                    value={enabledFilter}
+                    onValueChange={setEnabledFilter}
+                  >
+                    <SelectTrigger className='w-full'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='all'>Any state</SelectItem>
+                      <SelectItem value='enabled'>Enabled</SelectItem>
+                      <SelectItem value='paused'>Paused</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormField>
+                <FormField
+                  label='Last result'
+                  layout='vertical'
+                >
+                  <Select
+                    value={statusFilter}
+                    onValueChange={setStatusFilter}
+                  >
+                    <SelectTrigger className='w-full'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='all'>Any result</SelectItem>
+                      <SelectItem value='never_run'>Never run</SelectItem>
+                      <SelectItem value='success'>Success</SelectItem>
+                      <SelectItem value='failed'>Failed</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormField>
+              </>
+            ),
+            active: [
+              ...(kindFilter !== 'all'
+                ? [
+                    {
+                      id: 'kind',
+                      label: 'Kind',
+                      value: kindFilter === 'predefined' ? 'Built-in' : 'Custom',
+                      onRemove: () => setKindFilter('all')
+                    }
+                  ]
+                : []),
+              ...(enabledFilter !== 'all'
+                ? [
+                    {
+                      id: 'enabled',
+                      label: 'State',
+                      value: enabledFilter === 'enabled' ? 'Enabled' : 'Paused',
+                      onRemove: () => setEnabledFilter('all')
+                    }
+                  ]
+                : []),
+              ...(statusFilter !== 'all'
+                ? [
+                    {
+                      id: 'status',
+                      label: 'Result',
+                      value: statusFilter === 'never_run' ? 'Never run' : statusFilter,
+                      onRemove: () => setStatusFilter('all')
+                    }
+                  ]
+                : [])
+            ],
+            onReset: () => {
+              setKindFilter('all')
+              setEnabledFilter('all')
+              setStatusFilter('all')
+            }
+          }}
+          selection={{
+            count: selectedTasks.length,
+            mode: bulkRunProgress !== null,
+            actions: (
+              <>
+                <MutationButton
+                  size='sm'
+                  variant='ghost'
+                  disabled={bulkPending || busyTaskId !== null}
+                  pending={bulkRunProgress !== null}
+                  pendingLabel={
+                    bulkRunProgress ? `${bulkRunProgress.settled} of ${bulkRunProgress.total} finished` : undefined
+                  }
+                  onClick={() => void runSelected()}
+                >
+                  Run
+                </MutationButton>
+                <span
+                  role='status'
+                  aria-atomic='true'
+                  className='sr-only'
+                >
+                  {bulkRunProgress
+                    ? `${bulkRunProgress.settled} of ${bulkRunProgress.total} maintenance tasks finished.`
+                    : ''}
+                </span>
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  disabled={bulkPending || busyTaskId !== null}
+                  onClick={() => void updateSelectedEnabled(true)}
+                >
+                  Enable
+                </Button>
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  disabled={bulkPending || busyTaskId !== null}
+                  onClick={() => void updateSelectedEnabled(false)}
+                >
+                  Disable
+                </Button>
+                <Button
+                  size='sm'
+                  variant='danger-ghost'
+                  disabled={bulkPending || busyTaskId !== null || !selectedTasksAreCustom}
+                  onClick={() => setPendingDelete(selectedTasks)}
+                >
+                  <IconTrash className='size-4' />
+                  Delete
+                </Button>
+              </>
+            )
+          }}
+          disabled={loading}
         >
           <DataGrid
             columns={columns}

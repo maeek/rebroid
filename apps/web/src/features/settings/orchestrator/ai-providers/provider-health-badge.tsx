@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
 import { IconRefresh } from '@tabler/icons-react'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -24,83 +24,55 @@ const healthMessage = (health: AutomationAiProviderHealth | null, isChecking: bo
   return 'Health has not been checked yet.'
 }
 
-const healthCache = new Map<string, AutomationAiProviderHealth>()
-
-const healthCacheKey = (provider: AutomationAiProvider, modelId?: string) =>
-  JSON.stringify([
+const healthQueryKey = (provider: AutomationAiProvider, modelId?: string) =>
+  [
+    'ai-provider-health',
     provider.id,
     provider.baseUrl,
     provider.protocol,
     provider.serverFlavor,
     provider.enabled,
-    modelId,
-    provider.models
-  ])
+    modelId ?? null,
+    JSON.stringify(provider.models)
+  ] as const
 
-type HealthCheckActivity = 'auto' | 'manual'
+const readProviderHealth = async (providerId: string, modelId?: string): Promise<AutomationAiProviderHealth> => {
+  try {
+    const { checkAutomationAiProviderHealthAction } = await import('@/server/orchestrator/settings/actions')
+    return await checkAutomationAiProviderHealthAction(providerId, modelId)
+  } catch (error) {
+    return {
+      providerId,
+      ...(modelId ? { modelId } : {}),
+      status: 'error',
+      message: getDisplayErrorMessage(error, 'Could not check the provider. Try again.'),
+      checkedAt: new Date().toISOString()
+    }
+  }
+}
+
+/** A health check reaches the provider, so a result stays fresh for a few minutes and is only refreshed on request. */
+const healthStaleTimeMs = 5 * 60 * 1000
 
 const useProviderHealth = (provider: AutomationAiProvider, selectedModelId?: string, autoCheck = false) => {
-  const cacheKey = healthCacheKey(provider, selectedModelId)
-  const currentCacheKeyRef = useRef(cacheKey)
-  const activeCheckKeyRef = useRef<string | null>(null)
-  const [health, setHealth] = useState<AutomationAiProviderHealth | null>(() => healthCache.get(cacheKey) ?? null)
-  const [checkingActivity, setCheckingActivity] = useState<HealthCheckActivity | null>(null)
-
-  useEffect(() => {
-    currentCacheKeyRef.current = cacheKey
-  }, [cacheKey])
-
-  const setCachedHealth = useCallback(
-    (nextHealth: AutomationAiProviderHealth) => {
-      healthCache.set(cacheKey, nextHealth)
-      if (healthCache.size > 128) healthCache.delete(healthCache.keys().next().value ?? '')
-      if (currentCacheKeyRef.current === cacheKey) setHealth(nextHealth)
-    },
-    [cacheKey]
-  )
-
-  const checkHealth = useCallback(
-    async (activity: HealthCheckActivity = 'manual') => {
-      if (activeCheckKeyRef.current === cacheKey) {
-        if (activity === 'manual' && currentCacheKeyRef.current === cacheKey) setCheckingActivity('manual')
-        return
-      }
-
-      activeCheckKeyRef.current = cacheKey
-      if (currentCacheKeyRef.current === cacheKey) setCheckingActivity(activity)
-
-      try {
-        const { checkAutomationAiProviderHealthAction } = await import('@/server/orchestrator/settings/actions')
-        const nextHealth = await checkAutomationAiProviderHealthAction(provider.id, selectedModelId)
-        setCachedHealth(nextHealth)
-      } catch (error) {
-        setCachedHealth({
-          providerId: provider.id,
-          ...(selectedModelId ? { modelId: selectedModelId } : {}),
-          status: 'error',
-          message: getDisplayErrorMessage(error, 'Could not check the provider. Try again.'),
-          checkedAt: new Date().toISOString()
-        })
-      } finally {
-        if (activeCheckKeyRef.current === cacheKey) activeCheckKeyRef.current = null
-        if (currentCacheKeyRef.current === cacheKey) setCheckingActivity(null)
-      }
-    },
-    [cacheKey, provider.id, selectedModelId, setCachedHealth]
-  )
-
-  useEffect(() => {
-    // Mirrors the module-level health cache for a new key, then starts the automatic check.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setHealth(healthCache.get(cacheKey) ?? null)
-    if (autoCheck && !healthCache.has(cacheKey)) void checkHealth('auto')
-  }, [autoCheck, cacheKey, checkHealth])
+  const query = useQuery({
+    queryKey: healthQueryKey(provider, selectedModelId),
+    queryFn: () => readProviderHealth(provider.id, selectedModelId),
+    enabled: autoCheck,
+    staleTime: healthStaleTimeMs,
+    gcTime: healthStaleTimeMs,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false
+  })
+  const { refetch } = query
+  const manualCheck = useMutation({ mutationFn: () => refetch({ cancelRefetch: false }) })
 
   return {
-    checkHealth,
-    health,
-    isChecking: checkingActivity !== null,
-    isManualChecking: checkingActivity === 'manual'
+    checkHealth: () => manualCheck.mutate(),
+    health: query.data ?? null,
+    isChecking: query.isFetching,
+    isManualChecking: manualCheck.isPending
   }
 }
 
@@ -137,7 +109,7 @@ export const ProviderHealthBadge = ({
           className={cn('size-7 shrink-0', styles.settingsIconAction)}
           disabled={disabled || isManualChecking}
           aria-label='Check AI provider health'
-          onClick={() => void checkHealth('manual')}
+          onClick={checkHealth}
         >
           <IconRefresh
             className={cn('size-4', isManualChecking && 'animate-spin')}
@@ -169,7 +141,7 @@ export const ProviderHealthBanner = ({
       isChecking={isChecking}
       isManualChecking={isManualChecking}
       disabled={disabled}
-      onCheck={() => void checkHealth('manual')}
+      onCheck={checkHealth}
     />
   )
 }

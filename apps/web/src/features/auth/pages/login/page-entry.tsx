@@ -18,7 +18,7 @@ export default async function LoginPageEntry({
         intro={
           <div className='min-w-0 lg:pt-10'>
             <div>
-              <p className='text-4xl leading-[1.08] font-medium tracking-tight sm:text-5xl lg:text-[3.5rem]'>
+              <p className='text-4xl leading-[1.08] font-medium tracking-tight sm:text-5xl xl:text-6xl'>
                 Your Android apps.
                 <br />
                 In your browser.

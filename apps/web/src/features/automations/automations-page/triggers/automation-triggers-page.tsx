@@ -1,25 +1,12 @@
 'use client'
 
-import { createContext, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useMemo, useRef } from 'react'
 import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort'
 import { IconPlus } from '@tabler/icons-react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { fieldValuesEqual } from '@/components/ui/field-changes'
-import { useImmediateSave } from '@/hooks/use-immediate-save'
-import { toast } from '@/hooks/use-toast'
-import { useValueChange } from '@/hooks/use-value-change'
-import { failureToastFields } from '@/lib/error-utils'
-import {
-  createAutomationTriggerAction,
-  deleteAutomationTriggerAction,
-  runAutomationTriggerAction,
-  updateAutomationTriggerAction
-} from '@/server/orchestrator/automations/automation-trigger-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -28,29 +15,12 @@ import { buildAutomationGridHref } from '../shared/grid-query-utils'
 import { TriggerTypeNavigation } from '../shared/trigger-type-navigation'
 import { useAutomationGridPages } from '../shared/use-automation-grid-pages'
 import { AutomationTriggerFormDialog } from './automation-trigger-form-dialog'
-import {
-  applyTriggerTargetApplication,
-  applyTriggerWorkflow,
-  editTriggerFormState,
-  newTriggerFormState,
-  triggerFormSavePayload,
-  triggerFormUpdatePayload
-} from './automation-triggers-page-model'
 import { AutomationTriggersTable, EmptySchedules } from './automation-triggers-table'
 import { AutomationTriggersToolbar } from './automation-triggers-toolbar'
-import type { TriggerFormState } from './automation-trigger-types'
+import { useScheduleEditor } from './use-schedule-editor'
+import { useScheduleMutations } from './use-schedule-mutations'
 import type { AutomationTriggersPageProps } from '../editor/types'
-import type { AutomationRun, AutomationTrigger } from '@/shared/contracts/automation'
-
-function scheduleDraftValues(form: TriggerFormState) {
-  return {
-    ...form,
-    external: Boolean(form.external),
-    inputs: form.inputs ?? {},
-    configuredSecrets: form.configuredSecrets ?? [],
-    secretChanges: form.secretChanges ?? {}
-  }
-}
+import type { AutomationTrigger } from '@/shared/contracts/automation'
 
 type InlineScheduleActions = {
   create: () => void
@@ -78,19 +48,8 @@ export function AutomationTriggersPage({
   canCreateApp = false,
   loading = false
 }: AutomationTriggersPageProps & { inline?: React.ReactNode }) {
-  const router = useRouter()
   const createRequested = useSearchParams()?.get('create') === '1'
-  const [form, setForm] = useState<TriggerFormState | null>(null)
-  const [baselineForm, setBaselineForm] = useState<TriggerFormState | null>(null)
-  const [discardOpen, setDiscardOpen] = useState(false)
-  const [formOpen, setFormOpen] = useState(false)
-  const toggleFeedback = useImmediateSave()
-  const [busyId, setBusyId] = useState<string | null>(null)
-  const [triggerRuns, setTriggerRuns] = useState<ReadonlyMap<string, AutomationRun | null>>(() => new Map())
-  const enqueuingTriggers = useRef(new Set<string>())
-  const mutationPending = useRef(false)
-  const [bulkPending, setBulkPending] = useState<'enable' | 'disable' | 'delete' | null>(null)
-  const [saving, setSaving] = useState(false)
+  const mutationPendingRef = useRef(false)
   const pages = useAutomationGridPages({
     endpoint: '/api/bff/automations/triggers',
     page: triggersPage,
@@ -106,20 +65,6 @@ export function AutomationTriggersPage({
     history: 'push'
   })
   const { selectedIds, selectedItems: selectedTriggers } = grid
-  const [pendingDelete, setPendingDelete] = useState<AutomationTrigger | null>(null)
-  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
-  useValueChange([triggersPage.items], () => {
-    setTriggerRuns(current => {
-      const observed = triggersPage.items.filter(trigger => {
-        const receipt = current.get(trigger.id)
-        return receipt && (trigger.lastRunId === receipt.id || (trigger.lastRunAt ?? '') > receipt.createdAt)
-      })
-      if (observed.length === 0) return current
-      const next = new Map(current)
-      for (const trigger of observed) next.delete(trigger.id)
-      return next
-    })
-  })
 
   const automationById = useMemo(
     () => new Map(initialAutomations.map(automation => [automation.id, automation])),
@@ -130,7 +75,6 @@ export function AutomationTriggersPage({
     [initialApplications]
   )
   const targetById = useMemo(() => new Map(targetApps.map(app => [app.id, app])), [targetApps])
-  const selectedApplication = form ? targetById.get(form.targetDeviceId) : undefined
   const tagSuggestions = useMemo(
     () =>
       buildAutomationTagCatalog(triggersPage.facets.tags, [
@@ -139,221 +83,26 @@ export function AutomationTriggersPage({
       ]),
     [triggersPage.facets.tags, triggersPage.items, initialAutomations]
   )
-  const canCreate = initialAutomations.length > 0 && targetApps.length > 0
-
-  const openCreate = (workflowId?: string) => {
-    if (!canCreate || (workflowId && !automationById.has(workflowId))) {
-      const missingWorkflow = !initialAutomations.length || (workflowId && !automationById.has(workflowId))
-      toast({
-        title: 'Cannot create schedule',
-        description: missingWorkflow
-          ? 'Choose an available workflow before scheduling it.'
-          : 'Add a target device you own before scheduling this workflow.',
-        variant: 'warning'
-      })
-      return
-    }
-    const defaultWorkflowId = initialAutomations.length === 1 ? initialAutomations[0].id : ''
-    const automation = automationById.get(workflowId ?? defaultWorkflowId)
-    const app = targetApps.length === 1 ? targetApps[0] : undefined
-
-    const next = newTriggerFormState({ automation, app })
-    setForm(next)
-    setBaselineForm(next)
-    setFormOpen(true)
-  }
-
-  const openFromShortcut = useEffectEvent(() => {
-    const url = new URL(window.location.href)
-    const workflowId = url.searchParams.get('workflow') ?? undefined
-    url.searchParams.delete('create')
-    url.searchParams.delete('workflow')
-    window.history.replaceState(null, '', url)
-    openCreate(workflowId)
+  const editor = useScheduleEditor({
+    lookups: { automations: initialAutomations, targetApps, automationById, targetById },
+    createRequested,
+    loading,
+    mutationPendingRef
   })
-
-  useEffect(() => {
-    // A ?create link opens the form once the page can take it, then tidies the address bar.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (createRequested && !loading && !saving && !formOpen) openFromShortcut()
-  }, [createRequested, loading, saving, formOpen])
-
-  const openEdit = (trigger: AutomationTrigger) => {
-    const app = targetById.get(trigger.targetDeviceId)
-    const next = editTriggerFormState({ trigger, app })
-    setForm(next)
-    setBaselineForm(next)
-    setFormOpen(true)
-  }
-
-  const updateTargetApplication = (targetDeviceId: string) => {
-    const app = targetById.get(targetDeviceId)
-    setForm(current =>
-      current
-        ? applyTriggerTargetApplication(
-            current,
-            targetDeviceId,
-            app,
-            automationById.get(current.automationId),
-            targetById.get(current.targetDeviceId)
-          )
-        : current
-    )
-  }
-
-  const updateWorkflow = (automationId: string) => {
-    setForm(current =>
-      current
-        ? applyTriggerWorkflow(
-            current,
-            automationById.get(automationId),
-            automationById.get(current.automationId),
-            targetById.get(current.targetDeviceId)
-          )
-        : current
-    )
-  }
-
-  const save = async () => {
-    if (!form || mutationPending.current) return
-    if (form.id && !baselineForm) return
-    if (!automationById.has(form.automationId) || !selectedApplication) return
-    mutationPending.current = true
-    setSaving(true)
-    try {
-      if (form.id && baselineForm) {
-        unwrapActionResult(await updateAutomationTriggerAction(form.id, triggerFormUpdatePayload(form, baselineForm)))
-      } else {
-        unwrapActionResult(await createAutomationTriggerAction(triggerFormSavePayload(form)))
-      }
-      setFormOpen(false)
-      router.refresh()
-      toast({ title: form.id ? 'Schedule updated' : 'Schedule created', variant: 'success' })
-    } catch (error) {
-      toast({
-        title: 'Could not save schedule',
-        ...failureToastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      mutationPending.current = false
-      setSaving(false)
-    }
-  }
-
-  const toggleEnabled = async (trigger: AutomationTrigger, enabled: boolean) => {
-    if (mutationPending.current) return
-    mutationPending.current = true
-    setBusyId(trigger.id)
-    try {
-      await toggleFeedback.save(trigger.id, async () => {
-        unwrapActionResult(await updateAutomationTriggerAction(trigger.id, { enabled }))
-        router.refresh()
-      })
-    } catch (error) {
-      toast({
-        title: 'Could not update schedule',
-        ...failureToastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      mutationPending.current = false
-      setBusyId(null)
-    }
-  }
-
-  const runNow = async (trigger: AutomationTrigger) => {
-    if (mutationPending.current || enqueuingTriggers.current.has(trigger.id)) return
-    const previousRun = triggerRuns.get(trigger.id)
-    enqueuingTriggers.current.add(trigger.id)
-    setTriggerRuns(current => new Map(current).set(trigger.id, null))
-    try {
-      const run = unwrapActionResult(await runAutomationTriggerAction(trigger.id))
-      setTriggerRuns(current => new Map(current).set(trigger.id, run))
-      router.refresh()
-    } catch (error) {
-      setTriggerRuns(current => {
-        const next = new Map(current)
-        if (previousRun) next.set(trigger.id, previousRun)
-        else next.delete(trigger.id)
-        return next
-      })
-      toast({
-        title: 'Could not start scheduled run',
-        ...failureToastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      enqueuingTriggers.current.delete(trigger.id)
-    }
-  }
-
-  const remove = async (trigger: AutomationTrigger) => {
-    if (mutationPending.current) return
-    mutationPending.current = true
-    setBusyId(trigger.id)
-    try {
-      unwrapActionResult(await deleteAutomationTriggerAction(trigger.id))
-      grid.deselectItems(new Set([trigger.id]))
-      setPendingDelete(null)
-      router.refresh()
-      toast({ title: 'Schedule deleted', variant: 'success' })
-    } catch (error) {
-      toast({
-        title: 'Could not delete schedule',
-        ...failureToastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      mutationPending.current = false
-      setBusyId(null)
-    }
-  }
-
-  const updateSelectedEnabled = async (enabled: boolean) => {
-    if (mutationPending.current || selectedTriggers.length === 0) return
-    mutationPending.current = true
-    setBulkPending(enabled ? 'enable' : 'disable')
-    try {
-      const { succeededIds } = await runBulkAction(
-        selectedTriggers,
-        trigger => updateAutomationTriggerAction(trigger.id, { enabled }),
-        {
-          successTitle: enabled ? 'Selected schedules enabled' : 'Selected schedules disabled',
-          failureTitle: 'Some schedules could not be updated'
-        }
-      )
-      grid.deselectItems(succeededIds)
-      router.refresh()
-    } finally {
-      mutationPending.current = false
-      setBulkPending(null)
-    }
-  }
-
-  const deleteSelected = async () => {
-    if (mutationPending.current || selectedTriggers.length === 0) return
-    mutationPending.current = true
-    setBulkPending('delete')
-    try {
-      const { succeededIds: deletedIds } = await runBulkAction(
-        selectedTriggers,
-        trigger => deleteAutomationTriggerAction(trigger.id),
-        { successTitle: 'Selected schedules deleted', failureTitle: 'Some schedules could not be deleted' }
-      )
-      grid.deselectItems(deletedIds)
-      setBulkDeleteOpen(false)
-      router.refresh()
-    } finally {
-      mutationPending.current = false
-      setBulkPending(null)
-    }
-  }
+  const mutations = useScheduleMutations({
+    triggers: triggersPage.items,
+    selectedTriggers,
+    deselectItems: grid.deselectItems,
+    mutationPendingRef
+  })
+  const { form, baseline } = editor.state
+  const { canCreate, openCreate, openEdit } = editor
+  const { busyId, bulkPending, pendingDelete, setPendingDelete, toggleEnabled, updateSelectedEnabled } = mutations
 
   const { q, tag, status, targetDeviceId, enabled, lastRun } = committedQuery
   const filtered = Boolean(q || tag || status || targetDeviceId || enabled || (lastRun && lastRun !== 'all'))
   const empty = !loading && !filtered && triggersPage.total === 0
-  const busy = loading || saving || busyId !== null || bulkPending !== null
+  const busy = loading || editor.saving || busyId !== null || bulkPending !== null
 
   return (
     <>
@@ -375,7 +124,7 @@ export function AutomationTriggersPage({
           pending={bulkPending}
           disabled={busy}
           onUpdateGrid={grid.pushGridParams}
-          onDelete={() => setBulkDeleteOpen(true)}
+          onDelete={() => mutations.setBulkDeleteOpen(true)}
           onDisable={() => void updateSelectedEnabled(false)}
           onEnable={() => void updateSelectedEnabled(true)}
 
@@ -427,17 +176,17 @@ export function AutomationTriggersPage({
                 sorting={grid.sorting}
                 triggers={pages.rows}
                 loadMore={pages.loadMore}
-                triggerRuns={triggerRuns}
+                triggerRuns={mutations.triggerRuns}
                 onDelete={setPendingDelete}
-                onDeleteSelected={() => setBulkDeleteOpen(true)}
+                onDeleteSelected={() => mutations.setBulkDeleteOpen(true)}
                 onDisableSelected={() => updateSelectedEnabled(false)}
                 onEdit={openEdit}
                 onEnableSelected={() => updateSelectedEnabled(true)}
-                onRun={canRun ? runNow : undefined}
+                onRun={canRun ? mutations.runNow : undefined}
                 onSelectedIdsChange={grid.setSelectedIds}
                 onSortingChange={grid.onSortingChange}
                 onToggleEnabled={toggleEnabled}
-                toggleFeedback={toggleFeedback}
+                toggleFeedback={mutations.toggleFeedback}
               />
               {pages.loadMore ? null : (
                 <DataGridPagination
@@ -462,59 +211,46 @@ export function AutomationTriggersPage({
         pendingLabel='Deleting…'
         pending={Boolean(pendingDelete && busyId === pendingDelete.id)}
         onOpenChange={open => !open && setPendingDelete(null)}
-        onConfirm={() => pendingDelete && void remove(pendingDelete)}
+        onConfirm={() => pendingDelete && void mutations.remove(pendingDelete)}
       />
       <ConfirmMutationDialog
-        open={bulkDeleteOpen}
+        open={mutations.bulkDeleteOpen}
         title={`Delete ${selectedTriggers.length} selected schedules?`}
         description='Automatic runs from these schedules will stop.'
         confirmLabel='Delete schedules'
         pendingLabel='Deleting…'
         pending={bulkPending === 'delete'}
-        onOpenChange={open => !open && setBulkDeleteOpen(false)}
-        onConfirm={() => void deleteSelected()}
+        onOpenChange={open => !open && mutations.setBulkDeleteOpen(false)}
+        onConfirm={() => void mutations.deleteSelected()}
       />
 
       <ConfirmMutationDialog
-        open={discardOpen}
-        onOpenChange={setDiscardOpen}
+        open={editor.state.discardOpen}
+        onOpenChange={open => editor.dispatch({ type: 'discard-open-change', open })}
         title='Discard schedule draft?'
         description='Your changes to this schedule will be lost.'
         cancelLabel='Keep editing'
         confirmLabel='Discard draft'
-        onConfirm={() => {
-          setDiscardOpen(false)
-          setFormOpen(false)
-        }}
+        onConfirm={() => editor.dispatch({ type: 'close' })}
       />
       <AutomationTriggerFormDialog
         workflowFixed={Boolean(inline)}
-        baseline={form?.id ? baselineForm : null}
+        baseline={form?.id ? baseline : null}
         tagSuggestions={tagSuggestions}
-        onUpdateWorkflow={updateWorkflow}
-        open={formOpen}
+        onUpdateWorkflow={editor.updateWorkflow}
+        open={editor.state.open}
         onOpenChangeComplete={open => {
-          if (!open) setForm(null)
+          if (!open) editor.dispatch({ type: 'closed' })
         }}
         applications={targetApps}
         automations={initialAutomations}
         form={form}
-        saving={saving}
-        selectedApplication={selectedApplication}
-        onOpenChange={open => {
-          if (saving) return
-          if (
-            !open &&
-            form &&
-            baselineForm &&
-            !fieldValuesEqual(scheduleDraftValues(form), scheduleDraftValues(baselineForm))
-          )
-            setDiscardOpen(true)
-          else setFormOpen(open)
-        }}
-        onSave={() => void save()}
-        onUpdateForm={updater => setForm(current => (current ? updater(current) : current))}
-        onUpdateTargetApplication={updateTargetApplication}
+        saving={editor.saving}
+        selectedApplication={editor.selectedApplication}
+        onOpenChange={editor.requestOpenChange}
+        onSave={() => void editor.save()}
+        onUpdateForm={update => editor.dispatch({ type: 'update', update })}
+        onUpdateTargetApplication={editor.updateTargetApplication}
       />
     </>
   )

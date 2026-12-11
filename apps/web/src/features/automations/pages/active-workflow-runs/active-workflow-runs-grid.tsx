@@ -91,20 +91,21 @@ export const ActiveWorkflowRunsGrid = ({
 
   return (
     <DataGridWorkspace
-      search={search}
-      appliedSearch={appliedSearch}
-      searchPlaceholder='Search active runs'
-      searchItems={() =>
-        runs.map(run => ({
-          key: run.id,
-          title: run.workflowName ?? 'Run ' + run.id,
-          detail: [targets[run.targetDeviceId] ?? run.targetDeviceId, run.status].join(' · '),
-          keywords: run.id,
-          href: workflowTraceHref(run.automationId, run.id)
-        }))
-      }
-      onSearchChange={setSearch}
-      onSearch={setAppliedSearch}
+      search={{
+        value: search,
+        applied: appliedSearch,
+        placeholder: 'Search active runs',
+        items: () =>
+          runs.map(run => ({
+            key: run.id,
+            title: run.workflowName ?? 'Run ' + run.id,
+            detail: [targets[run.targetDeviceId] ?? run.targetDeviceId, run.status].join(' · '),
+            keywords: run.id,
+            href: workflowTraceHref(run.automationId, run.id)
+          })),
+        onChange: setSearch,
+        onSubmit: setAppliedSearch
+      }}
       disabled={loading}
     >
       <DataGrid

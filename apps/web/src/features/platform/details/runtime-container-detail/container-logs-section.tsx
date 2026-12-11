@@ -251,21 +251,23 @@ export const ContainerLogsContent = ({
         </Notice>
       ) : null}
       <LogsConsole
+        refresh={{
+          refreshing: isRefreshingLogs,
+          result: { version: logs, succeeded: !failure },
+          onRefresh: refreshLogs
+        }}
+        output={{ downloadName, follow: following, className: 'max-lg:h-[50dvh] max-lg:min-h-80 lg:[contain:size]' }}
+        statusBar={{
+          live: following,
+          status: [following ? 'Following' : 'Paused', age].filter(Boolean).join(' · '),
+          detail: detail ?? (logs ? `Collected ${formatPlatformDate(logs.collectedAt)}` : undefined)
+        }}
         loading={loading}
         log={logs ? { collectedAt: logs.collectedAt, entries: logs.entries } : undefined}
-        isRefreshing={isRefreshingLogs}
-        refreshResult={{ version: logs, succeeded: !failure }}
-        onRefresh={refreshLogs}
         emptyMessage={failure ? 'Log output is unavailable.' : 'No logs returned for this container.'}
         controls={controls}
         filters={filters}
-        live={following}
-        status={[following ? 'Following' : 'Paused', age].filter(Boolean).join(' · ')}
-        detail={detail ?? (logs ? `Collected ${formatPlatformDate(logs.collectedAt)}` : undefined)}
-        downloadName={downloadName}
-        followOutput={following}
         className='lg:flex-1'
-        outputClassName='max-lg:h-[50dvh] max-lg:min-h-80 lg:[contain:size]'
       />
     </Section>
   )

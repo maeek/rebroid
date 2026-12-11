@@ -77,48 +77,53 @@ export const RuntimeNetworksSection = ({
         contentClassName='gap-4'
       >
         <DataGridWorkspace
+          search={{
+            value: search,
+            applied: gridQuery.q ?? '',
+            placeholder: 'Search networks',
+            items: () =>
+              networksGrid.items.map(network => ({
+                key: network.id,
+                title: network.name,
+                detail: network.driver,
+                keywords: network.id,
+                href: `/runtime/networks/${encodeURIComponent(network.id)}`
+              })),
+            onChange: setSearch,
+            onSubmit: onSearch
+          }}
+          filter={{
+            content: (
+              <RuntimeNetworkFilters
+                page={networksGrid}
+                query={query}
+                onUpdate={pushGridParams}
+              />
+            ),
+            title: 'Filter networks',
+            description: 'Narrow networks by Docker properties and attached resources.',
+            active: activeFilters,
+            onReset: resetFilters
+          }}
+          selection={{
+            count: selectedNetworks.length,
+            actions: (
+              <Button
+                type='button'
+                variant='danger-ghost'
+                disabled={busyId === 'bulk' || !canRemoveSelectedNetworks(selectedNetworks)}
+                onClick={() => setPendingRemove(selectedNetworks)}
+              >
+                Remove selected
+              </Button>
+            )
+          }}
           updating={isNavigating}
           actions={
             <PlatformResourceScopeFilter
               value={ownership}
               onValueChange={next => pushGridParams({ ownership: next })}
             />
-          }
-          search={search}
-          appliedSearch={gridQuery.q ?? ''}
-          searchPlaceholder='Search networks'
-          searchItems={() =>
-            networksGrid.items.map(network => ({
-              key: network.id,
-              title: network.name,
-              detail: network.driver,
-              keywords: network.id,
-              href: `/runtime/networks/${encodeURIComponent(network.id)}`
-            }))
-          }
-          onSearchChange={setSearch}
-          onSearch={onSearch}
-          filters={
-            <RuntimeNetworkFilters
-              page={networksGrid}
-              query={query}
-              onUpdate={pushGridParams}
-            />
-          }
-          filterTitle='Filter networks'
-          filterDescription='Narrow networks by Docker properties and attached resources.'
-          activeFilters={activeFilters}
-          onResetFilters={resetFilters}
-          selectedCount={selectedNetworks.length}
-          bulkActions={
-            <Button
-              type='button'
-              variant='danger-ghost'
-              disabled={busyId === 'bulk' || !canRemoveSelectedNetworks(selectedNetworks)}
-              onClick={() => setPendingRemove(selectedNetworks)}
-            >
-              Remove selected
-            </Button>
           }
         >
           <DataGrid

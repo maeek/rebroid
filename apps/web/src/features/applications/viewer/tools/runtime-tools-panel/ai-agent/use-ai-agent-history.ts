@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { listAdHocAiAutomationRunHistoryAction } from '@/server/orchestrator/automations/automation-run-actions'
 import {
   collectLatestRunSequences,
@@ -7,6 +7,11 @@ import {
   sortChatTurnsByRunCreatedAt
 } from './ai-agent-chat-session-model'
 import { chatTurnFromRun, type ChatTurn } from './ai-agent-chat-utils'
+
+const historyStatus = (status: 'pending' | 'error' | 'success', fetching: boolean): 'loading' | 'ready' | 'failed' => {
+  if (fetching || status === 'pending') return 'loading'
+  return status === 'error' ? 'failed' : 'ready'
+}
 
 export const useAiAgentHistory = ({
   appId,
@@ -21,44 +26,32 @@ export const useAiAgentHistory = ({
   runSequencesRef: RefObject<Map<string, number>>
   setTurns: Dispatch<SetStateAction<ChatTurn[]>>
 }) => {
-  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
-  const [attempt, setAttempt] = useState(0)
-
-  const retryHistory = () => {
-    setStatus('loading')
-    setAttempt(current => current + 1)
-  }
-
-  useEffect(() => {
-    let cancelled = false
-    const version = conversationVersionRef.current
-
-    const loadHistory = async () => {
-      setStatus('loading')
-      try {
-        const history = attachmentId
-          ? await listAdHocAiAutomationRunHistoryAction(appId, 20, attachmentId)
-          : await listAdHocAiAutomationRunHistoryAction(appId, 20)
-        const loadedTurns = history.map(item => chatTurnFromRun(item.run, item.events))
-        if (cancelled || version !== conversationVersionRef.current) return
-        const orderedTurns = sortChatTurnsByRunCreatedAt(loadedTurns)
-        for (const [runId, sequence] of collectLatestRunSequences(orderedTurns)) {
-          runSequencesRef.current.set(runId, Math.max(sequence, runSequencesRef.current.get(runId) ?? 0))
-        }
-        setTurns(current => mergeHistoryTurns(current, orderedTurns))
-        setStatus('ready')
-      } catch {
-        if (cancelled || version !== conversationVersionRef.current) return
-        setStatus('failed')
+  const query = useQuery({
+    queryKey: ['ai-agent-history', appId, attachmentId ?? null],
+    queryFn: async () => {
+      const version = conversationVersionRef.current
+      const history = attachmentId
+        ? await listAdHocAiAutomationRunHistoryAction(appId, 20, attachmentId)
+        : await listAdHocAiAutomationRunHistoryAction(appId, 20)
+      // A conversation that was reset meanwhile keeps its own turns.
+      if (version !== conversationVersionRef.current) return true
+      const orderedTurns = sortChatTurnsByRunCreatedAt(history.map(item => chatTurnFromRun(item.run, item.events)))
+      for (const [runId, sequence] of collectLatestRunSequences(orderedTurns)) {
+        runSequencesRef.current.set(runId, Math.max(sequence, runSequencesRef.current.get(runId) ?? 0))
       }
-    }
+      setTurns(current => mergeHistoryTurns(current, orderedTurns))
+      return true
+    },
+    // History merges into the live conversation once per mount; live events keep it current afterwards.
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false
+  })
 
-    void loadHistory()
-
-    return () => {
-      cancelled = true
-    }
-  }, [appId, attachmentId, attempt, conversationVersionRef, runSequencesRef, setTurns])
+  const status = historyStatus(query.status, query.isFetching)
+  const retryHistory = () => void query.refetch()
 
   return { historyStatus: status, retryHistory }
 }

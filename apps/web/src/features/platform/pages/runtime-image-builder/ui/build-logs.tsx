@@ -13,12 +13,14 @@ export const BuildLogs = ({ job, running }: { job: ContainerImageBuildJob; runni
       description='Latest output from this build.'
     >
       <LogsConsole
+        output={{
+          label: 'Build logs',
+          follow: running && follow,
+          className: 'h-72 min-h-72 max-w-full min-w-0 whitespace-pre'
+        }}
+        statusBar={{ showCollectedAt: false }}
         log={{ output: job.logTail, collectedAt: job.updatedAt }}
-        outputLabel='Build logs'
-        showCollectedAt={false}
         emptyMessage='Waiting for build output…'
-        followOutput={running && follow}
-        outputClassName='h-72 min-h-72 max-w-full min-w-0 whitespace-pre'
         controls={
           running ? (
             <label

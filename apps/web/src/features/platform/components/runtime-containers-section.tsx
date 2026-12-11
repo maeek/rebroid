@@ -1,7 +1,14 @@
 'use client'
 
 import { useMemo } from 'react'
-import { IconEye, IconPlayerStopFilled, IconTerminal2, IconTrash } from '@tabler/icons-react'
+import {
+  IconDeviceMobile,
+  IconEye,
+  IconPlayerPlayFilled,
+  IconPlayerStopFilled,
+  IconTerminal2,
+  IconTrash
+} from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -18,7 +25,7 @@ import { useRuntimeContainerActions } from '../hooks/use-runtime-container-actio
 import { RuntimeInventoryEmptyState, PlatformResourceScopeFilter } from './platform-resource-scope-filter'
 import {
   buildContainersGridHref,
-  canRunBulkContainerAction,
+  canStartPlatformContainer,
   selectVisibleOrphanedContainerIds
 } from './runtime-containers-section-model'
 import { createContainerColumns } from './runtime-containers-table-parts'
@@ -60,8 +67,11 @@ export const RuntimeContainersSection = ({
     setPendingBulkAction,
     busyId,
     runContainerAction,
-    runBulkAction
+    startContainer,
+    bulkTargets,
+    runBulkContainerAction
   } = useRuntimeContainerActions({ selectedContainers, deselectItems, refresh })
+  const pendingBulkCount = pendingBulkAction ? bulkTargets[pendingBulkAction].length : 0
 
   const selectVisibleOrphaned = () => {
     setSelectedIds(selectVisibleOrphanedContainerIds(containersGrid.items, selectedIds))
@@ -111,6 +121,65 @@ export const RuntimeContainersSection = ({
         </Visible>
 
         <DataGridWorkspace
+          search={{
+            value: search,
+            applied: gridQuery.q ?? '',
+            placeholder: 'Search containers',
+            items: () =>
+              containersGrid.items.map(container => ({
+                key: container.id,
+                title: container.names[0] ?? container.shortId,
+                detail: container.image,
+                keywords: [container.id, ...container.names].join(' '),
+                href: `/runtime/containers/${encodeURIComponent(container.id)}`
+              })),
+            onChange: setSearch,
+            onSubmit: onSearch
+          }}
+          filter={{
+            content: (
+              <RuntimeContainerFilters
+                page={containersGrid}
+                query={query}
+                onUpdate={pushGridParams}
+              />
+            ),
+            title: 'Filter containers',
+            description: 'Narrow the Docker inventory by lifecycle and resource relationships.',
+            active: activeFilters,
+            onReset: resetFilters
+          }}
+          selection={{
+            count: selectedContainers.length,
+            actions: (
+              <>
+                <Button
+                  type='button'
+                  variant='ghost'
+                  disabled={busyId === 'bulk' || bulkTargets.start.length === 0}
+                  onClick={() => void runBulkContainerAction('start')}
+                >
+                  Start selected
+                </Button>
+                <Button
+                  type='button'
+                  variant='ghost'
+                  disabled={busyId === 'bulk' || bulkTargets.stop.length === 0}
+                  onClick={() => setPendingBulkAction('stop')}
+                >
+                  Stop selected
+                </Button>
+                <Button
+                  type='button'
+                  variant='danger-ghost'
+                  disabled={busyId === 'bulk' || bulkTargets.remove.length === 0}
+                  onClick={() => setPendingBulkAction('remove')}
+                >
+                  Remove selected
+                </Button>
+              </>
+            )
+          }}
           updating={isNavigating}
           actions={
             <PlatformResourceScopeFilter
@@ -118,69 +187,38 @@ export const RuntimeContainersSection = ({
               onValueChange={next => pushGridParams({ ownership: next })}
             />
           }
-          search={search}
-          appliedSearch={gridQuery.q ?? ''}
-          searchPlaceholder='Search containers'
-          searchItems={() =>
-            containersGrid.items.map(container => ({
-              key: container.id,
-              title: container.names[0] ?? container.shortId,
-              detail: container.image,
-              keywords: [container.id, ...container.names].join(' '),
-              href: `/runtime/containers/${encodeURIComponent(container.id)}`
-            }))
-          }
-          onSearchChange={setSearch}
-          onSearch={onSearch}
-          filters={
-            <RuntimeContainerFilters
-              page={containersGrid}
-              query={query}
-              onUpdate={pushGridParams}
-            />
-          }
-          filterTitle='Filter containers'
-          filterDescription='Narrow the Docker inventory by lifecycle and resource relationships.'
-          activeFilters={activeFilters}
-          onResetFilters={resetFilters}
-          selectedCount={selectedContainers.length}
-          bulkActions={
-            <>
-              <Button
-                type='button'
-                variant='ghost'
-                disabled={busyId === 'bulk' || !canRunBulkContainerAction(selectedContainers)}
-                onClick={() => setPendingBulkAction('stop')}
-              >
-                Stop selected
-              </Button>
-              <Button
-                type='button'
-                variant='danger-ghost'
-                disabled={busyId === 'bulk' || !canRunBulkContainerAction(selectedContainers)}
-                onClick={() => setPendingBulkAction('remove')}
-              >
-                Remove selected
-              </Button>
-            </>
-          }
         >
           <DataGrid
             columns={columns}
             data={containersGrid.items}
             virtualized={{ fillPage: true, label: 'Docker containers', resetKey: JSON.stringify(gridQuery) }}
             getRowId={container => container.id}
-            rowQuickAction={row =>
-              row.original.state === 'running' ? (
-                <RowActionButton
-                  label='Stop container'
-                  disabled={busyId === row.original.id || busyId === 'bulk'}
-                  onClick={() => setPendingAction({ type: 'stop', container: row.original })}
-                >
-                  <IconPlayerStopFilled className='size-4' />
-                </RowActionButton>
-              ) : null
-            }
+            rowQuickAction={row => {
+              const rowBusy = busyId === row.original.id || busyId === 'bulk'
+              if (row.original.state === 'running') {
+                return (
+                  <RowActionButton
+                    label='Stop container'
+                    disabled={rowBusy}
+                    onClick={() => setPendingAction({ type: 'stop', container: row.original })}
+                  >
+                    <IconPlayerStopFilled className='size-4' />
+                  </RowActionButton>
+                )
+              }
+              if (canStartPlatformContainer(row.original)) {
+                return (
+                  <RowActionButton
+                    label='Start container'
+                    disabled={rowBusy}
+                    onClick={() => void startContainer(row.original)}
+                  >
+                    <IconPlayerPlayFilled className='size-4' />
+                  </RowActionButton>
+                )
+              }
+              return null
+            }}
             sorting={sorting}
             onSortingChange={onSortingChange}
             selection={{
@@ -202,19 +240,26 @@ export const RuntimeContainersSection = ({
                   {hasBulkSelection ? (
                     <>
                       <ContextMenuItem
-                        disabled={busyId === 'bulk'}
+                        disabled={busyId === 'bulk' || bulkTargets.start.length === 0}
+                        onSelect={() => void runBulkContainerAction('start')}
+                      >
+                        <IconPlayerPlayFilled className='size-4' />
+                        Start selected ({bulkTargets.start.length})
+                      </ContextMenuItem>
+                      <ContextMenuItem
+                        disabled={busyId === 'bulk' || bulkTargets.stop.length === 0}
                         onSelect={() => setPendingBulkAction('stop')}
                       >
                         <IconPlayerStopFilled className='size-4' />
-                        Stop selected ({selectedContainers.length})
+                        Stop selected ({bulkTargets.stop.length})
                       </ContextMenuItem>
                       <ContextMenuItem
                         className='text-danger focus:text-danger'
-                        disabled={busyId === 'bulk'}
+                        disabled={busyId === 'bulk' || bulkTargets.remove.length === 0}
                         onSelect={() => setPendingBulkAction('remove')}
                       >
                         <IconTrash className='size-4' />
-                        Remove selected ({selectedContainers.length})
+                        Remove selected ({bulkTargets.remove.length})
                       </ContextMenuItem>
                     </>
                   ) : null}
@@ -232,6 +277,22 @@ export const RuntimeContainersSection = ({
                       </Link>
                     </ContextMenuItem>
                   ) : null}
+                  {row.original.state !== 'running' && row.original.applicationId && !row.original.orphaned ? (
+                    <ContextMenuItem asChild>
+                      <Link href={`/devices/${encodeURIComponent(row.original.applicationId)}`}>
+                        <IconDeviceMobile className='size-4' />
+                        Start from device
+                      </Link>
+                    </ContextMenuItem>
+                  ) : (
+                    <ContextMenuItem
+                      disabled={!canStartPlatformContainer(row.original) || busyId !== null}
+                      onSelect={() => void startContainer(row.original)}
+                    >
+                      <IconPlayerPlayFilled className='size-4' />
+                      Start
+                    </ContextMenuItem>
+                  )}
                   <ContextMenuItem
                     disabled={row.original.state !== 'running'}
                     onSelect={() => setPendingAction({ type: 'stop', container: row.original })}
@@ -272,7 +333,7 @@ export const RuntimeContainersSection = ({
       />
       <ConfirmMutationDialog
         open={Boolean(pendingBulkAction)}
-        title={`${pendingBulkAction === 'stop' ? 'Stop' : 'Remove'} ${selectedContainers.length} containers?`}
+        title={`${pendingBulkAction === 'stop' ? 'Stop' : 'Remove'} ${pendingBulkCount} containers?`}
         description={
           pendingBulkAction === 'stop'
             ? 'Stop every running container in the selection.'
@@ -286,7 +347,7 @@ export const RuntimeContainersSection = ({
           if (!open) setPendingBulkAction(null)
         }}
         onConfirm={() => {
-          if (pendingBulkAction) void runBulkAction(pendingBulkAction)
+          if (pendingBulkAction) void runBulkContainerAction(pendingBulkAction)
         }}
       />
     </>

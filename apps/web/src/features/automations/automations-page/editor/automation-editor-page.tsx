@@ -424,27 +424,33 @@ export function AutomationEditorPage({
 
       <AiDraftDialog
         open={aiDraftOpen && canDraftFromPrompt}
-        busy={busy}
-        catalog={aiModelCatalog}
-        catalogStatus={catalogStatus}
-        canManageAi={canManageAi}
-        draftError={aiDraftError}
-        clarificationAnswer={aiDraftClarificationAnswer}
-        clarificationQuestion={aiDraftClarificationQuestion}
-        draftLog={aiDraftLog}
-        draftStatus={aiDraftStatus}
-        hasDraftResult={Boolean(aiDraftResult)}
-        providerId={selectedAiDraftProvider?.id ?? ''}
-        modelId={selectedAiDraftModel?.id ?? ''}
-        prompt={aiDraftPrompt}
-        onApplyDraft={applyDraft}
-        onCancelDraft={cancelDraft}
-        onDraft={() => void draftFromPrompt()}
-        onClarificationAnswerChange={setAiDraftClarificationAnswer}
-        onSelectModel={selectAiDraftModel}
         onOpenChange={setAiDraftOpen}
-        onPromptChange={setAiDraftPrompt}
-        onSubmitClarification={() => void submitClarification()}
+        busy={busy}
+        canManageAi={canManageAi}
+        models={{
+          catalog: aiModelCatalog,
+          status: catalogStatus,
+          providerId: selectedAiDraftProvider?.id ?? '',
+          modelId: selectedAiDraftModel?.id ?? '',
+          onSelect: selectAiDraftModel
+        }}
+        draft={{
+          prompt: aiDraftPrompt,
+          onPromptChange: setAiDraftPrompt,
+          status: aiDraftStatus,
+          log: aiDraftLog,
+          error: aiDraftError,
+          hasResult: Boolean(aiDraftResult),
+          onGenerate: () => void draftFromPrompt(),
+          onCancel: cancelDraft,
+          onApply: applyDraft
+        }}
+        clarification={{
+          question: aiDraftClarificationQuestion,
+          answer: aiDraftClarificationAnswer,
+          onAnswerChange: setAiDraftClarificationAnswer,
+          onSubmit: () => void submitClarification()
+        }}
       />
 
       <input

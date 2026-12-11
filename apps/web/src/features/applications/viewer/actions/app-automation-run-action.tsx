@@ -58,7 +58,7 @@ export const AppAutomationRunAction = ({
     loading,
     error: loadError,
     retry
-  } = usePickerOptions(open && !!app?.id, readRunnableWorkflows)
+  } = usePickerOptions(['runnable-workflows'], open && !!app?.id, readRunnableWorkflows)
   const [automationId, setAutomationId] = useState<string | undefined>(initialWorkflowId)
   const selectedWorkflow =
     automationId === undefined ? automations?.[0] : automations?.find(workflow => workflow.id === automationId)

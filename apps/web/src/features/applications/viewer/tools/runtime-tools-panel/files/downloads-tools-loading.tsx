@@ -16,20 +16,15 @@ export const DownloadsToolsLoading = () => (
     />
     <RuntimeFileList
       canManageFiles
-      loading
-      error={null}
-      files={[]}
-      searchQuery=''
-      sort='name'
-      sortDirection='asc'
-      onDelete={noop}
-      onDownload={noop}
-      onOpen={noop}
-      onPrefetch={noop}
-      onRefresh={noop}
-      onRename={noop}
-      onSearchChange={noop}
-      onSort={noop}
+      listing={{ files: [], loading: true, error: null, onRefresh: noop }}
+      view={{ searchQuery: '', sort: 'name', sortDirection: 'asc', onSearchChange: noop, onSort: noop }}
+      actions={{
+        onOpen: noop,
+        onPrefetch: noop,
+        onDownload: noop,
+        onRename: noop,
+        onDelete: noop
+      }}
     />
   </div>
 )

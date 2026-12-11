@@ -166,116 +166,120 @@ export const FirewallSettings = ({
   return (
     <DataGridWorkspace
       sectionTitle='Network policies'
-      disabled={busy}
-      search={search}
-      appliedSearch={submittedSearch}
-      searchPlaceholder='Search policies'
-      searchItems={searchItems}
-      onSearchChange={setSearch}
-      onSearch={value => setSubmittedSearch(value.trim())}
-      filters={
-        <>
-          <FormField
-            label='Outbound access'
-            layout='vertical'
-          >
-            <Select
-              value={accessFilter}
-              onValueChange={setAccessFilter}
+      search={{
+        value: search,
+        applied: submittedSearch,
+        placeholder: 'Search policies',
+        items: searchItems,
+        onChange: setSearch,
+        onSubmit: value => setSubmittedSearch(value.trim())
+      }}
+      filter={{
+        content: (
+          <>
+            <FormField
+              label='Outbound access'
+              layout='vertical'
             >
-              <SelectTrigger className='w-full'>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='all'>Any access mode</SelectItem>
-                <SelectItem value='restricted'>{approvedDestinationsLabel}</SelectItem>
-                <SelectItem value='unrestricted'>{unrestrictedAccessLabel}</SelectItem>
-              </SelectContent>
-            </Select>
-          </FormField>
-          <FormField
-            label='Runtime'
-            layout='vertical'
-          >
-            <Select
-              value={runtimeFilter}
-              onValueChange={setRuntimeFilter}
+              <Select
+                value={accessFilter}
+                onValueChange={setAccessFilter}
+              >
+                <SelectTrigger className='w-full'>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>Any access mode</SelectItem>
+                  <SelectItem value='restricted'>{approvedDestinationsLabel}</SelectItem>
+                  <SelectItem value='unrestricted'>{unrestrictedAccessLabel}</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField
+              label='Runtime'
+              layout='vertical'
             >
-              <SelectTrigger className='w-full'>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='all'>Any runtime state</SelectItem>
-                {Array.from(new Set(applications.map(application => application.status.currentStatus))).map(value => (
-                  <SelectItem
-                    key={value}
-                    value={value}
-                  >
-                    {value}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
-          <FormField
-            label='Firewall enforcement'
-            layout='vertical'
-          >
-            <Select
-              value={enforcementFilter}
-              onValueChange={setEnforcementFilter}
-            >
-              <SelectTrigger className='w-full'>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='all'>Any enforcement state</SelectItem>
-                {Array.from(new Set(applications.map(application => firewallPolicyEnforcement(application).label))).map(
-                  value => (
+              <Select
+                value={runtimeFilter}
+                onValueChange={setRuntimeFilter}
+              >
+                <SelectTrigger className='w-full'>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>Any runtime state</SelectItem>
+                  {Array.from(new Set(applications.map(application => application.status.currentStatus))).map(value => (
                     <SelectItem
                       key={value}
                       value={value}
                     >
                       {value}
                     </SelectItem>
-                  )
-                )}
-              </SelectContent>
-            </Select>
-          </FormField>
-        </>
-      }
-      activeFilters={[
-        ...(accessFilter !== 'all'
-          ? [
-              {
-                id: 'access',
-                label: 'Access',
-                value: accessFilter === 'restricted' ? approvedDestinationsLabel : unrestrictedAccessLabel,
-                onRemove: () => setAccessFilter('all')
-              }
-            ]
-          : []),
-        ...(runtimeFilter !== 'all'
-          ? [{ id: 'runtime', label: 'Runtime', value: runtimeFilter, onRemove: () => setRuntimeFilter('all') }]
-          : []),
-        ...(enforcementFilter !== 'all'
-          ? [
-              {
-                id: 'enforcement',
-                label: 'Enforcement',
-                value: enforcementFilter,
-                onRemove: () => setEnforcementFilter('all')
-              }
-            ]
-          : [])
-      ]}
-      onResetFilters={() => {
-        setAccessFilter('all')
-        setRuntimeFilter('all')
-        setEnforcementFilter('all')
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField
+              label='Firewall enforcement'
+              layout='vertical'
+            >
+              <Select
+                value={enforcementFilter}
+                onValueChange={setEnforcementFilter}
+              >
+                <SelectTrigger className='w-full'>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>Any enforcement state</SelectItem>
+                  {Array.from(
+                    new Set(applications.map(application => firewallPolicyEnforcement(application).label))
+                  ).map(value => (
+                    <SelectItem
+                      key={value}
+                      value={value}
+                    >
+                      {value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+          </>
+        ),
+        active: [
+          ...(accessFilter !== 'all'
+            ? [
+                {
+                  id: 'access',
+                  label: 'Access',
+                  value: accessFilter === 'restricted' ? approvedDestinationsLabel : unrestrictedAccessLabel,
+                  onRemove: () => setAccessFilter('all')
+                }
+              ]
+            : []),
+          ...(runtimeFilter !== 'all'
+            ? [{ id: 'runtime', label: 'Runtime', value: runtimeFilter, onRemove: () => setRuntimeFilter('all') }]
+            : []),
+          ...(enforcementFilter !== 'all'
+            ? [
+                {
+                  id: 'enforcement',
+                  label: 'Enforcement',
+                  value: enforcementFilter,
+                  onRemove: () => setEnforcementFilter('all')
+                }
+              ]
+            : [])
+        ],
+        onReset: () => {
+          setAccessFilter('all')
+          setRuntimeFilter('all')
+          setEnforcementFilter('all')
+        }
       }}
-      selectedCount={selectedApplications.length}
+      selection={{ count: selectedApplications.length }}
+      disabled={busy}
       actions={
         <MutationButton
           type='button'

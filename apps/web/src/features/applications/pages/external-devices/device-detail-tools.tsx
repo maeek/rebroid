@@ -128,10 +128,9 @@ export function ExternalDeviceDiagnostics({ device, attachmentId }: { device: Ex
         {error ? <Notice tone='danger'>{error}</Notice> : null}
         {log ? (
           <LogsConsole
+            output={{ label: 'Recent Android logs', className: 'max-h-80' }}
             log={log}
             emptyMessage='No recent log entries.'
-            outputLabel='Recent Android logs'
-            outputClassName='max-h-80'
           />
         ) : null}
       </Section>

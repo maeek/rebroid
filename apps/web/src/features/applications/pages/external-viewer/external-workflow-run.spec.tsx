@@ -1,9 +1,13 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { fireEvent, render as renderTree, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { ExternalWorkflowRun } from './external-workflow-run'
 import type { RunnableAutomationOption } from '@/shared/contracts/automation'
+
+const render = (ui: ReactElement) => renderTree(ui, { wrapper: QueryClientWrapper })
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))

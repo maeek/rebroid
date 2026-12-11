@@ -183,7 +183,7 @@ function CpuHistory({ history }: { history: [string, number][] }) {
       </svg>
       <div
         aria-hidden='true'
-        className='flex flex-col justify-between text-[0.6875rem]/3 text-foreground-muted tabular-nums'
+        className='flex flex-col justify-between text-2xs/3 text-foreground-muted tabular-nums'
       >
         <span>100%</span>
         <span>0%</span>

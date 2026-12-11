@@ -1,9 +1,9 @@
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { firstSearchParamValue } from '@/shared/model/search-params'
+import { historyQueryFromSearchParams, type WorkflowGridSearchParams } from '@/shared/model/workflow-grid-query'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { AutomationTracesPage } from '../../automations-page/traces/automation-traces-page'
-import { historyQueryFromSearchParams, type WorkflowGridSearchParams } from '../workflow-grid-query'
 import { loadAutomationTracesPageData } from './page-data.server'
 
 export async function AutomationTracesPageEntry({

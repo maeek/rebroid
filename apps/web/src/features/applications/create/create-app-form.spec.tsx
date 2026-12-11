@@ -1,5 +1,5 @@
-import type { ComponentProps } from 'react'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ComponentProps, ReactElement } from 'react'
+import { act, fireEvent, render as renderTree, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { uploadApkWithFeedback } from '@/features/applications/apks/upload-apk-with-feedback'
 import { toast } from '@/hooks/use-toast'
@@ -10,10 +10,13 @@ import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { optimizeIconFile } from '@/shared/model/media/icon-metadata'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { appResourcePreviewFeatures } from '../detail/app-resource-preview-data'
 import { CreateAppForm } from './create-app-form'
 import type { UploadedApk } from '@/shared/contracts/application'
 import type { PlatformImage } from '@/shared/contracts/platform'
+
+const render = (ui: ReactElement) => renderTree(ui, { wrapper: QueryClientWrapper })
 
 const { push, refresh, topLoader } = vi.hoisted(() => ({
   push: vi.fn(),

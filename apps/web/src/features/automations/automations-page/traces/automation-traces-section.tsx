@@ -219,7 +219,124 @@ export function AutomationTracesSection({
   const workspace = (
     <DataGridWorkspace
       renderPage={renderPage}
-      appliedSearch={grid.query.q ?? ''}
+      search={{
+        applied: grid.query.q ?? '',
+        value: grid.search,
+        placeholder: 'Search runs, targets, or errors',
+        scopeLabel: 'Run history',
+        items: () =>
+          runs.map(run => ({
+            key: run.id,
+            title: 'Run ' + run.id,
+            detail: [
+              workflowNames?.[run.automationId],
+              applicationById.get(run.targetDeviceId)?.name ?? run.targetDeviceId,
+              run.status
+            ]
+              .filter(Boolean)
+              .join(' · '),
+            href: workflowTraceHref(run.automationId, run.id)
+          })),
+        onChange: grid.setSearch,
+        onSubmit: grid.onSearch
+      }}
+      filter={{
+        content: (
+          <>
+            <FormField
+              label='Status'
+              layout='vertical'
+            >
+              <Select
+                value={statusFilter}
+                onValueChange={setStatusFilter}
+              >
+                <SelectTrigger className='w-full'>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>Any status</SelectItem>
+                  {['queued', 'running', 'success', 'failed', 'canceled'].map(value => (
+                    <SelectItem
+                      key={value}
+                      value={value}
+                    >
+                      {value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField
+              label='Source'
+              layout='vertical'
+            >
+              <Select
+                value={sourceFilter}
+                onValueChange={setSourceFilter}
+              >
+                <SelectTrigger className='w-full'>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>Any source</SelectItem>
+                  {['manual', 'schedule', 'webhook', 'api'].map(value => (
+                    <SelectItem
+                      key={value}
+                      value={value}
+                    >
+                      {value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField
+              label='Target'
+              layout='vertical'
+            >
+              <Select
+                value={targetFilter}
+                onValueChange={setTargetFilter}
+              >
+                <SelectTrigger className='w-full'>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>Any target</SelectItem>
+                  {applications.map(application => (
+                    <SelectItem
+                      key={application.id}
+                      value={application.id}
+                    >
+                      {application.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+          </>
+        ),
+        active: [
+          ...(statusFilter !== 'all'
+            ? [{ id: 'status', label: 'Status', value: statusFilter, onRemove: () => setStatusFilter('all') }]
+            : []),
+          ...(sourceFilter !== 'all'
+            ? [{ id: 'source', label: 'Source', value: sourceFilter, onRemove: () => setSourceFilter('all') }]
+            : []),
+          ...(targetFilter !== 'all'
+            ? [
+                {
+                  id: 'target',
+                  label: 'Target',
+                  value: applicationById.get(targetFilter)?.name ?? targetFilter,
+                  onRemove: () => setTargetFilter('all')
+                }
+              ]
+            : [])
+        ],
+        onReset: () => applyFilters({ status: undefined, trigger: undefined, targetDeviceId: undefined })
+      }}
       refresh={
         renderPage && (
           <WorkflowListRefresh
@@ -230,120 +347,6 @@ export function AutomationTracesSection({
         )
       }
       disabled={loading}
-      search={grid.search}
-      searchPlaceholder='Search runs, targets, or errors'
-      searchScopeLabel='Run history'
-      searchItems={() =>
-        runs.map(run => ({
-          key: run.id,
-          title: 'Run ' + run.id,
-          detail: [
-            workflowNames?.[run.automationId],
-            applicationById.get(run.targetDeviceId)?.name ?? run.targetDeviceId,
-            run.status
-          ]
-            .filter(Boolean)
-            .join(' · '),
-          href: workflowTraceHref(run.automationId, run.id)
-        }))
-      }
-      onSearchChange={grid.setSearch}
-      onSearch={grid.onSearch}
-      filters={
-        <>
-          <FormField
-            label='Status'
-            layout='vertical'
-          >
-            <Select
-              value={statusFilter}
-              onValueChange={setStatusFilter}
-            >
-              <SelectTrigger className='w-full'>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='all'>Any status</SelectItem>
-                {['queued', 'running', 'success', 'failed', 'canceled'].map(value => (
-                  <SelectItem
-                    key={value}
-                    value={value}
-                  >
-                    {value}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
-          <FormField
-            label='Source'
-            layout='vertical'
-          >
-            <Select
-              value={sourceFilter}
-              onValueChange={setSourceFilter}
-            >
-              <SelectTrigger className='w-full'>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='all'>Any source</SelectItem>
-                {['manual', 'schedule', 'webhook', 'api'].map(value => (
-                  <SelectItem
-                    key={value}
-                    value={value}
-                  >
-                    {value}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
-          <FormField
-            label='Target'
-            layout='vertical'
-          >
-            <Select
-              value={targetFilter}
-              onValueChange={setTargetFilter}
-            >
-              <SelectTrigger className='w-full'>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='all'>Any target</SelectItem>
-                {applications.map(application => (
-                  <SelectItem
-                    key={application.id}
-                    value={application.id}
-                  >
-                    {application.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
-        </>
-      }
-      activeFilters={[
-        ...(statusFilter !== 'all'
-          ? [{ id: 'status', label: 'Status', value: statusFilter, onRemove: () => setStatusFilter('all') }]
-          : []),
-        ...(sourceFilter !== 'all'
-          ? [{ id: 'source', label: 'Source', value: sourceFilter, onRemove: () => setSourceFilter('all') }]
-          : []),
-        ...(targetFilter !== 'all'
-          ? [
-              {
-                id: 'target',
-                label: 'Target',
-                value: applicationById.get(targetFilter)?.name ?? targetFilter,
-                onRemove: () => setTargetFilter('all')
-              }
-            ]
-          : [])
-      ]}
-      onResetFilters={() => applyFilters({ status: undefined, trigger: undefined, targetDeviceId: undefined })}
     >
       {emptyState ?? (
         <>

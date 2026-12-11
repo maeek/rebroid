@@ -36,50 +36,54 @@ export const AutomationsTableToolbar = ({
 }) => (
   <DataGridWorkspace
     renderPage={renderPage}
+    search={{
+      applied: gridQuery.q ?? '',
+      value: search,
+      placeholder: 'Search workflows',
+      items: () =>
+        automationsPage.items.map(workflow => ({
+          key: workflow.id,
+          title: workflow.name,
+          detail: workflow.description || 'Workflow',
+          keywords: workflow.id,
+          href: '/automations/' + encodeURIComponent(workflow.id)
+        })),
+      onChange: onSearchChange,
+      onSubmit: onSearchSubmit
+    }}
+    filter={{
+      active: automationGridFilterSummary({ applications, gridQuery, onUpdateGrid }),
+      onReset: () =>
+        onUpdateGrid({ tag: undefined, targetDeviceId: undefined, status: undefined, lastRun: undefined, page: 1 }),
+      content: (
+        <AutomationGridFilterControls
+          applications={applications}
+          gridQuery={gridQuery}
+          onUpdateGrid={onUpdateGrid}
+          tags={automationsPage.facets.tags}
+        />
+      )
+    }}
+    selection={{
+      count: selectedCount,
+      actions: (
+        <Button
+          size='sm'
+          variant='danger-ghost'
+          disabled={busy || selectedCount === 0}
+          onClick={onBulkDelete}
+        >
+          <IconTrash className='size-4' />
+          Delete
+        </Button>
+      )
+    }}
     disabled={busy}
     refresh={
       <WorkflowListRefresh
         label='Refresh workflows'
         version={automationsPage}
         disabled={busy}
-      />
-    }
-    appliedSearch={gridQuery.q ?? ''}
-    search={search}
-    searchPlaceholder='Search workflows'
-    searchItems={() =>
-      automationsPage.items.map(workflow => ({
-        key: workflow.id,
-        title: workflow.name,
-        detail: workflow.description || 'Workflow',
-        keywords: workflow.id,
-        href: '/automations/' + encodeURIComponent(workflow.id)
-      }))
-    }
-    onSearchChange={onSearchChange}
-    onSearch={onSearchSubmit}
-    activeFilters={automationGridFilterSummary({ applications, gridQuery, onUpdateGrid })}
-    onResetFilters={() =>
-      onUpdateGrid({ tag: undefined, targetDeviceId: undefined, status: undefined, lastRun: undefined, page: 1 })
-    }
-    selectedCount={selectedCount}
-    bulkActions={
-      <Button
-        size='sm'
-        variant='danger-ghost'
-        disabled={busy || selectedCount === 0}
-        onClick={onBulkDelete}
-      >
-        <IconTrash className='size-4' />
-        Delete
-      </Button>
-    }
-    filters={
-      <AutomationGridFilterControls
-        applications={applications}
-        gridQuery={gridQuery}
-        onUpdateGrid={onUpdateGrid}
-        tags={automationsPage.facets.tags}
       />
     }
   >

@@ -131,12 +131,14 @@ export const PermissionEditor = ({
           </p>
         </div>
         <DataGridWorkspace
-          search={search}
-          searchLocallyByDefault
-          searchPlaceholder='Search permissions'
-          searchItems={searchItems}
-          onSearchChange={setSearch}
-          onSearch={() => undefined}
+          search={{
+            value: search,
+            locallyByDefault: true,
+            placeholder: 'Search permissions',
+            items: searchItems,
+            onChange: setSearch,
+            onSubmit: () => undefined
+          }}
           disabled={loading || disabled}
           actions={
             <FormField

@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { externalDeviceChallengePath, isExternalAdbTcpEndpoint } from '@rebroid/core/android/android-device'
 import { IconDots } from '@tabler/icons-react'
-import { useQueryClient } from '@tanstack/react-query'
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -24,6 +24,7 @@ import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
 import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
+import { connectionCopy } from './connection-copy'
 import { ConnectionSetupStage } from './connection-setup-art'
 import styles from './connection-setup.module.css'
 import { DeviceDisconnectButton } from './device-disconnect'
@@ -31,20 +32,6 @@ import { RememberDeviceDialog } from './remember-device-dialog'
 import { VerificationCodeInput } from './verification-code-input'
 import type { ExternalDevice, ExternalVerificationInstructions } from '@/shared/contracts/external-device'
 import type { ExternalDeviceVerificationProof } from '@rebroid/core/android/android-device'
-
-const failureMessage = {
-  verification_required: 'Connect again and verify the new connection.',
-  attempt_expired: 'The connection expired. Connect again to continue.',
-  broker_unavailable: 'The ADB broker is unavailable. Try again when the service is back.'
-}
-
-const connectionHelp = {
-  connecting: 'Rebroid is looking for this device through the ADB broker.',
-  awaiting_android_approval:
-    'Compare the ADB host fingerprint with the debugging prompt on Android before approving, then select Check connection.',
-  awaiting_usb_replug:
-    'Unplug this phone, select Check connection, then plug it back into the same USB port and check again.'
-} as const
 
 type ExternalDeviceInteraction = {
   pending?: string
@@ -56,15 +43,10 @@ type ExternalDeviceInteraction = {
   rememberFailed?: boolean
 }
 
-// Attachments whose remember dialog is open in a mounted section. The device page remounts
-// this section per attachment when it refreshes after verification, so the offer lives outside it.
-const rememberOffers = new Set<string>()
-
-const rememberedHelp = (device: ExternalDevice) => {
-  if (!device.rememberedUntil) return 'Remembered: connecting skips verification until you stop remembering it.'
-  const until = new Date(device.rememberedUntil).toLocaleDateString(undefined, { dateStyle: 'medium' })
-  return `Remembered: connecting skips verification until ${until}.`
-}
+// Whether the remember dialog is offered for an attachment. The device page remounts this section per attachment when it
+// refreshes after verification, so the offer lives in the query cache rather than in the section.
+const rememberOfferKey = (attachmentId: string | null | undefined) =>
+  ['external-device-remember-offer', attachmentId ?? null] as const
 
 export function ExternalDeviceConnection({
   device,
@@ -92,35 +74,26 @@ export function ExternalDeviceConnection({
   const [delivery, setDelivery] = useState<'sent' | 'unconfirmed'>()
   const [code, setCode] = useState('')
   const [codeError, setCodeError] = useState<string>()
-  const [offerRemember, setOfferRememberState] = useState(() =>
-    Boolean(device.connection.attachmentId && rememberOffers.has(device.connection.attachmentId))
-  )
+  const { data: offerRemember = false } = useQuery<boolean>({
+    queryKey: rememberOfferKey(device.connection.attachmentId),
+    queryFn: skipToken,
+    staleTime: Infinity,
+    // A replacement section picks the offer up within this window; an abandoned one expires.
+    gcTime: 60_000
+  })
   const setOfferRemember = (open: boolean, offeredAttachmentId = device.connection.attachmentId) => {
-    if (offeredAttachmentId) {
-      if (open) rememberOffers.add(offeredAttachmentId)
-      else rememberOffers.delete(offeredAttachmentId)
-    }
-    setOfferRememberState(open)
+    if (offeredAttachmentId) queryClient.setQueryData(rememberOfferKey(offeredAttachmentId), open)
   }
-  const offeredAttachmentId = offerRemember ? device.connection.attachmentId : null
-  useEffect(() => {
-    if (!offeredAttachmentId) return
-    rememberOffers.add(offeredAttachmentId)
-    // A replacement for this section has already read the offer while rendering.
-    return () => {
-      rememberOffers.delete(offeredAttachmentId)
-    }
-  }, [offeredAttachmentId])
   const codeInput = useRef<HTMLInputElement>(null)
   const sentForAttempt = useRef<string | null>(null)
   const submittedCode = useRef<string | null>(null)
-  const active = useRef(false)
   const busy = useRef(false)
+  // Aborted on unmount: drops results meant for a section that a refresh has replaced.
+  const lifetime = useRef<AbortController | null>(null)
   useEffect(() => {
-    active.current = true
-    return () => {
-      active.current = false
-    }
+    const controller = new AbortController()
+    lifetime.current = controller
+    return () => controller.abort()
   }, [])
   const [{ pending, error, failedAction, requestId, forgetting, verification, rememberFailed }, setInteraction] =
     useState<ExternalDeviceInteraction>({})
@@ -133,41 +106,14 @@ export function ExternalDeviceConnection({
   const canOpen = canConnect && ownedByCurrentUser
   const phoneVerification = enabled && verifying && canEnroll && attemptId && device.transport === 'tcp'
   const canCheck = enabled && (ready || (attemptId && (verifying || disconnected))) && (canEnroll || canConnect)
-  let title = `Connect ${device.name}`
-  let help =
-    device.transport === 'usb'
-      ? 'Plug the device into its registered USB port, then connect to it.'
-      : 'Connect using the saved ADB address. Keep the device online while you verify it.'
   const connectionFailed = disconnected && (state === 'offline' || Boolean(failure) || failedAction === 'connect')
-  let recovery =
-    device.transport === 'usb'
-      ? 'Check the USB cable and reconnect the device to its registered port.'
-      : 'Check that ADB debugging is on and the device is reachable at its current address and port.'
-  if (failure && failure !== 'transport_unavailable') recovery = failureMessage[failure]
-  if (disconnected && newEndpoint !== undefined)
-    help =
-      'Enter the device’s current ADB address. On a wireless phone, find the IP address and port in Wireless debugging.'
-  if (Object.hasOwn(connectionHelp, state)) {
-    title = state === 'connecting' ? 'Connecting to your device' : 'Approve the connection on Android'
-    if (state === 'awaiting_usb_replug') title = 'Reconnect the USB cable'
-    help = connectionHelp[state as keyof typeof connectionHelp]
-  } else if (verifying) {
-    title = device.transport === 'usb' ? 'Verify your USB device' : 'Verify your phone'
-    help =
-      device.transport === 'usb'
-        ? 'Confirm that this is the USB device you just connected or approved.'
-        : `Look for “Rebroid device verification” in the Shell notifications on ${device.name}.`
-  } else if (ready) {
-    title = `${device.name} is connected`
-    help = device.transport === 'usb' ? 'Verified over USB.' : 'Verified over TCP.'
-    if (device.remembered) help = `${help} ${rememberedHelp(device)}`
-  }
-  if ((verifying || state === 'awaiting_android_approval') && !canEnroll)
-    help = 'Ask an administrator with Enroll external devices permission to verify this connection.'
-  if ((ready || disconnected) && !canOpen)
-    help = ownedByCurrentUser
-      ? 'Use external devices permission is required to connect and open the viewer.'
-      : 'The device owner can connect and open the viewer.'
+  const { title, help, recovery } = connectionCopy({
+    device,
+    canEnroll,
+    canOpen,
+    ownedByCurrentUser,
+    editingEndpoint: newEndpoint !== undefined
+  })
   const path = `${externalDeviceBffPath}/${encodeURIComponent(device.id)}`
   const canRemember = enabled && rememberDevices && canEnroll
   // Only the owner decides whether workflows may connect a remembered device without them.
@@ -175,6 +121,7 @@ export function ExternalDeviceConnection({
   const run = async (action: string, proof?: ExternalDeviceVerificationProof, phoneCode?: string) => {
     if (busy.current) return
     busy.current = true
+    const { signal } = lifetime.current ?? new AbortController()
     if (phoneCode) setCodeError(undefined)
     const operation = action === 'request-code' || (proof === 'phone_code' && !phoneCode) ? 'send-code' : action
     updateInteraction({ pending: operation, error: undefined, failedAction: undefined, requestId: undefined })
@@ -207,7 +154,7 @@ export function ExternalDeviceConnection({
               networkMode: 'always'
             })
           : await sendBff<ExternalDevice>(path, body)
-      if (!active.current) return
+      if (signal.aborted) return
       if (action === 'connect') {
         if (changed.connection.state === 'offline' || changed.connection.state === 'disconnected') {
           updateInteraction({ failedAction: 'connect' })
@@ -227,7 +174,7 @@ export function ExternalDeviceConnection({
       }
       onChange(changed)
     } catch (cause) {
-      if (!active.current) return
+      if (signal.aborted) return
       const conflict = cause instanceof ActionResultError && cause.failure.status === 409
       let message =
         cause instanceof ActionResultError
@@ -239,8 +186,10 @@ export function ExternalDeviceConnection({
       }
       if ((action === 'verify' || action === 'request-code') && conflict) {
         // The attempt may have expired while the user was reading the phone.
-        const current = await sendBff<ExternalDevice>(path, { action: 'refresh' }).catch(() => undefined)
-        if (!active.current) return
+        const current = await sendBff<ExternalDevice>(path, { action: 'refresh' }, 'POST', signal).catch(
+          () => undefined
+        )
+        if (signal.aborted) return
         if (current) {
           onChange(current)
           if (current.connection.state !== state || current.connection.attemptId !== attemptId) return
@@ -257,7 +206,7 @@ export function ExternalDeviceConnection({
         })
     } finally {
       busy.current = false
-      if (active.current) updateInteraction({ pending: undefined })
+      if (!signal.aborted) updateInteraction({ pending: undefined })
     }
   }
   const sendCode = useEffectEvent(() => {

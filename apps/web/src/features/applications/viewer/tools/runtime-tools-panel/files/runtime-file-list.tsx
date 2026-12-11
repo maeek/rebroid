@@ -38,53 +38,57 @@ const sortDirectionArrow = { asc: ' ↑', desc: ' ↓' } satisfies Record<Runtim
 const getRowId = (entry: ApplicationRuntimeFile) => entry.path
 const fileEntrySelector = '[data-runtime-file-entry]'
 
-export const RuntimeFileList = ({
-  canManageFiles,
-  error,
-  files,
-  folderEntries = files,
-  focusRequest,
-  isDownloading,
-  loading,
-  refreshing,
-  refreshResult,
-  searchQuery,
-  sort,
-  sortDirection,
-  onDelete,
-  onDownload,
-  onFocusRestored,
-  onOpen,
-  onPrefetch,
-  onRefresh,
-  onRename,
-  onSearchChange,
-  onSort,
-  onUpload
-}: {
-  canManageFiles: boolean
-  error: Error | null
+/** The folder's entries and their load state. */
+export type RuntimeFileListing = {
   files: ApplicationRuntimeFile[]
+  /** Every entry in the folder, before the search narrows `files`. */
   folderEntries?: ApplicationRuntimeFile[]
-  focusRequest?: { path?: string } | null
-  isDownloading?: (path: string) => boolean
   loading: boolean
+  error: Error | null
   refreshing?: boolean
   refreshResult?: RefreshResult
+  onRefresh: () => void
+}
+
+/** Search and sort of the listing. */
+export type RuntimeFileListView = {
   searchQuery: string
   sort: RuntimeFileSort
   sortDirection: RuntimeFileSortDirection
-  onDelete: (entry: ApplicationRuntimeFile) => void
-  onDownload: (entry: ApplicationRuntimeFile) => void
-  onFocusRestored?: (found: boolean) => void
-  onOpen: (entry: ApplicationRuntimeFile, trigger?: HTMLButtonElement) => void
-  onPrefetch: (path: string) => void | Promise<void>
-  onRefresh: () => void
-  onRename: (entry: ApplicationRuntimeFile) => void
   onSearchChange: (value: string) => void
   onSort: (sort: RuntimeFileSort, direction: RuntimeFileSortDirection) => void
+}
+
+/** What a row can do with its entry. */
+export type RuntimeFileEntryActions = {
+  onOpen: (entry: ApplicationRuntimeFile, trigger?: HTMLButtonElement) => void
+  onPrefetch: (path: string) => void | Promise<void>
+  onDownload: (entry: ApplicationRuntimeFile) => void
+  isDownloading?: (path: string) => boolean
+  onRename: (entry: ApplicationRuntimeFile) => void
+  onDelete: (entry: ApplicationRuntimeFile) => void
   onUpload?: () => void
+}
+
+export const RuntimeFileList = ({
+  canManageFiles,
+  listing,
+  view,
+  actions,
+  focus
+}: {
+  canManageFiles: boolean
+  listing: RuntimeFileListing
+  view: RuntimeFileListView
+  actions: RuntimeFileEntryActions
+  /** Returns focus to an entry after a dialog that acted on it closes. */
+  focus?: { request?: { path?: string } | null; onRestored?: (found: boolean) => void }
 }) => {
+  const { files, folderEntries = files, loading, error, refreshing, refreshResult, onRefresh } = listing
+  const { searchQuery, sort, sortDirection, onSearchChange, onSort } = view
+  const { onOpen, onPrefetch, onDownload, isDownloading, onRename, onDelete, onUpload } = actions
+  const focusRequest = focus?.request
+  const onFocusRestored = focus?.onRestored
   const refreshConfirmation = useRefreshConfirmation(Boolean(refreshing), refreshResult)
   const listRef = useRef<HTMLDivElement>(null)
   const [listWidth, setListWidth] = useState(0)
@@ -201,19 +205,20 @@ export const RuntimeFileList = ({
       className='min-w-0'
     >
       <DataGridWorkspace
-        search={searchQuery}
-        searchLocallyByDefault
-        searchPlaceholder='Search this folder'
-        searchItems={() =>
-          folderEntries.map(entry => ({
-            key: entry.path,
-            title: entry.name,
-            detail: entry.type === 'directory' ? 'Folder' : 'File',
-            open: () => onOpen(entry)
-          }))
-        }
-        onSearchChange={onSearchChange}
-        onSearch={onSearchChange}
+        search={{
+          value: searchQuery,
+          locallyByDefault: true,
+          placeholder: 'Search this folder',
+          items: () =>
+            folderEntries.map(entry => ({
+              key: entry.path,
+              title: entry.name,
+              detail: entry.type === 'directory' ? 'Folder' : 'File',
+              open: () => onOpen(entry)
+            })),
+          onChange: onSearchChange,
+          onSubmit: onSearchChange
+        }}
         disabled={loading}
         actions={
           <>

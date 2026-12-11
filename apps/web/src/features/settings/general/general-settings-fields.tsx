@@ -1,11 +1,11 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
 import { useTheme } from 'next-themes'
 import { FormField } from '@/components/ui/form-field'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { appThemeOptions } from '@/components/ui/theme-toggle'
+import { useHydrated } from '@/hooks/use-hydrated'
 import { viewerPlacementOptions } from '@/shared/model/settings/viewer-placement'
 import { useViewerPlacement } from '@/shared/model/settings/viewer-placement-context'
 import { AccentColorPicker } from '@/shared/ui/settings/accent-color-picker'
@@ -41,13 +41,9 @@ export const AppearanceSettings = ({
   </div>
 )
 
-const subscribeToHydration = () => () => {}
-const clientSnapshot = () => true
-const serverSnapshot = () => false
-
 const ThemeField = ({ loading }: { loading: boolean }) => {
   const { theme, setTheme } = useTheme()
-  const hydrated = useSyncExternalStore(subscribeToHydration, clientSnapshot, serverSnapshot)
+  const hydrated = useHydrated()
   return (
     <FormField
       label='Theme'

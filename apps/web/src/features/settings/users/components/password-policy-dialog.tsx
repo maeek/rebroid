@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
-import { saveWebSettingsAction } from '@/server/web-settings/actions/save-web-settings-action'
+import { savePasswordPolicyAction } from '@/server/web-settings/actions/save-password-policy-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import {
   isPasswordMinimumLength,
@@ -46,7 +46,7 @@ export const PasswordPolicyDialog = ({
     if (!canSave || isSaving) return
     setIsSaving(true)
     try {
-      const saved = unwrapActionResult(await saveWebSettingsAction({ passwordMinimumLength }))
+      const saved = unwrapActionResult(await savePasswordPolicyAction({ passwordMinimumLength }))
       setSavedPasswordMinimumLength(saved.passwordMinimumLength)
       onSaved?.(saved.passwordMinimumLength)
       setOpen(false)

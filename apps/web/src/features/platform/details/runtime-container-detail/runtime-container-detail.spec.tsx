@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   getPlatformContainerLogsAction,
-  getPlatformContainerStatsAction
+  getPlatformContainerStatsAction,
+  startPlatformContainerAction
 } from '@/server/orchestrator/platform/container-actions'
 import { actionError, actionOk, type ActionResult } from '@/shared/actions/action-result'
 import { RuntimeContainerDetail } from './runtime-container-detail'
@@ -73,7 +74,8 @@ vi.mock('next/navigation', async importOriginal => ({
 }))
 vi.mock('@/server/orchestrator/platform/container-actions', () => ({
   getPlatformContainerLogsAction: vi.fn(),
-  getPlatformContainerStatsAction: vi.fn()
+  getPlatformContainerStatsAction: vi.fn(),
+  startPlatformContainerAction: vi.fn()
 }))
 vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions', () => ({
   requestApplicationStartAction: vi.fn(),
@@ -109,7 +111,8 @@ describe('container resource details', () => {
     page()
     expect(screen.queryByText('Live resources')).toBeNull()
     expect(screen.getByText('Container is exited')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Stop' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
     expect(screen.getByRole('button', { name: 'More container actions' })).toBeEnabled()
     expect(
       within(screen.getByRole('region', { name: 'Runtime' })).getByRole('link', { name: 'runtime:latest' })
@@ -138,6 +141,20 @@ describe('container resource details', () => {
     expect(screen.getByRole('button', { name: 'Copy Name' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: 'JSON' }))
     expect(screen.getByRole('region', { name: 'Inspect JSON' })).toHaveTextContent('runtime')
+  })
+
+  it('starts a stopped platform container straight from the header', async () => {
+    vi.mocked(startPlatformContainerAction).mockResolvedValue(actionOk({ id: 'container-id', started: true }))
+    page()
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(startPlatformContainerAction).toHaveBeenCalledWith('container-id'))
+  })
+
+  it('keeps Stop disabled for a container Docker cannot start', () => {
+    details.container.state = 'dead'
+    page()
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeDisabled()
   })
 
   it('sends a stopped device container to its device to start it', () => {

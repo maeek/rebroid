@@ -191,76 +191,69 @@ export const ApkLibraryPageClient = ({
             </Section>
           </ApkLibraryPageLayout>
         )}
-        disabled={busy}
-        search={search}
-        appliedSearch={query}
-        searchScopeLabel='APK review'
-        searchPlaceholder='Search APKs'
-        searchItems={text =>
-          filterLibraryEntries(data.entries, text, status, usage).map(entry => ({
-            key: entry.id,
-            title: entryLabel(entry),
-            artwork: apkSearchArtwork(entry.id),
-            detail: entry.packageName ?? entry.originalName,
-            keywords: [entry.displayName, entry.originalName, entry.packageName, entry.sha256].join(' '),
-            open: () => inspect(entry)
-          }))
-        }
-        onSearchChange={setSearch}
-        onSearch={value => updateFilters({ q: value.trim() })}
-        refresh={
-          <PlatformPageRefreshButton
-            label='Refresh APK review'
-            disabled={loading || working}
-            isRefreshing={refreshing}
-            refreshResult={{ version: data, succeeded: !readError }}
-            onRefresh={() => void refresh()}
-          />
-        }
-        filters={
-          <>
-            <ApkLibraryFilter
-              label='Status'
-              value={status}
-              options={statusFilters}
-              onChange={value => updateFilters({ status: value })}
-            />
-            <ApkLibraryFilter
-              label='Usage'
-              value={usage}
-              options={usageFilters}
-              onChange={value => updateFilters({ usage: value })}
-            />
-          </>
-        }
-        filterTitle='Filter APKs'
-        activeFilters={[
-          ...(status === 'all'
-            ? []
-            : [
-                {
-                  id: 'status',
-                  label: 'Status',
-                  value: statusFilters[status],
-                  onRemove: () => updateFilters({ status: 'all' })
-                }
-              ]),
-          ...(usage === 'all'
-            ? []
-            : [
-                {
-                  id: 'usage',
-                  label: 'Usage',
-                  value: usageFilters[usage],
-                  onRemove: () => updateFilters({ usage: 'all' })
-                }
-              ])
-        ]}
-        onResetFilters={() => updateFilters({ status: 'all', usage: 'all' })}
-        selectedCount={selected.length}
-        stickyMobileSelection
-        bulkActions={
-          canManage ? (
+        search={{
+          value: search,
+          applied: query,
+          scopeLabel: 'APK review',
+          placeholder: 'Search APKs',
+          items: text =>
+            filterLibraryEntries(data.entries, text, status, usage).map(entry => ({
+              key: entry.id,
+              title: entryLabel(entry),
+              artwork: apkSearchArtwork(entry.id),
+              detail: entry.packageName ?? entry.originalName,
+              keywords: [entry.displayName, entry.originalName, entry.packageName, entry.sha256].join(' '),
+              open: () => inspect(entry)
+            })),
+          onChange: setSearch,
+          onSubmit: value => updateFilters({ q: value.trim() })
+        }}
+        filter={{
+          content: (
+            <>
+              <ApkLibraryFilter
+                label='Status'
+                value={status}
+                options={statusFilters}
+                onChange={value => updateFilters({ status: value })}
+              />
+              <ApkLibraryFilter
+                label='Usage'
+                value={usage}
+                options={usageFilters}
+                onChange={value => updateFilters({ usage: value })}
+              />
+            </>
+          ),
+          title: 'Filter APKs',
+          active: [
+            ...(status === 'all'
+              ? []
+              : [
+                  {
+                    id: 'status',
+                    label: 'Status',
+                    value: statusFilters[status],
+                    onRemove: () => updateFilters({ status: 'all' })
+                  }
+                ]),
+            ...(usage === 'all'
+              ? []
+              : [
+                  {
+                    id: 'usage',
+                    label: 'Usage',
+                    value: usageFilters[usage],
+                    onRemove: () => updateFilters({ usage: 'all' })
+                  }
+                ])
+          ],
+          onReset: () => updateFilters({ status: 'all', usage: 'all' })
+        }}
+        selection={{
+          count: selected.length,
+          stickyMobile: true,
+          actions: canManage ? (
             <ApkLibraryBulkActions
               selected={selected}
               canBlock={data.canBlock && !readError}
@@ -270,6 +263,16 @@ export const ApkLibraryPageClient = ({
               clear={clearSelection}
             />
           ) : null
+        }}
+        disabled={busy}
+        refresh={
+          <PlatformPageRefreshButton
+            label='Refresh APK review'
+            disabled={loading || working}
+            isRefreshing={refreshing}
+            refreshResult={{ version: data, succeeded: !readError }}
+            onRefresh={() => void refresh()}
+          />
         }
         notice={
           <>

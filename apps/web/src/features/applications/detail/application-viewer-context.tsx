@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AppDefinition } from '@/features/applications/domain/app-definition'
@@ -16,6 +16,7 @@ import {
   viewerSettingsFromDefaults,
   viewerSettingsStorageKey
 } from '@/features/applications/viewer/settings/viewer-settings'
+import { useHydrated } from '@/hooks/use-hydrated'
 import { useValueChange } from '@/hooks/use-value-change'
 import { getBff } from '@/lib/http/bff'
 import { rememberRecentAppAction } from '@/server/recent-apps/actions'
@@ -82,8 +83,25 @@ export const ApplicationViewerProvider = ({
   permissions: PermissionMap
 }) => {
   const [currentApp, setCurrentApp] = useState(app)
-  const [viewerSettings, setViewerSettings] = useState(() => viewerSettingsFromDefaults(initialSettings))
-  const [viewerSettingsHydrated, setViewerSettingsHydrated] = useState(false)
+  const viewerSettingsHydrated = useHydrated()
+  // Stored settings are read after hydration so the server and first client render agree.
+  const baseViewerSettings = useMemo(
+    () =>
+      viewerSettingsHydrated && window.localStorage.getItem(viewerSettingsStorageKey) !== null
+        ? loadViewerSettings()
+        : viewerSettingsFromDefaults(initialSettings),
+    [initialSettings, viewerSettingsHydrated]
+  )
+  const [storedViewerSettings, setStoredViewerSettings] = useState<ViewerSettings>()
+  const viewerSettings = storedViewerSettings ?? baseViewerSettings
+  const setViewerSettings: Dispatch<SetStateAction<ViewerSettings>> = useCallback(
+    action =>
+      setStoredViewerSettings(current => {
+        const previous = current ?? baseViewerSettings
+        return typeof action === 'function' ? action(previous) : action
+      }),
+    [baseViewerSettings]
+  )
   const {
     firstFrameAt: startupFirstFrameAt,
     viewerStartup,
@@ -104,20 +122,8 @@ export const ApplicationViewerProvider = ({
   })
 
   useEffect(() => {
-    const hasStoredSettings = window.localStorage.getItem(viewerSettingsStorageKey) !== null
-    // Stored settings are read after hydration so the server and first client render agree.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setViewerSettings(hasStoredSettings ? loadViewerSettings() : viewerSettingsFromDefaults(initialSettings))
-    setViewerSettingsHydrated(true)
-  }, [initialSettings])
-
-  useEffect(() => {
-    if (!viewerSettingsHydrated) {
-      return
-    }
-
-    saveViewerSettings(viewerSettings)
-  }, [viewerSettings, viewerSettingsHydrated])
+    if (storedViewerSettings) saveViewerSettings(storedViewerSettings)
+  }, [storedViewerSettings])
 
   useEffect(() => {
     if (currentAppId) {
@@ -157,16 +163,27 @@ export const ApplicationViewerProvider = ({
     }
   }, [])
 
-  const { data: refreshedApp, error } = useQuery({
+  // Each refresh is merged into the locally updated app as it arrives: merges are revision-guarded and cumulative, so
+  // they cannot be derived from the latest response alone.
+  useQuery({
     queryKey: ['application-detail', currentOwnerUserId, currentAppId],
     queryFn: async ({ signal }) => {
+      const appId = currentAppId!
       const revision = currentApp?.detailRevision
       const query = revision ? `?${new URLSearchParams({ revision })}` : ''
-      const result = await getBff<ApplicationDetailRefresh>(
-        `/api/bff/devices/${encodeURIComponent(currentAppId!)}/detail${query}`,
-        signal
-      )
-      return { ...result, revision }
+      try {
+        const result = await getBff<ApplicationDetailRefresh>(
+          `/api/bff/devices/${encodeURIComponent(appId)}/detail${query}`,
+          signal
+        )
+        setCurrentApp(current =>
+          current?.id === appId ? mergeApplicationDetailRefresh(current, result, revision) : current
+        )
+        return { ...result, revision }
+      } catch (cause) {
+        if (detailAccessLost(cause)) setCurrentApp(current => (current?.id === appId ? undefined : current))
+        throw cause
+      }
     },
     initialData: { app: null, state: null, revision: undefined },
     enabled: Boolean(currentAppId),
@@ -175,23 +192,6 @@ export const ApplicationViewerProvider = ({
     gcTime: 0,
     retry: (count, failure) => count < 2 && !detailAccessLost(failure)
   })
-
-  useEffect(() => {
-    if (detailAccessLost(error)) {
-      // Merges each detail refresh from the query cache into the locally updated app.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCurrentApp(current => (current?.id === currentAppId ? undefined : current))
-      return
-    }
-    if (!refreshedApp) {
-      return
-    }
-
-    setCurrentApp(current => {
-      if (!current || current.id !== currentAppId) return current
-      return mergeApplicationDetailRefresh(current, refreshedApp, refreshedApp.revision)
-    })
-  }, [currentAppId, error, refreshedApp])
 
   return (
     <ApplicationViewerContext.Provider

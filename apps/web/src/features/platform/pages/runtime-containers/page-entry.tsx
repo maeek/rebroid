@@ -7,7 +7,7 @@ import {
 } from '../../components/runtime-containers-page-client'
 import { runtimeInventoryPageHeaders } from '../runtime-inventory-page-headers'
 import { loadRuntimeContainersPageData } from './page-data.server'
-import type { PlatformGridSearchParams } from '../platform-grid-search'
+import type { PlatformGridSearchParams } from '@/shared/model/platform/platform-grid-search'
 
 const RuntimeContainersPageContent = async ({ searchParams }: { searchParams?: Promise<PlatformGridSearchParams> }) => {
   const query = (await searchParams) ?? {}

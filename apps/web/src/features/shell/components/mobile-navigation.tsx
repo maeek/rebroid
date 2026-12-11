@@ -20,7 +20,7 @@ import { NotificationBell, NotificationUnreadDot } from './navigation-controls/n
 import { navigationPopupPositions } from './navigation-controls/popup-position'
 import { ProtectedNavigation, type RecentAppsQuery } from './protected-navigation'
 import { workspaceDestinations, workspaceDestinationActive } from './protected-navigation-config'
-import type { ShellUser } from './shell-user'
+import type { ShellUser } from '@/shared/contracts/shell-user'
 import styles from '@/shared/ui/branding/rebroid-wordmark.module.css'
 
 export const MobileNavigation = ({

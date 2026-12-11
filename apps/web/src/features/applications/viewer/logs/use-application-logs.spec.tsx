@@ -50,8 +50,7 @@ describe('automatic diagnostic logs', () => {
     const { result } = renderHook(
       () =>
         useApplicationLogs({
-          app: { ...previewApp, running: true, status: 'running', containerId: 'container' },
-          loadWhenEnabled: true
+          app: { ...previewApp, running: true, status: 'running', containerId: 'container' }
         }),
       { wrapper }
     )
@@ -71,7 +70,7 @@ describe('automatic diagnostic logs', () => {
   it('replays a 7.5-second live window with three reads instead of render-triggered requests', async () => {
     vi.useFakeTimers()
     const { result, rerender, unmount } = renderHook(
-      ({ enabled }) => useApplicationLogs({ app: { ...runningApp }, enabled, loadWhenEnabled: true }),
+      ({ enabled }) => useApplicationLogs({ app: { ...runningApp }, enabled }),
       { initialProps: { enabled: true }, wrapper: createWrapper() }
     )
     await advance()
@@ -98,7 +97,7 @@ describe('automatic diagnostic logs', () => {
   })
 
   it('does not let a pending refresh replace logs from a newly selected source', async () => {
-    const { result } = renderHook(() => useApplicationLogs({ app: runningApp, loadWhenEnabled: true }), {
+    const { result } = renderHook(() => useApplicationLogs({ app: runningApp }), {
       wrapper: createWrapper()
     })
     await waitFor(() => expect(result.current.log?.output).toBe('orchestrator output'))
@@ -134,5 +133,21 @@ describe('automatic diagnostic logs', () => {
     expect(getApplicationLogsAction).toHaveBeenCalledTimes(2)
     await advance(9000)
     expect(getApplicationLogsAction).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('unavailable log sources', () => {
+  it('explains an unavailable source without reading it', async () => {
+    const stoppedApp = { ...runningApp, running: false, status: 'stopped' as const }
+    const { result } = renderHook(() => useApplicationLogs({ app: stoppedApp }), { wrapper: createWrapper() })
+    await waitFor(() => expect(result.current.log?.output).toBe('orchestrator output'))
+    act(() => result.current.changeSource('adb'))
+    await waitFor(() =>
+      expect(result.current.log?.output).toBe('ADB logs are available after the Android container is running.')
+    )
+    expect(result.current.sourceUnavailable).toBe(true)
+    act(() => result.current.setIsLive(true))
+    expect(result.current.isLive).toBe(false)
+    expect(getApplicationLogsAction).toHaveBeenCalledTimes(1)
   })
 })

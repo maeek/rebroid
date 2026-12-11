@@ -71,7 +71,7 @@ export const AppViewerHeading = ({
             <StatusBadge
               tone={getAppStatusTone(app.status, statusLabel)}
               className={cn(
-                'max-w-full whitespace-normal max-sm:px-2 max-sm:py-0 max-sm:text-[0.6875rem]/3.5',
+                'max-w-full whitespace-normal max-sm:px-2 max-sm:py-0 max-sm:text-2xs/3.5',
                 app.status === 'error' && 'border-danger/40 bg-danger/22 text-foreground shadow-none hover:bg-danger/22'
               )}
             >

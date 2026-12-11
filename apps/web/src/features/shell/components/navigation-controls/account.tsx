@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils'
 import { AccountAvatar, accountDestinations } from './account-details'
 import { AccountThemeSwatch, accountThemeOptions } from './account-theme'
 import type { NavigationPopupPosition } from './popup-position'
-import type { ShellUser } from '../shell-user'
+import type { ShellUser } from '@/shared/contracts/shell-user'
 
 export const NavigationAccount = ({
   initialUser,

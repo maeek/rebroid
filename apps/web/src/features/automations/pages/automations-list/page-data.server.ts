@@ -3,8 +3,8 @@ import { requireAutomationUser } from '@/server/orchestrator/automations/action-
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { listWorkflowDeviceNames } from '@/server/orchestrator/automations/workflow-device-options'
 import { loadWorkflowHistoryRetention } from '@/server/orchestrator/scheduled-tasks/workflow-history-retention'
+import { workflowGridQueryFromSearchParams, type WorkflowGridSearchParams } from '@/shared/model/workflow-grid-query'
 import { hasPermission } from '@/shared/permissions/permissions'
-import { workflowGridQueryFromSearchParams, type WorkflowGridSearchParams } from '../workflow-grid-query'
 
 export const loadAutomationsListPageData = (searchParams: WorkflowGridSearchParams) =>
   runSafeAction(

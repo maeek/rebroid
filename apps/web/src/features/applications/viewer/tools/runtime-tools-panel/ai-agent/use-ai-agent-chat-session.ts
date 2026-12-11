@@ -45,26 +45,29 @@ export const useAiAgentChatSession = ({
 
   useAiAgentRunStream({ runId: activeTurn?.run?.id, appendRunEvents, conversationVersionRef, runSequencesRef })
   const actions = useAiAgentRunActions({
-    activeTurn,
-    adHocTimeoutMs,
-    appendRunEvents,
     app,
-    conversationVersionRef,
-    historyReady: historyStatus === 'ready',
-    modelIsValid,
-    onRunStarted,
-    prompt,
-    reloadHistory: retryHistory,
-    queuedTurn,
-    runSequencesRef,
-    selectedModel,
-    selectedProvider,
-    selectedVisionModel,
-    selectedVisionProvider,
-    setError,
-    setPrompt,
-    setTurns,
-    turns
+    chat: {
+      turns,
+      setTurns,
+      activeTurn,
+      queuedTurn,
+      prompt,
+      setPrompt,
+      setError,
+      appendRunEvents,
+      versionRef: conversationVersionRef,
+      runSequencesRef
+    },
+    models: {
+      provider: selectedProvider,
+      model: selectedModel,
+      visionProvider: selectedVisionProvider,
+      visionModel: selectedVisionModel,
+      isValid: modelIsValid,
+      adHocTimeoutMs
+    },
+    history: { ready: historyStatus === 'ready', reload: retryHistory },
+    onRunStarted
   })
 
   return {

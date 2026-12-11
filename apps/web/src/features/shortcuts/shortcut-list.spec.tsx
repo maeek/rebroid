@@ -1,5 +1,6 @@
+import type { ReactElement } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render as renderTree, screen, waitFor, within } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -13,6 +14,7 @@ import {
 } from '@/server/shortcuts/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { ShortcutEditor } from './shortcut-editor'
 import { ShortcutList } from './shortcut-list'
 import type { WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
@@ -54,6 +56,8 @@ const records = [
     name
   }))
 ]
+const render = (ui: ReactElement) => renderTree(ui, { wrapper: QueryClientWrapper })
+
 beforeEach(() => {
   vi.resetAllMocks()
   navigation.params = new URLSearchParams()
@@ -303,4 +307,24 @@ it.each(['managed', 'external'] as const)('saves and opens a %s bookmark without
     undefined
   )
   expect(runShortcutAction).not.toHaveBeenCalled()
+})
+
+it('shows a failed server read and replaces it with a retried page', async () => {
+  vi.mocked(getBff).mockResolvedValue(records.slice(0, 3))
+  render(
+    <ShortcutList
+      scope='managed'
+      ownerId='me'
+      canStart
+      canPinProfile
+      initial={actionError({ message: 'Shortcuts are unavailable.' })}
+    />
+  )
+  expect(screen.getByText('Shortcuts are unavailable.')).toBeInTheDocument()
+  expect(getBff).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(await screen.findByRole('button', { name: /^Run Show shop card/ })).toBeVisible()
+  expect(getBff).toHaveBeenCalledExactlyOnceWith('/api/bff/shortcuts?scope=managed&limit=3', expect.any(AbortSignal))
+  expect(screen.queryByText('Shortcuts are unavailable.')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Show more' })).toBeEnabled()
 })

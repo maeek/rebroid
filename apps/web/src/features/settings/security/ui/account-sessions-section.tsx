@@ -115,14 +115,16 @@ export const AccountSessionsSection = ({
     <EditorFormContext.Provider value={false}>
       <DataGridWorkspace
         sectionTitle='Active sessions'
+        search={{
+          value: searchDraft,
+          applied: search,
+          locallyByDefault: true,
+          placeholder: 'Search sessions',
+          items: searchItems,
+          onChange: setSearchDraft,
+          onSubmit: setSearch
+        }}
         disabled={loading}
-        search={searchDraft}
-        appliedSearch={search}
-        searchLocallyByDefault
-        searchPlaceholder='Search sessions'
-        searchItems={searchItems}
-        onSearchChange={setSearchDraft}
-        onSearch={setSearch}
         actions={
           <Button
             type='button'

@@ -10,8 +10,8 @@ import { WorkspaceSearchDock } from '@/shared/ui/workspace-search/header-slot'
 import { MobileNavigation } from './mobile-navigation'
 import { PlatformHealthProvider } from './platform-health-context'
 import Sidebar from './sidebar'
-import type { ShellUser } from './shell-user'
 import type { RecentApp } from '@/shared/contracts/recent-app'
+import type { ShellUser } from '@/shared/contracts/shell-user'
 
 const saveSidebarCollapsed = (collapsed: boolean) => {
   const secure = window.location.protocol === 'https:' ? '; Secure' : ''

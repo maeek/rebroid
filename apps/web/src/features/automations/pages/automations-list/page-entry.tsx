@@ -3,7 +3,7 @@ import { AutomationsListPage } from '../../automations-page/list/automations-lis
 import { AutomationPageUnavailable } from '../../automations-page/shared/automation-page-unavailable'
 import { loadAutomationsListPageData } from './page-data.server'
 import { AutomationsListPageLoading } from './page-loading'
-import type { WorkflowGridSearchParams } from '../workflow-grid-query'
+import type { WorkflowGridSearchParams } from '@/shared/model/workflow-grid-query'
 
 const AutomationsListPageContent = async ({ searchParams }: { searchParams?: Promise<WorkflowGridSearchParams> }) => {
   const result = await loadAutomationsListPageData((await searchParams) ?? {})

@@ -11,7 +11,7 @@ import { variantStyles } from '../protected-navigation-config'
 import { handleShellLink, type ShellNavigationHandler } from '../shell-navigation-handler'
 import { AccountAvatar, accountDestinations } from './account-details'
 import { AccountThemeSwatch, accountThemeOptions } from './account-theme'
-import type { ShellUser } from '../shell-user'
+import type { ShellUser } from '@/shared/contracts/shell-user'
 
 const styles = variantStyles.drawer
 

@@ -3,7 +3,7 @@ export const DefaultTag = ({ show }: { show: boolean }) =>
   show ? (
     <span
       aria-hidden='true'
-      className='ms-2 inline-flex items-center rounded-control bg-surface-band/70 px-2 py-px align-[0.0625rem] text-[0.6875rem] leading-4 font-medium text-foreground-muted'
+      className='ms-2 inline-flex items-center rounded-control bg-surface-band/70 px-2 py-px align-[0.0625rem] text-2xs leading-4 font-medium text-foreground-muted'
     >
       Default
     </span>

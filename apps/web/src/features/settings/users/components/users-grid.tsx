@@ -194,95 +194,101 @@ export const UsersGrid = ({
   return (
     <div className='grid gap-3'>
       <DataGridWorkspace
-        disabled={loading}
-        search={searchDraft}
-        appliedSearch={search}
-        searchPlaceholder='Search users'
-        searchItems={searchItems}
-        onSearchChange={setSearchDraft}
-        onSearch={setSearch}
-        filters={
-          <>
-            <FormField
-              label='Status'
-              layout='vertical'
-            >
-              <Select
-                value={statusFilter}
-                onValueChange={setStatusFilter}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>Any status</SelectItem>
-                  <SelectItem value='active'>Active</SelectItem>
-                  <SelectItem value='disabled'>Disabled</SelectItem>
-                </SelectContent>
-              </Select>
-            </FormField>
-            <FormField
-              label='MFA'
-              layout='vertical'
-            >
-              <Select
-                value={mfaFilter}
-                onValueChange={setMfaFilter}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>Any MFA state</SelectItem>
-                  <SelectItem value='enabled'>Enabled</SelectItem>
-                  <SelectItem value='disabled'>Disabled</SelectItem>
-                </SelectContent>
-              </Select>
-            </FormField>
-          </>
-        }
-        activeFilters={[
-          ...(statusFilter !== 'all'
-            ? [{ id: 'status', label: 'Status', value: statusFilter, onRemove: () => setStatusFilter('all') }]
-            : []),
-          ...(mfaFilter !== 'all'
-            ? [{ id: 'mfa', label: 'MFA', value: mfaFilter, onRemove: () => setMfaFilter('all') }]
-            : [])
-        ]}
-        onResetFilters={() => {
-          setStatusFilter('all')
-          setMfaFilter('all')
+        search={{
+          value: searchDraft,
+          applied: search,
+          placeholder: 'Search users',
+          items: searchItems,
+          onChange: setSearchDraft,
+          onSubmit: setSearch
         }}
-        selectedCount={selectedUsers.length}
-        bulkActions={
-          <>
-            <Button
-              type='button'
-              variant='ghost'
-              disabled={busyUserId !== null || !selectedUsers.some(user => user.disabled)}
-              onClick={() => onEnable(selectedUsers)}
-            >
-              Enable selected
-            </Button>
-            <Button
-              type='button'
-              variant='ghost'
-              disabled={busyUserId !== null || !selectedUsers.some(user => !user.disabled)}
-              onClick={() => onDisable(selectedUsers)}
-            >
-              Disable selected
-            </Button>
-            <Button
-              type='button'
-              variant='danger-ghost'
-              disabled={busyUserId !== null}
-              onClick={() => onDeleteSelected(selectedUsers)}
-            >
-              <IconTrash className='size-4' />
-              Delete selected
-            </Button>
-          </>
-        }
+        filter={{
+          content: (
+            <>
+              <FormField
+                label='Status'
+                layout='vertical'
+              >
+                <Select
+                  value={statusFilter}
+                  onValueChange={setStatusFilter}
+                >
+                  <SelectTrigger className='w-full'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='all'>Any status</SelectItem>
+                    <SelectItem value='active'>Active</SelectItem>
+                    <SelectItem value='disabled'>Disabled</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormField>
+              <FormField
+                label='MFA'
+                layout='vertical'
+              >
+                <Select
+                  value={mfaFilter}
+                  onValueChange={setMfaFilter}
+                >
+                  <SelectTrigger className='w-full'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='all'>Any MFA state</SelectItem>
+                    <SelectItem value='enabled'>Enabled</SelectItem>
+                    <SelectItem value='disabled'>Disabled</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormField>
+            </>
+          ),
+          active: [
+            ...(statusFilter !== 'all'
+              ? [{ id: 'status', label: 'Status', value: statusFilter, onRemove: () => setStatusFilter('all') }]
+              : []),
+            ...(mfaFilter !== 'all'
+              ? [{ id: 'mfa', label: 'MFA', value: mfaFilter, onRemove: () => setMfaFilter('all') }]
+              : [])
+          ],
+          onReset: () => {
+            setStatusFilter('all')
+            setMfaFilter('all')
+          }
+        }}
+        selection={{
+          count: selectedUsers.length,
+          actions: (
+            <>
+              <Button
+                type='button'
+                variant='ghost'
+                disabled={busyUserId !== null || !selectedUsers.some(user => user.disabled)}
+                onClick={() => onEnable(selectedUsers)}
+              >
+                Enable selected
+              </Button>
+              <Button
+                type='button'
+                variant='ghost'
+                disabled={busyUserId !== null || !selectedUsers.some(user => !user.disabled)}
+                onClick={() => onDisable(selectedUsers)}
+              >
+                Disable selected
+              </Button>
+              <Button
+                type='button'
+                variant='danger-ghost'
+                disabled={busyUserId !== null}
+                onClick={() => onDeleteSelected(selectedUsers)}
+              >
+                <IconTrash className='size-4' />
+                Delete selected
+              </Button>
+            </>
+          )
+        }}
+        disabled={loading}
       >
         <DataGrid
           loading={loading}

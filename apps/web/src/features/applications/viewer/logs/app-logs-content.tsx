@@ -16,8 +16,7 @@ type AppLogsContentProps = {
 
 export const AppLogsContent = ({ app, className, outputClassName }: AppLogsContentProps) => {
   const { source, log, isLive, isLoading, sourceUnavailable, changeSource, loadLogs, setIsLive } = useApplicationLogs({
-    app,
-    loadWhenEnabled: true
+    app
   })
 
   return (
@@ -85,16 +84,12 @@ const AppLogsLayout = ({
 }) => {
   return (
     <LogsConsole
+      refresh={{ refreshing: isLoading, disabled: refreshDisabled, result: refreshResult, onRefresh }}
+      output={{ follow: followOutput, className: cn('h-[40dvh] min-h-80 max-h-[32rem]', outputClassName) }}
       loading={loading}
       log={log}
-      isRefreshing={isLoading}
-      followOutput={followOutput}
-      refreshDisabled={refreshDisabled}
-      refreshResult={refreshResult}
-      onRefresh={onRefresh}
       emptyMessage='No log output yet.'
       className={className}
-      outputClassName={cn('h-[40dvh] min-h-80 max-h-[32rem]', outputClassName)}
       controls={controls}
     />
   )

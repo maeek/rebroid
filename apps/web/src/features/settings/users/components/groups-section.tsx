@@ -7,15 +7,15 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
-import { deleteUserGroupAction } from '@/server/users/actions/delete-user-group-action'
+import { deleteUserGroupsAction } from '@/server/users/actions/bulk-account-actions'
 import { isBuiltInGroup } from '@/shared/permissions/effective-access'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { runAccountBulkAction } from '../model/run-account-bulk-action'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
 
@@ -72,7 +72,7 @@ export const GroupsSection = ({
     if (targets.length === 0) return
     setIsSaving(true)
     try {
-      const { succeededIds: deletedIds } = await runBulkAction(targets, group => deleteUserGroupAction(group.id), {
+      const { succeededIds: deletedIds } = await runAccountBulkAction(targets, deleteUserGroupsAction, {
         successTitle: 'Selected groups deleted',
         failureTitle: 'Some groups could not be deleted'
       })
@@ -91,25 +91,29 @@ export const GroupsSection = ({
         aria-label='Group list'
       >
         <DataGridWorkspace
+          search={{
+            value: searchDraft,
+            applied: search,
+            placeholder: 'Search groups',
+            items: searchItems,
+            onChange: setSearchDraft,
+            onSubmit: setSearch
+          }}
+          selection={{
+            count: selectedGroups.length,
+            actions: (
+              <Button
+                type='button'
+                variant='danger-ghost'
+                disabled={isSaving}
+                onClick={() => setPendingDeleteGroups(selectedGroups)}
+              >
+                <IconTrash className='size-4' />
+                Delete selected
+              </Button>
+            )
+          }}
           disabled={loading}
-          search={searchDraft}
-          appliedSearch={search}
-          searchPlaceholder='Search groups'
-          searchItems={searchItems}
-          onSearchChange={setSearchDraft}
-          onSearch={setSearch}
-          selectedCount={selectedGroups.length}
-          bulkActions={
-            <Button
-              type='button'
-              variant='danger-ghost'
-              disabled={isSaving}
-              onClick={() => setPendingDeleteGroups(selectedGroups)}
-            >
-              <IconTrash className='size-4' />
-              Delete selected
-            </Button>
-          }
         >
           <DataGrid
             loading={loading}

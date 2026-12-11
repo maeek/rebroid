@@ -240,51 +240,55 @@ export const ProviderModelsGrid = ({
         </ul>
       ) : null}
       <DataGridWorkspace
+        search={{
+          value: searchDraft,
+          applied: search,
+          placeholder: 'Search models or purposes',
+          items: searchItems,
+          onChange: setSearchDraft,
+          onSubmit: setSearch
+        }}
+        selection={{
+          count: selectedIndexes.length,
+          actions: (
+            <>
+              <Button
+                type='button'
+                variant='ghost'
+                disabled={disabled}
+                onClick={() => {
+                  onBulkUpdateModels(selectedIndexes, { enabled: true })
+                  clearSelection()
+                }}
+              >
+                Enable selected
+              </Button>
+              <Button
+                type='button'
+                variant='ghost'
+                disabled={disabled}
+                onClick={() => {
+                  onBulkUpdateModels(selectedIndexes, { enabled: false })
+                  clearSelection()
+                }}
+              >
+                Disable selected
+              </Button>
+              <Button
+                type='button'
+                variant='danger-ghost'
+                disabled={disabled}
+                onClick={() => {
+                  onBulkRemoveModels(selectedIndexes)
+                  clearSelection()
+                }}
+              >
+                Remove selected
+              </Button>
+            </>
+          )
+        }}
         disabled={loading}
-        search={searchDraft}
-        appliedSearch={search}
-        searchPlaceholder='Search models or purposes'
-        searchItems={searchItems}
-        onSearchChange={setSearchDraft}
-        onSearch={setSearch}
-        selectedCount={selectedIndexes.length}
-        bulkActions={
-          <>
-            <Button
-              type='button'
-              variant='ghost'
-              disabled={disabled}
-              onClick={() => {
-                onBulkUpdateModels(selectedIndexes, { enabled: true })
-                clearSelection()
-              }}
-            >
-              Enable selected
-            </Button>
-            <Button
-              type='button'
-              variant='ghost'
-              disabled={disabled}
-              onClick={() => {
-                onBulkUpdateModels(selectedIndexes, { enabled: false })
-                clearSelection()
-              }}
-            >
-              Disable selected
-            </Button>
-            <Button
-              type='button'
-              variant='danger-ghost'
-              disabled={disabled}
-              onClick={() => {
-                onBulkRemoveModels(selectedIndexes)
-                clearSelection()
-              }}
-            >
-              Remove selected
-            </Button>
-          </>
-        }
       >
         <DataGrid
           columns={columns}

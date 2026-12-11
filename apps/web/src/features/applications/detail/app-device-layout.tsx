@@ -148,7 +148,7 @@ export const AppDeviceLayout = ({
                     <AppIcon
                       appName={app.name}
                       icon={app.icon}
-                      className='size-6 text-[0.6rem]'
+                      className='size-6 text-3xs'
                     />
                   )}
                   {!app && !externalDevice && <AppIconSkeleton className='size-6' />}
@@ -167,15 +167,13 @@ export const AppDeviceLayout = ({
                       name
                     )}
                   </h1>
-                  {externalDevice && (
-                    <span className='text-[0.6875rem]/3 text-foreground-muted'>{externalDevice.status}</span>
-                  )}
+                  {externalDevice && <span className='text-2xs/3 text-foreground-muted'>{externalDevice.status}</span>}
                   {app && (
                     <AppStatusIndicator
                       status={app.status}
                       label={getAppStatusLabel(app.status, app.lifecycleStage)}
                       variant='text'
-                      className='text-[0.6875rem]/3'
+                      className='text-2xs/3'
                     />
                   )}
                   {!app && !externalDevice && <Skeleton className='h-3 w-10 max-w-full' />}

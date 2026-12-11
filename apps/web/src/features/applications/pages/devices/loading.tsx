@@ -18,22 +18,6 @@ export function DevicesLoading() {
   const source = params.get('source')
   return (
     <DataGridWorkspace
-      disabled
-      toolbarLayout='compact'
-      search={params.get('q') ?? ''}
-      searchPlaceholder='Search devices'
-      searchLabel='Search by device name, APK, or package'
-      onSearchChange={noop}
-      onSearch={noop}
-      filterButton={{ label: 'Filter & sort' }}
-      filters={<Skeleton className='h-9' />}
-      refresh={
-        <PlatformPageRefreshButton
-          disabled
-          label='Refresh devices'
-          onRefresh={noop}
-        />
-      }
       renderPage={(toolbar, content) => (
         <StandardPage>
           <PageHeader
@@ -56,6 +40,23 @@ export function DevicesLoading() {
           <PageContent>{content}</PageContent>
         </StandardPage>
       )}
+      search={{
+        value: params.get('q') ?? '',
+        placeholder: 'Search devices',
+        label: 'Search by device name, APK, or package',
+        onChange: noop,
+        onSubmit: noop
+      }}
+      filter={{ button: { label: 'Filter & sort' }, content: <Skeleton className='h-9' /> }}
+      disabled
+      toolbarLayout='compact'
+      refresh={
+        <PlatformPageRefreshButton
+          disabled
+          label='Refresh devices'
+          onRefresh={noop}
+        />
+      }
     >
       <div
         role='status'

@@ -146,27 +146,30 @@ export function OperatorApksClient({
             </PageContent>
           </StandardPage>
         )}
-        search={search}
-        searchItems={searchApks}
-        searchScopeLabel='APK library'
-        searchPlaceholder='Search APKs'
-        onSearchChange={setSearch}
-        onSearch={setSearch}
+        search={{
+          value: search,
+          items: searchApks,
+          scopeLabel: 'APK library',
+          placeholder: 'Search APKs',
+          onChange: setSearch,
+          onSubmit: setSearch
+        }}
+        filter={{
+          content: (
+            <ApkLibraryFilter
+              label='Availability'
+              value={scope}
+              options={scopes}
+              onChange={setScope}
+            />
+          ),
+          active:
+            scope === 'all'
+              ? []
+              : [{ id: 'scope', label: 'Availability', value: scopes[scope], onRemove: () => setScope('all') }],
+          onReset: () => setScope('all')
+        }}
         disabled={loading}
-        filters={
-          <ApkLibraryFilter
-            label='Availability'
-            value={scope}
-            options={scopes}
-            onChange={setScope}
-          />
-        }
-        activeFilters={
-          scope === 'all'
-            ? []
-            : [{ id: 'scope', label: 'Availability', value: scopes[scope], onRemove: () => setScope('all') }]
-        }
-        onResetFilters={() => setScope('all')}
         refresh={
           <PlatformPageRefreshButton
             label='Refresh APK library'

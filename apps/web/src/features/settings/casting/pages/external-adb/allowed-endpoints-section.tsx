@@ -9,6 +9,7 @@ import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { updateExternalTcpPolicyAction } from '@/server/orchestrator/external-devices/broker-actions'
 import { IpRangeAddField, IpRangeList, IpRangeListItem } from '@/shared/ui/network/ip-range-list'
+import { StateView } from '@/shared/ui/state-view'
 import type { ExternalTcpPolicy } from '@/shared/contracts/external-device'
 
 const deploymentListNote = 'This change saves the list in Rebroid and replaces the deployment defaults.'
@@ -136,12 +137,11 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
           </IpRangeList>
         ) : null}
         {policy && !policy.endpoints.length ? (
-          <div className='grid gap-1 rounded-control border border-dashed border-surface-border/70 px-4 py-5 text-center'>
-            <p className='text-sm font-medium'>No addresses are allowed yet.</p>
-            <p className='text-xs text-foreground-muted touch:text-sm'>
-              Allow a network so devices on it can connect over TCP ADB.
-            </p>
-          </div>
+          <StateView
+            kind='empty'
+            title='No addresses are allowed yet.'
+            description='Allow a network so devices on it can connect over TCP ADB.'
+          />
         ) : null}
         <p
           role='status'

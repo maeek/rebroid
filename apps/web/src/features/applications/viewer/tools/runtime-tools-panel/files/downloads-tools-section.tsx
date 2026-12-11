@@ -179,30 +179,38 @@ const RuntimeFiles = ({ appId, scope, canManageFiles }: { appId: string; scope: 
         </span>
         <RuntimeFileList
           key={browser.currentPath}
-          onUpload={() => fileInputRef.current?.click()}
           canManageFiles={canManageFiles}
-          error={browser.error}
-          files={browser.files}
-          folderEntries={browser.folderEntries}
-          isDownloading={browser.isDownloading}
-          focusRequest={fileActionFocus?.folder === currentPath ? fileActionFocus : null}
-          onFocusRestored={restoreFileFocus}
-          loading={!browser.hasLoadedFiles && !browser.error}
-          refreshing={browser.isRefreshing}
-          refreshResult={browser.refreshResult}
-          searchQuery={browser.searchQuery}
-          sort={browser.sort}
-          sortDirection={browser.sortDirection}
-          onDelete={openDelete}
-          onDownload={entry => void browser.downloadFile(entry)}
-          onOpen={openEntry}
-          onPrefetch={prefetchPath}
-          onRefresh={() => void browser.refresh()}
-          onRename={openRename}
-          onSearchChange={browser.setSearchQuery}
-          onSort={(sort, direction) => {
-            browser.setSort(sort)
-            browser.setSortDirection(direction)
+          listing={{
+            files: browser.files,
+            folderEntries: browser.folderEntries,
+            loading: !browser.hasLoadedFiles && !browser.error,
+            error: browser.error,
+            refreshing: browser.isRefreshing,
+            refreshResult: browser.refreshResult,
+            onRefresh: () => void browser.refresh()
+          }}
+          view={{
+            searchQuery: browser.searchQuery,
+            sort: browser.sort,
+            sortDirection: browser.sortDirection,
+            onSearchChange: browser.setSearchQuery,
+            onSort: (sort, direction) => {
+              browser.setSort(sort)
+              browser.setSortDirection(direction)
+            }
+          }}
+          actions={{
+            onOpen: openEntry,
+            onPrefetch: prefetchPath,
+            onDownload: entry => void browser.downloadFile(entry),
+            isDownloading: browser.isDownloading,
+            onRename: openRename,
+            onDelete: openDelete,
+            onUpload: () => fileInputRef.current?.click()
+          }}
+          focus={{
+            request: fileActionFocus?.folder === currentPath ? fileActionFocus : null,
+            onRestored: restoreFileFocus
           }}
         />
 

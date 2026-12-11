@@ -20,8 +20,8 @@ import {
 } from '@tabler/icons-react'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import type { NavigationHealthId } from './platform-health-context'
-import type { ShellUser } from './shell-user'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
+import type { ShellUser } from '@/shared/contracts/shell-user'
 
 export type NavigationVariant = 'sidebar' | 'rail' | 'drawer'
 

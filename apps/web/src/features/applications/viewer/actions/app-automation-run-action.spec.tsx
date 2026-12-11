@@ -5,6 +5,7 @@ import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { previewWorkflow } from '@/shared/testing/automation-preview'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { AppAutomationRunAction } from './app-automation-run-action'
 
 let permissions = fullPermissions
@@ -41,7 +42,7 @@ describe('App run workflow dialog', () => {
         workflows: [option],
         targets: [{ kind: 'managed', id: previewApp.id, name: previewApp.name }]
       })
-    render(<AppAutomationRunAction initialWorkflowId={option.id} />)
+    render(<AppAutomationRunAction initialWorkflowId={option.id} />, { wrapper: QueryClientWrapper })
     const launcher = within(await screen.findByRole('dialog', { name: 'Run workflow' }))
     fireEvent.change(await launcher.findByLabelText('city'), { target: { value: 'Denver' } })
     fireEvent.change(launcher.getByLabelText('pin'), { target: { value: 'one launch only' } })
@@ -57,7 +58,7 @@ describe('App run workflow dialog', () => {
   it('reviews the requested saved workflow without submitting it or defaulting to the first option', async () => {
     const requested = { ...previewWorkflow, id: 'selected', name: 'Selected workflow' }
     vi.mocked(getBff).mockResolvedValue([previewWorkflow, requested])
-    render(<AppAutomationRunAction initialWorkflowId={requested.id} />)
+    render(<AppAutomationRunAction initialWorkflowId={requested.id} />, { wrapper: QueryClientWrapper })
     const dialog = within(await screen.findByRole('dialog', { name: 'Run workflow' }))
     await waitFor(() => expect(dialog.getByRole('combobox', { name: 'Workflow' })).toHaveValue('Selected workflow'))
     expect(runAutomationAction).not.toHaveBeenCalled()
@@ -69,7 +70,7 @@ describe('App run workflow dialog', () => {
   })
   it('requires a new selection when the requested workflow is no longer available', async () => {
     vi.mocked(getBff).mockResolvedValue([previewWorkflow])
-    render(<AppAutomationRunAction initialWorkflowId='no-longer-runnable' />)
+    render(<AppAutomationRunAction initialWorkflowId='no-longer-runnable' />, { wrapper: QueryClientWrapper })
     const dialog = within(await screen.findByRole('dialog', { name: 'Run workflow' }))
     expect(await dialog.findByText(/requested workflow is unavailable/)).toBeVisible()
     expect(dialog.getByRole('button', { name: 'Run workflow' })).toBeDisabled()
@@ -78,7 +79,7 @@ describe('App run workflow dialog', () => {
   it('uses the running app and current profile for accounts without startup or switching permission', async () => {
     permissions = { ...fullPermissions, 'applications:start': false, 'applications:switch-profile': false }
     vi.mocked(getBff).mockResolvedValue([previewWorkflow])
-    render(<AppAutomationRunAction />)
+    render(<AppAutomationRunAction />, { wrapper: QueryClientWrapper })
     fireEvent.click(screen.getByRole('button', { name: 'Run workflow' }))
     const dialog = await screen.findByRole('dialog', { name: 'Run workflow' })
     await waitFor(() => expect(within(dialog).getByRole('combobox', { name: 'Workflow' })).toBeEnabled())
@@ -100,7 +101,7 @@ describe('App run workflow dialog', () => {
           fail = reject
         })
     )
-    render(<AppAutomationRunAction />)
+    render(<AppAutomationRunAction />, { wrapper: QueryClientWrapper })
     fireEvent.click(screen.getByRole('button', { name: 'Run workflow' }))
     const dialog = await screen.findByRole('dialog', { name: 'Run workflow' })
     await waitFor(() => expect(within(dialog).getByRole('combobox', { name: 'Workflow' })).toBeEnabled())
@@ -131,7 +132,7 @@ describe('App run workflow dialog', () => {
       .mockResolvedValueOnce([option])
       .mockResolvedValueOnce([{ ...option, inputs: [{ key: 'pin', type: 'text' }], inputRevision: 1 }])
     vi.mocked(runAutomationAction).mockResolvedValue({ staleInputs: true })
-    render(<AppAutomationRunAction />)
+    render(<AppAutomationRunAction />, { wrapper: QueryClientWrapper })
     fireEvent.click(screen.getByRole('button', { name: 'Run workflow' }))
     const dialog = await screen.findByRole('dialog', { name: 'Run workflow' })
     const field = await within(dialog).findByLabelText('pin')
@@ -154,7 +155,7 @@ describe('App run workflow dialog', () => {
       .mockResolvedValueOnce([previewWorkflow])
       .mockReturnValueOnce(refresh.promise)
       .mockResolvedValueOnce([])
-    render(<AppAutomationRunAction />)
+    render(<AppAutomationRunAction />, { wrapper: QueryClientWrapper })
     const trigger = screen.getByRole('button', { name: 'Run workflow' })
     fireEvent.click(trigger)
     let dialog = await screen.findByRole('dialog', { name: 'Run workflow' })
@@ -169,7 +170,7 @@ describe('App run workflow dialog', () => {
       refresh.reject(new Error('Could not load workflows.'))
       await refresh.promise.catch(() => undefined)
     })
-    expect(within(dialog).getByText('Could not load workflows.')).toBeVisible()
+    expect(await within(dialog).findByText('Could not load workflows.')).toBeVisible()
     expect(within(dialog).queryByText(/No workflows are available/)).toBeNull()
     expect(within(dialog).getByRole('combobox', { name: 'Workflow' })).toBeEnabled()
 
@@ -180,7 +181,7 @@ describe('App run workflow dialog', () => {
 
   it('keeps Run unavailable when no workflows are accessible', async () => {
     vi.mocked(getBff).mockResolvedValue([])
-    render(<AppAutomationRunAction />)
+    render(<AppAutomationRunAction />, { wrapper: QueryClientWrapper })
     fireEvent.click(screen.getByRole('button', { name: 'Run workflow' }))
     const dialog = await screen.findByRole('dialog', { name: 'Run workflow' })
     expect(await within(dialog).findByText(/No workflows are available/)).toBeVisible()

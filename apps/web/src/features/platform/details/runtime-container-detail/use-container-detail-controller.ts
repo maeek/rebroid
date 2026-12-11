@@ -14,6 +14,7 @@ import {
 } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import {
   removePlatformContainerAction,
+  startPlatformContainerAction,
   stopPlatformContainerAction
 } from '@/server/orchestrator/platform/container-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -66,11 +67,34 @@ export const useContainerDetailController = (container: PlatformContainerSummary
     }
   }
 
+  /** Starting is reversible and needs no confirmation, so it runs straight from the header. */
+  const startContainer = async () => {
+    setIsActing(true)
+    try {
+      unwrapActionResult(await startPlatformContainerAction(container.id))
+      toast({ title: 'Container started' })
+      router.refresh()
+    } catch (error) {
+      toast({ title: 'Could not start container', ...failureToastFields(error), variant: 'danger' })
+    } finally {
+      setIsActing(false)
+    }
+  }
+
   const closeActionDialog = (open: boolean) => {
     if (!open) {
       setPendingAction(null)
     }
   }
 
-  return { pendingAction, isActing, forceRemove, setForceRemove, setPendingAction, runAction, closeActionDialog }
+  return {
+    pendingAction,
+    isActing,
+    forceRemove,
+    setForceRemove,
+    setPendingAction,
+    runAction,
+    startContainer,
+    closeActionDialog
+  }
 }

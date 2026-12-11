@@ -4,12 +4,12 @@ import { requireAutomationUser } from '@/server/orchestrator/automations/action-
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { validatedSearchParam } from '@/shared/model/search-params'
+import { workflowGridQueryFromSearchParams, type WorkflowGridSearchParams } from '@/shared/model/workflow-grid-query'
 import { hasPermission } from '@/shared/permissions/permissions'
 import {
   toTriggerApplication,
   toTriggerExternalDevice
 } from '../../automations-page/triggers/automation-trigger-resource-options'
-import { workflowGridQueryFromSearchParams, type WorkflowGridSearchParams } from '../workflow-grid-query'
 import type { AutomationTriggersGridQuery } from '@/shared/contracts/automation'
 
 const enabledValues = new Set<NonNullable<AutomationTriggersGridQuery['enabled']>>(['true', 'false'])

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { OrchestratorAiProviderEditPageClient } from './orchestrator-ai-provider-edit-page-client'
 import { emptyModel, emptyProvider } from './provider-form-model'
 import { useAiProviderEditController } from './use-ai-provider-edit-controller'
@@ -139,8 +140,10 @@ describe('provider editor persistence', () => {
     }
     mocks.lookup.mockResolvedValueOnce([job])
     mocks.progress.mockResolvedValueOnce({ ...job, status: 'completed', percent: 100 })
-    const { result } = renderHook(() => useAiProviderEditController({ ...provider, kind: 'ollama' }))
-    await act(() => Promise.resolve())
+    const { result } = renderHook(() => useAiProviderEditController({ ...provider, kind: 'ollama' }), {
+      wrapper: QueryClientWrapper
+    })
+    await act(async () => vi.advanceTimersByTimeAsync(0))
     expect(result.current.modelDownloads['model:tag']).toEqual(job)
     expect(mocks.lookup).toHaveBeenCalledWith(
       '/api/bff/platform/ai-providers/local/model-downloads',
@@ -168,7 +171,9 @@ describe('provider editor persistence', () => {
     }
     mocks.download.mockResolvedValue(job)
     mocks.progress.mockRejectedValueOnce(new Error('Temporary network error'))
-    const { result } = renderHook(() => useAiProviderEditController(provider))
+    const { result } = renderHook(() => useAiProviderEditController(provider), {
+      wrapper: QueryClientWrapper
+    })
     await act(async () => {
       await result.current.downloadModel('model')
     })
@@ -202,7 +207,9 @@ describe('provider editor persistence', () => {
 
   it('registers the exact model ID and selected purposes immediately without creating an unsaved draft', async () => {
     mocks.add.mockImplementation((_id: string, model: AutomationAiProviderModel) => Promise.resolve(model))
-    const { result } = renderHook(() => useAiProviderEditController(provider))
+    const { result } = renderHook(() => useAiProviderEditController(provider), {
+      wrapper: QueryClientWrapper
+    })
     await act(async () => {
       expect(await result.current.addModel('Exact/Model:Q4', 'Screen model', ['vision'])).toBe(true)
     })
@@ -221,7 +228,9 @@ describe('provider editor persistence', () => {
   })
 
   it('blocks immediate model operations on an unsaved connection and discards to the saved baseline', async () => {
-    const { result } = renderHook(() => useAiProviderEditController(provider))
+    const { result } = renderHook(() => useAiProviderEditController(provider), {
+      wrapper: QueryClientWrapper
+    })
     act(() => result.current.updateProvider({ baseUrl: 'http://other:1234' }))
     expect(result.current.isDirty).toBe(true)
     await act(async () => {
@@ -240,7 +249,9 @@ describe('provider editor persistence', () => {
       ...provider,
       models: [{ ...emptyModel(), id: 'model', defaultFor: ['controller' as const, 'planner' as const] }]
     }
-    const { result } = renderHook(() => useAiProviderEditController(initial))
+    const { result } = renderHook(() => useAiProviderEditController(initial), {
+      wrapper: QueryClientWrapper
+    })
     act(() => result.current.updateModel(0, { settings: { temperature: 0.4 }, label: 'Renamed' }))
     mocks.save.mockRejectedValueOnce(new Error('Unavailable'))
     await act(async () => {
@@ -272,7 +283,9 @@ describe('provider editor persistence', () => {
           complete = resolve
         })
     )
-    const { result } = renderHook(() => useAiProviderEditController(provider))
+    const { result } = renderHook(() => useAiProviderEditController(provider), {
+      wrapper: QueryClientWrapper
+    })
     let request: Promise<boolean>
     act(() => {
       request = result.current.addModel('model')

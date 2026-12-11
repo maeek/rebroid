@@ -1,6 +1,6 @@
 import { IconBook, IconSettings, IconShield } from '@tabler/icons-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import type { ShellUser } from '../shell-user'
+import type { ShellUser } from '@/shared/contracts/shell-user'
 
 export const accountDestinations = [
   { href: '/preferences/general', label: 'Preferences', Icon: IconSettings },

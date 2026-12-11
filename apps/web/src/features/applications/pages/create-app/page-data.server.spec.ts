@@ -34,7 +34,10 @@ describe('saved APK preselection', () => {
     const upload = { id, displayName: 'Calendar', extractedIconDataUrl: 'data:image/png;base64,abc' }
     vi.mocked(emptyRequest).mockResolvedValue(upload)
     expect((await getCreateAppPageData(owner, id)).initialUploadedApk).toBe(upload)
-    expect(emptyRequest).toHaveBeenCalledExactlyOnceWith('/apk-uploads/selection/' + id + '?ownerUserId=owner+%26+2')
+    expect(emptyRequest).toHaveBeenCalledExactlyOnceWith(
+      '/apk-uploads/selection/' + id + '?ownerUserId=owner+%26+2',
+      expect.anything()
+    )
     expect(listPlatformImagesAction).not.toHaveBeenCalled()
   })
 
@@ -58,6 +61,6 @@ describe('saved APK preselection', () => {
     vi.mocked(emptyRequest).mockResolvedValue([upload])
     expect((await getCreateAppPageData(owner, upload.id)).initialUploadedApk).toBe(upload)
     expect((await getCreateAppPageData(owner, '..')).initialUploadedApk).toBeNull()
-    expect(emptyRequest).toHaveBeenLastCalledWith('/apk-uploads?ownerUserId=owner+%26+2')
+    expect(emptyRequest).toHaveBeenLastCalledWith('/apk-uploads?ownerUserId=owner+%26+2', expect.anything())
   })
 })

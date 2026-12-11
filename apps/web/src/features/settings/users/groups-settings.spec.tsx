@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { deleteUserGroupsAction } from '@/server/users/actions/bulk-account-actions'
+import { actionError, actionOk } from '@/shared/actions/action-result'
 import { GroupsSettings } from './groups-settings'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
+vi.mock('@/server/users/actions/bulk-account-actions', () => ({ deleteUserGroupsAction: vi.fn() }))
 vi.mock('next/navigation', () => ({
   usePathname: () => '/security/groups',
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -61,5 +65,20 @@ describe('GroupsSettings', () => {
       expect(screen.getByText('Administrators')).toBeInTheDocument()
       expect(screen.getByText('Users')).toBeInTheDocument()
     }
+  })
+
+  it('deletes selected groups in one request and keeps refused groups', async () => {
+    const custom = (id: string, name: string): UserGroup => ({ ...groups[1], id, name, description: '' })
+    vi.mocked(deleteUserGroupsAction).mockResolvedValue(
+      actionOk([actionOk(custom('ops', 'Operators')), actionError({ message: 'Group not found.', code: 'not_found' })])
+    )
+    render(<GroupsSettings initialGroups={[...groups, custom('ops', 'Operators'), custom('qa', 'Testers')]} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all matching rows' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete 2 selected groups?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete groups' }))
+    await waitFor(() => expect(screen.queryByText('Operators')).toBeNull())
+    expect(deleteUserGroupsAction).toHaveBeenCalledExactlyOnceWith(['ops', 'qa'])
+    expect(screen.getByText('Testers')).toBeVisible()
   })
 })

@@ -70,48 +70,53 @@ export const RuntimeImagesSection = ({
         contentClassName='gap-4'
       >
         <DataGridWorkspace
+          search={{
+            value: search,
+            applied: gridQuery.q ?? '',
+            placeholder: 'Search images',
+            items: () =>
+              imagesGrid.items.map(image => ({
+                key: image.id,
+                title: imageDisplayName(image),
+                detail: image.shortId,
+                keywords: image.id,
+                href: `/runtime/images/${encodeURIComponent(image.id)}`
+              })),
+            onChange: setSearch,
+            onSubmit: onSearch
+          }}
+          filter={{
+            content: (
+              <RuntimeImageFilters
+                page={imagesGrid}
+                query={query}
+                onUpdate={pushGridParams}
+              />
+            ),
+            title: 'Filter images',
+            description: 'Find images by ownership, usage, and Android runtime compatibility.',
+            active: activeFilters,
+            onReset: resetFilters
+          }}
+          selection={{
+            count: selectedImages.length,
+            actions: (
+              <Button
+                type='button'
+                variant='danger-ghost'
+                disabled={busyId === 'bulk' || !canRemoveSelectedImages(selectedImages)}
+                onClick={() => setPendingRemove(selectedImages)}
+              >
+                Remove selected
+              </Button>
+            )
+          }}
           updating={isNavigating}
           actions={
             <PlatformResourceScopeFilter
               value={query.ownership ?? 'managed'}
               onValueChange={ownership => pushGridParams({ ownership })}
             />
-          }
-          search={search}
-          appliedSearch={gridQuery.q ?? ''}
-          searchPlaceholder='Search images'
-          searchItems={() =>
-            imagesGrid.items.map(image => ({
-              key: image.id,
-              title: imageDisplayName(image),
-              detail: image.shortId,
-              keywords: image.id,
-              href: `/runtime/images/${encodeURIComponent(image.id)}`
-            }))
-          }
-          onSearchChange={setSearch}
-          onSearch={onSearch}
-          filters={
-            <RuntimeImageFilters
-              page={imagesGrid}
-              query={query}
-              onUpdate={pushGridParams}
-            />
-          }
-          filterTitle='Filter images'
-          filterDescription='Find images by ownership, usage, and Android runtime compatibility.'
-          activeFilters={activeFilters}
-          onResetFilters={resetFilters}
-          selectedCount={selectedImages.length}
-          bulkActions={
-            <Button
-              type='button'
-              variant='danger-ghost'
-              disabled={busyId === 'bulk' || !canRemoveSelectedImages(selectedImages)}
-              onClick={() => setPendingRemove(selectedImages)}
-            >
-              Remove selected
-            </Button>
           }
         >
           <DataGrid

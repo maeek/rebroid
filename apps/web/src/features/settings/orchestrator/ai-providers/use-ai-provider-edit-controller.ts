@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
+import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { getBff } from '@/lib/http/bff'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import {
@@ -36,6 +38,19 @@ const appendDownloadedModel = (current: ProviderFormState, modelId: string, labe
         models: normalizeModelDefaults([...current.models, { ...emptyModel(), id: modelId, label: label || modelId }])
       }
 
+const downloadProgressIntervalMs = 1500
+
+const isActiveDownload = (download: AutomationAiProviderModelDownload) =>
+  download.status === 'queued' || download.status === 'running'
+
+const downloadLookupState = (
+  enabled: boolean,
+  status: 'pending' | 'error' | 'success'
+): 'loading' | 'failed' | 'ready' => {
+  if (!enabled || status === 'success') return 'ready'
+  return status === 'error' ? 'failed' : 'loading'
+}
+
 const controllerPlannerRoles = (): AutomationAiProviderModelRole[] => ['controller', 'planner']
 
 export const useAiProviderEditController = (initialProvider: AutomationAiProvider) => {
@@ -48,11 +63,7 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
   const mutationInFlight = useRef(false)
   const [isSaving, setIsSaving] = useState(false)
   const [isDownloadingModel, setIsDownloadingModel] = useState(false)
-  const [modelDownloads, setModelDownloads] = useState<Record<string, AutomationAiProviderModelDownload>>({})
-  const [downloadLookup, setDownloadLookup] = useState<'loading' | 'failed' | 'ready'>(
-    initialProvider.kind === 'ollama' ? 'loading' : 'ready'
-  )
-  const [downloadLookupAttempt, setDownloadLookupAttempt] = useState(0)
+  const [trackedDownloads, setTrackedDownloads] = useState<Record<string, AutomationAiProviderModelDownload>>({})
   const [remoteModels, setRemoteModels] = useState<AutomationAiProviderRemoteModel[]>([])
   const [isLoadingRemoteModels, setIsLoadingRemoteModels] = useState(false)
   const [remoteModelsError, setRemoteModelsError] = useState<string | null>(null)
@@ -159,49 +170,36 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
     [initialProvider.id, isDirty, provider.models, router]
   )
 
-  useEffect(() => {
-    if (initialProvider.kind !== 'ollama') return
-    const lookup = new AbortController()
-    // Marks the download lookup as loading while its request is in flight.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDownloadLookup('loading')
-    void getBff<AutomationAiProviderModelDownload[]>(
-      `/api/bff/platform/ai-providers/${encodeURIComponent(initialProvider.id)}/model-downloads`,
-      lookup.signal
-    ).then(
-      jobs => {
-        if (lookup.signal.aborted) return
-        setModelDownloads(current => ({
-          ...Object.fromEntries(jobs.map(job => [job.modelId, job])),
-          ...current
-        }))
-        setDownloadLookup('ready')
-      },
-      () => {
-        if (!lookup.signal.aborted) setDownloadLookup('failed')
-      }
-    )
-    return () => lookup.abort()
-  }, [downloadLookupAttempt, initialProvider.id, initialProvider.kind])
-
-  const downloadsRef = useRef(modelDownloads)
-  useEffect(() => {
-    downloadsRef.current = modelDownloads
-  }, [modelDownloads])
-  const hasActiveDownloads = Object.values(modelDownloads).some(download =>
-    ['queued', 'running'].includes(download.status)
+  const downloadsQuery = useQuery({
+    queryKey: ['ai-provider-model-downloads', initialProvider.id],
+    queryFn: ({ signal }) =>
+      getBff<AutomationAiProviderModelDownload[]>(
+        `/api/bff/platform/ai-providers/${encodeURIComponent(initialProvider.id)}/model-downloads`,
+        signal
+      ),
+    enabled: initialProvider.kind === 'ollama',
+    staleTime: Number.POSITIVE_INFINITY,
+    refetchOnWindowFocus: false,
+    retry: false
+  })
+  const restoredDownloads = downloadsQuery.data
+  const modelDownloads = useMemo(
+    () => ({
+      ...Object.fromEntries((restoredDownloads ?? []).map(job => [job.modelId, job])),
+      ...trackedDownloads
+    }),
+    [restoredDownloads, trackedDownloads]
   )
-  useEffect(() => {
-    if (!hasActiveDownloads) return
-    let disposed = false
-    let inFlight = false
-    const interval = window.setInterval(() => {
-      if (inFlight) return
-      inFlight = true
-      const active = Object.values(downloadsRef.current).filter(download =>
-        ['queued', 'running'].includes(download.status)
-      )
-      void Promise.all(
+  const downloadLookup = downloadLookupState(initialProvider.kind === 'ollama', downloadsQuery.status)
+
+  const hasActiveDownloads = Object.values(modelDownloads).some(isActiveDownload)
+  useVisibilityAwareInterval({
+    enabled: hasActiveDownloads,
+    intervalMs: downloadProgressIntervalMs,
+    runOnFocus: false,
+    task: async signal => {
+      const active = Object.values(modelDownloads).filter(isActiveDownload)
+      const results = await Promise.all(
         active.map(async download => {
           try {
             return await getAutomationAiProviderModelDownloadAction(initialProvider.id, download.id)
@@ -210,39 +208,30 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
           }
         })
       )
-        .then(results => {
-          if (disposed) return
-          const updates = results.filter((download): download is AutomationAiProviderModelDownload => download !== null)
-          if (updates.length === 0) return
-          setModelDownloads(current => ({
-            ...current,
-            ...Object.fromEntries(
-              updates
-                .filter(download => current[download.modelId]?.id === download.id)
-                .map(download => [download.modelId, download])
-            )
-          }))
-          for (const next of updates) {
-            if (downloadsRef.current[next.modelId]?.id !== next.id) continue
-            if (next.status === 'completed') {
-              setProvider(current => appendDownloadedModel(current, next.modelId, next.label))
-              setSavedProvider(current => appendDownloadedModel(current, next.modelId, next.label))
-              toast({ title: 'AI model downloaded', description: next.modelId, variant: 'success' })
-              router.refresh()
-            }
-            if (next.status === 'failed')
-              toast({ title: 'Could not download AI model', description: next.message, variant: 'danger' })
-          }
-        })
-        .finally(() => {
-          inFlight = false
-        })
-    }, 1500)
-    return () => {
-      disposed = true
-      window.clearInterval(interval)
+      if (signal.aborted) return
+      const updates = results.filter((download): download is AutomationAiProviderModelDownload => download !== null)
+      if (updates.length === 0) return
+      setTrackedDownloads(current => ({
+        ...current,
+        ...Object.fromEntries(
+          updates
+            .filter(download => (current[download.modelId] ?? modelDownloads[download.modelId])?.id === download.id)
+            .map(download => [download.modelId, download])
+        )
+      }))
+      for (const next of updates) {
+        if (modelDownloads[next.modelId]?.id !== next.id) continue
+        if (next.status === 'completed') {
+          setProvider(current => appendDownloadedModel(current, next.modelId, next.label))
+          setSavedProvider(current => appendDownloadedModel(current, next.modelId, next.label))
+          toast({ title: 'AI model downloaded', description: next.modelId, variant: 'success' })
+          router.refresh()
+        }
+        if (next.status === 'failed')
+          toast({ title: 'Could not download AI model', description: next.message, variant: 'danger' })
+      }
     }
-  }, [hasActiveDownloads, initialProvider.id, router])
+  })
 
   const loadRemoteModels = useCallback(async () => {
     setIsLoadingRemoteModels(true)
@@ -276,7 +265,7 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
         modelId: normalizedModelId,
         label: label?.trim() || undefined
       })
-      setModelDownloads(current => ({ ...current, [job.modelId]: job }))
+      setTrackedDownloads(current => ({ ...current, [job.modelId]: job }))
       toast({ title: 'AI model download started', description: normalizedModelId, variant: 'success' })
     } catch (error) {
       toast({
@@ -342,7 +331,7 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
     loadRemoteModels,
     modelDownloads,
     downloadLookup,
-    retryDownloadLookup: () => setDownloadLookupAttempt(current => current + 1),
+    retryDownloadLookup: () => void downloadsQuery.refetch(),
     modelRows,
     provider,
     removeModel,

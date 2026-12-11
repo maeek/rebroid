@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -15,7 +16,6 @@ import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import { useValueChange } from '@/hooks/use-value-change'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { saveDeviceShortcutAction } from '@/server/shortcuts/actions'
@@ -34,28 +34,28 @@ type Props = {
 
 export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onSave, onStale }: Props) {
   const [open, setOpen] = useState(true)
-  const [options, setOptions] = useState<ShortcutDeviceOption[]>()
+  const optionsQuery = useQuery({
+    queryKey: ['shortcut-options', 'device', scope],
+    queryFn: ({ signal }) =>
+      getBff<ShortcutDeviceOption[]>(
+        '/api/bff/shortcuts/options?' + new URLSearchParams({ kind: 'device', scope }).toString(),
+        signal
+      ),
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+    retry: false
+  })
+  const options = optionsQuery.data
   const [value, setValue] = useState(shortcut ? shortcut.target.kind + ':' + shortcut.target.targetDeviceId : '')
   const [label, setLabel] = useState(shortcut?.name ?? '')
-  const [error, setError] = useState('')
-  const [retry, setRetry] = useState(0)
+  const [saveError, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [stale, setStale] = useState(false)
-  useValueChange([scope, retry], () => setError(''))
-  useEffect(() => {
-    const controller = new AbortController()
-    getBff<ShortcutDeviceOption[]>(
-      '/api/bff/shortcuts/options?' + new URLSearchParams({ kind: 'device', scope }).toString(),
-      controller.signal
-    )
-      .then(result => {
-        if (!controller.signal.aborted) setOptions(result)
-      })
-      .catch(cause => {
-        if (!controller.signal.aborted) setError(getDisplayErrorMessage(cause, 'Could not load devices.'))
-      })
-    return () => controller.abort()
-  }, [scope, retry])
+  const loadError =
+    optionsQuery.isError && !optionsQuery.isFetching
+      ? getDisplayErrorMessage(optionsQuery.error, 'Could not load devices.')
+      : ''
+  const error = saveError || loadError
   const target = options?.find(item => item.kind + ':' + item.id === value)
   const defaultName = target?.name.slice(0, 60) ?? ''
   async function save() {
@@ -147,7 +147,7 @@ export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onS
                   <Button
                     type='button'
                     variant='outline'
-                    onClick={() => setRetry(current => current + 1)}
+                    onClick={() => void optionsQuery.refetch()}
                   >
                     Retry
                   </Button>

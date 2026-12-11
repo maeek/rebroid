@@ -1,79 +1,55 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useValueChange } from '@/hooks/use-value-change'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { getBff } from '@/lib/http/bff'
 import { searchWorkspaceCandidates } from '@/shared/model/workspace-search'
-import type { WorkspaceCatalogArea, WorkspaceSearchResponse } from '@/shared/contracts/workspace-search'
+import type {
+  WorkspaceCatalogArea,
+  WorkspaceSearchItem,
+  WorkspaceSearchResponse
+} from '@/shared/contracts/workspace-search'
 
-type Batch = {
-  context: string
-  term: string
-  result?: WorkspaceSearchResponse
-}
+/** How long a server refinement may answer longer queries locally before the server is asked again. */
+const refinementLifetimeMs = 15_000
+
+type Anchor = { context: string; query: string; term: string }
 
 export function useWorkspaceResults(term: string, context: string, exclude?: WorkspaceCatalogArea) {
-  const [batch, setBatch] = useState<Batch>()
-  const pending = useRef<{ context: string; term: string; controller: AbortController }>(undefined)
+  // The last term sent to the server. A pending or refinable response for a prefix also answers later letters.
+  const [anchor, setAnchor] = useState<Anchor>()
   const query = term.toLowerCase()
-  const result = useMemo(() => {
-    if (!query || !batch || context !== batch.context) return
-    if (query === batch.term) return batch
-    if (batch.result?.refinement && query.startsWith(batch.term)) {
-      return { result: { ...searchWorkspaceCandidates(batch.result.refinement, query), partial: false } }
-    }
-  }, [batch, context, query])
-
-  useValueChange([query], () => {
-    if (!query) setBatch(undefined)
+  const search = useQuery({
+    queryKey: ['workspace-search', anchor?.context, exclude, anchor?.query],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ q: anchor!.term, refine: '1' })
+      if (exclude) params.set('exclude', exclude)
+      return getBff<WorkspaceSearchResponse>('/api/bff/search?' + params.toString(), signal)
+    },
+    enabled: Boolean(anchor),
+    staleTime: refinementLifetimeMs,
+    gcTime: refinementLifetimeMs,
+    retry: false,
+    refetchOnWindowFocus: false
   })
 
-  useEffect(() => {
-    if (result || !query) {
-      pending.current?.controller.abort()
-      pending.current = undefined
-      return
-    }
-    const current = pending.current
-    // A broad in-flight query can also answer the next letters. If it was capped,
-    // resolving it re-runs this effect and fetches the latest full query.
-    if (current?.context === context && query.startsWith(current.term)) return
-    current?.controller.abort()
-    const controller = new AbortController()
-    pending.current = { controller, term: query, context }
-    const params = new URLSearchParams({ q: term, refine: '1' })
-    if (exclude) params.set('exclude', exclude)
-    void getBff<WorkspaceSearchResponse>('/api/bff/search?' + params.toString(), controller.signal).then(
-      data => {
-        if (controller.signal.aborted) return
-        pending.current = undefined
-        setBatch({ context, term: query, result: data })
-      },
-      () => {
-        if (controller.signal.aborted) return
-        pending.current = undefined
-        setBatch({ context, term: query })
-      }
-    )
-  }, [query, term, context, result, batch, exclude])
+  const anchored = query && anchor?.context === context && query.startsWith(anchor.query) ? anchor : undefined
+  const refinement = search.isStale ? undefined : search.data?.refinement
+  let result: { items: WorkspaceSearchItem[]; partial: boolean } | undefined
+  if (anchored && query === anchored.query && !search.isPending) {
+    result = { items: search.data?.items ?? [], partial: !search.data || search.data.partial }
+  } else if (anchored && refinement) {
+    result = { items: searchWorkspaceCandidates(refinement, query).items, partial: false }
+  }
+  const waiting = Boolean(anchored && search.isPending)
 
-  useEffect(
-    () => () => {
-      pending.current?.controller.abort()
-      pending.current = undefined
-    },
-    []
-  )
-  useEffect(() => {
-    if (!batch?.result?.refinement) return
-    const { items, partial } = batch.result
-    const expire = () => setBatch(current => (current === batch ? { ...batch, result: { items, partial } } : current))
-    const timeout = window.setTimeout(expire, 15_000)
-    return () => window.clearTimeout(timeout)
-  }, [batch])
+  // Adjusts the anchor during render; leaving a query unobserved cancels its request.
+  if (!query && anchor) setAnchor(undefined)
+  if (query && !result && !waiting) setAnchor({ context, query, term })
+
   return {
-    items: result?.result?.items ?? [],
+    items: result?.items ?? [],
     pending: Boolean(query && !result),
-    partial: Boolean(result && (!result.result || result.result.partial))
+    partial: Boolean(result?.partial)
   }
 }

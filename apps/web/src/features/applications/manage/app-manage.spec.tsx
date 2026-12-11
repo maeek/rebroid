@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { fireEvent, render as renderTree, screen, within, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { previewApp } from '@/features/applications/detail/app-resource-preview-data'
 import { useApplicationViewerApp } from '@/features/applications/detail/application-viewer-context'
@@ -13,9 +14,12 @@ import {
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { optimizeIconFile } from '@/shared/model/media/icon-metadata'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { AppManage } from './app-manage'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { AndroidApplication } from '@/shared/contracts/application'
+
+const render = (ui: ReactElement) => renderTree(ui, { wrapper: QueryClientWrapper })
 
 vi.mock('@/lib/http/bff', { spy: true })
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))

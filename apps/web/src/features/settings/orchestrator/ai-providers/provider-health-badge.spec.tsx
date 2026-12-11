@@ -1,8 +1,13 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render as renderTree, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as actions from '@/server/orchestrator/settings/actions'
 import { ProviderHealthBadge } from './provider-health-badge'
 import type { AutomationAiProvider, AutomationAiProviderHealth } from '@/shared/contracts/ai-provider'
+
+let queryClient: QueryClient
+const render = (ui: ReactNode) => renderTree(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
 
 vi.mock('@/server/orchestrator/settings/actions', () => ({
   checkAutomationAiProviderHealthAction: vi.fn()
@@ -42,6 +47,7 @@ const okHealth = (providerId: string): AutomationAiProviderHealth => ({
 
 describe('ProviderHealthBadge', () => {
   beforeEach(() => {
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     vi.mocked(actions.checkAutomationAiProviderHealthAction).mockReset()
   })
 

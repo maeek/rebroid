@@ -4,16 +4,16 @@ import { useRef, useState } from 'react'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
+import { deleteUsersAction, setUsersDisabledAction } from '@/server/users/actions/bulk-account-actions'
 import { deleteUserAction } from '@/server/users/actions/delete-user-action'
-import { setUserDisabledAction } from '@/server/users/actions/set-user-disabled-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { StandardPage } from '@/shared/ui/page/page-layout'
 import { CreateUserDialog } from './components/create-user-dialog'
 import { PasswordPolicyDialog } from './components/password-policy-dialog'
 import { UsersGrid } from './components/users-grid'
+import { runAccountBulkAction } from './model/run-account-bulk-action'
 import type { UserListEntry, UserGroupOption } from '@/shared/contracts/auth-user'
 
 export const UsersSettings = ({
@@ -75,17 +75,10 @@ export const UsersSettings = ({
     try {
       let successTitle = disabled ? 'Selected users disabled' : 'Selected users enabled'
       if (changedUsers.length === 1) successTitle = disabled ? 'User disabled' : 'User enabled'
-      const { results, succeededIds } = await runBulkAction(
+      const { values: updatedUsers, succeededIds } = await runAccountBulkAction(
         changedUsers,
-        user => setUserDisabledAction(user.id, disabled),
+        ids => setUsersDisabledAction(ids, disabled),
         { successTitle, failureTitle: 'Some users could not be updated' }
-      )
-      const updatedUsers = new Map(
-        results.flatMap(result => {
-          if (result.status !== 'fulfilled' || !result.value.ok) return []
-          const user = result.value.data
-          return [[user.id, user] as const]
-        })
       )
       setUsers(current => current.map(user => updatedUsers.get(user.id) ?? user))
       deselect(succeededIds)
@@ -101,7 +94,7 @@ export const UsersSettings = ({
     if (targets.length === 0) return
     setBusyUserId('bulk')
     try {
-      const { succeededIds: deletedIds } = await runBulkAction(targets, user => deleteUserAction(user.id), {
+      const { succeededIds: deletedIds } = await runAccountBulkAction(targets, deleteUsersAction, {
         successTitle: 'Selected users deleted',
         failureTitle: 'Some users could not be deleted'
       })

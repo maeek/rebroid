@@ -21,53 +21,71 @@ import { AiPromptComposer } from '@/shared/ui/ai/ai-prompt-composer'
 import type { AiDraftLogItem, AiDraftStatus } from './use-automation-ai-draft'
 import type { AutomationAiModelCatalogProvider } from '@/shared/contracts/ai-provider'
 
-export const AiDraftDialog = ({
-  open,
-  busy,
-  catalog,
-  catalogStatus,
-  canManageAi,
-  draftError,
-  clarificationAnswer,
-  clarificationQuestion,
-  draftLog,
-  draftStatus,
-  hasDraftResult,
-  providerId,
-  modelId,
-  prompt,
-  onApplyDraft,
-  onCancelDraft,
-  onDraft,
-  onClarificationAnswerChange,
-  onSelectModel,
-  onOpenChange,
-  onPromptChange,
-  onSubmitClarification
-}: {
-  open: boolean
-  busy: boolean
+/** The planner models offered for drafting and the one chosen. */
+export type AiDraftModelChoice = {
   catalog: AutomationAiModelCatalogProvider[]
-  catalogStatus: 'loading' | 'ready' | 'error'
-  canManageAi: boolean
-  draftError: string | null
-  clarificationAnswer: string
-  clarificationQuestion: string | null
-  draftLog: AiDraftLogItem[]
-  draftStatus: AiDraftStatus
-  hasDraftResult: boolean
+  status: 'loading' | 'ready' | 'error'
   providerId: string
   modelId: string
+  onSelect: (providerId: string, modelId: string) => void
+}
+
+/** The prompt, the drafting run and its result. */
+export type AiDraftRun = {
   prompt: string
-  onApplyDraft: () => void
-  onCancelDraft: () => void
-  onDraft: () => void
-  onClarificationAnswerChange: (answer: string) => void
-  onSelectModel: (providerId: string, modelId: string) => void
-  onOpenChange: (open: boolean) => void
   onPromptChange: (prompt: string) => void
-  onSubmitClarification: () => void
+  status: AiDraftStatus
+  log: AiDraftLogItem[]
+  error: string | null
+  hasResult: boolean
+  onGenerate: () => void
+  onCancel: () => void
+  onApply: () => void
+}
+
+/** A question the planner asked before it can finish the draft. */
+export type AiDraftClarification = {
+  question: string | null
+  answer: string
+  onAnswerChange: (answer: string) => void
+  onSubmit: () => void
+}
+
+export const AiDraftDialog = ({
+  open,
+  onOpenChange,
+  busy,
+  canManageAi,
+  models,
+  draft,
+  clarification
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  busy: boolean
+  canManageAi: boolean
+  models: AiDraftModelChoice
+  draft: AiDraftRun
+  clarification: AiDraftClarification
 }) => {
+  const { catalog, status: catalogStatus, providerId, modelId, onSelect: onSelectModel } = models
+  const {
+    prompt,
+    onPromptChange,
+    status: draftStatus,
+    log: draftLog,
+    error: draftError,
+    hasResult: hasDraftResult,
+    onGenerate: onDraft,
+    onCancel: onCancelDraft,
+    onApply: onApplyDraft
+  } = draft
+  const {
+    question: clarificationQuestion,
+    answer: clarificationAnswer,
+    onAnswerChange: onClarificationAnswerChange,
+    onSubmit: onSubmitClarification
+  } = clarification
   const selectedProvider = catalog.find(provider => provider.id === providerId) ?? catalog[0]
   const selectedModel = selectCatalogModel(selectedProvider, modelId, 'planner')
   const running = draftStatus === 'running'

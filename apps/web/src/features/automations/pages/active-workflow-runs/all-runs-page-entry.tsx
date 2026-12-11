@@ -4,8 +4,8 @@ import { searchWorkflowRunHistory } from '@/server/orchestrator/automations/run-
 import { listWorkflowDeviceNames } from '@/server/orchestrator/automations/workflow-device-options'
 import { requireFeature } from '@/server/orchestrator/features'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
+import { historyQueryFromSearchParams, type WorkflowGridSearchParams } from '@/shared/model/workflow-grid-query'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
-import { historyQueryFromSearchParams, type WorkflowGridSearchParams } from '../workflow-grid-query'
 import { AllRunsContent } from './all-runs-content'
 
 export async function AllRunsPageEntry({ searchParams }: { searchParams: Promise<WorkflowGridSearchParams> }) {

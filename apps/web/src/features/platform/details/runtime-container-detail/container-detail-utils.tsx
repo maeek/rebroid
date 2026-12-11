@@ -51,8 +51,15 @@ const durationUnits: [unit: string, seconds: number][] = [
   ['s', 1]
 ]
 
-/** Two most significant units, such as "2h 14m" or "3d 4h". */
-export const formatUptime = (milliseconds: number) => {
+/**
+ * Two most significant units, such as "2h 14m" or "3d 4h". At minute resolution, for a clock that only ticks each
+ * minute, seconds are dropped and anything shorter reads "<1m".
+ */
+export const formatUptime = (milliseconds: number, resolution: 'seconds' | 'minutes' = 'seconds'): string => {
+  if (resolution === 'minutes') {
+    if (milliseconds < 60_000) return '<1m'
+    return formatUptime(Math.floor(milliseconds / 60_000) * 60_000)
+  }
   let remaining = Math.max(0, Math.floor(milliseconds / 1000))
   const parts: string[] = []
   for (const [unit, size] of durationUnits) {

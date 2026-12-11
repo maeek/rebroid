@@ -1,10 +1,14 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { fireEvent, render as renderTree, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { runScheduledTaskNowAction, updateScheduledTaskAction } from '@/server/orchestrator/scheduled-tasks/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { ScheduledTasksPage } from './scheduled-tasks-page'
 import { schedulerPreviewActions, schedulerPreviewTasks } from './scheduled-tasks-preview'
+
+const render = (ui: ReactElement) => renderTree(ui, { wrapper: QueryClientWrapper })
 
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 

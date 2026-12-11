@@ -414,6 +414,38 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
       {hasInventory ? (
         <DataGridWorkspace
           renderPage={renderPage}
+          search={{
+            value: params.get('q') ?? '',
+            items: searchDevices,
+            placeholder: 'Search devices',
+            label: 'Search by device name, APK, or package',
+            onChange: value => change('q', value),
+            onSubmit: value => change('q', value)
+          }}
+          filter={{
+            button: { label: 'Filter & sort' },
+            title: 'Filter and sort devices',
+            description: 'Changes apply immediately.',
+            content: filterDefinitions.map(filter => (
+              <GalleryChoices
+                key={filter.param}
+                label={filter.label}
+                value={filter.value}
+                choices={filter.choices as Record<string, string>}
+                disabled={false}
+                onChange={value => change(filter.param, value)}
+              />
+            )),
+            active: filterDefinitions
+              .filter(filter => filter.value !== 'all' && filter.param !== 'sort' && filter.param !== 'view')
+              .map(filter => ({
+                id: filter.param,
+                label: filter.label,
+                value: (filter.choices as Record<string, string>)[filter.value] ?? filter.value,
+                onRemove: () => change(filter.param, 'all')
+              })),
+            onReset: () => resetFilters()
+          }}
           refresh={
             <PlatformPageRefreshButton
               label='Refresh devices'
@@ -422,35 +454,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
               onRefresh={() => retry(() => router.refresh())}
             />
           }
-          search={params.get('q') ?? ''}
-          searchItems={searchDevices}
-          searchPlaceholder='Search devices'
-          searchLabel='Search by device name, APK, or package'
-          onSearchChange={value => change('q', value)}
-          onSearch={value => change('q', value)}
           toolbarLayout='compact'
-          filterButton={{ label: 'Filter & sort' }}
-          filterTitle='Filter and sort devices'
-          filterDescription='Changes apply immediately.'
-          filters={filterDefinitions.map(filter => (
-            <GalleryChoices
-              key={filter.param}
-              label={filter.label}
-              value={filter.value}
-              choices={filter.choices as Record<string, string>}
-              disabled={false}
-              onChange={value => change(filter.param, value)}
-            />
-          ))}
-          activeFilters={filterDefinitions
-            .filter(filter => filter.value !== 'all' && filter.param !== 'sort' && filter.param !== 'view')
-            .map(filter => ({
-              id: filter.param,
-              label: filter.label,
-              value: (filter.choices as Record<string, string>)[filter.value] ?? filter.value,
-              onRemove: () => change(filter.param, 'all')
-            }))}
-          onResetFilters={() => resetFilters()}
         >
           <div
             aria-label='Device results'

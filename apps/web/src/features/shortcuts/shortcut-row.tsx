@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,8 @@ import {
 } from '@/components/ui/dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
+import { useHydrated } from '@/hooks/use-hydrated'
+import { useValueChange } from '@/hooks/use-value-change'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
@@ -93,11 +95,18 @@ export function ShortcutRow({
 }) {
   const router = useRouter()
   const storageKey = JSON.stringify(['workflow-shortcut', ownerId, shortcut.id, shortcut.revision])
-  const [invocation, setInvocation] = useState<Invocation | null>(null)
+  const hydrated = useHydrated()
+  // The last invocation lives in browser storage, which is only readable after hydration.
+  const stored = useMemo(() => (hydrated ? readInvocation(storageKey) : null), [hydrated, storageKey])
+  const [local, setLocal] = useState<{ storageKey: string; invocation: Invocation | null }>()
+  const invocation = local?.storageKey === storageKey ? local.invocation : stored
+  const setInvocation = (next: Invocation | null) => setLocal({ storageKey, invocation: next })
   const [pending, setPending] = useState(false)
   const [review, setReview] = useState<ShortcutInputReview>()
   const runButton = useRef<HTMLButtonElement>(null)
-  const [error, setError] = useState('')
+  const [actionError, setError] = useState('')
+  const interrupted = local?.storageKey !== storageKey && stored !== null && !stored.runId
+  const error = actionError || (interrupted ? 'The last request was interrupted. Tap again to check it.' : '')
   const [revoked, setRevoked] = useState(false)
   const [needsConnection, setNeedsConnection] = useState(false)
   const [snapshot, setSnapshot] = useState<{ id: string; status: AutomationRunStatus }>()
@@ -134,15 +143,13 @@ export function ShortcutRow({
       }
     }
   })
-  useEffect(() => {
-    const stored = readInvocation(storageKey)
-    // The last invocation lives in browser storage, which is only readable after hydration.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setInvocation(stored)
+  useValueChange([storageKey], () => {
     setRevoked(false)
     setReview(undefined)
     setNeedsConnection(false)
-    setError(stored && !stored.runId ? 'The last request was interrupted. Tap again to check it.' : '')
+    setError('')
+  })
+  useEffect(() => {
     origin.current = null
   }, [storageKey])
   // A later interaction takes precedence over a delayed viewer handoff.

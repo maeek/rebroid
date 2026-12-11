@@ -78,5 +78,5 @@ it('only removes an endpoint after confirmation and can save an empty allowlist'
   fireEvent.click(screen.getByRole('button', { name: 'Remove access' }))
   expect(await screen.findByText('No addresses are allowed yet.')).toBeVisible()
   expect(updatePolicy).toHaveBeenCalledWith({ revision: 1, endpoints: [] })
-  expect(screen.getByRole('status')).toHaveTextContent(`${endpoint} removed from the allowlist.`)
+  expect(screen.getByText(`${endpoint} removed from the allowlist.`)).toHaveAttribute('role', 'status')
 })
