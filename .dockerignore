@@ -37,3 +37,13 @@ deploy/docker-images
 !**/.env.example
 **/npm-debug.log
 apps/gapps-patcher/fixtures
+# Tests, benchmarks and docs are not part of any image. Keep jest.config.ts:
+# it sets the orchestrator's output root.
+**/*.md
+**/*.spec.ts
+**/*.spec.tsx
+**/*.test.mjs
+apps/*/e2e
+apps/*/benchmarks
+apps/*/.vitest
+apps/*/.impeccable

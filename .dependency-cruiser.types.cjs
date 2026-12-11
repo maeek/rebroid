@@ -2,7 +2,7 @@ const base = require('./.dependency-cruiser.cjs')
 
 module.exports = {
   forbidden: base.forbidden.filter(rule =>
-    ['no-web-shared-ui-to-feature', 'no-web-shared-ui-to-server', 'no-web-shared-model-to-server'].includes(rule.name)
+    ['no-web-shared-to-feature', 'no-web-shared-ui-to-server', 'no-web-shared-model-to-server'].includes(rule.name)
   ),
   options: {
     ...base.options,

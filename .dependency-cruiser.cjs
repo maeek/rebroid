@@ -27,7 +27,6 @@ const orchestratorDomains = [
   "docker-maintenance",
   "health",
   "metrics",
-  "network-isolation",
   "network-policy",
   "scheduled-tasks",
   "settings",
@@ -115,9 +114,34 @@ module.exports = {
       },
     },
     {
-      name: "no-web-shared-ui-to-feature",
+      name: "display-sidecar-shared-is-a-leaf",
       severity: "error",
-      from: { path: "^apps/web/src/shared/ui/" },
+      from: { path: "^apps/display-sidecar/src/modules/shared/" },
+      to: { path: "^apps/display-sidecar/src/modules/(?!shared/)" },
+    },
+    {
+      // scrcpy may reuse the viewer's browser-safe codec helpers only.
+      name: "display-sidecar-lower-modules-do-not-import-display",
+      severity: "error",
+      from: {
+        path: "^apps/display-sidecar/src/modules/(adb|external-adb|health|scrcpy|shared)/",
+      },
+      to: {
+        path: "^apps/display-sidecar/src/modules/display/(?!viewer/src/)",
+      },
+    },
+    {
+      name: "display-sidecar-viewer-is-browser-only",
+      severity: "error",
+      from: { path: "^apps/display-sidecar/src/modules/display/viewer/src/" },
+      to: {
+        path: "^apps/display-sidecar/src/(?!modules/display/viewer/src/)",
+      },
+    },
+    {
+      name: "no-web-shared-to-feature",
+      severity: "error",
+      from: { path: "^apps/web/src/shared/" },
       to: { path: "^apps/web/src/features/" },
     },
     {
