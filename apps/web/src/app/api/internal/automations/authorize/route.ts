@@ -1,3 +1,4 @@
+import { allowBroadEgressHeader } from '@rebroid/core/access/headers'
 import { runtimeQuotaHeaderValues, runtimeQuotaHeaders } from '@rebroid/core/android/runtime-quota'
 import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/core/automation/ai-run'
 import { z } from 'zod'
@@ -44,7 +45,7 @@ export const POST = async (request: Request) => {
         'x-request-id': requestId,
         [runtimeQuotaHeaders.maxOpenApps]: 'unlimited',
         ...runtimeQuotaHeaderValues({ maxOpenApps, maxSessionSeconds }),
-        'x-rebroid-allow-broad-egress': String(canUseInternet),
+        [allowBroadEgressHeader]: String(canUseInternet),
         ...(defaultAiCapabilities === undefined
           ? {}
           : { [AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER]: defaultAiCapabilities.join(',') })

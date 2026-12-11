@@ -24,11 +24,12 @@ export default defineConfig({
       reporter: ['json-summary', 'lcov', 'text'],
       include: ['src/**/*.{js,jsx,ts,tsx}'],
       exclude: ['src/**/*.d.ts', 'src/test/**'],
+      // A few points under the measured totals (about 69/63/61/71), so coverage cannot quietly erode.
       thresholds: {
-        statements: 27,
-        branches: 25,
-        functions: 23,
-        lines: 28
+        statements: 65,
+        branches: 60,
+        functions: 58,
+        lines: 68
       }
     },
     projects: [

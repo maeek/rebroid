@@ -38,7 +38,6 @@ import { AutomationTriggersPreview } from '@/features/automations/automations-pa
 import { ActiveWorkflowRunsPage } from '@/features/automations/pages/active-workflow-runs/active-workflow-runs-page'
 import { AllRunsContent, AllRunsLoading } from '@/features/automations/pages/active-workflow-runs/all-runs-content'
 import { WebhooksPage, WebhooksPageSkeleton } from '@/features/automations/pages/webhooks/page'
-import { historyQueryFromSearchParams } from '@/features/automations/pages/workflow-grid-query'
 import { PlatformOverviewPageClient } from '@/features/platform/components/platform-overview-page-client'
 import {
   OverviewLandingSkeleton,
@@ -98,6 +97,7 @@ import {
   shortcutsCollapsedCookie,
   sidebarCollapsedCookie
 } from '@/shared/model/settings/sidebar-preference'
+import { historyQueryFromSearchParams } from '@/shared/model/workflow-grid-query'
 import { ActionFeedbackPreview } from '@/shared/testing/action-feedback-preview'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { previewWorkflow, previewWorkflowGridRow } from '@/shared/testing/automation-preview'
@@ -105,12 +105,10 @@ import { DataGridPerformancePreview } from '@/shared/testing/data-grid-performan
 import { FeedbackPreview } from '@/shared/testing/feedback-preview'
 import { FieldFeedbackPreview } from '@/shared/testing/field-feedback-preview'
 import { ImmediateFeedbackPreview } from '@/shared/testing/immediate-feedback-preview'
-import { InteractionPolishPreview } from '@/shared/testing/interaction-polish-preview'
 import { PageFailurePreview } from '@/shared/testing/page-failure-preview'
-import { ReorderRefreshDisclosurePreview } from '@/shared/testing/reorder-refresh-disclosure-preview'
 import { ResourceNavigationPreview } from '@/shared/testing/resource-navigation-preview'
 import { SearchMenuLogPreview } from '@/shared/testing/search-menu-log-preview'
-import { WorkspaceSearchPreview } from '@/shared/testing/workspace-search-preview'
+import { InteractionPolishPreview } from './interaction-polish-preview'
 import {
   AppActivityPreview,
   AuditLogPreview,
@@ -120,6 +118,8 @@ import {
   ResourceChartsPreview,
   UsersListPreview
 } from './preview-compositions'
+import { ReorderRefreshDisclosurePreview } from './reorder-refresh-disclosure-preview'
+import { WorkspaceSearchPreview } from './workspace-search-preview'
 
 export const dynamic = 'force-dynamic'
 

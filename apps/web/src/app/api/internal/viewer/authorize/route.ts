@@ -1,3 +1,4 @@
+import { viewerAuthorizationHeaders } from '@rebroid/core/access/headers'
 import { z } from 'zod'
 import { isCurrentAccountSession } from '@/server/auth/account-sessions'
 import { getCurrentSessionIdentity, getCurrentUser } from '@/server/auth/authorization'
@@ -16,7 +17,7 @@ const targetSchema = z.object({
 
 export const GET = async (request: Request) => {
   const headers = { 'Cache-Control': 'no-store' }
-  const kind = request.headers.get('x-rebroid-viewer-kind')
+  const kind = request.headers.get(viewerAuthorizationHeaders.kind)
   const external = kind === 'external'
   const viewerKind = external ? 'external' : 'managed'
   if (!(external ? hasExternalViewerSecret : hasInternalSecret)(request.headers) || (kind !== null && !external)) {
@@ -24,9 +25,9 @@ export const GET = async (request: Request) => {
   }
 
   const target = targetSchema.safeParse({
-    appId: request.headers.get('x-rebroid-viewer-app'),
-    runtimeId: request.headers.get('x-rebroid-viewer-runtime'),
-    ownerUserId: request.headers.get('x-rebroid-viewer-owner')
+    appId: request.headers.get(viewerAuthorizationHeaders.app),
+    runtimeId: request.headers.get(viewerAuthorizationHeaders.runtime),
+    ownerUserId: request.headers.get(viewerAuthorizationHeaders.owner)
   })
   if (!target.success || z.uuid().safeParse(target.data.runtimeId).success !== external) {
     return new Response(null, { status: 403, headers })

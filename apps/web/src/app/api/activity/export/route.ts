@@ -1,8 +1,7 @@
 import { NextRequest } from 'next/server'
 import { recordAuditEvent } from '@/server/audit/events'
 import { auditEventsToCsv, auditFiltersFromSearchParams, auditSortFromSearchParams } from '@/server/audit/query'
-import { getCurrentUser } from '@/server/auth/authorization'
-import { PublicActionError } from '@/server/errors/public-action-error'
+import { requireAdmin } from '@/server/auth/authorization'
 import { runResponseRouteHandler } from '@/server/http/route-handler'
 import { exportAuditEvents } from '@/server/persistence/audit-repository'
 
@@ -10,11 +9,7 @@ export const dynamic = 'force-dynamic'
 
 export const GET = (request: NextRequest) =>
   runResponseRouteHandler(async () => {
-    const user = await getCurrentUser('api')
-    if (!user.isPlatformAdmin) {
-      throw new PublicActionError('Administrator access is required.', { code: 'forbidden', status: 403 })
-    }
-
+    const user = await requireAdmin('api')
     const searchParams = Object.fromEntries(
       [...new Set(request.nextUrl.searchParams.keys())].map(key => [key, request.nextUrl.searchParams.getAll(key)])
     )

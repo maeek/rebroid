@@ -531,6 +531,17 @@
   --shadow-floating-control: var(--elevation-floating-control);
   --shadow-emphasis: var(--elevation-emphasis);
   --spacing-form-column: 2rem;
+  /* Compact labels: tab captions, count badges and chart axes. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  /* Initials inside small app icons. */
+  --text-3xs: 0.625rem;
+  --text-3xs--line-height: 0.75rem;
+  /* Monospace output, matching the 13px code editor and terminal. */
+  --text-code: 0.8125rem;
+  --text-code--line-height: 1.3125rem;
+  /* Small phones, such as 375px-wide devices, sit below this width. */
+  --breakpoint-xs: 23.75rem;
 }
 
 @layer base {

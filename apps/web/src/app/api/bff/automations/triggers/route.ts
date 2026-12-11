@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import { workflowGridQueryFromSearchParams } from '@/features/automations/pages/workflow-grid-query'
 import { runRouteHandler } from '@/server/http/route-handler'
 import { parseRouteInput } from '@/server/http/route-input'
 import { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { requireFeature } from '@/server/orchestrator/features'
 import { validatedSearchParam } from '@/shared/model/search-params'
+import { workflowGridQueryFromSearchParams } from '@/shared/model/workflow-grid-query'
 import type { AutomationTriggersGridQuery } from '@/shared/contracts/automation'
 
 const querySchema = z.record(z.string().max(64), z.string().max(500)).refine(params => Object.keys(params).length <= 20)

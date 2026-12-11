@@ -16,7 +16,20 @@ const multipartEnd = encoder.encode('\r\n--fixture--\r\n')
 
 const startUpload = (processing: Promise<void> = Promise.resolve(), path = '/api/apks/upload') => {
   const forwarded = Promise.withResolvers<Request>()
-  const uploaded = { id: 'apk-1', originalName: 'fixture.apk' }
+  const uploaded = {
+    id: 'apk-1',
+    ownerUserId: null,
+    isShared: true,
+    originalName: 'fixture.apk',
+    sha256: 'a'.repeat(64),
+    sizeBytes: 1024,
+    extractedIconDataUrl: null,
+    displayName: null,
+    packageName: null,
+    googlePlayServices: { status: 'not_required', evidence: [] },
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z'
+  }
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init: RequestInit) => {

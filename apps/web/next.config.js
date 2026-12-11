@@ -3,6 +3,11 @@ const allowedDevOrigins = (process.env.NEXT_ALLOWED_DEV_ORIGINS || '')
   .map(origin => origin.trim())
   .filter(Boolean)
 
+// The skeleton contract route (`app/skeleton-contract-test/page.e2e.tsx`) renders test fixtures for the
+// Playwright suite. Only builds made with ENABLE_SKELETON_CONTRACT_ROUTE=1 compile it, so production
+// builds ship neither the route nor the fixtures it imports.
+const includeTestRoutes = process.env.ENABLE_SKELETON_CONTRACT_ROUTE === '1'
+
 /**
  * @type {import('next').NextConfig}
  */
@@ -15,7 +20,10 @@ const nextConfig = {
   logging: { serverFunctions: false, incomingRequests: { ignore: [/^\/hooks\//] } },
   allowedDevOrigins,
   output: 'standalone',
-  // Compile @rebroid/core from its TypeScript source; the web app needs no package build.
+  pageExtensions: [...(includeTestRoutes ? ['e2e.tsx'] : []), 'tsx', 'ts', 'jsx', 'js'],
+  // Compile @rebroid/core from its TypeScript source through the `@rebroid/source` export
+  // condition, so the web app needs no package build. Turbopack cannot add export
+  // conditions, so `next build` and `next dev` (see dev.sh) both run with --webpack.
   transpilePackages: ['@rebroid/core'],
   webpack: config => {
     config.resolve.conditionNames = ['@rebroid/source', ...(config.resolve.conditionNames ?? ['...'])]

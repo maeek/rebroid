@@ -1,3 +1,4 @@
+import type { ReactElement, ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import ExternalDeviceLayout from '@/app/(protected)/(standard)/devices/external/layout'
 import ExternalAdbPage from '@/app/(protected)/(standard)/platform/external-adb/page'
@@ -23,7 +24,11 @@ vi.mock('@/features/settings/casting/pages/external-adb/page-entry', () => ({ Ex
 describe('feature-gated routes', () => {
   it('blocks direct Devices routes when the feature is absent', async () => {
     vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce({ revision: 1, features: [] })
-    await expect(ExternalDeviceLayout({ children: 'Device registration' })).rejects.toThrow('not-found')
+    // The layout streams its feature check behind a Suspense boundary; run the gate it renders.
+    const gate = (ExternalDeviceLayout({ children: 'Device registration' }).props as { children: ReactElement })
+      .children
+    const renderGate = gate.type as (props: unknown) => Promise<ReactNode>
+    await expect(renderGate(gate.props)).rejects.toThrow('not-found')
   })
 
   it.each([

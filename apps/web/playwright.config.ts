@@ -14,6 +14,7 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } }
   ],
+  // Serves a build made with ENABLE_SKELETON_CONTRACT_ROUTE=1, which compiles the fixture route.
   webServer: {
     command: 'pnpm start',
     env: {

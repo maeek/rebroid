@@ -23,7 +23,8 @@ if [ "${REBROID_KEEP_NEXTAUTH_URL:-false}" != "true" ]; then
   unset NEXTAUTH_URL AUTH_URL
 fi
 
-set -- next dev --experimental-https --hostname "$DEV_HOST" -p "$PORT"
+# Webpack, like `next build`, resolves @rebroid/core from source; Turbopack would read its unbuilt dist.
+set -- next dev --webpack --experimental-https --hostname "$DEV_HOST" -p "$PORT"
 if [ -n "${DEV_HTTPS_KEY:-}${DEV_HTTPS_CERT:-}" ]; then
   : "${DEV_HTTPS_KEY:?Set DEV_HTTPS_KEY with DEV_HTTPS_CERT}"
   : "${DEV_HTTPS_CERT:?Set DEV_HTTPS_CERT with DEV_HTTPS_KEY}"
