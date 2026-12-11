@@ -11,13 +11,20 @@ import {
 import {
   AndroidAppLifecycleJob,
   AndroidAppLifecycleJobKind,
-} from '../../lifecycle/entities/android-app-lifecycle-job.entity';
+} from '../../persistence/android-app-lifecycle-job.entity';
+import { AndroidApplicationsRepository } from '../../persistence/android-applications.repository';
+import { LifecycleJobsRepository } from '../../persistence/lifecycle-jobs.repository';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
 import { InitializeSqliteSchema1800000009000 } from '../../../database/migrations/1800000009000-initialize-sqlite-schema';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { ExternalAndroidDeviceDto } from './external-android-device.dto';
 import { ExternalAndroidDevice } from './external-android-device.entity';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
+import { ExternalDeviceAttempts } from './external-device-attempts.service';
+import { ExternalDeviceOperationLock } from './external-device-operation-lock';
+import { ExternalDevicePolicyService } from './external-device-policy.service';
+import { ExternalDevicesRepository } from './external-devices.repository';
+import { ExternalDevicesSweeper } from './external-devices-sweeper.service';
 
 describe('external device enrollment', () => {
   const admin = { userId: 'admin', administrator: true };
@@ -32,8 +39,16 @@ describe('external device enrollment', () => {
   });
   let db: DataSource;
   let service: ExternalAndroidDevicesService;
+  let sweeper: ExternalDevicesSweeper;
   let config: ConfigService;
   const externalEnabled = jest.fn();
+  const quotaEnabled = jest.fn();
+  const inactivitySeconds = jest.fn();
+  const features = {
+    isEnabled: (key: string) =>
+      key === 'feature.resource-quota' ? quotaEnabled() : externalEnabled(),
+    assertEnabled: jest.fn(),
+  };
   const broker = {
     enabled: true,
     listCandidates: jest.fn(),
@@ -52,9 +67,44 @@ describe('external device enrollment', () => {
     listViewers: jest.fn(),
   };
 
+  const createServices = (settings: object) => {
+    const devices = new ExternalDevicesRepository(
+      db.getRepository(ExternalAndroidDevice),
+    );
+    const client = broker as unknown as ExternalAdbBrokerClient;
+    const policy = new ExternalDevicePolicyService(
+      devices,
+      client,
+      config,
+      features as never,
+      settings as never,
+    );
+    const attempts = new ExternalDeviceAttempts(devices, client);
+    const lock = new ExternalDeviceOperationLock();
+    service = new ExternalAndroidDevicesService(
+      devices,
+      client,
+      policy,
+      attempts,
+      lock,
+      features as never,
+    );
+    sweeper = new ExternalDevicesSweeper(
+      devices,
+      client,
+      policy,
+      attempts,
+      lock,
+      features as never,
+      settings as never,
+    );
+  };
+
   beforeEach(async () => {
     jest.resetAllMocks();
     externalEnabled.mockReturnValue(true);
+    quotaEnabled.mockReturnValue(true);
+    inactivitySeconds.mockReturnValue(0);
     broker.checkReadiness.mockResolvedValue({
       externalAdb: { usb: 'not_configured' },
     });
@@ -74,16 +124,13 @@ describe('external device enrollment', () => {
     config = new ConfigService({
       app: { externalAdb: { tcpEndpoints: [endpoint] } },
     });
-    service = new ExternalAndroidDevicesService(
-      db.getRepository(ExternalAndroidDevice),
-      broker as unknown as ExternalAdbBrokerClient,
-      config,
-      {
-        isEnabled: (key: string) =>
-          key === 'feature.resource-quota' || externalEnabled(),
-        assertEnabled: jest.fn(),
-      } as never,
-    );
+    createServices({
+      getSettings: async () => ({
+        defaultInactivityTimeoutSeconds: inactivitySeconds(),
+      }),
+      readExternalAdbTcpPolicy: async () => undefined,
+      readExternalDeviceTrustPolicy: async () => undefined,
+    });
   });
 
   afterEach(async () => db.destroy());
@@ -283,7 +330,7 @@ describe('external device enrollment', () => {
     await expect(service.connect(device.id, owner)).rejects.toThrow(
       'External ADB is disabled',
     );
-    await service.synchronize();
+    await sweeper.synchronize();
     expect(broker.detach).toHaveBeenCalledWith(device.id, connected.attemptId);
     await expect(service.get(device.id, owner)).resolves.toMatchObject({
       attemptId: null,
@@ -314,7 +361,7 @@ describe('external device enrollment', () => {
       .getRepository(ExternalAndroidDevice)
       .update(device.id, { lastActivityAt: new Date(Date.now() - 11_000) });
 
-    await service.synchronize();
+    await sweeper.synchronize();
 
     expect(broker.detach).toHaveBeenCalledWith(device.id, connected.attemptId);
     await expect(service.get(device.id, owner)).resolves.toMatchObject({
@@ -324,6 +371,66 @@ describe('external device enrollment', () => {
         failure: 'attempt_expired',
         attachmentId: null,
       },
+    });
+  });
+
+  it('detaches a verified attachment idle past the default inactivity timeout', async () => {
+    inactivitySeconds.mockReturnValue(10);
+    quotaEnabled.mockReturnValue(false);
+    const device = await service.register(makeInput(), ownerEnroller);
+    broker.connect.mockImplementation(
+      async (_id: string, attemptId: string) => ({
+        state: 'awaiting_verification',
+        attemptId,
+        attachmentId: null,
+        failure: null,
+        observedAt: null,
+      }),
+    );
+    const connected = await service.connect(device.id, owner);
+    broker.verify.mockResolvedValue({
+      ...connected.connection,
+      state: 'ready',
+      attachmentId: randomUUID(),
+    });
+    broker.detach.mockResolvedValue({ detached: true });
+    await service.verify(device.id, connected.attemptId!, 'challenge', admin);
+    await db
+      .getRepository(ExternalAndroidDevice)
+      .update(device.id, { lastActivityAt: new Date(Date.now() - 11_000) });
+
+    await sweeper.synchronize();
+
+    expect(broker.detach).toHaveBeenCalledWith(device.id, connected.attemptId);
+    await expect(service.get(device.id, owner)).resolves.toMatchObject({
+      attemptId: null,
+      connection: { state: 'offline', failure: 'attempt_expired' },
+    });
+  });
+
+  it('enforces the open-device limit only while resource quotas are enabled', async () => {
+    const device = await service.register(makeInput(), ownerEnroller);
+    broker.connect.mockImplementation(
+      async (_id: string, attemptId: string) => ({
+        state: 'awaiting_verification',
+        attemptId,
+        attachmentId: null,
+        failure: null,
+        observedAt: null,
+      }),
+    );
+
+    await expect(service.connect(device.id, owner, 0)).rejects.toMatchObject({
+      response: { code: 'open_app_quota_exceeded' },
+    });
+    expect(broker.connect).not.toHaveBeenCalled();
+    await expect(service.get(device.id, owner)).resolves.toMatchObject({
+      attemptId: null,
+    });
+
+    quotaEnabled.mockReturnValue(false);
+    await expect(service.connect(device.id, owner, 0)).resolves.toMatchObject({
+      connection: { state: 'awaiting_verification' },
     });
   });
 
@@ -346,6 +453,8 @@ describe('external device enrollment', () => {
       { appendLifecycle: jest.fn() } as never,
       { isEnabled: () => true } as never,
       {} as never,
+      new AndroidApplicationsRepository(db.getRepository(AndroidApplication)),
+      new LifecycleJobsRepository(),
     );
     broker.connect.mockImplementation(
       async (_id: string, attemptId: string) => ({
@@ -439,7 +548,7 @@ describe('external device enrollment', () => {
     expect(
       (await service.get(device.id, owner)).connection.displaySize,
     ).toEqual(displaySize);
-    await service.onModuleInit();
+    await sweeper.onModuleInit();
     expect(
       (await service.get(device.id, owner)).connection.displaySize,
     ).toEqual(displaySize);
@@ -547,22 +656,13 @@ describe('external device enrollment', () => {
 
     beforeEach(() => {
       policy = { enabled: true, days: 30 };
-      service = new ExternalAndroidDevicesService(
-        db.getRepository(ExternalAndroidDevice),
-        broker as unknown as ExternalAdbBrokerClient,
-        config,
-        {
-          isEnabled: (key: string) =>
-            key === 'feature.resource-quota' || externalEnabled(),
-          assertEnabled: jest.fn(),
-        } as never,
-        {
-          readExternalAdbTcpPolicy: async () => undefined,
-          readExternalDeviceTrustPolicy: async () => policy,
-          updateExternalDeviceTrustPolicy: async (next: typeof policy) =>
-            (policy = next),
-        } as never,
-      );
+      createServices({
+        getSettings: async () => ({ defaultInactivityTimeoutSeconds: 0 }),
+        readExternalAdbTcpPolicy: async () => undefined,
+        readExternalDeviceTrustPolicy: async () => policy,
+        updateExternalDeviceTrustPolicy: async (next: typeof policy) =>
+          (policy = next),
+      });
       broker.connect.mockImplementation(waiting);
       broker.verify.mockImplementation(ready);
       broker.verifyTrusted.mockImplementation(ready);

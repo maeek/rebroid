@@ -13,3 +13,11 @@ export const isTrustedExternalDevice = (
 ) =>
   Boolean(device.trustDigest) &&
   (!device.trustExpiresAt || device.trustExpiresAt.getTime() > now);
+
+/** Column values of a device without a remembered verification. */
+export const forgottenTrust = {
+  trustDigest: null,
+  trustedAt: null,
+  trustExpiresAt: null,
+  unattendedConnect: false,
+} as const;

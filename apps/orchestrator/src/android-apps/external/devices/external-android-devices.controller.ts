@@ -12,7 +12,6 @@ import {
   Post,
   Put,
   Query,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { ApiBody, ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
@@ -44,10 +43,11 @@ import {
   RememberExternalAndroidDeviceDto,
   VerifyExternalAndroidDeviceDto,
 } from './external-android-device.dto';
+import { ExternalAndroidDevicesService } from './external-android-devices.service';
 import {
-  ExternalAndroidDevicesService,
-  type ExternalDeviceActor,
-} from './external-android-devices.service';
+  externalDeviceActor,
+  type ExternalDeviceActorHeaders,
+} from './external-device-actor';
 
 const base = {
   name: z.string().trim().min(2).max(100),
@@ -87,19 +87,8 @@ const tcpPolicy = z.strictObject({
     .array(z.string().max(21).refine(isExternalAdbTcpAllowlistEntry))
     .max(maxExternalAdbTcpEndpoints),
 });
-type ActorHeaders = Record<string, string | string[] | undefined>;
-
-const actorFrom = (headers: ActorHeaders): ExternalDeviceActor => {
-  const userId = headers['x-rebroid-device-user'];
-  if (typeof userId !== 'string' || !userId || userId.length > 200)
-    throw new UnauthorizedException('External device account required.');
-  return {
-    userId,
-    administrator: headers['x-rebroid-device-admin'] === 'true',
-    canEnroll: headers['x-rebroid-device-enroll'] === 'true',
-    canUse: headers['x-rebroid-device-use'] === 'true',
-  };
-};
+type ActorHeaders = ExternalDeviceActorHeaders;
+const actorFrom = externalDeviceActor;
 
 function assertAdministrator(headers: ActorHeaders) {
   if (!actorFrom(headers).administrator)

@@ -30,7 +30,7 @@ export interface ExternalAutomationApplication {
   unattendedConnect?: boolean;
 }
 
-export interface ExternalAutomationConnection {
+interface ExternalAutomationConnection {
   attachmentId: string;
   /** Whether this request made the attachment, so the run should release it. */
   connected: boolean;
@@ -47,12 +47,12 @@ export type AndroidAutomationTarget =
   | ManagedAutomationTarget
   | (ExternalAutomationApplication & { attachmentId: string });
 
-export interface AndroidAutomationDisplaySession {
+interface AndroidAutomationDisplaySession {
   id: string;
   surfaceId: string;
 }
 
-export interface AndroidAutomationNetworkPolicyUpdate {
+interface AndroidAutomationNetworkPolicyUpdate {
   networkPolicyEnabled?: boolean;
   networkPolicyAllowCidrs?: string[];
 }
@@ -177,7 +177,7 @@ export type AndroidAutomationUiTextResult =
   | { status: 'found'; x: number; y: number }
   | { status: 'not_found' | 'hierarchy_unavailable' | 'tap_outcome_unknown' };
 
-export interface AndroidAutomationUiDumpAttempt {
+interface AndroidAutomationUiDumpAttempt {
   command: string;
   compressed: boolean;
   durationMs: number;

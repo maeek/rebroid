@@ -2,7 +2,7 @@ import type { OperationDeadline } from '../../common/operation-deadline';
 
 export const DEVICE_GUEST_SHELL = Symbol('DEVICE_GUEST_SHELL');
 
-export interface GuestCommandResult {
+interface GuestCommandResult {
   stdout: string;
   stderr: string;
   exitCode: number;

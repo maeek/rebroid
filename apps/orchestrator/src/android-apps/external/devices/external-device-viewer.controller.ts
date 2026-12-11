@@ -2,14 +2,12 @@ import {
   BadRequestException,
   Body,
   Controller,
-  ForbiddenException,
   Get,
   Headers,
   HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
-  UnauthorizedException,
 } from '@nestjs/common';
 import {
   ApiBody,
@@ -24,6 +22,7 @@ import {
   type ExternalDesktopMode,
 } from '@rebroid/android-application-core/android-device';
 import { z } from 'zod';
+import { externalDeviceUser } from './external-device-actor';
 import {
   ExternalDeviceViewerService,
   externalViewerDisplays,
@@ -115,13 +114,7 @@ class ExternalViewerLogcatDto {
   @ApiProperty() output!: string;
 }
 
-const ownerFrom = (id?: string, canUse?: string) => {
-  if (!id || id.length > 200)
-    throw new UnauthorizedException('External device owner required.');
-  if (canUse !== 'true')
-    throw new ForbiddenException('External device use permission is required.');
-  return id;
-};
+const ownerFrom = externalDeviceUser;
 
 @ApiTags('external-devices')
 @ApiHeader({ name: 'x-rebroid-device-user', required: true })
