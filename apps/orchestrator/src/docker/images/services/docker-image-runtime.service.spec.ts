@@ -1,7 +1,7 @@
 import Dockerode from 'dockerode';
 import { PassThrough, Readable } from 'node:stream';
 import type { DockerImageBuildRequest } from '../../contracts/docker-image-runtime.port';
-import type { DockerEngineService } from '../../docker-engine.service';
+import type { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerImageRuntimeService } from './docker-image-runtime.service';
 
 function buildFixture() {

@@ -1,5 +1,5 @@
 import Dockerode from 'dockerode';
-import { PlatformContainer } from '../../docker.types';
+import { PlatformContainer } from '../docker.types';
 
 export const platformContainerFromInfo = (
   container: Dockerode.ContainerInfo,

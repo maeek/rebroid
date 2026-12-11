@@ -1,6 +1,6 @@
 import type { DockerNetworkAttachmentTimings } from '../../contracts/docker-network-runtime.port';
 import { OperationDeadline } from '../../../common/operation-deadline';
-import { DockerEngineService } from '../../docker-engine.service';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerErrorClassifier } from '../../engine/services/docker-error-classifier.service';
 import { DockerNetworkRuntimeService } from './docker-network-runtime.service';
 

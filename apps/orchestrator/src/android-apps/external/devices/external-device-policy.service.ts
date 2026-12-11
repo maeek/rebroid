@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   createExternalAdbTcpAllowlist,
@@ -6,7 +6,10 @@ import {
   type ExternalDeviceTrustPolicy,
 } from '@rebroid/core/android/android-device';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
-import { SettingsService } from '../../../settings/settings.service';
+import {
+  EXTERNAL_DEVICE_SETTINGS,
+  type ExternalDeviceSettings,
+} from '../../../settings/contracts/settings-ports';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { trustExpiry } from './external-device-trust';
 import { ExternalDevicesRepository } from './external-devices.repository';
@@ -19,7 +22,8 @@ export class ExternalDevicePolicyService {
     private readonly broker: ExternalAdbBrokerClient,
     private readonly config: ConfigService,
     private readonly features: FeatureFlagsService,
-    private readonly settings: SettingsService,
+    @Inject(EXTERNAL_DEVICE_SETTINGS)
+    private readonly settings: ExternalDeviceSettings,
   ) {}
 
   isEnabled() {

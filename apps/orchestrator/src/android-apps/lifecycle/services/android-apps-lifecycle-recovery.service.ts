@@ -1,8 +1,8 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import {
-  DOCKER_CONTAINER_LIFECYCLE,
-  type DockerContainerLifecyclePort,
-} from '../../../docker/contracts/docker-container-lifecycle.port';
+  DEVICE_RUNTIME_LIFECYCLE,
+  type DeviceRuntimeLifecyclePort,
+} from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
 import { getErrorMessage } from '../../../common/error-message';
 import type { ApplicationFailureOperation } from '../../contracts/application-failure';
 import {
@@ -25,7 +25,7 @@ import {
 } from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidAppsRemovalService } from './android-apps-removal.service';
 import { AndroidAppsStartLifecycleService } from './android-apps-start-lifecycle.service';
-import { LifecycleBackgroundJobRunner } from './lifecycle-background-job-runner.service';
+import { LifecycleBackgroundJobRunner } from '../../common/services/lifecycle-background-job-runner.service';
 
 @Injectable()
 export class AndroidAppsLifecycleRecoveryService implements OnModuleInit {
@@ -41,8 +41,8 @@ export class AndroidAppsLifecycleRecoveryService implements OnModuleInit {
     private readonly removal: AndroidAppsRemovalService,
     private readonly startLifecycle: AndroidAppsStartLifecycleService,
     private readonly transitions: AndroidAppsLifecycleTransitionService,
-    @Inject(DOCKER_CONTAINER_LIFECYCLE)
-    private readonly containers: DockerContainerLifecyclePort,
+    @Inject(DEVICE_RUNTIME_LIFECYCLE)
+    private readonly containers: DeviceRuntimeLifecyclePort,
   ) {}
 
   onModuleInit() {

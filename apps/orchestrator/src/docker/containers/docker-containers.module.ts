@@ -21,6 +21,8 @@ import { DockerGappsWorkerService } from './services/docker-gapps-worker.service
 import { DockerDeviceRuntimeObservationService } from './services/docker-device-runtime-observation.service';
 import { DEVICE_RUNTIME_OBSERVATION } from '../../device-runtime/contracts/device-runtime-observation.port';
 import { DEVICE_GUEST_SHELL } from '../../device-runtime/contracts/device-guest-shell.port';
+import { DEVICE_RUNTIME_LOOKUP } from '../../device-runtime/contracts/device-runtime-lookup.port';
+import { DEVICE_RUNTIME_LIFECYCLE } from '../../device-runtime/contracts/device-runtime-lifecycle.port';
 import { DockerDeviceGuestShellService } from './services/docker-device-guest-shell.service';
 
 @Module({
@@ -47,6 +49,10 @@ import { DockerDeviceGuestShellService } from './services/docker-device-guest-sh
       useExisting: DockerDeviceRuntimeObservationService,
     },
     {
+      provide: DEVICE_RUNTIME_LOOKUP,
+      useExisting: DockerDeviceRuntimeObservationService,
+    },
+    {
       provide: DOCKER_CONTAINER_ARCHIVE,
       useExisting: DockerContainerArchiveService,
     },
@@ -60,6 +66,10 @@ import { DockerDeviceGuestShellService } from './services/docker-device-guest-sh
       useExisting: DockerContainerLifecycleService,
     },
     {
+      provide: DEVICE_RUNTIME_LIFECYCLE,
+      useExisting: DockerContainerLifecycleService,
+    },
+    {
       provide: DOCKER_CONTAINER_PROVISIONING,
       useExisting: DockerContainerProvisioningService,
     },
@@ -70,6 +80,8 @@ import { DockerDeviceGuestShellService } from './services/docker-device-guest-sh
   ],
   exports: [
     DEVICE_RUNTIME_OBSERVATION,
+    DEVICE_RUNTIME_LOOKUP,
+    DEVICE_RUNTIME_LIFECYCLE,
     DEVICE_GUEST_SHELL,
     DOCKER_GAPPS_WORKER,
     DockerContainerArchiveService,

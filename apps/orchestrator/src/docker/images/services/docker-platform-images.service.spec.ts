@@ -1,9 +1,4 @@
-import {
-  ConflictException,
-  NotFoundException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
-import { DockerEngineService } from '../../docker-engine.service';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
 import { DockerPlatformImagesService } from './docker-platform-images.service';
 import { DockerImageRuntimeMetadataService } from './docker-image-runtime-metadata.service';
@@ -122,9 +117,12 @@ describe('DockerPlatformImagesService', () => {
         .mockRejectedValue(dockerError('No such image', { statusCode: 404 })),
     );
 
-    await expect(service.removePlatformImage('missing-image')).rejects.toThrow(
-      new NotFoundException('This image no longer exists.'),
-    );
+    await expect(
+      service.removePlatformImage('missing-image'),
+    ).rejects.toMatchObject({
+      rejection: 'not_found',
+      message: 'This image no longer exists.',
+    });
   });
 
   it('maps image-in-use removal failures to a friendly conflict error', async () => {
@@ -139,11 +137,13 @@ describe('DockerPlatformImagesService', () => {
       ),
     );
 
-    await expect(service.removePlatformImage('used-image')).rejects.toThrow(
-      new ConflictException(
+    await expect(
+      service.removePlatformImage('used-image'),
+    ).rejects.toMatchObject({
+      rejection: 'conflict',
+      message:
         'This image is still used by containers or dependent image tags. Remove those containers first, or force remove the image.',
-      ),
-    );
+    });
   });
 
   it('maps Docker transport failures to a friendly service-unavailable error', async () => {
@@ -155,10 +155,10 @@ describe('DockerPlatformImagesService', () => {
         ),
     );
 
-    await expect(service.removePlatformImage('image')).rejects.toThrow(
-      new ServiceUnavailableException(
+    await expect(service.removePlatformImage('image')).rejects.toMatchObject({
+      rejection: 'unavailable',
+      message:
         'Docker is not reachable. Check the Docker service and try again.',
-      ),
-    );
+    });
   });
 });

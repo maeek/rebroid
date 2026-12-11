@@ -9,6 +9,8 @@ import { ExternalAndroidDevicesService } from './devices/external-android-device
 import { ExternalDeviceAttempts } from './devices/external-device-attempts.service';
 import { ExternalDeviceOperationLock } from './devices/external-device-operation-lock';
 import { ExternalDevicePolicyService } from './devices/external-device-policy.service';
+import { ExternalDeviceRememberedVerification } from './devices/external-device-remembered-verification.service';
+import { ExternalDeviceUnattendedConnect } from './devices/external-device-unattended-connect.service';
 import { ExternalDevicesRepository } from './devices/external-devices.repository';
 import { ExternalDevicesSweeper } from './devices/external-devices-sweeper.service';
 import { ExternalAdbBrokerClient } from './devices/external-adb-broker.client';
@@ -35,7 +37,9 @@ import { ExternalViewerAdministrationController } from './devices/external-viewe
     ExternalDeviceOperationLock,
     ExternalDeviceAttempts,
     ExternalDevicesSweeper,
+    ExternalDeviceRememberedVerification,
     ExternalAndroidDevicesService,
+    ExternalDeviceUnattendedConnect,
     ExternalAdbBrokerClient,
     ExternalDeviceViewerService,
     ExternalAutomationDeviceService,

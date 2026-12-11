@@ -1,6 +1,6 @@
 import { PayloadTooLargeException } from '@nestjs/common';
-import type { DockerContainerLifecyclePort } from '../../../docker/contracts/docker-container-lifecycle.port';
-import type { DockerEnginePort } from '../../../docker/contracts/docker-engine.port';
+import type { DeviceRuntimeLifecyclePort } from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
+import type { RuntimeErrorClassifierPort } from '../../../device-runtime/contracts/runtime-error-classifier.port';
 import type { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
 import type { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
 import type { AndroidAppsRuntimeStateReconciler } from '../../common/services/android-apps-runtime-state-reconciler.service';
@@ -23,14 +23,14 @@ describe('application log reads', () => {
     const reconcileById = jest.fn();
     const getViewerRuntime = jest.fn().mockResolvedValue(runtime);
     const missing = new Error('Docker container missing');
-    const isDockerNotFound = (error: unknown) => error === missing;
+    const isNotFound = (error: unknown) => error === missing;
     const service = new AndroidAppsRuntimeDiagnosticsService(
-      { getBoundedContainerLogs } as unknown as DockerContainerLifecyclePort,
+      { getBoundedContainerLogs } as unknown as DeviceRuntimeLifecyclePort,
       { read } as unknown as AndroidAppsLogService,
       {} as AndroidAppsSidecarAdbService,
       { reconcileById } as unknown as AndroidAppsRuntimeStateReconciler,
       { getViewerRuntime } as unknown as AndroidAppsQueryService,
-      { isDockerNotFound } as unknown as DockerEnginePort,
+      { isNotFound } as unknown as RuntimeErrorClassifierPort,
     );
     return {
       service,

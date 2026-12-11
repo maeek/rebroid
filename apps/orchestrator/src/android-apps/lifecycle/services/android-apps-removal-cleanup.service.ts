@@ -1,9 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../../common/error-message';
 import {
-  DOCKER_CONTAINER_LIFECYCLE,
-  type DockerContainerLifecyclePort,
-} from '../../../docker/contracts/docker-container-lifecycle.port';
+  DEVICE_RUNTIME_LIFECYCLE,
+  type DeviceRuntimeLifecyclePort,
+} from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
 import {
   DOCKER_NETWORK_RUNTIME,
   type DockerNetworkRuntimePort,
@@ -12,6 +12,10 @@ import {
   DOCKER_RESOURCE_RUNTIME,
   type DockerResourceRuntimePort,
 } from '../../../docker/contracts/docker-resource-runtime.port';
+import {
+  DEVICE_RUNTIME_LOOKUP,
+  type DeviceRuntimeLookupPort,
+} from '../../../device-runtime/contracts/device-runtime-lookup.port';
 import { DockerEngineConfigService } from '../../../config/docker-engine-config.service';
 import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
 import { AndroidApplication } from '../../android-application.entity';
@@ -25,8 +29,8 @@ export class AndroidAppsRemovalCleanupService {
   private readonly logger = new Logger(AndroidAppsRemovalCleanupService.name);
 
   constructor(
-    @Inject(DOCKER_CONTAINER_LIFECYCLE)
-    private readonly lifecycle: DockerContainerLifecyclePort,
+    @Inject(DEVICE_RUNTIME_LIFECYCLE)
+    private readonly lifecycle: DeviceRuntimeLifecyclePort,
     @Inject(DOCKER_NETWORK_RUNTIME)
     private readonly networks: DockerNetworkRuntimePort,
     @Inject(DOCKER_RESOURCE_RUNTIME)
@@ -36,6 +40,8 @@ export class AndroidAppsRemovalCleanupService {
     private readonly runtimeNetwork: AndroidAppsRuntimeNetworkService,
     private readonly displaySidecar: AndroidAppsDisplaySidecarService,
     private readonly policyGate: AndroidAppsPolicyGate,
+    @Inject(DEVICE_RUNTIME_LOOKUP)
+    private readonly runtimeLookup: DeviceRuntimeLookupPort,
   ) {}
 
   async cleanup(app: AndroidApplication, removeData: boolean) {
@@ -69,8 +75,7 @@ export class AndroidAppsRemovalCleanupService {
     await this.policyGate.run(app.id, async () => {
       const containerId =
         app.containerId ??
-        (await this.lifecycle.findContainerByName(app.containerName, app.id))
-          ?.Id;
+        (await this.runtimeLookup.findRuntimeId(app.containerName, app.id));
       if (containerId) {
         // Docker removes anonymous volumes with the container and preserves named profile volumes.
         await this.lifecycle.removeContainer(containerId, {

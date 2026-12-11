@@ -23,6 +23,8 @@ import { ExternalAndroidDevicesService } from './external-android-devices.servic
 import { ExternalDeviceAttempts } from './external-device-attempts.service';
 import { ExternalDeviceOperationLock } from './external-device-operation-lock';
 import { ExternalDevicePolicyService } from './external-device-policy.service';
+import { ExternalDeviceRememberedVerification } from './external-device-remembered-verification.service';
+import { ExternalDeviceUnattendedConnect } from './external-device-unattended-connect.service';
 import { ExternalDevicesRepository } from './external-devices.repository';
 import { ExternalDevicesSweeper } from './external-devices-sweeper.service';
 
@@ -39,6 +41,7 @@ describe('external device enrollment', () => {
   });
   let db: DataSource;
   let service: ExternalAndroidDevicesService;
+  let unattended: ExternalDeviceUnattendedConnect;
   let sweeper: ExternalDevicesSweeper;
   let config: ConfigService;
   const externalEnabled = jest.fn();
@@ -81,13 +84,29 @@ describe('external device enrollment', () => {
     );
     const attempts = new ExternalDeviceAttempts(devices, client);
     const lock = new ExternalDeviceOperationLock();
+    const remembered = new ExternalDeviceRememberedVerification(
+      devices,
+      client,
+      policy,
+      attempts,
+    );
     service = new ExternalAndroidDevicesService(
       devices,
       client,
       policy,
       attempts,
       lock,
+      remembered,
       features as never,
+    );
+    unattended = new ExternalDeviceUnattendedConnect(
+      devices,
+      client,
+      policy,
+      attempts,
+      lock,
+      service,
+      remembered,
     );
     sweeper = new ExternalDevicesSweeper(
       devices,
@@ -846,11 +865,11 @@ describe('external device enrollment', () => {
       const offline = await db
         .getRepository(ExternalAndroidDevice)
         .findOneByOrFail({ id: device.id });
-      await expect(service.allowsUnattendedConnect(offline)).resolves.toBe(
+      await expect(unattended.allowsUnattendedConnect(offline)).resolves.toBe(
         false,
       );
       await expect(
-        service.connectUnattended(device.id, owner.userId, {}),
+        unattended.connectUnattended(device.id, owner.userId, {}),
       ).rejects.toMatchObject({ status: 409 });
 
       // Only the owner, with enrollment and use, decides.
@@ -865,7 +884,7 @@ describe('external device enrollment', () => {
         unattendedConnect: true,
       });
 
-      const connection = await service.connectUnattended(
+      const connection = await unattended.connectUnattended(
         device.id,
         owner.userId,
         { maxOpenDevices: 1 },
@@ -878,15 +897,15 @@ describe('external device enrollment', () => {
       broker.listViewers.mockResolvedValueOnce({
         items: [{ runtimeId: connection.attachmentId, status: 'active' }],
       });
-      await service.releaseUnattended(device.id, connection.attachmentId);
+      await unattended.releaseUnattended(device.id, connection.attachmentId);
       expect(broker.detach).not.toHaveBeenCalled();
       await expect(
-        service.connectUnattended(device.id, owner.userId, {}),
+        unattended.connectUnattended(device.id, owner.userId, {}),
       ).resolves.toEqual({
         attachmentId: connection.attachmentId,
         connected: false,
       });
-      await service.releaseUnattended(device.id, connection.attachmentId);
+      await unattended.releaseUnattended(device.id, connection.attachmentId);
       expect(broker.detach).toHaveBeenCalledTimes(1);
       await expect(remembered(device.id)).resolves.toMatchObject({
         connection: { state: 'disconnected', attachmentId: null },
@@ -895,7 +914,7 @@ describe('external device enrollment', () => {
       // A device that no longer holds the secret disconnects instead of waiting for a person.
       broker.verifyTrusted.mockRejectedValue(new ConflictException());
       await expect(
-        service.connectUnattended(device.id, owner.userId, {}),
+        unattended.connectUnattended(device.id, owner.userId, {}),
       ).rejects.toMatchObject({ status: 409 });
       expect(broker.detach).toHaveBeenCalledTimes(2);
       await expect(remembered(device.id)).resolves.toMatchObject({

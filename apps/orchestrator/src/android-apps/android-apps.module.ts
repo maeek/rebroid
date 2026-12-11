@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { AndroidAppsCommonModule } from './common/android-apps-common.module';
-import { AndroidAppsController } from './common/controllers/android-apps.controller';
-import { AndroidAppsFacadeService } from './common/services/android-apps-facade.service';
-import { AndroidAppsService } from './common/android-apps.service';
-import { InactivityService } from './common/services/inactivity.service';
+import { AndroidAppsController } from './controllers/android-apps.controller';
+import { AndroidAppsFacadeService } from './services/android-apps-facade.service';
+import { AndroidAppsService } from './android-apps.service';
+import { InactivityService } from './services/inactivity.service';
 import { AndroidAppsLifecycleModule } from './lifecycle/android-apps-lifecycle.module';
 import { AndroidAppsRuntimeNetworkModule } from './network/android-apps-runtime-network.module';
 import { AndroidAppsProvisioningModule } from './provisioning/android-apps-provisioning.module';

@@ -1,7 +1,7 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { errorBody } from '../../../common/errors/error-body';
 import { OperationDeadlineExceededError } from '../../../common/operation-deadline';
-import { ContainerCommandFailedException } from '../../../docker/docker.types';
+import { GuestCommandFailedException } from '../../../device-runtime/contracts/device-guest-shell.port';
 import { AndroidApplicationLifecycleStage } from '../../contracts/android-application-status';
 import {
   ApplicationFailureError,
@@ -32,7 +32,7 @@ describe('application failures', () => {
 
     expect(
       failureFromError(
-        new ContainerCommandFailedException({
+        new GuestCommandFailedException({
           message: 'Container command failed with exit code 2: setprop',
           command: ['setprop'],
           exitCode: 2,

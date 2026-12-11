@@ -1,9 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { AndroidAppsQueryService } from './android-apps-query.service';
-import { AndroidAppsLifecycleService } from '../../lifecycle/services/android-apps-lifecycle.service';
-import { getErrorMessage } from '../../../common/error-message';
-import { mapWithConcurrency } from '../../../common/map-with-concurrency';
+import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
+import { AndroidAppsLifecycleService } from '../lifecycle/services/android-apps-lifecycle.service';
+import { getErrorMessage } from '../../common/error-message';
+import { mapWithConcurrency } from '../../common/map-with-concurrency';
 
 @Injectable()
 export class InactivityService {

@@ -2,6 +2,7 @@ import { AndroidKeyboardLayoutService } from './services/android-keyboard-layout
 import { Module } from '@nestjs/common';
 import { ApkModule } from '../../apk/apk.module';
 import { AppConfigModule } from '../../config/app-config.module';
+import { DisplaySidecarAdbModule } from '../../display-sidecar-adb/display-sidecar-adb.module';
 import { DockerModule } from '../../docker/docker.module';
 import { SettingsModule } from '../../settings/settings.module';
 import { NetworkPolicyModule } from '../../network-policy/network-policy.module';
@@ -19,6 +20,7 @@ import { AndroidAppsRuntimeActivationService } from './services/android-apps-run
   imports: [
     ApkModule,
     AppConfigModule,
+    DisplaySidecarAdbModule,
     DockerModule,
     SettingsModule,
     NetworkPolicyModule,

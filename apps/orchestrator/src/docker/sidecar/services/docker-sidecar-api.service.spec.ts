@@ -1,5 +1,4 @@
 import { OperationDeadline } from '../../../common/operation-deadline';
-import { BadGatewayException } from '@nestjs/common';
 import { DockerSidecarApiService } from './docker-sidecar-api.service';
 
 const session = {
@@ -113,7 +112,10 @@ describe('DockerSidecarApiService', () => {
     expect(headers.get('content-type')).toBe('application/json');
     await expect(
       service().revokeDisplaySessions(['owner-1']),
-    ).rejects.toBeInstanceOf(BadGatewayException);
+    ).rejects.toMatchObject({
+      rejection: 'upstream_invalid',
+      code: 'display_sidecar_invalid_response',
+    });
   });
 
   it('accepts the public projection returned when a single session is released', async () => {
@@ -140,11 +142,13 @@ describe('DockerSidecarApiService', () => {
     const client = service();
 
     await expect(client.listDisplaySessions()).rejects.toMatchObject({
-      response: { code: 'display_sidecar_invalid_response' },
+      rejection: 'upstream_invalid',
+      code: 'display_sidecar_invalid_response',
     });
-    await expect(client.listDisplaySessions()).rejects.toBeInstanceOf(
-      BadGatewayException,
-    );
+    await expect(client.listDisplaySessions()).rejects.toMatchObject({
+      rejection: 'upstream_invalid',
+      code: 'display_sidecar_unavailable',
+    });
   });
 
   it('synchronizes only display-owned features and the revision', async () => {

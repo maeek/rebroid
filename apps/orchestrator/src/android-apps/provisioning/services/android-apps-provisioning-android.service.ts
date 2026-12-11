@@ -5,7 +5,6 @@ import {
   Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { setTimeout as delay } from 'node:timers/promises';
 import { randomUUID } from 'node:crypto';
 import { getErrorMessage } from '../../../common/error-message';
 import {
@@ -17,18 +16,23 @@ import {
   type DeviceGuestShellPort,
 } from '../../../device-runtime/contracts/device-guest-shell.port';
 import {
-  DOCKER_CONTAINER_LIFECYCLE,
-  type DockerContainerLifecyclePort,
-} from '../../../docker/contracts/docker-container-lifecycle.port';
+  DEVICE_RUNTIME_LIFECYCLE,
+  type DeviceRuntimeLifecyclePort,
+} from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
 import {
-  DOCKER_ENGINE,
-  type DockerEnginePort,
-} from '../../../docker/contracts/docker-engine.port';
+  RUNTIME_ERROR_CLASSIFIER,
+  type RuntimeErrorClassifierPort,
+} from '../../../device-runtime/contracts/runtime-error-classifier.port';
 import {
-  DOCKER_SIDECAR,
-  type DockerSidecarPort,
+  DOCKER_SIDECAR_NETWORK,
   type DockerSidecarAttachmentTimings,
-} from '../../../docker/contracts/docker-sidecar.port';
+  type DockerSidecarNetworkAttachment,
+  type DockerSidecarNetworkPort,
+} from '../../../docker/contracts/docker-sidecar-network.port';
+import {
+  ADB_TARGET_PREPARATION,
+  type AdbTargetPreparationPort,
+} from '../../../display-sidecar-adb/contracts/adb-target-preparation.port';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
 import { AndroidAppsTcpAdbService } from '../../common/services/android-apps-tcp-adb.service';
@@ -47,6 +51,7 @@ import {
   type BootPropertySample,
 } from '../utils/android-boot-observation';
 import { AndroidBootProbeReporter } from './android-boot-probe-reporter';
+import { pauseWithinDeadline } from '../utils/deadline-pause';
 import { AndroidBootOperationTimer } from '../utils/android-boot-operation-timer';
 import {
   androidBootEventCommand,
@@ -70,6 +75,35 @@ import {
 const adbSetupObservationTtlMs = 3_000;
 const bootDiagnosticTimeoutMs = 5_000;
 const bootEventTimeoutMs = 2_000;
+const adbPollIntervalMs = 1_000;
+
+type SidecarAttachment = DockerSidecarNetworkAttachment;
+type ProvisioningAdbObservation = Awaited<
+  ReturnType<AndroidAppsViewerNetworkService['observeProvisioningAdbTarget']>
+>;
+type AdbPurpose = 'interactive' | 'transport';
+
+type AdbSetup = {
+  generation: number;
+  observation: ProvisioningAdbObservation;
+  attachment: SidecarAttachment;
+  expiresAt: number;
+};
+
+type NotReadyBootSample = {
+  startedAt?: string | null;
+  sample: BootPropertySample;
+};
+
+/** One boot observation's fixed inputs. */
+type BootProbe = {
+  app: AndroidApplication & { containerId: string };
+  signal: AbortSignal;
+  deadline: OperationDeadline;
+  bootStartedAt: number;
+  command: string[];
+  reporter: AndroidBootProbeReporter;
+};
 
 type BootEventObservation = {
   applicationId: string;
@@ -87,7 +121,7 @@ type PreparedNetworkAttachment = {
   containerId: string;
   networkName: string;
   expiresAt: number;
-  attachment: Awaited<ReturnType<DockerSidecarPort['ensureSidecarOnNetwork']>>;
+  attachment: SidecarAttachment;
 };
 
 type RemoteAccessTimings = {
@@ -108,12 +142,12 @@ export class AndroidAppsProvisioningAndroidService {
   constructor(
     @Inject(DEVICE_GUEST_SHELL)
     private readonly guest: DeviceGuestShellPort,
-    @Inject(DOCKER_CONTAINER_LIFECYCLE)
-    private readonly lifecycle: DockerContainerLifecyclePort,
-    @Inject(DOCKER_ENGINE)
-    private readonly engine: DockerEnginePort,
-    @Inject(DOCKER_SIDECAR)
-    private readonly sidecar: DockerSidecarPort,
+    @Inject(DEVICE_RUNTIME_LIFECYCLE)
+    private readonly lifecycle: DeviceRuntimeLifecyclePort,
+    @Inject(RUNTIME_ERROR_CLASSIFIER)
+    private readonly runtimeErrors: RuntimeErrorClassifierPort,
+    @Inject(DOCKER_SIDECAR_NETWORK)
+    private readonly sidecar: DockerSidecarNetworkPort,
     private readonly logs: AndroidAppsLogService,
     private readonly tracker: AndroidAppsProvisioningTrackerService,
     private readonly viewerNetwork: AndroidAppsViewerNetworkService,
@@ -121,6 +155,8 @@ export class AndroidAppsProvisioningAndroidService {
     private readonly tcpAdb: AndroidAppsTcpAdbService,
     @Inject(DEVICE_RUNTIME_OBSERVATION)
     private readonly runtimes: DeviceRuntimeObservationPort,
+    @Inject(ADB_TARGET_PREPARATION)
+    private readonly adbTargets: AdbTargetPreparationPort,
   ) {}
 
   async prepareRuntime(
@@ -191,16 +227,22 @@ export class AndroidAppsProvisioningAndroidService {
     const deadline = new OperationDeadline(timeoutMs);
     const bootStartedAt = performance.now();
     const bootObservationId = randomUUID();
-    const probeReporter = new AndroidBootProbeReporter(
-      this.logger,
+    const probe: BootProbe = {
+      app,
+      signal,
+      deadline,
       bootStartedAt,
-      {
+      command: androidBootProbeCommand(
+        app.adbPort,
+        this.config.getOrThrow<boolean>('app.redroid.privileged'),
+      ),
+      reporter: new AndroidBootProbeReporter(this.logger, bootStartedAt, {
         applicationId: app.id,
         containerId: app.containerId,
         reservationId: reservationId ?? null,
         bootObservationId,
-      },
-    );
+      }),
+    };
     let observationState: BootObservationState = {
       lastProbe: 'Android boot readiness was not reported.',
       probeIntervalMs: bootCheckIntervalMs,
@@ -209,63 +251,23 @@ export class AndroidAppsProvisioningAndroidService {
       guestShellObserved: false,
     };
     let nextProbeAt = performance.now();
-    let lastNotReady:
-      { startedAt?: string | null; sample: BootPropertySample } | undefined;
-    const probeCommand = androidBootProbeCommand(
-      app.adbPort,
-      this.config.getOrThrow<boolean>('app.redroid.privileged'),
-    );
+    let lastNotReady: NotReadyBootSample | undefined;
 
     while (deadline.remainingMs() > 0) {
       this.tracker.ensureActive(app.id);
       signal.throwIfAborted();
-      const observationDeadline = new OperationDeadline(
-        Math.min(10_000, deadline.remainingMs()),
+      const sample = await this.sampleAndroidBoot(
+        probe,
+        nextProbeAt,
+        observationState.guestShellObserved,
       );
-      const observationStartedAt = performance.now();
-      const propertyTimer =
-        observationStartedAt >= nextProbeAt
-          ? new AndroidBootOperationTimer(bootStartedAt)
-          : undefined;
-      const runtimeTimer = new AndroidBootOperationTimer(bootStartedAt);
-      let propertySettledAtMs = 0;
-      const [probeResult, runtime] = await Promise.allSettled([
-        propertyTimer?.run((onDispatched) =>
-          this.guest
-            .runWithOutput(app.containerId, probeCommand, {
-              deadline: observationDeadline,
-              signal,
-              onDispatched,
-            })
-            .finally(() => {
-              propertySettledAtMs = Date.now();
-            }),
-        ),
-        runtimeTimer.run((onDispatched) =>
-          this.runtimes.observe(deviceRuntimeRef(app, app.containerId), {
-            deadline: observationDeadline,
-            signal,
-            onDispatched,
-          }),
-        ),
-      ]);
-      const properties = probeReporter.record({
-        observationStartedAt,
-        probeResult,
-        propertyTimer,
-        runtime,
-        runtimeTimer,
-        guestShellObserved: observationState.guestShellObserved,
-        cancelled: signal.aborted,
-      });
       this.tracker.ensureActive(app.id);
       signal.throwIfAborted();
-      const deadlineExpired = deadline.remainingMs() === 0;
       const decision = decideAndroidBootObservation({
         state: observationState,
-        runtime,
-        properties,
-        deadlineExpired,
+        runtime: sample.runtime,
+        properties: sample.properties,
+        deadlineExpired: deadline.remainingMs() === 0,
         isRetryableError: (error) => this.isRetryableBootObservation(error),
       });
       if (decision.kind === 'runtime-exited') {
@@ -274,74 +276,160 @@ export class AndroidAppsProvisioningAndroidService {
       if (decision.kind === 'deadline-expired') break;
       if (decision.kind === 'failed') throw decision.error;
 
-      if (decision.kind === 'ready' || decision.kind === 'not-ready') {
-        probeReporter.guestShellAvailable();
-        const { startedAt: containerStartedAt, sample } = decision;
-        if (decision.kind === 'ready') {
-          const lastNotReadySample =
-            lastNotReady?.startedAt === containerStartedAt
-              ? (lastNotReady?.sample ?? null)
-              : null;
-          await this.logs.append(app.id, 'Android boot completed', {
-            probe: decision.state.lastProbe,
-            containerId: app.containerId,
-            reservationId: reservationId ?? null,
-            bootObservationId,
-            lastNotReadySample,
-            readySample: sample,
-          });
-          this.tracker.ensureActive(app.id);
-          signal.throwIfAborted();
-          const startedAtMs = containerStartedAt
-            ? Date.parse(containerStartedAt)
-            : Number.NaN;
-          if (
-            reservationId &&
-            startedAtMs > 0 &&
-            startedAtMs < propertySettledAtMs &&
-            this.config.get<boolean>('app.redroid.collectBootEvents')
-          ) {
-            return {
-              applicationId: app.id,
-              containerId: app.containerId,
-              reservationId,
-              bootObservationId,
-              startedAtMs,
-              readySampleSettledAtMs: propertySettledAtMs,
-              lastNotReadySample,
-              readySample: sample,
-            } satisfies BootEventObservation;
-          }
-          return undefined;
-        }
-        lastNotReady = { startedAt: containerStartedAt, sample };
+      if (decision.kind === 'ready') {
+        probe.reporter.guestShellAvailable();
+        return this.completeAndroidBoot(probe, {
+          reservationId,
+          bootObservationId,
+          lastProbe: decision.state.lastProbe,
+          startedAt: decision.startedAt,
+          readySample: decision.sample,
+          readySampleSettledAtMs: sample.propertySettledAtMs,
+          lastNotReady,
+        });
+      }
+      if (decision.kind === 'not-ready') {
+        probe.reporter.guestShellAvailable();
+        lastNotReady = {
+          startedAt: decision.startedAt,
+          sample: decision.sample,
+        };
       } else if (
         decision.kind === 'retry-properties' &&
         decision.initialGuestShellUnavailable
       ) {
-        probeReporter.guestShellUnavailable();
+        probe.reporter.guestShellUnavailable();
       }
       observationState = decision.state;
       if (decision.kind !== 'wait') {
         nextProbeAt = performance.now() + observationState.probeIntervalMs;
       }
-      await delay(
-        Math.min(bootCheckIntervalMs, deadline.remainingMs()),
-        undefined,
-        { signal },
-      );
+      await pauseWithinDeadline(deadline, bootCheckIntervalMs, signal);
     }
 
+    throw await this.androidBootTimeoutError(
+      app,
+      signal,
+      timeoutMs,
+      observationState.lastProbe,
+    );
+  }
+
+  /** Observes the runtime and, when due, the guest boot properties together. */
+  private async sampleAndroidBoot(
+    { app, signal, deadline, bootStartedAt, command, reporter }: BootProbe,
+    nextProbeAt: number,
+    guestShellObserved: boolean,
+  ) {
+    const observationDeadline = new OperationDeadline(
+      Math.min(10_000, deadline.remainingMs()),
+    );
+    const observationStartedAt = performance.now();
+    const propertyTimer =
+      observationStartedAt >= nextProbeAt
+        ? new AndroidBootOperationTimer(bootStartedAt)
+        : undefined;
+    const runtimeTimer = new AndroidBootOperationTimer(bootStartedAt);
+    let propertySettledAtMs = 0;
+    const [probeResult, runtime] = await Promise.allSettled([
+      propertyTimer?.run((onDispatched) =>
+        this.guest
+          .runWithOutput(app.containerId, command, {
+            deadline: observationDeadline,
+            signal,
+            onDispatched,
+          })
+          .finally(() => {
+            propertySettledAtMs = Date.now();
+          }),
+      ),
+      runtimeTimer.run((onDispatched) =>
+        this.runtimes.observe(deviceRuntimeRef(app, app.containerId), {
+          deadline: observationDeadline,
+          signal,
+          onDispatched,
+        }),
+      ),
+    ]);
+    const properties = reporter.record({
+      observationStartedAt,
+      probeResult,
+      propertyTimer,
+      runtime,
+      runtimeTimer,
+      guestShellObserved,
+      cancelled: signal.aborted,
+    });
+    return { runtime, properties, propertySettledAtMs };
+  }
+
+  /** Records boot completion and returns the boot events worth reading later. */
+  private async completeAndroidBoot(
+    { app, signal }: BootProbe,
+    ready: {
+      reservationId?: string;
+      bootObservationId: string;
+      lastProbe: string;
+      startedAt?: string | null;
+      readySample: BootPropertySample;
+      readySampleSettledAtMs: number;
+      lastNotReady?: NotReadyBootSample;
+    },
+  ): Promise<BootEventObservation | undefined> {
+    const { reservationId, readySample, readySampleSettledAtMs } = ready;
+    const lastNotReadySample =
+      ready.lastNotReady?.startedAt === ready.startedAt
+        ? (ready.lastNotReady?.sample ?? null)
+        : null;
+    await this.logs.append(app.id, 'Android boot completed', {
+      probe: ready.lastProbe,
+      containerId: app.containerId,
+      reservationId: reservationId ?? null,
+      bootObservationId: ready.bootObservationId,
+      lastNotReadySample,
+      readySample,
+    });
+    this.tracker.ensureActive(app.id);
+    signal.throwIfAborted();
+    const startedAtMs = ready.startedAt
+      ? Date.parse(ready.startedAt)
+      : Number.NaN;
+    if (
+      !reservationId ||
+      !(startedAtMs > 0) ||
+      !(startedAtMs < readySampleSettledAtMs) ||
+      !this.config.get<boolean>('app.redroid.collectBootEvents')
+    ) {
+      return undefined;
+    }
+    return {
+      applicationId: app.id,
+      containerId: app.containerId,
+      reservationId,
+      bootObservationId: ready.bootObservationId,
+      startedAtMs,
+      readySampleSettledAtMs,
+      lastNotReadySample,
+      readySample,
+    };
+  }
+
+  private async androidBootTimeoutError(
+    app: AndroidApplication,
+    signal: AbortSignal,
+    timeoutMs: number,
+    lastProbe: string,
+  ) {
     this.tracker.ensureActive(app.id);
     signal.throwIfAborted();
     const diagnostics = await this.collectBootDiagnostics(app, signal);
     this.tracker.ensureActive(app.id);
     signal.throwIfAborted();
     await this.logs.append(app.id, 'Android boot diagnostics', diagnostics);
-    throw new Error(
+    return new Error(
       [
         `Timed out waiting for Android to finish booting after ${timeoutMs / 1000}s.`,
-        `Last probe: ${observationState.lastProbe}`,
+        `Last probe: ${lastProbe}`,
         diagnostics.summary ? `Diagnostics: ${diagnostics.summary}` : null,
       ]
         .filter(Boolean)
@@ -398,7 +486,7 @@ export class AndroidAppsProvisioningAndroidService {
   private isRetryableBootObservation(error: unknown): boolean {
     return (
       error instanceof OperationDeadlineExceededError ||
-      this.engine.isTransientDockerTransportError(error)
+      this.runtimeErrors.isTransientTransportError(error)
     );
   }
 
@@ -441,7 +529,7 @@ export class AndroidAppsProvisioningAndroidService {
         this.tracker.ensureActive(app.id);
         if (
           error instanceof OperationDeadlineExceededError ||
-          this.engine.isTransientDockerTransportError(error)
+          this.runtimeErrors.isTransientTransportError(error)
         ) {
           outcome = 'retry_after_boot';
           return undefined;
@@ -541,67 +629,43 @@ export class AndroidAppsProvisioningAndroidService {
     app: AndroidApplication,
     deadline: OperationDeadline,
     timings: RemoteAccessTimings,
-    initialAttachment?: PreparedNetworkAttachment['attachment'],
+    initialAttachment?: SidecarAttachment,
     signal?: AbortSignal,
   ) {
     this.assertContainerId(app);
 
-    const intervalMs = 1_000;
     // Activation can launch an attached APK before anyone opens a viewer.
     const purpose = app.apkFilePath ? 'interactive' : 'transport';
+    const pause = () =>
+      pauseWithinDeadline(deadline, adbPollIntervalMs, signal);
     let lastProbe = 'ADB sidecar readiness was not reported.';
-    let setup:
-      | {
-          generation: number;
-          observation: Awaited<
-            ReturnType<
-              AndroidAppsViewerNetworkService['observeProvisioningAdbTarget']
-            >
-          >;
-          attachment: Awaited<
-            ReturnType<DockerSidecarPort['ensureSidecarOnNetwork']>
-          >;
-          expiresAt: number;
-        }
-      | undefined;
+    let setup: AdbSetup | undefined;
 
     while (deadline.remainingMs() > 0) {
       this.tracker.ensureActive(app.id);
-      let runtimeState;
-      let sidecarTarget;
-      let observation;
       const recentSetup =
         setup &&
         setup.generation === this.sidecar.adbTargetGeneration &&
         setup.expiresAt > performance.now()
           ? setup
           : undefined;
+      const reused = {
+        attachment: recentSetup?.attachment ?? initialAttachment,
+        observation: recentSetup?.observation,
+      };
+      initialAttachment = undefined;
+      let observed;
       try {
-        const [runtime, attachment, target] = await Promise.allSettled([
-          this.runtimes.observe(deviceRuntimeRef(app, app.containerId), {
-            deadline,
-            signal,
-          }),
-          recentSetup?.attachment ??
-            initialAttachment ??
-            this.attachSidecar(app.networkName, deadline, timings, signal),
-          recentSetup?.observation ??
-            this.viewerNetwork.observeProvisioningAdbTarget(app, {
-              deadline,
-              signal,
-            }),
-        ]);
-        initialAttachment = undefined;
-        this.tracker.ensureActive(app.id);
-        if (runtime.status === 'rejected') throw runtime.reason;
-        if (attachment.status === 'rejected') throw attachment.reason;
-        if (target.status === 'rejected') throw target.reason;
-        runtimeState = runtime.value;
-        sidecarTarget = attachment.value;
-        observation = target.value;
+        observed = await this.observeAdbSetup(
+          app,
+          deadline,
+          timings,
+          reused,
+          signal,
+        );
       } catch (error) {
         setup = undefined;
-        if (!this.engine.isTransientDockerTransportError(error)) {
+        if (!this.runtimeErrors.isTransientTransportError(error)) {
           throw error;
         }
 
@@ -609,12 +673,11 @@ export class AndroidAppsProvisioningAndroidService {
         this.logger.warn(
           `Redroid ADB sidecar readiness for ${app.id} hit a transient Docker transport error: ${lastProbe}`,
         );
-        await delay(Math.min(intervalMs, deadline.remainingMs()), undefined, {
-          signal,
-        });
+        await pause();
         continue;
       }
       deadline.throwIfExpired();
+      const { runtimeState, sidecarTarget, observation } = observed;
 
       if (!runtimeState.exists || !runtimeState.running) {
         throw this.androidBootExitedError(runtimeState);
@@ -626,18 +689,14 @@ export class AndroidAppsProvisioningAndroidService {
           sidecarTarget.message ??
           sidecarTarget.error?.message ??
           'Display sidecar is not attached to the app network.';
-        await delay(Math.min(intervalMs, deadline.remainingMs()), undefined, {
-          signal,
-        });
+        await pause();
         continue;
       }
 
       const generation = sidecarTarget.sidecarGeneration;
       if (generation !== this.sidecar.adbTargetGeneration) {
         setup = undefined;
-        await delay(Math.min(intervalMs, deadline.remainingMs()), undefined, {
-          signal,
-        });
+        await pause();
         continue;
       }
       setup = recentSetup ?? {
@@ -647,34 +706,17 @@ export class AndroidAppsProvisioningAndroidService {
         expiresAt: performance.now() + adbSetupObservationTtlMs,
       };
       const { adbHost } = observation;
-      const adbProbeStartedAt = performance.now();
-      timings.adbProbeAttempts += 1;
-      const adbTarget = await this.sidecar
-        .connectAdb(adbHost, app.adbPort, deadline, signal, purpose)
-        .finally(() => {
-          timings.adbProbeMs += Math.round(
-            performance.now() - adbProbeStartedAt,
-          );
-        });
-      this.tracker.ensureActive(app.id);
+      const adbTarget = await this.probeSidecarAdb(
+        app,
+        { adbHost, purpose },
+        deadline,
+        timings,
+        signal,
+      );
       lastProbe =
         adbTarget.message ??
         adbTarget.error?.message ??
         `No ADB response from ${adbHost}:${app.adbPort}.`;
-      deadline.throwIfExpired();
-
-      await this.logs.append(app.id, 'Redroid ADB sidecar probe', {
-        networkName: app.networkName,
-        adbHost,
-        adbPort: app.adbPort,
-        purpose,
-        configured: adbTarget.configured,
-        connected: adbTarget.connected,
-        message: adbTarget.message,
-        error: adbTarget.error?.message ?? null,
-      });
-      this.tracker.ensureActive(app.id);
-      deadline.throwIfExpired();
 
       if (
         generation !== this.sidecar.adbTargetGeneration ||
@@ -694,14 +736,80 @@ export class AndroidAppsProvisioningAndroidService {
       if (adbTarget.error?.code === 'adb_missing') {
         throw new Error(lastProbe);
       }
-      await delay(Math.min(intervalMs, deadline.remainingMs()), undefined, {
-        signal,
-      });
+      await pause();
     }
 
     throw new Error(
       `Timed out waiting for redroid ADB from display sidecar after ${deadline.timeoutMs / 1000}s. Last probe: ${lastProbe}`,
     );
+  }
+
+  /** Observes the runtime, sidecar attachment and ADB target together. */
+  private async observeAdbSetup(
+    app: AndroidApplication & { containerId: string },
+    deadline: OperationDeadline,
+    timings: RemoteAccessTimings,
+    reused: {
+      attachment?: SidecarAttachment;
+      observation?: ProvisioningAdbObservation;
+    },
+    signal?: AbortSignal,
+  ) {
+    const [runtime, attachment, target] = await Promise.allSettled([
+      this.runtimes.observe(deviceRuntimeRef(app, app.containerId), {
+        deadline,
+        signal,
+      }),
+      reused.attachment ??
+        this.attachSidecar(app.networkName, deadline, timings, signal),
+      reused.observation ??
+        this.viewerNetwork.observeProvisioningAdbTarget(app, {
+          deadline,
+          signal,
+        }),
+    ]);
+    this.tracker.ensureActive(app.id);
+    if (runtime.status === 'rejected') throw runtime.reason;
+    if (attachment.status === 'rejected') throw attachment.reason;
+    if (target.status === 'rejected') throw target.reason;
+    return {
+      runtimeState: runtime.value,
+      sidecarTarget: attachment.value,
+      observation: target.value,
+    };
+  }
+
+  /** Connects the sidecar to the guest's ADB and records the attempt. */
+  private async probeSidecarAdb(
+    app: AndroidApplication,
+    { adbHost, purpose }: { adbHost: string; purpose: AdbPurpose },
+    deadline: OperationDeadline,
+    timings: RemoteAccessTimings,
+    signal?: AbortSignal,
+  ) {
+    const startedAt = performance.now();
+    timings.adbProbeAttempts += 1;
+    const adbTarget = await this.adbTargets
+      .connectAdb(adbHost, app.adbPort, deadline, signal, purpose)
+      .finally(() => {
+        timings.adbProbeMs += Math.round(performance.now() - startedAt);
+      });
+    this.tracker.ensureActive(app.id);
+    deadline.throwIfExpired();
+
+    await this.logs.append(app.id, 'Redroid ADB sidecar probe', {
+      networkName: app.networkName,
+      adbHost,
+      adbPort: app.adbPort,
+      purpose,
+      configured: adbTarget.configured,
+      connected: adbTarget.connected,
+      message: adbTarget.message,
+      error: adbTarget.error?.message ?? null,
+    });
+    this.tracker.ensureActive(app.id);
+    deadline.throwIfExpired();
+    return adbTarget;
   }
 
   private remoteAccessTimings(): RemoteAccessTimings {
@@ -821,9 +929,10 @@ export class AndroidAppsProvisioningAndroidService {
     let containerLogs: string;
     try {
       deadline.throwIfExpired();
-      containerLogs = await this.lifecycle.getContainerLogs(
+      containerLogs = await this.lifecycle.getBoundedContainerLogs(
         app.containerId,
         200,
+        256 * 1024,
         { deadline, signal },
       );
     } catch (error) {

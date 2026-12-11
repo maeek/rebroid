@@ -4,16 +4,16 @@ import {
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
-import { AndroidApplication } from '../../android-application.entity';
+import { AndroidApplication } from '../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
-} from '../../contracts/android-application-status';
-import { AndroidAppsLifecycleService } from '../../lifecycle/services/android-apps-lifecycle.service';
-import type { AndroidApplicationsRepository } from '../../persistence/android-applications.repository';
-import { AndroidAppsQueryService } from '../services/android-apps-query.service';
-import { AndroidAppsRuntimeStateReconciler } from '../services/android-apps-runtime-state-reconciler.service';
-import { AndroidAppsStatusService } from '../services/android-apps-status.service';
+} from '../contracts/android-application-status';
+import { AndroidAppsLifecycleService } from '../lifecycle/services/android-apps-lifecycle.service';
+import type { AndroidApplicationsRepository } from '../persistence/android-applications.repository';
+import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
+import { AndroidAppsRuntimeStateReconciler } from '../common/services/android-apps-runtime-state-reconciler.service';
+import { AndroidAppsStatusService } from '../common/services/android-apps-status.service';
 import { AndroidAppsController } from './android-apps.controller';
 
 describe('application summary query', () => {

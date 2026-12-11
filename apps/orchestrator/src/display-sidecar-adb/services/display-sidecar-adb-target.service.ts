@@ -1,42 +1,76 @@
-import { shellQuote } from '../../../common/shell-quote';
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { getErrorMessage } from '../../common/error-message';
 import {
   OperationDeadlineExceededError,
   type OperationDeadline,
-} from '../../../common/operation-deadline';
-import { DockerContainerExecService } from '../../containers/services/docker-container-exec.service';
-import { DockerEngineService } from '../../docker-engine.service';
+} from '../../common/operation-deadline';
+import { shellQuote } from '../../common/shell-quote';
 import {
-  ContainerCommandFailure,
-  ContainerCommandFailedException,
-  ContainerCommandResult,
+  GuestCommandFailedException,
+  type GuestCommandFailure,
+  type GuestCommandResult,
+} from '../../device-runtime/contracts/device-guest-shell.port';
+import type {
   ViewerTargetError,
   ViewerTargetStatus,
-} from '../../docker.types';
-import { isTransientAdbConnectionError } from '../utils/docker-sidecar.utils';
-
-import type { AdbTargetPreparation } from '../../contracts/docker-sidecar.port';
+} from '../../device-runtime/contracts/viewer-target-status';
+import {
+  DOCKER_SIDECAR_SHELL,
+  sidecarUnavailableStatus,
+  type DockerSidecarShell,
+  type DockerSidecarShellPort,
+} from '../../docker/contracts/docker-sidecar-shell.port';
+import type {
+  AdbTargetPreparation,
+  AdbTargetPreparationPort,
+} from '../contracts/adb-target-preparation.port';
+import { isTransientAdbConnectionError } from '../utils/adb-connection-errors';
 
 type AdbStep =
   'initialState' | 'tcp' | 'connect' | 'state' | 'recovery' | 'display';
 type AdbPreparation = {
-  sidecarId: string;
+  shell: DockerSidecarShell;
   deadline?: OperationDeadline;
   signal?: AbortSignal;
   elapsedMs: Partial<Record<AdbStep, number>>;
 };
 
+/**
+ * Prepares ADB targets with the display sidecar's ADB client. The commands
+ * run in the sidecar through Docker until the sidecar exposes this itself.
+ */
 @Injectable()
-export class DockerSidecarAdbService {
-  private readonly logger = new Logger(DockerSidecarAdbService.name);
+export class DisplaySidecarAdbTargetService implements AdbTargetPreparationPort {
+  private readonly logger = new Logger(DisplaySidecarAdbTargetService.name);
 
   constructor(
-    private readonly engine: DockerEngineService,
-    private readonly exec: DockerContainerExecService,
+    @Inject(DOCKER_SIDECAR_SHELL)
+    private readonly sidecar: DockerSidecarShellPort,
   ) {}
 
-  async prepareTarget(
-    sidecarId: string,
+  async connectAdb(
+    adbHost: string,
+    adbPort: number,
+    deadline?: OperationDeadline,
+    signal?: AbortSignal,
+    purpose?: AdbTargetPreparation,
+  ): Promise<ViewerTargetStatus> {
+    const shell = await this.sidecar.open({ deadline, signal });
+    signal?.throwIfAborted();
+    deadline?.throwIfExpired();
+    if (!shell) return sidecarUnavailableStatus();
+    return this.prepareTarget(
+      shell,
+      adbHost,
+      adbPort,
+      deadline,
+      signal,
+      purpose,
+    );
+  }
+
+  private async prepareTarget(
+    shell: DockerSidecarShell,
     adbHost: string,
     adbPort: number,
     deadline?: OperationDeadline,
@@ -45,7 +79,7 @@ export class DockerSidecarAdbService {
   ): Promise<ViewerTargetStatus> {
     const startedAt = performance.now();
     const preparation: AdbPreparation = {
-      sidecarId,
+      shell,
       deadline,
       signal,
       elapsedMs: {},
@@ -123,7 +157,7 @@ export class DockerSidecarAdbService {
       return status.connected ? status : null;
     } catch (error) {
       if (
-        error instanceof ContainerCommandFailedException &&
+        error instanceof GuestCommandFailedException &&
         this.classifyViewerTargetError(error.details).code === 'adb_unreachable'
       ) {
         return null;
@@ -184,7 +218,7 @@ export class DockerSidecarAdbService {
 
       return this.targetState(target, stateCommand, state, connectOutput);
     } catch (error) {
-      if (error instanceof ContainerCommandFailedException) {
+      if (error instanceof GuestCommandFailedException) {
         const { exitCode, stdout, stderr } = error.details;
         if (
           exitCode === 124 ||
@@ -220,7 +254,7 @@ export class DockerSidecarAdbService {
   private targetState(
     target: string,
     command: string[],
-    state: ContainerCommandResult,
+    state: GuestCommandResult,
     connectOutput?: string,
   ): ViewerTargetStatus {
     if (
@@ -345,7 +379,7 @@ export class DockerSidecarAdbService {
   }
 
   private async execStep(
-    { sidecarId, deadline, signal, elapsedMs }: AdbPreparation,
+    { shell, deadline, signal, elapsedMs }: AdbPreparation,
     step: AdbStep,
     command: string[],
     timeoutMs: number,
@@ -367,7 +401,7 @@ export class DockerSidecarAdbService {
       command = ['timeout', '-k', '1s', `${limitSeconds}s`, ...command];
     }
     try {
-      return await this.exec.execInContainerWithOutput(sidecarId, command, {
+      return await shell.runWithOutput(command, {
         timeoutMs,
         ...(deadline ? { deadline } : {}),
         ...guestOptions,
@@ -381,11 +415,11 @@ export class DockerSidecarAdbService {
   }
 
   private viewerTargetError(error: unknown): ViewerTargetError {
-    if (error instanceof ContainerCommandFailedException) {
+    if (error instanceof GuestCommandFailedException) {
       return this.classifyViewerTargetError(error.details);
     }
 
-    const message = this.engine.errorMessage(error);
+    const message = getErrorMessage(error, 'Unknown Docker error');
     return {
       code: 'unknown',
       message,
@@ -398,7 +432,7 @@ export class DockerSidecarAdbService {
   }
 
   private classifyViewerTargetError(
-    details: ContainerCommandFailure,
+    details: GuestCommandFailure,
   ): ViewerTargetError {
     const combinedOutput = [details.stderr, details.stdout]
       .filter(Boolean)

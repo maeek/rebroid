@@ -1,33 +1,38 @@
-import {
-  ConflictException,
-  Injectable,
-  Logger,
-  NotFoundException,
-  OnModuleInit,
-} from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
 import type { OperationDeadline } from '../../../common/operation-deadline';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
 import { DockerOperationQueue } from '../../engine/utils/docker-operation-queue';
 import { DockerContainerLifecycleService } from '../../containers/services/docker-container-lifecycle.service';
-import { DockerEngineService } from '../../docker-engine.service';
-import { ServiceHealth, ViewerTargetStatus } from '../../docker.types';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
+import { ServiceHealth } from '../../docker.types';
 import {
   displaySidecarLogLimits,
   displaySidecarLogTail,
 } from '../utils/display-sidecar-log-tail';
-import { DockerSidecarAdbService } from './docker-sidecar-adb.service';
 import { DockerSidecarApiService } from './docker-sidecar-api.service';
 import { DockerSidecarImageService } from './docker-sidecar-image.service';
 import { DockerSidecarNetworkService } from './docker-sidecar-network.service';
 import { withHostTimezoneEnv } from '../../utils/docker-container-env.utils';
+import { DockerContainerExecService } from '../../containers/services/docker-container-exec.service';
 import type {
-  AdbTargetPreparation,
   DockerSidecarAttachmentTimings,
-  DockerSidecarPort,
-} from '../../contracts/docker-sidecar.port';
+  DockerSidecarNetworkAttachment,
+  DockerSidecarNetworkPort,
+} from '../../contracts/docker-sidecar-network.port';
+import {
+  sidecarUnavailableStatus,
+  type DockerSidecarShell,
+  type DockerSidecarShellPort,
+} from '../../contracts/docker-sidecar-shell.port';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
+
+const throwIfStopped = (options?: DockerOperationOptions) => {
+  options?.signal?.throwIfAborted();
+  options?.deadline?.throwIfExpired();
+};
 
 interface DiscoveredSidecar {
   container: Dockerode.Container;
@@ -35,7 +40,9 @@ interface DiscoveredSidecar {
 }
 
 @Injectable()
-export class DockerSidecarService implements OnModuleInit, DockerSidecarPort {
+export class DockerSidecarService
+  implements OnModuleInit, DockerSidecarNetworkPort, DockerSidecarShellPort
+{
   private readonly logger = new Logger(DockerSidecarService.name);
   private readonly displaySidecarContainerId?: string;
   private readonly displaySidecarContainerName: string;
@@ -57,7 +64,7 @@ export class DockerSidecarService implements OnModuleInit, DockerSidecarPort {
     private readonly config: ConfigService,
     private readonly engine: DockerEngineService,
     private readonly lifecycle: DockerContainerLifecycleService,
-    private readonly sidecarAdb: DockerSidecarAdbService,
+    private readonly exec: DockerContainerExecService,
     private readonly sidecarApi: DockerSidecarApiService,
     private readonly sidecarNetwork: DockerSidecarNetworkService,
     private readonly sidecarImages: DockerSidecarImageService,
@@ -143,7 +150,7 @@ export class DockerSidecarService implements OnModuleInit, DockerSidecarPort {
     deadline?: OperationDeadline,
     timings?: DockerSidecarAttachmentTimings,
     signal?: AbortSignal,
-  ): ReturnType<DockerSidecarPort['ensureSidecarOnNetwork']> {
+  ): Promise<DockerSidecarNetworkAttachment> {
     const options = { deadline, signal };
     const queuedAt = performance.now();
     let admitted = false;
@@ -168,7 +175,7 @@ export class DockerSidecarService implements OnModuleInit, DockerSidecarPort {
             timings,
             options,
           )
-        : this.sidecarUnavailableStatus();
+        : sidecarUnavailableStatus();
       signal?.throwIfAborted();
       deadline?.throwIfExpired();
       return { ...target, sidecarGeneration: this.adbTargetGeneration };
@@ -192,28 +199,20 @@ export class DockerSidecarService implements OnModuleInit, DockerSidecarPort {
     });
   }
 
-  async connectAdb(
-    adbHost: string,
-    adbPort: number,
-    deadline?: OperationDeadline,
-    signal?: AbortSignal,
-    purpose?: AdbTargetPreparation,
-  ): Promise<ViewerTargetStatus> {
-    const sidecar = await this.ensureSidecar({ deadline, signal });
-    signal?.throwIfAborted();
-    deadline?.throwIfExpired();
-    if (!sidecar) {
-      return this.sidecarUnavailableStatus();
-    }
-
-    return this.sidecarAdb.prepareTarget(
-      sidecar.container.id,
-      adbHost,
-      adbPort,
-      deadline,
-      signal,
-      purpose,
-    );
+  async open(
+    options?: DockerOperationOptions,
+  ): Promise<DockerSidecarShell | null> {
+    const sidecar = await this.ensureSidecar(options);
+    if (!sidecar) return null;
+    const containerId = sidecar.container.id;
+    return {
+      runWithOutput: (command, commandOptions) =>
+        this.exec.execInContainerWithOutput(
+          containerId,
+          command,
+          commandOptions,
+        ),
+    };
   }
 
   async getSidecarIp(networkName: string) {
@@ -328,7 +327,8 @@ export class DockerSidecarService implements OnModuleInit, DockerSidecarPort {
   async getLogs(expanded: boolean) {
     const sidecar = await this.findSidecar();
     if (!sidecar) {
-      throw new NotFoundException(
+      throw new RequestRejectedError(
+        'not_found',
         'Display sidecar container is not available.',
       );
     }
@@ -375,7 +375,10 @@ export class DockerSidecarService implements OnModuleInit, DockerSidecarPort {
 
         const created = await this.ensureSidecarUnlocked();
         if (!created) {
-          throw new ConflictException('Display sidecar autostart is disabled.');
+          throw new RequestRejectedError(
+            'conflict',
+            'Display sidecar autostart is disabled.',
+          );
         }
 
         this.displaySidecarLastError = null;
@@ -400,128 +403,125 @@ export class DockerSidecarService implements OnModuleInit, DockerSidecarPort {
   private async ensureSidecarUnlocked(
     options?: DockerOperationOptions,
   ): Promise<DiscoveredSidecar | null> {
-    const { deadline, signal } = options ?? {};
-    signal?.throwIfAborted();
-    deadline?.throwIfExpired();
+    throwIfStopped(options);
     const existing = await this.findSidecar(options);
-    if (existing) {
-      const { container } = existing;
-      const inspect =
-        existing.inspect ??
-        (await this.lifecycle.inspectContainer(container.id, options));
-      signal?.throwIfAborted();
-      deadline?.throwIfExpired();
-      if (!inspect.State?.Running) {
-        this.invalidateAdbTargets();
-        await this.lifecycle.startContainer(container.id, options);
-        signal?.throwIfAborted();
-        deadline?.throwIfExpired();
-        await this.sidecarApi.waitForReady(10_000, options);
-        this.observeAdbTarget(container.id);
-        return { container };
-      }
+    if (existing) return this.ensureExistingSidecarRunning(existing, options);
+
+    if (this.observedSidecar) this.invalidateAdbTargets();
+    if (!this.displaySidecarAutoStart) return null;
+    return this.createSidecar(options);
+  }
+
+  /** Starts a stopped sidecar and tracks the ADB generation of a running one. */
+  private async ensureExistingSidecarRunning(
+    existing: DiscoveredSidecar,
+    options?: DockerOperationOptions,
+  ): Promise<DiscoveredSidecar> {
+    const { container } = existing;
+    const inspect =
+      existing.inspect ??
+      (await this.lifecycle.inspectContainer(container.id, options));
+    throwIfStopped(options);
+    if (inspect.State?.Running) {
       this.observeAdbTarget(container.id, inspect.State.StartedAt);
       return { container, inspect };
     }
 
-    if (this.observedSidecar) this.invalidateAdbTargets();
+    this.invalidateAdbTargets();
+    await this.lifecycle.startContainer(container.id, options);
+    throwIfStopped(options);
+    await this.sidecarApi.waitForReady(10_000, options);
+    this.observeAdbTarget(container.id);
+    return { container };
+  }
 
-    if (!this.displaySidecarAutoStart) {
-      return null;
-    }
-
-    signal?.throwIfAborted();
-    deadline?.throwIfExpired();
+  private async createSidecar(
+    options?: DockerOperationOptions,
+  ): Promise<DiscoveredSidecar> {
+    throwIfStopped(options);
     await this.sidecarImages.ensureImage(
       this.displaySidecarImage,
       this.displaySidecarBuildContext,
     );
-    signal?.throwIfAborted();
-    deadline?.throwIfExpired();
-    const hostConfig: Dockerode.HostConfig = {
-      AutoRemove: false,
-      PublishAllPorts: false,
-      RestartPolicy: { Name: 'unless-stopped' },
-    };
-
-    if (this.displaySidecarPublishedHostPort > 0) {
-      hostConfig.PortBindings = {
-        [`${this.displaySidecarPort}/tcp`]: [
-          {
-            HostIp: '0.0.0.0',
-            HostPort: String(this.displaySidecarPublishedHostPort),
-          },
-        ],
-      };
-    }
-    const mediaPort = `${this.displaySidecarWebrtcUdpPort}/udp`;
-    hostConfig.PortBindings = {
-      ...(hostConfig.PortBindings ?? {}),
-      [mediaPort]: [
-        {
-          HostIp: '0.0.0.0',
-          HostPort: String(this.displaySidecarWebrtcUdpPort),
-        },
-      ],
-    };
-
-    if (this.displaySidecarPlatformNetwork) {
-      hostConfig.NetworkMode = this.displaySidecarPlatformNetwork;
-    }
-
-    const networkingConfig = this.displaySidecarPlatformNetwork
-      ? {
-          EndpointsConfig: {
-            [this.displaySidecarPlatformNetwork]: {},
-          },
-        }
-      : undefined;
-
+    throwIfStopped(options);
+    const resources = [
+      dockerResource.container(this.displaySidecarContainerName),
+    ];
     const container = await this.engine.mutate(
-      () =>
-        this.docker.createContainer({
-          Image: this.displaySidecarImage,
-          name: this.displaySidecarContainerName,
-          Env: withHostTimezoneEnv([
-            `PORT=${this.displaySidecarPort}`,
-            `WEB_INTERNAL_URL=${this.config.getOrThrow<string>('app.webInternalUrl')}`,
-            ...(this.config.get<string>('app.sharedSecret')
-              ? [
-                  `DISPLAY_SIDECAR_SHARED_SECRET=${this.config.get<string>('app.sharedSecret')}`,
-                ]
-              : []),
-            `DISPLAY_WEBRTC_UDP_PORT=${this.displaySidecarWebrtcUdpPort}`,
-            ...(this.displaySidecarWebrtcIceHost
-              ? [`DISPLAY_WEBRTC_ICE_HOST=${this.displaySidecarWebrtcIceHost}`]
-              : []),
-          ]),
-          ExposedPorts: {
-            [`${this.displaySidecarPort}/tcp`]: {},
-            [mediaPort]: {},
-          },
-          Labels: this.engine.labels('platform', 'display-sidecar'),
-          HostConfig: hostConfig,
-          NetworkingConfig: networkingConfig,
-        }),
+      () => this.docker.createContainer(this.sidecarContainerOptions()),
       `Create display sidecar ${this.displaySidecarContainerName}`,
-      {
-        ...options,
-        resources: [dockerResource.container(this.displaySidecarContainerName)],
-      },
+      { ...options, resources },
     );
     await this.engine.mutate(
       () => container.start(),
       `Start display sidecar ${container.id}`,
-      {
-        ...options,
-        resources: [dockerResource.container(this.displaySidecarContainerName)],
-      },
+      { ...options, resources },
     );
-    signal?.throwIfAborted();
-    deadline?.throwIfExpired();
+    throwIfStopped(options);
     await this.sidecarApi.waitForReady(10_000, options);
     this.observeAdbTarget(container.id);
     return { container };
+  }
+
+  private sidecarContainerOptions(): Dockerode.ContainerCreateOptions {
+    const platformNetwork = this.displaySidecarPlatformNetwork;
+    return {
+      Image: this.displaySidecarImage,
+      name: this.displaySidecarContainerName,
+      Env: withHostTimezoneEnv(this.sidecarEnv()),
+      ExposedPorts: {
+        [`${this.displaySidecarPort}/tcp`]: {},
+        [this.sidecarMediaPort()]: {},
+      },
+      Labels: this.engine.labels('platform', 'display-sidecar'),
+      HostConfig: this.sidecarHostConfig(),
+      NetworkingConfig: platformNetwork
+        ? { EndpointsConfig: { [platformNetwork]: {} } }
+        : undefined,
+    };
+  }
+
+  private sidecarEnv() {
+    const sharedSecret = this.config.get<string>('app.sharedSecret');
+    return [
+      `PORT=${this.displaySidecarPort}`,
+      `WEB_INTERNAL_URL=${this.config.getOrThrow<string>('app.webInternalUrl')}`,
+      ...(sharedSecret
+        ? [`DISPLAY_SIDECAR_SHARED_SECRET=${sharedSecret}`]
+        : []),
+      `DISPLAY_WEBRTC_UDP_PORT=${this.displaySidecarWebrtcUdpPort}`,
+      ...(this.displaySidecarWebrtcIceHost
+        ? [`DISPLAY_WEBRTC_ICE_HOST=${this.displaySidecarWebrtcIceHost}`]
+        : []),
+    ];
+  }
+
+  private sidecarMediaPort() {
+    return `${this.displaySidecarWebrtcUdpPort}/udp`;
+  }
+
+  private sidecarHostConfig(): Dockerode.HostConfig {
+    const portBindings: Dockerode.PortMap = {};
+    if (this.displaySidecarPublishedHostPort > 0) {
+      portBindings[`${this.displaySidecarPort}/tcp`] = [
+        {
+          HostIp: '0.0.0.0',
+          HostPort: String(this.displaySidecarPublishedHostPort),
+        },
+      ];
+    }
+    portBindings[this.sidecarMediaPort()] = [
+      { HostIp: '0.0.0.0', HostPort: String(this.displaySidecarWebrtcUdpPort) },
+    ];
+    return {
+      AutoRemove: false,
+      PublishAllPorts: false,
+      RestartPolicy: { Name: 'unless-stopped' },
+      PortBindings: portBindings,
+      ...(this.displaySidecarPlatformNetwork
+        ? { NetworkMode: this.displaySidecarPlatformNetwork }
+        : {}),
+    };
   }
 
   private async initializeSidecarOnStartup() {
@@ -582,25 +582,5 @@ export class DockerSidecarService implements OnModuleInit, DockerSidecarPort {
     if (!existing) return null;
     this.discoveredSidecarId = existing.Id;
     return { container: this.docker.getContainer(existing.Id) };
-  }
-
-  private sidecarUnavailableStatus(): ViewerTargetStatus {
-    const message =
-      'Display sidecar is not available. Build the sidecar image or disable DISPLAY_SIDECAR_AUTO_START.';
-
-    return {
-      configured: false,
-      connected: false,
-      message,
-      error: {
-        code: 'sidecar_unavailable',
-        message,
-        retryable: false,
-        exitCode: null,
-        command: null,
-        stdout: null,
-        stderr: null,
-      },
-    };
   }
 }

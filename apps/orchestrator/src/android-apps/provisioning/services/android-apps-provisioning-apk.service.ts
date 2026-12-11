@@ -22,8 +22,8 @@ import {
 import {
   DEVICE_GUEST_SHELL,
   type DeviceGuestShellPort,
+  GuestCommandFailedException,
 } from '../../../device-runtime/contracts/device-guest-shell.port';
-import { ContainerCommandFailedException } from '../../../docker/docker.types';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
 import { AndroidAppsStateWriter } from '../../common/services/android-apps-state-writer.service';
@@ -226,7 +226,7 @@ export class AndroidAppsProvisioningApkService {
       ]);
     } catch (error) {
       const details =
-        error instanceof ContainerCommandFailedException ? error.details : null;
+        error instanceof GuestCommandFailedException ? error.details : null;
       await this.logs.append(applicationId, failureMessage, {
         ...context,
         error: getErrorMessage(error),

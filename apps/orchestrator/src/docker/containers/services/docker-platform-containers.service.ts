@@ -1,17 +1,13 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  PayloadTooLargeException,
-} from '@nestjs/common';
-import { DockerEngineService } from '../../docker-engine.service';
+import { Injectable, PayloadTooLargeException } from '@nestjs/common';
+import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import {
   PlatformContainer,
   PlatformContainerDetails,
   PlatformContainerLog,
   PlatformContainerSummary,
 } from '../../docker.types';
-import { platformContainerFromInspect } from '../utils/platform-container.utils';
+import { platformContainerFromInspect } from '../../utils/platform-container.utils';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
 import { DockerContainerLifecycleService } from './docker-container-lifecycle.service';
 import { DockerResourceRuntimeService } from '../../resources/services/docker-resource-runtime.service';
@@ -23,7 +19,6 @@ import type {
 const maxPlatformLogLines = 1_000;
 const maxPlatformLogBytes = 2 * 1024 * 1024;
 const fallbackPlatformLogLines = 20;
-const maxPlatformLogWindowSeconds = 30 * 24 * 60 * 60;
 
 @Injectable()
 export class DockerPlatformContainersService implements DockerPlatformContainersPort {
@@ -111,28 +106,14 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
 
   /**
    * Reads the newest log lines. A window limits them to lines written in the
-   * last `sinceSeconds`, measured on this host's clock.
+   * last `sinceSeconds`, measured on this host's clock. Callers validate the
+   * tail and window; the tail is capped here.
    */
   async getPlatformContainerLogs(
     containerId: string,
     tail = 500,
     sinceSeconds?: number,
   ): Promise<PlatformContainerLog> {
-    if (!Number.isSafeInteger(tail) || tail < 1) {
-      throw new BadRequestException(
-        'The log tail must be a positive whole number.',
-      );
-    }
-    if (
-      sinceSeconds !== undefined &&
-      (!Number.isSafeInteger(sinceSeconds) ||
-        sinceSeconds < 1 ||
-        sinceSeconds > maxPlatformLogWindowSeconds)
-    ) {
-      throw new BadRequestException(
-        'The log window must be a whole number of seconds up to 30 days.',
-      );
-    }
     const since =
       sinceSeconds === undefined
         ? undefined
@@ -163,6 +144,18 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
     return this.resources.getContainerResourceUsage(containerId);
   }
 
+  async startPlatformContainer(containerId: string) {
+    const target = await this.resolvePlatformChangeTarget(containerId);
+    if (target.applicationId) {
+      throw new RequestRejectedError(
+        'conflict',
+        'Start device containers from their device so startup checks and policy apply.',
+      );
+    }
+    await this.lifecycle.startContainer(target.id);
+    return { id: containerId, started: true };
+  }
+
   async stopPlatformContainer(
     containerId: string,
     admit: AdmitPlatformContainerChange,
@@ -191,8 +184,9 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
       inspect.Id.startsWith(hostname) ||
       inspect.Config?.Hostname === hostname
     ) {
-      throw new ConflictException(
-        'The orchestrator container cannot stop or remove itself.',
+      throw new RequestRejectedError(
+        'conflict',
+        'The orchestrator container cannot change its own state.',
       );
     }
     const labels = inspect.Config?.Labels;

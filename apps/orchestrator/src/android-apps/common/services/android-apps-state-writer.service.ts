@@ -10,7 +10,7 @@ import {
 } from '../../persistence/android-applications.repository';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { AndroidAppRuntimeSnapshotsRepository } from '../../persistence/android-app-runtime-snapshots.repository';
-import { viewerActivityRuntimeKey } from '../utils/android-runtime-identity';
+import { viewerActivityRuntimeKey } from '../../persistence/android-runtime-identity';
 import { AndroidAppsStatusService } from './android-apps-status.service';
 import { errorBody } from '../../../common/errors/error-body';
 

@@ -1,12 +1,12 @@
 import { Inject, Injectable, PayloadTooLargeException } from '@nestjs/common';
 import {
-  DOCKER_CONTAINER_LIFECYCLE,
-  type DockerContainerLifecyclePort,
-} from '../../../docker/contracts/docker-container-lifecycle.port';
+  DEVICE_RUNTIME_LIFECYCLE,
+  type DeviceRuntimeLifecyclePort,
+} from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
 import {
-  DOCKER_ENGINE,
-  type DockerEnginePort,
-} from '../../../docker/contracts/docker-engine.port';
+  RUNTIME_ERROR_CLASSIFIER,
+  type RuntimeErrorClassifierPort,
+} from '../../../device-runtime/contracts/runtime-error-classifier.port';
 import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
 import {
   applicationLogMaxBytes,
@@ -20,13 +20,14 @@ import { AndroidAppsSidecarAdbService } from '../../viewer/services/android-apps
 @Injectable()
 export class AndroidAppsRuntimeDiagnosticsService {
   constructor(
-    @Inject(DOCKER_CONTAINER_LIFECYCLE)
-    private readonly lifecycle: DockerContainerLifecyclePort,
+    @Inject(DEVICE_RUNTIME_LIFECYCLE)
+    private readonly lifecycle: DeviceRuntimeLifecyclePort,
     private readonly logs: AndroidAppsLogService,
     private readonly sidecarAdb: AndroidAppsSidecarAdbService,
     private readonly reconciler: AndroidAppsRuntimeStateReconciler,
     private readonly queries: AndroidAppsQueryService,
-    @Inject(DOCKER_ENGINE) private readonly engine: DockerEnginePort,
+    @Inject(RUNTIME_ERROR_CLASSIFIER)
+    private readonly runtimeErrors: RuntimeErrorClassifierPort,
   ) {}
 
   async containerLogs(id: string, tail = 300) {
@@ -54,7 +55,7 @@ export class AndroidAppsRuntimeDiagnosticsService {
           throw error;
         });
       } catch (error) {
-        if (this.engine.isDockerNotFound(error)) output = unavailable;
+        if (this.runtimeErrors.isNotFound(error)) output = unavailable;
         else if (error instanceof PayloadTooLargeException)
           output =
             'The container log tail exceeds the byte limit. Request fewer lines.';

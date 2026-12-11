@@ -1,15 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import type Dockerode from 'dockerode';
-import { platformContainerFromInfo } from '../containers/utils/platform-container.utils';
-import { DockerEngineService } from '../docker-engine.service';
+import { platformContainerFromInfo } from '../utils/platform-container.utils';
+import { DockerEngineService } from '../engine/services/docker-engine.service';
 import type {
   ManagedContainerSummary,
   PlatformContainer,
   PlatformImage,
   PlatformNetwork,
 } from '../docker.types';
-import { platformImageFromSummary } from '../images/utils/platform-image.utils';
-import { platformNetworkFromSummary } from '../networks/utils/platform-network.utils';
+import { platformImageFromSummary } from '../utils/platform-image.utils';
+import { platformNetworkFromSummary } from '../utils/platform-network.utils';
 
 const snapshotLifetimeMs = 5_000;
 const maxSnapshotRows = 2_048;

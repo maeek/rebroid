@@ -4,9 +4,9 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
-  DOCKER_ENGINE,
-  type DockerEnginePort,
-} from '../../../docker/contracts/docker-engine.port';
+  RUNTIME_ERROR_CLASSIFIER,
+  type RuntimeErrorClassifierPort,
+} from '../../../device-runtime/contracts/runtime-error-classifier.port';
 import {
   DOCKER_IMAGE_RUNTIME_METADATA,
   type DockerImageRuntimeMetadataPort,
@@ -34,8 +34,8 @@ const connectionErrorCodes = new Set([
 @Injectable()
 export class AndroidRuntimeImageResolverService {
   constructor(
-    @Inject(DOCKER_ENGINE)
-    private readonly engine: DockerEnginePort,
+    @Inject(RUNTIME_ERROR_CLASSIFIER)
+    private readonly runtimeErrors: RuntimeErrorClassifierPort,
     @Inject(DOCKER_IMAGE_RUNTIME)
     private readonly images: DockerImageRuntimePort,
     @Inject(DOCKER_IMAGE_RUNTIME_METADATA)
@@ -69,13 +69,13 @@ export class AndroidRuntimeImageResolverService {
     try {
       return await this.images.inspectImage(image);
     } catch (error) {
-      if (this.engine.isDockerNotFound(error)) return null;
+      if (this.runtimeErrors.isNotFound(error)) return null;
       if (
         (error instanceof Error &&
           'code' in error &&
           typeof error.code === 'string' &&
           connectionErrorCodes.has(error.code)) ||
-        this.engine.isTransientDockerTransportError(error)
+        this.runtimeErrors.isTransientTransportError(error)
       ) {
         throw new ServiceUnavailableException(
           {

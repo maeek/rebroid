@@ -4,22 +4,22 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
-import { AndroidApplication } from '../../android-application.entity';
-import { AndroidAppsLifecycleService } from '../../lifecycle/services/android-apps-lifecycle.service';
-import { StartAndroidApplicationDto } from '../../lifecycle/dto/start-android-application.dto';
-import { AndroidAppsNetworkPolicyService } from '../../network/services/android-apps-network-policy.service';
-import { AndroidAppsQueryService } from './android-apps-query.service';
-import { AndroidAppsRuntimeStateReconciler } from './android-apps-runtime-state-reconciler.service';
-import { AndroidAppsDisplaySidecarService } from '../../viewer/services/android-apps-display-sidecar.service';
-import { AndroidAppsSidecarAdbService } from '../../viewer/services/android-apps-sidecar-adb.service';
+import { AndroidApplication } from '../android-application.entity';
+import { AndroidAppsLifecycleService } from '../lifecycle/services/android-apps-lifecycle.service';
+import { StartAndroidApplicationDto } from '../lifecycle/dto/start-android-application.dto';
+import { AndroidAppsNetworkPolicyService } from '../network/services/android-apps-network-policy.service';
+import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
+import { AndroidAppsRuntimeStateReconciler } from '../common/services/android-apps-runtime-state-reconciler.service';
+import { AndroidAppsDisplaySidecarService } from '../viewer/services/android-apps-display-sidecar.service';
+import { AndroidAppsSidecarAdbService } from '../viewer/services/android-apps-sidecar-adb.service';
 import type {
   AndroidAppsAutomationPort,
   AndroidAutomationAdapters,
   AndroidAutomationApplication,
   AndroidAutomationTarget,
-} from '../../contracts/android-apps-automation.port';
-import { AndroidAppsRuntimeOperationGate } from './android-apps-runtime-operation-gate.service';
-import { ExternalAutomationDeviceService } from '../../external/devices/external-automation-device.service';
+} from '../contracts/android-apps-automation.port';
+import { AndroidAppsRuntimeOperationGate } from '../common/services/android-apps-runtime-operation-gate.service';
+import { ExternalAutomationDeviceService } from '../external/devices/external-automation-device.service';
 
 @Injectable()
 export class AndroidAppsFacadeService implements AndroidAppsAutomationPort {

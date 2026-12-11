@@ -16,8 +16,8 @@ import {
 import {
   DEVICE_GUEST_SHELL,
   type DeviceGuestShellPort,
+  GuestCommandFailedException,
 } from '../../../device-runtime/contracts/device-guest-shell.port';
-import { ContainerCommandFailedException } from '../../../docker/docker.types';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import type { AndroidApplication } from '../../android-application.entity';
 import type { RunningAndroidApplication } from '../../common/utils/running-application';
@@ -437,7 +437,7 @@ export class RuntimeDataFilesService {
       ]);
       return stdout;
     } catch (error) {
-      if (!(error instanceof ContainerCommandFailedException)) {
+      if (!(error instanceof GuestCommandFailedException)) {
         throw error;
       }
       if (error.details.exitCode === 40) {

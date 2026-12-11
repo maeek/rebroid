@@ -1,7 +1,7 @@
 import { PassThrough } from 'node:stream';
 import type Dockerode from 'dockerode';
 import { OperationDeadline } from '../../../common/operation-deadline';
-import { DockerEngineService } from '../../docker-engine.service';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerOperationExecutor } from '../../engine/services/docker-operation-executor.service';
 import { DockerErrorClassifier } from '../../engine/services/docker-error-classifier.service';
 import { DockerMetricsObserver } from '../../engine/services/docker-metrics-observer.service';

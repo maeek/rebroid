@@ -5,9 +5,9 @@ import {
   type DockerContainerArchivePort,
 } from '../../../docker/contracts/docker-container-archive.port';
 import {
-  DOCKER_ENGINE,
-  type DockerEnginePort,
-} from '../../../docker/contracts/docker-engine.port';
+  RUNTIME_ERROR_CLASSIFIER,
+  type RuntimeErrorClassifierPort,
+} from '../../../device-runtime/contracts/runtime-error-classifier.port';
 
 const layoutPath = 'usr/keychars/Virtual.kcm';
 const marker = '# Rebroid virtual keyboard\n';
@@ -46,7 +46,8 @@ export class AndroidKeyboardLayoutService {
   constructor(
     @Inject(DOCKER_CONTAINER_ARCHIVE)
     private readonly archive: DockerContainerArchivePort,
-    @Inject(DOCKER_ENGINE) private readonly engine: DockerEnginePort,
+    @Inject(RUNTIME_ERROR_CLASSIFIER)
+    private readonly runtimeErrors: RuntimeErrorClassifierPort,
   ) {}
 
   async prepare(containerId: string) {
@@ -80,7 +81,7 @@ export class AndroidKeyboardLayoutService {
       );
       return file.toString('utf8');
     } catch (error) {
-      if (this.engine.isDockerNotFound(error)) return null;
+      if (this.runtimeErrors.isNotFound(error)) return null;
       throw error;
     }
   }

@@ -7,7 +7,7 @@ import type {
   DockerContainerTerminal,
   DockerContainerTerminalPort,
 } from '../../contracts/docker-container-terminal.port';
-import { DockerEngineService } from '../../docker-engine.service';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
 
 // Docker has no per-exec signal operation. Match this exec inside the target
 // PID namespace and signal it using the same container user that started it.

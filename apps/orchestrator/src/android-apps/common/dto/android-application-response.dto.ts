@@ -9,7 +9,7 @@ import {
   type ViewerTransport,
 } from '@rebroid/core/android/viewer-control';
 import { AndroidRenderingSettingsDto } from '../../../settings/dto/android-rendering-settings.dto';
-import { parseJsonStringArray } from '../../../common/json-array';
+import { parseJsonStringArray } from '../utils/json-array';
 import { AndroidApplication } from '../../android-application.entity';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
 import { parseSavedProfiles } from '../utils/android-apps-profile-history.utils';

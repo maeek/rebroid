@@ -1,5 +1,5 @@
 import type Dockerode from 'dockerode';
-import type { DockerOperationOptions } from './docker-operation-options';
+import type { DockerOperationOptions } from '../contracts/docker-operation-options';
 
 export const DOCKER_ENGINE = Symbol('DOCKER_ENGINE');
 

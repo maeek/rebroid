@@ -1,5 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  displaySessionStatuses,
+  type DisplaySessionStatus,
+} from '@rebroid/core/android/display-session-status';
+import {
   viewerTransports,
   type ViewerTransport,
 } from '@rebroid/core/android/viewer-control';
@@ -53,8 +57,8 @@ class DisplaySurfaceDto {
   @ApiProperty()
   name!: string;
 
-  @ApiProperty({ enum: ['created', 'active', 'released', 'expired'] })
-  status!: 'created' | 'active' | 'released' | 'expired';
+  @ApiProperty({ enum: displaySessionStatuses })
+  status!: DisplaySessionStatus;
 
   @ApiProperty()
   createdAt!: string;
@@ -100,8 +104,8 @@ export class DisplaySessionDto {
   @ApiPropertyOptional({ type: DisplayNewDisplayDto })
   newDisplay?: DisplayNewDisplayDto;
 
-  @ApiProperty({ enum: ['created', 'active', 'released', 'expired'] })
-  status!: 'created' | 'active' | 'released' | 'expired';
+  @ApiProperty({ enum: displaySessionStatuses })
+  status!: DisplaySessionStatus;
 
   @ApiProperty()
   createdAt!: string;

@@ -7,7 +7,7 @@ import {
 } from '../contracts/android-application-status';
 import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
 import { AndroidAppsStateWriter } from '../common/services/android-apps-state-writer.service';
-import { viewerActivityRuntimeKey } from '../common/utils/android-runtime-identity';
+import { viewerActivityRuntimeKey } from './android-runtime-identity';
 import { AndroidAppsStatusService } from '../common/services/android-apps-status.service';
 import { AndroidApplicationsRepository } from './android-applications.repository';
 

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { AndroidApplication } from '../../android-application.entity';
+import type { AndroidApplication } from '../android-application.entity';
 
 export type AndroidRuntimeIdentity = Pick<
   AndroidApplication,

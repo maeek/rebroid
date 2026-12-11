@@ -3,7 +3,7 @@ import {
   APK_CATALOG,
   type ApkCatalogPort,
 } from '../../../apk/contracts/apk-catalog.port';
-import { throwNotFound } from '../../../common/not-found';
+import { throwNotFound } from '../utils/not-found';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { AndroidApplicationsRepository } from '../../persistence/android-applications.repository';

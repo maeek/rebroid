@@ -4,7 +4,7 @@ import { DockerPlatformContainersService } from './docker-platform-containers.se
 const entries = [{ stream: 'stdout', timestamp: null, text: 'output' }];
 const bytes = 2 * 1024 * 1024;
 
-it('caps log reads by line count and bytes and rejects invalid tail values', async () => {
+it('caps log reads by line count and bytes', async () => {
   const getBoundedContainerLogEntries = jest.fn().mockResolvedValue(entries);
   const docker = new DockerPlatformContainersService(
     {} as never,
@@ -20,12 +20,6 @@ it('caps log reads by line count and bytes and rejects invalid tail values', asy
     tail: 1000,
     maxBytes: bytes,
   });
-  await expect(
-    docker.getPlatformContainerLogs('container', NaN),
-  ).rejects.toMatchObject({ status: 400 });
-  await expect(
-    docker.getPlatformContainerLogs('container', 100, 0),
-  ).rejects.toMatchObject({ status: 400 });
   expect(getBoundedContainerLogEntries).toHaveBeenCalledTimes(1);
 });
 
@@ -131,3 +125,47 @@ it.each(['stop', 'remove'] as const)(
     }
   },
 );
+
+describe('startPlatformContainer', () => {
+  const createService = (labels: Record<string, string>) => {
+    const startContainer = jest.fn();
+    const docker = new DockerPlatformContainersService(
+      { orchestratorHostname: 'orchestrator' } as never,
+      {
+        startContainer,
+        inspectContainer: async () => ({
+          Id: 'full-container-id',
+          Config: { Labels: labels },
+        }),
+      } as never,
+      {} as never,
+      {} as never,
+    );
+    return { docker, startContainer };
+  };
+
+  it('starts a platform container by its inspected ID', async () => {
+    const { docker, startContainer } = createService({});
+
+    await expect(docker.startPlatformContainer('alias')).resolves.toEqual({
+      id: 'alias',
+      started: true,
+    });
+    expect(startContainer).toHaveBeenCalledWith('full-container-id');
+  });
+
+  it('refuses device containers, which start through their device', async () => {
+    const { docker, startContainer } = createService({
+      'com.rebroid.managed': 'true',
+      'com.rebroid.application-id': 'app',
+    });
+
+    await expect(docker.startPlatformContainer('alias')).rejects.toMatchObject({
+      rejection: 'conflict',
+      message: expect.stringContaining(
+        'Start device containers from their device',
+      ),
+    });
+    expect(startContainer).not.toHaveBeenCalled();
+  });
+});

@@ -10,6 +10,11 @@ import {
   displaySidecarJsonHeaders,
   displaySidecarUrl,
 } from '../../../common/display-sidecar-request';
+import { z } from 'zod';
+import {
+  parseJsonBody,
+  readBoundedResponseText,
+} from '../../../common/bounded-json-response';
 import { getErrorMessage } from '../../../common/error-message';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { AndroidApplication } from '../../android-application.entity';
@@ -22,12 +27,23 @@ import {
   type SidecarFeatureSyncPort,
 } from '../../../docker/contracts/sidecar-feature-sync.port';
 
-type DisplaySessionResponse =
-  DisplaySidecarApiSchemas['DisplaySessionResponseDto'];
 type DisplayActionResponse =
   DisplaySidecarApiSchemas['DisplayActionAcknowledgmentDto'];
-type DisplayClipboardResponse =
-  DisplaySidecarApiSchemas['DisplayClipboardResultDto'];
+
+/** Display sidecar replies are session records and acknowledgements. */
+const DISPLAY_SIDECAR_MAX_RESPONSE_BYTES = 1024 * 1024;
+
+// Callers read the session id; the rest of the record passes through.
+const displaySession = z.looseObject({
+  id: z.string().min(1),
+}) as unknown as z.ZodType<DisplaySessionDto>;
+const displaySessionResponse = z.object({ session: displaySession });
+const displayClipboardResponse = z.object({
+  text: z.string(),
+  supported: z.boolean(),
+  session: displaySession.optional(),
+});
+const displayResponse = z.unknown();
 
 interface CreateVirtualSurfaceInput {
   capabilities?: string[];
@@ -38,8 +54,8 @@ interface CreateVirtualSurfaceInput {
 }
 
 interface ErrorResponse {
-  message?: string;
-  code?: string;
+  message?: unknown;
+  code?: unknown;
 }
 
 @Injectable()
@@ -67,7 +83,7 @@ export class AndroidAppsDisplaySidecarService {
     ],
     signal?: AbortSignal,
   ): Promise<DisplaySessionDto> {
-    const result = await this.request<DisplaySessionResponse>('/sessions', {
+    const result = await this.request('/sessions', displaySessionResponse, {
       signal,
       method: 'POST',
       body: JSON.stringify({
@@ -133,7 +149,12 @@ export class AndroidAppsDisplaySidecarService {
           body: JSON.stringify({ command }),
         },
       );
-      payload = this.parseJson(await response.text());
+      payload = this.parseJson(
+        await readBoundedResponseText(
+          response,
+          DISPLAY_SIDECAR_MAX_RESPONSE_BYTES,
+        ),
+      );
     } catch {
       throw this.unknownActionOutcome(command);
     }
@@ -174,8 +195,9 @@ export class AndroidAppsDisplaySidecarService {
 
   async setClipboard(app: AndroidApplication, text: string) {
     const session = await this.ensureSession(app);
-    const response = await this.request<DisplayClipboardResponse>(
+    const response = await this.request(
       `/sessions/${session.id}/clipboard`,
+      displayClipboardResponse,
       {
         method: 'PUT',
         body: JSON.stringify({ text }),
@@ -198,9 +220,11 @@ export class AndroidAppsDisplaySidecarService {
       return;
     }
 
-    await this.request(`/sessions/apps/${encodeURIComponent(appId)}`, {
-      method: 'DELETE',
-    });
+    await this.request(
+      `/sessions/apps/${encodeURIComponent(appId)}`,
+      displayResponse,
+      { method: 'DELETE' },
+    );
   }
 
   async createVirtualSurface(
@@ -214,8 +238,9 @@ export class AndroidAppsDisplaySidecarService {
       undefined,
       input.capabilities ?? ['video', 'audio'],
     );
-    const result = await this.request<DisplaySessionResponse>(
+    const result = await this.request(
       `/sessions/${encodeURIComponent(session.id)}/surfaces`,
+      displaySessionResponse,
       {
         method: 'POST',
         body: JSON.stringify({
@@ -240,8 +265,9 @@ export class AndroidAppsDisplaySidecarService {
     const application = encodeURIComponent(app.id);
     const runtime = encodeURIComponent(app.containerId);
     const surface = encodeURIComponent(surfaceId);
-    return this.request<DisplaySessionDto>(
+    return this.request(
       `/sessions/apps/${application}/runtimes/${runtime}/surfaces/${surface}${owner}`,
+      displaySession,
       { method: 'DELETE' },
     );
   }
@@ -266,17 +292,38 @@ export class AndroidAppsDisplaySidecarService {
     }
   }
 
-  private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  private async request<T>(
+    path: string,
+    schema: z.ZodType<T>,
+    init: RequestInit = {},
+  ): Promise<T> {
     const response = await this.fetchDisplay(path, init);
-    const text = await response.text();
-    const payload = this.parseJson(text);
-    if (!response.ok) {
+    let text: string;
+    try {
+      text = await readBoundedResponseText(
+        response,
+        DISPLAY_SIDECAR_MAX_RESPONSE_BYTES,
+      );
+    } catch {
       throw new ConflictException(
-        payload.message ?? `Display sidecar API returned ${response.status}.`,
+        'Display sidecar API returned an unreadable response.',
       );
     }
-
-    return payload as T;
+    if (!response.ok) {
+      const { message } = this.parseJson(text);
+      throw new ConflictException(
+        typeof message === 'string' && message
+          ? message
+          : `Display sidecar API returned ${response.status}.`,
+      );
+    }
+    try {
+      return parseJsonBody(text, schema);
+    } catch {
+      throw new ConflictException(
+        'Display sidecar API returned a malformed response.',
+      );
+    }
   }
 
   private async fetchDisplay(path: string, init: RequestInit = {}) {
@@ -294,20 +341,16 @@ export class AndroidAppsDisplaySidecarService {
     });
   }
 
+  /** Reads an error or acknowledgement body. A non-JSON body is never echoed. */
   private parseJson(text: string): ErrorResponse {
-    if (!text) {
-      return {};
-    }
-
     try {
-      const payload = JSON.parse(text) as unknown;
+      const payload = parseJsonBody(text);
       if (typeof payload === 'object' && payload !== null) {
         return payload as ErrorResponse;
       }
     } catch {
-      return { message: text };
+      // Treated as an empty body.
     }
-
     return {};
   }
 }

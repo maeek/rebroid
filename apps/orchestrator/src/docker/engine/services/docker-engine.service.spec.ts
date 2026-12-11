@@ -1,13 +1,13 @@
 import {
   OperationDeadline,
   OperationDeadlineExceededError,
-} from '../common/operation-deadline';
+} from '../../../common/operation-deadline';
 import { ConfigService } from '@nestjs/config';
 import {
   dockerConnectionOptions,
   DockerEngineService,
 } from './docker-engine.service';
-import { MetricsService } from '../metrics/metrics.service';
+import { MetricsService } from '../../../metrics/metrics.service';
 
 const createEngine = (
   overrides: Record<string, string | number> = {},

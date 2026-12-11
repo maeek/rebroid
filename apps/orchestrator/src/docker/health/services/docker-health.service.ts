@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DockerEngineService } from '../../docker-engine.service';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerSidecarService } from '../../sidecar/services/docker-sidecar.service';
 import { ServiceHealth } from '../../docker.types';
 import { assessRuntimeSuitability } from '../utils/runtime-suitability';

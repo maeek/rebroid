@@ -7,7 +7,7 @@ import { ApiHeader } from '@nestjs/swagger';
 import {
   applicationImageAccessValues,
   type ApplicationImageAccess,
-} from '../../lifecycle/utils/application-image-access';
+} from '../lifecycle/utils/application-image-access';
 
 const headerName = 'x-rebroid-image-access';
 

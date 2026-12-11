@@ -1,10 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
-import type { DockerSidecarAttachmentTimings } from '../../contracts/docker-sidecar.port';
+import type { DockerSidecarAttachmentTimings } from '../../contracts/docker-sidecar-network.port';
 import type Dockerode from 'dockerode';
-import { DockerEngineService } from '../../docker-engine.service';
-import { ViewerTargetStatus } from '../../docker.types';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
+import type { ViewerTargetStatus } from '../../../device-runtime/contracts/viewer-target-status';
 import { DockerNetworkRuntimeService } from '../../networks/services/docker-network-runtime.service';
 
 @Injectable()

@@ -1,6 +1,6 @@
 import Dockerode from 'dockerode';
-import { PlatformNetwork } from '../../docker.types';
-import { isString } from '../../docker.utils';
+import { PlatformNetwork } from '../docker.types';
+import { isString } from '../docker.utils';
 
 export const platformNetworkFromSummary = (
   network: Dockerode.NetworkInspectInfo,

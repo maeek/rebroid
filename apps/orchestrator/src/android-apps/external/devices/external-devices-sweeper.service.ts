@@ -1,7 +1,10 @@
-import { Injectable, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
-import { SettingsService } from '../../../settings/settings.service';
+import {
+  EXTERNAL_DEVICE_SETTINGS,
+  type ExternalDeviceSettings,
+} from '../../../settings/contracts/settings-ports';
 import { resourceQuotaEnforced } from '../../common/services/open-device-quota';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import type { ExternalAndroidDevice } from './external-android-device.entity';
@@ -31,7 +34,8 @@ export class ExternalDevicesSweeper implements OnModuleInit {
     private readonly attempts: ExternalDeviceAttempts,
     private readonly lock: ExternalDeviceOperationLock,
     private readonly features: FeatureFlagsService,
-    private readonly settings: SettingsService,
+    @Inject(EXTERNAL_DEVICE_SETTINGS)
+    private readonly settings: ExternalDeviceSettings,
   ) {}
 
   /** A restarted orchestrator cannot vouch for earlier verification. */

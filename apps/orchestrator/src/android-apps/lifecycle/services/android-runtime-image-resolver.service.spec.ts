@@ -1,4 +1,4 @@
-import type { DockerEnginePort } from '../../../docker/contracts/docker-engine.port';
+import type { RuntimeErrorClassifierPort } from '../../../device-runtime/contracts/runtime-error-classifier.port';
 import type { DockerImageRuntimeMetadataPort } from '../../../docker/contracts/docker-image-runtime-metadata.port';
 import type { DockerImageRuntimePort } from '../../../docker/contracts/docker-image-runtime.port';
 import { AndroidRuntimeImageResolverService } from './android-runtime-image-resolver.service';
@@ -8,10 +8,9 @@ describe('AndroidRuntimeImageResolverService', () => {
   const resolveForReference = jest.fn();
   const resolver = new AndroidRuntimeImageResolverService(
     {
-      isDockerNotFound: (error: { statusCode?: number }) =>
-        error.statusCode === 404,
-      isTransientDockerTransportError: () => false,
-    } as unknown as DockerEnginePort,
+      isNotFound: (error: { statusCode?: number }) => error.statusCode === 404,
+      isTransientTransportError: () => false,
+    } as unknown as RuntimeErrorClassifierPort,
     { inspectImage } as unknown as DockerImageRuntimePort,
     { resolveForReference } as unknown as DockerImageRuntimeMetadataPort,
   );

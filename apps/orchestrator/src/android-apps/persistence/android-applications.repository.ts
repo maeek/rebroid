@@ -11,10 +11,12 @@ import {
   type EntityManager,
 } from 'typeorm';
 import { AndroidApplication } from '../android-application.entity';
-import { ListAndroidApplicationSummariesDto } from '../common/dto/list-android-application-summaries.dto';
-import { ListAndroidApplicationNavigationDto } from '../common/dto/list-android-application-navigation.dto';
-import { ListAndroidApplicationsDto } from '../common/dto/list-android-applications.dto';
-import type { AndroidRuntimeIdentity } from '../common/utils/android-runtime-identity';
+import type {
+  ApplicationNavigationQuery,
+  ApplicationOwnerQuery,
+  ApplicationSummariesQuery,
+} from './android-application-queries';
+import type { AndroidRuntimeIdentity } from './android-runtime-identity';
 import type { AndroidAppsApkReferencesPort } from '../contracts/android-apps-apk-references.port';
 import { AndroidApplicationStatus } from '../contracts/android-application-status';
 import type {
@@ -233,7 +235,7 @@ export class AndroidApplicationsRepository
     );
   }
 
-  findForList(query: ListAndroidApplicationsDto) {
+  findForList(query: ApplicationOwnerQuery) {
     return this.applications.find({
       where: query.ownerUserId ? { ownerUserId: query.ownerUserId } : {},
       order: { createdAt: 'DESC' },
@@ -277,7 +279,7 @@ export class AndroidApplicationsRepository
     });
   }
 
-  findForGallery(query: ListAndroidApplicationsDto) {
+  findForGallery(query: ApplicationOwnerQuery) {
     return this.applications.find({
       select: {
         ...applicationNavigationColumns,
@@ -292,7 +294,7 @@ export class AndroidApplicationsRepository
     });
   }
 
-  findForNavigation(query: ListAndroidApplicationNavigationDto) {
+  findForNavigation(query: ApplicationNavigationQuery) {
     const owner = query.ownerUserId ? { ownerUserId: query.ownerUserId } : {};
     const candidates = [];
     if (query.applicationIds.length) {
@@ -314,7 +316,7 @@ export class AndroidApplicationsRepository
     });
   }
 
-  findForSummaries(query: ListAndroidApplicationSummariesDto) {
+  findForSummaries(query: ApplicationSummariesQuery) {
     const owner = query.ownerUserId ? { ownerUserId: query.ownerUserId } : {};
     const candidates = [];
     if (query.applicationIds?.length) {

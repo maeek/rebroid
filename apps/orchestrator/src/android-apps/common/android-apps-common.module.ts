@@ -6,7 +6,7 @@ import { DockerModule } from '../../docker/docker.module';
 import { NetworkPolicyModule } from '../../network-policy/network-policy.module';
 import { AndroidAppsPersistenceModule } from '../persistence/android-apps-persistence.module';
 import { ANDROID_APPS_RUNTIME_LOG_MAINTENANCE } from '../contracts/android-apps-runtime-log-maintenance.port';
-import { LifecycleBackgroundJobRunner } from '../lifecycle/services/lifecycle-background-job-runner.service';
+import { LifecycleBackgroundJobRunner } from './services/lifecycle-background-job-runner.service';
 import { AndroidAppsLogService } from './services/android-apps-log.service';
 import { ProfileVolumeAccess } from './services/profile-volume-access.service';
 import { AndroidAppsPolicyGate } from './services/android-apps-policy-gate.service';

@@ -1,3 +1,4 @@
+import type { ScreenOrientation } from '@rebroid/core/android/screen-orientation';
 import type { ApplicationViewerControlCommand } from './application-viewer-control';
 import type { ApplicationProfileMode } from './application-profile-mode';
 import type { AndroidApplicationStatus } from './android-application-status';
@@ -106,8 +107,7 @@ export interface AndroidAutomationAdbPort {
   ): Promise<{ executed: boolean }>;
   rotateDisplay(
     app: AndroidAutomationApplication,
-    orientation:
-      'portrait' | 'landscape' | 'reverse-portrait' | 'reverse-landscape',
+    orientation: ScreenOrientation,
     signal?: AbortSignal,
   ): Promise<{ executed: boolean }>;
   shell(

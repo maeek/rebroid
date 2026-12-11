@@ -1,13 +1,9 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
-import { DockerEngineService } from '../../docker-engine.service';
+import { Injectable } from '@nestjs/common';
+import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { PlatformImage, PlatformImageDetails } from '../../docker.types';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
-import { platformImageFromInspect } from '../utils/platform-image.utils';
+import { platformImageFromInspect } from '../../utils/platform-image.utils';
 import { DockerImageRuntimeService } from './docker-image-runtime.service';
 import { DockerImageRuntimeMetadataService } from './docker-image-runtime-metadata.service';
 import type {
@@ -99,7 +95,10 @@ export class DockerPlatformImagesService implements DockerPlatformImagesPort {
   private throwImageRemovalError(error: unknown): never {
     const message = this.engine.errorMessage(error).toLowerCase();
     if (this.engine.isDockerNotFound(error)) {
-      throw new NotFoundException('This image no longer exists.');
+      throw new RequestRejectedError(
+        'not_found',
+        'This image no longer exists.',
+      );
     }
 
     if (
@@ -109,7 +108,8 @@ export class DockerPlatformImagesService implements DockerPlatformImagesPort {
       message.includes('image is referenced') ||
       message.includes('conflict')
     ) {
-      throw new ConflictException(
+      throw new RequestRejectedError(
+        'conflict',
         'This image is still used by containers or dependent image tags. Remove those containers first, or force remove the image.',
       );
     }
@@ -121,12 +121,14 @@ export class DockerPlatformImagesService implements DockerPlatformImagesPort {
       message.includes('daemon') ||
       message.includes('timeout')
     ) {
-      throw new ServiceUnavailableException(
+      throw new RequestRejectedError(
+        'unavailable',
         'Docker is not reachable. Check the Docker service and try again.',
       );
     }
 
-    throw new ConflictException(
+    throw new RequestRejectedError(
+      'conflict',
       'Docker could not remove this image. Check whether it is still in use, then try again.',
     );
   }

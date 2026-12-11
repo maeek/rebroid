@@ -29,6 +29,10 @@ export interface DockerPlatformContainersPort {
   getPlatformContainerStats(
     containerId: string,
   ): Promise<ContainerResourceUsage>;
+  /** Starts a platform container. Device runtimes start through their device lifecycle. */
+  startPlatformContainer(
+    containerId: string,
+  ): Promise<{ id: string; started: boolean }>;
   stopPlatformContainer(
     containerId: string,
     admit: AdmitPlatformContainerChange,

@@ -12,7 +12,7 @@ import {
 } from '../../../feature-flags/feature-flags.service';
 import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
 import { AndroidApplication } from '../../android-application.entity';
-import { AndroidAppsController } from '../../common/controllers/android-apps.controller';
+import { AndroidAppsController } from '../../controllers/android-apps.controller';
 import type { AndroidApplicationResponseDto } from '../../common/dto/android-application-response.dto';
 import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';

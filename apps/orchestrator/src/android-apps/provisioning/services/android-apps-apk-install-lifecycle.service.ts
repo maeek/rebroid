@@ -12,7 +12,7 @@ import {
   AndroidAppLifecycleJobKind,
   type AndroidAppLifecycleReservation,
 } from '../../persistence/android-app-lifecycle-job.entity';
-import { LifecycleBackgroundJobRunner } from '../../lifecycle/services/lifecycle-background-job-runner.service';
+import { LifecycleBackgroundJobRunner } from '../../common/services/lifecycle-background-job-runner.service';
 import { AndroidAppsProvisioningApkService } from './android-apps-provisioning-apk.service';
 import {
   failureFromError,

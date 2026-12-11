@@ -1,9 +1,9 @@
 import { ConfigService } from '@nestjs/config';
 import { OperationDeadline } from '../../../common/operation-deadline';
 import { DockerContainerLifecycleService } from '../../containers/services/docker-container-lifecycle.service';
-import type { DockerEngineService } from '../../docker-engine.service';
-import type { DockerSidecarAttachmentTimings } from '../../contracts/docker-sidecar.port';
-import type { DockerSidecarAdbService } from './docker-sidecar-adb.service';
+import type { DockerEngineService } from '../../engine/services/docker-engine.service';
+import type { DockerSidecarAttachmentTimings } from '../../contracts/docker-sidecar-network.port';
+import type { DockerContainerExecService } from '../../containers/services/docker-container-exec.service';
 import type { DockerSidecarApiService } from './docker-sidecar-api.service';
 import type { DockerSidecarImageService } from './docker-sidecar-image.service';
 import { DockerSidecarNetworkService } from './docker-sidecar-network.service';
@@ -60,14 +60,14 @@ const setup = (containerId?: string, running = true) => {
     connectContainerToNetwork,
   } as unknown as DockerNetworkRuntimeService);
   const waitForReady = jest.fn().mockResolvedValue(undefined);
-  const prepareTarget = jest
+  const execInContainerWithOutput = jest
     .fn()
-    .mockResolvedValue({ configured: true, connected: true });
+    .mockResolvedValue({ stdout: 'device', stderr: '', exitCode: 0 });
   const service = new DockerSidecarService(
     config,
     engine,
     lifecycle,
-    { prepareTarget } as unknown as DockerSidecarAdbService,
+    { execInContainerWithOutput } as unknown as DockerContainerExecService,
     { waitForReady } as unknown as DockerSidecarApiService,
     network,
     {} as DockerSidecarImageService,
@@ -79,7 +79,7 @@ const setup = (containerId?: string, running = true) => {
     getContainer,
     waitForReady,
     connectContainerToNetwork,
-    prepareTarget,
+    execInContainerWithOutput,
   };
 };
 
@@ -226,13 +226,19 @@ describe('sidecar admission and identity reuse', () => {
     for (let turn = 0; turn < 20; turn++) await Promise.resolve();
   }
 
-  it('reuses the discovered ID for ADB preparation while inspecting fresh state', async () => {
-    const { service, container, listContainers, prepareTarget } = setup();
+  it('reuses the discovered ID for sidecar commands while inspecting fresh state', async () => {
+    const { service, container, listContainers, execInContainerWithOutput } =
+      setup();
     await service.ensureSidecarOnNetwork('app-network');
-    await service.connectAdb('172.20.0.3', 5555);
+    const shell = await service.open();
+    await shell?.runWithOutput(['adb', 'devices'], { timeoutMs: 1_000 });
     expect(listContainers).toHaveBeenCalledTimes(1);
     expect(container.inspect).toHaveBeenCalledTimes(2);
-    expect(prepareTarget).toHaveBeenCalledTimes(1);
+    expect(execInContainerWithOutput).toHaveBeenCalledWith(
+      id,
+      ['adb', 'devices'],
+      { timeoutMs: 1_000 },
+    );
   });
 
   it('rediscovers a removed cached ID and invalidates the previous generation', async () => {

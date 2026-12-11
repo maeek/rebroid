@@ -1,11 +1,27 @@
+import { ConflictException } from '@nestjs/common';
 import type { OperationDeadline } from '../../common/operation-deadline';
 
 export const DEVICE_GUEST_SHELL = Symbol('DEVICE_GUEST_SHELL');
 
-interface GuestCommandResult {
+export interface GuestCommandResult {
   stdout: string;
   stderr: string;
   exitCode: number;
+}
+
+export interface GuestCommandFailure {
+  message: string;
+  command: string[];
+  exitCode: number | null;
+  stdout: string | null;
+  stderr: string | null;
+}
+
+/** A guest command that exited non-zero. */
+export class GuestCommandFailedException extends ConflictException {
+  constructor(readonly details: GuestCommandFailure) {
+    super(details.message);
+  }
 }
 
 export interface DeviceGuestShellOptions {
@@ -22,7 +38,7 @@ export interface DeviceGuestShellOptions {
 /**
  * Runs commands in the Android guest of a device runtime, as its root shell.
  * The runtime ID is the one stored for the device. A command that exits
- * non-zero rejects; the rejection carries its output.
+ * non-zero rejects with a `GuestCommandFailedException` carrying its output.
  */
 export interface DeviceGuestShellPort {
   run(

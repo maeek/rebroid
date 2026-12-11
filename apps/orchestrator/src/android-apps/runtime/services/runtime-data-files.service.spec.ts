@@ -7,7 +7,7 @@ import {
 import { Readable } from 'node:stream';
 import sharp from 'sharp';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
-import { ContainerCommandFailedException } from '../../../docker/docker.types';
+import { GuestCommandFailedException } from '../../../device-runtime/contracts/device-guest-shell.port';
 import { DockerContainerArchiveReadLimitError } from '../../../docker/contracts/docker-container-archive.port';
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
 import { RuntimeDataFilesService } from './runtime-data-files.service';
@@ -193,7 +193,7 @@ describe('RuntimeDataFilesService', () => {
     'maps guarded runtime command conflicts (%s)',
     async (exitCode, message) => {
       exec.runWithOutput.mockRejectedValue(
-        new ContainerCommandFailedException({
+        new GuestCommandFailedException({
           message: 'command failed',
           command: ['sh'],
           exitCode,
@@ -261,7 +261,7 @@ describe('RuntimeDataFilesService', () => {
         exitCode: 0,
       })
       .mockRejectedValueOnce(
-        new ContainerCommandFailedException({
+        new GuestCommandFailedException({
           message: 'target appeared before finalization',
           command: ['sh'],
           exitCode: 46,

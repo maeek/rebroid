@@ -1,9 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../../common/error-message';
 import {
-  DOCKER_CONTAINER_LIFECYCLE,
-  type DockerContainerLifecyclePort,
-} from '../../../docker/contracts/docker-container-lifecycle.port';
+  DEVICE_RUNTIME_LIFECYCLE,
+  type DeviceRuntimeLifecyclePort,
+} from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
 import { AndroidApplication } from '../../android-application.entity';
 import {
   AndroidAppsLifecycleTransitionService,
@@ -29,8 +29,8 @@ export class AndroidAppsProvisioningService {
   private readonly logger = new Logger(AndroidAppsProvisioningService.name);
 
   constructor(
-    @Inject(DOCKER_CONTAINER_LIFECYCLE)
-    private readonly lifecycle: DockerContainerLifecyclePort,
+    @Inject(DEVICE_RUNTIME_LIFECYCLE)
+    private readonly lifecycle: DeviceRuntimeLifecyclePort,
     private readonly activation: AndroidAppsRuntimeActivationService,
     private readonly apkInstall: AndroidAppsApkInstallLifecycleService,
     private readonly transitions: AndroidAppsLifecycleTransitionService,

@@ -8,6 +8,8 @@ import type { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { ExternalAndroidDevice } from './external-android-device.entity';
 import type { ExternalAndroidDevicesService } from './external-android-devices.service';
 import { ExternalAutomationDeviceService } from './external-automation-device.service';
+import { ExternalDevicesRepository } from './external-devices.repository';
+import type { ExternalDeviceUnattendedConnect } from './external-device-unattended-connect.service';
 
 describe('ExternalAutomationDeviceService.assertCurrent', () => {
   let db: DataSource;
@@ -60,9 +62,10 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
     }).initialize();
     devices = db.getRepository(ExternalAndroidDevice);
     service = new ExternalAutomationDeviceService(
-      devices,
+      new ExternalDevicesRepository(devices),
       broker as unknown as ExternalAdbBrokerClient,
       registrations as unknown as ExternalAndroidDevicesService,
+      {} as ExternalDeviceUnattendedConnect,
       metrics as never,
     );
     broker.inspect.mockResolvedValue({ state: 'ready', attachmentId });
@@ -202,5 +205,51 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
       service.assertCurrent(expected, controller.signal),
     ).rejects.toThrow();
     expect(registrations.recordAttachmentActivity).not.toHaveBeenCalled();
+  });
+});
+
+describe('ExternalAutomationDeviceService.adapters', () => {
+  const service = new ExternalAutomationDeviceService(
+    {} as ExternalDevicesRepository,
+    {} as ExternalAdbBrokerClient,
+    {} as ExternalAndroidDevicesService,
+    {} as ExternalDeviceUnattendedConnect,
+  );
+  const app: ExternalAutomationApplication = {
+    id: 'device',
+    kind: 'external',
+    ownerUserId: 'owner',
+    attachmentId: 'attachment',
+  };
+
+  it.each([
+    'uiText',
+    'rotateDisplay',
+    'shell',
+    'pushFile',
+    'pullFile',
+    'deleteFile',
+    'fileExists',
+    'listFiles',
+  ] as const)('rejects the managed-only %s operation', async (operation) => {
+    const call = service.adapters().adb[operation] as (
+      ...args: unknown[]
+    ) => Promise<unknown>;
+    await expect(call(app)).rejects.toThrow(
+      'This operation requires a managed device.',
+    );
+  });
+
+  it('rejects network policy changes', async () => {
+    const { networkPolicy } = service.adapters();
+    await expect(
+      networkPolicy.updateNetworkPolicy('device', {}),
+    ).rejects.toThrow('This operation requires a managed device.');
+    await expect(
+      networkPolicy.changeAllowedCidr('device', {
+        operation: 'add',
+        cidr: '10.0.0.0/8',
+      }),
+    ).rejects.toThrow('This operation requires a managed device.');
   });
 });

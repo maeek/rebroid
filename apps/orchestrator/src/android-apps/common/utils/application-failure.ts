@@ -1,7 +1,7 @@
 import { HttpException } from '@nestjs/common';
 import { getErrorMessage } from '../../../common/error-message';
 import { OperationDeadlineExceededError } from '../../../common/operation-deadline';
-import { ContainerCommandFailedException } from '../../../docker/docker.types';
+import { GuestCommandFailedException } from '../../../device-runtime/contracts/device-guest-shell.port';
 import type { DeviceRuntimeState } from '../../../device-runtime/contracts/device-runtime-observation.port';
 import type { AndroidApplicationFailure } from '../../android-application.entity';
 import type {
@@ -58,7 +58,7 @@ export const failureFromError = (
   if (error instanceof ApplicationFailureError) {
     return applicationFailure(error.code, operation, technical, error.exitCode);
   }
-  if (error instanceof ContainerCommandFailedException) {
+  if (error instanceof GuestCommandFailedException) {
     return applicationFailure(
       'container_command_failed',
       operation,

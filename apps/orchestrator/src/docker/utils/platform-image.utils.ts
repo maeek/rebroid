@@ -1,6 +1,6 @@
 import Dockerode from 'dockerode';
-import { PlatformImage } from '../../docker.types';
-import { isManagedImageTag, shortDockerId } from '../../docker.utils';
+import { PlatformImage } from '../docker.types';
+import { isManagedImageTag, shortDockerId } from '../docker.utils';
 
 export const platformImageFromSummary = (
   image: Dockerode.ImageInfo,

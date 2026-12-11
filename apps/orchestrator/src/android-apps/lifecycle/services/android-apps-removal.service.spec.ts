@@ -5,7 +5,7 @@ import {
   type AndroidAppLifecycleReservation,
 } from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidAppsRemovalService } from './android-apps-removal.service';
-import { LifecycleBackgroundJobRunner } from './lifecycle-background-job-runner.service';
+import { LifecycleBackgroundJobRunner } from '../../common/services/lifecycle-background-job-runner.service';
 
 const deferred = () => {
   let resolve!: () => void;

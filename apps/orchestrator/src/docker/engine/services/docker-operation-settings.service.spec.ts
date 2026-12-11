@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
-import { SettingsService } from '../../../settings/settings.service';
-import { DockerEngineService } from '../../docker-engine.service';
+import { DOCKER_OPERATION_LIMIT_SETTINGS } from '../../../settings/contracts/settings-ports';
+import { DockerEngineService } from './docker-engine.service';
 import { DockerOperationSettingsService } from './docker-operation-settings.service';
 import type { DockerOperationLimits } from '../../contracts/docker-operation-limits';
 
@@ -36,7 +36,7 @@ it('loads persisted limits, applies saves and resets, and unsubscribes at shutdo
   const module = await Test.createTestingModule({
     providers: [
       DockerOperationSettingsService,
-      { provide: SettingsService, useValue: settings },
+      { provide: DOCKER_OPERATION_LIMIT_SETTINGS, useValue: settings },
       { provide: DockerEngineService, useValue: engine },
     ],
   }).compile();

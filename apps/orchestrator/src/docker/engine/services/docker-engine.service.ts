@@ -2,22 +2,22 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Dockerode from 'dockerode';
 import { hostname } from 'node:os';
-import { DockerEngineConfigService } from '../config/docker-engine-config.service';
-import { MetricsService } from '../metrics/metrics.service';
+import { DockerEngineConfigService } from '../../../config/docker-engine-config.service';
+import { MetricsService } from '../../../metrics/metrics.service';
 import {
   DockerConnectionFactory,
   dockerConnectionOptions,
   type DockerConnection,
-} from './engine/services/docker-connection.factory';
-import { DockerErrorClassifier } from './engine/services/docker-error-classifier.service';
-import { DockerMetricsObserver } from './engine/services/docker-metrics-observer.service';
-import { DockerOperationExecutor } from './engine/services/docker-operation-executor.service';
-import type { DockerEnginePort } from './contracts/docker-engine.port';
-import type { DockerOperationLimits } from './contracts/docker-operation-limits';
+} from './docker-connection.factory';
+import { DockerErrorClassifier } from './docker-error-classifier.service';
+import { DockerMetricsObserver } from './docker-metrics-observer.service';
+import { DockerOperationExecutor } from './docker-operation-executor.service';
+import type { DockerEnginePort } from '../docker-engine.port';
+import type { DockerOperationLimits } from '../../contracts/docker-operation-limits';
 import type {
   DockerMutationOptions,
   DockerOperationOptions,
-} from './contracts/docker-operation-options';
+} from '../../contracts/docker-operation-options';
 
 export { dockerConnectionOptions };
 

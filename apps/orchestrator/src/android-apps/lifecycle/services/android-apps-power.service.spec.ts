@@ -18,7 +18,7 @@ import { LifecycleJobsRepository } from '../../persistence/lifecycle-jobs.reposi
 import { AndroidAppsLifecycleService } from './android-apps-lifecycle.service';
 import { AndroidAppsPowerService } from './android-apps-power.service';
 import { AndroidAppsStartLifecycleService } from './android-apps-start-lifecycle.service';
-import { LifecycleBackgroundJobRunner } from './lifecycle-background-job-runner.service';
+import { LifecycleBackgroundJobRunner } from '../../common/services/lifecycle-background-job-runner.service';
 
 const deferred = () => {
   let release!: () => void;
@@ -100,7 +100,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         stopContainer: jest.fn(),
         removeContainer: jest.fn(),
         removeNetwork: jest.fn(),
-        findContainerByName: jest.fn(),
+        findRuntimeId: jest.fn(async () => null),
       };
       const cleanup = new AndroidAppsRemovalCleanupService(
         docker as never,
@@ -111,6 +111,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         {} as never,
         { releaseSessionsForApp: async () => {} } as never,
         new AndroidAppsPolicyGate(),
+        docker as never,
       );
       const createApplicationContainer = jest.fn(async () => {
         creating.release();
@@ -179,6 +180,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         transitions,
         {} as never,
         { getSettings: async () => ({ removeRuntimeOnStop }) } as never,
+        docker as never,
       );
       const commands = new AndroidAppsLifecycleService(
         {} as never,

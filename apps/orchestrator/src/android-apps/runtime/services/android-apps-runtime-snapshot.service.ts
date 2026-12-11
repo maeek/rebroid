@@ -15,7 +15,7 @@ import {
 import {
   snapshotRuntimeKey,
   type AndroidRuntimeIdentity,
-} from '../../common/utils/android-runtime-identity';
+} from '../../persistence/android-runtime-identity';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import {
   AndroidAppRuntimeSnapshotsRepository,

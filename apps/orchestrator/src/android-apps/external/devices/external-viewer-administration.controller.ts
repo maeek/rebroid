@@ -10,6 +10,10 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiBody, ApiOkResponse, ApiProperty, ApiTags } from '@nestjs/swagger';
+import {
+  displaySessionStatuses,
+  type DisplaySessionStatus,
+} from '@rebroid/core/android/display-session-status';
 import { z } from 'zod';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
@@ -24,8 +28,8 @@ class ExternalAdminSessionDto {
   @ApiProperty({ type: String, nullable: true }) applicationId!: string | null;
   @ApiProperty({ type: String, nullable: true }) deviceName!: string | null;
   @ApiProperty({ type: String, nullable: true }) ownerUserId!: string | null;
-  @ApiProperty({ enum: ['created', 'active', 'released', 'expired'] })
-  status!: 'created' | 'active' | 'released' | 'expired';
+  @ApiProperty({ enum: displaySessionStatuses })
+  status!: DisplaySessionStatus;
   @ApiProperty() createdAt!: string;
   @ApiProperty() lastActivityAt!: string;
   @ApiProperty() expiresAt!: string;

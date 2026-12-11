@@ -4,9 +4,9 @@ import { NetworkPolicyService } from '../../../network-policy/services/network-p
 import { AppliedNetworkPolicy } from '../../../network-policy/types/network-policy.types';
 import { getErrorMessage } from '../../../common/error-message';
 import {
-  DOCKER_CONTAINER_LIFECYCLE,
-  type DockerContainerLifecyclePort,
-} from '../../../docker/contracts/docker-container-lifecycle.port';
+  DEVICE_RUNTIME_LIFECYCLE,
+  type DeviceRuntimeLifecyclePort,
+} from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
 import {
   DOCKER_NETWORK_RUNTIME,
   type DockerNetworkRuntimePort,
@@ -30,8 +30,8 @@ export class AndroidAppsRuntimeNetworkService {
     private readonly logs: AndroidAppsLogService,
     private readonly writer: AndroidAppsStateWriter,
     private readonly viewerNetwork: AndroidAppsViewerNetworkService,
-    @Inject(DOCKER_CONTAINER_LIFECYCLE)
-    private readonly containers: DockerContainerLifecyclePort,
+    @Inject(DEVICE_RUNTIME_LIFECYCLE)
+    private readonly containers: DeviceRuntimeLifecyclePort,
     @Inject(DOCKER_NETWORK_RUNTIME)
     private readonly networks: DockerNetworkRuntimePort,
     @Inject(DOCKER_RESOURCE_RUNTIME)
@@ -181,9 +181,11 @@ export class AndroidAppsRuntimeNetworkService {
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       try {
         const result = await this.networkPolicy.apply(app, generation);
+        // A stale write is fenced by newer agent state; repeating it cannot succeed.
         if (
           !app.networkPolicyEnabled ||
           result.status === 'applied' ||
+          result.stale ||
           attempt === maxAttempts
         ) {
           return result;

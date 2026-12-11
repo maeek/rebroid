@@ -1,118 +1,157 @@
-import { formatUnderscoreLabel } from '../../../common/string-format';
+import { formatUnderscoreLabel } from './string-format';
 import {
   AndroidApplication,
   AndroidApplicationStatusDetail,
 } from '../../android-application.entity';
 import {
-  AndroidApplicationLifecycleStage,
+  AndroidApplicationLifecycleStage as Stage,
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
 import { failureStatusMessage } from './application-failure';
 
+type StageDetail = {
+  title: string | ((description: string | null) => string);
+  fallback: string | ((app: AndroidApplication) => string);
+  tone?: AndroidApplicationStatusDetail['tone'];
+};
+
+const remoteAccessDescription = 'Preparing Android remote access.';
+
+/** The title and fallback description for each in-flight or settled stage. */
+const stageDetails: Readonly<Partial<Record<Stage, StageDetail>>> = {
+  [Stage.Queued]: {
+    title: 'Queued',
+    fallback: 'Provisioning has been queued.',
+  },
+  [Stage.ImageChecking]: {
+    title: 'Checking image',
+    fallback:
+      'Checking whether the required container image is already available locally.',
+  },
+  [Stage.ImagePulling]: {
+    title: 'Pulling image',
+    fallback: (app) => `Pulling ${app.containerImage}.`,
+  },
+  [Stage.VolumeCreating]: {
+    title: 'Creating storage',
+    fallback: (app) => `Creating persistent data volume ${app.volumeName}.`,
+  },
+  [Stage.NetworkCreating]: {
+    title: 'Creating network',
+    fallback: (app) => `Creating isolated managed network ${app.networkName}.`,
+  },
+  [Stage.OrchestratorNetworkConnecting]: {
+    title: 'Connecting network',
+    fallback: 'Connecting orchestrator to the isolated app network.',
+  },
+  [Stage.ContainerCreating]: {
+    title: 'Creating container',
+    fallback: (app) => `Creating application container ${app.containerName}.`,
+  },
+  [Stage.ContainerStarting]: {
+    title: 'Starting container',
+    fallback: 'Starting application container.',
+  },
+  [Stage.AndroidBooting]: {
+    title: (description) =>
+      description === remoteAccessDescription
+        ? 'Preparing Android remote access'
+        : 'Booting Android',
+    fallback:
+      'Waiting for the Android runtime to finish booting inside the managed container.',
+  },
+  [Stage.ApkInstalling]: {
+    title: 'Installing APK',
+    fallback: 'Installing APK inside Android.',
+  },
+  [Stage.Ready]: {
+    title: 'Ready',
+    fallback: 'Application is running.',
+    tone: 'success',
+  },
+  [Stage.Stopping]: {
+    title: 'Stopping app',
+    fallback: 'Stopping application container.',
+  },
+  [Stage.Stopped]: {
+    title: 'Stopped',
+    fallback: 'Application is stopped.',
+    tone: 'neutral',
+  },
+  [Stage.Removing]: {
+    title: 'Removing app',
+    fallback: 'Removing application container and network resources.',
+  },
+  [Stage.Removed]: {
+    title: 'Removed',
+    fallback: 'Application has been removed.',
+    tone: 'neutral',
+  },
+};
+
+const recreateRequiredDetail = (
+  description: string | null,
+): AndroidApplicationStatusDetail => ({
+  code: 'stopped_recreate_required',
+  title: 'Stopped',
+  description:
+    description ??
+    'Runtime settings changed. A new container will be created on next start.',
+  tone: 'warning',
+});
+
+const errorDetail = (
+  app: AndroidApplication,
+): AndroidApplicationStatusDetail => ({
+  code: 'error',
+  title: app.failure
+    ? failureStatusMessage(app.failure.operation).replace(/\.$/, '')
+    : 'App failed',
+  description: null,
+  tone: 'error',
+});
+
+const stageDetail = (
+  app: AndroidApplication,
+  description: string | null,
+): AndroidApplicationStatusDetail => {
+  const entry = stageDetails[app.lifecycleStage];
+  if (!entry) {
+    return {
+      code: 'unknown',
+      title: formatUnderscoreLabel(app.lifecycleStage),
+      description,
+      tone: 'neutral',
+    };
+  }
+  const title =
+    typeof entry.title === 'string' ? entry.title : entry.title(description);
+  const fallback =
+    typeof entry.fallback === 'string' ? entry.fallback : entry.fallback(app);
+  return {
+    code: app.lifecycleStage,
+    title,
+    description: description ?? fallback,
+    tone: entry.tone ?? 'progress',
+  };
+};
+
+/** Rules in precedence order: recreate-required, error, then the stage. */
 export const deriveStatusDetail = (
   app: AndroidApplication,
 ): AndroidApplicationStatusDetail => {
   const description = app.statusMessage?.trim() || null;
-
   if (
     app.status === AndroidApplicationStatus.Stopped &&
     app.recreateContainerOnNextStart
   ) {
-    return {
-      code: 'stopped_recreate_required',
-      title: 'Stopped',
-      description:
-        description ??
-        'Runtime settings changed. A new container will be created on next start.',
-      tone: 'warning',
-    };
+    return recreateRequiredDetail(description);
   }
-
   if (
     app.status === AndroidApplicationStatus.Error ||
-    app.lifecycleStage === AndroidApplicationLifecycleStage.Error
+    app.lifecycleStage === Stage.Error
   ) {
-    return {
-      code: 'error',
-      title: app.failure
-        ? failureStatusMessage(app.failure.operation).replace(/\.$/, '')
-        : 'App failed',
-      description: null,
-      tone: 'error',
-    };
+    return errorDetail(app);
   }
-
-  const detail = (
-    title: string,
-    fallback: string,
-    tone: AndroidApplicationStatusDetail['tone'] = 'progress',
-  ): AndroidApplicationStatusDetail => ({
-    code: app.lifecycleStage,
-    title,
-    description: description ?? fallback,
-    tone,
-  });
-
-  switch (app.lifecycleStage) {
-    case AndroidApplicationLifecycleStage.Queued:
-      return detail('Queued', 'Provisioning has been queued.');
-    case AndroidApplicationLifecycleStage.ImageChecking:
-      return detail(
-        'Checking image',
-        'Checking whether the required container image is already available locally.',
-      );
-    case AndroidApplicationLifecycleStage.ImagePulling:
-      return detail('Pulling image', `Pulling ${app.containerImage}.`);
-    case AndroidApplicationLifecycleStage.VolumeCreating:
-      return detail(
-        'Creating storage',
-        `Creating persistent data volume ${app.volumeName}.`,
-      );
-    case AndroidApplicationLifecycleStage.NetworkCreating:
-      return detail(
-        'Creating network',
-        `Creating isolated managed network ${app.networkName}.`,
-      );
-    case AndroidApplicationLifecycleStage.OrchestratorNetworkConnecting:
-      return detail(
-        'Connecting network',
-        'Connecting orchestrator to the isolated app network.',
-      );
-    case AndroidApplicationLifecycleStage.ContainerCreating:
-      return detail(
-        'Creating container',
-        `Creating application container ${app.containerName}.`,
-      );
-    case AndroidApplicationLifecycleStage.ContainerStarting:
-      return detail('Starting container', 'Starting application container.');
-    case AndroidApplicationLifecycleStage.AndroidBooting:
-      return detail(
-        description === 'Preparing Android remote access.'
-          ? 'Preparing Android remote access'
-          : 'Booting Android',
-        'Waiting for the Android runtime to finish booting inside the managed container.',
-      );
-    case AndroidApplicationLifecycleStage.ApkInstalling:
-      return detail('Installing APK', 'Installing APK inside Android.');
-    case AndroidApplicationLifecycleStage.Ready:
-      return detail('Ready', 'Application is running.', 'success');
-    case AndroidApplicationLifecycleStage.Stopping:
-      return detail('Stopping app', 'Stopping application container.');
-    case AndroidApplicationLifecycleStage.Stopped:
-      return detail('Stopped', 'Application is stopped.', 'neutral');
-    case AndroidApplicationLifecycleStage.Removing:
-      return detail(
-        'Removing app',
-        'Removing application container and network resources.',
-      );
-    case AndroidApplicationLifecycleStage.Removed:
-      return detail('Removed', 'Application has been removed.', 'neutral');
-    default:
-      return {
-        code: 'unknown',
-        title: formatUnderscoreLabel(app.lifecycleStage),
-        description,
-        tone: 'neutral',
-      };
-  }
+  return stageDetail(app, description);
 };

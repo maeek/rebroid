@@ -1,6 +1,14 @@
-import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { SettingsService } from '../../../settings/settings.service';
-import { DockerEngineService } from '../../docker-engine.service';
+import {
+  Inject,
+  Injectable,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
+import {
+  DOCKER_OPERATION_LIMIT_SETTINGS,
+  type DockerOperationLimitSettings,
+} from '../../../settings/contracts/settings-ports';
+import { DockerEngineService } from './docker-engine.service';
 import type { DockerOperationLimits } from '../../contracts/docker-operation-limits';
 
 @Injectable()
@@ -11,7 +19,8 @@ export class DockerOperationSettingsService
   private readonly defaults: DockerOperationLimits;
 
   constructor(
-    private readonly settings: SettingsService,
+    @Inject(DOCKER_OPERATION_LIMIT_SETTINGS)
+    private readonly settings: DockerOperationLimitSettings,
     private readonly engine: DockerEngineService,
   ) {
     this.defaults = engine.getOperationLimits();

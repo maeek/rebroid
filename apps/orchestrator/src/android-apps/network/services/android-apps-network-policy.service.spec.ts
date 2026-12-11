@@ -2,6 +2,7 @@ import type { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { AndroidAppsNetworkPolicyService } from './android-apps-network-policy.service';
+import { FirewallReconciliationSupersededError } from '../../../network-policy/services/network-policy.service';
 
 it('applies workflow CIDR deltas to the latest administrative replacement', async () => {
   let stored = {
@@ -82,4 +83,53 @@ it('applies workflow CIDR deltas to the latest administrative replacement', asyn
     'You do not have permission to allow broad internet access.',
   );
   expect(saveNetworkPolicyConfiguration).toHaveBeenCalledTimes(3);
+});
+
+describe('reconcileNetworkPolicies', () => {
+  const create = (reconcile: jest.Mock, listStored: jest.Mock) =>
+    new AndroidAppsNetworkPolicyService(
+      {} as never,
+      { listStored } as never,
+      {} as never,
+      {} as never,
+      { reconcile } as never,
+      {} as never,
+      new AndroidAppsPolicyGate(),
+    );
+
+  it('reads the inventory again and retries once when a newer snapshot won', async () => {
+    const listStored = jest
+      .fn()
+      .mockResolvedValueOnce([{ id: 'old' }])
+      .mockResolvedValueOnce([{ id: 'old' }, { id: 'new' }]);
+    const reconcile = jest
+      .fn()
+      .mockRejectedValueOnce(new FirewallReconciliationSupersededError())
+      .mockResolvedValueOnce(undefined);
+
+    await expect(
+      create(reconcile, listStored).reconcileNetworkPolicies(),
+    ).resolves.toEqual({ reconciled: 2 });
+    expect(reconcile).toHaveBeenLastCalledWith(
+      [{ id: 'old' }, { id: 'new' }],
+      expect.any(Number),
+    );
+  });
+
+  it('surfaces a second superseded snapshot and other failures', async () => {
+    const listStored = jest.fn().mockResolvedValue([]);
+    const superseded = jest
+      .fn()
+      .mockRejectedValue(new FirewallReconciliationSupersededError());
+    await expect(
+      create(superseded, listStored).reconcileNetworkPolicies(),
+    ).rejects.toMatchObject({ status: 503 });
+    expect(superseded).toHaveBeenCalledTimes(2);
+
+    const failing = jest.fn().mockRejectedValue(new Error('incomplete'));
+    await expect(
+      create(failing, listStored).reconcileNetworkPolicies(),
+    ).rejects.toThrow('incomplete');
+    expect(failing).toHaveBeenCalledTimes(1);
+  });
 });

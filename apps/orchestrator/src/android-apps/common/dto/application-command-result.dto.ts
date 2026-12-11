@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { parseJsonStringArray } from '../../../common/json-array';
+import { parseJsonStringArray } from '../utils/json-array';
 import { AndroidApplication } from '../../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,

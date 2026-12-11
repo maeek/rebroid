@@ -1,5 +1,4 @@
 import {
-  BadGatewayException,
   ConflictException,
   Injectable,
   OnApplicationBootstrap,
@@ -14,10 +13,16 @@ import {
   displaySidecarJsonHeaders,
   displaySidecarUrl,
 } from '../../../common/display-sidecar-request';
-import { DockerEngineService } from '../../docker-engine.service';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { OperationDeadline } from '../../../common/operation-deadline';
+import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
+import {
+  InvalidResponseBodyError,
+  readBoundedJsonResponse,
+} from '../../../common/bounded-json-response';
+import { ResponseBodyLimitError } from '../../../common/bounded-response-body';
 import type { SidecarFeatureSyncPort } from '../../contracts/sidecar-feature-sync.port';
 
 const describeHealthProbeFailure = (error: unknown) => {
@@ -43,6 +48,9 @@ const describeHealthProbeFailure = (error: unknown) => {
   }
   return 'Health check could not connect.';
 };
+
+/** Session inventories are the largest replies; a few thousand sessions fit. */
+const DISPLAY_SIDECAR_MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
 type DisplaySidecarSession =
   DisplaySidecarApiSchemas['DisplaySessionInventoryItemDto'];
@@ -97,12 +105,10 @@ export class DockerSidecarApiService
     const response = await this.request<unknown>('/sessions/inventory').catch(
       (error: unknown) => {
         if (!(error instanceof ConflictException)) throw error;
-        throw new BadGatewayException(
-          {
-            statusCode: 502,
-            code: 'display_sidecar_unavailable',
-            message: error.message,
-          },
+        throw new RequestRejectedError(
+          'upstream_invalid',
+          error.message,
+          'display_sidecar_unavailable',
           { cause: error },
         );
       },
@@ -115,11 +121,11 @@ export class DockerSidecarApiService
         this.isDisplaySession(session),
       )
     ) {
-      throw new BadGatewayException({
-        statusCode: 502,
-        code: 'display_sidecar_invalid_response',
-        message: 'Display sidecar returned a malformed session list.',
-      });
+      throw new RequestRejectedError(
+        'upstream_invalid',
+        'Display sidecar returned a malformed session list.',
+        'display_sidecar_invalid_response',
+      );
     }
     return (response as DisplaySidecarSessionListResponse).items.map(
       (session) => this.toAdminDisplaySession(session),
@@ -139,11 +145,11 @@ export class DockerSidecarApiService
       !Number.isSafeInteger(released) ||
       released < 0
     ) {
-      throw new BadGatewayException({
-        code: 'display_sidecar_invalid_response',
-        message:
-          'Display sidecar returned an invalid revocation acknowledgement.',
-      });
+      throw new RequestRejectedError(
+        'upstream_invalid',
+        'Display sidecar returned an invalid revocation acknowledgement.',
+        'display_sidecar_invalid_response',
+      );
     }
     return { released };
   }
@@ -154,11 +160,11 @@ export class DockerSidecarApiService
       { method: 'DELETE' },
     );
     if (!this.isDisplaySession(session)) {
-      throw new ConflictException({
-        statusCode: 409,
-        code: 'display_sidecar_invalid_response',
-        message: 'Display sidecar returned a malformed session.',
-      });
+      throw new RequestRejectedError(
+        'conflict',
+        'Display sidecar returned a malformed session.',
+        'display_sidecar_invalid_response',
+      );
     }
     return this.toAdminDisplaySession(session);
   }
@@ -264,12 +270,25 @@ export class DockerSidecarApiService
     });
 
     if (!response.ok) {
+      void response.body?.cancel().catch(() => undefined);
       throw new ConflictException(
         `Display sidecar API returned ${response.status}.`,
       );
     }
 
-    return response.json() as Promise<T>;
+    return readBoundedJsonResponse(response, {
+      maxBytes: DISPLAY_SIDECAR_MAX_RESPONSE_BYTES,
+    }).catch((error: unknown) => {
+      throw new ConflictException(this.describeBodyFailure(error));
+    }) as Promise<T>;
+  }
+
+  private describeBodyFailure(error: unknown) {
+    if (error instanceof ResponseBodyLimitError)
+      return 'Display sidecar API response is too large.';
+    if (error instanceof InvalidResponseBodyError)
+      return 'Display sidecar API returned invalid JSON.';
+    return `Display sidecar API response was interrupted: ${this.engine.errorMessage(error)}`;
   }
 
   private requestSignal(timeoutMs: number, options?: DockerOperationOptions) {

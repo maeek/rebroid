@@ -12,7 +12,7 @@ import type {
 import {
   runtimeIdentityKey,
   type AndroidRuntimeIdentity,
-} from '../utils/android-runtime-identity';
+} from '../../persistence/android-runtime-identity';
 import { AndroidAppsQueryService } from './android-apps-query.service';
 import { errorBody } from '../../../common/errors/error-body';
 import { deviceRuntimeRef } from '../utils/device-runtime-ref';

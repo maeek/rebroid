@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import pLimit from 'p-limit';
 import { getErrorMessage } from '../../../common/error-message';
 import { LifecycleConfigService } from '../../../config/lifecycle-config.service';
-import { AndroidAppsProvisioningTrackerService } from '../../common/services/android-apps-provisioning-tracker.service';
+import { AndroidAppsProvisioningTrackerService } from './android-apps-provisioning-tracker.service';
 import type { AndroidAppLifecycleReservation } from '../../persistence/android-app-lifecycle-job.entity';
 
 type ScheduledJob = {

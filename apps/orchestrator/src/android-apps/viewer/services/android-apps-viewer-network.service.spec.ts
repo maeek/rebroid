@@ -6,7 +6,8 @@ import {
   type DeviceRuntimeObservationPort,
 } from '../../../device-runtime/contracts/device-runtime-observation.port';
 import type { DockerNetworkRuntimePort } from '../../../docker/contracts/docker-network-runtime.port';
-import type { DockerSidecarPort } from '../../../docker/contracts/docker-sidecar.port';
+import type { DockerSidecarNetworkPort } from '../../../docker/contracts/docker-sidecar-network.port';
+import type { AdbTargetPreparationPort } from '../../../display-sidecar-adb/contracts/adb-target-preparation.port';
 import type { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import type { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
 import type { AndroidApplication } from '../../android-application.entity';
@@ -18,10 +19,9 @@ import { AndroidApplicationStatus } from '../../contracts/android-application-st
 import type { AndroidAppsDisplaySidecarService } from './android-apps-display-sidecar.service';
 import { AndroidAppsSidecarAdbService } from './android-apps-sidecar-adb.service';
 import { AndroidAppsViewerService } from './android-apps-viewer.service';
-import {
-  AndroidAppsViewerNetworkService,
-  ViewerRuntimeChangedError,
-} from './android-apps-viewer-network.service';
+import { AndroidAppsViewerNetworkService } from './android-apps-viewer-network.service';
+import { AndroidAppsViewerAdbTargetService } from './android-apps-viewer-adb-target.service';
+import { ViewerRuntimeChangedError } from '../utils/viewer-runtime';
 
 const connected = {
   configured: true,
@@ -98,19 +98,26 @@ function setup(current = runtime) {
       .mockResolvedValue({ stdout: 'ready', stderr: '', exitCode: 0 }),
   };
   const features = { assertEnabled: jest.fn() };
-  const viewer = new AndroidAppsViewerNetworkService(
-    networks as unknown as DockerNetworkRuntimePort,
-    sidecar as unknown as DockerSidecarPort,
+  const logs = {
+    append: jest.fn().mockResolvedValue(undefined),
+  } as unknown as AndroidAppsLogService;
+  const adbTargets = new AndroidAppsViewerAdbTargetService(
+    sidecar as unknown as DockerSidecarNetworkPort,
     tcpAdb as unknown as AndroidAppsTcpAdbService,
     policy as unknown as NetworkPolicyService,
-    {
-      append: jest.fn().mockResolvedValue(undefined),
-    } as unknown as AndroidAppsLogService,
+    logs,
     writer as unknown as AndroidAppsStateWriter,
     queries as unknown as AndroidAppsQueryService,
     gate,
+    sidecar as unknown as AdbTargetPreparationPort,
+  );
+  const viewer = new AndroidAppsViewerNetworkService(
+    networks as unknown as DockerNetworkRuntimePort,
+    sidecar as unknown as DockerSidecarNetworkPort,
+    logs,
     lifecycle as unknown as DeviceRuntimeObservationPort,
     features as unknown as FeatureFlagsService,
+    adbTargets,
   );
   return {
     viewer,

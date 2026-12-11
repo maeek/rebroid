@@ -6,9 +6,13 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
-  DOCKER_CONTAINER_LIFECYCLE,
-  type DockerContainerLifecyclePort,
-} from '../../../docker/contracts/docker-container-lifecycle.port';
+  DEVICE_RUNTIME_LIFECYCLE,
+  type DeviceRuntimeLifecyclePort,
+} from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
+import {
+  DEVICE_RUNTIME_LOOKUP,
+  type DeviceRuntimeLookupPort,
+} from '../../../device-runtime/contracts/device-runtime-lookup.port';
 import { SettingsService } from '../../../settings/settings.service';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
@@ -30,7 +34,7 @@ import { AndroidAppLifecycleJobKind } from '../../persistence/android-app-lifecy
 import { AndroidAppsRemovalCleanupService } from './android-apps-removal-cleanup.service';
 import { AndroidAppsRuntimePreparationService } from './android-apps-runtime-preparation.service';
 import { AndroidAppsStartLifecycleService } from './android-apps-start-lifecycle.service';
-import { LifecycleBackgroundJobRunner } from './lifecycle-background-job-runner.service';
+import { LifecycleBackgroundJobRunner } from '../../common/services/lifecycle-background-job-runner.service';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { errorBody } from '../../../common/errors/error-body';
 import {
@@ -45,8 +49,8 @@ export class AndroidAppsPowerService {
   private readonly logger = new Logger(AndroidAppsPowerService.name);
 
   constructor(
-    @Inject(DOCKER_CONTAINER_LIFECYCLE)
-    private readonly lifecycle: DockerContainerLifecyclePort,
+    @Inject(DEVICE_RUNTIME_LIFECYCLE)
+    private readonly lifecycle: DeviceRuntimeLifecyclePort,
     private readonly apkProvisioning: AndroidAppsProvisioningApkService,
     private readonly backgroundJobs: LifecycleBackgroundJobRunner,
     private readonly logs: AndroidAppsLogService,
@@ -58,6 +62,8 @@ export class AndroidAppsPowerService {
     private readonly transitions: AndroidAppsLifecycleTransitionService,
     private readonly features: FeatureFlagsService,
     private readonly settings: SettingsService,
+    @Inject(DEVICE_RUNTIME_LOOKUP)
+    private readonly runtimeLookup: DeviceRuntimeLookupPort,
   ) {}
 
   async start(
@@ -249,13 +255,13 @@ export class AndroidAppsPowerService {
     await this.transitions.cancelActiveJob(id, stoppingPatch);
     Object.assign(app, stoppingPatch);
     if (needsDiscovery) {
-      const container = await this.lifecycle.findContainerByName(
+      const runtimeId = await this.runtimeLookup.findRuntimeId(
         app.containerName,
         id,
       );
-      if (container) {
-        app.containerId = container.Id;
-        await this.transitions.markState(id, { containerId: container.Id });
+      if (runtimeId) {
+        app.containerId = runtimeId;
+        await this.transitions.markState(id, { containerId: runtimeId });
       }
     }
     await this.finishStop(app, options);

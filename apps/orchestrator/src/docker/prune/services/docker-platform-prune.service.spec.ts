@@ -1,4 +1,4 @@
-import type { DockerEngineService } from '../../docker-engine.service';
+import type { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerPlatformPruneService } from './docker-platform-prune.service';
 
 function setup() {

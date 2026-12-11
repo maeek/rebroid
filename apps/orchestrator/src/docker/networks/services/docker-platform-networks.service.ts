@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { DockerEngineService } from '../../docker-engine.service';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { PlatformNetwork, PlatformNetworkDetails } from '../../docker.types';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
-import { platformNetworkFromInspect } from '../utils/platform-network.utils';
+import { platformNetworkFromInspect } from '../../utils/platform-network.utils';
 import type { DockerPlatformNetworksPort } from '../../contracts/docker-platform-networks.port';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 

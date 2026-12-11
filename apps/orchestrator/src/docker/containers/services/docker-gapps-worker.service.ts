@@ -7,7 +7,7 @@ import { OperationDeadline } from '../../../common/operation-deadline';
 import {
   DOCKER_ENGINE,
   type DockerEnginePort,
-} from '../../contracts/docker-engine.port';
+} from '../../engine/docker-engine.port';
 import type {
   DockerGappsWorkerPort,
   DockerGappsWorkerRequest,
@@ -18,6 +18,47 @@ const managedLabel = 'com.rebroid.managed';
 const componentLabel = 'com.rebroid.component';
 const jobLabel = 'com.rebroid.image-build-job';
 const gappsWorkerComponent = 'gapps-patch-worker';
+
+/** Streams and the container a worker run must release when it settles. */
+interface WorkerRun {
+  container?: Dockerode.Container;
+  logs?: Readable;
+  archive?: Readable;
+  abortCleanup: Promise<void>;
+}
+
+/** No root, no capabilities, no secrets and no Docker socket. */
+const workerContainerOptions = (
+  request: DockerGappsWorkerRequest,
+  name: string,
+  createSignal: AbortSignal,
+): Dockerode.ContainerCreateOptions => ({
+  Image: request.image,
+  name,
+  User: '10001:10001',
+  // Allow an in-flight create to return its ID even after job cancellation.
+  abortSignal: createSignal,
+  Env: [
+    `GAPPS_ANDROID_VERSION=${request.androidVersion}`,
+    `SOURCE_REPOSITORY=${request.sourceRepository}`,
+    `SOURCE_REVISION=${request.sourceRevision}`,
+  ],
+  Tty: true,
+  NetworkDisabled: false,
+  HostConfig: {
+    AutoRemove: false,
+    CapDrop: ['ALL'],
+    SecurityOpt: ['no-new-privileges:true'],
+    Memory: 3 * 1024 ** 3,
+    NanoCpus: 2_000_000_000,
+    PidsLimit: 512,
+  },
+  Labels: {
+    [managedLabel]: 'true',
+    [componentLabel]: gappsWorkerComponent,
+    [jobLabel]: request.jobId,
+  },
+});
 
 @Injectable()
 export class DockerGappsWorkerService implements DockerGappsWorkerPort {
@@ -60,6 +101,11 @@ export class DockerGappsWorkerService implements DockerGappsWorkerPort {
     return workers.some(({ State }) => State !== 'exited' && State !== 'dead');
   }
 
+  /**
+   * Runs one unprivileged worker without secrets or the Docker socket. The
+   * operation slot stays held until the worker is killed and removed, even
+   * after cancellation.
+   */
   private async runWorker(
     docker: Dockerode,
     request: DockerGappsWorkerRequest,
@@ -72,108 +118,103 @@ export class DockerGappsWorkerService implements DockerGappsWorkerPort {
     signal.throwIfAborted();
     const name = `rebroid-gapps-worker-${request.jobId}`;
     const createSignal = AbortSignal.timeout(requestTimeoutMs);
-    let container: Dockerode.Container | undefined;
+    const run: WorkerRun = { abortCleanup: Promise.resolve() };
     let createUnconfirmed = false;
-    let logs: Readable | undefined;
-    let archive: Readable | undefined;
-    let abortCleanup = Promise.resolve();
     const abort = () => {
-      logs?.destroy();
-      archive?.destroy();
-      abortCleanup =
-        container
+      run.logs?.destroy();
+      run.archive?.destroy();
+      run.abortCleanup =
+        run.container
           ?.kill({ abortSignal: AbortSignal.timeout(requestTimeoutMs) })
           .then(() => undefined)
           .catch(() => undefined) ?? Promise.resolve();
     };
     signal.addEventListener('abort', abort, { once: true });
     try {
-      container = await docker.createContainer({
-        Image: request.image,
-        name,
-        User: '10001:10001',
-        // Allow an in-flight create to return its ID even after job cancellation.
-        abortSignal: createSignal,
-        Env: [
-          `GAPPS_ANDROID_VERSION=${request.androidVersion}`,
-          `SOURCE_REPOSITORY=${request.sourceRepository}`,
-          `SOURCE_REVISION=${request.sourceRevision}`,
-        ],
-        Tty: true,
-        NetworkDisabled: false,
-        HostConfig: {
-          AutoRemove: false,
-          CapDrop: ['ALL'],
-          SecurityOpt: ['no-new-privileges:true'],
-          Memory: 3 * 1024 ** 3,
-          NanoCpus: 2_000_000_000,
-          PidsLimit: 512,
-        },
-        Labels: {
-          [managedLabel]: 'true',
-          [componentLabel]: gappsWorkerComponent,
-          [jobLabel]: request.jobId,
-        },
-      });
+      const container = await docker.createContainer(
+        workerContainerOptions(request, name, createSignal),
+      );
+      run.container = container;
       signal.throwIfAborted();
       await container.start({ abortSignal: signal });
       signal.throwIfAborted();
-      logs = (await container.logs({
-        follow: true,
-        abortSignal: signal,
-        stdout: true,
-        stderr: true,
-      })) as unknown as Readable;
-      // A log transport failure must not become an unhandled stream error.
-      logs.on('error', (error) => {
-        this.logger.warn(
-          `GApps worker log stream failed: ${getErrorMessage(error)}`,
-        );
-      });
-      signal.throwIfAborted();
-      logs.on('data', (chunk: Buffer) => {
-        const message = chunk.toString('utf8').trim();
-        if (message) request.onLog(message);
-      });
-      const result = await this.waitForWorker(container, signal);
-      signal.throwIfAborted();
-      logs.destroy();
-      if (result.StatusCode !== 0) {
-        throw new Error(
-          `GApps patch worker exited with status ${result.StatusCode}.`,
-        );
-      }
-      archive = (await container.getArchive({
-        path: '/output/package.zip',
-        abortSignal: signal,
-      })) as unknown as Readable;
-      archive.on('error', (error) => {
-        this.logger.debug(
-          `GApps worker archive stream closed with an error: ${getErrorMessage(error)}`,
-        );
-      });
-      signal.throwIfAborted();
-      await request.consumeArchive(archive, signal);
-      signal.throwIfAborted();
+      await this.awaitWorkerSuccess(run, container, request, signal);
+      await this.consumeWorkerPackage(run, container, request, signal);
     } catch (error) {
       createUnconfirmed =
-        !container && this.engine.isTransientDockerTransportError(error);
+        !run.container && this.engine.isTransientDockerTransportError(error);
       throw error;
     } finally {
       signal.removeEventListener('abort', abort);
-      logs?.destroy();
-      archive?.destroy();
-      await abortCleanup;
-      if (container || createSignal.aborted || createUnconfirmed) {
+      run.logs?.destroy();
+      run.archive?.destroy();
+      await run.abortCleanup;
+      if (run.container || createSignal.aborted || createUnconfirmed) {
         await this.removeWorker(
           docker,
-          container,
+          run.container,
           name,
           request.jobId,
           requestTimeoutMs,
         );
       }
     }
+  }
+
+  /** Forwards the worker's output until it exits, and requires success. */
+  private async awaitWorkerSuccess(
+    run: WorkerRun,
+    container: Dockerode.Container,
+    request: DockerGappsWorkerRequest,
+    signal: AbortSignal,
+  ) {
+    const logs = (await container.logs({
+      follow: true,
+      abortSignal: signal,
+      stdout: true,
+      stderr: true,
+    })) as unknown as Readable;
+    run.logs = logs;
+    // A log transport failure must not become an unhandled stream error.
+    logs.on('error', (error) => {
+      this.logger.warn(
+        `GApps worker log stream failed: ${getErrorMessage(error)}`,
+      );
+    });
+    signal.throwIfAborted();
+    logs.on('data', (chunk: Buffer) => {
+      const message = chunk.toString('utf8').trim();
+      if (message) request.onLog(message);
+    });
+    const result = await this.waitForWorker(container, signal);
+    signal.throwIfAborted();
+    logs.destroy();
+    if (result.StatusCode !== 0) {
+      throw new Error(
+        `GApps patch worker exited with status ${result.StatusCode}.`,
+      );
+    }
+  }
+
+  private async consumeWorkerPackage(
+    run: WorkerRun,
+    container: Dockerode.Container,
+    request: DockerGappsWorkerRequest,
+    signal: AbortSignal,
+  ) {
+    const archive = (await container.getArchive({
+      path: '/output/package.zip',
+      abortSignal: signal,
+    })) as unknown as Readable;
+    run.archive = archive;
+    archive.on('error', (error) => {
+      this.logger.debug(
+        `GApps worker archive stream closed with an error: ${getErrorMessage(error)}`,
+      );
+    });
+    signal.throwIfAborted();
+    await request.consumeArchive(archive, signal);
+    signal.throwIfAborted();
   }
 
   private async removeWorker(

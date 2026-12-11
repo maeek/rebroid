@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { writePrivateFile } from '../../common/write-private-file';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
-import { snapshotRuntimeKey } from '../common/utils/android-runtime-identity';
+import { snapshotRuntimeKey } from './android-runtime-identity';
 import { AndroidApplicationStatus } from '../contracts/android-application-status';
 import { AndroidApplicationsRepository } from './android-applications.repository';
 

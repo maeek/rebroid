@@ -1,4 +1,7 @@
-import { ConflictException } from '@nestjs/common';
+import {
+  GuestCommandFailedException,
+  type GuestCommandResult,
+} from '../device-runtime/contracts/device-guest-shell.port';
 import type {
   RuntimeImageMetadata,
   RuntimeImageMetadataSource,
@@ -159,42 +162,7 @@ export interface ServiceHealth {
   details?: Record<string, string | number | boolean | null>;
 }
 
-type ViewerTargetErrorCode =
-  'sidecar_unavailable' | 'adb_missing' | 'adb_unreachable' | 'unknown';
+export type ContainerCommandResult = GuestCommandResult;
 
-export interface ViewerTargetError {
-  code: ViewerTargetErrorCode;
-  message: string;
-  retryable: boolean;
-  exitCode: number | null;
-  command: string[] | null;
-  stdout: string | null;
-  stderr: string | null;
-}
-
-export interface ViewerTargetStatus {
-  configured: boolean;
-  connected: boolean;
-  message: string | null;
-  error: ViewerTargetError | null;
-}
-
-export interface ContainerCommandResult {
-  stdout: string;
-  stderr: string;
-  exitCode: number;
-}
-
-export interface ContainerCommandFailure {
-  message: string;
-  command: string[];
-  exitCode: number | null;
-  stdout: string | null;
-  stderr: string | null;
-}
-
-export class ContainerCommandFailedException extends ConflictException {
-  constructor(readonly details: ContainerCommandFailure) {
-    super(details.message);
-  }
-}
+/** A container command that exited non-zero. */
+export class ContainerCommandFailedException extends GuestCommandFailedException {}

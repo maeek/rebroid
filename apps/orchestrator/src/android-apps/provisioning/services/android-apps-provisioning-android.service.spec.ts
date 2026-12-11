@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { Logger } from '@nestjs/common';
 import type { DockerOperationOptions } from '../../../docker/contracts/docker-operation-options';
-import { ContainerCommandFailedException } from '../../../docker/docker.types';
+import { GuestCommandFailedException } from '../../../device-runtime/contracts/device-guest-shell.port';
 import { AndroidAppsTcpAdbService } from '../../common/services/android-apps-tcp-adb.service';
 import { OperationDeadlineExceededError } from '../../../common/operation-deadline';
 import {
@@ -61,7 +61,7 @@ describe('Android startup probe scheduling', () => {
       observe: jest.fn().mockResolvedValue({ exists: true, running: true }),
     };
     const engine = {
-      isTransientDockerTransportError: jest.fn(
+      isTransientTransportError: jest.fn(
         (error: unknown) => (error as { code?: string })?.code === 'ECONNRESET',
       ),
     };
@@ -85,8 +85,8 @@ describe('Android startup probe scheduling', () => {
     const logs = { append: jest.fn().mockResolvedValue(undefined) };
     const android = new AndroidAppsProvisioningAndroidService(
       exec as unknown as DeviceGuestShellPort,
-      lifecycle as unknown as DockerContainerLifecyclePort,
-      engine as unknown as DockerEnginePort,
+      lifecycle as unknown as DeviceRuntimeLifecyclePort,
+      engine as unknown as RuntimeErrorClassifierPort,
       sidecar as unknown as DockerSidecarPort,
       logs as unknown as AndroidAppsLogService,
       tracker,
@@ -103,11 +103,12 @@ describe('Android startup probe scheduling', () => {
       }),
       new AndroidAppsTcpAdbService(
         exec as unknown as DeviceGuestShellPort,
-        engine as unknown as DockerEnginePort,
+        engine as unknown as RuntimeErrorClassifierPort,
         { privileged: true } as never,
         { recordAdbAppRule: jest.fn() },
       ),
       runtimes as unknown as DeviceRuntimeObservationPort,
+      sidecar as unknown as AdbTargetPreparationPort,
     );
     return {
       android,
@@ -454,7 +455,7 @@ describe('Android startup probe scheduling', () => {
     stderr = 'exec /bin/sh: no such file or directory',
     exitCode = 255,
   ) {
-    return new ContainerCommandFailedException({
+    return new GuestCommandFailedException({
       message: `Container command failed with exit code ${exitCode}: ${stderr}`,
       command: ['sh', '-lc', 'getprop'],
       exitCode,
@@ -528,8 +529,10 @@ describe('Android startup probe scheduling', () => {
   it('bounds an unavailable initial guest shell by the overall boot budget', async () => {
     const { android, exec, lifecycle, runtimes, logs } = setup();
     exec.runWithOutput.mockRejectedValue(unavailableGuestShell());
-    const getContainerLogs = jest.fn().mockResolvedValue('guest not available');
-    Object.assign(lifecycle, { getContainerLogs });
+    const getBoundedContainerLogs = jest
+      .fn()
+      .mockResolvedValue('guest not available');
+    Object.assign(lifecycle, { getBoundedContainerLogs });
 
     const failed = expect(android.waitForAndroidBoot(app)).rejects.toThrow(
       'Timed out waiting for Android to finish booting after 15s',
@@ -539,7 +542,7 @@ describe('Android startup probe scheduling', () => {
     expect(runtimes.observe).toHaveBeenCalledTimes(15);
     // Fifteen boot observations plus the separately bounded diagnostic command.
     expect(exec.runWithOutput).toHaveBeenCalledTimes(16);
-    expect(getContainerLogs).toHaveBeenCalledTimes(1);
+    expect(getBoundedContainerLogs).toHaveBeenCalledTimes(1);
     expect(logs.append).toHaveBeenCalledWith(
       app.id,
       'Android boot diagnostics',
@@ -697,8 +700,8 @@ describe('Android startup probe scheduling', () => {
 
   it('shares a bounded diagnostic allowance and skips log reads once it is spent', async () => {
     const { android, exec, lifecycle, logs } = setup();
-    const getContainerLogs = jest.fn();
-    Object.assign(lifecycle, { getContainerLogs });
+    const getBoundedContainerLogs = jest.fn();
+    Object.assign(lifecycle, { getBoundedContainerLogs });
     const remaining: number[] = [];
     exec.runWithOutput.mockImplementation((_id, _command, options) => {
       remaining.push(options.deadline.remainingMs());
@@ -715,7 +718,7 @@ describe('Android startup probe scheduling', () => {
     await jest.advanceTimersByTimeAsync(20_000);
     await failed;
     expect(remaining).toEqual([10_000, 4_000, 5_000]);
-    expect(getContainerLogs).not.toHaveBeenCalled();
+    expect(getBoundedContainerLogs).not.toHaveBeenCalled();
     expect(logs.append).toHaveBeenCalledWith(
       app.id,
       'Android boot diagnostics',
@@ -748,7 +751,7 @@ describe('Android startup probe scheduling', () => {
       const { android, exec, lifecycle, runtimes, logs } = setup();
       const diagnosticLog = jest.spyOn(Logger.prototype, 'log');
       Object.assign(lifecycle, {
-        getContainerLogs: jest.fn().mockResolvedValue(''),
+        getBoundedContainerLogs: jest.fn().mockResolvedValue(''),
       });
       exec.runWithOutput.mockImplementation(async () => ({
         stdout: performance.now() >= 14_000 ? 'dev.bootcomplete=1' : '',
@@ -851,7 +854,7 @@ describe('Android startup probe scheduling', () => {
     sidecar.ensureSidecarOnNetwork.mockRejectedValueOnce(
       new Error('transient disconnect'),
     );
-    engine.isTransientDockerTransportError.mockReturnValue(true);
+    engine.isTransientTransportError.mockReturnValue(true);
     const attachment = await android.prepareNetworkAttachment(
       app,
       'reservation',
@@ -914,7 +917,7 @@ describe('Android startup probe scheduling', () => {
   it('waits for an admitted sidecar attachment to settle before retrying', async () => {
     const { android, runtimes, engine, sidecar } = setup();
     runtimes.observe.mockRejectedValueOnce(new Error('reset'));
-    engine.isTransientDockerTransportError.mockReturnValue(true);
+    engine.isTransientTransportError.mockReturnValue(true);
     sidecar.ensureSidecarOnNetwork.mockImplementationOnce(
       () =>
         new Promise((resolve) =>
@@ -1043,9 +1046,10 @@ describe('Android boot diagnostics utils', () => {
 });
 import { ConfigService } from '@nestjs/config';
 import type { DeviceGuestShellPort } from '../../../device-runtime/contracts/device-guest-shell.port';
-import type { DockerContainerLifecyclePort } from '../../../docker/contracts/docker-container-lifecycle.port';
-import type { DockerEnginePort } from '../../../docker/contracts/docker-engine.port';
-import type { DockerSidecarPort } from '../../../docker/contracts/docker-sidecar.port';
+import type { DeviceRuntimeLifecyclePort } from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
+import type { RuntimeErrorClassifierPort } from '../../../device-runtime/contracts/runtime-error-classifier.port';
+import type { DockerSidecarNetworkPort as DockerSidecarPort } from '../../../docker/contracts/docker-sidecar-network.port';
+import type { AdbTargetPreparationPort } from '../../../display-sidecar-adb/contracts/adb-target-preparation.port';
 import type { AndroidApplication } from '../../android-application.entity';
 import type { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
 import { AndroidAppsProvisioningTrackerService } from '../../common/services/android-apps-provisioning-tracker.service';

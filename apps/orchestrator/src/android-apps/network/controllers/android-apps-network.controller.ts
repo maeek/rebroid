@@ -9,6 +9,7 @@ import { ApplicationCommandResultDto } from '../../common/dto/application-comman
 import { UpdateNetworkPolicyDto } from '../dto/update-network-policy.dto';
 import { AndroidAppsNetworkPolicyService } from '../services/android-apps-network-policy.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
+import { allowBroadEgressHeader } from '@rebroid/core/access/headers';
 
 @ApiTags('network-policies')
 @Controller()
@@ -27,7 +28,7 @@ export class AndroidAppsNetworkController {
 
   @Patch('devices/:id/network-policy')
   @ApiHeader({
-    name: 'x-rebroid-allow-broad-egress',
+    name: allowBroadEgressHeader,
     required: false,
     schema: { type: 'string', enum: ['true', 'false'], default: 'false' },
     description:
@@ -40,7 +41,7 @@ export class AndroidAppsNetworkController {
   async updateNetworkPolicy(
     @Param('id') id: string,
     @Body() dto: UpdateNetworkPolicyDto,
-    @Headers('x-rebroid-allow-broad-egress') allowBroadEgress?: string,
+    @Headers(allowBroadEgressHeader) allowBroadEgress?: string,
   ) {
     return ApplicationCommandResultDto.fromEntity(
       await this.network.updateNetworkPolicy(

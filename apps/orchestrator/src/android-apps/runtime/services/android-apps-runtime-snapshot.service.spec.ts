@@ -7,7 +7,7 @@ import sharp from 'sharp';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
 import { AndroidAppsStateWriter } from '../../common/services/android-apps-state-writer.service';
-import { snapshotRuntimeKey } from '../../common/utils/android-runtime-identity';
+import { snapshotRuntimeKey } from '../../persistence/android-runtime-identity';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
 import { AndroidAppRuntimeSnapshotsRepository } from '../../persistence/android-app-runtime-snapshots.repository';

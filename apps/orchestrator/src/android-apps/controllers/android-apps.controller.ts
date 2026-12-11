@@ -20,38 +20,41 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { ApplicationCommandResultDto } from '../dto/application-command-result.dto';
+import { ApplicationCommandResultDto } from '../common/dto/application-command-result.dto';
 import {
   AndroidApplicationGalleryRowDto,
   AndroidApplicationNavigationRowDto,
-} from '../dto/android-application-catalog-row.dto';
-import { ListAndroidApplicationNavigationDto } from '../dto/list-android-application-navigation.dto';
+} from '../common/dto/android-application-catalog-row.dto';
+import { ListAndroidApplicationNavigationDto } from '../common/dto/list-android-application-navigation.dto';
 import {
   AndroidApplicationDetailRefreshDto,
   AndroidApplicationResponseDto,
-} from '../dto/android-application-response.dto';
-import { AndroidDeviceViewerTargetDto } from '../dto/android-application-viewer-runtime.dto';
+} from '../common/dto/android-application-response.dto';
+import { AndroidDeviceViewerTargetDto } from '../common/dto/android-application-viewer-runtime.dto';
 import {
   AndroidAppRuntimeReconciliationDto,
   ReconcileAndroidApplicationsDto,
-} from '../dto/android-app-runtime-reconciliation.dto';
-import { AndroidApplicationSummaryResponseDto } from '../dto/android-application-summary-response.dto';
-import { CloneAndroidApplicationDto } from '../dto/clone-android-application.dto';
+} from '../common/dto/android-app-runtime-reconciliation.dto';
+import { AndroidApplicationSummaryResponseDto } from '../common/dto/android-application-summary-response.dto';
+import { CloneAndroidApplicationDto } from '../common/dto/clone-android-application.dto';
 import {
   CreateManagedAndroidDeviceDto,
   DefaultImagePlayServicesDto,
-} from '../dto/create-android-application.dto';
-import { DeleteAndroidApplicationResponseDto } from '../dto/delete-android-application-response.dto';
-import { ListAndroidApplicationSummariesDto } from '../dto/list-android-application-summaries.dto';
-import { ListAndroidApplicationsDto } from '../dto/list-android-applications.dto';
-import { RemoveAndroidApplicationDto } from '../dto/remove-android-application.dto';
-import { UpdateAndroidApplicationDto } from '../dto/update-android-application.dto';
-import { AndroidAppsLifecycleService } from '../../lifecycle/services/android-apps-lifecycle.service';
-import { AndroidAppsQueryService } from '../services/android-apps-query.service';
-import { AndroidAppsRuntimeStateReconciler } from '../services/android-apps-runtime-state-reconciler.service';
-import { ApiOpenAppQuota, OpenAppQuota } from './open-app-quota-header';
+} from '../common/dto/create-android-application.dto';
+import { DeleteAndroidApplicationResponseDto } from '../common/dto/delete-android-application-response.dto';
+import { ListAndroidApplicationSummariesDto } from '../common/dto/list-android-application-summaries.dto';
+import { ListAndroidApplicationsDto } from '../common/dto/list-android-applications.dto';
+import { RemoveAndroidApplicationDto } from '../common/dto/remove-android-application.dto';
+import { UpdateAndroidApplicationDto } from '../common/dto/update-android-application.dto';
+import { AndroidAppsLifecycleService } from '../lifecycle/services/android-apps-lifecycle.service';
+import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
+import { AndroidAppsRuntimeStateReconciler } from '../common/services/android-apps-runtime-state-reconciler.service';
+import {
+  ApiOpenAppQuota,
+  OpenAppQuota,
+} from '../common/controllers/open-app-quota-header';
 import { ApiImageAccess, ImageAccess } from './application-image-access-header';
-import type { ApplicationImageAccess } from '../../lifecycle/utils/application-image-access';
+import type { ApplicationImageAccess } from '../lifecycle/utils/application-image-access';
 
 @ApiTags('devices')
 @Controller('devices')

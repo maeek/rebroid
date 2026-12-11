@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { setTimeout as delay } from 'node:timers/promises';
 import { getErrorMessage } from '../../../common/error-message';
-import { ViewerTargetStatus } from '../../../docker/docker.types';
+import type { ViewerTargetStatus } from '../../../device-runtime/contracts/viewer-target-status';
 import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
 import { AndroidAppsStateWriter } from '../../common/services/android-apps-state-writer.service';
 import {
@@ -10,15 +10,15 @@ import {
   type RunningAndroidApplication,
 } from '../../common/utils/running-application';
 import type { ApplicationViewerControlCommand } from '../../contracts/application-viewer-control';
-import { viewerActivityRuntimeKey } from '../../common/utils/android-runtime-identity';
+import { viewerActivityRuntimeKey } from '../../persistence/android-runtime-identity';
 import type { ApplicationViewerActivityDto } from '../dto/application-viewer-activity.dto';
 import { ScrcpySessionDto } from '../dto/scrcpy-session.dto';
 import { AndroidAppsDisplaySidecarService } from './android-apps-display-sidecar.service';
 import {
   AndroidAppsViewerNetworkService,
   type PreparedViewerTarget,
-  ViewerRuntimeChangedError,
 } from './android-apps-viewer-network.service';
+import { ViewerRuntimeChangedError } from '../utils/viewer-runtime';
 
 @Injectable()
 export class AndroidAppsViewerService {

@@ -18,7 +18,10 @@ import { UpdateNetworkPolicyDto } from '../dto/update-network-policy.dto';
 import { AndroidAppsRuntimeNetworkService } from './android-apps-runtime-network.service';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import type { AndroidAutomationCidrChange } from '../../contracts/android-apps-automation.port';
-import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
+import {
+  FirewallReconciliationSupersededError,
+  NetworkPolicyService,
+} from '../../../network-policy/services/network-policy.service';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 
 @Injectable()
@@ -134,10 +137,24 @@ export class AndroidAppsNetworkPolicyService {
     return this.queries.decorate(app);
   }
 
+  /**
+   * Sends a complete snapshot of the stored inventory. When the agent already
+   * holds a newer snapshot, reads the inventory again and retries once.
+   */
   async reconcileNetworkPolicies() {
-    const startedAt = Date.now();
-    const apps = await this.queries.listStored({});
-    await this.networkPolicy.reconcile(apps, startedAt);
-    return { reconciled: apps.length };
+    for (let attempt = 1; ; attempt += 1) {
+      const startedAt = Date.now();
+      const apps = await this.queries.listStored({});
+      try {
+        await this.networkPolicy.reconcile(apps, startedAt);
+        return { reconciled: apps.length };
+      } catch (error) {
+        if (
+          attempt > 1 ||
+          !(error instanceof FirewallReconciliationSupersededError)
+        )
+          throw error;
+      }
+    }
   }
 }

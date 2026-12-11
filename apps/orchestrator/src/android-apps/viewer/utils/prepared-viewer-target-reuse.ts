@@ -1,4 +1,4 @@
-import type { AdbTargetPreparation } from '../../../docker/contracts/docker-sidecar.port';
+import type { AdbTargetPreparation } from '../../../display-sidecar-adb/contracts/adb-target-preparation.port';
 
 export type PreparedViewerTargetEntry<Target> = {
   appId: string;

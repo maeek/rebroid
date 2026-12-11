@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DockerEngineService } from '../../docker-engine.service';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import type { DockerPlatformPrunePort } from '../../contracts/docker-platform-prune.port';
 
 @Injectable()

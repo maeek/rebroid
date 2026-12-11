@@ -21,8 +21,8 @@ import { AndroidAppsRuntimeStateReconciler } from './android-apps-runtime-state-
 import { AndroidAppsStateWriter } from './android-apps-state-writer.service';
 import { AndroidAppsRuntimeOperationGate } from './android-apps-runtime-operation-gate.service';
 import { AndroidAppsStatusService } from './android-apps-status.service';
-import { InactivityService } from './inactivity.service';
-import { LifecycleBackgroundJobRunner } from '../../lifecycle/services/lifecycle-background-job-runner.service';
+import { InactivityService } from '../../services/inactivity.service';
+import { LifecycleBackgroundJobRunner } from './lifecycle-background-job-runner.service';
 import { AndroidAppsProvisioningTrackerService } from './android-apps-provisioning-tracker.service';
 
 describe('committed application changes', () => {
@@ -277,6 +277,7 @@ describe('committed application changes', () => {
       transitions,
       {} as never,
       { getSettings: async () => ({ removeRuntimeOnStop: true }) } as never,
+      {} as never,
     );
     const lifecycle = new AndroidAppsLifecycleService(
       {} as never,

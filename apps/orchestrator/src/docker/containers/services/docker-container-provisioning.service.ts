@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { DockerEngineService } from '../../docker-engine.service';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { ApplicationContainerSpec } from '../../docker.types';
 import { parseCommandLine } from '@rebroid/core/android/redroid-runtime';
 import { DockerImageRuntimeService } from '../../images/services/docker-image-runtime.service';

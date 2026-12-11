@@ -1,4 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
+import {
+  displaySessionStatuses,
+  type DisplaySessionStatus,
+} from '@rebroid/core/android/display-session-status';
 
 export class DockerSidecarAdminSessionDto {
   @ApiProperty()
@@ -10,8 +14,8 @@ export class DockerSidecarAdminSessionDto {
   @ApiProperty({ type: String, nullable: true })
   ownerUserId!: string | null;
 
-  @ApiProperty({ enum: ['created', 'active', 'released', 'expired'] })
-  status!: 'created' | 'active' | 'released' | 'expired';
+  @ApiProperty({ enum: displaySessionStatuses })
+  status!: DisplaySessionStatus;
 
   @ApiProperty()
   createdAt!: string;

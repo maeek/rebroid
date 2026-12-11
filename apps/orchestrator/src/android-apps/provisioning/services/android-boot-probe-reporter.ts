@@ -1,8 +1,8 @@
 import type { Logger } from '@nestjs/common';
 import {
-  ContainerCommandFailedException,
-  type ContainerCommandResult,
-} from '../../../docker/docker.types';
+  GuestCommandFailedException,
+  type GuestCommandResult,
+} from '../../../device-runtime/contracts/device-guest-shell.port';
 import type { DeviceRuntimeState } from '../../../device-runtime/contracts/device-runtime-observation.port';
 import { parseAndroidBootReadiness } from '../utils/android-apps-android-provisioning.utils';
 import type { BootPropertyObservation } from '../utils/android-boot-observation';
@@ -17,7 +17,7 @@ type ProbeIdentity = {
 
 type SettledProbe = {
   observationStartedAt: number;
-  probeResult: PromiseSettledResult<ContainerCommandResult | undefined>;
+  probeResult: PromiseSettledResult<GuestCommandResult | undefined>;
   propertyTimer: AndroidBootOperationTimer | undefined;
   runtime: PromiseSettledResult<DeviceRuntimeState>;
   runtimeTimer: AndroidBootOperationTimer;
@@ -26,7 +26,7 @@ type SettledProbe = {
 };
 
 function initialShellUnavailable(error: unknown): boolean {
-  if (!(error instanceof ContainerCommandFailedException)) return false;
+  if (!(error instanceof GuestCommandFailedException)) return false;
   const { command, exitCode, stderr } = error.details;
   return (
     exitCode === 255 &&

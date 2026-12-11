@@ -1,7 +1,7 @@
 import type { DockerNetworkRuntimePort } from '../../../docker/contracts/docker-network-runtime.port';
 import type { DockerResourceRuntimePort } from '../../../docker/contracts/docker-resource-runtime.port';
 import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
-import { DockerContainerLifecycleService } from '../../../docker/containers/services/docker-container-lifecycle.service';
+import type { DeviceRuntimeLifecyclePort } from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
 import { AndroidAppsStateWriter } from '../../common/services/android-apps-state-writer.service';
@@ -25,7 +25,7 @@ const createService = (
       setNetworkPolicyState: jest.fn().mockResolvedValue(undefined),
     } as unknown as AndroidAppsStateWriter,
     {} as AndroidAppsViewerNetworkService,
-    { stopContainer } as unknown as DockerContainerLifecycleService,
+    { stopContainer } as unknown as DeviceRuntimeLifecyclePort,
     {} as DockerNetworkRuntimePort,
     {} as DockerResourceRuntimePort,
   );
@@ -101,5 +101,20 @@ describe('AndroidAppsRuntimeNetworkService', () => {
     expect(guardStartup).toHaveBeenCalled();
     expect(stopContainer).toHaveBeenCalledWith('container-1', 10);
     expect(stopContainer.mock.invocationCallOrder[0]).toBeLessThan(releaseStartupGuard.mock.invocationCallOrder[0]);
+  });
+
+  it('does not repeat a stale policy write and stays fail-closed', async () => {
+    const apply = jest.fn().mockResolvedValue({
+      status: 'error',
+      message: 'A newer network policy is already enforced for this app.',
+      stale: true,
+    });
+    const { service, stopContainer, start } = createService(apply);
+
+    await expect(
+      service.startWithPolicy({ ...app }, start, { retryAttempts: 3 }),
+    ).rejects.toThrow('Outbound policy enforcement failed');
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(stopContainer).toHaveBeenCalledWith('container-1', 10);
   });
 });

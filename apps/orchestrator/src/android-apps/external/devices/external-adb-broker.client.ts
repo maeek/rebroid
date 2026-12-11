@@ -1,12 +1,17 @@
 import {
   ConflictException,
+  Inject,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
-import { SettingsService } from '../../../settings/settings.service';
+import {
+  EXTERNAL_DEVICE_SETTINGS,
+  type ExternalDeviceSettings,
+} from '../../../settings/contracts/settings-ports';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import {
   externalAdbTcpCheckStatuses,
@@ -19,7 +24,25 @@ import {
   externalExtraDisplays,
   type ExternalAutomationOperation,
 } from '@rebroid/core/android/android-device';
+import { sidecarSecretHeader } from '@rebroid/core/access/headers';
+import { displaySessionStatuses } from '@rebroid/core/android/display-session-status';
+import type { DisplaySidecarApiSchemas as BrokerContract } from '@rebroid/display-sidecar-contracts';
 import { z } from 'zod';
+import { readBoundedJsonResponse } from '../../../common/bounded-json-response';
+import { getErrorMessage } from '../../../common/error-message';
+
+/** Broker replies are small records and lists. */
+const BROKER_MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+/** Screenshots (16 MiB of base64) and UI dumps carry larger bodies. */
+const BROKER_LARGE_MAX_RESPONSE_BYTES = 24 * 1024 * 1024;
+
+interface BrokerRequestOptions {
+  method?: string;
+  body?: unknown;
+  prefix?: string;
+  signal?: AbortSignal;
+  maxBytes?: number;
+}
 
 const connection = z.object({
   state: z.enum(externalDeviceStates),
@@ -45,7 +68,7 @@ const connection = z.object({
       extraDisplay: z.enum(externalExtraDisplays).optional(),
     })
     .optional(),
-});
+}) satisfies z.ZodType<BrokerContract['ExternalAdbConnectionDto']>;
 const candidates = z
   .array(
     z.object({
@@ -54,7 +77,7 @@ const candidates = z
       state: z.string().max(48),
     }),
   )
-  .max(64);
+  .max(64) satisfies z.ZodType<BrokerContract['ExternalAdbCandidateDto'][]>;
 const instructions = z.object({
   androidPromptObserved: z.boolean(),
   challenge: z
@@ -65,7 +88,7 @@ const instructions = z.object({
     .string()
     .regex(/^(?:[A-F0-9]{2}:){15}[A-F0-9]{2}$/)
     .nullable(),
-});
+}) satisfies z.ZodType<BrokerContract['ExternalAdbInstructionsDto']>;
 const viewer = z.object({
   session: z.object({
     id: z.uuid(),
@@ -78,12 +101,12 @@ const adminSession = z.object({
   appId: z.uuid().optional(),
   ownerUserId: z.string().optional(),
   runtimeId: z.uuid().optional(),
-  status: z.enum(['created', 'active', 'released', 'expired']),
+  status: z.enum(displaySessionStatuses),
   createdAt: z.iso.datetime(),
   lastActivityAt: z.iso.datetime(),
   expiresAt: z.iso.datetime(),
   capabilities: z.array(z.string()),
-});
+}) satisfies z.ZodType<BrokerContract['DisplaySessionInventoryItemDto']>;
 
 export type ExternalDesktopDisplay = {
   name: string;
@@ -92,10 +115,14 @@ export type ExternalDesktopDisplay = {
 
 @Injectable()
 export class ExternalAdbBrokerClient {
+  private readonly logger = new Logger(ExternalAdbBrokerClient.name);
+  private featureSyncFailing = false;
+
   constructor(
     private readonly config: ConfigService,
     private readonly features: FeatureFlagsService,
-    private readonly settings: SettingsService,
+    @Inject(EXTERNAL_DEVICE_SETTINGS)
+    private readonly settings: ExternalDeviceSettings,
   ) {}
 
   get enabled() {
@@ -116,10 +143,7 @@ export class ExternalAdbBrokerClient {
           usb: z.enum(['configured', 'not_configured', 'unavailable']),
         }),
       }),
-      'GET',
-      undefined,
-      '',
-      signal,
+      { prefix: '', signal },
     );
   }
 
@@ -144,20 +168,18 @@ export class ExternalAdbBrokerClient {
         status: z.enum(externalWirelessPairingStatuses),
         pairingEndpoint: endpoint,
         connectionEndpoint: endpoint,
-      }),
-      'POST',
-      input,
+      }) satisfies z.ZodType<BrokerContract['WirelessPairingResultDto']>,
+      { method: 'POST', body: input },
     );
   }
 
   checkTcpEndpoint(endpoint: string, signal: AbortSignal) {
     return this.request(
       '/tcp-check',
-      z.object({ status: z.enum(externalAdbTcpCheckStatuses) }),
-      'POST',
-      { endpoint },
-      undefined,
-      signal,
+      z.object({
+        status: z.enum(externalAdbTcpCheckStatuses),
+      }) satisfies z.ZodType<BrokerContract['ExternalAdbTcpCheckDto']>,
+      { method: 'POST', body: { endpoint }, signal },
     );
   }
 
@@ -166,23 +188,16 @@ export class ExternalAdbBrokerClient {
     attemptId: string,
     input: { transport: 'usb' | 'tcp'; selector: string },
   ) {
-    return this.request(
-      this.attemptPath(id, attemptId),
-      connection,
-      'POST',
-      input,
-    );
+    return this.request(this.attemptPath(id, attemptId), connection, {
+      method: 'POST',
+      body: input,
+    });
   }
 
   inspect(id: string, attemptId: string, signal?: AbortSignal) {
-    return this.request(
-      this.attemptPath(id, attemptId),
-      connection,
-      'GET',
-      undefined,
-      undefined,
+    return this.request(this.attemptPath(id, attemptId), connection, {
       signal,
-    );
+    });
   }
 
   instructions(id: string, attemptId: string) {
@@ -196,8 +211,7 @@ export class ExternalAdbBrokerClient {
     return this.request(
       `${this.attemptPath(id, attemptId)}/verify`,
       connection,
-      'POST',
-      { proof, code },
+      { method: 'POST', body: { proof, code } },
     );
   }
 
@@ -205,8 +219,7 @@ export class ExternalAdbBrokerClient {
     return this.request(
       `${this.attemptPath(id, attemptId)}/verify`,
       connection,
-      'POST',
-      { proof: 'trusted', trustDigest },
+      { method: 'POST', body: { proof: 'trusted', trustDigest } },
     );
   }
 
@@ -214,7 +227,7 @@ export class ExternalAdbBrokerClient {
     return this.request(
       `${this.attemptPath(id, attemptId)}/trust`,
       z.object({ digest: z.string().regex(/^[a-f0-9]{64}$/) }),
-      'POST',
+      { method: 'POST' },
     );
   }
 
@@ -222,7 +235,7 @@ export class ExternalAdbBrokerClient {
     return this.request(
       `${this.attemptPath(id, attemptId)}/trust`,
       z.object({ removed: z.boolean() }),
-      'DELETE',
+      { method: 'DELETE' },
     );
   }
 
@@ -230,7 +243,7 @@ export class ExternalAdbBrokerClient {
     return this.request(
       this.attemptPath(id, attemptId),
       z.object({ detached: z.literal(true) }),
-      'DELETE',
+      { method: 'DELETE' },
     );
   }
 
@@ -241,11 +254,9 @@ export class ExternalAdbBrokerClient {
     capabilities: string[],
     desktop?: ExternalDesktopDisplay,
   ) {
-    return this.request(
-      '/sessions',
-      viewer,
-      'POST',
-      {
+    return this.request('/sessions', viewer, {
+      method: 'POST',
+      body: {
         appId: id,
         ownerUserId,
         udid: attachmentId,
@@ -257,8 +268,8 @@ export class ExternalAdbBrokerClient {
           newDisplay: desktop.newDisplay,
         }),
       },
-      '/rebroid/display',
-    );
+      prefix: '/rebroid/display',
+    });
   }
 
   screenshot(id: string, attachmentId: string, signal?: AbortSignal) {
@@ -270,10 +281,7 @@ export class ExternalAdbBrokerClient {
           .min(12)
           .max(16 * 1024 * 1024),
       }),
-      'GET',
-      undefined,
-      undefined,
-      signal,
+      { signal, maxBytes: BROKER_LARGE_MAX_RESPONSE_BYTES },
     );
   }
 
@@ -287,10 +295,12 @@ export class ExternalAdbBrokerClient {
     return this.request(
       `/devices/${id}/attachments/${attachmentId}/automation`,
       schema,
-      'POST',
-      input,
-      undefined,
-      signal,
+      {
+        method: 'POST',
+        body: input,
+        signal,
+        maxBytes: BROKER_LARGE_MAX_RESPONSE_BYTES,
+      },
     );
   }
 
@@ -322,7 +332,7 @@ export class ExternalAdbBrokerClient {
         attachmentDesktopMode: mode,
         attachmentVirtualDisplays: z.boolean(),
         reason: z.string().max(200).nullable(),
-      }),
+      }) satisfies z.ZodType<BrokerContract['ExternalDesktopModeDto']>,
     );
   }
 
@@ -332,7 +342,19 @@ export class ExternalAdbBrokerClient {
   })
   async refreshFeatureSnapshot() {
     if (!this.enabled) return;
-    await this.synchronizeViewerFeatures().catch(() => undefined);
+    try {
+      await this.synchronizeViewerFeatures();
+      if (this.featureSyncFailing)
+        this.logger.log('External display features synchronized again.');
+      this.featureSyncFailing = false;
+    } catch (error) {
+      // Warn once per outage; the broker is polled every 10 seconds.
+      if (!this.featureSyncFailing)
+        this.logger.warn(
+          `Could not synchronize external display features: ${getErrorMessage(error)}`,
+        );
+      this.featureSyncFailing = true;
+    }
   }
 
   async synchronizeViewerFeatures(signal?: AbortSignal) {
@@ -344,11 +366,9 @@ export class ExternalAdbBrokerClient {
         feature.enabled &&
         feature.supported,
     );
-    return this.request(
-      '/features',
-      z.object({ revision: z.number() }),
-      'PUT',
-      {
+    return this.request('/features', z.object({ revision: z.number() }), {
+      method: 'PUT',
+      body: {
         revision,
         ...(tcpPolicy && { tcpPolicy }),
         features: [
@@ -360,38 +380,35 @@ export class ExternalAdbBrokerClient {
           },
         ],
       },
-      '/rebroid/display',
+      prefix: '/rebroid/display',
       signal,
-    );
+    });
   }
 
   listViewers() {
     return this.request(
       '/sessions/inventory',
       z.object({ items: z.array(adminSession).max(256) }),
-      'GET',
-      undefined,
-      '/rebroid/display',
+      { prefix: '/rebroid/display' },
     );
   }
 
   async releaseViewer(id: string) {
-    return this.request(
-      `/sessions/${id}`,
-      adminSession,
-      'DELETE',
-      undefined,
-      '/rebroid/display',
-    );
+    return this.request(`/sessions/${id}`, adminSession, {
+      method: 'DELETE',
+      prefix: '/rebroid/display',
+    });
   }
 
   revokeViewers(ownerUserIds: string[]) {
     return this.request(
       '/sessions/revoke',
       z.object({ released: z.number().int().nonnegative() }),
-      'POST',
-      { ownerUserIds },
-      '/rebroid/display',
+      {
+        method: 'POST',
+        body: { ownerUserIds },
+        prefix: '/rebroid/display',
+      },
     );
   }
 
@@ -402,10 +419,13 @@ export class ExternalAdbBrokerClient {
   private async request<T>(
     path: string,
     schema: z.ZodType<T>,
-    method = 'GET',
-    body?: unknown,
-    prefix = '/rebroid/external-adb',
-    signal?: AbortSignal,
+    {
+      method = 'GET',
+      body,
+      prefix = '/rebroid/external-adb',
+      signal,
+      maxBytes = BROKER_MAX_RESPONSE_BYTES,
+    }: BrokerRequestOptions = {},
   ): Promise<T> {
     const base = this.config.get<string>('app.externalAdb.brokerUrl');
     const secret = this.config.get<string>('app.externalAdb.brokerSecret');
@@ -421,13 +441,14 @@ export class ExternalAdbBrokerClient {
       response = await fetch(`${base.replace(/\/$/, '')}${prefix}${path}`, {
         ...request,
         headers: {
-          'x-rebroid-sidecar-secret': secret,
+          [sidecarSecretHeader]: secret,
           ...(body !== undefined && { 'content-type': 'application/json' }),
         },
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         redirect: 'error',
       });
-      if (response.ok) return schema.parse(await response.json());
+      if (response.ok)
+        return await readBoundedJsonResponse(response, { maxBytes, schema });
       await response.body?.cancel();
     } catch {
       signal?.throwIfAborted();

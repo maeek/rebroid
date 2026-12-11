@@ -4,16 +4,16 @@ import { OperationDeadline } from '../../../common/operation-deadline';
 import {
   DEVICE_GUEST_SHELL,
   type DeviceGuestShellPort,
+  type GuestCommandResult,
 } from '../../../device-runtime/contracts/device-guest-shell.port';
 import {
-  DOCKER_ENGINE,
-  type DockerEnginePort,
-} from '../../../docker/contracts/docker-engine.port';
+  RUNTIME_ERROR_CLASSIFIER,
+  type RuntimeErrorClassifierPort,
+} from '../../../device-runtime/contracts/runtime-error-classifier.port';
 import {
   DOCKER_RUNTIME_CAPABILITIES,
   type DockerRuntimeCapabilitiesPort,
 } from '../../../docker/contracts/docker-runtime-capabilities.port';
-import type { ContainerCommandResult } from '../../../docker/docker.types';
 import { RedroidRuntimeConfigService } from '../../../config/redroid-runtime-config.service';
 import {
   adbGuestGuardPartial,
@@ -31,8 +31,8 @@ export class AndroidAppsTcpAdbService {
   constructor(
     @Inject(DEVICE_GUEST_SHELL)
     private readonly guest: DeviceGuestShellPort,
-    @Inject(DOCKER_ENGINE)
-    private readonly engine: DockerEnginePort,
+    @Inject(RUNTIME_ERROR_CLASSIFIER)
+    private readonly runtimeErrors: RuntimeErrorClassifierPort,
     private readonly redroid: RedroidRuntimeConfigService,
     @Inject(DOCKER_RUNTIME_CAPABILITIES)
     private readonly capabilities: DockerRuntimeCapabilitiesPort,
@@ -42,7 +42,7 @@ export class AndroidAppsTcpAdbService {
     target: TcpAdbTarget,
     deadline: OperationDeadline,
     signal?: AbortSignal,
-  ): Promise<ContainerCommandResult> {
+  ): Promise<GuestCommandResult> {
     if (
       !target.containerId ||
       !Number.isInteger(target.adbPort) ||
@@ -112,7 +112,7 @@ export class AndroidAppsTcpAdbService {
         deadline.throwIfExpired();
         if (
           attempt === 3 ||
-          !this.engine.isTransientDockerTransportError(error)
+          !this.runtimeErrors.isTransientTransportError(error)
         ) {
           throw error;
         }

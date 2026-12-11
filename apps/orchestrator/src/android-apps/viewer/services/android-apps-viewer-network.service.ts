@@ -1,8 +1,6 @@
 import { addAbortListener } from 'node:events';
 import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../../common/error-message';
-import { OperationDeadline } from '../../../common/operation-deadline';
-import { AndroidAppsTcpAdbService } from '../../common/services/android-apps-tcp-adb.service';
 import {
   DEVICE_RUNTIME_OBSERVATION,
   type DeviceRuntimeObservationOptions,
@@ -14,36 +12,29 @@ import {
   type DockerNetworkRuntimePort,
 } from '../../../docker/contracts/docker-network-runtime.port';
 import {
-  DOCKER_SIDECAR,
-  type AdbTargetPreparation,
-  type DockerSidecarPort,
-} from '../../../docker/contracts/docker-sidecar.port';
-import type { ViewerTargetStatus } from '../../../docker/docker.types';
+  DOCKER_SIDECAR_NETWORK,
+  type DockerSidecarNetworkPort,
+} from '../../../docker/contracts/docker-sidecar-network.port';
+import type { AdbTargetPreparation } from '../../../display-sidecar-adb/contracts/adb-target-preparation.port';
+import type { ViewerTargetStatus } from '../../../device-runtime/contracts/viewer-target-status';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
-import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
-import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
-import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
-import { AndroidAppsStateWriter } from '../../common/services/android-apps-state-writer.service';
-import { runtimeIdentityKey } from '../../common/utils/android-runtime-identity';
-import { AndroidApplicationStatus } from '../../contracts/android-application-status';
-import { isRedroidRuntime } from '@rebroid/core/android/redroid-runtime';
 import {
   isPreparedViewerTargetExpired,
   selectPreparedViewerTarget,
   type PreparedViewerTargetEntry,
 } from '../utils/prepared-viewer-target-reuse';
-
-export class ViewerRuntimeChangedError extends Error {
-  constructor() {
-    super(
-      'Application runtime or network policy changed during viewer preparation.',
-    );
-  }
-}
-
-type ViewerRuntime = AndroidApplication & { containerStartedAt?: string };
+import { coalesceByKey } from '../utils/coalesce-by-key';
+import {
+  readinessFingerprint,
+  ViewerRuntimeChangedError,
+  type ObservedAdbTarget,
+  type ProvisionedAdbReadiness,
+  type ProvisionedAdbTarget,
+  type ViewerRuntime,
+} from '../utils/viewer-runtime';
+import { AndroidAppsViewerAdbTargetService } from './android-apps-viewer-adb-target.service';
 
 export type PreparedViewerTarget = {
   readonly adbHost: string;
@@ -59,37 +50,21 @@ type TargetPreparation = {
   waiters: number;
 };
 
-type ObservedAdbTarget = {
-  adbHost: string;
-  containerStartedAt: string | null;
-};
-
-type ProvisionedAdbTarget = ObservedAdbTarget & {
-  purpose: AdbTargetPreparation;
-  sidecarGeneration: number;
-  target: ViewerTargetStatus;
-};
-
-type ProvisionedAdbReadiness = ProvisionedAdbTarget & {
-  runtime: string;
-  expiresAt: number;
-};
-
 const provisionedAdbReadinessTtlMs = 10_000;
 const targetReadinessTtlMs = 60_000;
 const observedTransportTtlMs = 5 * 60_000;
 const maxPreparedTargets = 128;
 const maxPendingTargets = 64;
 
-const readinessFingerprint = (app: AndroidApplication) =>
-  JSON.stringify([runtimeIdentityKey(app), app.networkPolicyRevision]);
-
+/**
+ * Prepares and caches viewer targets: attaches the display sidecar to the
+ * device network, reuses ADB targets proven during provisioning, and drains
+ * pending preparations before the network is released.
+ */
 @Injectable()
 export class AndroidAppsViewerNetworkService {
   private readonly logger = new Logger(AndroidAppsViewerNetworkService.name);
   private readonly networkPreparations = new Map<string, Promise<unknown>>();
-  private readonly networkReleases = new Map<string, Promise<unknown>>();
-  private readonly adbTargetPreparations = new Map<string, Promise<unknown>>();
   private readonly provisionedTargets = new Map<
     string,
     ProvisionedAdbReadiness
@@ -103,17 +78,13 @@ export class AndroidAppsViewerNetworkService {
   constructor(
     @Inject(DOCKER_NETWORK_RUNTIME)
     private readonly networks: DockerNetworkRuntimePort,
-    @Inject(DOCKER_SIDECAR)
-    private readonly sidecar: DockerSidecarPort,
-    private readonly tcpAdb: AndroidAppsTcpAdbService,
-    private readonly networkPolicy: NetworkPolicyService,
+    @Inject(DOCKER_SIDECAR_NETWORK)
+    private readonly sidecar: DockerSidecarNetworkPort,
     private readonly logs: AndroidAppsLogService,
-    private readonly writer: AndroidAppsStateWriter,
-    private readonly queries: AndroidAppsQueryService,
-    private readonly policyGate: AndroidAppsPolicyGate,
     @Inject(DEVICE_RUNTIME_OBSERVATION)
     private readonly runtimes: DeviceRuntimeObservationPort,
     private readonly features: FeatureFlagsService,
+    private readonly adbTargets: AndroidAppsViewerAdbTargetService,
   ) {}
 
   async observeProvisioningAdbTarget(
@@ -148,7 +119,7 @@ export class AndroidAppsViewerNetworkService {
       !observation.containerStartedAt ||
       !observation.target.configured ||
       !observation.target.connected ||
-      this.networkReleases.has(app.id) ||
+      this.adbTargets.isReleasing(app.id) ||
       observation.sidecarGeneration !== this.sidecar.adbTargetGeneration
     ) {
       return;
@@ -204,7 +175,7 @@ export class AndroidAppsViewerNetworkService {
     observedHost?: string,
   ): Promise<PreparedViewerTarget> {
     signal?.throwIfAborted();
-    const app = await this.currentViewerRuntime(expected);
+    const app = await this.adbTargets.currentViewerRuntime(expected);
     signal?.throwIfAborted();
     if (observedHost !== undefined && app.networkPolicyEnabled) {
       this.features.assertEnabled('feature.firewall');
@@ -354,7 +325,7 @@ export class AndroidAppsViewerNetworkService {
       key,
     };
     if (viewerTarget.configured && viewerTarget.connected) {
-      const current = await this.currentViewerRuntime(app);
+      const current = await this.adbTargets.currentViewerRuntime(app);
       signal.throwIfAborted();
       if (readinessFingerprint(current) !== runtime)
         throw new ViewerRuntimeChangedError();
@@ -414,7 +385,7 @@ export class AndroidAppsViewerNetworkService {
 
   /** Coalesces concurrent viewer requests that need the same sidecar attachment. */
   async ensureNetworkPrepared(app: AndroidApplication) {
-    return this.coalesce(
+    return coalesceByKey(
       this.networkPreparations,
       app.networkName,
       async () => {
@@ -450,7 +421,7 @@ export class AndroidAppsViewerNetworkService {
       );
       return;
     }
-    await this.coalesce(this.networkReleases, applicationId, async () => {
+    await this.adbTargets.trackRelease(applicationId, async () => {
       this.provisionedTargets.delete(applicationId);
       for (const [key, entry] of this.preparedTargets) {
         if (entry.appId === applicationId) this.preparedTargets.delete(key);
@@ -501,181 +472,18 @@ export class AndroidAppsViewerNetworkService {
     );
   }
 
-  async prepareScrcpyAdbTarget(
+  prepareScrcpyAdbTarget(
     app: AndroidApplication,
     adbHost: string,
     provisioned?: ProvisionedAdbReadiness,
     purpose: AdbTargetPreparation = 'interactive',
   ) {
-    const targetKey = [
-      app.id,
-      app.containerId,
-      app.networkName,
-      app.lastStartedAt,
-      app.networkPolicyRevision,
+    return this.adbTargets.prepareScrcpyAdbTarget(
+      app,
       adbHost,
-      app.adbPort,
-    ];
-    const key = JSON.stringify([...targetKey, purpose]);
-    const otherPurpose =
-      purpose === 'interactive' ? 'transport' : 'interactive';
-    const preceding = this.adbTargetPreparations.get(
-      JSON.stringify([...targetKey, otherPurpose]),
+      provisioned,
+      purpose,
     );
-    return this.coalesce(this.adbTargetPreparations, key, async () => {
-      // Two preparations for the same runtime must not race to reconnect ADB.
-      await preceding?.catch(() => undefined);
-      return this.prepareScrcpyAdbTargetOnce(
-        app,
-        adbHost,
-        provisioned,
-        purpose,
-      );
-    });
-  }
-
-  private async prepareScrcpyAdbTargetOnce(
-    app: AndroidApplication,
-    adbHost: string,
-    provisioned: ProvisionedAdbReadiness | undefined,
-    purpose: AdbTargetPreparation,
-  ) {
-    const current = await this.refreshNetworkPolicy(app);
-    if (
-      provisioned &&
-      (provisioned.purpose === 'interactive' || purpose === 'transport') &&
-      provisioned.runtime === readinessFingerprint(current) &&
-      provisioned.sidecarGeneration === this.sidecar.adbTargetGeneration &&
-      provisioned.expiresAt > performance.now()
-    ) {
-      return provisioned.target;
-    }
-    await this.ensureRedroidTcpAdb(app);
-
-    await this.appendLifecycleLog(
-      app.id,
-      'Preparing display sidecar ADB target',
-      {
-        networkName: app.networkName,
-        containerName: app.containerName,
-        containerId: app.containerId,
-        adbHost,
-        adbPort: app.adbPort,
-      },
-    );
-
-    const result =
-      purpose === 'interactive'
-        ? await this.sidecar.connectAdb(adbHost, app.adbPort)
-        : await this.sidecar.connectAdb(
-            adbHost,
-            app.adbPort,
-            undefined,
-            undefined,
-            purpose,
-          );
-    await this.appendLifecycleLog(
-      app.id,
-      'Display sidecar ADB target prepared',
-      {
-        adbHost,
-        adbPort: app.adbPort,
-        configured: result.configured,
-        connected: result.connected,
-        message: result.message,
-        error: result.error?.message ?? null,
-        errorCode: result.error?.code ?? null,
-      },
-    );
-
-    return result;
-  }
-
-  private coalesce<T>(
-    pendingOperations: Map<string, Promise<unknown>>,
-    key: string,
-    operation: () => Promise<T>,
-  ): Promise<T> {
-    const existing = pendingOperations.get(key);
-    if (existing) {
-      return existing as Promise<T>;
-    }
-
-    const pending = operation().finally(() => {
-      if (pendingOperations.get(key) === pending) {
-        pendingOperations.delete(key);
-      }
-    });
-    pendingOperations.set(key, pending);
-    return pending;
-  }
-
-  private refreshNetworkPolicy(expected: AndroidApplication) {
-    return this.policyGate.run(expected.id, async () => {
-      const app = await this.currentViewerRuntime(expected);
-      if (!app.networkPolicyEnabled) return app;
-      const result = await this.networkPolicy.refreshViewerPolicy(app);
-      if (!(await this.writer.recordViewerNetworkPolicy(app, result))) {
-        throw new ViewerRuntimeChangedError();
-      }
-      if (result.status !== 'applied') {
-        throw new Error(
-          `Outbound policy enforcement failed: ${result.message}`,
-        );
-      }
-      return app;
-    });
-  }
-
-  private async currentViewerRuntime(expected: AndroidApplication) {
-    const app = await this.queries.getStored(expected.id);
-    if (
-      this.networkReleases.has(expected.id) ||
-      !app.containerId ||
-      app.status !== AndroidApplicationStatus.Running ||
-      runtimeIdentityKey(app) !== runtimeIdentityKey(expected)
-    ) {
-      throw new ViewerRuntimeChangedError();
-    }
-    return app;
-  }
-
-  /** Recovered Redroid containers may be running before provisioning enabled TCP ADB. */
-  private async ensureRedroidTcpAdb(app: AndroidApplication) {
-    if (
-      !app.containerId ||
-      !isRedroidRuntime(app.containerImage, app.runtimeKind)
-    ) {
-      return;
-    }
-
-    try {
-      const result = await this.tcpAdb.prepare(
-        { containerId: app.containerId, adbPort: app.adbPort },
-        new OperationDeadline(10_000),
-      );
-      await this.appendLifecycleLog(
-        app.id,
-        'Redroid TCP ADB ensured for viewer',
-        {
-          adbPort: app.adbPort,
-          message: result.stdout.trim(),
-        },
-      );
-    } catch (error) {
-      const message = getErrorMessage(error);
-      this.logger.warn(
-        `Could not ensure Redroid TCP ADB for viewer ${app.id}: ${message}`,
-      );
-      await this.appendLifecycleLog(
-        app.id,
-        'Redroid TCP ADB ensure failed for viewer',
-        {
-          adbPort: app.adbPort,
-          message,
-        },
-      );
-    }
   }
 
   private async appendLifecycleLog(

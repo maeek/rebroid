@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { waitForOperation } from '../../../common/wait-for-operation';
-import { DockerEngineService } from '../../docker-engine.service';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import {
   ContainerResourceUsage,
   ManagedContainerResourceSample,

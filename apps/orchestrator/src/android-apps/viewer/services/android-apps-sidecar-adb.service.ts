@@ -1,13 +1,15 @@
+import type { ScreenOrientation } from '@rebroid/core/android/screen-orientation';
 import { randomUUID } from 'node:crypto';
 import { addAbortListener } from 'node:events';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { DisplaySidecarApiSchemas } from '@rebroid/display-sidecar-contracts';
 import { z } from 'zod';
+import { ResponseBodyLimitError } from '../../../common/bounded-response-body';
 import {
-  readBoundedResponseBody,
-  ResponseBodyLimitError,
-} from '../../../common/bounded-response-body';
+  parseJsonBody,
+  readBoundedResponseText,
+} from '../../../common/bounded-json-response';
 import {
   displaySidecarJsonHeaders,
   displaySidecarUrl,
@@ -39,6 +41,28 @@ const uiTextResponseSchema = z.discriminatedUnion('status', [
   }),
 ]);
 
+/** Covers acknowledgements, listings and text up to the sidecar's 2 MiB default. */
+const ADB_DEFAULT_MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
+/** UI dumps and shell output carry escaped text plus diagnostics. */
+const ADB_TEXT_MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
+/** Base64 screenshots and pulled files, sized to the sidecar's 64 MiB binary default. */
+const ADB_BINARY_MAX_RESPONSE_BYTES = 96 * 1024 * 1024;
+
+const clipboardResponseSchema = z.object({
+  text: z.string(),
+  supported: z.boolean(),
+});
+const screenshotResponseSchema = z.object({
+  mimeType: z.string(),
+  dataUrl: z.string(),
+  capturedAt: z.string(),
+});
+const shellResponseSchema = z.object({
+  stdout: z.string(),
+  stderr: z.string(),
+  exitCode: z.number(),
+});
+
 interface AdbRequestOptions extends RequestInit {
   requestTimeoutMs?: number;
   awaitMutation?: boolean;
@@ -57,7 +81,7 @@ export class AndroidAppsSidecarAdbService {
       app,
       '/clipboard',
       { signal },
-    );
+    ).then((result) => this.validate(result, clipboardResponseSchema));
   }
 
   async setClipboard(
@@ -74,7 +98,7 @@ export class AndroidAppsSidecarAdbService {
         body: JSON.stringify({ text }),
         awaitMutation: true,
       },
-    );
+    ).then((result) => this.validate(result, clipboardResponseSchema));
   }
 
   async tap(
@@ -110,8 +134,7 @@ export class AndroidAppsSidecarAdbService {
 
   async rotateDisplay(
     app: AndroidApplication,
-    orientation:
-      'portrait' | 'landscape' | 'reverse-portrait' | 'reverse-landscape',
+    orientation: ScreenOrientation,
     signal?: AbortSignal,
   ) {
     return this.executeInput(app, '/rotate-display', { orientation }, signal);
@@ -147,7 +170,8 @@ export class AndroidAppsSidecarAdbService {
           ? Math.max(20_000, budget + 2_000)
           : budget + 2_000,
       awaitMutation: true,
-    });
+      maxResponseBytes: ADB_TEXT_MAX_RESPONSE_BYTES,
+    }).then((result) => this.validate(result, shellResponseSchema));
   }
 
   async dumpUi(app: AndroidApplication, signal?: AbortSignal) {
@@ -176,7 +200,19 @@ export class AndroidAppsSidecarAdbService {
         xmlBytes: number;
         rawNodeCount: number;
       }>;
-    }>(app, '/ui-dump', { signal });
+    }>(app, '/ui-dump', {
+      signal,
+      maxResponseBytes: ADB_TEXT_MAX_RESPONSE_BYTES,
+    }).then((result) =>
+      this.validate(
+        result,
+        z.object({
+          status: z.enum(['available', 'failed']),
+          xml: z.string().optional(),
+          dumpedAt: z.string(),
+        }),
+      ),
+    );
   }
 
   async uiText(
@@ -264,7 +300,19 @@ export class AndroidAppsSidecarAdbService {
       path: string;
       contentBase64: string;
       sizeBytes: number;
-    }>(app, `/files?path=${encodeURIComponent(path)}`, { signal });
+    }>(app, `/files?path=${encodeURIComponent(path)}`, {
+      signal,
+      maxResponseBytes: ADB_BINARY_MAX_RESPONSE_BYTES,
+    }).then((result) =>
+      this.validate(
+        result,
+        z.object({
+          path: z.string(),
+          contentBase64: z.string(),
+          sizeBytes: z.number(),
+        }),
+      ),
+    );
   }
 
   async deleteFile(
@@ -304,7 +352,8 @@ export class AndroidAppsSidecarAdbService {
       `/files/list?path=${encodeURIComponent(path)}`,
       { signal },
     );
-    return result.files;
+    return this.validate(result, z.object({ files: z.array(z.string()) }))
+      .files;
   }
 
   async logcat(app: AndroidApplication, tail: number) {
@@ -328,7 +377,10 @@ export class AndroidAppsSidecarAdbService {
       mimeType: string;
       dataUrl: string;
       capturedAt: string;
-    }>(app, '/screenshot', { signal });
+    }>(app, '/screenshot', {
+      signal,
+      maxResponseBytes: ADB_BINARY_MAX_RESPONSE_BYTES,
+    }).then((result) => this.validate(result, screenshotResponseSchema));
   }
 
   async captureSnapshotPng(
@@ -394,7 +446,7 @@ export class AndroidAppsSidecarAdbService {
     {
       requestTimeoutMs = 20_000,
       awaitMutation = false,
-      maxResponseBytes,
+      maxResponseBytes = ADB_DEFAULT_MAX_RESPONSE_BYTES,
       ...init
     }: AdbRequestOptions,
   ): Promise<T> {
@@ -423,28 +475,46 @@ export class AndroidAppsSidecarAdbService {
           : timeout,
     }).catch(transportFailure);
 
-    const text = await (
-      maxResponseBytes === undefined
-        ? response.text()
-        : readBoundedResponseBody(response, maxResponseBytes).then(
-            (body) => body?.text ?? '',
-          )
+    const text = await readBoundedResponseText(
+      response,
+      maxResponseBytes,
     ).catch(transportFailure);
-    let payload: (T & { message?: string }) | null;
+    let payload: unknown;
+    let parsed = true;
     try {
-      payload = text ? (JSON.parse(text) as T & { message?: string }) : null;
+      payload = parseJsonBody(text) ?? null;
     } catch {
-      payload = { message: text } as T & { message?: string };
+      parsed = false;
     }
     if (!response.ok) {
       if (response.status >= 500)
         this.viewerNetwork.invalidateViewerTarget(target);
+      const message =
+        typeof payload === 'object' && payload !== null && 'message' in payload
+          ? payload.message
+          : undefined;
       throw new ConflictException(
-        payload?.message ??
-          `Display sidecar ADB API returned ${response.status}.`,
+        typeof message === 'string' && message
+          ? message
+          : `Display sidecar ADB API returned ${response.status}.`,
+      );
+    }
+    if (!parsed) {
+      throw new ConflictException(
+        'Display sidecar ADB API returned invalid JSON.',
       );
     }
 
     return payload as T;
+  }
+
+  /** Checks the fields callers read and keeps the sidecar's full reply. */
+  private validate<T>(value: T, schema: z.ZodType): T {
+    if (!schema.safeParse(value).success) {
+      throw new ConflictException(
+        'Display sidecar returned a malformed ADB response.',
+      );
+    }
+    return value;
   }
 }

@@ -14,15 +14,11 @@ export interface DockerContainerLifecyclePort {
     applicationId?: string,
     options?: DockerOperationOptions,
   ): Promise<Dockerode.ContainerInfo | undefined>;
-  getContainerLogs(
-    containerId: string,
-    tail?: number,
-    options?: DockerOperationOptions,
-  ): Promise<string>;
   getBoundedContainerLogs(
     containerId: string,
     tail: number,
     maxBytes: number,
+    options?: DockerOperationOptions,
   ): Promise<string>;
   getBoundedContainerLogEntries(
     containerId: string,

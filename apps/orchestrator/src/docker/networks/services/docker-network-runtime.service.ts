@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { normalizeIpv4Cidr } from '@rebroid/core/firewall/policy';
-import { DockerEngineService } from '../../docker-engine.service';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
 import type {
   DockerNetworkAttachmentTimings,
@@ -144,51 +144,20 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
     timings?: DockerNetworkAttachmentTimings,
     options?: DockerOperationOptions,
   ) {
-    const network = this.engine.docker.getNetwork(networkName);
     const queuedAt = performance.now();
-    let dispatched = false;
-    let admitted = false;
+    const attempt = { dispatched: false, admitted: false };
     try {
       await this.engine.mutate(
         async () => {
-          admitted = true;
+          attempt.admitted = true;
           if (timings)
             timings.dockerMutationQueueMs += Math.round(
               performance.now() - queuedAt,
             );
           options?.signal?.throwIfAborted();
           options?.deadline?.throwIfExpired();
-          const observation: DockerNetworkConnectObservation = {
-            requestId: randomUUID(),
-            containerId,
-            networkName,
-            transport: this.engine.transport,
-            dispatchedAt: new Date().toISOString(),
-            outcome: 'pending',
-          };
-          if (timings) timings.networkConnect = observation;
-          this.logger.debug({
-            event: 'docker_network_connect_dispatched',
-            ...observation,
-          });
-          const connectedAt = performance.now();
-          try {
-            dispatched = true;
-            await network.connect({ Container: containerId });
-            observation.outcome = 'fulfilled';
-          } catch (error) {
-            observation.outcome = 'rejected';
-            throw error;
-          } finally {
-            const elapsedMs = Math.round(performance.now() - connectedAt);
-            observation.settledAt = new Date().toISOString();
-            this.logger.debug({
-              event: 'docker_network_connect_settled',
-              ...observation,
-              elapsedMs,
-            });
-            if (timings) timings.networkConnectMs += elapsedMs;
-          }
+          attempt.dispatched = true;
+          await this.dispatchNetworkConnect(containerId, networkName, timings);
         },
         `Connect container ${containerId} to network ${networkName}`,
         {
@@ -200,38 +169,97 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
         },
       );
     } catch (error) {
-      if (!dispatched) throw error;
-      const transportError = this.engine.isTransientDockerTransportError(error);
-      if (
-        !transportError &&
-        !this.engine.isDockerConflict(error) &&
-        !this.engine.isContainerAlreadyConnectedToNetwork(error)
-      ) {
-        throw error;
-      }
-
-      const convergenceStartedAt = performance.now();
-      try {
-        if (transportError) await delay(300);
-        if (!(await this.observeNetworkMembership(containerId, networkName))) {
-          throw error;
-        }
-      } finally {
-        if (timings)
-          timings.networkConvergenceMs += Math.round(
-            performance.now() - convergenceStartedAt,
-          );
-      }
-      if (transportError) {
-        this.logger.warn(
-          `Accepted container ${containerId} network attachment after a transient Docker transport error.`,
-        );
-      }
+      if (!attempt.dispatched) throw error;
+      await this.acceptConvergedNetworkConnect(
+        error,
+        containerId,
+        networkName,
+        timings,
+      );
     } finally {
-      if (!admitted && timings)
+      if (!attempt.admitted && timings)
         timings.dockerMutationQueueMs += Math.round(
           performance.now() - queuedAt,
         );
+    }
+  }
+
+  /** Sends one connect request and records its outcome and duration. */
+  private async dispatchNetworkConnect(
+    containerId: string,
+    networkName: string,
+    timings?: DockerNetworkAttachmentTimings,
+  ) {
+    const observation: DockerNetworkConnectObservation = {
+      requestId: randomUUID(),
+      containerId,
+      networkName,
+      transport: this.engine.transport,
+      dispatchedAt: new Date().toISOString(),
+      outcome: 'pending',
+    };
+    if (timings) timings.networkConnect = observation;
+    this.logger.debug({
+      event: 'docker_network_connect_dispatched',
+      ...observation,
+    });
+    const connectedAt = performance.now();
+    try {
+      await this.engine.docker
+        .getNetwork(networkName)
+        .connect({ Container: containerId });
+      observation.outcome = 'fulfilled';
+    } catch (error) {
+      observation.outcome = 'rejected';
+      throw error;
+    } finally {
+      const elapsedMs = Math.round(performance.now() - connectedAt);
+      observation.settledAt = new Date().toISOString();
+      this.logger.debug({
+        event: 'docker_network_connect_settled',
+        ...observation,
+        elapsedMs,
+      });
+      if (timings) timings.networkConnectMs += elapsedMs;
+    }
+  }
+
+  /**
+   * A dispatched connect that failed with a conflict or a transient transport
+   * error may still have attached the container. Accept it when the network
+   * reports the membership; rethrow otherwise.
+   */
+  private async acceptConvergedNetworkConnect(
+    error: unknown,
+    containerId: string,
+    networkName: string,
+    timings?: DockerNetworkAttachmentTimings,
+  ) {
+    const transportError = this.engine.isTransientDockerTransportError(error);
+    if (
+      !transportError &&
+      !this.engine.isDockerConflict(error) &&
+      !this.engine.isContainerAlreadyConnectedToNetwork(error)
+    ) {
+      throw error;
+    }
+
+    const convergenceStartedAt = performance.now();
+    try {
+      if (transportError) await delay(300);
+      if (!(await this.observeNetworkMembership(containerId, networkName))) {
+        throw error;
+      }
+    } finally {
+      if (timings)
+        timings.networkConvergenceMs += Math.round(
+          performance.now() - convergenceStartedAt,
+        );
+    }
+    if (transportError) {
+      this.logger.warn(
+        `Accepted container ${containerId} network attachment after a transient Docker transport error.`,
+      );
     }
   }
 

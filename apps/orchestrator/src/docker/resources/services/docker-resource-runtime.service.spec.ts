@@ -1,5 +1,5 @@
 import { SystemResourcesService } from '../../../system-resources/system-resources.service';
-import type { DockerEngineService } from '../../docker-engine.service';
+import type { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
 import { DockerResourceRuntimeService } from './docker-resource-runtime.service';
 

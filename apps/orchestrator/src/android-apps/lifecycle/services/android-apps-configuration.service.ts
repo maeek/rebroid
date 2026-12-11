@@ -32,7 +32,7 @@ import { AndroidAppsProvisioningService } from '../../provisioning/services/andr
 import { AndroidApplicationFactory } from './android-application.factory';
 import { AndroidAppsRuntimePreparationService } from './android-apps-runtime-preparation.service';
 import { AndroidRuntimeImageResolverService } from './android-runtime-image-resolver.service';
-import { LifecycleBackgroundJobRunner } from './lifecycle-background-job-runner.service';
+import { LifecycleBackgroundJobRunner } from '../../common/services/lifecycle-background-job-runner.service';
 import { SwitchApplicationProfileDto } from '../dto/switch-application-profile.dto';
 import { UpdateAndroidApplicationApkDto } from '../dto/update-android-application-apk.dto';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';

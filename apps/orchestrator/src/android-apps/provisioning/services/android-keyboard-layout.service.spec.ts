@@ -34,7 +34,7 @@ function fixture(initialVendor?: string) {
       readFileFromContainer,
       copyStreamToContainer,
     } as unknown as DockerContainerArchivePort,
-    { isDockerNotFound: (error: unknown) => error === missing } as never,
+    { isNotFound: (error: unknown) => error === missing } as never,
   );
   return { service, vendor: () => vendor, copyStreamToContainer };
 }

@@ -2,7 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
 import { DockerContainerLifecycleService } from '../containers/services/docker-container-lifecycle.service';
 import { DockerPlatformContainersService } from '../containers/services/docker-platform-containers.service';
-import { DockerEngineService } from '../docker-engine.service';
+import { DockerEngineService } from '../engine/services/docker-engine.service';
 import { DockerPlatformImagesService } from '../images/services/docker-platform-images.service';
 import { DockerPlatformNetworksService } from '../networks/services/docker-platform-networks.service';
 import { DockerInventoryService } from './docker-inventory.service';

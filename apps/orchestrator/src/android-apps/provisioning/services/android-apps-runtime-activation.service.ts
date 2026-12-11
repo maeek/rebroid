@@ -2,9 +2,9 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../../common/error-message';
 import { RedroidRuntimeConfigService } from '../../../config/redroid-runtime-config.service';
 import {
-  DOCKER_CONTAINER_LIFECYCLE,
-  type DockerContainerLifecyclePort,
-} from '../../../docker/contracts/docker-container-lifecycle.port';
+  DEVICE_RUNTIME_LIFECYCLE,
+  type DeviceRuntimeLifecyclePort,
+} from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
 import {
   DOCKER_CONTAINER_PROVISIONING,
   type DockerContainerProvisioningPort,
@@ -54,8 +54,8 @@ export class AndroidAppsRuntimeActivationService {
 
   constructor(
     private readonly redroidConfig: RedroidRuntimeConfigService,
-    @Inject(DOCKER_CONTAINER_LIFECYCLE)
-    private readonly lifecycle: DockerContainerLifecyclePort,
+    @Inject(DEVICE_RUNTIME_LIFECYCLE)
+    private readonly lifecycle: DeviceRuntimeLifecyclePort,
     @Inject(DOCKER_CONTAINER_PROVISIONING)
     private readonly containers: DockerContainerProvisioningPort,
     @Inject(DOCKER_IMAGE_RUNTIME)
@@ -227,20 +227,7 @@ export class AndroidAppsRuntimeActivationService {
     source: ActivationSource,
     configuration: RuntimeConfiguration,
   ) {
-    if (
-      await this.configurations.removeIfConfigurationChanged(app, configuration)
-    ) {
-      app.containerId = null;
-      app.appliedRendering = null;
-      await this.transitions.advanceJob(reservation, {
-        containerId: null,
-        appliedRendering: null,
-        statusMessage:
-          'Runtime configuration changed. Creating a replacement container.',
-      });
-
-      this.tracker.ensureActive(app.id);
-    }
+    await this.discardOutdatedContainer(app, reservation, configuration);
     if (app.containerId) {
       await this.transitions.advanceJob(reservation, {
         lifecycleStage: AndroidApplicationLifecycleStage.ContainerStarting,
@@ -261,7 +248,46 @@ export class AndroidAppsRuntimeActivationService {
       statusMessage: `Creating application container ${app.containerName}.`,
     });
 
-    const container = await this.containers
+    const container = await this.createContainer(app, configuration);
+    await this.recordCreatedContainer(
+      app,
+      reservation,
+      source,
+      container.id,
+      configuration,
+    );
+  }
+
+  /** Removes a stopped container whose runtime configuration changed. */
+  private async discardOutdatedContainer(
+    app: AndroidApplication,
+    reservation: AndroidAppLifecycleReservation,
+    configuration: RuntimeConfiguration,
+  ) {
+    if (
+      !(await this.configurations.removeIfConfigurationChanged(
+        app,
+        configuration,
+      ))
+    )
+      return;
+    app.containerId = null;
+    app.appliedRendering = null;
+    await this.transitions.advanceJob(reservation, {
+      containerId: null,
+      appliedRendering: null,
+      statusMessage:
+        'Runtime configuration changed. Creating a replacement container.',
+    });
+
+    this.tracker.ensureActive(app.id);
+  }
+
+  private createContainer(
+    app: AndroidApplication,
+    configuration: RuntimeConfiguration,
+  ) {
+    return this.containers
       .createApplicationContainer({
         applicationId: app.id,
         containerName: app.containerName,
@@ -287,14 +313,24 @@ export class AndroidAppsRuntimeActivationService {
           configuration.rendering?.renderDevice,
         );
       });
-    app.containerId = container.id;
+  }
+
+  /** Publishes the new container id under the reservation before anything else. */
+  private async recordCreatedContainer(
+    app: AndroidApplication,
+    reservation: AndroidAppLifecycleReservation,
+    source: ActivationSource,
+    containerId: string,
+    configuration: RuntimeConfiguration,
+  ) {
+    app.containerId = containerId;
     app.appliedRendering = configuration.rendering
-      ? { containerId: container.id, ...configuration.rendering }
+      ? { containerId, ...configuration.rendering }
       : null;
     app.recreateContainerOnNextStart = false;
     await this.transitions.advanceJob(
       reservation,
-      { containerId: container.id, appliedRendering: app.appliedRendering },
+      { containerId, appliedRendering: app.appliedRendering },
       {
         containerImage: app.containerImage,
         runtimeKind: app.runtimeKind,
@@ -310,7 +346,7 @@ export class AndroidAppsRuntimeActivationService {
         ? 'Container created'
         : 'Container created for start',
       {
-        containerId: container.id,
+        containerId,
         containerName: app.containerName,
         image: app.containerImage,
       },

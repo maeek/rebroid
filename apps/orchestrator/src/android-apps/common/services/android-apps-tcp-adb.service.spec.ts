@@ -7,7 +7,7 @@ import {
   OperationDeadlineExceededError,
 } from '../../../common/operation-deadline';
 import type { DeviceGuestShellPort } from '../../../device-runtime/contracts/device-guest-shell.port';
-import type { DockerEnginePort } from '../../../docker/contracts/docker-engine.port';
+import type { RuntimeErrorClassifierPort } from '../../../device-runtime/contracts/runtime-error-classifier.port';
 import { AndroidAppsTcpAdbService } from './android-apps-tcp-adb.service';
 
 jest.mock('node:timers/promises', () => ({
@@ -37,7 +37,7 @@ const setup = (privileged = true) => {
     runWithOutput: jest.fn().mockResolvedValue(ready),
   };
   const engine = {
-    isTransientDockerTransportError: jest.fn().mockReturnValue(false),
+    isTransientTransportError: jest.fn().mockReturnValue(false),
   };
   const capabilities = { recordAdbAppRule: jest.fn() };
   return {
@@ -46,7 +46,7 @@ const setup = (privileged = true) => {
     capabilities,
     preparation: new AndroidAppsTcpAdbService(
       exec as unknown as DeviceGuestShellPort,
-      engine as unknown as DockerEnginePort,
+      engine as unknown as RuntimeErrorClassifierPort,
       { privileged } as never,
       capabilities,
     ),
@@ -251,7 +251,7 @@ describe('shared Android TCP ADB preparation', () => {
     const { preparation, exec, engine } = setup();
     const failure = new Error('connection reset');
     exec.runWithOutput.mockRejectedValue(failure);
-    engine.isTransientDockerTransportError.mockReturnValue(true);
+    engine.isTransientTransportError.mockReturnValue(true);
     const pending = preparation.prepare(target, new OperationDeadline(10_000));
     const rejected = expect(pending).rejects.toBe(failure);
     await jest.advanceTimersByTimeAsync(2_000);
@@ -263,7 +263,7 @@ describe('shared Android TCP ADB preparation', () => {
     jest.useFakeTimers();
     const { preparation, exec, engine } = setup();
     exec.runWithOutput.mockRejectedValueOnce(new Error('reset'));
-    engine.isTransientDockerTransportError.mockReturnValue(true);
+    engine.isTransientTransportError.mockReturnValue(true);
     const pending = preparation.prepare(target, new OperationDeadline(10_000));
     await jest.advanceTimersByTimeAsync(500);
     await expect(pending).resolves.toEqual(ready);
@@ -283,7 +283,7 @@ describe('shared Android TCP ADB preparation', () => {
     jest.useFakeTimers();
     const { preparation, exec, engine } = setup();
     exec.runWithOutput.mockRejectedValue(new Error('reset'));
-    engine.isTransientDockerTransportError.mockReturnValue(true);
+    engine.isTransientTransportError.mockReturnValue(true);
     const pending = preparation.prepare(target, new OperationDeadline(200));
     const rejected = expect(pending).rejects.toBeInstanceOf(
       OperationDeadlineExceededError,
@@ -297,7 +297,7 @@ describe('shared Android TCP ADB preparation', () => {
     jest.useFakeTimers();
     const { preparation, exec, engine } = setup();
     exec.runWithOutput.mockRejectedValue(new Error('reset'));
-    engine.isTransientDockerTransportError.mockReturnValue(true);
+    engine.isTransientTransportError.mockReturnValue(true);
     const controller = new AbortController();
     const pending = preparation.prepare(
       target,

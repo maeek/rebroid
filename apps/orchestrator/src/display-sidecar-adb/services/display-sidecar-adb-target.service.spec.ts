@@ -2,16 +2,18 @@ import { Logger } from '@nestjs/common';
 import {
   OperationDeadline,
   OperationDeadlineExceededError,
-} from '../../../common/operation-deadline';
-import type { DockerContainerExecService } from '../../containers/services/docker-container-exec.service';
-import type { DockerEngineService } from '../../docker-engine.service';
+} from '../../common/operation-deadline';
 import {
-  ContainerCommandFailedException,
-  type ContainerCommandResult,
-} from '../../docker.types';
-import { DockerSidecarAdbService } from './docker-sidecar-adb.service';
+  GuestCommandFailedException,
+  type GuestCommandResult,
+} from '../../device-runtime/contracts/device-guest-shell.port';
+import type {
+  DockerSidecarShellOptions,
+  DockerSidecarShellPort,
+} from '../../docker/contracts/docker-sidecar-shell.port';
+import { DisplaySidecarAdbTargetService } from './display-sidecar-adb-target.service';
 
-const success = (stdout = ''): ContainerCommandResult => ({
+const success = (stdout = ''): GuestCommandResult => ({
   stdout,
   stderr: '',
   exitCode: 0,
@@ -20,14 +22,14 @@ const success = (stdout = ''): ContainerCommandResult => ({
 const target = '172.20.0.3:5555';
 const connect = 'connected to ' + target;
 const device = 'device\n';
-const timeout = new ContainerCommandFailedException({
+const timeout = new GuestCommandFailedException({
   message: 'ADB command timed out',
   command: ['adb', 'connect', target],
   exitCode: 124,
   stdout: '',
   stderr: '',
 });
-const missing = new ContainerCommandFailedException({
+const missing = new GuestCommandFailedException({
   message: 'ADB device not found',
   command: ['adb', '-s', target, 'get-state'],
   exitCode: 1,
@@ -35,23 +37,39 @@ const missing = new ContainerCommandFailedException({
   stderr: `error: device '${target}' not found`,
 });
 
-describe(DockerSidecarAdbService.name, () => {
+describe(DisplaySidecarAdbTargetService.name, () => {
   const exec = jest.fn<
-    ReturnType<DockerContainerExecService['execInContainerWithOutput']>,
-    Parameters<DockerContainerExecService['execInContainerWithOutput']>
+    Promise<GuestCommandResult>,
+    [string, string[], DockerSidecarShellOptions | undefined]
   >();
-  const service = new DockerSidecarAdbService(
-    { errorMessage: String } as unknown as DockerEngineService,
-    {
-      execInContainerWithOutput: exec,
-    } as unknown as DockerContainerExecService,
-  );
-  const prepare = () => service.prepareTarget('sidecar', '172.20.0.3', 5555);
+  const open = jest.fn<
+    ReturnType<DockerSidecarShellPort['open']>,
+    Parameters<DockerSidecarShellPort['open']>
+  >();
+  const service = new DisplaySidecarAdbTargetService({ open });
+  const prepare = () => service.connectAdb('172.20.0.3', 5555);
   const commands = () =>
     exec.mock.calls.map(([, command]) => command.join(' '));
 
-  beforeEach(() => exec.mockReset());
+  beforeEach(() => {
+    exec.mockReset();
+    open.mockReset();
+    open.mockResolvedValue({
+      runWithOutput: (command, options) => exec('sidecar', command, options),
+    });
+  });
   afterEach(() => jest.restoreAllMocks());
+
+  it('reports an unavailable sidecar without running ADB commands', async () => {
+    open.mockResolvedValueOnce(null);
+
+    await expect(prepare()).resolves.toMatchObject({
+      configured: false,
+      connected: false,
+      error: { code: 'sidecar_unavailable', retryable: false },
+    });
+    expect(exec).not.toHaveBeenCalled();
+  });
 
   it('does not wake the screen or change settings for transport-only preparation', async () => {
     const log = jest
@@ -59,14 +77,7 @@ describe(DockerSidecarAdbService.name, () => {
       .mockImplementation(() => {});
     exec.mockResolvedValueOnce(success(device));
     await expect(
-      service.prepareTarget(
-        'sidecar',
-        '172.20.0.3',
-        5555,
-        undefined,
-        undefined,
-        'transport',
-      ),
+      service.connectAdb('172.20.0.3', 5555, undefined, undefined, 'transport'),
     ).resolves.toMatchObject({ connected: true });
     expect(commands()).toEqual([
       expect.stringContaining(`adb -s ${target} get-state`),
@@ -148,7 +159,7 @@ describe(DockerSidecarAdbService.name, () => {
       .mockResolvedValueOnce(success())
       .mockResolvedValueOnce(success('already connected to ' + target))
       .mockRejectedValueOnce(
-        new ContainerCommandFailedException({
+        new GuestCommandFailedException({
           message: 'ADB device offline',
           command: ['adb', '-s', target, 'get-state'],
           exitCode: 1,
@@ -231,7 +242,7 @@ describe(DockerSidecarAdbService.name, () => {
         );
       const deadline = new OperationDeadline(10_000);
       const result = expect(
-        service.prepareTarget('sidecar', '172.20.0.3', 5555, deadline),
+        service.connectAdb('172.20.0.3', 5555, deadline),
       ).rejects.toBeInstanceOf(OperationDeadlineExceededError);
       await jest.advanceTimersByTimeAsync(10_001);
       await result;
@@ -248,7 +259,7 @@ describe(DockerSidecarAdbService.name, () => {
 
   it('drains an admitted ADB step before propagating cancellation and skips remaining commands', async () => {
     const controller = new AbortController();
-    let release!: (result: ContainerCommandResult) => void;
+    let release!: (result: GuestCommandResult) => void;
     exec
       .mockRejectedValueOnce(missing)
       .mockResolvedValueOnce(success())
@@ -258,8 +269,7 @@ describe(DockerSidecarAdbService.name, () => {
             release = resolve;
           }),
       );
-    const pending = service.prepareTarget(
-      'sidecar',
+    const pending = service.connectAdb(
       '172.20.0.3',
       5555,
       undefined,
