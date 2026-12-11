@@ -3,12 +3,14 @@
 import { runSafeAction } from '@/server/actions/safe-action'
 import { getAuthenticatedAccount, getAuthenticatedUser } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
+import { parseActionInput, passwordChangeInputSchema } from '@/server/auth/user-action-inputs'
 
 export const completeRequiredPasswordChangeAction = async (input: { currentPassword: string; newPassword: string }) =>
   runSafeAction(
     async () => {
       const user = await getAuthenticatedUser()
-      return userService.completeRequiredPasswordChange(user.id, input.currentPassword, input.newPassword)
+      const { currentPassword, newPassword } = parseActionInput(passwordChangeInputSchema, input)
+      return userService.completeRequiredPasswordChange(user.id, currentPassword, newPassword)
     },
     {
       fallbackMessage: 'Could not change password.',

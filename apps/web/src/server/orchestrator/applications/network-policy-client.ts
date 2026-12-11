@@ -1,19 +1,23 @@
+import { allowBroadEgressHeader } from '@rebroid/core/access/headers'
 import { emptyRequest, jsonRequest } from '../request'
 import { applicationPath } from './application-path'
-import type { ApplicationCommandResult, UpdateNetworkPolicyInput } from '@/shared/contracts/application'
+import { applicationCommandResultSchema, networkPolicyReconciliationSchema } from './schemas'
+import type { UpdateNetworkPolicyInput } from '@/shared/contracts/application'
 
 export const orchestratorAppNetworkPolicyClient = {
   updateNetworkPolicy(id: string, input: UpdateNetworkPolicyInput, canUseInternet: boolean) {
-    return jsonRequest<ApplicationCommandResult>(`${applicationPath(id)}/network-policy`, 'PATCH', input, {
-      headers: { 'x-rebroid-allow-broad-egress': String(canUseInternet) }
+    return jsonRequest(`${applicationPath(id)}/network-policy`, 'PATCH', input, applicationCommandResultSchema, {
+      headers: { [allowBroadEgressHeader]: String(canUseInternet) }
     })
   },
 
   applyNetworkPolicy(id: string) {
-    return emptyRequest<ApplicationCommandResult>(`${applicationPath(id)}/network-policy/apply`, { method: 'POST' })
+    return emptyRequest(`${applicationPath(id)}/network-policy/apply`, applicationCommandResultSchema, {
+      method: 'POST'
+    })
   },
 
   reconcileNetworkPolicies() {
-    return emptyRequest<{ reconciled: number }>('/network-policies/reconcile', { method: 'POST' })
+    return emptyRequest('/network-policies/reconcile', networkPolicyReconciliationSchema, { method: 'POST' })
   }
 }

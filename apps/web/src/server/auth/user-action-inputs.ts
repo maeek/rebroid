@@ -1,0 +1,59 @@
+import 'server-only'
+import { z } from 'zod'
+import { PublicActionError } from '@/server/errors/public-action-error'
+import { isAccentColor, type AccentColor } from '@/shared/model/theme/accent-color'
+import { groupPermissionsSchema, groupQuotaSchema } from './user-model'
+
+// Server Action arguments arrive from the browser. These schemas bound their shape and size; the account
+// services still apply the semantic rules (password policy, known groups, avatar format).
+
+const maxBulkItems = 500
+
+export const accountIdSchema = z.string().min(1).max(200)
+export const accountIdListSchema = z.array(accountIdSchema).min(1).max(maxBulkItems)
+
+const passwordSchema = z.string().max(1024)
+const accentColorSchema = z.custom<AccentColor>(value => typeof value === 'string' && isAccentColor(value))
+
+export const userEditorInputSchema = z.object({
+  username: z.string().max(120).optional(),
+  name: z.string().max(200).optional(),
+  password: passwordSchema.optional(),
+  groupIds: z.array(accountIdSchema).max(256).optional(),
+  disabled: z.boolean().optional(),
+  // The services cap the decoded image at 2 MiB, which is about 2.8 MB once base64 encoded.
+  avatarDataUrl: z.string().max(3_000_000).nullable().optional(),
+  accentColor: accentColorSchema.optional()
+})
+
+export const createUserInputSchema = userEditorInputSchema.extend({
+  username: z.string().max(120),
+  password: passwordSchema
+})
+
+const groupFieldsSchema = z.object({
+  name: z.string().max(200),
+  description: z.string().max(2000),
+  permissions: groupPermissionsSchema,
+  quotas: groupQuotaSchema
+})
+
+export const createGroupInputSchema = groupFieldsSchema
+export const updateGroupInputSchema = groupFieldsSchema.partial()
+
+export const passwordChangeInputSchema = z.object({
+  currentPassword: passwordSchema,
+  newPassword: passwordSchema
+})
+
+export const mfaCodeSchema = z.string().max(64)
+
+export const parseActionInput = <Schema extends z.ZodType>(
+  schema: Schema,
+  input: unknown,
+  message = 'Check the submitted values and try again.'
+): z.output<Schema> => {
+  const parsed = schema.safeParse(input)
+  if (!parsed.success) throw new PublicActionError(message, { code: 'validation', status: 422 })
+  return parsed.data
+}

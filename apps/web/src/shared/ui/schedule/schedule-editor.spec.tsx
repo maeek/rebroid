@@ -1,12 +1,15 @@
-import { useState } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { useState, type ReactElement } from 'react'
+import { fireEvent, render as renderTree, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { cronToSchedule, defaultSchedule, scheduleToCron } from '@/shared/model/automation-schedule'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { ScheduleEditor } from './schedule-editor'
 import type { ScheduleDraft } from '@/shared/model/automation-schedule'
 
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
+
+const render = (ui: ReactElement) => renderTree(ui, { wrapper: QueryClientWrapper })
 
 describe('ScheduleEditor', () => {
   it('previews the selected cron expression in the scheduler zone and the browser zone', async () => {

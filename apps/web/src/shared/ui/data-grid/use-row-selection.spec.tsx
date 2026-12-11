@@ -27,6 +27,28 @@ describe('useRowSelection', () => {
     expect([...result.current.selectedIds]).toEqual(['a', 'x'])
   })
 
+  it('does not restore ids hidden by a filter when the filter clears', () => {
+    const { result, rerender } = renderHook(({ items }) => useRowSelection(items), {
+      initialProps: { items: rows('a', 'b', 'c') }
+    })
+    act(() => result.current.setSelectedIds(new Set(['a', 'c'])))
+    rerender({ items: rows('a') })
+    expect([...result.current.selectedIds]).toEqual(['a'])
+
+    rerender({ items: rows('a', 'b', 'c') })
+    expect([...result.current.selectedIds]).toEqual(['a'])
+  })
+
+  it('keeps the selection when the same rows arrive as a new array', () => {
+    const { result, rerender } = renderHook(({ items }) => useRowSelection(items), {
+      initialProps: { items: rows('a', 'b') }
+    })
+    act(() => result.current.setSelectedIds(new Set(['a', 'b'])))
+    const selected = result.current.selectedIds
+    rerender({ items: rows('a', 'b') })
+    expect(result.current.selectedIds).toBe(selected)
+  })
+
   it('deselects and clears', () => {
     const { result } = renderHook(() => useRowSelection(rows('a', 'b', 'c')))
     act(() => result.current.setSelectedIds(new Set(['a', 'b', 'c'])))

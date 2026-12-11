@@ -1,16 +1,22 @@
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest } from '../request'
 import { applicationPath } from './application-path'
-import type {
-  ApplicationViewerControlCommand,
-  ApplicationViewerControlResponse,
-  ScrcpySession,
-  ScrcpySessionAccess
-} from '@/shared/contracts/application'
+import {
+  applicationViewerControlResponseSchema,
+  displaySessionSchema,
+  scrcpySessionSchema,
+  viewerActivitySchema
+} from './schemas'
+import type { ApplicationViewerControlCommand, ScrcpySessionAccess } from '@/shared/contracts/application'
 
 export const orchestratorAppViewerClient = {
   sendViewerControl(id: string, command: ApplicationViewerControlCommand) {
-    return jsonRequest<ApplicationViewerControlResponse>(`${applicationPath(id)}/viewer/control`, 'POST', { command })
+    return jsonRequest(
+      `${applicationPath(id)}/viewer/control`,
+      'POST',
+      { command },
+      applicationViewerControlResponseSchema
+    )
   },
 
   getScrcpySession(id: string, access: ScrcpySessionAccess = {}) {
@@ -19,14 +25,16 @@ export const orchestratorAppViewerClient = {
     if (access.clipboard) query.set('clipboard', 'true')
     if (access.screenshot) query.set('screenshot', 'true')
     const suffix = query.size > 0 ? `?${query.toString()}` : ''
-    return emptyRequest<ScrcpySession>(`${applicationPath(id)}/viewer/session${suffix}`)
+    return emptyRequest(`${applicationPath(id)}/viewer/session${suffix}`, scrcpySessionSchema)
   },
 
   recordViewerActivity(id: string, ownerUserId: string, runtimeKey: string) {
-    return jsonRequest<{ id: string; lastScrcpyActivityAt: string }>(`${applicationPath(id)}/viewer/activity`, 'POST', {
-      ownerUserId,
-      runtimeKey
-    })
+    return jsonRequest(
+      `${applicationPath(id)}/viewer/activity`,
+      'POST',
+      { ownerUserId, runtimeKey },
+      viewerActivitySchema
+    )
   },
 
   createVirtualDisplay(id: string, access: ScrcpySessionAccess = {}) {
@@ -35,17 +43,15 @@ export const orchestratorAppViewerClient = {
       clipboard: String(access.clipboard === true),
       screenshot: String(access.screenshot === true)
     })
-    return emptyRequest<NonNullable<ScrcpySession['displaySession']>>(
-      `${applicationPath(id)}/viewer/displays?${query}`,
-      {
-        method: 'POST'
-      }
-    )
+    return emptyRequest(`${applicationPath(id)}/viewer/displays?${query}`, displaySessionSchema, {
+      method: 'POST'
+    })
   },
 
   releaseVirtualDisplay(id: string, surfaceId: string) {
-    return emptyRequest<NonNullable<ScrcpySession['displaySession']>>(
+    return emptyRequest(
       `${applicationPath(id)}/viewer/displays/${encodePathSegment(surfaceId)}/release`,
+      displaySessionSchema,
       {
         method: 'POST'
       }

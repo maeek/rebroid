@@ -1,0 +1,136 @@
+import { AUTOMATION_AI_RUN_MAX_TIMEOUT_MS } from '@rebroid/core/automation/ai-run'
+import {
+  isWorkflowInputKey,
+  maxWorkflowInputs,
+  maxWorkflowInputValueLength
+} from '@rebroid/core/automation/workflow-inputs'
+import 'server-only'
+import { z } from 'zod'
+import type {
+  RunAdHocAiAutomationInput,
+  RunAutomationInput,
+  SaveAutomationTriggerInput,
+  SuggestAdHocAiPromptsInput
+} from '@/shared/contracts/automation'
+import type { AutomationTag } from '@rebroid/core/automation/definition'
+
+export const workflowInputKey = z.string().refine(isWorkflowInputKey)
+const withinInputLimit = (values: Record<string, unknown>) => Object.keys(values).length <= maxWorkflowInputs
+
+/** Plain workflow input values keyed by input name. */
+export const workflowInputValues = z
+  .record(workflowInputKey, z.string().max(maxWorkflowInputValueLength))
+  .refine(withinInputLimit)
+
+/** Secret input changes: a new value replaces the saved one and null clears it. */
+export const workflowSecretChanges = z
+  .record(workflowInputKey, z.string().min(1).max(maxWorkflowInputValueLength).nullable())
+  .refine(withinInputLimit)
+
+export const workflowRevision = z.int().nonnegative()
+export const workflowYaml = z.string().min(1).max(250_000)
+
+/** A workflow, run, trigger or device identifier as the orchestrator stores it. */
+export const automationId = z.string().min(1).max(120)
+const attachmentId = z.uuid()
+export const profileMode = z.enum(['persistent', 'temporary'])
+export const profileName = z.string().min(1).max(64)
+export const startPolicy = z.enum(['require-running', 'start-if-needed'])
+
+const automationTags = z
+  .array(z.object({ name: z.string().min(1).max(80), color: z.string().min(1).max(32) }))
+  .max(50) satisfies z.ZodType<AutomationTag[]>
+
+const scheduleConfig = z.strictObject({
+  inputs: workflowInputValues.optional(),
+  cronExpression: z.string().min(5).max(120),
+  startPolicy: startPolicy.optional()
+})
+
+export const createTriggerInput = z.strictObject({
+  inputRevision: workflowRevision.optional(),
+  secretChanges: workflowSecretChanges.optional(),
+  name: z.string().min(2).max(120),
+  description: z.string().max(2000).nullable().optional(),
+  automationId,
+  targetDeviceId: automationId,
+  profileMode: profileMode.nullable().optional(),
+  profileName: profileName.nullable().optional(),
+  enabled: z.boolean().optional(),
+  tags: automationTags.optional(),
+  triggerType: z.literal('schedule'),
+  triggerConfig: scheduleConfig
+}) satisfies z.ZodType<SaveAutomationTriggerInput>
+
+/** Omitted fields, including omitted schedule settings, keep their saved values. */
+export const updateTriggerInput = createTriggerInput
+  .omit({ triggerConfig: true })
+  .partial()
+  .extend({ triggerConfig: scheduleConfig.partial().optional() }) satisfies z.ZodType<
+  Partial<SaveAutomationTriggerInput>
+>
+
+/** AI provider and model choices that a run or draft may name. */
+export const aiModelSelection = {
+  providerId: z.string().max(80).optional(),
+  modelId: z.string().max(120).optional(),
+  visionProviderId: z.string().max(80).optional(),
+  visionModelId: z.string().max(120).optional()
+}
+
+/** Earlier chat turns; the viewer sends the last 20 messages. */
+const aiConversation = z
+  .array(z.strictObject({ role: z.enum(['user', 'assistant']), content: z.string().min(1).max(50_000) }))
+  .max(100)
+
+const runTarget = {
+  targetDeviceId: automationId,
+  attachmentId: attachmentId.optional(),
+  profileMode: profileMode.nullable().optional(),
+  profileName: profileName.nullable().optional()
+}
+
+export const shortcutOnlyRunMessage = 'Run a saved shortcut from its shortcuts list.'
+
+/** A manual workflow run. Shortcut runs go through their own action, so a shortcut invocation is rejected. */
+export const runWorkflowInput = z.strictObject({
+  ...runTarget,
+  inputRevision: workflowRevision.optional(),
+  inputs: workflowInputValues.optional(),
+  startPolicy: startPolicy.optional(),
+  useCurrentProfile: z.boolean().optional(),
+  shortcutInvocation: z.never().optional()
+}) satisfies z.ZodType<RunAutomationInput>
+
+const toolNames = z.array(z.string().max(120)).max(500)
+
+export const runAdHocAiInput = z.strictObject({
+  ...runTarget,
+  ...aiModelSelection,
+  startPolicy: startPolicy.optional(),
+  prompt: z.string().min(1).max(12_000),
+  conversation: aiConversation.optional(),
+  clientMessageId: z.string().max(120).optional(),
+  capabilities: toolNames.optional(),
+  agentMode: z.enum(['adaptive', 'controller', 'planned']).optional(),
+  rawShellPolicy: z.enum(['deny', 'allowlisted']).optional(),
+  maxActions: z.int().min(1).max(100).optional(),
+  timeoutMs: z.int().min(1000).max(AUTOMATION_AI_RUN_MAX_TIMEOUT_MS).optional()
+}) satisfies z.ZodType<RunAdHocAiAutomationInput>
+
+export const suggestAdHocAiPromptsInput = z.strictObject({
+  ...runTarget,
+  providerId: aiModelSelection.providerId,
+  modelId: aiModelSelection.modelId,
+  appName: z.string().min(1).max(200),
+  currentPrompt: z.string().max(12_000).optional(),
+  conversation: aiConversation.optional(),
+  recentEvents: z
+    .array(z.strictObject({ type: z.string().max(120), message: z.string().max(2000) }))
+    .max(100)
+    .optional(),
+  allowedTools: toolNames.optional()
+}) satisfies z.ZodType<SuggestAdHocAiPromptsInput>
+
+/** The device whose ad-hoc AI runs an action reads or clears, and the verified connection for an external one. */
+export const adHocRunTarget = z.object({ targetDeviceId: automationId, attachmentId: attachmentId.optional() })

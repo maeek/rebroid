@@ -35,11 +35,13 @@ describe('LogsConsole', () => {
       return (
         <>
           <LogsConsole
+            refresh={{
+              refreshing: pending,
+              result: { version: result.log, succeeded: result.ok },
+              onRefresh: () => setPending(true)
+            }}
             emptyMessage='No logs'
             log={result.log}
-            isRefreshing={pending}
-            refreshResult={{ version: result.log, succeeded: result.ok }}
-            onRefresh={() => setPending(true)}
           />
           <button
             onClick={() => {
@@ -73,8 +75,8 @@ describe('LogsConsole', () => {
     const refresh = vi.fn()
     const { rerender } = render(
       <LogsConsole
+        refresh={{ onRefresh: refresh }}
         emptyMessage='No logs'
-        onRefresh={refresh}
       />
     )
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
@@ -96,8 +98,8 @@ describe('LogsConsole', () => {
     expect(screen.getByRole('button', { name: 'Copy' })).toBeEnabled()
     rerender(
       <LogsConsole
+        output={{ follow: true }}
         emptyMessage='No logs'
-        followOutput
         log={{ collectedAt: '2026-11-08', output: 'second' }}
       />
     )
@@ -171,8 +173,8 @@ describe('LogsConsole', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
     render(
       <LogsConsole
+        output={{ downloadName: 'runtime-logs.txt' }}
         emptyMessage='No logs'
-        downloadName='runtime-logs.txt'
         log={{ collectedAt: '2026-11-08', output: '\u001b[31mfailed\u001b[0m' }}
       />
     )

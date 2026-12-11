@@ -1,55 +1,54 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { getBff } from '@/lib/http/bff'
 import type { SchedulePreview } from '@/shared/contracts/scheduled-task'
 
-export function SchedulePreviewDescription({ expression, enabled }: { expression: string; enabled: boolean }) {
-  const [result, setResult] = useState<{ expression: string; preview?: SchedulePreview }>()
-  const [attempt, setAttempt] = useState(0)
-  useEffect(() => {
-    const controller = new AbortController()
-    const load = async () => {
-      try {
-        const preview = await getBff<SchedulePreview>(
-          `/api/bff/schedules/preview?${new URLSearchParams({ cronExpression: expression })}`,
-          controller.signal
-        )
-        if (!controller.signal.aborted) setResult({ expression, preview })
-      } catch {
-        if (!controller.signal.aborted) setResult({ expression })
-      }
-    }
-    const timer = window.setTimeout(() => void load(), 200)
-    return () => {
-      controller.abort()
-      window.clearTimeout(timer)
-    }
-  }, [expression, attempt])
+const previewDebounceMs = 200
 
-  const current = result?.expression === expression ? result : undefined
+const waitForTyping = (signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const timer = window.setTimeout(resolve, previewDebounceMs)
+    signal.addEventListener('abort', () => {
+      window.clearTimeout(timer)
+      reject(new DOMException('The schedule changed.', 'AbortError'))
+    })
+  })
+
+export function SchedulePreviewDescription({ expression, enabled }: { expression: string; enabled: boolean }) {
+  const query = useQuery({
+    queryKey: ['schedule-preview', expression],
+    queryFn: async ({ signal }) => {
+      // The key changes on every keystroke; an abandoned key aborts its wait before any request is sent.
+      await waitForTyping(signal)
+      return getBff<SchedulePreview>(
+        `/api/bff/schedules/preview?${new URLSearchParams({ cronExpression: expression })}`,
+        signal
+      )
+    },
+    refetchOnWindowFocus: false,
+    retry: false
+  })
+  const preview = query.data
   let description
-  if (!current) {
+  if (!preview && (!query.isError || query.isFetching)) {
     description = 'Checking the scheduler time zone and next run…'
-  } else if (!current.preview) {
+  } else if (!preview) {
     description = (
       <>
         Schedule preview unavailable.{' '}
         <Button
           variant='link'
           type='button'
-          onClick={() => {
-            setResult(undefined)
-            setAttempt(value => value + 1)
-          }}
+          onClick={() => void query.refetch()}
         >
           Retry preview
         </Button>
       </>
     )
   } else {
-    const { nextRunAt, timeZone } = current.preview
+    const { nextRunAt, timeZone } = preview
     const localTime = new Intl.DateTimeFormat(undefined, {
       weekday: 'short',
       month: 'short',

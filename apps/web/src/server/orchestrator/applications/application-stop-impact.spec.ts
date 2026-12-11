@@ -45,7 +45,7 @@ it('identifies different data consequences in an owned bulk selection', async ()
     .mockResolvedValueOnce({ removeRuntimeOnStop: true })
     .mockResolvedValueOnce([temporary, persistent, foreign, target('temporary')])
   const response = await post([temporary.id, persistent.id, foreign.id])
-  expect(emptyRequest).toHaveBeenCalledWith('/devices?ownerUserId=' + ownerUserId)
+  expect(emptyRequest).toHaveBeenCalledWith('/devices?ownerUserId=' + ownerUserId, expect.anything())
   const payload = (await response.json()) as { data: unknown }
   expect(payload.data).toEqual({ [temporary.id]: 'temporary-lost', [persistent.id]: 'persistent-kept' })
 })

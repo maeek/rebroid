@@ -1,7 +1,7 @@
 'use server'
 
-import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
+import { parseActionInput } from '@/server/actions/validated-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
 import { recordAuditEvent } from '@/server/audit/events'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -14,16 +14,13 @@ import { orchestratorAppCatalogClient } from '../../catalog-client'
 import { orchestratorAppNetworkPolicyClient } from '../../network-policy-client'
 import { sanitizeAndroidApplicationForUser } from '../../safety'
 import { requireApplicationPermissions, getAccessibleApplication } from '../common/action-helpers'
+import { applicationTarget, networkPolicyInput } from '../common/action-input'
 import type { UpdateNetworkPolicyInput } from '@/shared/contracts/application'
 
-const networkPolicyUpdateSchema = z.strictObject({
-  networkPolicyEnabled: z.boolean().optional(),
-  networkPolicyAllowCidrs: z.array(z.string().max(64)).optional()
-})
-
-export const updateNetworkPolicyAction = async (id: string, input: UpdateNetworkPolicyInput) =>
+export const updateNetworkPolicyAction = async (applicationId: string, input: UpdateNetworkPolicyInput) =>
   runSafeAction(
     async () => {
+      const { id } = parseActionInput(applicationTarget, { id: applicationId })
       const { user } = await getAccessibleApplication(
         id,
         requireApplicationPermissions(
@@ -31,7 +28,7 @@ export const updateNetworkPolicyAction = async (id: string, input: UpdateNetwork
           'applications:configure-egress'
         )
       )
-      const policy = networkPolicyUpdateSchema.safeParse(input)
+      const policy = networkPolicyInput.safeParse(input)
       if (!policy.success) {
         throw new PublicActionError('Invalid network policy settings.', { code: 'validation', status: 400 })
       }
@@ -66,9 +63,10 @@ export const updateNetworkPolicyAction = async (id: string, input: UpdateNetwork
     }
   )
 
-export const applyNetworkPolicyAction = async (id: string) =>
+export const applyNetworkPolicyAction = async (applicationId: string) =>
   runSafeAction(
     async () => {
+      const { id } = parseActionInput(applicationTarget, { id: applicationId })
       const { user } = await getAccessibleApplication(
         id,
         requireApplicationPermissions(

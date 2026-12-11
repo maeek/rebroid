@@ -1,7 +1,9 @@
 'use server'
 
 import { runSafeAction } from '@/server/actions/safe-action'
+import { parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
+import { networksGridQuery, platformResourceTarget } from './action-input'
 import { orchestratorPlatformClient } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
 import { runAuditedPlatformAction } from './platform-audit'
@@ -9,26 +11,30 @@ import { platformNetworksGridResult } from './platform-grid-utils'
 import type { PlatformNetworksGridResult, PlatformNetworksGridQuery } from '@/shared/contracts/platform'
 
 export const listPlatformNetworksGridAction = async (
-  query: PlatformNetworksGridQuery = {}
+  requestedQuery: PlatformNetworksGridQuery = {}
 ): Promise<PlatformNetworksGridResult> => {
+  const query = parseActionInput(networksGridQuery, requestedQuery)
   await requireAdmin()
   return platformNetworksGridResult(await orchestratorPlatformClient.listPlatformNetworks(), query)
 }
 
-export const getPlatformNetworkAction = async (id: string) => {
+export const getPlatformNetworkAction = async (networkId: string) => {
+  const { id } = parseActionInput(platformResourceTarget, { id: networkId })
   await requireAdmin()
   const details = await orchestratorPlatformClient.getPlatformNetwork(id)
   return { ...details, relatedContainers: await resolveContainerApplicationNames(details.relatedContainers) }
 }
 
-export const removePlatformNetworkAction = async (id: string) =>
+export const removePlatformNetworkAction = async (networkId: string) =>
   runSafeAction(
-    () =>
-      runAuditedPlatformAction({
+    () => {
+      const { id } = parseActionInput(platformResourceTarget, { id: networkId })
+      return runAuditedPlatformAction({
         action: 'docker.network.remove',
         operation: () => orchestratorPlatformClient.removePlatformNetwork(id),
         resourceType: 'docker_network',
         resourceId: id
-      }),
+      })
+    },
     { fallbackMessage: 'Could not remove network.', logLabel: 'removePlatformNetworkAction failed' }
   )

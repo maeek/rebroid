@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { jsonRequest } from '@/server/orchestrator/request'
+import { jsonRequestVoid } from '@/server/orchestrator/request'
 import { revokeUserViewerSessions, revokeViewerSessionsForUsers } from './revoke-viewer-sessions'
 
-vi.mock('@/server/orchestrator/request', () => ({ jsonRequest: vi.fn() }))
-const request = vi.mocked(jsonRequest)
+vi.mock('@/server/orchestrator/request', () => ({ jsonRequestVoid: vi.fn() }))
+const request = vi.mocked(jsonRequestVoid)
 const path = '/platform/display-sidecar/sessions/revoke'
 
 describe('viewer revocation', () => {

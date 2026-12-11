@@ -20,7 +20,7 @@ it('loads only the account-scoped catalog for a device operator', async () => {
   vi.mocked(getCurrentUserContext).mockResolvedValue({ ...actor, permissions: { 'applications:update-apk': true } })
   vi.mocked(emptyRequest).mockResolvedValue([{ id: 'own-upload' }])
   expect(await readSelectableApks(null)).toEqual([{ id: 'own-upload' }])
-  expect(emptyRequest).toHaveBeenCalledExactlyOnceWith('/apk-uploads/choices?ownerUserId=owner+1')
+  expect(emptyRequest).toHaveBeenCalledExactlyOnceWith('/apk-uploads/choices?ownerUserId=owner+1', expect.anything())
   await expect(loadApkLibrary()).rejects.toMatchObject({ status: 403 })
 })
 
@@ -28,7 +28,7 @@ it('preserves review-only access without exposing a selectable catalog', async (
   vi.mocked(getCurrentUserContext).mockResolvedValue(actor)
   vi.mocked(emptyRequest).mockResolvedValue([{ sha256: 'private', sizeBytes: 120, rules: [] }])
   await expect(loadApkLibrary()).resolves.toMatchObject({ canBlock: false, canDelete: false })
-  expect(emptyRequest).toHaveBeenCalledExactlyOnceWith('/apk-uploads/library')
+  expect(emptyRequest).toHaveBeenCalledExactlyOnceWith('/apk-uploads/library', expect.anything())
   await expect(readSelectableApks(null)).rejects.toMatchObject({ status: 403 })
 })
 
@@ -38,7 +38,10 @@ it('serves private raster artwork only for a selectable APK', async () => {
   vi.mocked(getCurrentUserContext).mockResolvedValue({ ...actor, permissions: { 'applications:create': true } })
   vi.mocked(emptyRequest).mockResolvedValue({ extractedIconDataUrl: 'data:image/png;base64,AQID' })
   const response = await icon()
-  expect(emptyRequest).toHaveBeenCalledExactlyOnceWith(`/apk-uploads/selection/${id}?ownerUserId=owner+1`)
+  expect(emptyRequest).toHaveBeenCalledExactlyOnceWith(
+    `/apk-uploads/selection/${id}?ownerUserId=owner+1`,
+    expect.anything()
+  )
   expect(response.headers.get('Cache-Control')).toBe('private, no-store')
   expect(response.headers.get('Content-Type')).toBe('image/png')
   expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([1, 2, 3])

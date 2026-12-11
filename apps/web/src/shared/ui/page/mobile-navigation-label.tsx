@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 
 export const destinationClassName = cn(
   focusRingClassName,
-  'group/destination flex min-h-11 min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-control text-[0.6875rem] leading-3 font-medium text-foreground-muted motion-safe:transition-colors hover:text-foreground aria-[current]:text-primary data-[popup-open]:text-primary'
+  'group/destination flex min-h-11 min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-control text-2xs leading-3 font-medium text-foreground-muted motion-safe:transition-colors hover:text-foreground aria-[current]:text-primary data-[popup-open]:text-primary'
 )
 
 const destinationIconClassName = cn(

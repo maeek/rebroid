@@ -12,12 +12,15 @@ import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getRequestId } from '@/server/observability/request-id'
 import { deleteWebMaintenance, enqueueWebMaintenance } from '@/server/persistence/web-maintenance-repository'
+import { isOrchestratorErrorCode, orchestratorErrorMessage } from '@/shared/model/failures/orchestrator-error'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../current-user'
 import { requireFeature } from '../features'
 import { OrchestratorRequestError } from '../request'
 import { externalDeviceClient } from './client'
 import { loadExternalViewer, runExternalViewerTool } from './viewer'
+import type { OperationErrorCode } from '@/shared/actions/action-result'
+import type { OrchestratorErrorCode } from '@/shared/contracts/orchestrator-error'
 
 const base = { name: z.string().trim().min(2).max(100) }
 const tcpEndpoint = z.string().trim().refine(isExternalAdbTcpEndpoint)
@@ -124,28 +127,88 @@ export const registerExternalDevice = async (readInput: () => Promise<unknown>) 
   return device
 }
 
-export const operateExternalDevice = async (id: string, readInput: () => Promise<unknown>) => {
-  const { actor } = await context('api')
-  const input = command.safeParse(await readInput())
-  if (!input.success || !z.uuid().safeParse(id).success) throw invalid('Invalid device operation.')
-  const { action } = input.data
-  if (action === 'viewer')
-    return loadExternalViewer(id, input.data.attachmentId, input.data.display).catch(translateBrokerFailure)
-  if (action === 'screenshot' || action === 'logcat' || action === 'desktopMode') {
-    return runExternalViewerTool(id, input.data.attachmentId, action).catch(translateBrokerFailure)
+type Command = z.infer<typeof command>
+type Action = Command['action']
+type Actor = Awaited<ReturnType<typeof context>>['actor']
+/** The command variant for one action, with `action` narrowed to it. */
+type CommandFor<A extends Action> = Command extends infer Variant
+  ? Variant extends { action: infer Accepted }
+    ? A extends Accepted
+      ? Variant & { action: A }
+      : never
+    : never
+  : never
+interface Operation<A extends Action> {
+  id: string
+  actor: Actor
+  input: CommandFor<A>
+}
+
+const forgetDevice = async ({ id, actor }: Operation<'forget'>) => {
+  const device = await externalDeviceClient.get(id, actor).catch(translateBrokerFailure)
+  const jobId = randomUUID()
+  const tracked = enqueueWebMaintenance(
+    {
+      id: jobId,
+      kind: 'external-device-deletion',
+      applicationId: id,
+      requestId: await getRequestId()
+    },
+    Date.now() + 30_000
+  )
+  try {
+    const result = await externalDeviceClient.forget(id, actor)
+    recordApplicationAudit(actor.userId, 'application.external.forget', device)
+    return result
+  } catch (error) {
+    if (tracked && error instanceof OrchestratorRequestError && error.status === 403) deleteWebMaintenance(jobId)
+    return translateBrokerFailure(error)
   }
-  if (action === 'verify' || action === 'instructions') {
+}
+
+/** Quotas of the device owner, who must still be allowed to use external devices. */
+const connectingOwnerQuotas = async (id: string, actor: Actor) => {
+  const registeredDevice = await externalDeviceClient.get(id, actor).catch(translateBrokerFailure)
+  const owner = await userService.getUserById(registeredDevice.ownerUserId)
+  if (
+    !owner ||
+    owner.disabled ||
+    owner.passwordChangeRequired ||
+    !hasPermission(owner.effectivePermissions, 'devices:use-external')
+  )
+    throw forbidden()
+  return owner.effectiveQuotas
+}
+
+const connectDevice = async ({ id, actor, input }: Operation<'connect'>) => {
+  if (!actor.canUse || (input.endpoint && !actor.canEnroll)) throw forbidden()
+  const quotas = await connectingOwnerQuotas(id, actor)
+  const device = await externalDeviceClient
+    .command(id, 'connect', actor, quotas, input.endpoint)
+    .catch(translateBrokerFailure)
+  recordApplicationAudit(actor.userId, 'application.external.connect', device)
+  return device
+}
+
+const viewerTool = ({ id, input }: Operation<'screenshot' | 'logcat' | 'desktopMode'>) =>
+  runExternalViewerTool(id, input.attachmentId, input.action).catch(translateBrokerFailure)
+
+const operations: { [A in Action]: (operation: Operation<A>) => Promise<unknown> } = {
+  viewer: ({ id, input }) => loadExternalViewer(id, input.attachmentId, input.display).catch(translateBrokerFailure),
+  screenshot: viewerTool,
+  logcat: viewerTool,
+  desktopMode: viewerTool,
+  instructions: ({ id, actor, input }) => {
     if (!actor.canEnroll) throw forbidden()
-    if (action === 'instructions') {
-      return externalDeviceClient.instructions(id, input.data.attemptId, actor).catch(translateBrokerFailure)
-    }
-    const { attemptId, proof, code } = input.data
+    return externalDeviceClient.instructions(id, input.attemptId, actor).catch(translateBrokerFailure)
+  },
+  verify: async ({ id, actor, input: { attemptId, proof, code } }) => {
+    if (!actor.canEnroll) throw forbidden()
     const device = await externalDeviceClient.verify(id, attemptId, proof, actor, code).catch(translateBrokerFailure)
     recordApplicationAudit(actor.userId, 'application.external.verify', device, { proof })
     return device
-  }
-  if (action === 'remember') {
-    const { attachmentId, unattendedConnect = false } = input.data
+  },
+  remember: async ({ id, actor, input: { attachmentId, unattendedConnect = false } }) => {
     if (!actor.canEnroll || (unattendedConnect && !actor.canUse)) throw forbidden()
     const device = await externalDeviceClient
       .remember(id, attachmentId, unattendedConnect, actor)
@@ -155,119 +218,91 @@ export const operateExternalDevice = async (id: string, readInput: () => Promise
       unattendedConnect: device.unattendedConnect
     })
     return device
-  }
-  if (action === 'forget-trust') {
+  },
+  'forget-trust': async ({ id, actor }) => {
     if (!actor.administrator && !actor.canEnroll && !actor.canUse) throw forbidden()
     const device = await externalDeviceClient.forgetTrust(id, actor).catch(translateBrokerFailure)
     recordApplicationAudit(actor.userId, 'application.external.forget-trust', device)
     return device
-  }
-  if (action === 'unattended-connect') {
+  },
+  'unattended-connect': async ({ id, actor, input }) => {
     if (!actor.canEnroll || !actor.canUse) throw forbidden()
     const device = await externalDeviceClient
-      .setUnattendedConnect(id, input.data.enabled, actor)
+      .setUnattendedConnect(id, input.enabled, actor)
       .catch(translateBrokerFailure)
     recordApplicationAudit(actor.userId, 'application.external.unattended-connect', device, {
       enabled: device.unattendedConnect
     })
     return device
+  },
+  forget: forgetDevice,
+  connect: connectDevice,
+  refresh: ({ id, actor }) => {
+    if (!actor.canEnroll && !actor.canUse) throw forbidden()
+    return externalDeviceClient.command(id, 'refresh', actor).catch(translateBrokerFailure)
+  },
+  disconnect: async ({ id, actor }) => {
+    const device = await externalDeviceClient.command(id, 'disconnect', actor).catch(translateBrokerFailure)
+    recordApplicationAudit(actor.userId, 'application.external.disconnect', device)
+    return device
   }
-  if (action === 'forget') {
-    const device = await externalDeviceClient.get(id, actor).catch(translateBrokerFailure)
-    const jobId = randomUUID()
-    const tracked = enqueueWebMaintenance(
-      {
-        id: jobId,
-        kind: 'external-device-deletion',
-        applicationId: id,
-        requestId: await getRequestId()
-      },
-      Date.now() + 30_000
-    )
-    try {
-      const result = await externalDeviceClient.forget(id, actor)
-      recordApplicationAudit(actor.userId, 'application.external.forget', device)
-      return result
-    } catch (error) {
-      if (tracked && error instanceof OrchestratorRequestError && error.status === 403) deleteWebMaintenance(jobId)
-      return translateBrokerFailure(error)
-    }
-  }
-  let quotas
-  if (action === 'refresh' && !actor.canEnroll && !actor.canUse) throw forbidden()
-  if (action === 'connect') {
-    if (!actor.canUse || (input.data.endpoint && !actor.canEnroll)) throw forbidden()
-    const registeredDevice = await externalDeviceClient.get(id, actor).catch(translateBrokerFailure)
-    const owner = await userService.getUserById(registeredDevice.ownerUserId)
-    if (
-      !owner ||
-      owner.disabled ||
-      owner.passwordChangeRequired ||
-      !hasPermission(owner.effectivePermissions, 'devices:use-external')
-    )
-      throw forbidden()
-    quotas = owner.effectiveQuotas
-  }
-  const device = await externalDeviceClient
-    .command(id, action, actor, quotas, input.data.action === 'connect' ? input.data.endpoint : undefined)
-    .catch(translateBrokerFailure)
-  if (action !== 'refresh') recordApplicationAudit(actor.userId, `application.external.${action}`, device)
-  return device
+}
+
+export const operateExternalDevice = async (id: string, readInput: () => Promise<unknown>) => {
+  const { actor } = await context('api')
+  const input = command.safeParse(await readInput())
+  if (!input.success || !z.uuid().safeParse(id).success) throw invalid('Invalid device operation.')
+  // The table is keyed by action, so each handler receives its own command variant.
+  const operate = operations[input.data.action] as (operation: Operation<Action>) => Promise<unknown>
+  return operate({ id, actor, input: input.data })
+}
+
+const externalDevicesUnavailable =
+  'External devices are unavailable. Check Feature management and the broker deployment.'
+
+/**
+ * How broker failures reach the operator. Without a message, the shared
+ * orchestrator error catalog words the failure.
+ */
+const brokerFailures: Partial<
+  Record<OrchestratorErrorCode, { code: OperationErrorCode; status: number; message?: string }>
+> = {
+  open_app_quota_exceeded: {
+    code: 'conflict',
+    status: 409,
+    message: 'Open device limit reached. Disconnect or stop a device first.'
+  },
+  feature_disabled: { code: 'conflict', status: 409, message: externalDevicesUnavailable },
+  feature_unsupported: { code: 'conflict', status: 409, message: externalDevicesUnavailable },
+  external_adb_endpoint_forbidden: {
+    code: 'external_endpoint_not_allowed',
+    status: 400,
+    message: 'An administrator must allow this address in External ADB.'
+  },
+  external_device_trust_disabled: { code: 'forbidden', status: 403 },
+  external_adb_already_registered: { code: 'conflict', status: 409, message: 'This device is already registered.' },
+  external_adb_broker_outdated: { code: 'conflict', status: 409 },
+  external_desktop_unavailable: { code: 'conflict', status: 409 }
+}
+
+const brokerStatusFailures: Partial<Record<number, { code: OperationErrorCode; message: string }>> = {
+  404: { code: 'not_found', message: 'External device not found.' },
+  503: {
+    code: 'upstream_unavailable',
+    message: orchestratorErrorMessage('external_adb_broker_unavailable', '') ?? 'External ADB is unavailable.'
+  },
+  409: { code: 'conflict', message: 'Check the current device connection and verification details.' }
 }
 
 function translateBrokerFailure(error: unknown): never {
   if (!(error instanceof OrchestratorRequestError)) throw error
-  if (error.details?.code === 'open_app_quota_exceeded') {
-    throw new PublicActionError('Open device limit reached. Disconnect or stop a device first.', {
-      code: 'conflict',
-      status: 409
-    })
+  const code = error.details?.code
+  const failure = isOrchestratorErrorCode(code) ? brokerFailures[code] : undefined
+  if (failure) {
+    const message = failure.message ?? orchestratorErrorMessage(code, error.message)
+    if (message) throw new PublicActionError(message, { code: failure.code, status: failure.status })
   }
-  if (error.details?.code === 'feature_disabled' || error.details?.code === 'feature_unsupported') {
-    throw new PublicActionError(
-      'External devices are unavailable. Check Feature management and the broker deployment.',
-      {
-        code: 'conflict',
-        status: 409
-      }
-    )
-  }
-  if (error.status === 404)
-    throw new PublicActionError('External device not found.', { code: 'not_found', status: 404 })
-  if (error.status === 503)
-    throw new PublicActionError('External ADB is unavailable. Check the broker and try again.', {
-      code: 'upstream_unavailable',
-      status: 503
-    })
-  if (error.details?.code === 'external_adb_endpoint_forbidden')
-    throw new PublicActionError('An administrator must allow this address in External ADB.', {
-      code: 'external_endpoint_not_allowed',
-      status: 400
-    })
-  if (error.details?.code === 'external_device_trust_disabled')
-    throw new PublicActionError('An administrator turned off remembered devices. Verify without remembering.', {
-      code: 'forbidden',
-      status: 403
-    })
-  if (error.details?.code === 'external_adb_already_registered')
-    throw new PublicActionError('This device is already registered.', {
-      code: 'conflict',
-      status: 409
-    })
-  if (error.details?.code === 'external_adb_broker_outdated')
-    throw new PublicActionError(
-      'The external device broker is older than this console. Ask a platform administrator to update the display sidecar image.',
-      { code: 'conflict', status: 409 }
-    )
-  if (error.details?.code === 'external_desktop_unavailable')
-    throw new PublicActionError('This device cannot open that display. Open the phone screen instead.', {
-      code: 'conflict',
-      status: 409
-    })
-  if (error.status === 409)
-    throw new PublicActionError('Check the current device connection and verification details.', {
-      code: 'conflict',
-      status: 409
-    })
+  const statusFailure = brokerStatusFailures[error.status]
+  if (statusFailure) throw new PublicActionError(statusFailure.message, { ...statusFailure, status: error.status })
   throw error
 }

@@ -7,7 +7,12 @@ import { hashPassword } from './password-hashing'
 import { assertPasswordMeetsPolicy } from './password-policy'
 import { assertCanChangeAdministrator } from './user-admin-guard'
 import { nowIso, toPublicUser, validateAvatarDataUrl, validateGroupIds } from './user-model'
-import { mutateAdministratorUsersFile, mutateUsersFile, type DirectoryMutation } from './user-store'
+import {
+  mutateAdministratorUsersFile,
+  mutateUsersFile,
+  settleEachInDirectory,
+  type DirectoryMutation
+} from './user-store'
 import type { StoredUser, UsersFile } from './user-model'
 import type { UserEditorInput } from '@/shared/contracts/auth-user'
 
@@ -66,8 +71,9 @@ const createUser = async (
 const applyUserUpdate = async (file: UsersFile, user: StoredUser, input: UserEditorInput, groupIds = user.groupIds) => {
   assertCanChangeAdministrator(file, user, { groupIds, disabled: input.disabled ?? user.disabled })
 
-  if (input.username !== undefined) {
-    const username = input.username.trim()
+  // Validate everything before the first change so a refused update leaves the account untouched.
+  const username = input.username?.trim()
+  if (username !== undefined) {
     if (!username) throw new PublicActionError('Username is required.', { code: 'validation', status: 422 })
     if (
       file.users.some(
@@ -76,11 +82,18 @@ const applyUserUpdate = async (file: UsersFile, user: StoredUser, input: UserEdi
     ) {
       throw new PublicActionError('Username already exists.', { code: 'conflict', status: 409 })
     }
-    user.username = username
   }
-  if (input.password !== undefined && input.password.trim()) {
-    await assertPasswordMeetsPolicy(input.password)
-    user.passwordHash = await hashPassword(input.password)
+  const password = input.password?.trim() ? input.password : undefined
+  if (password !== undefined) await assertPasswordMeetsPolicy(password)
+  if (input.avatarDataUrl !== undefined) validateAvatarDataUrl(input.avatarDataUrl)
+  if (input.accentColor !== undefined && !isAccentColor(input.accentColor)) {
+    throw new PublicActionError('Unsupported accent color.', { code: 'validation', status: 422 })
+  }
+  const passwordHash = password === undefined ? undefined : await hashPassword(password)
+
+  if (username !== undefined) user.username = username
+  if (passwordHash !== undefined) {
+    user.passwordHash = passwordHash
     user.passwordChangeRequired = true
     user.sessionVersion += 1
   }
@@ -90,13 +103,7 @@ const applyUserUpdate = async (file: UsersFile, user: StoredUser, input: UserEdi
     user.disabled = input.disabled
     user.sessionVersion += 1
   }
-  if (input.avatarDataUrl !== undefined) {
-    validateAvatarDataUrl(input.avatarDataUrl)
-    user.avatarDataUrl = input.avatarDataUrl
-  }
-  if (input.accentColor !== undefined && !isAccentColor(input.accentColor)) {
-    throw new PublicActionError('Unsupported accent color.', { code: 'validation', status: 422 })
-  }
+  if (input.avatarDataUrl !== undefined) user.avatarDataUrl = input.avatarDataUrl
   if (input.accentColor !== undefined) user.accentColor = input.accentColor
 
   user.updatedAt = nowIso()
@@ -109,31 +116,67 @@ const findUser = (file: UsersFile, id: string) => {
   return user
 }
 
+const sameGroupOrder = (left: readonly string[], right: readonly string[]) =>
+  left.length === right.length && left.every((id, index) => id === right[index])
+
+/** Changes one account in `file`. Every refusal is thrown before the account changes. */
+const updateUserIn = async (
+  file: UsersFile,
+  id: string,
+  input: UserEditorInput,
+  requireAdminManagement: () => void
+) => {
+  const user = findUser(file, id)
+  const wasAdmin = user.groupIds.includes(administratorsGroupId)
+  const groupIds = input.groupIds === undefined ? user.groupIds : validateGroupIds(file.groups, input.groupIds)
+  const adminChanges = wasAdmin !== groupIds.includes(administratorsGroupId)
+  const passwordResets = Boolean(input.password?.trim())
+  const disabledChanges = (input.disabled ?? user.disabled) !== user.disabled
+  if (adminChanges || (wasAdmin && (passwordResets || disabledChanges))) {
+    requireAdminManagement()
+  }
+  // Group order sets permission precedence. A reset password or a disabled flag change ends the account's sessions.
+  const accessChanges = !sameGroupOrder(user.groupIds, groupIds) || passwordResets || disabledChanges
+  const value = await applyUserUpdate(file, user, input, groupIds)
+  return { value, affectedOwners: accessChanges ? [id] : [] }
+}
+
+/** Removes one account from `file`. Every refusal is thrown before the account is removed. */
+const deleteUserIn = (file: UsersFile, id: string, requireAdminManagement: () => void) => {
+  const user = findUser(file, id)
+  if (user.groupIds.includes(administratorsGroupId)) requireAdminManagement()
+  assertCanChangeAdministrator(file, user, { groupIds: [], disabled: true })
+  file.users = file.users.filter(item => item.id !== id)
+  return { value: toPublicUser(file, user), affectedOwners: [id] }
+}
+
 const updateUser = (id: string, input: UserEditorInput, administrator: DirectoryMutation) =>
-  mutateAdministratorUsersFile(administrator, async (file, requireAdminManagement) => {
-    const user = findUser(file, id)
-    const wasAdmin = user.groupIds.includes(administratorsGroupId)
-    const groupIds = input.groupIds === undefined ? user.groupIds : validateGroupIds(file.groups, input.groupIds)
-    const accessChanges = wasAdmin !== groupIds.includes(administratorsGroupId)
-    const changesLogin = Boolean(input.password?.trim()) || (input.disabled ?? user.disabled) !== user.disabled
-    if (accessChanges || (wasAdmin && changesLogin)) {
-      requireAdminManagement()
-    }
-    return { value: await applyUserUpdate(file, user, input, groupIds), affectedOwners: [id] }
-  })
+  mutateAdministratorUsersFile(administrator, (file, requireAdminManagement) =>
+    updateUserIn(file, id, input, requireAdminManagement)
+  )
 
 const deleteUser = (id: string, administrator: DirectoryMutation) =>
-  mutateAdministratorUsersFile(administrator, (file, requireAdminManagement) => {
-    const user = findUser(file, id)
-    if (user.groupIds.includes(administratorsGroupId)) requireAdminManagement()
-    assertCanChangeAdministrator(file, user, { groupIds: [], disabled: true })
-    file.users = file.users.filter(item => item.id !== id)
-    return { value: toPublicUser(file, user), affectedOwners: [id] }
-  })
+  mutateAdministratorUsersFile(administrator, (file, requireAdminManagement) =>
+    deleteUserIn(file, id, requireAdminManagement)
+  )
+
+/** Deletes several accounts in one write. Each id reports its own outcome. */
+const deleteUsers = (ids: readonly string[], administrator: DirectoryMutation) =>
+  mutateAdministratorUsersFile(administrator, (file, requireAdminManagement) =>
+    settleEachInDirectory(ids, id => deleteUserIn(file, id, requireAdminManagement))
+  )
+
+/** Disables or enables several accounts in one write. Each id reports its own outcome. */
+const setUsersDisabled = (ids: readonly string[], disabled: boolean, administrator: DirectoryMutation) =>
+  mutateAdministratorUsersFile(administrator, (file, requireAdminManagement) =>
+    settleEachInDirectory(ids, id => updateUserIn(file, id, { disabled }, requireAdminManagement))
+  )
 
 export const userAccountService = {
   createUser,
   deleteUser,
+  deleteUsers,
+  setUsersDisabled,
   setUserDisabled: (id: string, disabled: boolean, administrator: DirectoryMutation) =>
     updateUser(id, { disabled }, administrator),
   updateUser,

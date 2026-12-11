@@ -1,5 +1,6 @@
 'use server'
 
+import { parseActionInput } from '@/server/actions/validated-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
 import { orchestratorAppRuntimeClient } from '../../runtime-client'
 import {
@@ -7,8 +8,10 @@ import {
   assertCanUseOwnedApplicationRuntime,
   ownedRuntimeMessage
 } from '../common/action-helpers'
+import { applicationTarget } from '../common/action-input'
 
-export const captureApplicationScreenshotAction = async (id: string) => {
+export const captureApplicationScreenshotAction = async (applicationId: string) => {
+  const { id } = parseActionInput(applicationTarget, { id: applicationId })
   const { app, user } = await assertCanUseOwnedApplicationRuntime(
     id,
     ownedRuntimeMessage,

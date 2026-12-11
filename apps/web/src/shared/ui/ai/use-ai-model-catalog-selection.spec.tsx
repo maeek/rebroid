@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { useAiModelCatalogSelection } from './use-ai-model-catalog-selection'
 import type { AutomationAiModelCatalogProvider, AutomationAiProviderHealth } from '@/shared/contracts/ai-provider'
 
@@ -26,16 +27,18 @@ describe('useAiModelCatalogSelection', () => {
     const secondProvider = { ...catalog[0], id: 'second' }
     const onSelectionChange = vi.fn()
     const loadCatalog = () => Promise.resolve([...catalog, secondProvider])
-    const { result } = renderHook(() =>
-      useAiModelCatalogSelection({
-        role: 'planner',
-        loadCatalog,
-        modelId: 'qwen',
-        providerId: 'local',
-        visionModelId: 'qwen',
-        visionProviderId: 'local',
-        onSelectionChange
-      })
+    const { result } = renderHook(
+      () =>
+        useAiModelCatalogSelection({
+          role: 'planner',
+          loadCatalog,
+          modelId: 'qwen',
+          providerId: 'local',
+          visionModelId: 'qwen',
+          visionProviderId: 'local',
+          onSelectionChange
+        }),
+      { wrapper: QueryClientWrapper }
     )
     await waitFor(() => expect(result.current.catalog).toHaveLength(2))
     act(() => {
@@ -51,17 +54,19 @@ describe('useAiModelCatalogSelection', () => {
   it('keeps configured and omitted workflow model settings until explicitly edited', async () => {
     const onSelectionChange = vi.fn()
     const loadCatalog = () => Promise.resolve(catalog)
-    const { result } = renderHook(() =>
-      useAiModelCatalogSelection({
-        role: 'planner',
-        loadCatalog,
-        modelId: 'model-from-yaml',
-        onSelectionChange,
-        providerId: 'provider-from-yaml',
-        visionModelId: '',
-        visionProviderId: '',
-        selectionMode: 'explicit'
-      })
+    const { result } = renderHook(
+      () =>
+        useAiModelCatalogSelection({
+          role: 'planner',
+          loadCatalog,
+          modelId: 'model-from-yaml',
+          onSelectionChange,
+          providerId: 'provider-from-yaml',
+          visionModelId: '',
+          visionProviderId: '',
+          selectionMode: 'explicit'
+        }),
+      { wrapper: QueryClientWrapper }
     )
 
     await waitFor(() => expect(result.current.isLoadingCatalog).toBe(false))
@@ -75,16 +80,18 @@ describe('useAiModelCatalogSelection', () => {
 
   it('patches missing planner and vision selection from the catalog', async () => {
     const onSelectionChange = vi.fn()
-    renderHook(() =>
-      useAiModelCatalogSelection({
-        role: 'planner',
-        loadCatalog: () => Promise.resolve(catalog),
-        modelId: '',
-        onSelectionChange,
-        providerId: '',
-        visionModelId: '',
-        visionProviderId: ''
-      })
+    renderHook(
+      () =>
+        useAiModelCatalogSelection({
+          role: 'planner',
+          loadCatalog: () => Promise.resolve(catalog),
+          modelId: '',
+          onSelectionChange,
+          providerId: '',
+          visionModelId: '',
+          visionProviderId: ''
+        }),
+      { wrapper: QueryClientWrapper }
     )
 
     await waitFor(() =>
@@ -109,17 +116,19 @@ describe('useAiModelCatalogSelection', () => {
       Promise.resolve(health)
     )
 
-    const { result } = renderHook(() =>
-      useAiModelCatalogSelection({
-        role: 'planner',
-        checkHealth,
-        loadCatalog: () => Promise.resolve(catalog),
-        modelId: 'qwen',
-        onSelectionChange: vi.fn(),
-        providerId: 'local',
-        visionModelId: 'qwen',
-        visionProviderId: 'local'
-      })
+    const { result } = renderHook(
+      () =>
+        useAiModelCatalogSelection({
+          role: 'planner',
+          checkHealth,
+          loadCatalog: () => Promise.resolve(catalog),
+          modelId: 'qwen',
+          onSelectionChange: vi.fn(),
+          providerId: 'local',
+          visionModelId: 'qwen',
+          visionProviderId: 'local'
+        }),
+      { wrapper: QueryClientWrapper }
     )
 
     await waitFor(() => expect(result.current.health).toEqual(health))
@@ -128,16 +137,18 @@ describe('useAiModelCatalogSelection', () => {
 
   it('patches planner and matching vision model when provider changes', async () => {
     const onSelectionChange = vi.fn()
-    const { result } = renderHook(() =>
-      useAiModelCatalogSelection({
-        role: 'planner',
-        loadCatalog: () => Promise.resolve(catalog),
-        modelId: 'qwen',
-        onSelectionChange,
-        providerId: 'local',
-        visionModelId: 'qwen',
-        visionProviderId: 'local'
-      })
+    const { result } = renderHook(
+      () =>
+        useAiModelCatalogSelection({
+          role: 'planner',
+          loadCatalog: () => Promise.resolve(catalog),
+          modelId: 'qwen',
+          onSelectionChange,
+          providerId: 'local',
+          visionModelId: 'qwen',
+          visionProviderId: 'local'
+        }),
+      { wrapper: QueryClientWrapper }
     )
 
     await waitFor(() => expect(result.current.catalog).toHaveLength(1))

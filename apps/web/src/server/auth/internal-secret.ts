@@ -1,9 +1,10 @@
 import { timingSafeEqual } from 'node:crypto'
+import { orchestratorSecretHeader } from '@rebroid/core/access/headers'
 import 'server-only'
 
 const matchesSecret = (headers: Headers, secret: string | undefined) => {
   const expected = secret?.trim()
-  const actual = headers.get('x-orchestrator-secret')
+  const actual = headers.get(orchestratorSecretHeader)
   if (!expected || !actual) return false
   const left = Buffer.from(expected)
   const right = Buffer.from(actual)

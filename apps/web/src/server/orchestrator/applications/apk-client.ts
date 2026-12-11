@@ -1,11 +1,7 @@
 import { z } from 'zod'
 import { emptyRequest, jsonRequest, OrchestratorRequestError, streamRequest } from '../request'
-import type {
-  ApkChoice,
-  ApkLibraryEntry,
-  ApkLibraryMutation,
-  ApkLibraryMutationResult
-} from '@/shared/contracts/apk-library'
+import { apkChoiceSchema, apkLibraryEntrySchema, apkLibraryMutationResultSchema, uploadedApkSchema } from './schemas'
+import type { ApkLibraryMutation } from '@/shared/contracts/apk-library'
 import type { UploadedApk } from '@/shared/contracts/application'
 
 const apkUploadTimeoutMs = 5 * 60_000
@@ -21,7 +17,7 @@ export const orchestratorApkUploadsClient = {
     requestId?: string
   ) {
     const query = new URLSearchParams({ ownerUserId })
-    return streamRequest<UploadedApk>(`/apk-uploads?${query.toString()}`, 'POST', input, contentType, {
+    return streamRequest(`/apk-uploads?${query.toString()}`, 'POST', input, contentType, uploadedApkSchema, {
       signal,
       timeoutMs: apkUploadTimeoutMs,
       headers: requestIdHeaders(requestId)
@@ -29,7 +25,7 @@ export const orchestratorApkUploadsClient = {
   },
 
   uploadSharedApk(input: ReadableStream<Uint8Array>, contentType: string, signal?: AbortSignal, requestId?: string) {
-    return streamRequest<UploadedApk>('/apk-uploads/library/upload', 'POST', input, contentType, {
+    return streamRequest('/apk-uploads/library/upload', 'POST', input, contentType, uploadedApkSchema, {
       signal,
       timeoutMs: apkUploadTimeoutMs,
       headers: requestIdHeaders(requestId)
@@ -38,15 +34,15 @@ export const orchestratorApkUploadsClient = {
 
   listUploadedApks(ownerUserId?: string) {
     const query = ownerUserId ? `?${new URLSearchParams({ ownerUserId }).toString()}` : ''
-    return emptyRequest<UploadedApk[]>(`/apk-uploads${query}`)
+    return emptyRequest(`/apk-uploads${query}`, z.array(uploadedApkSchema))
   },
 
   listChoices(ownerUserId: string) {
-    return emptyRequest<ApkChoice[]>(`/apk-uploads/choices?${new URLSearchParams({ ownerUserId })}`)
+    return emptyRequest(`/apk-uploads/choices?${new URLSearchParams({ ownerUserId })}`, z.array(apkChoiceSchema))
   },
 
   listLibrary() {
-    return emptyRequest<ApkLibraryEntry[]>('/apk-uploads/library')
+    return emptyRequest('/apk-uploads/library', z.array(apkLibraryEntrySchema))
   },
 
   async findUploadedApk(id: string, ownerUserId: string): Promise<UploadedApk | null> {
@@ -57,7 +53,7 @@ export const orchestratorApkUploadsClient = {
     }
     const query = new URLSearchParams({ ownerUserId })
     try {
-      return await emptyRequest<UploadedApk>(`/apk-uploads/selection/${encodeURIComponent(id)}?${query}`)
+      return await emptyRequest(`/apk-uploads/selection/${encodeURIComponent(id)}?${query}`, uploadedApkSchema)
     } catch (error) {
       if (error instanceof OrchestratorRequestError && error.status === 409) return null
       throw error
@@ -65,7 +61,7 @@ export const orchestratorApkUploadsClient = {
   },
 
   mutateLibrary(input: ApkLibraryMutation) {
-    return jsonRequest<ApkLibraryMutationResult>('/apk-uploads/library', 'POST', input)
+    return jsonRequest('/apk-uploads/library', 'POST', input, apkLibraryMutationResultSchema)
   },
 
   lookupUploadedApk(sha256: string, ownerUserId?: string) {
@@ -73,6 +69,6 @@ export const orchestratorApkUploadsClient = {
       sha256,
       ...(ownerUserId ? { ownerUserId } : {})
     })
-    return emptyRequest<UploadedApk | null>(`/apk-uploads/lookup?${query.toString()}`)
+    return emptyRequest(`/apk-uploads/lookup?${query.toString()}`, uploadedApkSchema.nullable())
   }
 }

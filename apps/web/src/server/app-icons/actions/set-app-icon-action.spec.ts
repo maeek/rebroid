@@ -10,7 +10,11 @@ vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
   orchestratorAppCatalogClient: { getViewerRuntime: vi.fn() }
 }))
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => 'request-id' }))
-vi.mock('../store', () => ({ removeStoredAppIcon: vi.fn(), setInitialStoredAppIcon: vi.fn() }))
+vi.mock('../store', () => ({
+  maxAppIconRequestBytes: 2_797_568,
+  removeStoredAppIcon: vi.fn(),
+  setInitialStoredAppIcon: vi.fn()
+}))
 vi.mock('../shared', () => ({ revalidateAppIconPaths: vi.fn() }))
 
 it('requires ownership for both icon mutations, including administrators and stopped apps', async () => {

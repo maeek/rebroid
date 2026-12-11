@@ -101,22 +101,25 @@ it('returns a recoverable form conflict when the input revision changed during a
 })
 
 it('requires the current ready attachment for manual external runs', async () => {
+  const currentAttachment = '5f0c2a4e-8b9d-4c1e-9a7f-3d2b1c0e4f5a'
+  const staleAttachment = '0b7e6d5c-4a3b-4c2d-8e1f-9a8b7c6d5e4f'
   vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockRejectedValue(
     new OrchestratorRequestError('Unknown managed device', 404)
   )
   vi.mocked(externalDeviceClient.get).mockResolvedValue({
     ownerUserId: 'owner',
     transport: 'tcp',
-    connection: { state: 'ready', attachmentId: 'current' }
+    connection: { state: 'ready', attachmentId: currentAttachment }
   } as never)
   const run = (attachmentId?: string) => runAutomationAction('workflow', { targetDeviceId: 'target', attachmentId })
   await expect(run()).rejects.toMatchObject({ status: 409 })
-  await expect(run('old')).rejects.toMatchObject({ status: 409 })
+  await expect(run(staleAttachment)).rejects.toMatchObject({ status: 409 })
+  await expect(run('not-an-attachment')).rejects.toMatchObject({ status: 400, code: 'validation' })
   expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
-  await run('current')
+  await run(currentAttachment)
   expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', {
     targetDeviceId: 'target',
-    attachmentId: 'current'
+    attachmentId: currentAttachment
   })
 })
 

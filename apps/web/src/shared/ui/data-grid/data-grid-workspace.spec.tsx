@@ -10,10 +10,7 @@ describe('DataGridWorkspace', () => {
   it('offers text filtering for a workspace without structured criteria', () => {
     render(
       <DataGridWorkspace
-        search=''
-        searchPlaceholder='Search related rows'
-        onSearchChange={() => undefined}
-        onSearch={() => undefined}
+        search={{ value: '', placeholder: 'Search related rows', onChange: () => undefined, onSubmit: () => undefined }}
       >
         <div>Grid content</div>
       </DataGridWorkspace>
@@ -28,10 +25,7 @@ describe('DataGridWorkspace', () => {
   it('announces a pending query without replacing rows or moving keyboard focus', () => {
     const workspace = (updating: boolean, row: string) => (
       <DataGridWorkspace
-        search=''
-        searchPlaceholder='Search rows'
-        onSearchChange={() => undefined}
-        onSearch={() => undefined}
+        search={{ value: '', placeholder: 'Search rows', onChange: () => undefined, onSubmit: () => undefined }}
         updating={updating}
       >
         <button type='button'>{row}</button>
@@ -55,11 +49,13 @@ describe('DataGridWorkspace', () => {
     const onSearch = vi.fn()
     const renderWorkspace = (appliedSearch: string) => (
       <DataGridWorkspace
-        search='typing'
-        appliedSearch={appliedSearch}
-        searchPlaceholder='Search rows'
-        onSearchChange={() => undefined}
-        onSearch={onSearch}
+        search={{
+          value: 'typing',
+          applied: appliedSearch,
+          placeholder: 'Search rows',
+          onChange: () => undefined,
+          onSubmit: onSearch
+        }}
       >
         <DataGridEmptyState title='No rows yet' />
       </DataGridWorkspace>
@@ -76,13 +72,8 @@ describe('DataGridWorkspace', () => {
   it('opens filters without replacing the grid and restores focus on dismissal', async () => {
     render(
       <DataGridWorkspace
-        search=''
-        searchPlaceholder='Search rows'
-        onSearchChange={() => undefined}
-        onSearch={() => undefined}
-        filters={<div>State filter</div>}
-        filterTitle='Filter rows'
-        onResetFilters={() => undefined}
+        search={{ value: '', placeholder: 'Search rows', onChange: () => undefined, onSubmit: () => undefined }}
+        filter={{ content: <div>State filter</div>, title: 'Filter rows', onReset: () => undefined }}
       >
         <div>Grid content</div>
       </DataGridWorkspace>
@@ -103,15 +94,13 @@ describe('DataGridWorkspace', () => {
     const onRemove = vi.fn()
     render(
       <DataGridWorkspace
-        search=''
-        searchPlaceholder='Search rows'
-        onSearchChange={() => undefined}
-        onSearch={() => undefined}
-        filters={<div>State filter</div>}
-        activeFilters={[{ id: 'state', label: 'State', value: 'running', onRemove }]}
-        onResetFilters={() => undefined}
-        selectedCount={2}
-        bulkActions={<button type='button'>Stop selected</button>}
+        search={{ value: '', placeholder: 'Search rows', onChange: () => undefined, onSubmit: () => undefined }}
+        filter={{
+          content: <div>State filter</div>,
+          active: [{ id: 'state', label: 'State', value: 'running', onRemove }],
+          onReset: () => undefined
+        }}
+        selection={{ count: 2, actions: <button type='button'>Stop selected</button> }}
       >
         <DataGridSelectionSlot />
         <div>Grid content</div>
@@ -129,12 +118,8 @@ describe('DataGridWorkspace', () => {
       const [selectedIds, setSelectedIds] = useState(new Set(['a']))
       return (
         <DataGridWorkspace
-          search=''
-          searchPlaceholder='Search rows'
-          onSearchChange={() => undefined}
-          onSearch={() => undefined}
-          selectedCount={selectedIds.size}
-          bulkActions={<button type='button'>Stop selected</button>}
+          search={{ value: '', placeholder: 'Search rows', onChange: () => undefined, onSubmit: () => undefined }}
+          selection={{ count: selectedIds.size, actions: <button type='button'>Stop selected</button> }}
         >
           <DataGrid
             columns={[{ accessorKey: 'name', header: 'Name' }]}

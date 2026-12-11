@@ -4,12 +4,16 @@ import { revalidatePath } from 'next/cache'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
+import { parseActionInput, userEditorInputSchema } from '@/server/auth/user-action-inputs'
+
+const profileInputSchema = userEditorInputSchema.pick({ avatarDataUrl: true }).required()
 
 export const updateCurrentProfileAction = async (input: { avatarDataUrl: string | null }) =>
   runSafeAction(
     async () => {
       const user = await getCurrentUser()
-      const updated = await userService.updateOwnProfile(user.id, { avatarDataUrl: input.avatarDataUrl })
+      const { avatarDataUrl } = parseActionInput(profileInputSchema, input)
+      const updated = await userService.updateOwnProfile(user.id, { avatarDataUrl })
       revalidatePath('/devices')
       return updated
     },

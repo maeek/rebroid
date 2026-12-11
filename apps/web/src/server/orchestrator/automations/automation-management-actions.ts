@@ -1,10 +1,10 @@
 'use server'
 
-import { maxWorkflowInputValueLength, workflowInputKeyPattern } from '@rebroid/core/automation/workflow-inputs'
 import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH, type AutomationYamlDraft } from '@rebroid/core/automation/yaml-draft'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
+import { parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { adHocAiRunPrompt, finalAiRunEvent } from '@/shared/model/ad-hoc-ai-run-events'
 import { readAutomationDraftStream } from '@/shared/model/automation-draft/read-automation-draft-stream'
@@ -17,9 +17,14 @@ import {
   requireAutomationUser,
   validatePermittedWorkflowYaml
 } from './action-helpers'
+import { aiModelSelection, automationId, workflowRevision, workflowSecretChanges, workflowYaml } from './action-input'
 import { orchestratorAutomationsClient } from './client'
 import { openWorkflowDraft } from './workflow-draft'
 import type { AutomationRunEvent, DraftAutomationYamlInput, SaveAutomationInput } from '@/shared/contracts/automation'
+
+const workflowTarget = z.object({ id: automationId })
+const optionalWorkflowTarget = z.object({ id: automationId.nullable() })
+const draftFromRunInput = z.strictObject({ runId: automationId, ...aiModelSelection })
 
 const draftFromStream = async (ownerUserId: string, input: DraftAutomationYamlInput): Promise<AutomationYamlDraft> => {
   const stream = await openWorkflowDraft(ownerUserId, input)
@@ -96,19 +101,14 @@ const promptFromAdHocRun = ({
   return `${context}\n${evidence}`.slice(0, AUTOMATION_DRAFT_PROMPT_MAX_LENGTH)
 }
 
-export const draftWorkflowFromAdHocRunAction = async ({
-  modelId,
-  providerId,
-  runId,
-  visionModelId,
-  visionProviderId
-}: {
+export const draftWorkflowFromAdHocRunAction = async (request: {
   runId: string
   providerId?: string
   modelId?: string
   visionProviderId?: string
   visionModelId?: string
 }) => {
+  const { modelId, providerId, runId, visionModelId, visionProviderId } = parseActionInput(draftFromRunInput, request)
   const user = await requireAutomationUser('automations:manage')
   assertAutomationPermission(user, 'automations:run')
   assertAutomationPermission(user, 'automations:run-ai')
@@ -148,21 +148,20 @@ export const draftWorkflowFromAdHocRunAction = async ({
   return draft
 }
 
-const saveWorkflowInput = z
-  .object({
-    yaml: z.string(),
-    inputRevision: z.number().int().nonnegative().optional(),
-    secretChanges: z
-      .record(z.string().regex(workflowInputKeyPattern), z.string().min(1).max(maxWorkflowInputValueLength).nullable())
-      .optional()
-  })
-  .strict()
+const saveWorkflowInput = z.strictObject({
+  yaml: workflowYaml,
+  inputRevision: workflowRevision.optional(),
+  secretChanges: workflowSecretChanges.optional()
+})
 
-export const saveAutomationAction = async (id: string | null, input: SaveAutomationInput) =>
+export const saveAutomationAction = async (workflowId: string | null, input: SaveAutomationInput) =>
   runSafeAction(
     async () => {
+      const { id } = parseActionInput(optionalWorkflowTarget, { id: workflowId })
+      const { yaml, ...bindings } = parseActionInput(saveWorkflowInput, input, {
+        fieldMessages: { yaml: 'Enter workflow YAML of up to 250,000 characters.' }
+      })
       const user = await requireAutomationUser('automations:manage')
-      const { yaml, ...bindings } = saveWorkflowInput.parse(input)
       const validation = await validatePermittedWorkflowYaml(user, yaml)
       if (!validation.valid || !validation.definition) {
         const message = validation.errors[0] ?? 'Automation YAML is invalid.'
@@ -186,9 +185,10 @@ export const saveAutomationAction = async (id: string | null, input: SaveAutomat
     { fallbackMessage: 'Could not save the workflow.', logLabel: 'saveAutomationAction failed' }
   )
 
-export const deleteAutomationAction = async (id: string) =>
+export const deleteAutomationAction = async (workflowId: string) =>
   runSafeAction(
     async () => {
+      const { id } = parseActionInput(workflowTarget, { id: workflowId })
       const user = await requireAutomationUser('automations:manage')
       const automation = await orchestratorAutomationsClient.remove(user.ownerUserId, id)
       revalidatePath('/automations')

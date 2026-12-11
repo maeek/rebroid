@@ -1,6 +1,7 @@
 'use server'
 
 import { runSafeAction } from '@/server/actions/safe-action'
+import { parseActionInput } from '@/server/actions/validated-action'
 import { cloneStoredAppIcon } from '@/server/app-icons/store'
 import { recordApplicationAudit } from '@/server/audit/application-event'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -10,10 +11,12 @@ import { revalidateApplicationDetail, revalidateApplicationList } from '../../..
 import { orchestratorAppCatalogClient } from '../../catalog-client'
 import { enforceRuntimeQuotas } from '../../resource-quota'
 import { requireApplicationPermissions, getAccessibleApplication } from '../common/action-helpers'
+import { applicationTarget } from '../common/action-input'
 
-export const requestApplicationCloneAction = async (id: string) =>
+export const requestApplicationCloneAction = async (applicationId: string) =>
   runSafeAction(
     async requestId => {
+      const { id } = parseActionInput(applicationTarget, { id: applicationId })
       if (!isApplicationId(id)) {
         throw new PublicActionError('Application not found.', { code: 'not_found', status: 404 })
       }

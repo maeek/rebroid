@@ -25,26 +25,28 @@ export const SearchMenuLogPreview = () => {
         <PageHeader title='Search, menus and logs' />
         <PageContent>
           <DataGridWorkspace
-            search={search}
-            searchPlaceholder='Search preview resources'
-            onSearchChange={setSearch}
-            onSearch={async value => {
-              await new Promise<void>(resolve => {
-                completeSearch.current = resolve
-              })
-              setAppliedSearch(value || 'All resources')
+            search={{
+              value: search,
+              placeholder: 'Search preview resources',
+              onChange: setSearch,
+              onSubmit: async value => {
+                await new Promise<void>(resolve => {
+                  completeSearch.current = resolve
+                })
+                setAppliedSearch(value || 'All resources')
+              }
             }}
-            filters={
-              <label className='flex items-center gap-2'>
-                <Checkbox
-                  checked={filtered}
-                  onCheckedChange={setFiltered}
-                />{' '}
-                Running resources
-              </label>
-            }
-            activeFilters={
-              filtered
+            filter={{
+              content: (
+                <label className='flex items-center gap-2'>
+                  <Checkbox
+                    checked={filtered}
+                    onCheckedChange={setFiltered}
+                  />{' '}
+                  Running resources
+                </label>
+              ),
+              active: filtered
                 ? [
                     { id: 'state', label: 'State', value: 'Running', onRemove: () => setFiltered(false) },
                     {
@@ -55,9 +57,9 @@ export const SearchMenuLogPreview = () => {
                     },
                     { id: 'image', label: 'Image', value: 'redroid:latest', onRemove: () => setFiltered(false) }
                   ]
-                : []
-            }
-            onResetFilters={() => setFiltered(false)}
+                : [],
+              onReset: () => setFiltered(false)
+            }}
           >
             <div
               data-testid='stable-results'
@@ -104,13 +106,12 @@ export const SearchMenuLogPreview = () => {
             surface='plain'
           >
             <LogsConsole
-              followOutput
+              output={{ follow: true, className: 'h-72' }}
+              statusBar={{ showCollectedAt: false }}
               log={{
                 collectedAt: '2026-11-14',
                 output: Array.from({ length: lines }, (_, index) => `Output line ${index + 1}`).join('\n')
               }}
-              outputClassName='h-72'
-              showCollectedAt={false}
               emptyMessage='Waiting for output'
               controls={
                 <Button

@@ -18,6 +18,7 @@ import {
   deleteAutomationTriggerAction
 } from '@/server/orchestrator/automations/automation-trigger-actions'
 import { orchestratorAutomationsClient as client } from '@/server/orchestrator/automations/client'
+import { apiRunReceiptSchema } from '@/server/orchestrator/automations/schemas'
 import { jsonRequest } from '@/server/orchestrator/request'
 import { actionData, scopedMethod, resource } from './operation'
 import type { AutomationRun } from '@/shared/contracts/automation'
@@ -227,12 +228,12 @@ export const workflowOperations = [
                 .update(canonical)
                 .digest('hex')
             }
-      return jsonRequest<{ id: string }>(`/automations/${params.id}/api-runs`, 'POST', {
-        ...input,
-        ...replay,
-        ownerUserId: actor.ownerUserId,
-        apiTokenId: actor.tokenId
-      })
+      return jsonRequest(
+        `/automations/${params.id}/api-runs`,
+        'POST',
+        { ...input, ...replay, ownerUserId: actor.ownerUserId, apiTokenId: actor.tokenId },
+        apiRunReceiptSchema
+      )
     }
   ),
   runsRead('/runs/{id}', 'Read run status', { response: runResponse }, async ({ actor, params }) => {

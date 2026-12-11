@@ -1,13 +1,29 @@
 'use server'
 
 import { runSafeAction } from '@/server/actions/safe-action'
+import { parseActionInput } from '@/server/actions/validated-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
 import { orchestratorAppRuntimeClient } from '../../runtime-client'
 import { assertCanManageApplicationFiles } from '../../runtime-file-access'
+import { applicationTarget, runtimeFileName, runtimeFilePath } from '../common/action-input'
 
-export const createApplicationRuntimeDirectoryAction = async (id: string, parentPath: string, name: string) =>
+const pathMessage = { message: 'Choose a file or folder inside /data with a valid name.' }
+const directoryInput = applicationTarget.extend({ parentPath: runtimeFilePath, name: runtimeFileName })
+const renameInput = applicationTarget.extend({ path: runtimeFilePath, name: runtimeFileName })
+const deleteInput = applicationTarget.extend({ path: runtimeFilePath })
+
+export const createApplicationRuntimeDirectoryAction = async (
+  applicationId: string,
+  requestedParentPath: string,
+  requestedName: string
+) =>
   runSafeAction(
     async () => {
+      const { id, parentPath, name } = parseActionInput(
+        directoryInput,
+        { id: applicationId, parentPath: requestedParentPath, name: requestedName },
+        pathMessage
+      )
       const { app, user } = await assertCanManageApplicationFiles(id)
       const result = await orchestratorAppRuntimeClient.createRuntimeDirectory(id, { parentPath, name }, user)
       recordApplicationAudit(
@@ -21,9 +37,18 @@ export const createApplicationRuntimeDirectoryAction = async (id: string, parent
     { fallbackMessage: 'Could not create the folder.', logLabel: 'createApplicationRuntimeDirectoryAction failed' }
   )
 
-export const renameApplicationRuntimeFileAction = async (id: string, path: string, name: string) =>
+export const renameApplicationRuntimeFileAction = async (
+  applicationId: string,
+  requestedPath: string,
+  requestedName: string
+) =>
   runSafeAction(
     async () => {
+      const { id, path, name } = parseActionInput(
+        renameInput,
+        { id: applicationId, path: requestedPath, name: requestedName },
+        pathMessage
+      )
       const { app, user } = await assertCanManageApplicationFiles(id)
       const result = await orchestratorAppRuntimeClient.renameRuntimeFile(id, { path, name }, user)
       recordApplicationAudit(
@@ -37,9 +62,10 @@ export const renameApplicationRuntimeFileAction = async (id: string, path: strin
     { fallbackMessage: 'Could not rename the item.', logLabel: 'renameApplicationRuntimeFileAction failed' }
   )
 
-export const deleteApplicationRuntimeFileAction = async (id: string, path: string) =>
+export const deleteApplicationRuntimeFileAction = async (applicationId: string, requestedPath: string) =>
   runSafeAction(
     async () => {
+      const { id, path } = parseActionInput(deleteInput, { id: applicationId, path: requestedPath }, pathMessage)
       const { app, user } = await assertCanManageApplicationFiles(id)
       const result = await orchestratorAppRuntimeClient.deleteRuntimeFile(id, path, user)
       recordApplicationAudit(

@@ -4,7 +4,6 @@ import {
   UsersDirectoryConflictError,
   writeUsersFileToDatabase
 } from '@/server/persistence/users-repository'
-import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 import { createViewerRevocationJob, finishViewerRevocation } from '@/server/users/viewer-revocation-job'
 import { defaultAccentColor } from '@/shared/model/theme/accent-color'
 import { administratorsGroupId } from '@/shared/permissions/effective-access'
@@ -122,22 +121,43 @@ export const mutateAdministratorUsersFile = async <Value>(
       }
     }
     const { value, affectedOwners } = await mutation(file, requireAdminManagement)
-    let revocation: ViewerRevocationJob | undefined
-    if (affectedOwners?.length) {
-      const signal = AbortSignal.timeout(20_000)
-      await Promise.all([
-        revokeViewerSessionsForUsers(affectedOwners, signal),
-        process.env.EXTERNAL_ADB_BROKER_SECRET
-          ? revokeViewerSessionsForUsers(affectedOwners, signal, 'external')
-          : undefined
-      ])
-      revocation = createViewerRevocationJob(affectedOwners, actor.requestId)
-    }
-    // Hashing passwords and revoking viewers can yield while a token is revoked.
+    // The pending revocation commits in the same transaction as the access change. Viewer grants and viewer
+    // authorization refuse an owner with a pending revocation, so the orchestrator call can run after the queue.
+    const revocation: ViewerRevocationJob | undefined = affectedOwners?.length
+      ? createViewerRevocationJob([...new Set(affectedOwners)], actor.requestId)
+      : undefined
+    // Hashing passwords can yield while a token is revoked.
     recheckApiActor()
     writeUsersFileToDatabase(file, revocation, base)
     return { value, revocation }
   })
+  // The queue is released before the orchestrator call. A failed call leaves the job for web maintenance to retry.
   const complete = !committed.revocation || (await finishViewerRevocation(committed.revocation))
   return { value: committed.value, viewerRevocation: complete ? ('complete' as const) : ('pending' as const) }
+}
+
+export type BulkItemResult<Value> =
+  { id: string; ok: true; value: Value } | { id: string; ok: false; error: PublicActionError }
+
+/**
+ * Applies one change per id inside a single directory mutation, so N accounts take one queue entry and one write.
+ * `apply` must refuse an item with a PublicActionError before it changes the file; the other items still commit.
+ */
+export const settleEachInDirectory = async <Value>(
+  ids: readonly string[],
+  apply: (id: string) => AdministratorMutationResult<Value> | Promise<AdministratorMutationResult<Value>>
+): Promise<AdministratorMutationResult<BulkItemResult<Value>[]>> => {
+  const results: BulkItemResult<Value>[] = []
+  const affectedOwners = new Set<string>()
+  for (const id of ids) {
+    try {
+      const { value, affectedOwners: owners = [] } = await apply(id)
+      owners.forEach(owner => affectedOwners.add(owner))
+      results.push({ id, ok: true, value })
+    } catch (error) {
+      if (!(error instanceof PublicActionError)) throw error
+      results.push({ id, ok: false, error })
+    }
+  }
+  return { value: results, affectedOwners: [...affectedOwners] }
 }

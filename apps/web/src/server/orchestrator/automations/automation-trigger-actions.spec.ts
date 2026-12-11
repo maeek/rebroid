@@ -2,16 +2,22 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
-import { updateAutomationTriggerAction } from './automation-trigger-actions'
+import { createAutomationTriggerAction, updateAutomationTriggerAction } from './automation-trigger-actions'
 import { orchestratorAutomationsClient } from './client'
-import type { Automation, AutomationTrigger } from '@/shared/contracts/automation'
+import type { Automation, AutomationTrigger, SaveAutomationTriggerInput } from '@/shared/contracts/automation'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('../applications/catalog-client', () => ({ orchestratorAppCatalogClient: { getViewerRuntime: vi.fn() } }))
 vi.mock('./client', () => ({
-  orchestratorAutomationsClient: { getTrigger: vi.fn(), get: vi.fn(), listCommands: vi.fn(), updateTrigger: vi.fn() }
+  orchestratorAutomationsClient: {
+    getTrigger: vi.fn(),
+    get: vi.fn(),
+    listCommands: vi.fn(),
+    createTrigger: vi.fn(),
+    updateTrigger: vi.fn()
+  }
 }))
 
 beforeEach(() => {
@@ -64,4 +70,31 @@ it('preserves explicit profile clears and audits only fields sent to the orchest
       details: { fields: ['profileMode', 'profileName'] }
     })
   )
+})
+
+it('rejects malformed schedules before authorizing, reading the workflow or saving', async () => {
+  const input = {
+    name: 'Daily',
+    automationId: 'workflow',
+    targetDeviceId: 'app',
+    triggerType: 'schedule',
+    triggerConfig: { cronExpression: '0 9 * * *', inputs: { __proto__x: 'value' }, shell: 'reboot' }
+  } as unknown as SaveAutomationTriggerInput
+  await expect(createAutomationTriggerAction(input)).resolves.toMatchObject({
+    ok: false,
+    error: {
+      code: 'validation',
+      fieldErrors: {
+        'triggerConfig.inputs.__proto__x': [expect.any(String)],
+        'triggerConfig.shell': ['Remove this unsupported field.']
+      }
+    }
+  })
+  await expect(
+    updateAutomationTriggerAction('trigger', { triggerConfig: { cronExpression: 'x'.repeat(121) } })
+  ).resolves.toMatchObject({ ok: false, error: { code: 'validation' } })
+  expect(getCurrentUserContext).not.toHaveBeenCalled()
+  expect(orchestratorAutomationsClient.getTrigger).not.toHaveBeenCalled()
+  expect(orchestratorAutomationsClient.createTrigger).not.toHaveBeenCalled()
+  expect(orchestratorAutomationsClient.updateTrigger).not.toHaveBeenCalled()
 })

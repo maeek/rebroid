@@ -1,52 +1,55 @@
+import { z } from 'zod'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, requestVoid } from '../request'
-import type {
-  AutomationAiModelCatalogProvider,
-  AutomationAiProvider,
-  AutomationAiProviderHealth,
-  AutomationAiProviderModel,
-  AutomationAiProviderModelDownload,
-  AutomationAiProviderRemoteModel
-} from '@/shared/contracts/ai-provider'
-import type { FeatureFlagManifest, UpdateFeatureFlags } from '@/shared/contracts/feature-flags'
-import type { OrchestratorSettingsResponse } from '@/shared/contracts/ui-settings'
+import {
+  aiModelCatalogProviderSchema,
+  aiProviderHealthSchema,
+  aiProviderModelDownloadSchema,
+  aiProviderModelSchema,
+  aiProviderRemoteModelSchema,
+  aiProviderSchema,
+  featureFlagManifestSchema,
+  orchestratorSettingsSchema
+} from './schemas'
+import type { AutomationAiProvider, AutomationAiProviderModel } from '@/shared/contracts/ai-provider'
+import type { UpdateFeatureFlags } from '@/shared/contracts/feature-flags'
 import type { RuntimeUiSettingsPatch } from '@/shared/model/settings/orchestrator-ui-settings'
 
 export const orchestratorSettingsClient = {
   getSettings() {
-    return emptyRequest<OrchestratorSettingsResponse>('/settings')
+    return emptyRequest('/settings', orchestratorSettingsSchema)
   },
 
   updateSettings(input: Omit<RuntimeUiSettingsPatch, 'removeDataOnDelete'>) {
-    return jsonRequest<OrchestratorSettingsResponse>('/settings', 'PATCH', input)
+    return jsonRequest('/settings', 'PATCH', input, orchestratorSettingsSchema)
   },
 
   resetSettings() {
-    return emptyRequest<OrchestratorSettingsResponse>('/settings/reset', { method: 'POST' })
+    return emptyRequest('/settings/reset', orchestratorSettingsSchema, { method: 'POST' })
   },
 
   getFeatures() {
-    return emptyRequest<FeatureFlagManifest>('/features')
+    return emptyRequest('/features', featureFlagManifestSchema)
   },
 
   updateFeatures(input: UpdateFeatureFlags) {
-    return jsonRequest<FeatureFlagManifest>('/features', 'PATCH', input)
+    return jsonRequest('/features', 'PATCH', input, featureFlagManifestSchema)
   },
 
   listAiProviders(signal?: AbortSignal) {
-    return emptyRequest<AutomationAiProvider[]>('/settings/ai-providers', { signal })
+    return emptyRequest('/settings/ai-providers', z.array(aiProviderSchema), { signal })
   },
 
   createAiProvider(input: AutomationAiProvider) {
-    return jsonRequest<AutomationAiProvider>('/settings/ai-providers', 'POST', input)
+    return jsonRequest('/settings/ai-providers', 'POST', input, aiProviderSchema)
   },
 
   checkAiProviderCandidateHealth(input: AutomationAiProvider) {
-    return jsonRequest<AutomationAiProviderHealth>('/settings/ai-providers/health', 'POST', input)
+    return jsonRequest('/settings/ai-providers/health', 'POST', input, aiProviderHealthSchema)
   },
 
   updateAiProvider(providerId: string, input: Partial<AutomationAiProvider>) {
-    return jsonRequest<AutomationAiProvider>(`/settings/ai-providers/${encodePathSegment(providerId)}`, 'PATCH', input)
+    return jsonRequest(`/settings/ai-providers/${encodePathSegment(providerId)}`, 'PATCH', input, aiProviderSchema)
   },
 
   deleteAiProvider(providerId: string) {
@@ -58,46 +61,52 @@ export const orchestratorSettingsClient = {
     if (modelId) params.set('modelId', modelId)
     if (role) params.set('role', role)
     const query = params.size > 0 ? `?${params.toString()}` : ''
-    return emptyRequest<AutomationAiProviderHealth>(
-      `/settings/ai-providers/${encodePathSegment(providerId)}/health${query}`
+    return emptyRequest(
+      `/settings/ai-providers/${encodePathSegment(providerId)}/health${query}`,
+      aiProviderHealthSchema
     )
   },
 
   listAiProviderRemoteModels(providerId: string) {
-    return emptyRequest<AutomationAiProviderRemoteModel[]>(
-      `/settings/ai-providers/${encodePathSegment(providerId)}/remote-models`
+    return emptyRequest(
+      `/settings/ai-providers/${encodePathSegment(providerId)}/remote-models`,
+      z.array(aiProviderRemoteModelSchema)
     )
   },
 
   createAiProviderModel(providerId: string, input: AutomationAiProviderModel) {
-    return jsonRequest<AutomationAiProviderModel>(
+    return jsonRequest(
       `/settings/ai-providers/${encodePathSegment(providerId)}/models`,
       'POST',
-      input
+      input,
+      aiProviderModelSchema
     )
   },
 
   downloadAiProviderModel(providerId: string, input: { modelId: string; label?: string }) {
-    return jsonRequest<AutomationAiProviderModelDownload>(
+    return jsonRequest(
       `/settings/ai-providers/${encodePathSegment(providerId)}/models/download`,
       'POST',
-      input
+      input,
+      aiProviderModelDownloadSchema
     )
   },
 
   listActiveAiProviderModelDownloads(providerId: string) {
-    return emptyRequest<AutomationAiProviderModelDownload[]>(
-      `/settings/ai-providers/${encodePathSegment(providerId)}/models/downloads`
+    return emptyRequest(
+      `/settings/ai-providers/${encodePathSegment(providerId)}/models/downloads`,
+      z.array(aiProviderModelDownloadSchema)
     )
   },
 
   getAiProviderModelDownload(providerId: string, downloadId: string) {
-    return emptyRequest<AutomationAiProviderModelDownload>(
-      `/settings/ai-providers/${encodePathSegment(providerId)}/models/downloads/${encodePathSegment(downloadId)}`
+    return emptyRequest(
+      `/settings/ai-providers/${encodePathSegment(providerId)}/models/downloads/${encodePathSegment(downloadId)}`,
+      aiProviderModelDownloadSchema
     )
   },
 
   listAiModelCatalog() {
-    return emptyRequest<AutomationAiModelCatalogProvider[]>('/settings/ai-model-catalog')
+    return emptyRequest('/settings/ai-model-catalog', z.array(aiModelCatalogProviderSchema))
   }
 }

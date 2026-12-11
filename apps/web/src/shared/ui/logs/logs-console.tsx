@@ -112,28 +112,48 @@ const lineGrid = (lineNumbers: boolean, timestamps: boolean) => {
   return 'grid-cols-[minmax(0,1fr)]'
 }
 
+/** The Refresh button and its confirmation. */
+export type LogsConsoleRefresh = {
+  refreshing?: boolean
+  onRefresh?: () => void
+  disabled?: boolean
+  /** Enables the success confirmation after a refresh the user requested. */
+  result?: RefreshResult
+}
+
+/** How the log output is shown and saved. */
+export type LogsConsoleOutput = {
+  label?: string
+  className?: string
+  follow?: boolean
+  lineNumbers?: boolean
+  /** File name for the Download button. */
+  downloadName?: string
+}
+
+/** The status bar under the output. */
+export type LogsConsoleStatusBar = {
+  /** Marks the output as updating on its own, with a live dot in the status bar. */
+  live?: boolean
+  /** Text before the line count in the status bar, such as how often it updates. */
+  status?: ReactNode
+  /** Text at the end of the status bar. Defaults to when the log was collected. */
+  detail?: ReactNode
+  showCollectedAt?: boolean
+  collectedAtPrefix?: string
+  formatCollectedAt?: (value: string) => string
+}
+
 export const LogsConsole = ({
   loading = false,
   controls,
   filters,
   log,
-  isRefreshing = false,
-  onRefresh,
-  refreshDisabled = false,
-  refreshResult,
   emptyMessage,
-  collectedAtPrefix = 'Collected',
-  formatCollectedAt,
   className,
-  outputClassName,
-  followOutput = false,
-  outputLabel = 'Log output',
-  showCollectedAt = true,
-  downloadName = 'logs.txt',
-  lineNumbers = true,
-  live = false,
-  status,
-  detail
+  refresh = {},
+  output = {},
+  statusBar = {}
 }: {
   loading?: boolean
   /** Controls at the start of the toolbar, such as Follow. */
@@ -141,29 +161,33 @@ export const LogsConsole = ({
   /** Controls after the search, such as a time window or line count. */
   filters?: ReactNode
   log?: LogsConsoleEntry
-  isRefreshing?: boolean
-  onRefresh?: () => void
-  refreshDisabled?: boolean
-  /** Enables the success confirmation after a refresh the user requested. */
-  refreshResult?: RefreshResult
   emptyMessage: string
-  collectedAtPrefix?: string
-  formatCollectedAt?: (value: string) => string
   className?: string
-  outputClassName?: string
-  followOutput?: boolean
-  outputLabel?: string
-  showCollectedAt?: boolean
-  /** File name for the Download button. */
-  downloadName?: string
-  lineNumbers?: boolean
-  /** Marks the output as updating on its own, with a live dot in the status bar. */
-  live?: boolean
-  /** Text before the line count in the status bar, such as how often it updates. */
-  status?: ReactNode
-  /** Text at the end of the status bar. Defaults to when the log was collected. */
-  detail?: ReactNode
+  refresh?: LogsConsoleRefresh
+  output?: LogsConsoleOutput
+  statusBar?: LogsConsoleStatusBar
 }) => {
+  const {
+    refreshing: isRefreshing = false,
+    onRefresh,
+    disabled: refreshDisabled = false,
+    result: refreshResult
+  } = refresh
+  const {
+    label: outputLabel = 'Log output',
+    className: outputClassName,
+    follow: followOutput = false,
+    lineNumbers = true,
+    downloadName = 'logs.txt'
+  } = output
+  const {
+    live = false,
+    status,
+    detail,
+    showCollectedAt = true,
+    collectedAtPrefix = 'Collected',
+    formatCollectedAt
+  } = statusBar
   const lines = useMemo(() => toConsoleLines(log), [log])
   const hasStreams = Boolean(log?.entries?.length)
   const hasTimestamps = useMemo(() => lines.some(line => line.timestamp), [lines])
@@ -389,7 +413,7 @@ export const LogsConsole = ({
           aria-label={outputLabel}
           tabIndex={loading ? undefined : 0}
           className={cn(
-            'min-h-0 flex-1 overflow-auto py-2.5 font-mono text-[0.8125rem] leading-[1.3125rem] outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset',
+            'min-h-0 flex-1 overflow-auto py-2.5 font-mono text-code outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset',
             outputClassName,
             wrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'
           )}

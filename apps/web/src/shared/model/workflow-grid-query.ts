@@ -1,0 +1,37 @@
+import { firstSearchParamValue, paginationFromSearchParams, validatedSearchParam } from '@/shared/model/search-params'
+import type {
+  AutomationsGridQuery,
+  AutomationLastStatus,
+  AutomationRunStatus,
+  AutomationRunTrigger,
+  WorkflowRunHistoryQuery
+} from '@/shared/contracts/automation'
+
+export type WorkflowGridSearchParams = Record<string, string | string[] | undefined>
+
+const statuses = new Set<AutomationLastStatus>(['never_run', 'running', 'success', 'failed'])
+const lastRuns = new Set<NonNullable<AutomationsGridQuery['lastRun']>>(['all', 'never', '7d', '30d', '90d'])
+
+export const workflowGridQueryFromSearchParams = (searchParams: WorkflowGridSearchParams) =>
+  ({
+    ...paginationFromSearchParams(searchParams),
+    q: firstSearchParamValue(searchParams.q)?.trim() || undefined,
+    tag: firstSearchParamValue(searchParams.tag)?.trim() || undefined,
+    targetDeviceId: firstSearchParamValue(searchParams.targetDeviceId)?.trim() || undefined,
+    status: validatedSearchParam(searchParams.status, statuses),
+    lastRun: validatedSearchParam(searchParams.lastRun, lastRuns),
+    sort: firstSearchParamValue(searchParams.sort)?.trim() || undefined
+  }) satisfies AutomationsGridQuery
+
+const runStatuses = new Set<AutomationRunStatus>(['queued', 'running', 'success', 'failed', 'canceled'])
+const runSources = new Set<AutomationRunTrigger>(['manual', 'schedule', 'webhook', 'api'])
+
+// Run history loads further pages by cursor, so the server always renders the first page.
+export const historyQueryFromSearchParams = (params: WorkflowGridSearchParams): WorkflowRunHistoryQuery => ({
+  pageSize: paginationFromSearchParams({ ...params, pageSize: params.pageSize ?? '50' }).pageSize,
+  q: firstSearchParamValue(params.q)?.trim().slice(0, 200) || undefined,
+  sort: firstSearchParamValue(params.sort)?.slice(0, 200) || undefined,
+  targetDeviceId: firstSearchParamValue(params.targetDeviceId)?.slice(0, 120) || undefined,
+  status: validatedSearchParam(params.status, runStatuses),
+  trigger: validatedSearchParam(params.trigger, runSources)
+})

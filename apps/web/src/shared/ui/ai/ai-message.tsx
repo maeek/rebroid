@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { normalizePublicAiText } from '@rebroid/core/automation/ai-public-text'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { cn } from '@/lib/utils'
+import { normalizePublicAiText } from './public-ai-text'
 
 export const AiUserMessage = ({ children }: { children: ReactNode }) => (
   <div

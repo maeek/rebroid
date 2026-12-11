@@ -3,6 +3,7 @@
 import { runSafeAction } from '@/server/actions/safe-action'
 import { recordAuditEvent } from '@/server/audit/events'
 import { userService } from '@/server/auth/user'
+import { createGroupInputSchema, parseActionInput } from '@/server/auth/user-action-inputs'
 import { requireAdminUser, revalidateUsersPage } from '../shared'
 import type { CreateUserGroupInput } from '@/shared/contracts/auth-user'
 
@@ -10,7 +11,10 @@ export const createUserGroupAction = async (input: CreateUserGroupInput) =>
   runSafeAction(
     async requestId => {
       const admin = await requireAdminUser()
-      const group = await userService.createGroup(input, { identity: admin.identity, requestId })
+      const group = await userService.createGroup(parseActionInput(createGroupInputSchema, input), {
+        identity: admin.identity,
+        requestId
+      })
       recordAuditEvent({
         actorUserId: admin.id,
         actorLabel: admin.name || admin.username || admin.id,

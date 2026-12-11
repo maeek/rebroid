@@ -1,19 +1,25 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
+import { parseActionInput } from '@/server/actions/validated-action'
 import {
   assertAutomationPermission,
   requireRunnableWorkflow,
   recordAutomationAudit,
   requireAutomationUser
 } from './action-helpers'
+import { automationId, createTriggerInput, updateTriggerInput } from './action-input'
 import { orchestratorAutomationsClient } from './client'
 import type { SaveAutomationTriggerInput } from '@/shared/contracts/automation'
 
-export const createAutomationTriggerAction = async (input: SaveAutomationTriggerInput) =>
+const triggerTarget = z.object({ id: automationId })
+
+export const createAutomationTriggerAction = async (request: SaveAutomationTriggerInput) =>
   runSafeAction(
     async () => {
+      const input = parseActionInput(createTriggerInput, request)
       const user = await requireAutomationUser('automations:manage')
       await requireRunnableWorkflow(user, input.automationId, input)
       const trigger = await orchestratorAutomationsClient.createTrigger(user.ownerUserId, input)
@@ -27,9 +33,11 @@ export const createAutomationTriggerAction = async (input: SaveAutomationTrigger
     { fallbackMessage: 'Could not create the trigger.', logLabel: 'createAutomationTriggerAction' }
   )
 
-export const updateAutomationTriggerAction = async (id: string, input: Partial<SaveAutomationTriggerInput>) =>
+export const updateAutomationTriggerAction = async (triggerId: string, request: Partial<SaveAutomationTriggerInput>) =>
   runSafeAction(
     async () => {
+      const { id } = parseActionInput(triggerTarget, { id: triggerId })
+      const input = parseActionInput(updateTriggerInput, request)
       const user = await requireAutomationUser('automations:manage')
       const current = await orchestratorAutomationsClient.getTrigger(user.ownerUserId, id)
       const patch = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined))
@@ -45,9 +53,10 @@ export const updateAutomationTriggerAction = async (id: string, input: Partial<S
     { fallbackMessage: 'Could not update the trigger.', logLabel: 'updateAutomationTriggerAction' }
   )
 
-export const deleteAutomationTriggerAction = async (id: string) =>
+export const deleteAutomationTriggerAction = async (triggerId: string) =>
   runSafeAction(
     async () => {
+      const { id } = parseActionInput(triggerTarget, { id: triggerId })
       const user = await requireAutomationUser('automations:manage')
       const trigger = await orchestratorAutomationsClient.removeTrigger(user.ownerUserId, id)
       revalidatePath('/automations/triggers')
@@ -57,9 +66,10 @@ export const deleteAutomationTriggerAction = async (id: string) =>
     { fallbackMessage: 'Could not delete the trigger.', logLabel: 'deleteAutomationTriggerAction' }
   )
 
-export const runAutomationTriggerAction = async (id: string) =>
+export const runAutomationTriggerAction = async (triggerId: string) =>
   runSafeAction(
     async () => {
+      const { id } = parseActionInput(triggerTarget, { id: triggerId })
       const user = await requireAutomationUser('automations:run')
       const trigger = await orchestratorAutomationsClient.getTrigger(user.ownerUserId, id)
       if (trigger.triggerConfig.startPolicy !== 'require-running')

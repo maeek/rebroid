@@ -2,7 +2,9 @@
 
 import { applyRedroidDefaultContainerArgs } from '@rebroid/core/android/redroid-runtime'
 import { allowsBroadInternetAccess } from '@rebroid/core/firewall/policy'
+import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
+import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import {
@@ -27,7 +29,14 @@ import {
   sanitizeAndroidApplicationForUser
 } from '../../safety'
 import { requireApplicationPermissions, getAccessibleApplication } from '../common/action-helpers'
-import { toCreateApplicationError, toUpdateApplicationError } from './create-application-error'
+import { applicationTarget, createApplicationInput, updateApplicationInput } from '../common/action-input'
+import { toCreateApplicationError, toUpdateApplicationError, validationMessages } from './create-application-error'
+
+const settingsInputOptions = {
+  message: 'Review the highlighted fields and try again.',
+  fieldMessages: validationMessages
+}
+const apkUpdateInput = z.object({ id: actionId, uploadedApkId: actionId })
 
 const assertCanChangeResources = (
   user: Awaited<ReturnType<typeof getCurrentUserContext>>,
@@ -109,9 +118,11 @@ const assertCanConfigureCreateNetworkPolicy = (
   }
 }
 
-export const updateApplicationAction = async (id: string, input: UpdateAndroidApplicationInput) =>
+export const updateApplicationAction = async (applicationId: string, requested: UpdateAndroidApplicationInput) =>
   runSafeAction(
     async () => {
+      const { id } = parseActionInput(applicationTarget, { id: applicationId })
+      const input = parseActionInput(updateApplicationInput, requested, settingsInputOptions)
       const { user } = await getAccessibleApplication(id, {
         authorize(actor) {
           assertCanChangeResources(actor, input)
@@ -144,9 +155,10 @@ export const updateApplicationAction = async (id: string, input: UpdateAndroidAp
   )
 
 // The former action returned a bare app. Use a distinct action name for the operation result.
-export const submitCreateApplicationAction = async (input: CreateApplicationActionInput) =>
+export const submitCreateApplicationAction = async (requested: CreateApplicationActionInput) =>
   runSafeAction(
     async requestId => {
+      const input = parseActionInput(createApplicationInput, requested, settingsInputOptions)
       const user = await getCurrentUserContext()
       if (!hasPermission(user.permissions, 'applications:create')) {
         throw new PublicActionError('You do not have permission to create applications.', {
@@ -211,8 +223,9 @@ export const submitCreateApplicationAction = async (input: CreateApplicationActi
     }
   )
 
-export const updateApkAction = async (id: string, uploadedApkId: string) =>
+export const updateApkAction = async (applicationId: string, apkId: string) =>
   runSafeAction(async () => {
+    const { id, uploadedApkId } = parseActionInput(apkUpdateInput, { id: applicationId, uploadedApkId: apkId })
     const { user } = await getAccessibleApplication(
       id,
       requireApplicationPermissions('You do not have permission to update APKs.', 'applications:update-apk')

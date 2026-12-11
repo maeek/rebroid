@@ -1,12 +1,15 @@
+import { z } from 'zod'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, request } from '../request'
-import type {
-  DisplaySidecarSession,
-  OrchestratorHealth,
-  DockerMetricsSnapshot,
-  ServiceHealth
-} from '@/shared/contracts/diagnostics'
-import type { SystemResourceCapacity, SystemResources } from '@/shared/contracts/system-resources'
+import {
+  displaySidecarSessionSchema,
+  dockerMetricsSnapshotSchema,
+  orchestratorHealthSchema,
+  serviceHealthSchema,
+  systemResourceCapacitySchema,
+  systemResourcesSchema
+} from './schemas'
+import type { ServiceHealth } from '@/shared/contracts/diagnostics'
 
 const externalViewerSessions = '/devices/external/viewer-sessions'
 
@@ -19,41 +22,41 @@ const withoutEmbeddedLogs = (health: ServiceHealth): ServiceHealth => {
 
 export const orchestratorDiagnosticsClient = {
   healthSummary(signal?: AbortSignal) {
-    return emptyRequest<OrchestratorHealth>('/diagnostics/summary', { signal })
+    return emptyRequest('/diagnostics/summary', orchestratorHealthSchema, { signal })
   },
 
   dockerMetrics() {
-    return emptyRequest<DockerMetricsSnapshot>('/metrics/docker')
+    return emptyRequest('/metrics/docker', dockerMetricsSnapshotSchema)
   },
 
   async displaySidecarHealth() {
-    return withoutEmbeddedLogs(await request<ServiceHealth>('/platform/display-sidecar/health'))
+    return withoutEmbeddedLogs(await request('/platform/display-sidecar/health', undefined, serviceHealthSchema))
   },
 
   async repairDisplaySidecar() {
     return withoutEmbeddedLogs(
-      await request<ServiceHealth>('/platform/display-sidecar/repair', { method: 'POST', timeoutMs: 90_000 })
+      await request('/platform/display-sidecar/repair', { method: 'POST', timeoutMs: 90_000 }, serviceHealthSchema)
     )
   },
 
   listDisplaySidecarSessions(provider: 'managed' | 'external' = 'managed') {
     const path = provider === 'external' ? externalViewerSessions : '/platform/display-sidecar/sessions'
-    return emptyRequest<DisplaySidecarSession[]>(path)
+    return emptyRequest(path, z.array(displaySidecarSessionSchema))
   },
 
   releaseDisplaySidecarSession(id: string, signal?: AbortSignal, external = false) {
     const path = external ? externalViewerSessions : '/platform/display-sidecar/sessions'
-    return emptyRequest<DisplaySidecarSession>(`${path}/${encodePathSegment(id)}`, {
+    return emptyRequest(`${path}/${encodePathSegment(id)}`, displaySidecarSessionSchema, {
       method: 'DELETE',
       signal
     })
   },
 
   getSystemResources() {
-    return emptyRequest<SystemResources>('/platform/system-resources')
+    return emptyRequest('/platform/system-resources', systemResourcesSchema)
   },
 
   getSystemResourceCapacity() {
-    return emptyRequest<SystemResourceCapacity>('/platform/system-resources/capacity')
+    return emptyRequest('/platform/system-resources/capacity', systemResourceCapacitySchema)
   }
 }

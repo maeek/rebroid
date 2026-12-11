@@ -39,7 +39,7 @@ describe('application detail refresh', () => {
 
   it('uses the authorized revision and redacts the lifecycle projection', async () => {
     const response = await refresh()
-    const [path, init] = vi.mocked(emptyRequest).mock.calls[0]
+    const [path, , init] = vi.mocked(emptyRequest).mock.calls[0]
     expect(path).toBe(`/devices/${id}/detail?revision=${revision}`)
     expect(init?.signal).toBeInstanceOf(AbortSignal)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
@@ -51,7 +51,7 @@ describe('application detail refresh', () => {
 
   it('refreshes configuration after the backend-detail permission changes', async () => {
     expect((await refresh(`${revision}.1`)).status).toBe(200)
-    expect(emptyRequest).toHaveBeenCalledWith(`/devices/${id}/detail`, expect.anything())
+    expect(emptyRequest).toHaveBeenCalledWith(`/devices/${id}/detail`, expect.anything(), expect.anything())
   })
 
   it('rejects an expired account or a changed owner', async () => {

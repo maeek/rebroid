@@ -1,14 +1,28 @@
 'use server'
 
+import { z } from 'zod'
+import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../current-user'
 import { revalidateOrchestratorSettingsPage } from '../shared'
+import { aiModelRole, aiProviderInput, aiProviderModelInput, featureFlagsInput, providerTarget } from './action-input'
 import { orchestratorSettingsClient } from './client'
 import type { AutomationAiProvider, AutomationAiProviderModel } from '@/shared/contracts/ai-provider'
 import type { UpdateFeatureFlags } from '@/shared/contracts/feature-flags'
+
+const providerUpdateInput = providerTarget.extend({ input: aiProviderInput.partial() })
+const providerHealthInput = providerTarget.extend({
+  modelId: z.string().max(120).optional(),
+  role: aiModelRole.optional()
+})
+const modelCreateInput = providerTarget.extend({ input: aiProviderModelInput })
+const modelDownloadInput = providerTarget.extend({
+  input: z.strictObject({ modelId: z.string().min(1).max(120), label: z.string().max(160).optional() })
+})
+const modelDownloadTarget = providerTarget.extend({ downloadId: actionId })
 
 const requireAutomationAiRunUser = async () => {
   const user = await getCurrentUserContext()
@@ -23,7 +37,8 @@ export const getOrchestratorSettingsAction = async () => {
   return orchestratorSettingsClient.getSettings()
 }
 
-export const updateFeatureFlagsAction = async (input: UpdateFeatureFlags) => {
+export const updateFeatureFlagsAction = async (request: UpdateFeatureFlags) => {
+  const input = parseActionInput(featureFlagsInput, request)
   const admin = await requireAdmin()
   const before = await orchestratorSettingsClient.getFeatures()
   const result = await orchestratorSettingsClient.updateFeatures(input)
@@ -49,7 +64,8 @@ export const listAutomationAiProvidersAction = async () => {
   return orchestratorSettingsClient.listAiProviders()
 }
 
-export const createAutomationAiProviderAction = async (input: AutomationAiProvider) => {
+export const createAutomationAiProviderAction = async (request: AutomationAiProvider) => {
+  const input = parseActionInput(aiProviderInput, request)
   const admin = await requireAdmin()
   const result = await orchestratorSettingsClient.createAiProvider(input)
   recordAuditEvent({
@@ -64,12 +80,20 @@ export const createAutomationAiProviderAction = async (input: AutomationAiProvid
   return result
 }
 
-export const checkAutomationAiProviderCandidateHealthAction = async (input: AutomationAiProvider) => {
+export const checkAutomationAiProviderCandidateHealthAction = async (request: AutomationAiProvider) => {
+  const input = parseActionInput(aiProviderInput, request)
   await requireAdmin()
   return orchestratorSettingsClient.checkAiProviderCandidateHealth(input)
 }
 
-export const updateAutomationAiProviderAction = async (providerId: string, input: Partial<AutomationAiProvider>) => {
+export const updateAutomationAiProviderAction = async (
+  requestedProviderId: string,
+  request: Partial<AutomationAiProvider>
+) => {
+  const { providerId, input } = parseActionInput(providerUpdateInput, {
+    providerId: requestedProviderId,
+    input: request
+  })
   const admin = await requireAdmin()
   const result = await orchestratorSettingsClient.updateAiProvider(providerId, input)
   recordAuditEvent({
@@ -84,7 +108,8 @@ export const updateAutomationAiProviderAction = async (providerId: string, input
   return result
 }
 
-export const deleteAutomationAiProviderAction = async (providerId: string) => {
+export const deleteAutomationAiProviderAction = async (requestedProviderId: string) => {
+  const { providerId } = parseActionInput(providerTarget, { providerId: requestedProviderId })
   const admin = await requireAdmin()
   await orchestratorSettingsClient.deleteAiProvider(providerId)
   recordAuditEvent({
@@ -99,20 +124,30 @@ export const deleteAutomationAiProviderAction = async (providerId: string) => {
 }
 
 export const checkAutomationAiProviderHealthAction = async (
-  providerId: string,
-  modelId?: string,
-  role?: 'controller' | 'planner' | 'vision'
+  requestedProviderId: string,
+  requestedModelId?: string,
+  requestedRole?: 'controller' | 'planner' | 'vision'
 ) => {
+  const { providerId, modelId, role } = parseActionInput(providerHealthInput, {
+    providerId: requestedProviderId,
+    modelId: requestedModelId,
+    role: requestedRole
+  })
   await requireAutomationAiRunUser()
   return orchestratorSettingsClient.checkAiProviderHealth(providerId, modelId, role)
 }
 
-export const listAutomationAiProviderRemoteModelsAction = async (providerId: string) => {
+export const listAutomationAiProviderRemoteModelsAction = async (requestedProviderId: string) => {
+  const { providerId } = parseActionInput(providerTarget, { providerId: requestedProviderId })
   await requireAdmin()
   return orchestratorSettingsClient.listAiProviderRemoteModels(providerId)
 }
 
-export const createAutomationAiProviderModelAction = async (providerId: string, input: AutomationAiProviderModel) => {
+export const createAutomationAiProviderModelAction = async (
+  requestedProviderId: string,
+  request: AutomationAiProviderModel
+) => {
+  const { providerId, input } = parseActionInput(modelCreateInput, { providerId: requestedProviderId, input: request })
   const admin = await requireAdmin()
   const result = await orchestratorSettingsClient.createAiProviderModel(providerId, input)
   recordAuditEvent({
@@ -129,9 +164,13 @@ export const createAutomationAiProviderModelAction = async (providerId: string, 
 }
 
 export const downloadAutomationAiProviderModelAction = async (
-  providerId: string,
-  input: { modelId: string; label?: string }
+  requestedProviderId: string,
+  request: { modelId: string; label?: string }
 ) => {
+  const { providerId, input } = parseActionInput(modelDownloadInput, {
+    providerId: requestedProviderId,
+    input: request
+  })
   const admin = await requireAdmin()
   const result = await orchestratorSettingsClient.downloadAiProviderModel(providerId, input)
   recordAuditEvent({
@@ -147,7 +186,14 @@ export const downloadAutomationAiProviderModelAction = async (
   return result
 }
 
-export const getAutomationAiProviderModelDownloadAction = async (providerId: string, downloadId: string) => {
+export const getAutomationAiProviderModelDownloadAction = async (
+  requestedProviderId: string,
+  requestedDownloadId: string
+) => {
+  const { providerId, downloadId } = parseActionInput(modelDownloadTarget, {
+    providerId: requestedProviderId,
+    downloadId: requestedDownloadId
+  })
   await requireAdmin()
   return orchestratorSettingsClient.getAiProviderModelDownload(providerId, downloadId)
 }

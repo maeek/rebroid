@@ -15,7 +15,9 @@ describe('automation owner boundary', () => {
     expect(jsonRequest).not.toHaveBeenCalled()
     expect(emptyRequest).not.toHaveBeenCalled()
     await orchestratorPlatformClient.stopPlatformContainer('test/container')
-    expect(emptyRequest).toHaveBeenCalledWith('/platform/docker/containers/test%2Fcontainer/stop', { method: 'POST' })
+    expect(emptyRequest).toHaveBeenCalledWith('/platform/docker/containers/test%2Fcontainer/stop', expect.anything(), {
+      method: 'POST'
+    })
   })
   it('preserves the session owner in both grid queries', async () => {
     const input = { ownerUserId: 'victim', q: 'login' }
@@ -30,8 +32,8 @@ describe('automation owner boundary', () => {
   it('uses owner-scoped option endpoints for the trigger and run pickers', async () => {
     await client.listOptions('actor')
     await client.listRunnableOptions('actor')
-    expect(emptyRequest).toHaveBeenCalledWith('/automations/options?ownerUserId=actor')
-    expect(emptyRequest).toHaveBeenCalledWith('/automations/runnable/options?ownerUserId=actor')
+    expect(emptyRequest).toHaveBeenCalledWith('/automations/options?ownerUserId=actor', expect.anything())
+    expect(emptyRequest).toHaveBeenCalledWith('/automations/runnable/options?ownerUserId=actor', expect.anything())
   })
   it('preserves the trusted owner in creation and run bodies', async () => {
     await client.create('actor', { ownerUserId: 'victim', yaml: 'test' } as never)

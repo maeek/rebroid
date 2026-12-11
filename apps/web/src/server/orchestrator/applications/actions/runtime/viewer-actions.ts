@@ -1,8 +1,10 @@
 'use server'
 
+import { viewerCommands } from '@rebroid/core/android/viewer-control'
+import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
+import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
-import { PublicActionError } from '@/server/errors/public-action-error'
 import { getCurrentUserContext } from '../../../current-user'
 import { sanitizeScrcpySessionForUser } from '../../safety'
 import { orchestratorAppViewerClient } from '../../viewer-client'
@@ -13,11 +15,19 @@ import {
   requireOwnedRuntimeContext,
   ownedRuntimeControlMessage
 } from '../common/action-helpers'
+import { applicationTarget } from '../common/action-input'
 import type { ApplicationViewerControlCommand } from '@/shared/contracts/application'
 
-export const getScrcpySessionAction = async (id: string) =>
+const activityInput = applicationTarget.extend({ runtimeKey: z.string().regex(/^[a-f0-9]{64}$/) })
+const controlInput = applicationTarget.extend({
+  command: z.enum(viewerCommands) satisfies z.ZodType<ApplicationViewerControlCommand>
+})
+const surfaceInput = applicationTarget.extend({ surfaceId: actionId })
+
+export const getScrcpySessionAction = async (applicationId: string) =>
   runSafeAction(
     async () => {
+      const { id } = parseActionInput(applicationTarget, { id: applicationId })
       const { grant, user } = await issueViewerGrant(id, 'main', access =>
         orchestratorAppViewerClient.getScrcpySession(id, access)
       )
@@ -26,20 +36,26 @@ export const getScrcpySessionAction = async (id: string) =>
     { fallbackMessage: 'Could not open the live display session.', logLabel: 'Open display session' }
   )
 
-export const recordViewerActivityAction = async (id: string, runtimeKey: string) =>
+export const recordViewerActivityAction = async (applicationId: string, requestedRuntimeKey: string) =>
   runSafeAction(
     async () => {
+      const { id, runtimeKey } = parseActionInput(
+        activityInput,
+        { id: applicationId, runtimeKey: requestedRuntimeKey },
+        { message: 'Invalid viewer runtime.' }
+      )
       const user = await getCurrentUserContext()
       assertViewerRevocationComplete(user.ownerUserId)
-      if (typeof runtimeKey !== 'string' || !/^[a-f0-9]{64}$/.test(runtimeKey)) {
-        throw new PublicActionError('Invalid viewer runtime.', { code: 'validation', status: 400 })
-      }
       await orchestratorAppViewerClient.recordViewerActivity(id, user.ownerUserId, runtimeKey)
     },
     { fallbackMessage: 'Could not record viewer activity.', logLabel: 'Record viewer activity' }
   )
 
-export const sendApplicationViewerControlAction = async (id: string, command: ApplicationViewerControlCommand) => {
+export const sendApplicationViewerControlAction = async (
+  applicationId: string,
+  requestedCommand: ApplicationViewerControlCommand
+) => {
+  const { id, command } = parseActionInput(controlInput, { id: applicationId, command: requestedCommand })
   const { app, user } = await assertCanUseOwnedApplicationRuntime(
     id,
     ownedRuntimeControlMessage,
@@ -50,14 +66,16 @@ export const sendApplicationViewerControlAction = async (id: string, command: Ap
   return result
 }
 
-export const createApplicationVirtualDisplayAction = async (id: string) => {
+export const createApplicationVirtualDisplayAction = async (applicationId: string) => {
+  const { id } = parseActionInput(applicationTarget, { id: applicationId })
   const { grant } = await issueViewerGrant(id, 'virtual', access =>
     orchestratorAppViewerClient.createVirtualDisplay(id, access)
   )
   return grant
 }
 
-export const releaseApplicationVirtualDisplayAction = async (id: string, surfaceId: string) => {
+export const releaseApplicationVirtualDisplayAction = async (applicationId: string, requestedSurfaceId: string) => {
+  const { id, surfaceId } = parseActionInput(surfaceInput, { id: applicationId, surfaceId: requestedSurfaceId })
   await requireOwnedRuntimeContext(
     id,
     ownedRuntimeControlMessage,

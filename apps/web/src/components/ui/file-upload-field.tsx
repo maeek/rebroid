@@ -45,7 +45,7 @@ export const FileUploadField = ({
   if (pending && !preview) accessibleLabel = pendingLabel
   const statusText = pending ? [pendingLabel, displayFilename].filter(Boolean).join(' ') : displayFilename
   const status = (
-    <div className={cn('min-w-0 flex-1', preview && !previewActions && 'max-[379px]:self-end')}>
+    <div className={cn('min-w-0 flex-1', preview && !previewActions && 'max-xs:self-end')}>
       <Tooltip>
         <TooltipTrigger asChild>
           <span
@@ -83,7 +83,7 @@ export const FileUploadField = ({
     <MutationButton
       type='button'
       variant={preview ? 'ghost' : 'outline'}
-      className={preview ? 'max-[379px]:w-fit' : undefined}
+      className={preview ? 'max-xs:w-fit' : undefined}
       pending={pending}
       pendingLabel={buttonLabel}
       disabled={disabled}
@@ -131,12 +131,12 @@ export const FileUploadField = ({
             'grid min-h-20 min-w-0 items-center gap-2 rounded-panel p-2 sm:gap-3 sm:px-3',
             previewActions
               ? 'grid-cols-[auto_minmax(0,1fr)] @min-[24rem]/upload:grid-cols-[auto_minmax(0,1fr)_auto]'
-              : 'grid-cols-[auto_minmax(0,1fr)_auto] max-[379px]:grid-cols-[auto_minmax(0,1fr)] max-[379px]:gap-y-0'
+              : 'grid-cols-[auto_minmax(0,1fr)_auto] max-xs:grid-cols-[auto_minmax(0,1fr)] max-xs:gap-y-0'
           )}
         >
           <div
             data-slot='file-upload-preview'
-            className={cn(!previewActions && 'max-[379px]:row-span-2')}
+            className={cn(!previewActions && 'max-xs:row-span-2')}
             aria-hidden='true'
           >
             {preview}

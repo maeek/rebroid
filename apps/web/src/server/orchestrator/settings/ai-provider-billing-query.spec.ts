@@ -31,7 +31,9 @@ it('reads only from the orchestrator settings endpoint and returns only validate
   ])
   const request = incomingRequest()
   const response = await GET(request)
-  expect(emptyRequest).toHaveBeenCalledExactlyOnceWith('/settings/ai-providers', { signal: request.signal })
+  expect(emptyRequest).toHaveBeenCalledExactlyOnceWith('/settings/ai-providers', expect.anything(), {
+    signal: request.signal
+  })
   expect(response.headers.get('cache-control')).toBe('no-store')
   expect(await response.json()).toEqual({
     ok: true,

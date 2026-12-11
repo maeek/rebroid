@@ -2,6 +2,7 @@
 
 import { after } from 'next/server'
 import { runSafeAction } from '@/server/actions/safe-action'
+import { parseActionInput } from '@/server/actions/validated-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { runWebMaintenance } from '@/server/maintenance/web-maintenance'
@@ -19,6 +20,12 @@ import {
   getAccessibleApplication,
   ownedRuntimeControlMessage
 } from '../common/action-helpers'
+import {
+  applicationProfileName,
+  applicationTarget,
+  lifecycleActionOptions,
+  switchProfileInput
+} from '../common/action-input'
 import { requestTrackedApplicationDeletion } from './deletion-cleanup'
 import type { ApplicationPowerAcknowledgement, SwitchApplicationProfileInput } from '@/shared/contracts/application'
 
@@ -34,13 +41,21 @@ const refreshPages = (id: string, options?: LifecycleActionOptions) => {
   revalidateApplicationDetail(id)
 }
 
+const startInput = applicationTarget.extend({ requested: switchProfileInput })
+const optionsInput = applicationTarget.extend({ options: lifecycleActionOptions })
+const profileInput = applicationTarget.extend({ profileName: applicationProfileName })
+
 const assertValidApplicationId = (id: string) => {
   if (!isApplicationId(id)) throw new PublicActionError('Application not found.', { code: 'not_found', status: 404 })
 }
 
-export const requestApplicationStartAction = async (id: string, requested?: SwitchApplicationProfileInput) =>
+export const requestApplicationStartAction = async (
+  applicationId: string,
+  requestedProfile?: SwitchApplicationProfileInput
+) =>
   runSafeAction<ApplicationPowerAcknowledgement>(
     async () => {
+      const { id, requested } = parseActionInput(startInput, { id: applicationId, requested: requestedProfile })
       // An empty profile input, such as an API body of {}, starts the current profile.
       const input = requested?.profileMode !== undefined || requested?.profileName !== undefined ? requested : undefined
       assertValidApplicationId(id)
@@ -78,9 +93,10 @@ export const requestApplicationStartAction = async (id: string, requested?: Swit
     { fallbackMessage: 'Could not start app.' }
   )
 
-export const requestApplicationStopAction = async (id: string, options?: LifecycleActionOptions) =>
+export const requestApplicationStopAction = async (applicationId: string, requestedOptions?: LifecycleActionOptions) =>
   runSafeAction<ApplicationPowerAcknowledgement>(
     async () => {
+      const { id, options } = parseActionInput(optionsInput, { id: applicationId, options: requestedOptions })
       assertValidApplicationId(id)
       const user = await requireOwnedRuntimeContext(
         id,
@@ -100,9 +116,10 @@ export const requestApplicationStopAction = async (id: string, options?: Lifecyc
     { fallbackMessage: 'Could not stop app.' }
   )
 
-export const recreateApplicationAction = async (id: string) =>
+export const recreateApplicationAction = async (applicationId: string) =>
   runSafeAction(
     async () => {
+      const { id } = parseActionInput(applicationTarget, { id: applicationId })
       assertValidApplicationId(id)
       const { app, user } = await assertCanUseOwnedApplicationRuntime(
         id,
@@ -122,9 +139,10 @@ export const recreateApplicationAction = async (id: string) =>
     { fallbackMessage: 'Make sure the app is stopped and try again.' }
   )
 
-export const deleteApplicationProfileAction = async (id: string, profileName: string) =>
+export const deleteApplicationProfileAction = async (applicationId: string, savedProfileName: string) =>
   runSafeAction(
     async () => {
+      const { id, profileName } = parseActionInput(profileInput, { id: applicationId, profileName: savedProfileName })
       assertValidApplicationId(id)
       const { user } = await getAccessibleApplication(
         id,
@@ -146,9 +164,13 @@ export const deleteApplicationProfileAction = async (id: string, profileName: st
     { fallbackMessage: 'Could not remove the saved profile.' }
   )
 
-export const requestApplicationDeletionAction = async (id: string, options?: LifecycleActionOptions) =>
+export const requestApplicationDeletionAction = async (
+  applicationId: string,
+  requestedOptions?: LifecycleActionOptions
+) =>
   runSafeAction(
     async requestId => {
+      const { id, options } = parseActionInput(optionsInput, { id: applicationId, options: requestedOptions })
       assertValidApplicationId(id)
       const { user } = await getAccessibleApplication(
         id,

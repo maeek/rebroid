@@ -1,26 +1,32 @@
 import { AUTOMATION_DRAFT_TIMEOUT_MS } from '@rebroid/core/automation/yaml-draft'
+import { z } from 'zod'
 import { encodePathSegment } from '../path-segment'
-import { emptyRequest, jsonRequest, request, requestVoid, responseRequest } from '../request'
+import { emptyRequest, jsonRequest, requestVoid, responseRequest } from '../request'
 import { withoutStepImages } from './run-step-images'
+import {
+  activeAutomationRunSchema,
+  adHocAiRunHistorySchema,
+  aiPromptSuggestionsSchema,
+  automationCommandSchema,
+  automationOptionSchema,
+  automationRunEventPageSchema,
+  automationRunEventSchema,
+  automationRunEventStreamTokenSchema,
+  automationRunHistoryRowSchema,
+  automationRunSchema,
+  automationSchema,
+  automationsGridPageSchema,
+  automationTriggerSchema,
+  automationTriggersGridPageSchema,
+  automationValidationSchema,
+  clearedAdHocAiRunsSchema,
+  runnableAutomationOptionSchema,
+  workflowRunHistoryPageSchema
+} from './schemas'
 import type {
-  Automation,
-  AutomationOption,
-  RunnableAutomationOption,
-  AutomationsGridPage,
   AutomationsGridQuery,
-  AutomationTriggersGridPage,
   AutomationTriggersGridQuery,
-  AutomationCommand,
-  AutomationRun,
-  AutomationRunHistoryRow,
   WorkflowRunHistoryQuery,
-  WorkflowRunHistoryPage,
-  AutomationRunEvent,
-  AutomationRunEventPage,
-  AutomationRunEventStreamToken,
-  AiPromptSuggestions,
-  AutomationTrigger,
-  AutomationValidation,
   DraftAutomationYamlInput,
   RunAdHocAiAutomationInput,
   RunAutomationInput,
@@ -28,7 +34,6 @@ import type {
   SaveAutomationTriggerInput,
   SuggestAdHocAiPromptsInput
 } from '@/shared/contracts/automation'
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 const ownerQuery = (ownerUserId: string, filters: AutomationsGridQuery | AutomationTriggersGridQuery = {}) => {
   const query = new URLSearchParams({ ownerUserId })
@@ -41,11 +46,11 @@ const ownerQuery = (ownerUserId: string, filters: AutomationsGridQuery | Automat
 
 export const orchestratorAutomationsClient = {
   listCommands() {
-    return emptyRequest<AutomationCommand[]>('/automations/commands')
+    return emptyRequest('/automations/commands', z.array(automationCommandSchema))
   },
 
   validateYaml(yaml: string) {
-    return jsonRequest<AutomationValidation>('/automations/validate-yaml', 'POST', { yaml })
+    return jsonRequest('/automations/validate-yaml', 'POST', { yaml }, automationValidationSchema)
   },
 
   draftYamlStream(input: DraftAutomationYamlInput, signal?: AbortSignal) {
@@ -58,45 +63,58 @@ export const orchestratorAutomationsClient = {
   },
 
   listOptions(ownerUserId: string) {
-    return emptyRequest<AutomationOption[]>(`/automations/options?${ownerQuery(ownerUserId)}`)
+    return emptyRequest(`/automations/options?${ownerQuery(ownerUserId)}`, z.array(automationOptionSchema))
   },
 
   listGrid(ownerUserId: string, input: AutomationsGridQuery = {}) {
-    return emptyRequest<AutomationsGridPage>(`/automations/grid?${ownerQuery(ownerUserId, input)}`)
+    return emptyRequest(`/automations/grid?${ownerQuery(ownerUserId, input)}`, automationsGridPageSchema)
   },
 
   listRunnableOptions(ownerUserId: string) {
-    return emptyRequest<RunnableAutomationOption[]>(`/automations/runnable/options?${ownerQuery(ownerUserId)}`)
+    return emptyRequest(
+      `/automations/runnable/options?${ownerQuery(ownerUserId)}`,
+      z.array(runnableAutomationOptionSchema)
+    )
   },
 
   get(ownerUserId: string, id: string) {
-    return emptyRequest<Automation>(`/automations/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`)
+    return emptyRequest(`/automations/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`, automationSchema)
   },
 
   create(ownerUserId: string, input: SaveAutomationInput) {
-    return jsonRequest<Automation>('/automations', 'POST', { ...input, ownerUserId })
+    return jsonRequest('/automations', 'POST', { ...input, ownerUserId }, automationSchema)
   },
 
   update(ownerUserId: string, id: string, input: Partial<SaveAutomationInput>) {
-    return jsonRequest<Automation>(`/automations/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`, 'PATCH', input)
+    return jsonRequest(
+      `/automations/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`,
+      'PATCH',
+      input,
+      automationSchema
+    )
   },
 
   remove(ownerUserId: string, id: string) {
-    return request<Automation>(`/automations/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`, {
+    return emptyRequest(`/automations/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`, automationSchema, {
       method: 'DELETE'
     })
   },
 
   run(ownerUserId: string, id: string, input: RunAutomationInput) {
-    return jsonRequest<AutomationRun>(`/automations/${encodePathSegment(id)}/runs`, 'POST', {
-      ...input,
-      ownerUserId
-    })
+    return jsonRequest(
+      `/automations/${encodePathSegment(id)}/runs`,
+      'POST',
+      { ...input, ownerUserId },
+      automationRunSchema
+    )
   },
 
   listRunHistory(ownerUserId: string, id: string, limit = 50) {
     const query = new URLSearchParams({ ownerUserId, limit: String(limit) })
-    return emptyRequest<AutomationRunHistoryRow[]>(`/automations/${encodePathSegment(id)}/run-history?${query}`)
+    return emptyRequest(
+      `/automations/${encodePathSegment(id)}/run-history?${query}`,
+      z.array(automationRunHistoryRowSchema)
+    )
   },
 
   searchRunHistory(
@@ -107,11 +125,7 @@ export const orchestratorAutomationsClient = {
   ) {
     const path =
       id === undefined ? '/automations/runs/history/search' : `/automations/${encodePathSegment(id)}/run-history/search`
-    return jsonRequest<WorkflowRunHistoryPage>(path, 'POST', {
-      ...input,
-      ownerUserId,
-      matchingTargetIds
-    })
+    return jsonRequest(path, 'POST', { ...input, ownerUserId, matchingTargetIds }, workflowRunHistoryPageSchema)
   },
 
   assertShortcutViewerTarget(ownerUserId: string, runId: string, targetDeviceId: string) {
@@ -120,104 +134,118 @@ export const orchestratorAutomationsClient = {
   },
 
   async getRun(ownerUserId: string, runId: string, signal?: AbortSignal) {
-    const run = await emptyRequest<AutomationRun>(
+    const run = await emptyRequest(
       `/automations/runs/${encodePathSegment(runId)}?${ownerQuery(ownerUserId)}`,
+      automationRunSchema,
       { signal }
     )
     return withoutStepImages(run)
   },
 
   cancelRun(ownerUserId: string, runId: string) {
-    return jsonRequest<AutomationRun>(
+    return jsonRequest(
       `/automations/runs/${encodePathSegment(runId)}/cancel?${ownerQuery(ownerUserId)}`,
       'POST',
-      {}
+      {},
+      automationRunSchema
     )
   },
 
   listRunConversationEvents(ownerUserId: string, runId: string) {
-    return emptyRequest<AutomationRunEvent[]>(
-      `/automations/runs/${encodePathSegment(runId)}/events/conversation?${ownerQuery(ownerUserId)}`
+    return emptyRequest(
+      `/automations/runs/${encodePathSegment(runId)}/events/conversation?${ownerQuery(ownerUserId)}`,
+      z.array(automationRunEventSchema)
     )
   },
 
   listRunEventPage(ownerUserId: string, runId: string, after: number, signal: AbortSignal) {
     const query = new URLSearchParams({ ownerUserId, after: String(after) })
-    return emptyRequest<AutomationRunEventPage>(`/automations/runs/${encodePathSegment(runId)}/events/page?${query}`, {
-      signal
-    })
+    return emptyRequest(
+      `/automations/runs/${encodePathSegment(runId)}/events/page?${query}`,
+      automationRunEventPageSchema,
+      { signal }
+    )
   },
 
   createRunEventStreamToken(ownerUserId: string, runId: string, signal: AbortSignal) {
-    return jsonRequest<AutomationRunEventStreamToken>(
+    return jsonRequest(
       `/automations/runs/${encodePathSegment(runId)}/events/token`,
       'POST',
       { ownerUserId },
+      automationRunEventStreamTokenSchema,
       { signal }
     )
   },
 
   runAdHocAi(ownerUserId: string, input: RunAdHocAiAutomationInput) {
-    return jsonRequest<AutomationRun>('/automations/ai/runs', 'POST', { ...input, ownerUserId })
+    return jsonRequest('/automations/ai/runs', 'POST', { ...input, ownerUserId }, automationRunSchema)
   },
 
   suggestAdHocAiPrompts(ownerUserId: string, input: SuggestAdHocAiPromptsInput) {
-    return jsonRequest<AiPromptSuggestions>('/automations/ai/suggestions', 'POST', { ...input, ownerUserId })
+    return jsonRequest('/automations/ai/suggestions', 'POST', { ...input, ownerUserId }, aiPromptSuggestionsSchema)
   },
 
   listAdHocAiRunHistory(ownerUserId: string, targetDeviceId: string, limit: number, attachmentId?: string) {
     const query = new URLSearchParams({ ownerUserId, targetDeviceId, limit: String(limit) })
     if (attachmentId) query.set('attachmentId', attachmentId)
-    return emptyRequest<Array<{ run: AutomationRun; events: AutomationRunEvent[] }>>(
-      `/automations/ai/run-history?${query}`
-    )
+    return emptyRequest(`/automations/ai/run-history?${query}`, z.array(adHocAiRunHistorySchema))
   },
 
   clearAdHocAiRuns(ownerUserId: string, targetDeviceId: string, attachmentId?: string) {
     const query = new URLSearchParams({ ownerUserId, targetDeviceId })
     if (attachmentId) query.set('attachmentId', attachmentId)
-    return request<{ cleared: number }>(`/automations/ai/runs?${query.toString()}`, {
-      method: 'DELETE'
-    })
+    return emptyRequest(`/automations/ai/runs?${query.toString()}`, clearedAdHocAiRunsSchema, { method: 'DELETE' })
   },
 
   listActiveRuns(ownerUserId: string) {
-    return emptyRequest<OrchestratorApiSchemas['ActiveAutomationRunDto'][]>(
-      `/automations/runs/active?${ownerQuery(ownerUserId)}`
-    )
+    return emptyRequest(`/automations/runs/active?${ownerQuery(ownerUserId)}`, z.array(activeAutomationRunSchema))
   },
 
   listTriggers(ownerUserId: string) {
-    return emptyRequest<AutomationTrigger[]>(`/automations/triggers?${ownerQuery(ownerUserId)}`)
+    return emptyRequest(`/automations/triggers?${ownerQuery(ownerUserId)}`, z.array(automationTriggerSchema))
   },
 
   listTriggersGrid(ownerUserId: string, input: AutomationTriggersGridQuery = {}) {
-    return emptyRequest<AutomationTriggersGridPage>(`/automations/triggers/grid?${ownerQuery(ownerUserId, input)}`)
+    return emptyRequest(
+      `/automations/triggers/grid?${ownerQuery(ownerUserId, input)}`,
+      automationTriggersGridPageSchema
+    )
   },
 
   getTrigger(ownerUserId: string, id: string) {
-    return emptyRequest<AutomationTrigger>(`/automations/triggers/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`)
+    return emptyRequest(
+      `/automations/triggers/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`,
+      automationTriggerSchema
+    )
   },
 
   createTrigger(ownerUserId: string, input: SaveAutomationTriggerInput) {
-    return jsonRequest<AutomationTrigger>('/automations/triggers', 'POST', { ...input, ownerUserId })
+    return jsonRequest('/automations/triggers', 'POST', { ...input, ownerUserId }, automationTriggerSchema)
   },
 
   updateTrigger(ownerUserId: string, id: string, input: Partial<SaveAutomationTriggerInput>) {
-    return jsonRequest<AutomationTrigger>(
+    return jsonRequest(
       `/automations/triggers/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`,
       'PATCH',
-      input
+      input,
+      automationTriggerSchema
     )
   },
 
   removeTrigger(ownerUserId: string, id: string) {
-    return request<AutomationTrigger>(`/automations/triggers/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`, {
-      method: 'DELETE'
-    })
+    return emptyRequest(
+      `/automations/triggers/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`,
+      automationTriggerSchema,
+      { method: 'DELETE' }
+    )
   },
 
   runTrigger(ownerUserId: string, id: string) {
-    return jsonRequest<AutomationRun>(`/automations/triggers/${encodePathSegment(id)}/runs`, 'POST', { ownerUserId })
+    return jsonRequest(
+      `/automations/triggers/${encodePathSegment(id)}/runs`,
+      'POST',
+      { ownerUserId },
+      automationRunSchema
+    )
   }
 }

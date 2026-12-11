@@ -1,7 +1,9 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
+import { actionId, actionInt, parseActionInput } from '@/server/actions/validated-action'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -14,6 +16,33 @@ import { orchestratorScheduledTasksClient } from './client'
 import { getWorkflowHistoryRetentionTask, toWorkflowHistoryRetention } from './workflow-history-retention'
 
 type Admin = Awaited<ReturnType<typeof requireAdmin>>
+
+const retentionDaysInput = actionInt({ min: 1, max: 3650 })
+const retentionMessage = 'Enter a whole number between 1 and 3,650 days.'
+const retentionInput = z.object({ retentionDays: retentionDaysInput })
+const taskTarget = z.object({ id: actionId })
+const createTaskInput = z.strictObject({
+  name: z.string().min(2).max(120),
+  enabled: z.boolean().optional(),
+  cronExpression: z.string().min(5).max(120),
+  actionType: z.enum([
+    'clean_orphaned_apk_files',
+    'prune_images',
+    'prune_containers',
+    'prune_networks',
+    'prune_volumes',
+    'prune_all',
+    'clean_runtime_logs',
+    'clean_workflow_history',
+    'clean_interrupted_image_builds',
+    'clean_image_build_history'
+  ]),
+  payload: z
+    .strictObject({ danglingOnly: z.boolean().optional(), retentionDays: retentionDaysInput.optional() })
+    .nullable()
+    .optional()
+}) satisfies z.ZodType<SaveScheduledTaskInput>
+const updateTaskInput = taskTarget.extend({ input: createTaskInput.partial() })
 
 const adminTaskAction = (fallbackMessage: string, perform: (admin: Admin) => Promise<ScheduledTask>) =>
   runSafeAction(async () => perform(await requireAdmin()), { fallbackMessage, logLabel: fallbackMessage })
@@ -37,8 +66,9 @@ function auditTask(
   return task
 }
 
-export const createScheduledTaskAction = async (input: SaveScheduledTaskInput) =>
+export const createScheduledTaskAction = async (request: SaveScheduledTaskInput) =>
   adminTaskAction('Could not create the maintenance task.', async admin => {
+    const input = parseActionInput(createTaskInput, request)
     const task = await orchestratorScheduledTasksClient.create(input)
     return auditTask(admin, 'create', task, { cronExpression: task.cronExpression })
   })
@@ -58,10 +88,13 @@ async function updateTask(admin: Admin, id: string, input: Partial<SaveScheduled
   return task
 }
 
-export const updateScheduledTaskAction = async (id: string, input: Partial<SaveScheduledTaskInput>) =>
-  adminTaskAction('Could not update the maintenance task.', admin => updateTask(admin, id, input))
+export const updateScheduledTaskAction = async (taskId: string, request: Partial<SaveScheduledTaskInput>) =>
+  adminTaskAction('Could not update the maintenance task.', admin => {
+    const { id, input } = parseActionInput(updateTaskInput, { id: taskId, input: request })
+    return updateTask(admin, id, input)
+  })
 
-export const saveWorkflowHistoryRetentionAction = async (retentionDays: number) =>
+export const saveWorkflowHistoryRetentionAction = async (days: number) =>
   runSafeAction(
     async () => {
       const admin = await getCurrentUser()
@@ -71,12 +104,11 @@ export const saveWorkflowHistoryRetentionAction = async (retentionDays: number) 
           status: 403
         })
       }
-      if (!Number.isInteger(retentionDays) || retentionDays < 1 || retentionDays > 3650) {
-        throw new PublicActionError('Enter a whole number between 1 and 3,650 days.', {
-          code: 'validation',
-          status: 400
-        })
-      }
+      const { retentionDays } = parseActionInput(
+        retentionInput,
+        { retentionDays: days },
+        { message: retentionMessage, fieldMessages: { retentionDays: retentionMessage } }
+      )
       const task = await getWorkflowHistoryRetentionTask()
       const saved = await updateTask(admin, task.id, { payload: { retentionDays } })
       return toWorkflowHistoryRetention(saved)
@@ -84,12 +116,14 @@ export const saveWorkflowHistoryRetentionAction = async (retentionDays: number) 
     { fallbackMessage: 'Could not save workflow history retention.', logLabel: 'Save workflow history retention' }
   )
 
-export const runScheduledTaskNowAction = async (id: string) =>
-  adminTaskAction('Could not run the maintenance task.', async admin =>
-    auditTask(admin, 'run', await orchestratorScheduledTasksClient.runNow(id))
-  )
+export const runScheduledTaskNowAction = async (taskId: string) =>
+  adminTaskAction('Could not run the maintenance task.', async admin => {
+    const { id } = parseActionInput(taskTarget, { id: taskId })
+    return auditTask(admin, 'run', await orchestratorScheduledTasksClient.runNow(id))
+  })
 
-export const deleteScheduledTaskAction = async (id: string) =>
-  adminTaskAction('Could not delete the maintenance task.', async admin =>
-    auditTask(admin, 'delete', await orchestratorScheduledTasksClient.remove(id))
-  )
+export const deleteScheduledTaskAction = async (taskId: string) =>
+  adminTaskAction('Could not delete the maintenance task.', async admin => {
+    const { id } = parseActionInput(taskTarget, { id: taskId })
+    return auditTask(admin, 'delete', await orchestratorScheduledTasksClient.remove(id))
+  })

@@ -1,3 +1,5 @@
+import type { PermissionId } from '@rebroid/core/access/permissions'
+
 export const permissionCategories = {
   integrations: 'Integrations',
   'application-lifecycle': 'Application lifecycle',
@@ -214,9 +216,14 @@ export const permissionDefinitions = [
     name: 'Run AI automations',
     description: 'Allow automation steps that use configured AI providers and tool calls.'
   }
-] as const
+] as const satisfies readonly {
+  id: PermissionId
+  category: keyof typeof permissionCategories
+  name: string
+  description: string
+}[]
 
-export type PermissionId = (typeof permissionDefinitions)[number]['id']
+export type { PermissionId }
 export type PermissionMap = Partial<Record<PermissionId, boolean>>
 
 export type ResourceQuota = {

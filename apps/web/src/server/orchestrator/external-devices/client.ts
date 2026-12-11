@@ -1,24 +1,27 @@
 import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
 import 'server-only'
+import { z } from 'zod'
 import { emptyRequest, jsonRequest } from '../request'
-import type {
-  ExternalDevice,
-  ExternalDeviceAvailability,
-  ExternalDeviceDesktopMode,
-  ExternalDeviceLogcat,
-  ExternalDeviceTrustPolicy,
-  ExternalDeviceScreenshot,
-  ExternalTcpCheck,
-  ExternalTcpPolicy,
-  ExternalUsbCandidate,
-  ExternalVerificationInstructions,
-  ExternalViewerSession,
-  ExternalViewerTarget
-} from '@/shared/contracts/external-device'
+import {
+  externalDeviceAvailabilitySchema,
+  externalDeviceDesktopModeSchema,
+  externalDeviceLogcatSchema,
+  externalDeviceSchema,
+  externalDeviceScreenshotSchema,
+  externalDeviceTrustPolicySchema,
+  externalTcpCheckSchema,
+  externalTcpPolicySchema,
+  externalUsbCandidateSchema,
+  externalVerificationInstructionsSchema,
+  externalViewerSessionSchema,
+  externalViewerTargetSchema,
+  forgottenExternalDeviceSchema,
+  wirelessPairingResultSchema
+} from './schemas'
+import type { ExternalDeviceTrustPolicy, ExternalTcpPolicy } from '@/shared/contracts/external-device'
 import type {
   ExternalViewerDisplay,
   ExternalWirelessPairing,
-  ExternalWirelessPairingResult,
   ExternalDeviceVerificationProof
 } from '@rebroid/core/android/android-device'
 
@@ -43,32 +46,34 @@ type Owner = Pick<Actor, 'userId' | 'administrator'>
 const ownerHeaders = (owner: Owner) => headersFor({ ...owner, canUse: true })
 
 export const externalDeviceClient = {
-  availability: () => emptyRequest<ExternalDeviceAvailability>(`${base}/availability`),
+  availability: () => emptyRequest(`${base}/availability`, externalDeviceAvailabilitySchema),
   tcpPolicy: (userId: string) =>
-    emptyRequest<ExternalTcpPolicy>(`${base}/tcp-policy`, { headers: headersFor({ userId, administrator: true }) }),
+    emptyRequest(`${base}/tcp-policy`, externalTcpPolicySchema, {
+      headers: headersFor({ userId, administrator: true })
+    }),
   updateTcpPolicy: (input: ExternalTcpPolicy, userId: string) =>
-    jsonRequest<ExternalTcpPolicy>(`${base}/tcp-policy`, 'PUT', input, {
+    jsonRequest(`${base}/tcp-policy`, 'PUT', input, externalTcpPolicySchema, {
       headers: headersFor({ userId, administrator: true })
     }),
   trustPolicy: (userId: string) =>
-    emptyRequest<ExternalDeviceTrustPolicy>(`${base}/trust-policy`, {
+    emptyRequest(`${base}/trust-policy`, externalDeviceTrustPolicySchema, {
       headers: headersFor({ userId, administrator: true })
     }),
   updateTrustPolicy: (input: ExternalDeviceTrustPolicy, userId: string) =>
-    jsonRequest<ExternalDeviceTrustPolicy>(`${base}/trust-policy`, 'PUT', input, {
+    jsonRequest(`${base}/trust-policy`, 'PUT', input, externalDeviceTrustPolicySchema, {
       headers: headersFor({ userId, administrator: true })
     }),
-  list: (actor: Actor) => emptyRequest<ExternalDevice[]>(base, { headers: headersFor(actor) }),
+  list: (actor: Actor) => emptyRequest(base, z.array(externalDeviceSchema), { headers: headersFor(actor) }),
   get: (id: string, actor: Actor, signal?: AbortSignal) =>
-    emptyRequest<ExternalDevice>(path(id), { headers: headersFor(actor), signal }),
+    emptyRequest(path(id), externalDeviceSchema, { headers: headersFor(actor), signal }),
   candidates: (actor: Actor) =>
-    emptyRequest<ExternalUsbCandidate[]>(`${base}/usb-candidates`, { headers: headersFor(actor) }),
+    emptyRequest(`${base}/usb-candidates`, z.array(externalUsbCandidateSchema), { headers: headersFor(actor) }),
   pairWireless: (input: ExternalWirelessPairing, actor: Actor) =>
-    jsonRequest<ExternalWirelessPairingResult>(`${base}/wireless-pair`, 'POST', input, { headers: headersFor(actor) }),
+    jsonRequest(`${base}/wireless-pair`, 'POST', input, wirelessPairingResultSchema, { headers: headersFor(actor) }),
   checkTcp: (endpoint: string, actor: Actor) =>
-    jsonRequest<ExternalTcpCheck>(`${base}/tcp-check`, 'POST', { endpoint }, { headers: headersFor(actor) }),
+    jsonRequest(`${base}/tcp-check`, 'POST', { endpoint }, externalTcpCheckSchema, { headers: headersFor(actor) }),
   register: (input: unknown, actor: Actor) =>
-    jsonRequest<ExternalDevice>(base, 'POST', input, { headers: headersFor(actor) }),
+    jsonRequest(base, 'POST', input, externalDeviceSchema, { headers: headersFor(actor) }),
   command: (
     id: string,
     action: 'connect' | 'refresh' | 'disconnect',
@@ -76,57 +81,59 @@ export const externalDeviceClient = {
     quotas?: { maxOpenApps: number | null; maxSessionSeconds: number | null },
     endpoint?: string
   ) =>
-    jsonRequest<ExternalDevice>(`${path(id)}/${action}`, 'POST', endpoint ? { endpoint } : {}, {
+    jsonRequest(`${path(id)}/${action}`, 'POST', endpoint ? { endpoint } : {}, externalDeviceSchema, {
       headers: {
         ...headersFor(actor),
         ...runtimeQuotaHeaderValues(quotas ?? {})
       }
     }),
   instructions: (id: string, attemptId: string, actor: Actor) =>
-    emptyRequest<ExternalVerificationInstructions>(`${path(id)}/verification?${new URLSearchParams({ attemptId })}`, {
+    emptyRequest(
+      `${path(id)}/verification?${new URLSearchParams({ attemptId })}`,
+      externalVerificationInstructionsSchema,
+      {
+        headers: headersFor(actor)
+      }
+    ),
+  verify: (id: string, attemptId: string, proof: ExternalDeviceVerificationProof, actor: Actor, code?: string) =>
+    jsonRequest(`${path(id)}/verify`, 'POST', { attemptId, proof, code }, externalDeviceSchema, {
       headers: headersFor(actor)
     }),
-  verify: (id: string, attemptId: string, proof: ExternalDeviceVerificationProof, actor: Actor, code?: string) =>
-    jsonRequest<ExternalDevice>(
-      `${path(id)}/verify`,
-      'POST',
-      { attemptId, proof, code },
-      { headers: headersFor(actor) }
-    ),
   remember: (id: string, attachmentId: string, unattendedConnect: boolean, actor: Actor) =>
-    jsonRequest<ExternalDevice>(
+    jsonRequest(
       `${path(id)}/trust`,
       'POST',
       { attachmentId, ...(unattendedConnect && { unattendedConnect }) },
+      externalDeviceSchema,
       { headers: headersFor(actor) }
     ),
   setUnattendedConnect: (id: string, enabled: boolean, actor: Actor) =>
-    jsonRequest<ExternalDevice>(`${path(id)}/unattended-connect`, 'PUT', { enabled }, { headers: headersFor(actor) }),
+    jsonRequest(`${path(id)}/unattended-connect`, 'PUT', { enabled }, externalDeviceSchema, {
+      headers: headersFor(actor)
+    }),
   forgetTrust: (id: string, actor: Actor) =>
-    emptyRequest<ExternalDevice>(`${path(id)}/trust`, { method: 'DELETE', headers: headersFor(actor) }),
+    emptyRequest(`${path(id)}/trust`, externalDeviceSchema, { method: 'DELETE', headers: headersFor(actor) }),
   forget: (id: string, actor: Actor) =>
-    emptyRequest<{ id: string }>(path(id), { method: 'DELETE', headers: headersFor(actor) }),
+    emptyRequest(path(id), forgottenExternalDeviceSchema, { method: 'DELETE', headers: headersFor(actor) }),
   attachment: (id: string, attachmentId: string, owner: Owner, signal?: AbortSignal) =>
-    emptyRequest<ExternalViewerTarget>(attachmentPath(id, attachmentId), { headers: ownerHeaders(owner), signal }),
+    emptyRequest(attachmentPath(id, attachmentId), externalViewerTargetSchema, {
+      headers: ownerHeaders(owner),
+      signal
+    }),
   viewer: (id: string, attachmentId: string, owner: Owner, grants: string[], display: ExternalViewerDisplay) =>
-    jsonRequest<ExternalViewerSession>(
-      `${path(id)}/viewer`,
-      'POST',
-      { attachmentId, grants, display },
-      {
-        headers: ownerHeaders(owner)
-      }
-    ),
+    jsonRequest(`${path(id)}/viewer`, 'POST', { attachmentId, grants, display }, externalViewerSessionSchema, {
+      headers: ownerHeaders(owner)
+    }),
   screenshot: (id: string, attachmentId: string, owner: Owner) =>
-    emptyRequest<ExternalDeviceScreenshot>(`${attachmentPath(id, attachmentId)}/screenshot`, {
+    emptyRequest(`${attachmentPath(id, attachmentId)}/screenshot`, externalDeviceScreenshotSchema, {
       headers: ownerHeaders(owner)
     }),
   logcat: (id: string, attachmentId: string, owner: Owner) =>
-    emptyRequest<ExternalDeviceLogcat>(`${attachmentPath(id, attachmentId)}/logcat`, {
+    emptyRequest(`${attachmentPath(id, attachmentId)}/logcat`, externalDeviceLogcatSchema, {
       headers: ownerHeaders(owner)
     }),
   desktopMode: (id: string, attachmentId: string, owner: Owner) =>
-    emptyRequest<ExternalDeviceDesktopMode>(`${attachmentPath(id, attachmentId)}/desktop-mode`, {
+    emptyRequest(`${attachmentPath(id, attachmentId)}/desktop-mode`, externalDeviceDesktopModeSchema, {
       headers: ownerHeaders(owner)
     })
 }

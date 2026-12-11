@@ -1,25 +1,15 @@
 import { z } from 'zod'
 import { encodePathSegment } from '../path-segment'
 import { request } from '../request'
-import type {
-  SaveScheduledTaskInput,
-  SchedulePreview,
-  ScheduledTask,
-  ScheduledTaskAction,
-  ScheduledTaskActionType
-} from '@/shared/contracts/scheduled-task'
+import { schedulePreviewSchema, scheduledTaskActionSchema, scheduledTaskSchema } from './schemas'
+import type { SaveScheduledTaskInput, ScheduledTaskActionType } from '@/shared/contracts/scheduled-task'
 
 const actionGuard = (expected?: ScheduledTaskActionType) =>
   expected ? { 'x-expected-action-type': expected } : undefined
 
-const schedulePreviewSchema = z.object({
-  nextRunAt: z.iso.datetime(),
-  timeZone: z.string().min(1)
-})
-
 export const orchestratorScheduledTasksClient = {
   preview(cronExpression: string, signal?: AbortSignal) {
-    return request<SchedulePreview>(
+    return request(
       `/scheduled-tasks/preview?${new URLSearchParams({ cronExpression })}`,
       { signal },
       schedulePreviewSchema
@@ -27,43 +17,59 @@ export const orchestratorScheduledTasksClient = {
   },
 
   get(id: string) {
-    return request<ScheduledTask>(`/scheduled-tasks/${encodePathSegment(id)}`)
+    return request(`/scheduled-tasks/${encodePathSegment(id)}`, undefined, scheduledTaskSchema)
   },
 
   listActions() {
-    return request<ScheduledTaskAction[]>('/scheduled-tasks/actions')
+    return request('/scheduled-tasks/actions', undefined, z.array(scheduledTaskActionSchema))
   },
 
   list() {
-    return request<ScheduledTask[]>('/scheduled-tasks')
+    return request('/scheduled-tasks', undefined, z.array(scheduledTaskSchema))
   },
 
   create(input: SaveScheduledTaskInput) {
-    return request<ScheduledTask>('/scheduled-tasks', {
-      method: 'POST',
-      body: JSON.stringify(input)
-    })
+    return request(
+      '/scheduled-tasks',
+      {
+        method: 'POST',
+        body: JSON.stringify(input)
+      },
+      scheduledTaskSchema
+    )
   },
 
   update(id: string, input: Partial<SaveScheduledTaskInput>, expected?: ScheduledTaskActionType) {
-    return request<ScheduledTask>(`/scheduled-tasks/${encodePathSegment(id)}`, {
-      method: 'PATCH',
-      headers: actionGuard(expected),
-      body: JSON.stringify(input)
-    })
+    return request(
+      `/scheduled-tasks/${encodePathSegment(id)}`,
+      {
+        method: 'PATCH',
+        headers: actionGuard(expected),
+        body: JSON.stringify(input)
+      },
+      scheduledTaskSchema
+    )
   },
 
   runNow(id: string, expected?: ScheduledTaskActionType) {
-    return request<ScheduledTask>(`/scheduled-tasks/${encodePathSegment(id)}/run`, {
-      method: 'POST',
-      headers: actionGuard(expected)
-    })
+    return request(
+      `/scheduled-tasks/${encodePathSegment(id)}/run`,
+      {
+        method: 'POST',
+        headers: actionGuard(expected)
+      },
+      scheduledTaskSchema
+    )
   },
 
   remove(id: string, expected?: ScheduledTaskActionType) {
-    return request<ScheduledTask>(`/scheduled-tasks/${encodePathSegment(id)}`, {
-      method: 'DELETE',
-      headers: actionGuard(expected)
-    })
+    return request(
+      `/scheduled-tasks/${encodePathSegment(id)}`,
+      {
+        method: 'DELETE',
+        headers: actionGuard(expected)
+      },
+      scheduledTaskSchema
+    )
   }
 }

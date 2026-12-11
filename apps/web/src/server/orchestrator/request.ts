@@ -1,10 +1,12 @@
+import { orchestratorSecretHeader } from '@rebroid/core/access/headers'
 import 'server-only'
+import { ZodError } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { logger } from '@/server/observability/logger'
 import { getRequestId } from '@/server/observability/request-id'
 import { getOrchestratorApiUrl } from '@/server/orchestrator/config'
+import { parseResponse, type ResponseParser } from '@/server/orchestrator/response-schema'
 
-const secretHeaderName = 'x-orchestrator-secret'
 const orchestratorSharedSecret = process.env.ORCHESTRATOR_SHARED_SECRET?.trim()
 
 const getErrorMessage = (error: unknown, fallback: string) => {
@@ -64,12 +66,11 @@ interface OrchestratorRequestInit extends RequestInit {
   allowNotModified?: boolean
 }
 
-type RuntimeParser<T> = ((value: unknown) => T) | { parse: (value: unknown) => T }
-
-const parseRuntimeValue = <T>(value: unknown, parser?: RuntimeParser<T>): T => {
-  if (!parser) return value as T
-  return typeof parser === 'function' ? parser(value) : parser.parse(value)
-}
+// Issue paths name contract fields and array positions, never response values.
+const invalidResponseIssues = (error: unknown) =>
+  error instanceof ZodError
+    ? error.issues.slice(0, 10).map(issue => `${issue.path.map(String).join('.') || '(root)'}: ${issue.code}`)
+    : undefined
 
 const defaultTimeoutMs = (method = 'GET') => {
   const normalized = method.toUpperCase()
@@ -90,7 +91,7 @@ const defaultHeadersFor = (init: RequestInit | undefined, requestId: string) => 
     ...(shouldSendJsonContentType ? { 'content-type': 'application/json' } : {}),
     ...Object.fromEntries(new Headers(init?.headers)),
     'x-request-id': requestId,
-    ...(orchestratorSharedSecret ? { [secretHeaderName]: orchestratorSharedSecret } : {})
+    ...(orchestratorSharedSecret ? { [orchestratorSecretHeader]: orchestratorSharedSecret } : {})
   }
 }
 
@@ -151,22 +152,29 @@ const readResponseBody = async (
   }
 }
 
-export async function request<T>(path: string, init?: OrchestratorRequestInit, parser?: RuntimeParser<T>): Promise<T> {
+/** Sends a request and validates the JSON response with `parser`. */
+export async function request<T>(
+  path: string,
+  init: OrchestratorRequestInit | undefined,
+  parser: ResponseParser<T>
+): Promise<T> {
   const { response, requestId, method, signal } = await fetchResponse(path, init)
   const body = await readResponseBody(response, path, method, requestId, signal)
   try {
-    return parseRuntimeValue(JSON.parse(body) as unknown, parser)
+    return parseResponse(JSON.parse(body) as unknown, parser)
   } catch (error) {
     logger.error('orchestrator.invalid_response', {
       requestId,
       path: path.split('?')[0],
       method,
-      errorName: error instanceof Error ? error.name : 'UnknownError'
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+      issues: invalidResponseIssues(error)
     })
     throw new OrchestratorRequestError('The orchestrator returned an invalid response.', 502, requestId)
   }
 }
 
+/** Sends a request whose response body the caller does not use. */
 export async function requestVoid(path: string, init?: OrchestratorRequestInit): Promise<void> {
   const { response, requestId, method, signal } = await fetchResponse(path, init)
   await readResponseBody(response, path, method, requestId, signal)
@@ -176,19 +184,29 @@ export async function responseRequest(path: string, init?: OrchestratorRequestIn
   return (await fetchResponse(path, init)).response
 }
 
-export const emptyRequest = <T>(path: string, init?: Omit<RequestInit, 'body'>) => request<T>(path, init)
+export const emptyRequest = <T>(path: string, parser: ResponseParser<T>, init?: Omit<RequestInit, 'body'>) =>
+  request(path, init, parser)
+
+type JsonMethod = 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+type JsonRequestInit = Omit<OrchestratorRequestInit, 'method' | 'body'>
+
+const jsonInit = (method: JsonMethod, body: unknown, init?: JsonRequestInit): OrchestratorRequestInit => ({
+  ...init,
+  method,
+  body: JSON.stringify(body)
+})
 
 export const jsonRequest = <T>(
   path: string,
-  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  method: JsonMethod,
   body: unknown,
-  init?: Omit<OrchestratorRequestInit, 'method' | 'body'>
-) =>
-  request<T>(path, {
-    ...init,
-    method,
-    body: JSON.stringify(body)
-  })
+  parser: ResponseParser<T>,
+  init?: JsonRequestInit
+) => request(path, jsonInit(method, body, init), parser)
+
+/** Sends a JSON body and ignores the response body. */
+export const jsonRequestVoid = (path: string, method: JsonMethod, body: unknown, init?: JsonRequestInit) =>
+  requestVoid(path, jsonInit(method, body, init))
 
 // The deadline covers the whole streamed body, so it matches the web server's own five-minute
 // request limit instead of the 30 s used for other mutations. A browser disconnect still ends it early.
@@ -199,13 +217,18 @@ export const streamRequest = <T>(
   method: 'POST' | 'PUT' | 'PATCH',
   body: ReadableStream<Uint8Array>,
   contentType: string,
+  parser: ResponseParser<T>,
   init?: Omit<OrchestratorRequestInit, 'method' | 'body' | 'headers' | 'duplex'> & { headers?: Record<string, string> }
 ) =>
-  request<T>(path, {
-    timeoutMs: streamedUploadTimeoutMs,
-    ...init,
-    method,
-    body,
-    headers: { ...init?.headers, 'content-type': contentType },
-    duplex: 'half'
-  })
+  request(
+    path,
+    {
+      timeoutMs: streamedUploadTimeoutMs,
+      ...init,
+      method,
+      body,
+      headers: { ...init?.headers, 'content-type': contentType },
+      duplex: 'half'
+    },
+    parser
+  )

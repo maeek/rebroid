@@ -1,6 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
+import { parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { OrchestratorRequestError } from '../request'
 import {
@@ -15,6 +17,14 @@ import {
   recordAutomationAudit,
   requireAutomationUser
 } from './action-helpers'
+import {
+  adHocRunTarget,
+  automationId,
+  runAdHocAiInput,
+  runWorkflowInput,
+  shortcutOnlyRunMessage,
+  suggestAdHocAiPromptsInput
+} from './action-input'
 import { orchestratorAutomationsClient } from './client'
 import type {
   RunAdHocAiAutomationInput,
@@ -22,11 +32,13 @@ import type {
   SuggestAdHocAiPromptsInput
 } from '@/shared/contracts/automation'
 
-export const runAutomationAction = async (id: string, input: RunAutomationInput) => {
+export const runAutomationAction = async (workflowId: string, request: RunAutomationInput) => {
+  const { id, input } = parseActionInput(
+    z.object({ id: automationId, input: runWorkflowInput }),
+    { id: workflowId, input: request },
+    { fieldMessages: { 'input.shortcutInvocation': shortcutOnlyRunMessage } }
+  )
   const user = await requireAutomationUser('automations:run')
-  if ('shortcutInvocation' in input) {
-    throw new PublicActionError('Run a saved shortcut from its shortcuts list.', { code: 'validation' })
-  }
   const automation = await requireRunnableWorkflow(user, id, input, { manualRun: true })
   const run = await orchestratorAutomationsClient.run(user.ownerUserId, id, input).catch((error: unknown) => {
     if (
@@ -50,7 +62,8 @@ export const runAutomationAction = async (id: string, input: RunAutomationInput)
   return run
 }
 
-export const runAdHocAiAutomationAction = async (input: RunAdHocAiAutomationInput) => {
+export const runAdHocAiAutomationAction = async (request: RunAdHocAiAutomationInput) => {
+  const input = parseActionInput(runAdHocAiInput, request)
   const user = await requireAutomationUser('automations:run')
   assertAutomationPermission(user, 'automations:run-ai')
   if (input.startPolicy === 'start-if-needed') {
@@ -91,7 +104,8 @@ export const runAdHocAiAutomationAction = async (input: RunAdHocAiAutomationInpu
   return run
 }
 
-export const suggestAdHocAiPromptsAction = async (input: SuggestAdHocAiPromptsInput) => {
+export const suggestAdHocAiPromptsAction = async (request: SuggestAdHocAiPromptsInput) => {
+  const input = parseActionInput(suggestAdHocAiPromptsInput, request)
   const user = await requireAutomationUser('automations:run')
   assertAutomationPermission(user, 'automations:run-ai')
   const external = await assertTargetApplication(input.targetDeviceId)
@@ -107,7 +121,8 @@ export const suggestAdHocAiPromptsAction = async (input: SuggestAdHocAiPromptsIn
   })
 }
 
-export const cancelAutomationRunAction = async (runId: string) => {
+export const cancelAutomationRunAction = async (requestedRunId: string) => {
+  const { runId } = parseActionInput(z.object({ runId: automationId }), { runId: requestedRunId })
   const user = await requireAutomationUser('automations:run')
   const run = await orchestratorAutomationsClient.cancelRun(user.ownerUserId, runId)
   revalidatePath('/automations')
@@ -116,10 +131,14 @@ export const cancelAutomationRunAction = async (runId: string) => {
 }
 
 export const listAdHocAiAutomationRunHistoryAction = async (
-  targetDeviceId: string,
-  limit = 20,
-  attachmentId?: string
+  requestedTargetDeviceId: string,
+  requestedLimit = 20,
+  requestedAttachmentId?: string
 ) => {
+  const { targetDeviceId, limit, attachmentId } = parseActionInput(
+    adHocRunTarget.extend({ limit: z.int().min(1).max(100) }),
+    { targetDeviceId: requestedTargetDeviceId, limit: requestedLimit, attachmentId: requestedAttachmentId }
+  )
   const user = await requireAutomationUser('automations:run')
   assertAutomationPermission(user, 'automations:run-ai')
   const external = await assertTargetApplication(targetDeviceId)
@@ -129,7 +148,14 @@ export const listAdHocAiAutomationRunHistoryAction = async (
     : orchestratorAutomationsClient.listAdHocAiRunHistory(user.ownerUserId, targetDeviceId, limit)
 }
 
-export const clearAdHocAiAutomationRunsAction = async (targetDeviceId: string, attachmentId?: string) => {
+export const clearAdHocAiAutomationRunsAction = async (
+  requestedTargetDeviceId: string,
+  requestedAttachmentId?: string
+) => {
+  const { targetDeviceId, attachmentId } = parseActionInput(adHocRunTarget, {
+    targetDeviceId: requestedTargetDeviceId,
+    attachmentId: requestedAttachmentId
+  })
   const user = await requireAutomationUser('automations:run')
   assertAutomationPermission(user, 'automations:run-ai')
   const external = await assertTargetApplication(targetDeviceId)

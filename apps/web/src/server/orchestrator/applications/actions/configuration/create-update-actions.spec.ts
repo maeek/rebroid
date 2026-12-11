@@ -1,0 +1,70 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fullPermissions } from '@/shared/permissions/permissions'
+import { getCurrentUserContext } from '../../../current-user'
+import { orchestratorAppCatalogClient } from '../../catalog-client'
+import { submitCreateApplicationAction, updateApplicationAction } from './create-update-actions'
+import type { CreateApplicationActionInput, UpdateAndroidApplicationInput } from '@/shared/contracts/application'
+
+vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => 'request-id' }))
+vi.mock('@/server/audit/application-event', () => ({ recordApplicationAudit: vi.fn() }))
+vi.mock('../../../current-user', () => ({ getCurrentUserContext: vi.fn() }))
+vi.mock('../../../features', () => ({ loadFeatureFlags: vi.fn().mockResolvedValue(null) }))
+vi.mock('../../../shared', () => ({ revalidateApplicationDetail: vi.fn(), revalidateApplicationList: vi.fn() }))
+vi.mock('../../catalog-client', () => ({
+  orchestratorAppCatalogClient: { getApplication: vi.fn(), createApplication: vi.fn(), updateApplication: vi.fn() }
+}))
+vi.mock('../../lifecycle-client', () => ({ orchestratorAppLifecycleClient: {} }))
+vi.mock('../../resource-quota', () => ({ getEnforcedResourceQuota: vi.fn().mockResolvedValue({}) }))
+
+const appId = '3efe13c4-d805-42f9-a583-c6c6f6815b62'
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(getCurrentUserContext).mockResolvedValue({
+    ownerUserId: 'owner',
+    isPlatformAdmin: true,
+    permissions: fullPermissions,
+    quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
+  } as Awaited<ReturnType<typeof getCurrentUserContext>>)
+})
+
+describe('app settings input', () => {
+  it.each([
+    ['an owner chosen by the caller', { name: 'Signal', ownerUserId: 'someone-else' }, 'ownerUserId'],
+    ['memory above the runtime limit', { name: 'Signal', memoryLimitMb: 10_000_000 }, 'memoryLimitMb'],
+    ['a fractional timeout', { name: 'Signal', inactivityTimeoutSeconds: 1.5 }, 'inactivityTimeoutSeconds'],
+    ['a one-character name', { name: 'S' }, 'name'],
+    ['container arguments over 2,048 characters', { name: 'Signal', containerArgs: 'x'.repeat(2049) }, 'containerArgs']
+  ])('rejects %s when creating, before authorizing or calling the orchestrator', async (_, input, field) => {
+    const result = await submitCreateApplicationAction(input as CreateApplicationActionInput)
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: 'validation', status: 400, fieldErrors: { [field]: [expect.any(String)] } }
+    })
+    expect(getCurrentUserContext).not.toHaveBeenCalled()
+    expect(orchestratorAppCatalogClient.createApplication).not.toHaveBeenCalled()
+  })
+
+  it('uses the settings form messages for invalid fields', async () => {
+    const result = await submitCreateApplicationAction({ name: 'Signal', cpuLimitCpus: 0 })
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        message: 'Review the highlighted fields and try again.',
+        fieldErrors: { cpuLimitCpus: ['Enter a CPU limit from 0.1 to 128 cores.'] }
+      }
+    })
+  })
+
+  it.each([
+    ['an unbounded device ID', 'x'.repeat(300), { name: 'Signal' }],
+    ['a field the update cannot change', appId, { ownerUserId: 'someone-else' }],
+    ['a non-numeric CPU limit', appId, { cpuLimitCpus: '2' }]
+  ])('rejects %s when updating, before reading the app', async (_, id, input) => {
+    const result = await updateApplicationAction(id, input as UpdateAndroidApplicationInput)
+    expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })
+    expect(getCurrentUserContext).not.toHaveBeenCalled()
+    expect(orchestratorAppCatalogClient.getApplication).not.toHaveBeenCalled()
+    expect(orchestratorAppCatalogClient.updateApplication).not.toHaveBeenCalled()
+  })
+})

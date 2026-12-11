@@ -1,8 +1,8 @@
 import 'server-only'
 import { canInspectActiveWorkflowRuns } from '@/server/orchestrator/automations/active-workflow-runs-query'
 import { hasPermission } from '@/shared/permissions/permissions'
-import type { ShellUser } from '@/features/shell/components/shell-user'
 import type { PublicUser } from '@/shared/contracts/auth-user'
+import type { ShellUser } from '@/shared/contracts/shell-user'
 
 export const toShellUser = (user: PublicUser): ShellUser => ({
   name: user.name,

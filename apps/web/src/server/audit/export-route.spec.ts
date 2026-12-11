@@ -6,7 +6,18 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { exportAuditEvents } from '@/server/persistence/audit-repository'
 import { recordAuditEvent } from './events'
 
-vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn() }))
+// The route relies on requireAdmin; keep its real policy on top of the mocked session lookup.
+vi.mock('@/server/auth/authorization', async () => {
+  const { PublicActionError: ForbiddenError } = await import('@/server/errors/public-action-error')
+  const sessionUser = vi.fn()
+  const requireAdmin = async (response?: 'api') => {
+    const user = (await sessionUser(response)) as { isPlatformAdmin: boolean }
+    if (!user.isPlatformAdmin)
+      throw new ForbiddenError('Administrator access is required.', { code: 'forbidden', status: 403 })
+    return user
+  }
+  return { getCurrentUser: sessionUser, requireAdmin }
+})
 vi.mock('@/server/persistence/audit-repository', () => ({ exportAuditEvents: vi.fn() }))
 vi.mock('./events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn() } }))

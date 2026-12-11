@@ -1,9 +1,19 @@
 'use server'
 
+import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
+import { parseActionInput } from '@/server/actions/validated-action'
 import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { requireFeature } from '../features'
+import {
+  imageBuildInput,
+  imageBuildKind,
+  imageRecipeInput,
+  imagesGridQuery,
+  platformRemoveInput,
+  platformResourceTarget
+} from './action-input'
 import { orchestratorPlatformClient } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
 import { resolveManualImageReference } from './manual-image-reference'
@@ -17,6 +27,11 @@ import type {
   StartContainerImageBuildInput
 } from '@/shared/contracts/platform'
 
+const pullInput = z.object({
+  registry: z.enum(['docker-hub', 'custom', 'from-reference']),
+  draft: z.string().max(512)
+})
+
 export const listPlatformImagesAction = async () => {
   await requireAdmin()
   return orchestratorPlatformClient.listPlatformImages()
@@ -29,21 +44,24 @@ export const listSelectableRuntimeImagesAction = async () => {
 }
 
 export const listPlatformImagesGridAction = async (
-  query: PlatformImagesGridQuery = {}
+  requestedQuery: PlatformImagesGridQuery = {}
 ): Promise<PlatformImagesGridResult> => {
+  const query = parseActionInput(imagesGridQuery, requestedQuery)
   await requireAdmin()
   return platformImagesGridResult(await orchestratorPlatformClient.listPlatformImages(), query)
 }
 
-export const getPlatformImageAction = async (id: string) => {
+export const getPlatformImageAction = async (imageId: string) => {
+  const { id } = parseActionInput(platformResourceTarget, { id: imageId })
   await requireAdmin()
   const details = await orchestratorPlatformClient.getPlatformImage(id)
   return { ...details, relatedContainers: await resolveContainerApplicationNames(details.relatedContainers) }
 }
 
-export const pullPlatformImageAction = async (registry: string, draft: string) =>
+export const pullPlatformImageAction = async (requestedRegistry: string, requestedDraft: string) =>
   runSafeAction(
     async () => {
+      const { registry, draft } = parseActionInput(pullInput, { registry: requestedRegistry, draft: requestedDraft })
       const image = resolveManualImageReference(registry, draft)
       if (!image) {
         let message = 'Enter a Docker Hub image such as alpine:3 or redroid/redroid:latest.'
@@ -65,16 +83,18 @@ export const pullPlatformImageAction = async (registry: string, draft: string) =
     }
   )
 
-export const removePlatformImageAction = async (id: string, force = false) =>
+export const removePlatformImageAction = async (imageId: string, requestedForce = false) =>
   runSafeAction(
-    () =>
-      runAuditedPlatformAction({
+    () => {
+      const { id, force } = parseActionInput(platformRemoveInput, { id: imageId, force: requestedForce })
+      return runAuditedPlatformAction({
         action: 'docker.image.remove',
         details: { force },
         operation: () => orchestratorPlatformClient.removePlatformImage(id, force),
         resourceType: 'docker_image',
         resourceId: id
-      }),
+      })
+    },
     { fallbackMessage: 'Could not remove image.', logLabel: 'removePlatformImageAction failed' }
   )
 
@@ -84,16 +104,18 @@ export const listImageBuildContextFilesAction = async () => {
   return orchestratorPlatformClient.listImageBuildContextFiles()
 }
 
-export const removeImageBuildContextFileAction = async (id: string) =>
+export const removeImageBuildContextFileAction = async (fileId: string) =>
   runSafeAction(
-    () =>
-      runAuditedPlatformAction({
+    () => {
+      const { id } = parseActionInput(platformResourceTarget, { id: fileId })
+      return runAuditedPlatformAction({
         feature: 'feature.image-builder',
         action: 'docker.image_build.context_file.remove',
         operation: () => orchestratorPlatformClient.removeImageBuildContextFile(id),
         resourceType: 'docker_image_build_context_file',
         resourceId: id
-      }),
+      })
+    },
     { fallbackMessage: 'Could not remove context file.', logLabel: 'removeImageBuildContextFileAction failed' }
   )
 
@@ -103,36 +125,41 @@ export const listImageBuildRecipesAction = async () => {
   return orchestratorPlatformClient.listImageBuildRecipes()
 }
 
-export const createImageBuildRecipeAction = async (input: ContainerImageRecipeInput) =>
+export const createImageBuildRecipeAction = async (request: ContainerImageRecipeInput) =>
   runSafeAction(
-    () =>
-      runAuditedPlatformAction({
+    () => {
+      const input = parseActionInput(imageRecipeInput, request)
+      return runAuditedPlatformAction({
         feature: 'feature.image-builder',
         action: 'docker.image_build.recipe.create',
         details: { targetImage: input.targetImage, baseImage: input.baseImage },
         operation: () => orchestratorPlatformClient.createImageBuildRecipe(input),
         resourceType: 'docker_image_build_recipe',
         resourceId: input.targetImage
-      }),
+      })
+    },
     { fallbackMessage: 'Could not create image build recipe.', logLabel: 'createImageBuildRecipeAction failed' }
   )
 
-export const getLatestImageBuildAction = async (buildKind: ContainerImageBuildKind) => {
+export const getLatestImageBuildAction = async (requestedBuildKind: ContainerImageBuildKind) => {
+  const { buildKind } = parseActionInput(z.object({ buildKind: imageBuildKind }), { buildKind: requestedBuildKind })
   await requireAdmin()
   return orchestratorPlatformClient.getLatestImageBuild(buildKind)
 }
 
-export const startImageBuildAction = async (input: StartContainerImageBuildInput) =>
+export const startImageBuildAction = async (request: StartContainerImageBuildInput) =>
   runSafeAction(
-    () =>
-      runAuditedPlatformAction({
+    () => {
+      const input = parseActionInput(imageBuildInput, request)
+      return runAuditedPlatformAction({
         feature: 'feature.image-builder',
         action: 'docker.image_build.start',
         details: { targetImage: input.targetImage, baseImage: input.baseImage },
         operation: () => orchestratorPlatformClient.startImageBuild(input),
         resourceType: 'docker_image_build',
         resourceId: input.targetImage
-      }),
+      })
+    },
     { fallbackMessage: 'Could not start image build.', logLabel: 'startImageBuildAction failed' }
   )
 

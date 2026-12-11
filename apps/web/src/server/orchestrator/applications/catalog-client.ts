@@ -1,17 +1,25 @@
 import { managedAndroidDeviceKind } from '@rebroid/core/android/android-device'
 import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
+import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { emptyRequest, jsonRequest, OrchestratorRequestError } from '../request'
 import { applicationPath } from './application-path'
 import { applicationImageAccessHeaders, type ApplicationImageActor } from './image-access'
 import { throwOpenAppQuotaError } from './open-app-quota'
+import {
+  androidApplicationDetailRefreshSchema,
+  androidApplicationGalleryRowSchema,
+  androidApplicationNavigationRowSchema,
+  androidApplicationSchema,
+  androidApplicationSummarySchema,
+  androidDeviceViewerTargetSchema,
+  applicationCommandResultSchema,
+  defaultImagePlayServicesSchema,
+  deleteAndroidApplicationResponseSchema
+} from './schemas'
 import type {
-  AndroidApplication,
-  AndroidApplicationSummary,
-  ApplicationCommandResult,
   CloneApplicationInput,
   CreateAndroidApplicationInput,
-  DeleteAndroidApplicationResponse,
   UpdateAndroidApplicationInput
 } from '@/shared/contracts/application'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
@@ -49,10 +57,11 @@ export const orchestratorAppCatalogClient = {
     maxOpenApps: number | null,
     actor: ApplicationImageActor
   ) {
-    return jsonRequest<ApplicationCommandResult>(
+    return jsonRequest(
       '/devices',
       'POST',
       { ...input, kind: managedAndroidDeviceKind },
+      applicationCommandResultSchema,
       {
         headers: {
           ...runtimeQuotaHeaderValues({ maxOpenApps }),
@@ -64,27 +73,23 @@ export const orchestratorAppCatalogClient = {
   },
 
   defaultImagePlayServices() {
-    return emptyRequest<OrchestratorApiSchemas['DefaultImagePlayServicesDto']>('/devices/default-image/play-services')
+    return emptyRequest('/devices/default-image/play-services', defaultImagePlayServicesSchema)
   },
 
   listApplications(ownerUserId?: string) {
     const query = new URLSearchParams()
     if (ownerUserId) query.set('ownerUserId', ownerUserId)
     const suffix = query.size > 0 ? `?${query.toString()}` : ''
-    return emptyRequest<AndroidApplication[]>(`/devices${suffix}`)
+    return emptyRequest(`/devices${suffix}`, z.array(androidApplicationSchema))
   },
 
   listApplicationGallery(ownerUserId?: string) {
     const suffix = ownerUserId ? `?${new URLSearchParams({ ownerUserId })}` : ''
-    return emptyRequest<OrchestratorApiSchemas['AndroidApplicationGalleryRowDto'][]>(`/devices/gallery${suffix}`)
+    return emptyRequest(`/devices/gallery${suffix}`, z.array(androidApplicationGalleryRowSchema))
   },
 
   async listApplicationNavigation(query: OrchestratorApiSchemas['ListAndroidApplicationNavigationDto']) {
-    const rows = await jsonRequest<OrchestratorApiSchemas['AndroidApplicationNavigationRowDto'][]>(
-      '/devices/navigation',
-      'POST',
-      query
-    )
+    const rows = await jsonRequest('/devices/navigation', 'POST', query, z.array(androidApplicationNavigationRowSchema))
     return rows.map(({ status, ...row }) => ({ ...row, currentStatus: status }))
   },
 
@@ -97,43 +102,37 @@ export const orchestratorAppCatalogClient = {
     for (const id of filters?.applicationIds ?? []) query.append('applicationIds', id)
     if (filters?.includeRunning) query.set('includeRunning', 'true')
     const suffix = query.size > 0 ? `?${query.toString()}` : ''
-    return emptyRequest<AndroidApplicationSummary[]>(`/devices/summaries${suffix}`)
+    return emptyRequest(`/devices/summaries${suffix}`, z.array(androidApplicationSummarySchema))
   },
 
   getApplication(id: string, signal?: AbortSignal) {
-    return emptyRequest<AndroidApplication>(applicationPath(id), { signal })
+    return emptyRequest(applicationPath(id), androidApplicationSchema, { signal })
   },
 
   refreshApplicationDetail(id: string, revision?: string, signal?: AbortSignal) {
     const query = revision ? `?${new URLSearchParams({ revision })}` : ''
-    return emptyRequest<OrchestratorApiSchemas['AndroidApplicationDetailRefreshDto']>(
-      `${applicationPath(id)}/detail${query}`,
-      { signal }
-    )
+    return emptyRequest(`${applicationPath(id)}/detail${query}`, androidApplicationDetailRefreshSchema, { signal })
   },
 
   getViewerRuntime(id: string, signal?: AbortSignal) {
-    return emptyRequest<OrchestratorApiSchemas['AndroidDeviceViewerTargetDto']>(
-      `${applicationPath(id)}/viewer-runtime`,
-      { signal }
-    )
+    return emptyRequest(`${applicationPath(id)}/viewer-runtime`, androidDeviceViewerTargetSchema, { signal })
   },
 
   cloneApplication(id: string, input: CloneApplicationInput, maxOpenApps: number | null, actor: ApplicationImageActor) {
-    return jsonRequest<ApplicationCommandResult>(`${applicationPath(id)}/clone`, 'POST', input, {
+    return jsonRequest(`${applicationPath(id)}/clone`, 'POST', input, applicationCommandResultSchema, {
       headers: { ...runtimeQuotaHeaderValues({ maxOpenApps }), ...applicationImageAccessHeaders(actor) }
     }).catch(throwAppCreateError)
   },
 
   updateApplication(id: string, input: UpdateAndroidApplicationInput, actor: ApplicationImageActor) {
-    return jsonRequest<ApplicationCommandResult>(applicationPath(id), 'PATCH', input, {
+    return jsonRequest(applicationPath(id), 'PATCH', input, applicationCommandResultSchema, {
       headers: applicationImageAccessHeaders(actor)
     }).catch(throwAppUpdateError)
   },
 
   deleteApplication(id: string, removeData = true) {
     const query = new URLSearchParams({ removeData: String(removeData) })
-    return emptyRequest<DeleteAndroidApplicationResponse>(`${applicationPath(id)}?${query.toString()}`, {
+    return emptyRequest(`${applicationPath(id)}?${query.toString()}`, deleteAndroidApplicationResponseSchema, {
       method: 'DELETE'
     })
   }

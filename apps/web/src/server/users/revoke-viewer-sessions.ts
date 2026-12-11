@@ -1,5 +1,5 @@
 import 'server-only'
-import { jsonRequest } from '@/server/orchestrator/request'
+import { jsonRequestVoid } from '@/server/orchestrator/request'
 import type { ViewerRevocationKind } from '@/server/persistence/web-maintenance-repository'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
@@ -21,9 +21,7 @@ export const revokeViewerSessionsForUsers = async (
     const input: OrchestratorApiSchemas['RevokeDockerSidecarSessionsDto'] = {
       ownerUserIds: owners.slice(start, start + maxOwnersPerRequest)
     }
-    await jsonRequest<OrchestratorApiSchemas['DockerSidecarSessionRevocationDto']>(revokePaths[kind], 'POST', input, {
-      signal
-    })
+    await jsonRequestVoid(revokePaths[kind], 'POST', input, { signal })
   }
 }
 

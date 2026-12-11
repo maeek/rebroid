@@ -35,8 +35,15 @@ describe('application action URL selectors', () => {
     })
     fetchUpstream.mockImplementation(input => {
       const path = new URL(input instanceof Request ? input.url : input).pathname
-      if (path.endsWith('/logs/container')) return Promise.resolve(Response.json({ output: 'Owned application log' }))
-      if (path.endsWith('/logs/orchestrator')) return Promise.resolve(Response.json({ output: 'Other owner log' }))
+      const log = (output: string) => ({ source: 'container', collectedAt: '2026-11-07T10:00:00Z', output })
+      if (path.endsWith('/logs/container')) return Promise.resolve(Response.json(log('Owned application log')))
+      if (path.endsWith('/logs/orchestrator')) return Promise.resolve(Response.json(log('Other owner log')))
+      if (path.endsWith('/viewer-runtime'))
+        return Promise.resolve(
+          Response.json({ deviceId: appId, kind: 'managed', ownerUserId: 'owner-1', runtimeId: 'runtime-1' })
+        )
+      if (path.endsWith('/viewer/activity'))
+        return Promise.resolve(Response.json({ id: appId, lastScrcpyActivityAt: '2026-11-07T10:00:00Z' }))
       return Promise.resolve(Response.json({ ...applicationPreview, id: appId, ownerUserId: 'owner-1' }))
     })
     vi.stubGlobal('fetch', fetchUpstream)
@@ -96,13 +103,9 @@ describe('application action URL selectors', () => {
 
     await expect(getApplicationLogsAction(appId, source)).resolves.toMatchObject({
       ok: false,
-      error: { code: 'validation' }
+      error: { code: 'validation', fieldErrors: { source: [expect.any(String)] } }
     })
-    expect(fetchUpstream).toHaveBeenCalledTimes(1)
-    expect(fetchUpstream).toHaveBeenCalledWith(
-      `http://orchestrator.test/api/v1/devices/${appId}/viewer-runtime`,
-      expect.anything()
-    )
+    expect(fetchUpstream).not.toHaveBeenCalled()
   })
 
   it('routes a supported log request to the authorized application', async () => {
@@ -117,7 +120,9 @@ describe('application action URL selectors', () => {
   })
 
   it('returns a safe failure when ADB logcat is unavailable during managed startup', async () => {
-    fetchUpstream.mockResolvedValueOnce(Response.json({ ...applicationPreview, id: appId, ownerUserId: 'owner-1' }))
+    fetchUpstream.mockResolvedValueOnce(
+      Response.json({ deviceId: appId, kind: 'managed', ownerUserId: 'owner-1', runtimeId: 'runtime-1' })
+    )
     fetchUpstream.mockResolvedValueOnce(Response.json({ message: 'private sidecar command' }, { status: 409 }))
     const result = await getApplicationLogsAction(appId, 'adb')
     expect(result).toMatchObject({
@@ -160,7 +165,15 @@ describe('application action URL selectors', () => {
   })
 
   it('keeps a saved profile name containing URL punctuation in one path segment', async () => {
-    fetchUpstream.mockResolvedValueOnce(Response.json({}))
+    fetchUpstream.mockResolvedValueOnce(
+      Response.json({
+        id: appId,
+        name: 'Inventory worker',
+        status: 'stopped',
+        lifecycleStage: 'stopped',
+        message: null
+      })
+    )
 
     await orchestratorAppLifecycleClient.deleteSavedProfile(appId, 'profile #?')
 

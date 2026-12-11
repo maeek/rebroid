@@ -1,6 +1,8 @@
 'use server'
 
+import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
+import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
@@ -10,6 +12,8 @@ import { isApplicationId } from '@/shared/model/application-id'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { listVisibleRecentApps } from './service'
 import { dismissStoredRecentApp, rememberStoredRecentApp } from './store'
+
+const recentAppInput = z.object({ appId: actionId })
 
 const getRecentAppUser = async (appId: string) => {
   const user = await getCurrentUserContext()
@@ -32,15 +36,17 @@ const getRecentAppUser = async (appId: string) => {
   return user
 }
 
-export const rememberRecentAppAction = async (appId: string) => {
+export const rememberRecentAppAction = async (id: string) => {
+  const { appId } = parseActionInput(recentAppInput, { appId: id })
   const user = await getRecentAppUser(appId)
   rememberStoredRecentApp(user.ownerUserId, appId)
   return listVisibleRecentApps()
 }
 
-export const dismissRecentAppAction = async (appId: string) =>
+export const dismissRecentAppAction = async (id: string) =>
   runSafeAction(
     async () => {
+      const { appId } = parseActionInput(recentAppInput, { appId: id })
       const user = await getRecentAppUser(appId)
       dismissStoredRecentApp(user.ownerUserId, appId)
     },

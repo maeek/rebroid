@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi, type MockedFunction } from 'vitest'
+import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
+
+const okSchema = z.object({ ok: z.boolean() })
 
 const okResponse = (body: unknown = { ok: true }) =>
   new Response(JSON.stringify(body), {
@@ -29,7 +32,7 @@ describe('orchestrator request helpers', () => {
   it('does not send JSON content-type for bodyless DELETE requests', async () => {
     const { emptyRequest } = await import('./request')
 
-    await emptyRequest('/platform/docker/networks/net-1', { method: 'DELETE' })
+    await emptyRequest('/platform/docker/networks/net-1', okSchema, { method: 'DELETE' })
 
     expect(getFetchInit().headers).toMatchObject({ accept: 'application/json' })
     expect(getFetchInit().headers).not.toHaveProperty('content-type')
@@ -48,7 +51,7 @@ describe('orchestrator request helpers', () => {
     const { request } = await import('./request')
 
     await expect(
-      request('/devices', { headers: new Headers({ 'x-request-id': 'required-json' }) })
+      request('/devices', { headers: new Headers({ 'x-request-id': 'required-json' }) }, okSchema)
     ).rejects.toMatchObject({
       status: 502,
       requestId: 'required-json'
@@ -65,6 +68,57 @@ describe('orchestrator request helpers', () => {
     expect(parser).toHaveBeenCalledWith({ ok: true })
   })
 
+  it('rejects a response that does not match the schema and logs only issue paths', async () => {
+    vi.mocked(global.fetch).mockResolvedValue(
+      okResponse({ id: 'app-1', name: 42, secret: 'do-not-log', status: { currentStatus: 'mystery' } })
+    )
+    const { logger } = await import('@/server/observability/logger')
+    const logError = vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+    const { emptyRequest } = await import('./request')
+    const schema = z.object({
+      id: z.string(),
+      name: z.string(),
+      status: z.object({ currentStatus: z.enum(['running', 'stopped']) })
+    })
+
+    try {
+      await expect(
+        emptyRequest('/devices/app-1?ownerUserId=user-1', schema, { headers: { 'x-request-id': 'bad-shape' } })
+      ).rejects.toMatchObject({
+        name: 'OrchestratorRequestError',
+        message: 'The orchestrator returned an invalid response.',
+        status: 502,
+        requestId: 'bad-shape'
+      })
+      expect(logError).toHaveBeenCalledWith('orchestrator.invalid_response', {
+        requestId: 'bad-shape',
+        path: '/devices/app-1',
+        method: 'GET',
+        errorName: 'ZodError',
+        issues: ['name: invalid_type', 'status.currentStatus: invalid_value']
+      })
+      expect(JSON.stringify(logError.mock.calls)).not.toContain('do-not-log')
+      expect(JSON.stringify(logError.mock.calls)).not.toContain('mystery')
+    } finally {
+      logError.mockRestore()
+    }
+  })
+
+  it('rejects a JSON array where the schema expects an object', async () => {
+    vi.mocked(global.fetch).mockResolvedValue(okResponse([{ ok: true }]))
+    const { jsonRequest } = await import('./request')
+
+    await expect(jsonRequest('/devices/app-1', 'PATCH', {}, okSchema)).rejects.toMatchObject({ status: 502 })
+  })
+
+  it('ignores the body of void JSON requests', async () => {
+    vi.mocked(global.fetch).mockResolvedValue(okResponse({ unexpected: true }))
+    const { jsonRequestVoid } = await import('./request')
+
+    await expect(jsonRequestVoid('/devices/revoke', 'POST', { ids: [] })).resolves.toBeUndefined()
+    expect(getFetchInit()).toMatchObject({ method: 'POST', body: JSON.stringify({ ids: [] }) })
+  })
+
   it('maps a timeout while reading the body to an upstream timeout with the request ID', async () => {
     const deadline = new AbortController()
     const body = new ReadableStream({
@@ -74,7 +128,11 @@ describe('orchestrator request helpers', () => {
     })
     vi.mocked(global.fetch).mockResolvedValue(new Response(body))
     const { request } = await import('./request')
-    const pending = request('/devices', { signal: deadline.signal, headers: { 'x-request-id': 'body-timeout' } })
+    const pending = request(
+      '/devices',
+      { signal: deadline.signal, headers: { 'x-request-id': 'body-timeout' } },
+      okSchema
+    )
     deadline.abort(new DOMException('Timed out', 'TimeoutError'))
 
     await expect(pending).rejects.toMatchObject({
@@ -87,7 +145,7 @@ describe('orchestrator request helpers', () => {
   it('does not send JSON content-type for bodyless POST requests', async () => {
     const { emptyRequest } = await import('./request')
 
-    await emptyRequest('/platform/docker/prune/networks', { method: 'POST' })
+    await emptyRequest('/platform/docker/prune/networks', okSchema, { method: 'POST' })
 
     expect(getFetchInit().headers).toMatchObject({ accept: 'application/json' })
     expect(getFetchInit().headers).not.toHaveProperty('content-type')
@@ -96,7 +154,7 @@ describe('orchestrator request helpers', () => {
   it('sends JSON content-type for JSON mutations', async () => {
     const { jsonRequest } = await import('./request')
 
-    await jsonRequest('/devices/app-1', 'PATCH', { name: 'Work' })
+    await jsonRequest('/devices/app-1', 'PATCH', { name: 'Work' }, okSchema)
 
     expect(getFetchInit().headers).toMatchObject({
       accept: 'application/json',
@@ -110,7 +168,7 @@ describe('orchestrator request helpers', () => {
     const body = new ReadableStream<Uint8Array>()
     const contentType = 'multipart/form-data; boundary=upload-boundary'
 
-    await streamRequest('/devices/app-1/runtime/data-files', 'POST', body, contentType)
+    await streamRequest('/devices/app-1/runtime/data-files', 'POST', body, contentType, okSchema)
 
     expect(getFetchInit().headers).toMatchObject({ 'content-type': contentType })
     expect(getFetchInit()).toMatchObject({ body, duplex: 'half' })
@@ -120,9 +178,15 @@ describe('orchestrator request helpers', () => {
     const { streamRequest } = await import('./request')
     const timeout = vi.spyOn(AbortSignal, 'timeout')
     try {
-      await streamRequest('/devices/app-1/runtime/data-files', 'POST', new ReadableStream(), 'application/zip')
+      await streamRequest(
+        '/devices/app-1/runtime/data-files',
+        'POST',
+        new ReadableStream(),
+        'application/zip',
+        okSchema
+      )
       expect(timeout).toHaveBeenLastCalledWith(5 * 60_000)
-      await streamRequest('/apks', 'POST', new ReadableStream(), 'application/zip', { timeoutMs: 5_000 })
+      await streamRequest('/apks', 'POST', new ReadableStream(), 'application/zip', okSchema, { timeoutMs: 5_000 })
       expect(timeout).toHaveBeenLastCalledWith(5_000)
     } finally {
       timeout.mockRestore()
@@ -134,7 +198,9 @@ describe('orchestrator request helpers', () => {
     const error = new PublicActionError('Upload too large', { code: 'validation', status: 413 })
     vi.mocked(global.fetch).mockRejectedValue(new TypeError('fetch failed', { cause: error }))
 
-    await expect(streamRequest('/apks', 'POST', new ReadableStream(), 'multipart/form-data')).rejects.toBe(error)
+    await expect(streamRequest('/apks', 'POST', new ReadableStream(), 'multipart/form-data', okSchema)).rejects.toBe(
+      error
+    )
   })
 
   it('uses upstream validation messages when requests fail', async () => {
@@ -144,7 +210,7 @@ describe('orchestrator request helpers', () => {
     global.fetch = fetchMock
     const { emptyRequest } = await import('./request')
 
-    await expect(emptyRequest('/devices')).rejects.toMatchObject({
+    await expect(emptyRequest('/devices', okSchema)).rejects.toMatchObject({
       name: 'OrchestratorRequestError',
       message: 'name is required, name is too short',
       status: 400,

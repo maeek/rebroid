@@ -29,29 +29,44 @@ export type DataGridFilterEntry = {
 
 export type DataGridPageLayout = (toolbar: ReactNode, content: ReactNode) => ReactNode
 
+/** The grid's text search: the draft in the field, the applied query, and how the workspace search finds rows. */
+type DataGridWorkspaceSearch = {
+  value: string
+  applied?: string
+  placeholder: string
+  label?: string
+  scopeLabel?: string
+  locallyByDefault?: boolean
+  items?: (query: string) => LocalSearchItem[]
+  remoteItems?: (query: string, signal: AbortSignal) => Promise<LocalSearchItem[]>
+  onChange: (value: string) => void
+  onSubmit: (value: string) => void | Promise<void>
+}
+
+/** The filter sheet and the summary of applied filters. */
+type DataGridWorkspaceFilter = {
+  content?: ReactNode
+  button?: { label: string; showLabelOnMobile?: boolean }
+  title?: string
+  description?: string
+  active?: DataGridFilterEntry[]
+  onReset?: () => void
+}
+
+/** The selection bar and the bulk actions it shows while rows are selected. */
+type DataGridWorkspaceSelection = {
+  count?: number
+  mode?: boolean
+  stickyMobile?: boolean
+  actions?: ReactNode
+}
+
 type DataGridWorkspaceProps = (
   { sectionTitle: string; renderPage?: never } | { sectionTitle?: never; renderPage?: DataGridPageLayout }
 ) & {
-  search: string
-  appliedSearch?: string
-  searchPlaceholder: string
-  searchLabel?: string
-  searchScopeLabel?: string
-  searchLocallyByDefault?: boolean
-  searchItems?: (query: string) => LocalSearchItem[]
-  searchRemoteItems?: (query: string, signal: AbortSignal) => Promise<LocalSearchItem[]>
-  onSearchChange: (value: string) => void
-  onSearch: (value: string) => void | Promise<void>
-  filters?: ReactNode
-  filterButton?: { label: string; showLabelOnMobile?: boolean }
-  filterTitle?: string
-  filterDescription?: string
-  activeFilters?: DataGridFilterEntry[]
-  onResetFilters?: () => void
-  selectedCount?: number
-  selectionMode?: boolean
-  stickyMobileSelection?: boolean
-  bulkActions?: ReactNode
+  search: DataGridWorkspaceSearch
+  filter?: DataGridWorkspaceFilter
+  selection?: DataGridWorkspaceSelection
   searchActions?: ReactNode
   actions?: ReactNode
   refresh?: ReactNode
@@ -88,26 +103,9 @@ const reservePageToolbarSpace = (toolbar: HTMLDivElement | null) => {
 export const DataGridWorkspace = ({
   sectionTitle,
   renderPage,
-  search,
-  appliedSearch = search,
-  searchPlaceholder,
-  searchLabel,
-  searchScopeLabel,
-  searchLocallyByDefault,
-  searchItems,
-  searchRemoteItems,
-  onSearchChange,
-  onSearch,
-  filters,
-  filterButton,
-  filterTitle = 'Filters',
-  filterDescription,
-  activeFilters = [],
-  onResetFilters,
-  selectedCount = 0,
-  selectionMode = false,
-  stickyMobileSelection = false,
-  bulkActions,
+  search: searchControl,
+  filter = {},
+  selection = {},
   searchActions,
   actions,
   refresh,
@@ -118,6 +116,32 @@ export const DataGridWorkspace = ({
   children,
   className
 }: DataGridWorkspaceProps) => {
+  const {
+    value: search,
+    applied: appliedSearch = search,
+    placeholder: searchPlaceholder,
+    label: searchLabel,
+    scopeLabel: searchScopeLabel,
+    locallyByDefault: searchLocallyByDefault,
+    items: searchItems,
+    remoteItems: searchRemoteItems,
+    onChange: onSearchChange,
+    onSubmit: onSearch
+  } = searchControl
+  const {
+    content: filters,
+    button: filterButton,
+    title: filterTitle = 'Filters',
+    description: filterDescription,
+    active: activeFilters = [],
+    onReset: onResetFilters
+  } = filter
+  const {
+    count: selectedCount = 0,
+    mode: selectionMode = false,
+    stickyMobile: stickyMobileSelection = false,
+    actions: bulkActions
+  } = selection
   const filterTriggerRef = useRef<HTMLButtonElement>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const pendingText = useRef(false)

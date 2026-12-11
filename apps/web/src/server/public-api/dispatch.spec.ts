@@ -90,8 +90,23 @@ describe('public API HTTP contract', () => {
         admission.push(body)
         result = { id: runId }
       } else if (path.endsWith('/commands')) result = []
-      else if (path.endsWith('/automations/saved')) result = { definition: { spec: { steps: [] } } }
-      else result = { ownerUserId: 'admin' }
+      else if (path.endsWith('/automations/saved'))
+        result = {
+          id: 'saved',
+          ownerUserId: 'admin',
+          name: 'Saved workflow',
+          description: null,
+          tags: [],
+          definition: { spec: { steps: [] } },
+          yaml: '',
+          lastRunAt: null,
+          lastRunId: null,
+          lastStatus: 'never_run',
+          lastError: null,
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z'
+        }
+      else result = { deviceId: targetDeviceId, kind: 'managed', ownerUserId: 'admin', runtimeId: null }
       return Promise.resolve(Response.json(result))
     })
     for (const inputs of [

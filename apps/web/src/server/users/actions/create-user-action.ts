@@ -3,6 +3,7 @@
 import { runSafeAction } from '@/server/actions/safe-action'
 import { recordAuditEvent } from '@/server/audit/events'
 import { userService } from '@/server/auth/user'
+import { createUserInputSchema, parseActionInput } from '@/server/auth/user-action-inputs'
 import { requireAdminUser, revalidateUsersPage } from '../shared'
 import type { UserEditorInput } from '@/shared/contracts/auth-user'
 
@@ -10,7 +11,10 @@ export const createUserAction = async (input: UserEditorInput & { username: stri
   runSafeAction(
     async requestId => {
       const admin = await requireAdminUser()
-      const user = await userService.createUser(input, { identity: admin.identity, requestId })
+      const user = await userService.createUser(parseActionInput(createUserInputSchema, input), {
+        identity: admin.identity,
+        requestId
+      })
       recordAuditEvent({
         actorUserId: admin.id,
         actorLabel: admin.name || admin.username || admin.id,

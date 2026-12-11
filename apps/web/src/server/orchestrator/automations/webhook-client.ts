@@ -1,51 +1,54 @@
 import 'server-only'
+import { z } from 'zod'
 import { encodePathSegment } from '../path-segment'
-import { emptyRequest, jsonRequest, request } from '../request'
-import type {
-  NewWebhookListener,
-  UpdateWebhookListener,
-  WebhookEndpoint,
-  WebhookEndpointSummary,
-  WebhookSettings,
-  WebhookDelivery
-} from '@/shared/contracts/webhooks'
+import { emptyRequest, jsonRequest } from '../request'
+import {
+  issuedWebhookSchema,
+  removedWebhookSchema,
+  webhookCapabilitySchema,
+  webhookDeliveryReceiptSchema,
+  webhookDeliverySchema,
+  webhookEndpointSchema,
+  webhookEndpointSummarySchema,
+  workflowWebhookDeliverySchema
+} from './webhook-schemas'
+import type { NewWebhookListener, UpdateWebhookListener, WebhookSettings } from '@/shared/contracts/webhooks'
 import type { WebhookMethod } from '@rebroid/core/automation/webhook'
 
 const path = (owner: string, segments: string[] = []) =>
   `/workflow-webhooks${segments.map(value => '/' + encodePathSegment(value)).join('')}?${new URLSearchParams({ ownerUserId: owner })}`
-type IssuedWebhook = { endpoint: WebhookEndpoint; capability: string }
 export const webhookClient = {
-  list: (owner: string) => emptyRequest<WebhookEndpoint[]>(path(owner)),
-  listSummaries: (owner: string) => emptyRequest<WebhookEndpointSummary[]>(path(owner, ['summaries'])),
-  get: (owner: string, id: string) => emptyRequest<WebhookEndpoint>(path(owner, [id])),
+  list: (owner: string) => emptyRequest(path(owner), z.array(webhookEndpointSchema)),
+  listSummaries: (owner: string) => emptyRequest(path(owner, ['summaries']), z.array(webhookEndpointSummarySchema)),
+  get: (owner: string, id: string) => emptyRequest(path(owner, [id]), webhookEndpointSchema),
   create: (owner: string, name: string, allowedMethods?: WebhookMethod[], expiresAt?: string | null) =>
-    jsonRequest<IssuedWebhook>(path(owner), 'POST', { name, allowedMethods, expiresAt }),
+    jsonRequest(path(owner), 'POST', { name, allowedMethods, expiresAt }, issuedWebhookSchema),
   rename: (owner: string, id: string, name: string) =>
-    jsonRequest<WebhookEndpoint>(path(owner, [id, 'name']), 'PATCH', { name }),
+    jsonRequest(path(owner, [id, 'name']), 'PATCH', { name }, webhookEndpointSchema),
   updateSettings: (owner: string, id: string, settings: Partial<WebhookSettings>) =>
-    jsonRequest<WebhookEndpoint>(path(owner, [id, 'settings']), 'PATCH', settings),
+    jsonRequest(path(owner, [id, 'settings']), 'PATCH', settings, webhookEndpointSchema),
   copyUrl: (owner: string, id: string) =>
-    emptyRequest<{ capability: string }>(path(owner, [id, 'copy-url']), { method: 'POST' }),
-  rotate: (owner: string, id: string) => jsonRequest<IssuedWebhook>(path(owner, [id, 'rotate']), 'POST', {}),
+    emptyRequest(path(owner, [id, 'copy-url']), webhookCapabilitySchema, { method: 'POST' }),
+  rotate: (owner: string, id: string) => jsonRequest(path(owner, [id, 'rotate']), 'POST', {}, issuedWebhookSchema),
   setEnabled: (owner: string, id: string, enabled: boolean) =>
-    jsonRequest<WebhookEndpoint>(path(owner, [id]), 'PATCH', { enabled }),
-  remove: (owner: string, id: string) => request<{ id: string }>(path(owner, [id]), { method: 'DELETE' }),
+    jsonRequest(path(owner, [id]), 'PATCH', { enabled }, webhookEndpointSchema),
+  remove: (owner: string, id: string) => emptyRequest(path(owner, [id]), removedWebhookSchema, { method: 'DELETE' }),
   addListener: (owner: string, id: string, input: NewWebhookListener) =>
-    jsonRequest<WebhookEndpoint>(path(owner, [id, 'listeners']), 'POST', input),
+    jsonRequest(path(owner, [id, 'listeners']), 'POST', input, webhookEndpointSchema),
   updateListener: (owner: string, id: string, listener: string, input: UpdateWebhookListener) =>
-    jsonRequest<WebhookEndpoint>(path(owner, [id, 'listeners', listener]), 'PATCH', input),
+    jsonRequest(path(owner, [id, 'listeners', listener]), 'PATCH', input, webhookEndpointSchema),
   removeListener: (owner: string, id: string, listener: string) =>
-    request<WebhookEndpoint>(path(owner, [id, 'listeners', listener]), { method: 'DELETE' }),
+    emptyRequest(path(owner, [id, 'listeners', listener]), webhookEndpointSchema, { method: 'DELETE' }),
   workflowDeliveries: (owner: string, workflowId: string) =>
-    emptyRequest<Array<WebhookDelivery & { endpointId: string; endpointName: string }>>(
-      path(owner, ['workflows', workflowId, 'deliveries'])
-    ),
-  deliveries: (owner: string, id: string) => emptyRequest<WebhookDelivery[]>(path(owner, [id, 'deliveries'])),
+    emptyRequest(path(owner, ['workflows', workflowId, 'deliveries']), z.array(workflowWebhookDeliverySchema)),
+  deliveries: (owner: string, id: string) =>
+    emptyRequest(path(owner, [id, 'deliveries']), z.array(webhookDeliverySchema)),
   deliver: (capability: string, raw: string, idempotencyKey: string | undefined, requestId: string, method: string) =>
-    jsonRequest<{ deliveryId: string }>(
+    jsonRequest(
       '/workflow-webhooks/deliver',
       'POST',
       { capability, raw, idempotencyKey, method },
+      webhookDeliveryReceiptSchema,
       { headers: { 'x-request-id': requestId } }
     )
 }

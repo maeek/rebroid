@@ -43,16 +43,17 @@ it('forwards the caller signal through history reads and stream token requests',
   vi.mocked(emptyRequest).mockResolvedValue({ events: [], nextAfter: null })
   vi.mocked(jsonRequest).mockResolvedValue({ token: 'token' })
   expect((await history(request, context)).status).toBe(200)
-  expect(emptyRequest).toHaveBeenCalledWith('/automations/runs/run/events/page?ownerUserId=owner&after=2', {
-    signal: request.signal
-  })
+  expect(emptyRequest).toHaveBeenCalledWith(
+    '/automations/runs/run/events/page?ownerUserId=owner&after=2',
+    expect.anything(),
+    { signal: request.signal }
+  )
   expect((await subscribe(request, context)).status).toBe(200)
   expect(jsonRequest).toHaveBeenCalledWith(
     '/automations/runs/run/events/token',
     'POST',
     { ownerUserId: 'owner' },
-    {
-      signal: request.signal
-    }
+    expect.anything(),
+    { signal: request.signal }
   )
 })

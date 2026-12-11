@@ -3,8 +3,9 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { unconfirmedAppCreationMessage } from '@/shared/contracts/application'
 import { OrchestratorRequestError } from '../../../request'
 
-const validationMessages = {
-  name: 'Enter a name with at least 2 characters.',
+/** Field messages for invalid app settings, whether the web service or the orchestrator rejects them. */
+export const validationMessages = {
+  name: 'Enter a name with 2 to 120 characters.',
   containerImage: 'Choose a runtime image.',
   containerArgs: 'Shorten the runtime arguments to 2,048 characters or fewer, including the runtime defaults.',
   uploadedApkId: 'Choose another saved APK, upload a new file, or clear the selection.',
