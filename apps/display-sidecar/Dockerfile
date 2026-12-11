@@ -107,6 +107,7 @@ COPY --from=scrcpy-server /tmp/scrcpy/scrcpy-server ./scrcpy-server
 COPY --from=webrtc-bridge /out/rebroid-webrtc-bridge ./rebroid-webrtc-bridge
 COPY --from=webrtc-bridge /out/rebroid-opus-encoder ./rebroid-opus-encoder
 
+USER node
 EXPOSE 8000
 
 HEALTHCHECK --interval=15s --timeout=5s --retries=5 CMD ["node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/health/ready', { signal: AbortSignal.timeout(3000) }).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]

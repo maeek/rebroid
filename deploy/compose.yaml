@@ -87,6 +87,15 @@ services:
     container_name: rebroid-display-sidecar
     restart: unless-stopped
     init: true
+    # Reads the group-readable display-sidecar-secret copy, which the
+    # orchestrator refreshes before it reports healthy.
+    user: "1000:1000"
+    depends_on:
+      orchestrator:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
     environment:
       DISPLAY_WEBRTC_UDP_PORT: ${DISPLAY_WEBRTC_UDP_PORT:-40000}
       DISPLAY_WEBRTC_ICE_HOST:

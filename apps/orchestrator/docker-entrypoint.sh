@@ -22,6 +22,20 @@ ensure_secret_file() {
   fi
 }
 
+# Refreshes a group-readable copy on every start, so an existing root-only
+# secret is published and a regenerated one replaces a stale copy.
+publish_group_readable_copy() {
+  source_path="$1"
+  copy_path="$2"
+  temporary_file="$(mktemp "${copy_path}.XXXXXX")"
+  trap 'rm -f "$temporary_file"' 0
+  cat "$source_path" > "$temporary_file"
+  chgrp "$3" "$temporary_file"
+  chmod 640 "$temporary_file"
+  mv -f "$temporary_file" "$copy_path"
+  trap - 0
+}
+
 export DATABASE_PATH="${DATABASE_PATH:-/app/data/orchestrator.sqlite}"
 export SETTINGS_PATH="${SETTINGS_PATH:-/app/data/orchestrator-settings.json}"
 export UPLOADS_DIR="${UPLOADS_DIR:-/app/uploads}"
@@ -36,6 +50,8 @@ if [ -z "${ORCHESTRATOR_SHARED_SECRET:-}" ]; then
   secret_file="${ORCHESTRATOR_SHARED_SECRET_FILE:-/app/secrets/rebroid-shared-secret}"
   ensure_secret_file "$secret_file"
   chmod 600 "$secret_file" 2>/dev/null || true
+  # The display sidecar runs with GID 1000 and cannot read the root-only file.
+  publish_group_readable_copy "$secret_file" "$(dirname "$secret_file")/display-sidecar-secret" 1000
   export ORCHESTRATOR_SHARED_SECRET="$(cat "$secret_file")"
 fi
 export FIREWALL_AGENT_SHARED_SECRET="${FIREWALL_AGENT_SHARED_SECRET:-$ORCHESTRATOR_SHARED_SECRET}"

@@ -94,8 +94,8 @@ Run the owning workspace's tests first, then the full gate for shared or cross-a
 ```bash
 pnpm --filter rebroid-web test
 pnpm --filter rebroid-orchestrator test
-pnpm --filter @rebroid/display-sidecar test
-pnpm --filter './packages/*' test
+pnpm turbo run test --filter=@rebroid/display-sidecar
+pnpm turbo run test --filter='./packages/*'
 pnpm check
 ```
 
