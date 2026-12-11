@@ -1,3 +1,4 @@
+import { asRecord } from '../../common/object-record';
 import { Injectable, Logger } from '@nestjs/common';
 import { externalAutomationCapability } from '@rebroid/automation-core/device-capabilities';
 import type { ChatMessage } from '../../common/ai-provider-request';
@@ -103,10 +104,7 @@ const suggestionMessages = (
 
 const parseSuggestions = (text: string): AiPromptSuggestionDto[] => {
   const parsed = parseJsonObject(extractJsonObject(text));
-  const record =
-    parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
+  const record = asRecord(parsed) ?? {};
   const rawSuggestions = Array.isArray(record.suggestions)
     ? record.suggestions
     : Array.isArray(parsed)

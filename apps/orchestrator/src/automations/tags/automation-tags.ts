@@ -1,3 +1,4 @@
+import { asRecord } from '../../common/object-record';
 import { BadRequestException } from '@nestjs/common';
 import {
   AutomationTag,
@@ -76,12 +77,10 @@ const normalizeStoredAutomationTags = (value: unknown) => {
     const tag =
       typeof rawTag === 'string'
         ? { name: rawTag, color: DEFAULT_AUTOMATION_TAG_COLOR }
-        : rawTag && typeof rawTag === 'object' && !Array.isArray(rawTag)
-          ? rawTag
-          : null;
+        : asRecord(rawTag);
     if (!tag) continue;
 
-    const record = tag as Record<string, unknown>;
+    const record: Record<string, unknown> = tag;
     const name = typeof record.name === 'string' ? record.name.trim() : '';
     const color =
       typeof record.color === 'string' && hexColorPattern.test(record.color)

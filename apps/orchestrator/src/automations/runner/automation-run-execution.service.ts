@@ -5,7 +5,9 @@ import {
   assertUnattendedWorkflow,
   workflowUsesAi,
 } from './automation-runner-policy';
+import type { AndroidAutomationTarget } from '../../android-apps/contracts/android-apps-automation.port';
 import {
+  AutomationRun,
   AutomationRunStatus,
   AutomationRunTrigger,
 } from '../entities/automation-run.entity';
@@ -21,7 +23,9 @@ import { MetricsService } from '../../metrics/metrics.service';
 import {
   AutomationRunnerTargetService,
   type AutomationTargetPreparationPhase,
+  type PreparedAutomationTarget,
 } from './automation-runner-target.service';
+import { AutomationTargetRelease } from './automation-target-release';
 import { AutomationAuthorizationError } from './automation-run-authorization.service';
 import type {
   AdmitAutomationTargetWork,
@@ -61,103 +65,31 @@ export class AutomationRunExecutionService {
 
   async execute(input: AutomationRunExecutionInput) {
     let endExecution: (() => void) | undefined;
-    // Releases a device this run connected. It runs before the run finishes, while the
-    // run still reserves the device, so a later run cannot bind to the released attachment.
-    let release: (() => Promise<void>) | undefined;
-    const releaseTarget = async () => {
-      const pending = release;
-      release = undefined;
-      await pending?.().catch((error: unknown) => {
-        this.logger.warn(
-          `Could not disconnect the device for automation run ${input.runId}: ${getErrorMessage(error)}`,
-        );
-      });
-    };
+    const targetRelease = new AutomationTargetRelease((error) => {
+      this.logger.warn(
+        `Could not disconnect the device for automation run ${input.runId}: ${getErrorMessage(error)}`,
+      );
+    });
     try {
-      const runnable =
-        input.capturedWorkflow ??
-        (await this.runnableResolver.resolve(input.automationId));
-      const queuedRun = await this.runs.findById(input.runId);
-      if (
-        queuedRun?.status !== AutomationRunStatus.Queued ||
-        input.abortSignal.aborted
-      )
-        return;
-      if (!runnable) {
-        await this.finishRun(
-          queuedRun.id,
-          AutomationRunStatus.Failed,
-          'Automation definition is no longer available.',
-        );
-        return;
-      }
+      const admitted = await this.admitQueuedRun(input);
+      if (!admitted) return;
+      const { queuedRun, runnable } = admitted;
 
       if (queuedRun.trigger === AutomationRunTrigger.Schedule)
         assertUnattendedWorkflow(runnable.definition);
       // AI can be turned off, or the workflow edited, after the run was admitted.
-      const assertAiAvailable = () => {
-        if (workflowUsesAi(runnable.definition))
-          this.features.assertEnabled('feature.ai');
-      };
-      assertAiAvailable();
+      this.assertAiAvailable(runnable);
       await input.targetOptions.assertInputBindings?.();
-      const {
-        target,
-        release: releasePrepared,
-        ...permissions
-      } = await this.targets.prepareTarget({
-        ownerUserId: queuedRun.ownerUserId,
-        targetDeviceId: queuedRun.targetDeviceId,
-        definition: runnable.definition,
-        options: {
-          ...input.targetOptions,
-          ...(queuedRun.targetKind === 'external' && {
-            targetKind: queuedRun.targetKind,
-            targetAttachmentId: queuedRun.targetAttachmentId,
-          }),
-        },
-        abortSignal: input.abortSignal,
-        admitTargetWork: input.admitTargetWork,
-        onPreparationPhase: runnable.ephemeral
-          ? undefined
-          : async (phase, profile) => {
-              if (input.abortSignal.aborted) return;
-              try {
-                await this.events.emitWhileQueued({
-                  runId: queuedRun.id,
-                  ownerUserId: queuedRun.ownerUserId,
-                  type: 'run.preparing',
-                  message: preparationMessages[phase],
-                  data: { phase, ...profile },
-                });
-              } catch {
-                this.logger.warn(
-                  `Could not record target preparation for automation run ${queuedRun.id}.`,
-                );
-              }
-            },
-      });
-      release = releasePrepared;
+      const { target, release, ...permissions } = await this.prepareTarget(
+        input,
+        queuedRun,
+        runnable,
+      );
+      targetRelease.hold(release);
       if (input.abortSignal.aborted) return;
-      assertAiAvailable();
+      this.assertAiAvailable(runnable);
 
-      const run = await this.events.transitionRun(queuedRun.id, {
-        status: AutomationRunStatus.Running,
-        ...(queuedRun.shortcutId &&
-          target.kind !== 'external' && {
-            shortcutRuntimeKey: shortcutRuntimeKey(target),
-          }),
-        targetProfileMode:
-          target.kind === 'external' ? null : target.profileMode,
-        targetProfileName:
-          target.kind === 'external' ? null : target.profileName || 'default',
-        ...(target.kind === 'external' &&
-          target.attachmentId !== queuedRun.targetAttachmentId && {
-            targetAttachmentId: target.attachmentId,
-          }),
-        startedAt: new Date(),
-        error: null,
-      });
+      const run = await this.startRun(queuedRun, target);
       if (
         run?.status !== AutomationRunStatus.Running ||
         input.abortSignal.aborted
@@ -165,30 +97,10 @@ export class AutomationRunExecutionService {
         return;
       endExecution = this.metrics.beginAutomationRunExecution();
 
-      const state: AutomationExecutionState = {
-        ...(input.targetOptions.inputs && {
-          inputs: input.targetOptions.inputs,
-          assertSecretAccess: async () => {
-            if (queuedRun.trigger === AutomationRunTrigger.Schedule)
-              assertUnattendedWorkflow(runnable.definition);
-            await input.targetOptions.assertInputBindings?.();
-            await input.targetOptions.assertWebhookGrant?.();
-          },
-          secretInputs: new Set(
-            runnable.definition.spec.inputs
-              ?.filter((i) => i.type === 'secret')
-              .map((i) => i.key),
-          ),
-        }),
-        app: target,
+      const state = this.executionState(input, queuedRun, runnable, run, {
         target,
         ...permissions,
-        runId: run.id,
-        trigger: run.trigger,
-        targetProfileMode: run.targetProfileMode,
-        targetProfileName: run.targetProfileName,
-        outputsByStepId: new Map(),
-      };
+      });
       const execution = await this.stepExecutor.executeSteps(
         runnable.definition.spec.steps,
         state,
@@ -204,40 +116,160 @@ export class AutomationRunExecutionService {
         await state.authorizeTarget?.(input.abortSignal);
         await this.targets.assertStillCurrent(target, input.abortSignal);
       }
-      await releaseTarget();
-      await this.finishRun(
-        run.id,
-        execution.failed
-          ? AutomationRunStatus.Failed
-          : AutomationRunStatus.Success,
-        execution.failed ? run.error : null,
+      await targetRelease.releaseThenFinish(() =>
+        this.finishRun(
+          run.id,
+          execution.failed
+            ? AutomationRunStatus.Failed
+            : AutomationRunStatus.Success,
+          execution.failed ? run.error : null,
+        ),
       );
     } catch (error) {
       if (input.abortSignal.aborted) return;
-      await releaseTarget();
-      await this.finishRun(
-        input.runId,
-        AutomationRunStatus.Failed,
-        getErrorMessage(error),
-        error instanceof AutomationAuthorizationError
-          ? {
-              requestId: error.requestId,
-              code: error.code,
-              service: 'web',
-              ...(error.httpStatus === undefined
-                ? {}
-                : { httpStatus: error.httpStatus }),
-            }
-          : undefined,
+      await targetRelease.releaseThenFinish(() =>
+        this.finishRun(
+          input.runId,
+          AutomationRunStatus.Failed,
+          getErrorMessage(error),
+          authorizationFailureData(error),
+        ),
       );
       this.logger.error(
         `Automation run ${input.runId} failed unexpectedly: ${getErrorMessage(error)}`,
       );
     } finally {
-      await releaseTarget();
+      await targetRelease.release();
       endExecution?.();
       this.ephemeralAutomations.delete(input.automationId);
     }
+  }
+
+  /** Resolves the workflow and confirms the run is still queued. A vanished workflow fails the run. */
+  private async admitQueuedRun(input: AutomationRunExecutionInput) {
+    const runnable =
+      input.capturedWorkflow ??
+      (await this.runnableResolver.resolve(input.automationId));
+    const queuedRun = await this.runs.findById(input.runId);
+    if (
+      queuedRun?.status !== AutomationRunStatus.Queued ||
+      input.abortSignal.aborted
+    )
+      return undefined;
+    if (!runnable) {
+      await this.finishRun(
+        queuedRun.id,
+        AutomationRunStatus.Failed,
+        'Automation definition is no longer available.',
+      );
+      return undefined;
+    }
+    return { queuedRun, runnable };
+  }
+
+  private assertAiAvailable(runnable: RunnableAutomation) {
+    if (workflowUsesAi(runnable.definition))
+      this.features.assertEnabled('feature.ai');
+  }
+
+  private prepareTarget(
+    input: AutomationRunExecutionInput,
+    queuedRun: AutomationRun,
+    runnable: RunnableAutomation,
+  ) {
+    return this.targets.prepareTarget({
+      ownerUserId: queuedRun.ownerUserId,
+      targetDeviceId: queuedRun.targetDeviceId,
+      definition: runnable.definition,
+      options: {
+        ...input.targetOptions,
+        ...(queuedRun.targetKind === 'external' && {
+          targetKind: queuedRun.targetKind,
+          targetAttachmentId: queuedRun.targetAttachmentId,
+        }),
+      },
+      abortSignal: input.abortSignal,
+      admitTargetWork: input.admitTargetWork,
+      onPreparationPhase: runnable.ephemeral
+        ? undefined
+        : (phase, profile) =>
+            this.recordPreparationPhase(input, queuedRun, phase, profile),
+    });
+  }
+
+  private async recordPreparationPhase(
+    input: AutomationRunExecutionInput,
+    queuedRun: AutomationRun,
+    phase: AutomationTargetPreparationPhase,
+    profile: Record<string, unknown> | undefined,
+  ) {
+    if (input.abortSignal.aborted) return;
+    try {
+      await this.events.emitWhileQueued({
+        runId: queuedRun.id,
+        ownerUserId: queuedRun.ownerUserId,
+        type: 'run.preparing',
+        message: preparationMessages[phase],
+        data: { phase, ...profile },
+      });
+    } catch {
+      this.logger.warn(
+        `Could not record target preparation for automation run ${queuedRun.id}.`,
+      );
+    }
+  }
+
+  /** Moves the queued run to Running and binds it to the prepared target. */
+  private startRun(queuedRun: AutomationRun, target: AndroidAutomationTarget) {
+    return this.events.transitionRun(queuedRun.id, {
+      status: AutomationRunStatus.Running,
+      ...(queuedRun.shortcutId &&
+        target.kind !== 'external' && {
+          shortcutRuntimeKey: shortcutRuntimeKey(target),
+        }),
+      targetProfileMode: target.kind === 'external' ? null : target.profileMode,
+      targetProfileName:
+        target.kind === 'external' ? null : target.profileName || 'default',
+      ...(target.kind === 'external' &&
+        target.attachmentId !== queuedRun.targetAttachmentId && {
+          targetAttachmentId: target.attachmentId,
+        }),
+      startedAt: new Date(),
+      error: null,
+    });
+  }
+
+  private executionState(
+    input: AutomationRunExecutionInput,
+    queuedRun: AutomationRun,
+    runnable: RunnableAutomation,
+    run: AutomationRun,
+    { target, ...permissions }: Omit<PreparedAutomationTarget, 'release'>,
+  ): AutomationExecutionState {
+    return {
+      ...(input.targetOptions.inputs && {
+        inputs: input.targetOptions.inputs,
+        assertSecretAccess: async () => {
+          if (queuedRun.trigger === AutomationRunTrigger.Schedule)
+            assertUnattendedWorkflow(runnable.definition);
+          await input.targetOptions.assertInputBindings?.();
+          await input.targetOptions.assertWebhookGrant?.();
+        },
+        secretInputs: new Set(
+          runnable.definition.spec.inputs
+            ?.filter((i) => i.type === 'secret')
+            .map((i) => i.key),
+        ),
+      }),
+      app: target,
+      target,
+      ...permissions,
+      runId: run.id,
+      trigger: run.trigger,
+      targetProfileMode: run.targetProfileMode,
+      targetProfileName: run.targetProfileName,
+      outputsByStepId: new Map(),
+    };
   }
 
   private async finishRun(
@@ -259,3 +291,15 @@ export class AutomationRunExecutionService {
       );
   }
 }
+
+const authorizationFailureData = (error: unknown) =>
+  error instanceof AutomationAuthorizationError
+    ? {
+        requestId: error.requestId,
+        code: error.code,
+        service: 'web',
+        ...(error.httpStatus === undefined
+          ? {}
+          : { httpStatus: error.httpStatus }),
+      }
+    : undefined;

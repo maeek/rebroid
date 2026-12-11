@@ -1,3 +1,4 @@
+import { secretHeaderName } from '../../security/shared-secret.guard';
 import {
   AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER,
   isDefaultAiCapability,
@@ -27,56 +28,60 @@ export class AutomationRunAuthorizationService {
     ownerUserId: string,
     definition: AutomationDefinition,
     targetDeviceId: string,
-    target: {
-      operation: 'attach' | 'start' | 'connect';
-      webhook?: true;
-      apiTokenId?: string;
-      attachmentId?: string;
-      command?: string;
-      profileMode?: string | null;
-      profileName?: string | null;
-    },
+    target: AutomationAuthorizationTarget,
+    abortSignal?: AbortSignal,
+  ) {
+    const requestId = randomUUID();
+    const response = await this.requestAuthorization(
+      { ownerUserId, definition, targetDeviceId, ...target },
+      requestId,
+      abortSignal,
+    );
+    this.assertAuthorized(response, requestId);
+    const permissions = readPermissions(response, requestId);
+    if (target.operation === 'attach')
+      return {
+        ...permissions,
+        maxOpenApps: undefined,
+        maxSessionSeconds: undefined,
+      };
+    return {
+      ...permissions,
+      ...this.readQuota(response, target.operation, requestId),
+    };
+  }
+
+  /** Asks the web service to authorize the run. Transport failures carry a stable code. */
+  private async requestAuthorization(
+    body: Record<string, unknown>,
+    requestId: string,
     abortSignal?: AbortSignal,
   ) {
     const base = this.config.getOrThrow<string>('app.webInternalUrl');
     const secret = this.config.getOrThrow<string>('app.sharedSecret');
     const timeout = AbortSignal.timeout(10_000);
-    const requestId = randomUUID();
-    const response = await fetch(
-      new URL('/api/internal/automations/authorize', base),
-      {
-        method: 'POST',
-        redirect: 'error',
-        headers: {
-          'content-type': 'application/json',
-          'x-orchestrator-secret': secret,
-          'x-request-id': requestId,
-          [AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER]: '1',
-        },
-        body: JSON.stringify({
-          ownerUserId,
-          definition,
-          targetDeviceId,
-          ...target,
-        }),
-        signal: abortSignal ? AbortSignal.any([abortSignal, timeout]) : timeout,
+    return fetch(new URL('/api/internal/automations/authorize', base), {
+      method: 'POST',
+      redirect: 'error',
+      headers: {
+        'content-type': 'application/json',
+        [secretHeaderName]: secret,
+        'x-request-id': requestId,
+        [AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER]: '1',
       },
-    ).catch((error: unknown) => {
+      body: JSON.stringify(body),
+      signal: abortSignal ? AbortSignal.any([abortSignal, timeout]) : timeout,
+    }).catch((error: unknown) => {
       abortSignal?.throwIfAborted();
       const timedOut = timeout.aborted;
       const code = timedOut
         ? 'authorization_timeout'
         : 'authorization_unreachable';
-      const cause = error instanceof Error ? error.cause : undefined;
-      const transportCode =
-        cause &&
-        typeof cause === 'object' &&
-        'code' in cause &&
-        typeof cause.code === 'string' &&
-        /^[A-Z0-9_]{1,64}$/.test(cause.code)
-          ? cause.code
-          : undefined;
-      this.logger.warn({ requestId, code, transportCode });
+      this.logger.warn({
+        requestId,
+        code,
+        transportCode: transportCode(error),
+      });
       throw new AutomationAuthorizationError(
         timedOut
           ? 'Workflow authorization timed out.'
@@ -85,41 +90,26 @@ export class AutomationRunAuthorizationService {
         code,
       );
     });
-    if (!response.ok) {
-      const { code, message } = authorizationResponseFailure(response.status);
-      this.logger.warn({ requestId, code, httpStatus: response.status });
-      throw new AutomationAuthorizationError(
-        message,
-        requestId,
-        code,
-        response.status,
-      );
-    }
-    const canUseInternet =
-      response.headers.get('x-rebroid-allow-broad-egress') === 'true';
-    const capabilityHeader = response.headers.get(
-      AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER,
+  }
+
+  private assertAuthorized(response: Response, requestId: string) {
+    if (response.ok) return;
+    const { code, message } = authorizationResponseFailure(response.status);
+    this.logger.warn({ requestId, code, httpStatus: response.status });
+    throw new AutomationAuthorizationError(
+      message,
+      requestId,
+      code,
+      response.status,
     );
-    const defaultAiCapabilities = capabilityHeader
-      ? capabilityHeader.split(',')
-      : [];
-    if (!defaultAiCapabilities.every(isDefaultAiCapability)) {
-      throw new AutomationAuthorizationError(
-        'Workflow authorization provided invalid AI capabilities.',
-        requestId,
-        'authorization_invalid_capabilities',
-      );
-    }
-    const permissions = {
-      canUseInternet,
-      ...(capabilityHeader === null ? {} : { defaultAiCapabilities }),
-    };
-    if (target.operation === 'attach')
-      return {
-        ...permissions,
-        maxOpenApps: undefined,
-        maxSessionSeconds: undefined,
-      };
+  }
+
+  /** Reads the owner's limits for starting or connecting a target. */
+  private readQuota(
+    response: Response,
+    operation: 'start' | 'connect',
+    requestId: string,
+  ) {
     const invalidQuota = (message: string) => {
       const code = 'authorization_invalid_quota';
       this.logger.warn({ requestId, code });
@@ -132,8 +122,8 @@ export class AutomationRunAuthorizationService {
       throw invalidQuota(
         'Workflow authorization did not provide a valid open application limit.',
       );
-    if (target.operation === 'start')
-      return { ...permissions, maxOpenApps, maxSessionSeconds: undefined };
+    if (operation === 'start')
+      return { maxOpenApps, maxSessionSeconds: undefined };
     // A connection keeps the owner's session limit, as when they connect it themselves.
     const maxSessionSeconds = readLimit(
       response.headers.get('x-rebroid-max-session-seconds') ?? 'unlimited',
@@ -142,9 +132,54 @@ export class AutomationRunAuthorizationService {
       throw invalidQuota(
         'Workflow authorization did not provide a valid session limit.',
       );
-    return { ...permissions, maxOpenApps, maxSessionSeconds };
+    return { maxOpenApps, maxSessionSeconds };
   }
 }
+
+export interface AutomationAuthorizationTarget {
+  operation: 'attach' | 'start' | 'connect';
+  webhook?: true;
+  apiTokenId?: string;
+  attachmentId?: string;
+  command?: string;
+  profileMode?: string | null;
+  profileName?: string | null;
+}
+
+/** Reads broad egress and the default AI capabilities granted to the run. */
+const readPermissions = (response: Response, requestId: string) => {
+  const canUseInternet =
+    response.headers.get('x-rebroid-allow-broad-egress') === 'true';
+  const capabilityHeader = response.headers.get(
+    AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER,
+  );
+  const defaultAiCapabilities = capabilityHeader
+    ? capabilityHeader.split(',')
+    : [];
+  if (!defaultAiCapabilities.every(isDefaultAiCapability)) {
+    throw new AutomationAuthorizationError(
+      'Workflow authorization provided invalid AI capabilities.',
+      requestId,
+      'authorization_invalid_capabilities',
+    );
+  }
+  return {
+    canUseInternet,
+    ...(capabilityHeader === null ? {} : { defaultAiCapabilities }),
+  };
+};
+
+/** A safe transport error code, such as `ECONNREFUSED`, for logs. */
+const transportCode = (error: unknown) => {
+  const cause = error instanceof Error ? error.cause : undefined;
+  return cause &&
+    typeof cause === 'object' &&
+    'code' in cause &&
+    typeof cause.code === 'string' &&
+    /^[A-Z0-9_]{1,64}$/.test(cause.code)
+    ? cause.code
+    : undefined;
+};
 
 /** Reads `unlimited` or a whole number; `null` means the header is invalid. */
 const readLimit = (value: string | null) => {

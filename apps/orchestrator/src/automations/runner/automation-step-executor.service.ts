@@ -13,6 +13,7 @@ import { AutomationAiHarnessService } from '../ai/automation-ai-harness.service'
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationCommandFailure } from '../commands/automation-command-failure';
 import type {
+  AutomationCommandContext,
   AutomationCommandExecutor,
   AutomationCommandResult,
 } from '../commands/automation-command.types';
@@ -33,6 +34,19 @@ import {
 } from './automation-runner-execution.types';
 
 const stoppedExecution = { failed: false, stopped: true } as const;
+
+type ActionStep = Extract<AutomationDefinitionStep, { uses: string }>;
+type ActionOutcome = { result: AutomationCommandResult } | { error: unknown };
+type StepCommandDispatch = ReturnType<typeof createStepCommandDispatch>;
+type OcrExchangeRecorder = ReturnType<
+  AutomationRunnerRecorderService['ocrExchangeRecorder']
+>;
+
+const usesSecretInput = (step: ActionStep, state: AutomationExecutionState) =>
+  Object.values(step.with).some((value) => {
+    const ref = workflowInputReference(value);
+    return ref !== undefined && state.secretInputs?.has(ref);
+  });
 
 const stepOccurrence = (
   stepId: string,
@@ -100,18 +114,14 @@ export class AutomationStepExecutorService {
   private async executeActionStep(
     state: AutomationExecutionState,
     run: AutomationRun,
-    step: Extract<AutomationDefinitionStep, { uses: string }>,
+    step: ActionStep,
     options: AutomationStepExecutionOptions,
   ): Promise<AutomationStepExecutionResult> {
-    const usesSecret = Object.values(step.with).some((value) => {
-      const ref = workflowInputReference(value);
-      return ref !== undefined && state.secretInputs?.has(ref);
-    });
+    const usesSecret = usesSecretInput(step, state);
     const occurrence = stepOccurrence(step.id, step.uses, options);
     const started = await this.recorder.recordActionStarted(run, occurrence);
     if (!started || options.abortSignal.aborted) return stoppedExecution;
-    let outcome: { result: AutomationCommandResult } | { error: unknown };
-    const { dispatch, withTarget, drain } = createStepCommandDispatch(
+    const commands = createStepCommandDispatch(
       this.applications,
       state,
       options,
@@ -126,6 +136,36 @@ export class AutomationStepExecutorService {
             options.abortSignal,
           )
         : undefined;
+    const outcome = await this.runActionCommand(state, run, step, options, {
+      usesSecret,
+      commands,
+      recordOcrExchange: ocrExchanges?.record,
+    });
+
+    // Settle the step's device work and OCR records before its terminal event.
+    await commands.drain();
+    if (options.abortSignal.aborted) return stoppedExecution;
+    await ocrExchanges?.flush();
+    if (options.abortSignal.aborted) return stoppedExecution;
+    return this.recordActionOutcome(run, state, occurrence, outcome);
+  }
+
+  /** Runs the step's command. Secret-bearing steps never expose their result or error. */
+  private async runActionCommand(
+    state: AutomationExecutionState,
+    run: AutomationRun,
+    step: ActionStep,
+    options: AutomationStepExecutionOptions,
+    {
+      usesSecret,
+      commands: { dispatch, withTarget },
+      recordOcrExchange,
+    }: {
+      usesSecret: boolean;
+      commands: StepCommandDispatch;
+      recordOcrExchange: OcrExchangeRecorder['record'] | undefined;
+    },
+  ): Promise<ActionOutcome> {
     try {
       const commandContext = {
         privateTextAssertion: usesSecret,
@@ -133,50 +173,14 @@ export class AutomationStepExecutorService {
           state.canUseInternet,
           state.target,
         ),
-        recordOcrExchange: ocrExchanges?.record,
+        recordOcrExchange,
       };
-      const executeCommand: AutomationCommandExecutor = async ({
-        uses,
-        input,
-        signal = options.abortSignal,
-        deadline,
-        visionSnapshot,
-      }) => {
-        signal?.throwIfAborted();
-        if (options.abortSignal.aborted) {
-          throw new ConflictException('Automation run was canceled.');
-        }
-        const execute = (app: AutomationExecutionState['app']) =>
-          this.registry.execute(uses, input, {
-            ...commandContext,
-            app,
-            abortSignal: signal,
-            deadline,
-            visionSnapshot,
-            withTarget: capturesScreen(uses) ? withTarget : undefined,
-          });
-        return dispatch(uses, signal, execute);
-      };
-      let commandInput = resolveActionInputBindings(
-        step.with,
-        (ref) =>
-          this.conditions.resolveValueRef(ref, {
-            ...state,
-            app: state.app as unknown as Record<string, unknown>,
-          }),
-        state.inputs,
+      const executeCommand = this.nestedCommandExecutor(
+        commandContext,
+        options,
+        { dispatch, withTarget },
       );
-      if (step.uses === 'ai.run' && commandInput.capabilities === undefined) {
-        if (state.defaultAiCapabilities === undefined) {
-          throw new ConflictException(
-            'Workflow authorization did not provide default AI capabilities.',
-          );
-        }
-        commandInput = {
-          ...commandInput,
-          capabilities: state.defaultAiCapabilities,
-        };
-      }
+      const commandInput = this.actionCommandInput(step, state);
       const execute = async (app: AutomationExecutionState['app']) => {
         if (usesSecret) await state.assertSecretAccess?.();
         return this.registry.execute(step.uses, commandInput, {
@@ -197,21 +201,84 @@ export class AutomationStepExecutorService {
         });
       };
       const result = await dispatch(step.uses, options.abortSignal, execute);
-      outcome = {
+      return {
         result: usesSecret
           ? { summary: 'Private text assertion succeeded.' }
           : result,
       };
     } catch (error) {
-      outcome = {
+      return {
         error: usesSecret ? new Error('Private text assertion failed.') : error,
       };
     }
+  }
 
-    await drain();
-    if (options.abortSignal.aborted) return stoppedExecution;
-    await ocrExchanges?.flush();
-    if (options.abortSignal.aborted) return stoppedExecution;
+  /** Lets a running command, such as an AI step, run further commands on the same target. */
+  private nestedCommandExecutor(
+    commandContext: Pick<
+      AutomationCommandContext,
+      | 'adb'
+      | 'display'
+      | 'networkPolicy'
+      | 'privateTextAssertion'
+      | 'recordOcrExchange'
+    >,
+    options: AutomationStepExecutionOptions,
+    {
+      dispatch,
+      withTarget,
+    }: Pick<StepCommandDispatch, 'dispatch' | 'withTarget'>,
+  ): AutomationCommandExecutor {
+    return async ({
+      uses,
+      input,
+      signal = options.abortSignal,
+      deadline,
+      visionSnapshot,
+    }) => {
+      signal?.throwIfAborted();
+      if (options.abortSignal.aborted) {
+        throw new ConflictException('Automation run was canceled.');
+      }
+      const execute = (app: AutomationExecutionState['app']) =>
+        this.registry.execute(uses, input, {
+          ...commandContext,
+          app,
+          abortSignal: signal,
+          deadline,
+          visionSnapshot,
+          withTarget: capturesScreen(uses) ? withTarget : undefined,
+        });
+      return dispatch(uses, signal, execute);
+    };
+  }
+
+  /** Resolves the step's input bindings and the authorized default AI capabilities. */
+  private actionCommandInput(
+    step: ActionStep,
+    state: AutomationExecutionState,
+  ) {
+    const commandInput = resolveActionInputBindings(
+      step.with,
+      (ref) => this.conditions.resolveValueRef(ref, state),
+      state.inputs,
+    );
+    if (step.uses !== 'ai.run' || commandInput.capabilities !== undefined)
+      return commandInput;
+    if (state.defaultAiCapabilities === undefined) {
+      throw new ConflictException(
+        'Workflow authorization did not provide default AI capabilities.',
+      );
+    }
+    return { ...commandInput, capabilities: state.defaultAiCapabilities };
+  }
+
+  private async recordActionOutcome(
+    run: AutomationRun,
+    state: AutomationExecutionState,
+    occurrence: ReturnType<typeof stepOccurrence>,
+    outcome: ActionOutcome,
+  ): Promise<AutomationStepExecutionResult> {
     if ('error' in outcome) {
       const { error } = outcome;
       const message = getErrorMessage(error);
@@ -242,10 +309,7 @@ export class AutomationStepExecutorService {
     step: Extract<AutomationDefinitionStep, { type: 'condition' }>,
     options: AutomationStepExecutionOptions,
   ) {
-    const matched = this.conditions.evaluate(step.condition, {
-      ...state,
-      app: state.app as unknown as Record<string, unknown>,
-    });
+    const matched = this.conditions.evaluate(step.condition, state);
     const recorded = await this.recorder.recordControlCompleted(
       run,
       state,
@@ -274,10 +338,7 @@ export class AutomationStepExecutorService {
     step: AutomationSwitchStep,
     options: AutomationStepExecutionOptions,
   ) {
-    const value = this.conditions.resolveValueRef(step.value, {
-      ...state,
-      app: state.app as unknown as Record<string, unknown>,
-    });
+    const value = this.conditions.resolveValueRef(step.value, state);
     const matchingIndex = step.cases.findIndex((item) =>
       Object.is(item.value, value),
     );
@@ -319,13 +380,7 @@ export class AutomationStepExecutorService {
       return stoppedExecution;
     while (iterations < totalIterations && iterations < step.maxIterations) {
       if (options.abortSignal.aborted) return stoppedExecution;
-      if (
-        step.while &&
-        !this.conditions.evaluate(step.while, {
-          ...state,
-          app: state.app as unknown as Record<string, unknown>,
-        })
-      ) {
+      if (step.while && !this.conditions.evaluate(step.while, state)) {
         break;
       }
       const result = await this.executeSteps(step.steps, state, run, {

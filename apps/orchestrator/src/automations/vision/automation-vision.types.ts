@@ -23,6 +23,7 @@ export interface AutomationObservedScreen {
   plannerText: string;
 }
 
+/** @public Named in the emitted declarations of perception event helpers. */
 export interface AutomationVisionScreenControl {
   label: string;
   role?: string;

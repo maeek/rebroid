@@ -58,9 +58,13 @@ export class AutomationTriggerSchedulerService {
     if (triggerType !== AutomationTriggerType.Schedule) {
       return null;
     }
-    return nextCronRun(
-      (config as unknown as ScheduleTriggerConfig).cronExpression,
-    );
+    const { cronExpression } = config;
+    if (typeof cronExpression !== 'string') {
+      throw new BadRequestException(
+        'triggerConfig.cronExpression is required for schedule triggers.',
+      );
+    }
+    return nextCronRun(cronExpression);
   }
 
   parseScheduleConfig(trigger: AutomationTrigger) {

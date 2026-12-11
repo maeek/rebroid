@@ -55,6 +55,31 @@ const bindingFor = (
 const stringifyTags = (value: unknown) =>
   JSON.stringify(normalizeAutomationTags(value, 'tags') ?? []);
 
+/**
+ * Rejects an input or secret change, or a workflow switch that drops bound secrets, unless the
+ * caller saw the current input revision. Returns that revision.
+ */
+const assertTriggerInputRevision = (
+  current: AutomationTrigger,
+  dto: UpdateAutomationTriggerDto,
+) => {
+  const revision = current.inputRevision ?? 0;
+  const clearsWorkflowSecrets =
+    dto.automationId !== undefined &&
+    dto.automationId !== current.automationId &&
+    (current.inputSecretsJson ?? '{}') !== '{}';
+  if (
+    (dto.inputRevision !== undefined ||
+      dto.secretChanges !== undefined ||
+      clearsWorkflowSecrets) &&
+    dto.inputRevision !== revision
+  )
+    throw new ConflictException(
+      'Trigger inputs changed. Reload the trigger before saving.',
+    );
+  return revision;
+};
+
 @Injectable()
 export class AutomationTriggersService implements OnModuleInit {
   private readonly logger = new Logger(AutomationTriggersService.name);
@@ -169,110 +194,125 @@ export class AutomationTriggersService implements OnModuleInit {
       ownerUserId,
       dto.targetDeviceId ?? existing.targetDeviceId,
     );
-    const workflow =
-      device?.kind === 'external' ||
-      dto.automationId !== undefined ||
-      dto.secretChanges !== undefined ||
-      dto.triggerConfig?.inputs !== undefined
-        ? await this.queries.getEntity(
-            ownerUserId,
-            dto.automationId ?? existing.automationId,
-          )
-        : undefined;
+    const external = device?.kind === 'external';
+    const workflow = await this.workflowForUpdate(
+      ownerUserId,
+      existing,
+      dto,
+      external,
+    );
+    // The patch is prepared inside the configuration transaction against the current row.
     const saved = await this.triggers.updateConfiguration(
       ownerUserId,
       id,
-      (current) => {
-        if (
-          current.targetDeviceId !== existing.targetDeviceId ||
-          current.automationId !== existing.automationId
-        ) {
-          throw new ConflictException(
-            'The workflow trigger target changed. Refresh and try again.',
-          );
-        }
-        const revision = current.inputRevision ?? 0;
-        const previousSecrets = current.inputSecretsJson ?? '{}';
-        const clearsWorkflowSecrets =
-          dto.automationId !== undefined &&
-          dto.automationId !== current.automationId &&
-          previousSecrets !== '{}';
-        if (
-          (dto.inputRevision !== undefined ||
-            dto.secretChanges !== undefined ||
-            clearsWorkflowSecrets) &&
-          dto.inputRevision !== revision
-        )
-          throw new ConflictException(
-            'Trigger inputs changed. Reload the trigger before saving.',
-          );
-        const triggerType = dto.triggerType ?? current.triggerType;
-        const currentConfig = this.mapper.triggerConfig(current);
-        const updatesConfig =
-          dto.triggerConfig !== undefined || dto.triggerType !== undefined;
-        const triggerConfig = updatesConfig
-          ? this.triggerScheduler.normalizeConfig(triggerType, {
-              ...currentConfig,
-              ...dto.triggerConfig,
-            })
-          : currentConfig;
-        const enabled = dto.enabled ?? current.enabled;
-        const inputSecretsJson = workflow
-          ? this.prepareInputBindings(
-              current,
-              workflow,
-              triggerConfig.inputs,
-              dto.secretChanges,
-            )
-          : previousSecrets;
-        if (device?.kind === 'external' && workflow) {
-          this.assertExternalConfiguration(
-            workflow,
-            dto.profileMode === undefined
-              ? current.profileMode
-              : dto.profileMode,
-            dto.profileName === undefined
-              ? current.profileName
-              : dto.profileName,
-            triggerConfig,
-          );
-        }
-        return {
-          name: dto.name?.trim(),
-          inputRevision: revision + 1,
-          inputSecretsJson,
-          description:
-            dto.description === undefined
-              ? undefined
-              : dto.description?.trim() || null,
-          automationId: dto.automationId,
-          targetDeviceId: dto.targetDeviceId,
-          profileMode: dto.profileMode,
-          profileName:
-            dto.profileName === undefined
-              ? undefined
-              : dto.profileName?.trim() || null,
-          enabled: dto.enabled,
-          tagsJson:
-            dto.tags === undefined ? undefined : stringifyTags(dto.tags),
-          triggerType: dto.triggerType,
-          triggerConfigJson: updatesConfig
-            ? JSON.stringify(triggerConfig)
-            : undefined,
-          nextRunAt: enabled
-            ? this.triggerScheduler.nextRunForTrigger(
-                triggerType,
-                triggerConfig,
-              )
-            : null,
-        };
-      },
+      (current) =>
+        this.configurationPatch(current, existing, dto, workflow, external),
     );
     if (!saved)
       throw new NotFoundException(`Automation trigger "${id}" was not found.`);
     this.registerTrigger(saved);
     const latestRuns = await this.runs.latestForTriggers(ownerUserId, id);
     return this.mapper.trigger(saved, latestRuns.get(id));
+  }
+
+  /** Loads the workflow when the update binds inputs or targets an external device. */
+  private async workflowForUpdate(
+    ownerUserId: string,
+    existing: AutomationTrigger,
+    dto: UpdateAutomationTriggerDto,
+    external: boolean,
+  ) {
+    if (
+      !external &&
+      dto.automationId === undefined &&
+      dto.secretChanges === undefined &&
+      dto.triggerConfig?.inputs === undefined
+    )
+      return undefined;
+    return this.queries.getEntity(
+      ownerUserId,
+      dto.automationId ?? existing.automationId,
+    );
+  }
+
+  private configurationPatch(
+    current: AutomationTrigger,
+    existing: AutomationTrigger,
+    dto: UpdateAutomationTriggerDto,
+    workflow: Automation | undefined,
+    external: boolean,
+  ) {
+    if (
+      current.targetDeviceId !== existing.targetDeviceId ||
+      current.automationId !== existing.automationId
+    ) {
+      throw new ConflictException(
+        'The workflow trigger target changed. Refresh and try again.',
+      );
+    }
+    const revision = assertTriggerInputRevision(current, dto);
+    const { triggerType, triggerConfig, updatesConfig } =
+      this.updatedTriggerConfig(current, dto);
+    const enabled = dto.enabled ?? current.enabled;
+    const inputSecretsJson = workflow
+      ? this.prepareInputBindings(
+          current,
+          workflow,
+          triggerConfig.inputs,
+          dto.secretChanges,
+        )
+      : (current.inputSecretsJson ?? '{}');
+    if (external && workflow) {
+      this.assertExternalConfiguration(
+        workflow,
+        dto.profileMode === undefined ? current.profileMode : dto.profileMode,
+        dto.profileName === undefined ? current.profileName : dto.profileName,
+        triggerConfig,
+      );
+    }
+    return {
+      name: dto.name?.trim(),
+      inputRevision: revision + 1,
+      inputSecretsJson,
+      description:
+        dto.description === undefined
+          ? undefined
+          : dto.description?.trim() || null,
+      automationId: dto.automationId,
+      targetDeviceId: dto.targetDeviceId,
+      profileMode: dto.profileMode,
+      profileName:
+        dto.profileName === undefined
+          ? undefined
+          : dto.profileName?.trim() || null,
+      enabled: dto.enabled,
+      tagsJson: dto.tags === undefined ? undefined : stringifyTags(dto.tags),
+      triggerType: dto.triggerType,
+      triggerConfigJson: updatesConfig
+        ? JSON.stringify(triggerConfig)
+        : undefined,
+      nextRunAt: enabled
+        ? this.triggerScheduler.nextRunForTrigger(triggerType, triggerConfig)
+        : null,
+    };
+  }
+
+  /** Merges a partial trigger configuration over the stored one and normalizes it. */
+  private updatedTriggerConfig(
+    current: AutomationTrigger,
+    dto: UpdateAutomationTriggerDto,
+  ) {
+    const triggerType = dto.triggerType ?? current.triggerType;
+    const currentConfig = this.mapper.triggerConfig(current);
+    const updatesConfig =
+      dto.triggerConfig !== undefined || dto.triggerType !== undefined;
+    const triggerConfig = updatesConfig
+      ? this.triggerScheduler.normalizeConfig(triggerType, {
+          ...currentConfig,
+          ...dto.triggerConfig,
+        })
+      : currentConfig;
+    return { triggerType, triggerConfig, updatesConfig };
   }
 
   private prepareInputBindings(

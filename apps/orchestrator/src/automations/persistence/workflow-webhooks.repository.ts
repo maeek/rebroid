@@ -9,10 +9,11 @@ import {
 import { InjectDataSource } from '@nestjs/typeorm';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { DataSource, EntityManager } from 'typeorm';
+import { z } from 'zod';
 import {
   openSecret,
+  sealedSecretSchema,
   sealSecret,
-  type SealedSecret,
 } from '../definition/secret-envelope';
 import { loadWorkflowKeyring } from '../../database/workflow-keyring';
 import type { Automation } from '../entities/automation.entity';
@@ -27,6 +28,8 @@ import {
   type StoredListener,
   type ListenerConfig,
   type WebhookOutcome,
+  webhookListenerSchema,
+  webhookOutcomeStatuses,
 } from '../webhooks/workflow-webhook';
 
 export interface WebhookEndpointRow {
@@ -63,8 +66,60 @@ interface ListenerViewRow extends Pick<
   workflowName: string;
 }
 
+// Saved configs also carry the workflow revision they were reviewed against.
+const savedListenerConfigSchema: z.ZodType<SavedListenerConfig> = z.looseObject(
+  webhookListenerSchema.omit({ workflowRevision: true, secretChanges: true })
+    .shape,
+);
+const allowedMethodsSchema: z.ZodType<WebhookMethod[]> = z.array(
+  z.enum(webhookMethods),
+);
+const namesSchema = z.array(z.string());
+const outcomesSchema: z.ZodType<WebhookOutcome[]> = z.array(
+  z.looseObject({
+    targetDeviceId: z.string().optional(),
+    listenerId: z.string(),
+    workflowId: z.string(),
+    status: z.enum(webhookOutcomeStatuses),
+    runId: z.string().optional(),
+  }),
+);
+
+/** Parses JSON stored in a webhook column, failing loudly when it is malformed. */
+function readStored<T>(schema: z.ZodType<T>, json: string, column: string): T {
+  let value: unknown;
+  try {
+    value = JSON.parse(json);
+  } catch {
+    throw new Error(`Stored webhook ${column} is not valid JSON.`);
+  }
+  const result = schema.safeParse(value);
+  if (!result.success)
+    throw new Error(`Stored webhook ${column} has an invalid shape.`);
+  return result.data;
+}
+
 function readListener({ configJson, ...binding }: ListenerRow): StoredListener {
-  return { ...(JSON.parse(configJson) as SavedListenerConfig), ...binding };
+  return {
+    ...readStored(savedListenerConfigSchema, configJson, 'listener config'),
+    ...binding,
+  };
+}
+export interface ListenerWrite {
+  listenerId: string;
+  config: SavedListenerConfig;
+  definitionHash: string;
+  inputSecretsJson: string;
+  workflowRevision: number;
+}
+export interface DeliveryRecord {
+  id: string;
+  endpointId: string;
+  owner: string;
+  requestId: string;
+  key: string | null;
+  fingerprint: string | null;
+  outcomes: WebhookOutcome[];
 }
 interface DeliveryRow {
   id: string;
@@ -136,11 +191,12 @@ export class WorkflowWebhooksRepository {
     );
     const endpoint = rows[0];
     if (!endpoint) throw new NotFoundException('Webhook unavailable.');
-    const allowedMethods = JSON.parse(endpoint.allowedMethodsJson) as string[];
-    if (
-      !webhookMethods.some((candidate) => candidate === method) ||
-      !allowedMethods.includes(method)
-    )
+    const allowedMethods = readStored(
+      allowedMethodsSchema,
+      endpoint.allowedMethodsJson,
+      'allowed methods',
+    );
+    if (!allowedMethods.some((candidate) => candidate === method))
       throw new HttpException(
         {
           statusCode: 405,
@@ -183,12 +239,22 @@ export class WorkflowWebhooksRepository {
       names.add(row.workflowName);
       affectedNames.set(row.endpointId, names);
       listeners.get(row.endpointId)!.push({
-        ...listenerConfig(JSON.parse(row.configJson) as SavedListenerConfig),
+        ...listenerConfig(
+          readStored(
+            savedListenerConfigSchema,
+            row.configJson,
+            'listener config',
+          ),
+        ),
         id: row.id,
         revision: row.revision,
         needsReview:
           row.definitionHash !== hashWebhookValue(row.definitionJson),
-        configuredSecrets: JSON.parse(row.configuredKeysJson) as string[],
+        configuredSecrets: readStored(
+          namesSchema,
+          row.configuredKeysJson,
+          'configured secrets',
+        ),
       });
     }
     return endpoints.map(
@@ -197,7 +263,11 @@ export class WorkflowWebhooksRepository {
         name,
         enabled: Boolean(enabled),
         expiresAt: isoTime(expiresAt),
-        allowedMethods: JSON.parse(allowedMethodsJson) as WebhookMethod[],
+        allowedMethods: readStored(
+          allowedMethodsSchema,
+          allowedMethodsJson,
+          'allowed methods',
+        ),
         listeners: listeners.get(id)!,
         affectedWorkflows: [...(affectedNames.get(id) ?? [])],
       }),
@@ -247,7 +317,11 @@ export class WorkflowWebhooksRepository {
         enabled: Boolean(enabled),
         expiresAt: isoTime(expiresAt),
         lastTriggeredAt: isoTime(lastTriggeredAt),
-        affectedWorkflows: JSON.parse(workflowNamesJson) as string[],
+        affectedWorkflows: readStored(
+          namesSchema,
+          workflowNamesJson,
+          'workflow names',
+        ),
       }),
     );
   }
@@ -332,7 +406,7 @@ export class WorkflowWebhooksRepository {
       );
     try {
       await loadWorkflowKeyring(this.db.manager);
-      const sealed = JSON.parse(row.sealedCapability) as SealedSecret;
+      const sealed = sealedSecretSchema.parse(JSON.parse(row.sealedCapability));
       return {
         capability: openSecret(
           capabilityContext(owner, id, row.digest),
@@ -416,11 +490,13 @@ export class WorkflowWebhooksRepository {
   addListener(
     owner: string,
     id: string,
-    listenerId: string,
-    config: SavedListenerConfig,
-    definitionHash: string,
-    inputSecretsJson: string,
-    workflowRevision: number,
+    {
+      listenerId,
+      config,
+      definitionHash,
+      inputSecretsJson,
+      workflowRevision,
+    }: ListenerWrite,
   ) {
     return this.transaction(async (db) => {
       const row = await this.owned(db, owner, id);
@@ -466,12 +542,14 @@ export class WorkflowWebhooksRepository {
   updateListener(
     owner: string,
     id: string,
-    listenerId: string,
-    revision: number,
-    config: SavedListenerConfig,
-    definitionHash: string,
-    inputSecretsJson: string,
-    workflowRevision: number,
+    {
+      listenerId,
+      revision,
+      config,
+      definitionHash,
+      inputSecretsJson,
+      workflowRevision,
+    }: ListenerWrite & { revision: number },
   ) {
     return this.transaction(async (db) => {
       const endpoint = await this.owned(db, owner, id);
@@ -584,13 +662,15 @@ export class WorkflowWebhooksRepository {
 
   async record(
     db: EntityManager,
-    id: string,
-    endpointId: string,
-    owner: string,
-    requestId: string,
-    key: string | null,
-    fingerprint: string | null,
-    outcomes: WebhookOutcome[],
+    {
+      id,
+      endpointId,
+      owner,
+      requestId,
+      key,
+      fingerprint,
+      outcomes,
+    }: DeliveryRecord,
   ) {
     const createdAt = Date.now();
     await db.query(
@@ -634,7 +714,7 @@ export class WorkflowWebhooksRepository {
         createdAt: new Date(createdAt).toISOString(),
         endpointId,
         endpointName,
-        outcomes: (JSON.parse(outcomesJson) as WebhookOutcome[]).filter(
+        outcomes: readStored(outcomesSchema, outcomesJson, 'outcomes').filter(
           (outcome) => outcome.workflowId === workflowId,
         ),
       }),
@@ -651,7 +731,7 @@ export class WorkflowWebhooksRepository {
       return rows.map((row) => ({
         id: row.id,
         createdAt: new Date(row.createdAt).toISOString(),
-        outcomes: JSON.parse(row.outcomesJson) as WebhookOutcome[],
+        outcomes: readStored(outcomesSchema, row.outcomesJson, 'outcomes'),
       }));
     });
   }

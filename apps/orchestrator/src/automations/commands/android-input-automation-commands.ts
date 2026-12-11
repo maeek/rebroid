@@ -12,25 +12,23 @@ import {
 import {
   AutomationCommandContext,
   AutomationCommandDefinition,
+  defineAutomationCommand,
 } from './automation-command.types';
 
-export const createAndroidInputAutomationCommands = () =>
-  [
-    {
+export const createAndroidInputAutomationCommands =
+  (): AutomationCommandDefinition[] => [
+    defineAutomationCommand({
       uses: 'android.tap',
       label: 'Tap',
       description: 'Taps absolute display coordinates.',
       requiredPermissions: ['automations:run'],
       schema: tapSchema,
-      execute: async (
-        input: z.infer<typeof tapSchema>,
-        { app, adb, abortSignal }: AutomationCommandContext,
-      ) => {
+      execute: async (input, { app, adb, abortSignal }) => {
         await adb.tap(app, input.x, input.y, abortSignal);
         return { summary: `Tapped ${input.x}, ${input.y}.` };
       },
-    },
-    {
+    }),
+    defineAutomationCommand({
       uses: 'android.tapNormalized',
       label: 'Tap normalized',
       description: 'Taps normalized screen coordinates from 0 to 1.',
@@ -56,10 +54,7 @@ export const createAndroidInputAutomationCommands = () =>
         inputDefaults: { x: 0.5, y: 0.5 },
         yamlSnippetFields: ['x', 'y'],
       },
-      execute: async (
-        input: z.infer<typeof tapNormalizedSchema>,
-        context: AutomationCommandContext,
-      ) => {
+      execute: async (input, context) => {
         const { app, adb, abortSignal } = context;
         const image = await readDisplaySize(context);
         const point = normalizedPointToPixels(input, image);
@@ -69,22 +64,19 @@ export const createAndroidInputAutomationCommands = () =>
           data: { x: point.x, y: point.y },
         };
       },
-    },
-    {
+    }),
+    defineAutomationCommand({
       uses: 'android.swipe',
       label: 'Swipe',
       description: 'Swipes between absolute display coordinates.',
       requiredPermissions: ['automations:run'],
       schema: swipeSchema,
-      execute: async (
-        input: z.infer<typeof swipeSchema>,
-        { app, adb, abortSignal }: AutomationCommandContext,
-      ) => {
+      execute: async (input, { app, adb, abortSignal }) => {
         await adb.swipe(app, input, abortSignal);
         return { summary: 'Swipe completed.' };
       },
-    },
-    {
+    }),
+    defineAutomationCommand({
       uses: 'android.swipeNormalized',
       label: 'Swipe normalized',
       description:
@@ -127,10 +119,7 @@ export const createAndroidInputAutomationCommands = () =>
         },
         yamlSnippetFields: ['start', 'end', 'durationMs'],
       },
-      execute: async (
-        input: z.infer<typeof swipeNormalizedSchema>,
-        context: AutomationCommandContext,
-      ) => {
+      execute: async (input, context) => {
         const { app, adb, abortSignal } = context;
         const image = await readDisplaySize(context);
         const start = normalizedPointToPixels(input.start, image);
@@ -156,53 +145,44 @@ export const createAndroidInputAutomationCommands = () =>
           },
         };
       },
-    },
-    {
+    }),
+    defineAutomationCommand({
       uses: 'android.inputText',
       label: 'Input text',
       description: 'Types text through Android input.',
       requiredPermissions: ['automations:run'],
       schema: textSchema,
-      execute: async (
-        { text }: z.infer<typeof textSchema>,
-        { app, adb, abortSignal }: AutomationCommandContext,
-      ) => {
+      execute: async ({ text }, { app, adb, abortSignal }) => {
         await adb.inputText(app, text, abortSignal);
         return { summary: `Input ${text.length} character(s).` };
       },
-    },
-    {
+    }),
+    defineAutomationCommand({
       uses: 'android.key',
       label: 'Key event',
       description: 'Sends an Android key event.',
       requiredPermissions: ['automations:run'],
       schema: keySchema,
-      execute: async (
-        { key }: z.infer<typeof keySchema>,
-        { app, adb, abortSignal }: AutomationCommandContext,
-      ) => {
+      execute: async ({ key }, { app, adb, abortSignal }) => {
         await adb.key(app, key, abortSignal);
         return { summary: `Sent key ${key}.` };
       },
-    },
-    {
+    }),
+    defineAutomationCommand({
       uses: 'android.setClipboard',
       label: 'Set clipboard',
       description: 'Writes Android clipboard text.',
       requiredPermissions: ['automations:run'],
       schema: textSchema,
-      execute: async (
-        { text }: z.infer<typeof textSchema>,
-        { app, adb, abortSignal }: AutomationCommandContext,
-      ) => {
+      execute: async ({ text }, { app, adb, abortSignal }) => {
         const result = await adb.setClipboard(app, text, abortSignal);
         if (result?.supported !== true) {
           throw new Error('Android clipboard write is unavailable.');
         }
         return { summary: `Set clipboard to ${text.length} character(s).` };
       },
-    },
-    {
+    }),
+    defineAutomationCommand({
       uses: 'android.getClipboard',
       label: 'Get clipboard',
       description: 'Reads Android clipboard text.',
@@ -222,10 +202,7 @@ export const createAndroidInputAutomationCommands = () =>
           description: 'Whether clipboard reads are supported.',
         },
       ],
-      execute: async (
-        _input: Record<string, never>,
-        { app, adb, abortSignal }: AutomationCommandContext,
-      ) => {
+      execute: async (_input, { app, adb, abortSignal }) => {
         const result = await adb.getClipboard(app, abortSignal);
         return {
           outcome: result.supported ? 'succeeded' : 'unsupported',
@@ -235,8 +212,8 @@ export const createAndroidInputAutomationCommands = () =>
           data: { text: result.text, supported: result.supported },
         };
       },
-    },
-  ] as unknown as AutomationCommandDefinition[];
+    }),
+  ];
 
 /**
  * The display size normalized coordinates refer to. An AI action chose its

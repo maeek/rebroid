@@ -6,22 +6,23 @@ import {
   randomBytes,
   randomUUID,
 } from 'node:crypto';
-export type SealedSecret = {
-  revision: string;
-  keyId: string;
-  nonce: string;
-  tag: string;
-  data: string;
-};
+import { z } from 'zod';
+import { workflowEncryptionKeys } from '../../database/workflow-keyring';
+export const sealedSecretSchema = z.object({
+  revision: z.string(),
+  keyId: z.string(),
+  nonce: z.string(),
+  tag: z.string(),
+  data: z.string(),
+});
+export type SealedSecret = z.infer<typeof sealedSecretSchema>;
 function encryptionKeys() {
-  const values = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS?.split(',').map(
-    (s) => s.trim(),
-  );
-  if (!values?.length || values.some((k) => !/^[a-fA-F0-9]{64}$/.test(k)))
+  const keys = workflowEncryptionKeys();
+  if (!keys)
     throw new ServiceUnavailableException(
       'Configure the workflow input encryption key before using saved secrets.',
     );
-  return values.map((k) => Buffer.from(k, 'hex'));
+  return keys.map((key) => Buffer.from(key, 'hex'));
 }
 const keyId = (key: Buffer) => createHash('sha256').update(key).digest('hex');
 const aad = (context: readonly string[], revision: string) =>

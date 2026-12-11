@@ -9,11 +9,12 @@ import {
 import {
   AutomationCommandContext,
   AutomationCommandDefinition,
+  defineAutomationCommand,
 } from './automation-command.types';
 
-export const createAndroidDevicePackageTextAutomationCommands = () =>
-  [
-    {
+export const createAndroidDevicePackageTextAutomationCommands =
+  (): AutomationCommandDefinition[] => [
+    defineAutomationCommand({
       uses: 'android.listPackages',
       label: 'List packages',
       description:
@@ -41,13 +42,8 @@ export const createAndroidDevicePackageTextAutomationCommands = () =>
         },
       ],
       execute: async (
-        {
-          includeSystem,
-          maxResults,
-          query,
-          timeoutMs,
-        }: z.infer<typeof listPackagesSchema>,
-        { app, adb, abortSignal, deadline }: AutomationCommandContext,
+        { includeSystem, maxResults, query, timeoutMs },
+        { app, adb, abortSignal, deadline },
       ) => {
         let result = await adb.shell(
           app,
@@ -103,8 +99,8 @@ export const createAndroidDevicePackageTextAutomationCommands = () =>
           },
         };
       },
-    },
-    {
+    }),
+    defineAutomationCommand({
       uses: 'android.openSystemSettings',
       label: 'Open Android Settings',
       description:
@@ -125,10 +121,7 @@ export const createAndroidDevicePackageTextAutomationCommands = () =>
           description: 'Sanitized Settings launch routes attempted.',
         },
       ],
-      execute: async (
-        { timeoutMs }: z.infer<typeof openSystemSettingsSchema>,
-        { app, adb, abortSignal, deadline }: AutomationCommandContext,
-      ) => {
+      execute: async ({ timeoutMs }, { app, adb, abortSignal, deadline }) => {
         const attempts = [];
         for (const command of [
           'monkey -p com.android.settings -c android.intent.category.LAUNCHER 1',
@@ -167,8 +160,8 @@ export const createAndroidDevicePackageTextAutomationCommands = () =>
           },
         };
       },
-    },
-    {
+    }),
+    defineAutomationCommand({
       uses: 'android.launchPackage',
       label: 'Launch package',
       description:
@@ -196,12 +189,8 @@ export const createAndroidDevicePackageTextAutomationCommands = () =>
         },
       ],
       execute: async (
-        {
-          packageName,
-          timeoutMs,
-          requireSuccess,
-        }: z.infer<typeof packageNameSchema>,
-        { app, adb, abortSignal, deadline }: AutomationCommandContext,
+        { packageName, timeoutMs, requireSuccess },
+        { app, adb, abortSignal, deadline },
       ) => {
         if (adb.launchPackage) {
           const timeout = AbortSignal.timeout(
@@ -304,22 +293,19 @@ export const createAndroidDevicePackageTextAutomationCommands = () =>
           },
         };
       },
-    },
-    {
+    }),
+    defineAutomationCommand({
       uses: 'android.waitForText',
       label: 'Wait for text',
       description: 'Waits for a visible, tappable Android label.',
       requiredPermissions: ['automations:run'],
       schema: textWaitSchema,
-      execute: async (
-        input: z.infer<typeof textWaitSchema>,
-        context: AutomationCommandContext,
-      ) => {
+      execute: async (input, context) => {
         await runTextOperation('wait', input, context);
         return { summary: `Found text "${input.text}".` };
       },
-    },
-    {
+    }),
+    defineAutomationCommand({
       uses: 'android.tapText',
       label: 'Tap text',
       description: 'Finds visible UI text and taps its bounds center.',
@@ -339,19 +325,16 @@ export const createAndroidDevicePackageTextAutomationCommands = () =>
           description: 'Tapped vertical coordinate.',
         },
       ],
-      execute: async (
-        input: z.infer<typeof textWaitSchema>,
-        context: AutomationCommandContext,
-      ) => {
+      execute: async (input, context) => {
         const { x, y } = await runTextOperation('tap', input, context);
         return { summary: `Tapped text "${input.text}".`, data: { x, y } };
       },
-    },
-  ] as unknown as AutomationCommandDefinition[];
+    }),
+  ];
 
 async function runTextOperation(
   operation: 'wait' | 'tap',
-  input: z.infer<typeof textWaitSchema>,
+  input: z.output<typeof textWaitSchema>,
   { app, adb, abortSignal }: AutomationCommandContext,
 ) {
   const { text, timeoutMs } = input;

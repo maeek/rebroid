@@ -396,7 +396,7 @@ describe('AutomationAiHarnessService', () => {
     const executeCommand = jest
       .fn()
       .mockImplementationOnce(({ input, signal, visionSnapshot }) =>
-        locate.execute(input, {
+        locate.execute(locate.schema.parse(input), {
           abortSignal: signal,
           visionSnapshot,
         } as never),

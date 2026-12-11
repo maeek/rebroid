@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { AutomationAiProviderService } from '../ai/automation-ai-provider.service';
 import { AutomationVisionService } from '../vision/automation-vision.service';
-import type {
-  AutomationCommandContext,
-  AutomationCommandDefinition,
+import {
+  type AutomationCommandDefinition,
+  defineAutomationCommand,
 } from './automation-command.types';
 
 const normalizedRegionSchema = z
@@ -48,7 +48,7 @@ export class VisionAutomationCommandsService {
 
   list(): AutomationCommandDefinition[] {
     return [
-      {
+      defineAutomationCommand({
         uses: 'vision.observe',
         label: 'Observe screen',
         description:
@@ -101,11 +101,7 @@ export class VisionAutomationCommandsService {
           inputDefaults: { maxDetections: 40 },
           yamlSnippetFields: ['maxDetections'],
         },
-        execute: async (
-          rawInput: unknown,
-          context: AutomationCommandContext,
-        ) => {
-          const input = observeSchema.parse(rawInput);
+        execute: async (input, context) => {
           const visionModel = await this.resolveVisionModel(input);
           const observation = await this.vision.observe(
             context,
@@ -150,8 +146,8 @@ export class VisionAutomationCommandsService {
             },
           };
         },
-      },
-      {
+      }),
+      defineAutomationCommand({
         uses: 'vision.locate',
         label: 'Locate on screen',
         description:
@@ -204,11 +200,7 @@ export class VisionAutomationCommandsService {
           },
           yamlSnippetFields: ['query', 'threshold', 'maxResults'],
         },
-        execute: async (
-          rawInput: unknown,
-          context: AutomationCommandContext,
-        ) => {
-          const input = locateSchema.parse(rawInput);
+        execute: async (input, context) => {
           const visionModel = await this.resolveVisionModel(input);
           const result = await this.vision.locate(
             context,
@@ -251,7 +243,7 @@ export class VisionAutomationCommandsService {
               : {}),
           };
         },
-      },
+      }),
     ];
   }
 

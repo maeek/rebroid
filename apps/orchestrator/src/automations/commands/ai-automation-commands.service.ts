@@ -3,9 +3,11 @@ import {
   isSelectableAiCapability,
 } from '@rebroid/automation-core/ai-run';
 import { Injectable } from '@nestjs/common';
-import type { AutomationAiRunInput } from '../../settings/contracts/ai-provider';
 import { z } from 'zod';
-import type { AutomationCommandDefinition } from './automation-command.types';
+import {
+  type AutomationCommandDefinition,
+  defineAutomationCommand,
+} from './automation-command.types';
 
 const aiRunSchema = z.strictObject({
   prompt: z.string().trim().min(1).max(12_000),
@@ -46,7 +48,7 @@ const aiRunSchema = z.strictObject({
 export class AiAutomationCommandsService {
   list(): AutomationCommandDefinition[] {
     return [
-      {
+      defineAutomationCommand({
         uses: 'ai.run',
         label: 'AI run',
         description:
@@ -133,7 +135,7 @@ export class AiAutomationCommandsService {
           ) {
             throw new Error('AI harness context is incomplete.');
           }
-          return context.aiHarness.run(input as AutomationAiRunInput, {
+          return context.aiHarness.run(input, {
             app: context.app,
             adb: context.adb,
             abortSignal: context.abortSignal,
@@ -146,7 +148,7 @@ export class AiAutomationCommandsService {
             withTarget: context.withTarget,
           });
         },
-      },
+      }),
     ];
   }
 }

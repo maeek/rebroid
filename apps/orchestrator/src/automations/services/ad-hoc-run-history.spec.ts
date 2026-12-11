@@ -12,7 +12,7 @@ import { AutomationRunsRepository } from '../persistence/automation-runs.reposit
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
-import { AutomationsService } from './automations.service';
+import { AdHocAiAutomationsService } from './ad-hoc-ai-automations.service';
 
 it('pages and clears the selected attachment across interleaved conversation histories', async () => {
   const db = await new DataSource({
@@ -30,7 +30,7 @@ it('pages and clears the selected attachment across interleaved conversation his
     });
     const module = await Test.createTestingModule({
       providers: [
-        AutomationsService,
+        AdHocAiAutomationsService,
         AutomationsDtoMapper,
         {
           provide: AutomationRunsRepository,
@@ -54,7 +54,7 @@ it('pages and clears the selected attachment across interleaved conversation his
     })
       .useMocker(() => ({}))
       .compile();
-    const service = module.get(AutomationsService);
+    const service = module.get(AdHocAiAutomationsService);
     const rows = [];
     for (const ownerUserId of ['owner', 'other']) {
       for (const targetDeviceId of ['phone', 'other-phone']) {

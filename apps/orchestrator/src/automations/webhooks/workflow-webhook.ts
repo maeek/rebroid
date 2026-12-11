@@ -102,16 +102,18 @@ export function listenerConfig(
     values,
   };
 }
+export const webhookOutcomeStatuses = [
+  'queued',
+  'target_busy',
+  'invalid_inputs',
+  'workflow_changed',
+  'unavailable',
+] as const;
 export interface WebhookOutcome {
   targetDeviceId?: string;
   listenerId: string;
   workflowId: string;
-  status:
-    | 'queued'
-    | 'target_busy'
-    | 'invalid_inputs'
-    | 'workflow_changed'
-    | 'unavailable';
+  status: (typeof webhookOutcomeStatuses)[number];
   runId?: string;
 }
 export const hashWebhookValue = (value: string) =>

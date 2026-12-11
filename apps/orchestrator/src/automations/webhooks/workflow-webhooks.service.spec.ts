@@ -2,7 +2,6 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ConfigService } from '@nestjs/config';
-import { upgradeWebhookColumns } from '../../database/create-workflow-webhook-schema';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
 import { SerialQueue } from '../../common/serial-queue';
@@ -237,20 +236,18 @@ it('lists ordered listeners across owned endpoints with one listener query', asy
       name: 'Private',
       definitionJson: workflow.definitionJson,
     });
-    await repo.addListener(
-      'other',
-      other.endpoint.id,
-      'private-listener',
-      {
+    await repo.addListener('other', other.endpoint.id, {
+      listenerId: 'private-listener',
+      config: {
         workflowId: privateWorkflow.id,
         targetDeviceId: 'private-target',
         startPolicy: 'require-running',
         mappings: {},
       },
-      'unused',
-      '{}',
-      privateWorkflow.inputRevision!,
-    );
+      definitionHash: 'unused',
+      inputSecretsJson: '{}',
+      workflowRevision: privateWorkflow.inputRevision!,
+    });
     const queries = jest.spyOn(db.logger, 'logQuery');
     const endpoints = await repo.list('owner');
     expect(
@@ -305,16 +302,9 @@ it('lists owner summaries, fetches one detail, and retains the last accepted del
       ];
       expect(await repo.listSummaries('owner')).toEqual(expected);
       await db.query(
-        'ALTER TABLE workflow_webhooks DROP COLUMN lastTriggeredAt',
+        'UPDATE workflow_webhooks SET sealedCapability=NULL WHERE id=?',
+        [endpoint.id],
       );
-      await db.query(
-        'ALTER TABLE workflow_webhooks DROP COLUMN sealedCapability',
-      );
-      await db.query(
-        'ALTER TABLE workflow_webhooks DROP COLUMN allowedMethodsJson',
-      );
-      await db.query('ALTER TABLE workflow_webhooks DROP COLUMN expiresAt');
-      await upgradeWebhookColumns(db);
       await expect(repo.copyUrl('owner', endpoint.id)).rejects.toThrow(
         'Rotate',
       );
@@ -326,8 +316,6 @@ it('lists owner summaries, fetches one detail, and retains the last accepted del
       clock.mockReturnValue(latest + 86400001);
       await service.deliver(other.capability, '');
       expect(await repo.deliveries('owner', endpoint.id)).toEqual([]);
-      await upgradeWebhookColumns(db);
-      expect(await repo.listSummaries('owner')).toEqual(expected);
     } finally {
       clock.mockRestore();
     }

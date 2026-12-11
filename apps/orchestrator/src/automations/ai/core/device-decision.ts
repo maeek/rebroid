@@ -1,3 +1,4 @@
+import { asRecord } from '../../../common/object-record';
 import type { ChatToolCall } from '../../../common/ai-provider-request';
 
 export const DEVICE_DECISION_TOOL_NAME = 'submit_device_decision';
@@ -100,13 +101,13 @@ const normalizeDeviceDecision = (
   defaultSnapshotId?: string,
 ): unknown => {
   const unwrapped = unwrapDecision(value);
-  const decision = objectValue(unwrapped);
+  const decision = asRecord(unwrapped);
   if (!decision) return unwrapped;
   const inferredKind = decisionKind(decision);
   if (inferredKind === 'act') {
-    const actionSource = objectValue(decision.action) ?? decision;
+    const actionSource = asRecord(decision.action) ?? decision;
     const action = normalizeAction(actionSource);
-    const actionType = objectValue(action)?.type;
+    const actionType = asRecord(action)?.type;
     const intent = firstText(decision.intent, decision.reason);
     return {
       kind: 'act',
@@ -179,9 +180,9 @@ const unwrapDecision = (value: unknown, depth = 0): unknown => {
   if (Array.isArray(parsed) && parsed.length === 1) {
     return unwrapDecision(parsed[0], depth + 1);
   }
-  const wrapper = objectValue(parsed);
+  const wrapper = asRecord(parsed);
   if (!wrapper) return parsed;
-  const functionRecord = objectValue(wrapper.function);
+  const functionRecord = asRecord(wrapper.function);
   if (
     functionRecord?.arguments !== undefined &&
     functionRecord.name === DEVICE_DECISION_TOOL_NAME
@@ -197,7 +198,7 @@ const unwrapDecision = (value: unknown, depth = 0): unknown => {
   for (const key of ['decision', 'deviceDecision', 'device_decision']) {
     const nested = wrapper[key];
     if (
-      objectValue(nested) ||
+      asRecord(nested) ||
       Array.isArray(nested) ||
       (typeof nested === 'string' && nested.trim().startsWith('{'))
     ) {
@@ -222,7 +223,7 @@ const decisionKind = (decision: Record<string, unknown>) => {
     return rawKind;
   }
   if (
-    objectValue(decision.action) ||
+    asRecord(decision.action) ||
     normalizedActionType(decision.action) ||
     normalizedActionType(decision.type)
   ) {
@@ -237,8 +238,7 @@ const decisionKind = (decision: Record<string, unknown>) => {
 };
 
 const normalizeAction = (value: Record<string, unknown>): unknown => {
-  const parameters =
-    objectValue(value.parameters) ?? objectValue(value.params) ?? {};
+  const parameters = asRecord(value.parameters) ?? asRecord(value.params) ?? {};
   const source = { ...value, ...parameters };
   const type = normalizedActionType(
     source.type ?? source.action ?? source.name,
@@ -250,9 +250,7 @@ const normalizeAction = (value: Record<string, unknown>): unknown => {
         ? { x: source.x, y: source.y }
         : null;
     const point =
-      objectValue(source.point) ??
-      objectValue(source.coordinates) ??
-      directPoint;
+      asRecord(source.point) ?? asRecord(source.coordinates) ?? directPoint;
     return {
       type,
       ...(firstText(
@@ -305,8 +303,8 @@ const normalizeAction = (value: Record<string, unknown>): unknown => {
   }
   const input =
     source.inputJson === undefined
-      ? (objectValue(source.input) ?? {})
-      : objectValue(parseJsonLike(source.inputJson));
+      ? (asRecord(source.input) ?? {})
+      : asRecord(parseJsonLike(source.inputJson));
   return { type, uses: firstText(source.uses, source.tool) ?? '', input };
 };
 
@@ -339,10 +337,10 @@ const isActionType = (value: unknown): value is DeviceAgentAction['type'] =>
   ].includes(value);
 
 const invalidDecisionMessage = (value: unknown) => {
-  const decision = objectValue(value);
+  const decision = asRecord(value);
   if (!decision) return 'Provider returned an invalid device decision shape.';
   if (decision.kind === 'act' && !isDeviceAction(decision.action)) {
-    const type = objectValue(decision.action)?.type;
+    const type = asRecord(decision.action)?.type;
     if (type === 'tap') {
       return 'Provider returned an ungrounded action. A tap must include action.candidateId from the current observation or action.point with normalized x/y coordinates.';
     }
@@ -393,7 +391,7 @@ const firstBalancedObject = (value: string) => {
 const isDeviceAgentDecision = (
   value: unknown,
 ): value is DeviceAgentDecision => {
-  const decision = objectValue(value);
+  const decision = asRecord(value);
   if (!decision || typeof decision.kind !== 'string') return false;
   if (decision.kind === 'act') {
     return (
@@ -429,7 +427,7 @@ const isDeviceAgentDecision = (
 };
 
 const isDeviceAction = (value: unknown): value is DeviceAgentAction => {
-  const action = objectValue(value);
+  const action = asRecord(value);
   if (!action || typeof action.type !== 'string') return false;
   if (action.type === 'tap') {
     return nonEmptyString(action.candidateId) || isPoint(action.point);
@@ -447,22 +445,18 @@ const isDeviceAction = (value: unknown): value is DeviceAgentAction => {
   }
   if (action.type === 'wait') return positiveNumber(action.durationMs);
   if (action.type === 'invoke_capability') {
-    return nonEmptyString(action.uses) && Boolean(objectValue(action.input));
+    return nonEmptyString(action.uses) && Boolean(asRecord(action.input));
   }
   return false;
 };
 
 const isPoint = (value: unknown) => {
-  const point = objectValue(value);
+  const point = asRecord(value);
   return (
     point !== null && normalizedNumber(point.x) && normalizedNumber(point.y)
   );
 };
 
-const objectValue = (value: unknown) =>
-  value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
 const nonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0;
 const firstText = (...values: unknown[]) => {

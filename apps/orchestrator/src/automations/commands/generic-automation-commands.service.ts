@@ -9,6 +9,7 @@ import { fileSchema } from './android-automation-command-schemas';
 import {
   AutomationCommandContext,
   AutomationCommandDefinition,
+  defineAutomationCommand,
 } from './automation-command.types';
 
 const textSchema = z.object({
@@ -41,7 +42,7 @@ const readUiXml = async ({
 const assertText =
   (present: boolean) =>
   async (
-    { text, match = 'exact', source = 'label' }: z.input<typeof textSchema>,
+    { text, match = 'exact', source = 'label' }: z.output<typeof textSchema>,
     context: AutomationCommandContext,
   ) => {
     const xml = await readUiXml(context);
@@ -70,8 +71,8 @@ const assertText =
 @Injectable()
 export class GenericAutomationCommandsService {
   list(): AutomationCommandDefinition[] {
-    const commands = [
-      {
+    return [
+      defineAutomationCommand({
         uses: 'assert.textExists',
         label: 'Assert text exists',
         description:
@@ -79,8 +80,8 @@ export class GenericAutomationCommandsService {
         requiredPermissions: ['automations:run'],
         schema: textSchema,
         execute: assertText(true),
-      },
-      {
+      }),
+      defineAutomationCommand({
         uses: 'assert.textMissing',
         label: 'Assert text missing',
         description:
@@ -88,24 +89,21 @@ export class GenericAutomationCommandsService {
         requiredPermissions: ['automations:run'],
         schema: textSchema,
         execute: assertText(false),
-      },
-      {
+      }),
+      defineAutomationCommand({
         uses: 'assert.fileExists',
         label: 'Assert file exists',
         description: 'Fails unless a device file exists.',
         requiredPermissions: ['automations:run'],
         schema: fileSchema,
-        execute: async (
-          { path }: z.infer<typeof fileSchema>,
-          { app, adb, abortSignal }: AutomationCommandContext,
-        ) => {
+        execute: async ({ path }, { app, adb, abortSignal }) => {
           if (!(await adb.fileExists(app, path, abortSignal))) {
             throw new Error(`File "${path}" was not found.`);
           }
           return { summary: `File "${path}" exists.` };
         },
-      },
-      {
+      }),
+      defineAutomationCommand({
         uses: 'flow.stop',
         label: 'Stop',
         description: 'Stops the automation successfully at this step.',
@@ -125,8 +123,8 @@ export class GenericAutomationCommandsService {
             data: { stop: true },
           };
         },
-      },
-      {
+      }),
+      defineAutomationCommand({
         uses: 'flow.fail',
         label: 'Fail',
         description: 'Fails the automation intentionally.',
@@ -135,8 +133,8 @@ export class GenericAutomationCommandsService {
         execute: async ({ reason }: { reason: string }) => {
           throw new Error(reason);
         },
-      },
-      {
+      }),
+      defineAutomationCommand({
         uses: 'debug.log',
         label: 'Debug log',
         description: 'Records a message in the run step results.',
@@ -145,15 +143,14 @@ export class GenericAutomationCommandsService {
         execute: async ({ message }: { message: string }) => ({
           summary: message,
         }),
-      },
-      {
+      }),
+      defineAutomationCommand({
         uses: 'artifact.saveScreenshot',
         label: 'Save screenshot artifact',
         description: 'Captures a screenshot into the run step output.',
         requiredPermissions: ['automations:run'],
         ...screenshotCommand('Screenshot artifact saved.'),
-      },
+      }),
     ];
-    return commands as unknown as AutomationCommandDefinition[];
   }
 }

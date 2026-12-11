@@ -3,7 +3,10 @@ import type { AutomationCommandDefinition } from './automation-command.types';
 
 export const screenshotCommand = (
   summary: string,
-): Pick<AutomationCommandDefinition, 'schema' | 'outputs' | 'execute'> => ({
+): Pick<
+  AutomationCommandDefinition<typeof screenshotSchema>,
+  'schema' | 'outputs' | 'execute'
+> => ({
   schema: screenshotSchema,
   outputs: [
     {

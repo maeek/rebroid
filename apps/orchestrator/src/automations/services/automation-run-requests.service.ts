@@ -1,0 +1,124 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
+import type { ApiRunRequestDto } from '../dto/api-run.dto';
+import type { RunAutomationDto } from '../dto/automation-run.dto';
+import { AutomationRunTrigger } from '../entities/automation-run.entity';
+import { AutomationStartPolicy } from '../entities/automation-trigger.entity';
+import { PriorApiRun, type ApiRunGrant } from '../persistence/api-run-receipt';
+import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
+import { AutomationRunnerService } from '../runner/automation-runner.service';
+import { toAutomationRunStartPolicy } from '../runner/automation-runner-policy';
+import { AutomationTargetApplicationService } from './automation-target-application.service';
+import { AutomationsDtoMapper } from './automations-dto-mapper.service';
+import { AutomationsQueryService } from './automations-query.service';
+
+/** Admits manual and API runs of a stored workflow against the verified target. */
+@Injectable()
+export class AutomationRunRequestsService {
+  constructor(
+    private readonly runs: AutomationRunsRepository,
+    private readonly runner: AutomationRunnerService,
+    private readonly mapper: AutomationsDtoMapper,
+    private readonly queries: AutomationsQueryService,
+    private readonly targetApplications: AutomationTargetApplicationService,
+  ) {}
+
+  async runFromApi(id: string, dto: ApiRunRequestDto) {
+    if (
+      dto.shortcutInvocation ||
+      Boolean(dto.deliveryKey) !== Boolean(dto.requestDigest)
+    )
+      throw new BadRequestException('Invalid API invocation.');
+    const grant = {
+      apiTokenId: dto.apiTokenId,
+      deliveryKey: dto.deliveryKey,
+      requestDigest: dto.requestDigest,
+    };
+    // The web boundary reauthorizes each request. Recover its receipt before validating new defaults.
+    if (grant.deliveryKey) {
+      const prior = await this.runs.readApiReceipt(dto.ownerUserId, grant);
+      if (prior) return { id: prior };
+    }
+    try {
+      const run = await this.run(dto.ownerUserId, id, dto, grant);
+      return { id: run.id };
+    } catch (error) {
+      if (error instanceof PriorApiRun) return { id: error.runId };
+      throw error;
+    }
+  }
+
+  async run(
+    ownerUserId: string,
+    id: string,
+    dto: RunAutomationDto,
+    apiGrant?: ApiRunGrant,
+  ) {
+    if (dto.useCurrentProfile && (dto.profileMode || dto.profileName)) {
+      throw new BadRequestException(
+        'Choose either the current profile or a named profile.',
+      );
+    }
+    const automation = await this.queries.getEntity(ownerUserId, id);
+    // Compare against the same snapshot the runner uses to classify and redact inputs.
+    if (
+      (Object.keys(dto.inputs ?? {}).length > 0 && dto.inputRevision == null) ||
+      (dto.inputRevision !== undefined &&
+        dto.inputRevision !== automation.inputRevision)
+    ) {
+      throw new ConflictException({
+        code: 'workflow_inputs_changed',
+        message:
+          'Workflow inputs changed. Review the current fields and enter the values again.',
+      });
+    }
+    const device = await this.targetApplications.assertOwnerAccess(
+      ownerUserId,
+      dto.targetDeviceId,
+    );
+    if (dto.useCurrentProfile && device?.kind === 'external') {
+      throw new BadRequestException(
+        'External devices do not support managed profiles.',
+      );
+    }
+    // An API run may leave the attachment out when the owner lets workflows connect the device.
+    const connectsForRun =
+      apiGrant !== undefined &&
+      device?.kind === 'external' &&
+      device.unattendedConnect === true &&
+      dto.attachmentId === undefined;
+    if (
+      !connectsForRun &&
+      (device?.kind === 'external'
+        ? !dto.attachmentId || dto.attachmentId !== device.attachmentId
+        : dto.attachmentId !== undefined)
+    ) {
+      throw new ConflictException(
+        'The verified device attachment has changed.',
+      );
+    }
+    const run = await this.runner.enqueue(
+      automation,
+      apiGrant ? AutomationRunTrigger.Api : AutomationRunTrigger.Manual,
+      {
+        ...(apiGrant && { apiGrant }),
+        targetDeviceId: dto.targetDeviceId,
+        ...(dto.inputs !== undefined && { inputs: dto.inputs }),
+        targetAttachmentId: dto.attachmentId,
+        targetProfileMode: dto.profileMode,
+        targetProfileName: dto.profileName?.trim() || null,
+        ...(dto.useCurrentProfile && { currentProfileOnly: true }),
+        ...(dto.shortcutInvocation && {
+          shortcutInvocation: dto.shortcutInvocation,
+        }),
+        startPolicy: toAutomationRunStartPolicy(
+          dto.startPolicy ?? AutomationStartPolicy.RequireRunning,
+        ),
+      },
+    );
+    return this.mapper.run(run);
+  }
+}

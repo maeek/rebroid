@@ -4,13 +4,13 @@ import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
-import { AutomationsService } from './automations.service';
+import { AutomationRunRequestsService } from './automation-run-requests.service';
 
 it('binds a manual external run to the verified attachment at queue admission', async () => {
   const enqueue = jest.fn().mockResolvedValue({});
   const module = await Test.createTestingModule({
     providers: [
-      AutomationsService,
+      AutomationRunRequestsService,
       { provide: AutomationRunnerService, useValue: { enqueue } },
       { provide: AutomationsDtoMapper, useValue: { run: () => ({}) } },
       {
@@ -31,7 +31,7 @@ it('binds a manual external run to the verified attachment at queue admission', 
     .useMocker(() => ({}))
     .compile();
   try {
-    const service = module.get(AutomationsService);
+    const service = module.get(AutomationRunRequestsService);
     const run = (attachmentId?: string) =>
       service.run('owner', 'workflow', {
         ownerUserId: 'owner',
@@ -57,7 +57,7 @@ it('checks the input revision for new viewer and API runs and preserves accepted
   const enqueue = jest.fn().mockResolvedValue({});
   const module = await Test.createTestingModule({
     providers: [
-      AutomationsService,
+      AutomationRunRequestsService,
       { provide: AutomationRunnerService, useValue: { enqueue } },
       {
         provide: AutomationRunsRepository,
@@ -77,7 +77,7 @@ it('checks the input revision for new viewer and API runs and preserves accepted
     .useMocker(() => ({}))
     .compile();
   try {
-    const service = module.get(AutomationsService);
+    const service = module.get(AutomationRunRequestsService);
     const input = {
       ownerUserId: 'owner',
       targetDeviceId: 'app',

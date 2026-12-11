@@ -1,16 +1,15 @@
-import { z } from 'zod';
 import {
   androidSettingSchema,
   shellSchema,
 } from './android-automation-command-schemas';
 import {
-  AutomationCommandContext,
   AutomationCommandDefinition,
+  defineAutomationCommand,
 } from './automation-command.types';
 
-export const createAndroidDeviceShellAutomationCommands = () =>
-  [
-    {
+export const createAndroidDeviceShellAutomationCommands =
+  (): AutomationCommandDefinition[] => [
+    defineAutomationCommand({
       uses: 'android.getSetting',
       label: 'Get Android setting',
       description:
@@ -26,8 +25,8 @@ export const createAndroidDeviceShellAutomationCommands = () =>
         },
       ],
       execute: async (
-        { key, namespace, timeoutMs }: z.infer<typeof androidSettingSchema>,
-        { app, adb, abortSignal, deadline }: AutomationCommandContext,
+        { key, namespace, timeoutMs },
+        { app, adb, abortSignal, deadline },
       ) => {
         const result = await adb.shell(
           app,
@@ -47,8 +46,8 @@ export const createAndroidDeviceShellAutomationCommands = () =>
           data: { value },
         };
       },
-    },
-    {
+    }),
+    defineAutomationCommand({
       uses: 'android.adbShell',
       label: 'ADB shell',
       description: 'Runs an Android device shell command.',
@@ -75,8 +74,8 @@ export const createAndroidDeviceShellAutomationCommands = () =>
         },
       ],
       execute: async (
-        { command, timeoutMs }: z.infer<typeof shellSchema>,
-        { app, adb, abortSignal, deadline }: AutomationCommandContext,
+        { command, timeoutMs },
+        { app, adb, abortSignal, deadline },
       ) => {
         const result = await adb.shell(
           app,
@@ -131,8 +130,8 @@ export const createAndroidDeviceShellAutomationCommands = () =>
           },
         };
       },
-    },
-  ] as unknown as AutomationCommandDefinition[];
+    }),
+  ];
 
 const looksLikeShellHelp = (text: string) => {
   const normalized = text.toLowerCase();

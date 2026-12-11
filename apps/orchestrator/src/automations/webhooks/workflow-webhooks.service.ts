@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
+import type { EntityManager } from 'typeorm';
 import type { AutomationDefinition } from '@rebroid/automation-core/definition';
 import {
   assertUnattendedWorkflow,
@@ -62,6 +63,29 @@ interface Candidate {
   outcome: WebhookOutcome;
   admission?: Admission;
 }
+interface WebhookDelivery {
+  endpoint: WebhookEndpointRow;
+  listeners: StoredListener[];
+  digest: string;
+  key: string | null;
+  fingerprint: string | null;
+  payload: unknown;
+  requestId: string;
+  method: string;
+}
+interface CommittedRun {
+  id: string;
+  admission: Admission;
+  events: Awaited<
+    ReturnType<AutomationRunEventsRepository['enqueueInTransaction']>
+  >['events'];
+}
+type ListenerBinding =
+  Awaited<
+    ReturnType<WorkflowWebhooksRepository['listenerBindings']>
+  > extends Map<string, infer Binding>
+    ? Binding
+    : never;
 
 /** An offline remembered device connects when the run starts; it is authorized as a connection. */
 const webhookOperation = (
@@ -147,15 +171,13 @@ export class WorkflowWebhooksService {
     const listenerId = randomUUID();
     const { config, definitionHash, inputSecretsJson } =
       await this.validateBindings(owner, listenerId, input);
-    return this.repo.addListener(
-      owner,
-      id,
+    return this.repo.addListener(owner, id, {
       listenerId,
       config,
       definitionHash,
       inputSecretsJson,
-      input.workflowRevision,
-    );
+      workflowRevision: input.workflowRevision,
+    });
   }
 
   async updateListener(
@@ -177,16 +199,14 @@ export class WorkflowWebhooksService {
         { ...priorConfig, ...changes },
         oldSecrets,
       );
-    return this.repo.updateListener(
-      owner,
-      id,
+    return this.repo.updateListener(owner, id, {
       listenerId,
       revision,
       config,
       definitionHash,
       inputSecretsJson,
-      patch.workflowRevision,
-    );
+      workflowRevision: patch.workflowRevision,
+    });
   }
 
   private async authorize(
@@ -340,7 +360,7 @@ export class WorkflowWebhooksService {
       throw new HttpException('Webhook delivery limit reached.', 429);
     this.pendingByOwner.set(endpoint.ownerUserId, pending + 1);
     try {
-      return await this.admitDelivery(
+      return await this.admitDelivery({
         endpoint,
         listeners,
         digest,
@@ -349,7 +369,7 @@ export class WorkflowWebhooksService {
         payload,
         requestId,
         method,
-      );
+      });
     } finally {
       const remaining = this.pendingByOwner.get(endpoint.ownerUserId)! - 1;
       if (remaining) this.pendingByOwner.set(endpoint.ownerUserId, remaining);
@@ -357,98 +377,139 @@ export class WorkflowWebhooksService {
     }
   }
 
-  private async admitDelivery(
-    endpoint: WebhookEndpointRow,
-    listeners: StoredListener[],
-    digest: string,
-    key: string | null,
-    fingerprint: string | null,
-    payload: unknown,
-    requestId: string,
-    method: string,
-  ) {
+  /**
+   * Prepares every listener outside the database transaction, then admits the delivery against
+   * the endpoint generation, replay record and budget committed inside it. Runs dispatch only
+   * after the transaction commits, in listener order.
+   */
+  private async admitDelivery(delivery: WebhookDelivery) {
+    const { endpoint, listeners, payload } = delivery;
     const candidates = await Promise.all(
       listeners.map((listener) =>
         this.prepare(endpoint.ownerUserId, listener, payload),
       ),
     );
-    const committed = await this.repo.transaction(async (db) => {
-      this.features.assertEnabled('feature.workflows');
-      const current = await this.repo.authorize(db, digest, method);
-      if (current.generation !== endpoint.generation)
-        throw new ConflictException('Webhook configuration changed.');
-      const prior = await this.repo.replay(db, current.id, key, fingerprint);
-      const dispatch: Array<{
-        id: string;
-        admission: Admission;
-        events: Awaited<
-          ReturnType<AutomationRunEventsRepository['enqueueInTransaction']>
-        >['events'];
-      }> = [];
-      if (prior) return { deliveryId: prior, dispatch };
-      await this.repo.checkBudget(db, current.ownerUserId);
-      const deliveryId = randomUUID();
-      const active = await this.repo.listenerBindings(db, current);
-      for (const [index, { outcome, admission }] of candidates.entries()) {
-        const listener = listeners[index];
-        const binding = active.get(outcome.listenerId);
-        if (!binding || binding.revision !== listener.revision) {
-          outcome.status = 'unavailable';
-          continue;
-        }
-        if (!admission) continue;
-        const { workflow, options } = admission;
-        if (
-          binding.definitionJson !== workflow.definitionJson ||
-          binding.inputRevision !== workflow.inputRevision
-        ) {
-          outcome.status = 'workflow_changed';
-          continue;
-        }
-        try {
-          const { run, events } = await this.writer.enqueueInTransaction(db, {
-            ownerUserId: current.ownerUserId,
-            automationId: workflow.id,
-            automationTriggerId: outcome.listenerId,
-            webhookEndpointId: current.id,
-            webhookDeliveryId: deliveryId,
-            targetDeviceId: options.targetDeviceId!,
-            targetKind: options.targetKind,
-            targetAttachmentId: options.targetAttachmentId,
-            targetProfileMode: options.targetProfileMode ?? null,
-            targetProfileName: options.targetProfileName ?? null,
-            trigger: AutomationRunTrigger.Webhook,
-          });
-          outcome.runId = run.id;
-          options.assertWebhookGrant = async () => {
-            this.features.assertEnabled('feature.workflows');
-            await this.repo.assertCurrent(current, listener, workflow);
-          };
-          dispatch.push({ id: run.id, admission, events });
-        } catch (error) {
-          if (error instanceof AutomationRunTargetConflictError)
-            outcome.status = 'target_busy';
-          else if (
-            error instanceof ConflictException ||
-            error instanceof NotFoundException
-          )
-            outcome.status = 'unavailable';
-          else throw error;
-        }
-      }
-      await this.repo.record(
-        db,
+    const committed = await this.repo.transaction((db) =>
+      this.commitDelivery(db, delivery, candidates),
+    );
+    this.dispatchCommittedRuns(committed.dispatch);
+    return { deliveryId: committed.deliveryId };
+  }
+
+  private async commitDelivery(
+    db: EntityManager,
+    {
+      endpoint,
+      listeners,
+      digest,
+      key,
+      fingerprint,
+      requestId,
+      method,
+    }: WebhookDelivery,
+    candidates: Candidate[],
+  ) {
+    this.features.assertEnabled('feature.workflows');
+    const current = await this.repo.authorize(db, digest, method);
+    if (current.generation !== endpoint.generation)
+      throw new ConflictException('Webhook configuration changed.');
+    const prior = await this.repo.replay(db, current.id, key, fingerprint);
+    const dispatch: CommittedRun[] = [];
+    if (prior) return { deliveryId: prior, dispatch };
+    await this.repo.checkBudget(db, current.ownerUserId);
+    const deliveryId = randomUUID();
+    const active = await this.repo.listenerBindings(db, current);
+    for (const [index, candidate] of candidates.entries()) {
+      const queued = await this.enqueueCandidate(db, {
+        endpoint: current,
         deliveryId,
-        current.id,
-        current.ownerUserId,
-        requestId,
-        key,
-        fingerprint,
-        candidates.map((item) => item.outcome),
-      );
-      return { deliveryId, dispatch };
+        listener: listeners[index],
+        binding: active.get(candidate.outcome.listenerId),
+        candidate,
+      });
+      if (queued) dispatch.push(queued);
+    }
+    await this.repo.record(db, {
+      id: deliveryId,
+      endpointId: current.id,
+      owner: current.ownerUserId,
+      requestId,
+      key,
+      fingerprint,
+      outcomes: candidates.map((item) => item.outcome),
     });
-    for (const { id, admission, events } of committed.dispatch) {
+    return { deliveryId, dispatch };
+  }
+
+  /**
+   * Queues one prepared listener inside the delivery transaction. A listener or workflow that
+   * changed since preparation, or a busy target, records its outcome instead of a run.
+   */
+  private async enqueueCandidate(
+    db: EntityManager,
+    {
+      endpoint,
+      deliveryId,
+      listener,
+      binding,
+      candidate: { outcome, admission },
+    }: {
+      endpoint: WebhookEndpointRow;
+      deliveryId: string;
+      listener: StoredListener;
+      binding: ListenerBinding | undefined;
+      candidate: Candidate;
+    },
+  ): Promise<CommittedRun | undefined> {
+    if (!binding || binding.revision !== listener.revision) {
+      outcome.status = 'unavailable';
+      return undefined;
+    }
+    if (!admission) return undefined;
+    const { workflow, options } = admission;
+    if (
+      binding.definitionJson !== workflow.definitionJson ||
+      binding.inputRevision !== workflow.inputRevision
+    ) {
+      outcome.status = 'workflow_changed';
+      return undefined;
+    }
+    try {
+      const { run, events } = await this.writer.enqueueInTransaction(db, {
+        ownerUserId: endpoint.ownerUserId,
+        automationId: workflow.id,
+        automationTriggerId: outcome.listenerId,
+        webhookEndpointId: endpoint.id,
+        webhookDeliveryId: deliveryId,
+        targetDeviceId: options.targetDeviceId!,
+        targetKind: options.targetKind,
+        targetAttachmentId: options.targetAttachmentId,
+        targetProfileMode: options.targetProfileMode ?? null,
+        targetProfileName: options.targetProfileName ?? null,
+        trigger: AutomationRunTrigger.Webhook,
+      });
+      outcome.runId = run.id;
+      options.assertWebhookGrant = async () => {
+        this.features.assertEnabled('feature.workflows');
+        await this.repo.assertCurrent(endpoint, listener, workflow);
+      };
+      return { id: run.id, admission, events };
+    } catch (error) {
+      if (error instanceof AutomationRunTargetConflictError)
+        outcome.status = 'target_busy';
+      else if (
+        error instanceof ConflictException ||
+        error instanceof NotFoundException
+      )
+        outcome.status = 'unavailable';
+      else throw error;
+      return undefined;
+    }
+  }
+
+  /** Publishes each committed run's queued events, then hands the run to the runner. */
+  private dispatchCommittedRuns(dispatch: CommittedRun[]) {
+    for (const { id, admission, events } of dispatch) {
       for (const event of events) this.events.publish(event);
       this.runner.dispatchCommittedRun(
         id,
@@ -460,6 +521,5 @@ export class WorkflowWebhooksService {
         admission.options,
       );
     }
-    return { deliveryId: committed.deliveryId };
   }
 }

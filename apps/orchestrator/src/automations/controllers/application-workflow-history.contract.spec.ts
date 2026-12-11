@@ -11,8 +11,9 @@ import {
   type OpenAPIObject,
 } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
-import { AutomationsService } from '../services/automations.service';
-import { AutomationsController } from './automations.controller';
+import { AutomationRunDetailsService } from '../services/automation-run-details.service';
+import { AutomationRunHistoryService } from '../services/automation-run-history.service';
+import { AutomationRunsController } from './automation-runs.controller';
 
 it('publishes and validates the app workflow history and run detail routes', async () => {
   const service = {
@@ -22,8 +23,11 @@ it('publishes and validates the app workflow history and run detail routes', asy
     getApplicationWorkflowRun: jest.fn().mockResolvedValue({ id: 'run' }),
   };
   const fixture = await Test.createTestingModule({
-    controllers: [AutomationsController],
-    providers: [{ provide: AutomationsService, useValue: service }],
+    controllers: [AutomationRunsController],
+    providers: [
+      { provide: AutomationRunHistoryService, useValue: service },
+      { provide: AutomationRunDetailsService, useValue: {} },
+    ],
   }).compile();
   const app = fixture.createNestApplication<NestFastifyApplication>(
     new FastifyAdapter(),

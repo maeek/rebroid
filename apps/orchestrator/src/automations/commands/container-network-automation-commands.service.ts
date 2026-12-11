@@ -4,6 +4,7 @@ import { normalizeIpv4Cidr } from '@rebroid/firewall-policy-core/policy';
 import {
   AutomationCommandContext,
   AutomationCommandDefinition,
+  defineAutomationCommand,
 } from './automation-command.types';
 
 const cidrSchema = z.object({
@@ -37,18 +38,15 @@ const requireManagedApp = (app: AutomationCommandContext['app']) => {
 @Injectable()
 export class ContainerNetworkAutomationCommandsService {
   list(): AutomationCommandDefinition[] {
-    const commands = [
-      {
+    return [
+      defineAutomationCommand({
         uses: 'container.network.allowCidr',
         label: 'Allow CIDR',
         description:
           'Adds a CIDR to the selected app container network allowlist.',
         requiredPermissions: ['automations:manage-network'],
         schema: cidrSchema,
-        execute: async (
-          { cidr }: z.infer<typeof cidrSchema>,
-          { app, networkPolicy }: AutomationCommandContext,
-        ) => {
+        execute: async ({ cidr }, { app, networkPolicy }) => {
           const managed = requireManagedApp(app);
           const updated = await networkPolicy.changeAllowedCidr(app.id, {
             operation: 'add',
@@ -57,18 +55,15 @@ export class ContainerNetworkAutomationCommandsService {
           managed.networkPolicyAllowCidrs = updated.networkPolicyAllowCidrs;
           return { summary: `Allowed ${cidr}.` };
         },
-      },
-      {
+      }),
+      defineAutomationCommand({
         uses: 'container.network.removeAllowedCidr',
         label: 'Remove allowed CIDR',
         description:
           'Removes a CIDR from the selected app container network allowlist.',
         requiredPermissions: ['automations:manage-network'],
         schema: cidrSchema,
-        execute: async (
-          { cidr }: z.infer<typeof cidrSchema>,
-          { app, networkPolicy }: AutomationCommandContext,
-        ) => {
+        execute: async ({ cidr }, { app, networkPolicy }) => {
           const managed = requireManagedApp(app);
           const updated = await networkPolicy.changeAllowedCidr(app.id, {
             operation: 'remove',
@@ -77,18 +72,15 @@ export class ContainerNetworkAutomationCommandsService {
           managed.networkPolicyAllowCidrs = updated.networkPolicyAllowCidrs;
           return { summary: `Removed allowed CIDR ${cidr}.` };
         },
-      },
-      {
+      }),
+      defineAutomationCommand({
         uses: 'container.network.clearAllowedCidrs',
         label: 'Clear allowed CIDRs',
         description:
           'Clears all custom CIDRs from the selected app container network allowlist.',
         requiredPermissions: ['automations:manage-network'],
         schema: z.object({}),
-        execute: async (
-          _input: Record<string, never>,
-          { app, networkPolicy }: AutomationCommandContext,
-        ) => {
+        execute: async (_input, { app, networkPolicy }) => {
           const managed = requireManagedApp(app);
           await networkPolicy.updateNetworkPolicy(app.id, {
             networkPolicyAllowCidrs: [],
@@ -96,18 +88,15 @@ export class ContainerNetworkAutomationCommandsService {
           managed.networkPolicyAllowCidrs = '[]';
           return { summary: 'Cleared allowed CIDRs.' };
         },
-      },
-      {
+      }),
+      defineAutomationCommand({
         uses: 'container.network.setRestrictions',
         label: 'Set network restrictions',
         description:
           'Enables or disables Rebroid network restrictions for the selected app container.',
         requiredPermissions: ['automations:manage-network'],
         schema: restrictionsSchema,
-        execute: async (
-          { enabled }: z.infer<typeof restrictionsSchema>,
-          { app, networkPolicy }: AutomationCommandContext,
-        ) => {
+        execute: async ({ enabled }, { app, networkPolicy }) => {
           const managed = requireManagedApp(app);
           await networkPolicy.updateNetworkPolicy(app.id, {
             networkPolicyEnabled: enabled,
@@ -117,17 +106,14 @@ export class ContainerNetworkAutomationCommandsService {
             summary: `Network restrictions ${enabled ? 'enabled' : 'disabled'}.`,
           };
         },
-      },
-      {
+      }),
+      defineAutomationCommand({
         uses: 'container.network.resetPolicy',
         label: 'Reset network policy',
         description: 'Enables restrictions and clears custom allowlist CIDRs.',
         requiredPermissions: ['automations:manage-network'],
         schema: z.object({}),
-        execute: async (
-          _input: Record<string, never>,
-          { app, networkPolicy }: AutomationCommandContext,
-        ) => {
+        execute: async (_input, { app, networkPolicy }) => {
           const managed = requireManagedApp(app);
           await networkPolicy.updateNetworkPolicy(app.id, {
             networkPolicyEnabled: true,
@@ -137,8 +123,7 @@ export class ContainerNetworkAutomationCommandsService {
           managed.networkPolicyAllowCidrs = '[]';
           return { summary: 'Network policy reset.' };
         },
-      },
+      }),
     ];
-    return commands as unknown as AutomationCommandDefinition[];
   }
 }

@@ -7,9 +7,9 @@ import {
   type VisionImageSize,
 } from './vision-geometry';
 
-export type VisionDetectionSource = 'ui-xml' | 'cv' | 'vision-model' | 'ocr';
+type VisionDetectionSource = 'ui-xml' | 'cv' | 'vision-model' | 'ocr';
 
-export interface VisionImageMetadata extends VisionImageSize {
+interface VisionImageMetadata extends VisionImageSize {
   capturedAt: string;
   mimeType: string;
   source: 'screenshot' | 'ui-xml';

@@ -13,6 +13,7 @@ import {
   unaryOperators,
 } from '@rebroid/automation-core/metadata';
 import { evaluateConditionPredicate } from './automation-condition-predicates';
+import type { AndroidAutomationApplication } from '../../android-apps/contracts/android-apps-automation.port';
 
 const conditionOperatorSet = new Set<AutomationConditionOperator>(
   conditionOperators,
@@ -23,7 +24,7 @@ interface AutomationConditionRuntimeState {
   trigger: string;
   targetProfileMode: string | null;
   targetProfileName: string | null;
-  app: Record<string, unknown>;
+  app: AndroidAutomationApplication;
   outputsByStepId: Map<string, Record<string, unknown> | null>;
 }
 
@@ -97,7 +98,7 @@ export class AutomationConditionService {
           targetProfileName: state.targetProfileName,
           device:
             state.app.kind === 'external'
-              ? { id: state.app.id, status: state.app.status, kind: 'external' }
+              ? { id: state.app.id, status: undefined, kind: 'external' }
               : { ...state.app, kind: 'managed' },
         },
         ref.key,

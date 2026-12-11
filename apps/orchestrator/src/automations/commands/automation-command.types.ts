@@ -55,7 +55,7 @@ export interface AutomationCommandResult {
   snapshotMatches?: { snapshotId: string; matches: VisionDetection[] };
 }
 
-export type AutomationCommandEditorMetadataOverride =
+type AutomationCommandEditorMetadataOverride =
   Partial<AutomationCommandEditorMetadata>;
 
 export interface AutomationCommandDefinition<
@@ -69,10 +69,21 @@ export interface AutomationCommandDefinition<
   outputs?: AutomationCommandOutputMetadata[];
   editor?: AutomationCommandEditorMetadataOverride;
   execute: (
-    input: z.infer<Input>,
+    input: z.output<Input>,
     context: AutomationCommandContext,
   ) => Promise<AutomationCommandResult>;
 }
+
+/**
+ * Checks a command's `execute` input against its schema and widens it for the
+ * registry. The registry parses input with `schema` before calling `execute`.
+ */
+export const defineAutomationCommand = <Input extends z.ZodType>(
+  definition: AutomationCommandDefinition<Input>,
+): AutomationCommandDefinition => ({
+  ...definition,
+  execute: definition.execute as AutomationCommandDefinition['execute'],
+});
 
 export type { AutomationCommandEditorMetadata };
 export type { AutomationCommandOutputMetadata };
