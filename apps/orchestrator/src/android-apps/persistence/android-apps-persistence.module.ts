@@ -3,9 +3,10 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AndroidApplication } from '../android-application.entity';
 import { ANDROID_APPS_APK_REFERENCES } from '../contracts/android-apps-apk-references.port';
 import { ANDROID_APPS_RUNTIME_INVENTORY } from '../contracts/android-apps-runtime-inventory.port';
-import { AndroidAppLifecycleJob } from '../lifecycle/entities/android-app-lifecycle-job.entity';
+import { AndroidAppLifecycleJob } from './android-app-lifecycle-job.entity';
 import { AndroidApplicationsRepository } from './android-applications.repository';
 import { AndroidAppRuntimeSnapshotsRepository } from './android-app-runtime-snapshots.repository';
+import { LifecycleJobsRepository } from './lifecycle-jobs.repository';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { AndroidAppRuntimeSnapshotsRepository } from './android-app-runtime-snap
   providers: [
     AndroidApplicationsRepository,
     AndroidAppRuntimeSnapshotsRepository,
+    LifecycleJobsRepository,
     {
       provide: ANDROID_APPS_APK_REFERENCES,
       useExisting: AndroidApplicationsRepository,
@@ -26,6 +28,7 @@ import { AndroidAppRuntimeSnapshotsRepository } from './android-app-runtime-snap
   exports: [
     AndroidApplicationsRepository,
     AndroidAppRuntimeSnapshotsRepository,
+    LifecycleJobsRepository,
     ANDROID_APPS_APK_REFERENCES,
     ANDROID_APPS_RUNTIME_INVENTORY,
   ],

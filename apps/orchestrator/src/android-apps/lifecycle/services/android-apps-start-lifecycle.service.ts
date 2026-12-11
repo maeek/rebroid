@@ -14,7 +14,7 @@ import {
 import {
   AndroidAppLifecycleJobKind,
   type AndroidAppLifecycleReservation,
-} from '../entities/android-app-lifecycle-job.entity';
+} from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidAppsRemovalCleanupService } from './android-apps-removal-cleanup.service';
 import { AndroidAppsApkInstallLifecycleService } from '../../provisioning/services/android-apps-apk-install-lifecycle.service';
 import { AndroidAppsProvisioningApkService } from '../../provisioning/services/android-apps-provisioning-apk.service';

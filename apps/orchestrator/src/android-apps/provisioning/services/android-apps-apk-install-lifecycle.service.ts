@@ -11,7 +11,7 @@ import {
 import {
   AndroidAppLifecycleJobKind,
   type AndroidAppLifecycleReservation,
-} from '../../lifecycle/entities/android-app-lifecycle-job.entity';
+} from '../../persistence/android-app-lifecycle-job.entity';
 import { LifecycleBackgroundJobRunner } from '../../lifecycle/services/lifecycle-background-job-runner.service';
 import { AndroidAppsProvisioningApkService } from './android-apps-provisioning-apk.service';
 import {

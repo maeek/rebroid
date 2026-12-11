@@ -8,6 +8,7 @@ import {
   Not,
   Or,
   Repository,
+  type EntityManager,
 } from 'typeorm';
 import { AndroidApplication } from '../android-application.entity';
 import { ListAndroidApplicationSummariesDto } from '../common/dto/list-android-application-summaries.dto';
@@ -68,6 +69,32 @@ export class AndroidApplicationsRepository
 
   create(values: Partial<AndroidApplication>) {
     return this.applications.create(values);
+  }
+
+  // Lifecycle transitions read and write applications in the caller's transaction.
+
+  findByIdIn(manager: EntityManager, id: string) {
+    return applicationRows(manager).findOneBy({ id });
+  }
+
+  findByIdOrFailIn(manager: EntityManager, id: string) {
+    return applicationRows(manager).findOneByOrFail({ id });
+  }
+
+  saveIn(manager: EntityManager, app: AndroidApplication) {
+    return applicationRows(manager).save(app);
+  }
+
+  updateIn(
+    manager: EntityManager,
+    id: string,
+    patch: Parameters<Repository<AndroidApplication>['update']>[1],
+  ) {
+    return applicationRows(manager).update(id, patch);
+  }
+
+  deleteIn(manager: EntityManager, id: string) {
+    return applicationRows(manager).delete(id);
   }
 
   updateRuntimePreparation(
@@ -424,3 +451,6 @@ export class AndroidApplicationsRepository
     );
   }
 }
+
+const applicationRows = (manager: EntityManager) =>
+  manager.getRepository(AndroidApplication);

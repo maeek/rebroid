@@ -5,7 +5,7 @@ import {
 import {
   AndroidAppLifecycleJobKind,
   AndroidAppLifecycleJobStatus,
-} from '../entities/android-app-lifecycle-job.entity';
+} from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidAppsLifecycleRecoveryService } from './android-apps-lifecycle-recovery.service';
 
 describe('AndroidAppsLifecycleRecoveryService', () => {

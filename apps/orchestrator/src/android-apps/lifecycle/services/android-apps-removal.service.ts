@@ -12,7 +12,7 @@ import {
 import {
   AndroidAppLifecycleJobKind,
   type AndroidAppLifecycleReservation,
-} from '../entities/android-app-lifecycle-job.entity';
+} from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidAppsRemovalCleanupService } from './android-apps-removal-cleanup.service';
 import { LifecycleBackgroundJobRunner } from './lifecycle-background-job-runner.service';
 import { errorBody } from '../../../common/errors/error-body';

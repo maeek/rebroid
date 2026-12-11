@@ -1,6 +1,6 @@
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
-import { DataSource, IsNull, type EntityManager } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
 import { assertOpenDeviceSlot } from './open-device-quota';
 import { AndroidApplication } from '../../android-application.entity';
 import {
@@ -13,13 +13,15 @@ import {
   AndroidAppLifecycleJobStatus,
   lifecycleJobLabel,
   type AndroidAppLifecycleReservation,
-} from '../../lifecycle/entities/android-app-lifecycle-job.entity';
+} from '../../persistence/android-app-lifecycle-job.entity';
 import {
   isCurrentInactiveRuntime,
   type InactivityCandidate,
 } from '../utils/android-apps-inactivity.utils';
 import { AndroidAppsLogService } from './android-apps-log.service';
 import { AndroidAppRuntimeSnapshotsRepository } from '../../persistence/android-app-runtime-snapshots.repository';
+import { AndroidApplicationsRepository } from '../../persistence/android-applications.repository';
+import { LifecycleJobsRepository } from '../../persistence/lifecycle-jobs.repository';
 import type { AndroidApplicationLifecyclePatch } from './android-apps-state-writer.service';
 import { errorBody } from '../../../common/errors/error-body';
 import { settleFailure } from '../utils/application-failure';
@@ -110,13 +112,12 @@ export class AndroidAppsLifecycleTransitionService {
     private readonly logs: AndroidAppsLogService,
     private readonly features: FeatureFlagsService,
     private readonly snapshots: AndroidAppRuntimeSnapshotsRepository,
+    private readonly applications: AndroidApplicationsRepository,
+    private readonly jobs: LifecycleJobsRepository,
   ) {}
 
   hasRecreateJob(applicationId: string) {
-    return this.dataSource.getRepository(AndroidAppLifecycleJob).existsBy({
-      applicationId,
-      kind: AndroidAppLifecycleJobKind.Recreate,
-    });
+    return this.jobs.hasRecreate(this.dataSource.manager, applicationId);
   }
 
   async assertNoRecreation(applicationId: string) {
@@ -149,32 +150,29 @@ export class AndroidAppsLifecycleTransitionService {
         );
       }
       this.assertRecreateNotActive(
-        await manager
-          .getRepository(AndroidAppLifecycleJob)
-          .findOneBy({ applicationId }),
+        await this.jobs.findForApplication(manager, applicationId),
       );
       const patch = prepare(app);
       if (!Object.values(patch).some((value) => value !== undefined))
         return app;
-      const rows = manager.getRepository(AndroidApplication);
-      await rows.update(applicationId, patch);
-      return rows.findOneByOrFail({ id: applicationId });
+      await this.applications.updateIn(manager, applicationId, patch);
+      return this.applications.findByIdOrFailIn(manager, applicationId);
     });
   }
 
   async createProvisionJob(app: AndroidApplication, maxOpenApps?: number) {
     return this.transaction(async (manager) => {
-      await this.assertOpenAppSlot(manager, app.ownerUserId, maxOpenApps);
-      await manager.getRepository(AndroidApplication).save(app);
-      const jobs = manager.getRepository(AndroidAppLifecycleJob);
-      return jobs.save(
-        jobs.create({
-          applicationId: app.id,
-          kind: AndroidAppLifecycleJobKind.Provision,
-          status: AndroidAppLifecycleJobStatus.Pending,
-          attempts: 0,
-        }),
+      await assertOpenDeviceSlot(
+        manager,
+        this.features,
+        app.ownerUserId,
+        maxOpenApps,
       );
+      await this.applications.saveIn(manager, app);
+      return this.jobs.insertPending(manager, {
+        applicationId: app.id,
+        kind: AndroidAppLifecycleJobKind.Provision,
+      });
     });
   }
 
@@ -189,8 +187,10 @@ export class AndroidAppsLifecycleTransitionService {
     const reservation = await this.transaction(async (manager) => {
       const app = await this.getApplication(manager, applicationId);
 
-      const repository = manager.getRepository(AndroidAppLifecycleJob);
-      const existing = await repository.findOneBy({ applicationId });
+      const existing = await this.jobs.findForApplication(
+        manager,
+        applicationId,
+      );
       this.assertRecreateNotActive(existing);
       if (
         kind === AndroidAppLifecycleJobKind.Recreate &&
@@ -219,21 +219,22 @@ export class AndroidAppsLifecycleTransitionService {
         patch.status === AndroidApplicationStatus.Provisioning &&
         !openStatuses.includes(app.status)
       ) {
-        await this.assertOpenAppSlot(manager, app.ownerUserId, maxOpenApps);
+        await assertOpenDeviceSlot(
+          manager,
+          this.features,
+          app.ownerUserId,
+          maxOpenApps,
+        );
       }
       this.applyPatch(app, patch);
 
-      if (existing) await repository.remove(existing);
-      await manager.getRepository(AndroidApplication).save(app);
-      return repository.save(
-        repository.create({
-          applicationId,
-          kind,
-          status: AndroidAppLifecycleJobStatus.Pending,
-          attempts: 0,
-          payloadJson: payload ? JSON.stringify(payload) : null,
-        }),
-      );
+      if (existing) await this.jobs.remove(manager, existing);
+      await this.applications.saveIn(manager, app);
+      return this.jobs.insertPending(manager, {
+        applicationId,
+        kind,
+        payloadJson: payload ? JSON.stringify(payload) : null,
+      });
     });
     if (kind === AndroidAppLifecycleJobKind.Remove) {
       await this.clearSnapshot(applicationId);
@@ -249,82 +250,43 @@ export class AndroidAppsLifecycleTransitionService {
   ) {
     const { applicationId } = reservation;
     const next = await this.transaction(async (manager) => {
-      const jobs = manager.getRepository(AndroidAppLifecycleJob);
-      const current = await jobs.findOneBy({
-        ...reservationKey(reservation),
-        status: AndroidAppLifecycleJobStatus.Running,
-      });
+      const current = await this.jobs.findRunning(manager, reservation);
       if (!current) return null;
 
       const app = await this.getApplication(manager, applicationId);
       this.applyPatch(app, patch);
-      await manager.getRepository(AndroidApplication).save(app);
-      await jobs.remove(current);
-      return jobs.save(
-        jobs.create({
-          applicationId,
-          kind: nextKind,
-          status: AndroidAppLifecycleJobStatus.Pending,
-          attempts: 0,
-        }),
-      );
+      await this.applications.saveIn(manager, app);
+      await this.jobs.remove(manager, current);
+      return this.jobs.insertPending(manager, {
+        applicationId,
+        kind: nextKind,
+      });
     });
     if (next) this.recordLifecycle(applicationId, patch);
     return next;
   }
 
-  async claimJob(reservation: AndroidAppLifecycleReservation) {
-    const claimed = await this.dataSource
-      .getRepository(AndroidAppLifecycleJob)
-      .update(
-        {
-          ...reservationKey(reservation),
-          status: AndroidAppLifecycleJobStatus.Pending,
-          lastError: IsNull(),
-        },
-        {
-          status: AndroidAppLifecycleJobStatus.Running,
-          attempts: () => 'attempts + 1',
-        },
-      );
-    return claimed.affected === 1;
+  claimJob(reservation: AndroidAppLifecycleReservation) {
+    return this.jobs.claim(this.dataSource.manager, reservation);
   }
 
   listJobs() {
-    return this.dataSource
-      .getRepository(AndroidAppLifecycleJob)
-      .find({ order: { updatedAt: 'ASC' } });
+    return this.jobs.listByUpdatedAt(this.dataSource.manager);
   }
 
-  async requeueInterruptedJob(job: AndroidAppLifecycleJob) {
-    const result = await this.dataSource
-      .getRepository(AndroidAppLifecycleJob)
-      .update(
-        { ...reservationKey(job), status: job.status },
-        { status: AndroidAppLifecycleJobStatus.Pending, lastError: null },
-      );
-    return result.affected === 1;
+  requeueInterruptedJob(job: AndroidAppLifecycleJob) {
+    return this.jobs.requeueInterrupted(this.dataSource.manager, job);
   }
 
   discardJob(reservation: AndroidAppLifecycleReservation) {
-    return this.dataSource
-      .getRepository(AndroidAppLifecycleJob)
-      .delete(reservationKey(reservation));
+    return this.jobs.discard(this.dataSource.manager, reservation);
   }
 
   async completeRemoval(reservation: AndroidAppLifecycleReservation) {
     return this.transaction(async (manager) => {
-      const result = await manager
-        .getRepository(AndroidAppLifecycleJob)
-        .delete({
-          ...reservationKey(reservation),
-          kind: AndroidAppLifecycleJobKind.Remove,
-          status: AndroidAppLifecycleJobStatus.Running,
-        });
-      if (result.affected !== 1) return false;
-      await manager
-        .getRepository(AndroidApplication)
-        .delete(reservation.applicationId);
+      if (!(await this.jobs.deleteRunningRemoval(manager, reservation)))
+        return false;
+      await this.applications.deleteIn(manager, reservation.applicationId);
       return true;
     });
   }
@@ -335,16 +297,15 @@ export class AndroidAppsLifecycleTransitionService {
   ) {
     const { applicationId } = reservation;
     const changed = await this.transaction(async (manager) => {
-      const repository = manager.getRepository(AndroidAppLifecycleJob);
-      const job = await repository.findOneBy(reservationKey(reservation));
+      const job = await this.jobs.findReserved(manager, reservation);
       if (!job) {
         return false;
       }
 
       const app = await this.getApplication(manager, applicationId);
       this.applyPatch(app, patch);
-      await manager.getRepository(AndroidApplication).save(app);
-      await repository.remove(job);
+      await this.applications.saveIn(manager, app);
+      await this.jobs.remove(manager, job);
       return true;
     });
     if (changed) {
@@ -360,11 +321,7 @@ export class AndroidAppsLifecycleTransitionService {
   ) {
     const { applicationId } = reservation;
     const changed = await this.transaction(async (manager) => {
-      const repository = manager.getRepository(AndroidAppLifecycleJob);
-      const job = await repository.findOneBy({
-        ...reservationKey(reservation),
-        status: AndroidAppLifecycleJobStatus.Running,
-      });
+      const job = await this.jobs.findRunning(manager, reservation);
       if (!job) {
         return false;
       }
@@ -373,8 +330,8 @@ export class AndroidAppsLifecycleTransitionService {
       this.applyPatch(app, patch);
       job.status = AndroidAppLifecycleJobStatus.Pending;
       job.lastError = error;
-      await manager.getRepository(AndroidApplication).save(app);
-      await repository.save(job);
+      await this.applications.saveIn(manager, app);
+      await this.jobs.save(manager, job);
       return true;
     });
     if (changed) {
@@ -398,12 +355,7 @@ export class AndroidAppsLifecycleTransitionService {
   ) {
     const { applicationId } = reservation;
     const changed = await this.transaction(async (manager) => {
-      const job = await manager
-        .getRepository(AndroidAppLifecycleJob)
-        .findOneBy({
-          ...reservationKey(reservation),
-          status: AndroidAppLifecycleJobStatus.Running,
-        });
+      const job = await this.jobs.findRunning(manager, reservation);
       if (!job) {
         return false;
       }
@@ -425,7 +377,7 @@ export class AndroidAppsLifecycleTransitionService {
           app.memoryLimitMb !== configurationUsed.memoryLimitMb ||
           app.cpuLimitCpus !== configurationUsed.cpuLimitCpus;
       }
-      await manager.getRepository(AndroidApplication).save(app);
+      await this.applications.saveIn(manager, app);
       return true;
     });
     if (changed) {
@@ -441,23 +393,18 @@ export class AndroidAppsLifecycleTransitionService {
       statusMessage: 'Stopping application container.',
     };
     const admitted = await this.transaction(async (manager) => {
-      const applications = manager.getRepository(AndroidApplication);
-      const jobs = manager.getRepository(AndroidAppLifecycleJob);
-      const app = await applications.findOneBy({ id: expected.id });
+      const app = await this.applications.findByIdIn(manager, expected.id);
       // A failed job parked for review does not keep an idle device running; Stop retires it.
       if (
         !app?.containerId ||
         !isCurrentInactiveRuntime(app, expected, new Date()) ||
-        (await jobs.existsBy({
-          applicationId: expected.id,
-          lastError: IsNull(),
-        }))
+        (await this.jobs.hasUnfailed(manager, expected.id))
       ) {
         return null;
       }
 
-      await jobs.delete({ applicationId: expected.id });
-      await applications.update(app.id, patch);
+      await this.jobs.deleteForApplication(manager, expected.id);
+      await this.applications.updateIn(manager, app.id, patch);
       return Object.assign(app, patch);
     });
     if (admitted) {
@@ -472,13 +419,14 @@ export class AndroidAppsLifecycleTransitionService {
     patch: AndroidApplicationLifecyclePatch,
   ) {
     const leftRunning = await this.transaction(async (manager) => {
-      const jobs = manager.getRepository(AndroidAppLifecycleJob);
-      this.assertRecreateNotActive(await jobs.findOneBy({ applicationId }));
+      this.assertRecreateNotActive(
+        await this.jobs.findForApplication(manager, applicationId),
+      );
       const app = await this.getApplication(manager, applicationId);
       const wasRunning = app.status === AndroidApplicationStatus.Running;
       this.applyPatch(app, patch);
-      await manager.getRepository(AndroidApplication).save(app);
-      await jobs.delete({ applicationId });
+      await this.applications.saveIn(manager, app);
+      await this.jobs.deleteForApplication(manager, applicationId);
       return wasRunning && app.status !== AndroidApplicationStatus.Running;
     });
     if (leftRunning) await this.clearSnapshot(applicationId);
@@ -504,7 +452,7 @@ export class AndroidAppsLifecycleTransitionService {
     await this.transaction(async (manager) => {
       const app = await this.getApplication(manager, applicationId);
       this.applyPatch(app, patch);
-      await manager.getRepository(AndroidApplication).save(app);
+      await this.applications.saveIn(manager, app);
     });
     this.recordLifecycle(applicationId, patch);
   }
@@ -533,9 +481,7 @@ export class AndroidAppsLifecycleTransitionService {
   }
 
   private async getApplication(manager: EntityManager, applicationId: string) {
-    const app = await manager
-      .getRepository(AndroidApplication)
-      .findOneBy({ id: applicationId });
+    const app = await this.applications.findByIdIn(manager, applicationId);
     if (!app) {
       throw new ConflictException(
         `Android application "${applicationId}" was not found.`,
@@ -546,20 +492,6 @@ export class AndroidAppsLifecycleTransitionService {
 
   private transaction<T>(operation: (manager: EntityManager) => Promise<T>) {
     return this.dataSource.transaction(operation);
-  }
-
-  private async assertOpenAppSlot(
-    manager: EntityManager,
-    ownerUserId: string | null,
-    maxOpenApps?: number,
-  ) {
-    if (
-      maxOpenApps === undefined ||
-      !this.features.isEnabled('feature.resource-quota')
-    )
-      return;
-
-    await assertOpenDeviceSlot(manager, ownerUserId, maxOpenApps);
   }
 
   private applyPatch(
@@ -587,9 +519,3 @@ export class AndroidAppsLifecycleTransitionService {
     );
   }
 }
-
-const reservationKey = ({
-  id,
-  applicationId,
-  kind,
-}: AndroidAppLifecycleReservation) => ({ id, applicationId, kind });

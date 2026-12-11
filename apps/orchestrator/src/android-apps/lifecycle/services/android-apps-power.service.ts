@@ -26,7 +26,7 @@ import {
 } from '../../contracts/android-application-status';
 import { AndroidAppsProvisioningApkService } from '../../provisioning/services/android-apps-provisioning-apk.service';
 import { StartAndroidApplicationDto } from '../dto/start-android-application.dto';
-import { AndroidAppLifecycleJobKind } from '../entities/android-app-lifecycle-job.entity';
+import { AndroidAppLifecycleJobKind } from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidAppsRemovalCleanupService } from './android-apps-removal-cleanup.service';
 import { AndroidAppsRuntimePreparationService } from './android-apps-runtime-preparation.service';
 import { AndroidAppsStartLifecycleService } from './android-apps-start-lifecycle.service';

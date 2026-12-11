@@ -29,7 +29,7 @@ import { AndroidApplicationLifecycleStage } from '../../contracts/android-applic
 import {
   AndroidAppLifecycleJobKind,
   type AndroidAppLifecycleReservation,
-} from '../../lifecycle/entities/android-app-lifecycle-job.entity';
+} from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidAppsRuntimeNetworkService } from '../../network/services/android-apps-runtime-network.service';
 import { AndroidAppsProvisioningAndroidService } from './android-apps-provisioning-android.service';
 import { AndroidAppsRuntimeConfigurationService } from './android-apps-runtime-configuration.service';

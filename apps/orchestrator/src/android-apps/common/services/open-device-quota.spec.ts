@@ -6,6 +6,8 @@ import {
 } from '../../contracts/android-application-status';
 import { assertOpenDeviceSlot } from './open-device-quota';
 
+const enforced = { isEnabled: () => true };
+
 it('counts open devices once per owner across every managed status and stage', async () => {
   const db = await new SerializedSqliteDataSource({
     type: 'better-sqlite3',
@@ -35,18 +37,21 @@ it('counts open devices once per owner across every managed status and stage', a
               status === AndroidApplicationStatus.Provisioning ||
               stage === AndroidApplicationLifecycleStage.Stopping;
             const total = Number(managed) + Number(owner !== null);
-            await assertOpenDeviceSlot(manager, owner, total + 1);
+            await assertOpenDeviceSlot(manager, enforced, owner, total + 1);
             await expect(
-              assertOpenDeviceSlot(manager, owner, total),
+              assertOpenDeviceSlot(manager, enforced, owner, total),
             ).rejects.toThrow(`Open device limit reached (${total}/${total})`);
           }
         }
       }
 
       const queries = jest.spyOn(manager, 'query');
-      await assertOpenDeviceSlot(manager, 'owner');
+      await assertOpenDeviceSlot(manager, enforced, 'owner');
+      const isEnabled = jest.fn().mockReturnValue(false);
+      await assertOpenDeviceSlot(manager, { isEnabled }, 'owner', 0);
+      expect(isEnabled).toHaveBeenCalledWith('feature.resource-quota');
       expect(queries).not.toHaveBeenCalled();
-      await assertOpenDeviceSlot(manager, 'owner', 3);
+      await assertOpenDeviceSlot(manager, enforced, 'owner', 3);
       const [[sql, parameters]] = queries.mock.calls;
       queries.mockRestore();
       const plan = await manager.query<Array<{ detail: string }>>(

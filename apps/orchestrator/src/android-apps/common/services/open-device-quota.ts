@@ -1,12 +1,21 @@
 import { ConflictException } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
+import type { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 
+type QuotaFeatures = Pick<FeatureFlagsService, 'isEnabled'>;
+
+/** Whether per-owner device and session limits apply. */
+export const resourceQuotaEnforced = (features: QuotaFeatures) =>
+  features.isEnabled('feature.resource-quota');
+
+/** Call inside the reservation transaction that admits the device. */
 export async function assertOpenDeviceSlot(
   manager: EntityManager,
+  features: QuotaFeatures,
   ownerUserId: string | null,
   limit?: number,
 ) {
-  if (limit === undefined) return;
+  if (limit === undefined || !resourceQuotaEnforced(features)) return;
   const [{ open }] = await manager.query<Array<{ open: number }>>(
     `SELECT
        (SELECT COUNT(*) FROM android_devices WHERE ownerUserId IS ?

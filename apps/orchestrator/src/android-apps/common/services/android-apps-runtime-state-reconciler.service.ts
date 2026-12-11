@@ -34,7 +34,7 @@ import { deviceRuntimeRef } from '../utils/device-runtime-ref';
 
 const MAX_RECONCILIATION_CONCURRENCY = 4;
 
-export type AndroidAppRuntimeReconciliationOutcome =
+type AndroidAppRuntimeReconciliationOutcome =
   'updated' | 'unchanged' | 'unavailable';
 
 export type AndroidAppRuntimeReconciliationResult = {

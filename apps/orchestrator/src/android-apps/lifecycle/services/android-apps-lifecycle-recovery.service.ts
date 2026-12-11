@@ -22,7 +22,7 @@ import { AndroidAppsProvisioningService } from '../../provisioning/services/andr
 import {
   AndroidAppLifecycleJob,
   AndroidAppLifecycleJobKind,
-} from '../entities/android-app-lifecycle-job.entity';
+} from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidAppsRemovalService } from './android-apps-removal.service';
 import { AndroidAppsStartLifecycleService } from './android-apps-start-lifecycle.service';
 import { LifecycleBackgroundJobRunner } from './lifecycle-background-job-runner.service';

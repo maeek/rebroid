@@ -2,7 +2,7 @@ import { AndroidAppsLifecycleTransitionService } from '../../common/services/and
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidApplicationLifecycleStage } from '../../contracts/android-application-status';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
-import { AndroidAppLifecycleJobKind } from '../../lifecycle/entities/android-app-lifecycle-job.entity';
+import { AndroidAppLifecycleJobKind } from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidAppsRuntimeActivationService } from './android-apps-runtime-activation.service';
 import { AndroidAppsRuntimeConfigurationService } from './android-apps-runtime-configuration.service';
 

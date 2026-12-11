@@ -10,11 +10,12 @@ import {
   AndroidAppLifecycleJob,
   AndroidAppLifecycleJobKind,
   AndroidAppLifecycleJobStatus,
-} from '../../lifecycle/entities/android-app-lifecycle-job.entity';
+} from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidAppsLifecycleTransitionService } from './android-apps-lifecycle-transition.service';
 import { AndroidAppsLifecycleService } from '../../lifecycle/services/android-apps-lifecycle.service';
 import { AndroidAppsPowerService } from '../../lifecycle/services/android-apps-power.service';
 import { AndroidApplicationsRepository } from '../../persistence/android-applications.repository';
+import { LifecycleJobsRepository } from '../../persistence/lifecycle-jobs.repository';
 import { AndroidAppsQueryService } from './android-apps-query.service';
 import { AndroidAppsRuntimeStateReconciler } from './android-apps-runtime-state-reconciler.service';
 import { AndroidAppsStateWriter } from './android-apps-state-writer.service';
@@ -60,6 +61,8 @@ describe('committed application changes', () => {
       { appendLifecycle } as never,
       { isEnabled: () => false } as never,
       { deleteIfStale: async () => {} } as never,
+      new AndroidApplicationsRepository(rows),
+      new LifecycleJobsRepository(),
     );
   });
 
@@ -370,6 +373,8 @@ describe('open application admission', () => {
         { appendLifecycle: jest.fn() } as never,
         { isEnabled: quotaEnabled } as never,
         { deleteIfStale: jest.fn() } as never,
+        new AndroidApplicationsRepository(apps),
+        new LifecycleJobsRepository(),
       );
       const makeApp = (name: string, ownerUserId = 'owner') =>
         apps.create({
@@ -520,6 +525,8 @@ describe('AndroidAppsLifecycleTransitionService', () => {
       logs as never,
       { isEnabled: () => true } as never,
       snapshots as never,
+      new AndroidApplicationsRepository(applicationRepository as never),
+      new LifecycleJobsRepository(),
     );
     return { app, jobs, logs, service, snapshots };
   };

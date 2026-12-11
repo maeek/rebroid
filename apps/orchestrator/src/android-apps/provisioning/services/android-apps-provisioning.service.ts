@@ -16,7 +16,7 @@ import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
-import type { AndroidAppLifecycleReservation } from '../../lifecycle/entities/android-app-lifecycle-job.entity';
+import type { AndroidAppLifecycleReservation } from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidAppsApkInstallLifecycleService } from './android-apps-apk-install-lifecycle.service';
 import { AndroidAppsRuntimeActivationService } from './android-apps-runtime-activation.service';
 import {

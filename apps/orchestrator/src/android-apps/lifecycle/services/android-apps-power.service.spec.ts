@@ -12,7 +12,9 @@ import {
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
 import { AndroidAppsRuntimeActivationService } from '../../provisioning/services/android-apps-runtime-activation.service';
-import { AndroidAppLifecycleJob } from '../entities/android-app-lifecycle-job.entity';
+import { AndroidAppLifecycleJob } from '../../persistence/android-app-lifecycle-job.entity';
+import { AndroidApplicationsRepository } from '../../persistence/android-applications.repository';
+import { LifecycleJobsRepository } from '../../persistence/lifecycle-jobs.repository';
 import { AndroidAppsLifecycleService } from './android-apps-lifecycle.service';
 import { AndroidAppsPowerService } from './android-apps-power.service';
 import { AndroidAppsStartLifecycleService } from './android-apps-start-lifecycle.service';
@@ -73,6 +75,8 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         logs as never,
         { isEnabled: () => true } as never,
         { deleteIfStale: jest.fn() } as never,
+        new AndroidApplicationsRepository(apps),
+        new LifecycleJobsRepository(),
       );
       const tracker = new AndroidAppsProvisioningTrackerService();
       const cancel = tracker.cancel.bind(tracker);
