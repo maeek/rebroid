@@ -4,7 +4,7 @@ import type {
   FrameAcknowledgementStatus,
   ViewerEffectiveProfile,
   ViewerStreamMetricsV4,
-} from "@rebroid/android-application-core/viewer-stream";
+} from "@rebroid/core/android/viewer-stream";
 import type { ViewerRelayMetrics } from "./types.js";
 
 type WebrtcReceiverTotals = {

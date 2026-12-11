@@ -1,6 +1,6 @@
 import { asRecord } from '../../common/object-record';
 import { Injectable, Logger } from '@nestjs/common';
-import { externalAutomationCapability } from '@rebroid/automation-core/device-capabilities';
+import { externalAutomationCapability } from '@rebroid/core/automation/device-capabilities';
 import type { ChatMessage } from '../../common/ai-provider-request';
 import { AutomationAiProviderService } from './automation-ai-provider.service';
 import { AutomationAiChatClientService } from './automation-ai-chat-client.service';

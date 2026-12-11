@@ -13,7 +13,7 @@ import {
   type RuntimeImageGmsMode,
   type RuntimeImageKind,
   type RuntimeImageSignatureSpoofing,
-} from '@rebroid/android-application-core/redroid-runtime';
+} from '@rebroid/core/android/redroid-runtime';
 import type { RuntimeImageMetadataRecord } from '../../contracts/docker-image-runtime-metadata.port';
 
 @Entity({ name: 'container_image_runtime_metadata' })

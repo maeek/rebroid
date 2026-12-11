@@ -1,6 +1,11 @@
 'use client'
 
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
+import {
+  maxWorkflowInputs,
+  maxWorkflowInputValueLength,
+  workflowInputKeyPattern
+} from '@rebroid/core/automation/workflow-inputs'
 import { IconPlus } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -24,12 +29,12 @@ import {
   WorkflowInputDeclarationsContext,
   WorkflowVariableCreationContext
 } from '../steps/value-ref/automation-input-bindings'
-import { maxWorkflowInputs, workflowInputKey } from '../steps/value-ref/workflow-input-key'
+import { workflowInputKey } from '../steps/value-ref/workflow-input-key'
 import { WorkflowVariableChip } from '../steps/value-ref/workflow-variable-chip'
 import { SavedSecretField } from './saved-secret-field'
 import type { AutomationStepForm } from './builder-utils'
 import type { WorkflowInputEdit } from './use-automation-editor-history'
-import type { WorkflowInputDeclaration } from '@rebroid/automation-core/definition'
+import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 
 type InputsState = {
   inputs: WorkflowInputDeclaration[]
@@ -184,7 +189,7 @@ function InputDialog({
   const locked = Boolean(stepId || saved)
   const key = draft.key.trim()
   let keyError: string | undefined
-  if (!/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(key)) {
+  if (!workflowInputKeyPattern.test(key)) {
     keyError = 'Start with a letter and use only letters, numbers or underscores.'
   } else if (Object.hasOwn(Object.prototype, key)) {
     keyError = 'This key is reserved. Choose another name.'
@@ -304,7 +309,7 @@ function InputDialog({
             >
               <Input
                 value={draft.default ?? ''}
-                maxLength={4096}
+                maxLength={maxWorkflowInputValueLength}
                 onChange={event => setDraft({ ...draft, default: event.target.value || undefined })}
               />
             </FormField>

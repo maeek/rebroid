@@ -1,4 +1,4 @@
-import type { AutomationDefinition } from '@rebroid/automation-core/definition';
+import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import {
   patchWorkflowSecrets,
   resolveWorkflowInputs,

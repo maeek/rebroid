@@ -1,6 +1,6 @@
+import { webhookMethods } from '@rebroid/core/automation/webhook'
 import 'server-only'
 import { z } from 'zod'
-import { webhookMethods } from '@/shared/contracts/webhooks'
 import { publicOperations } from './registry'
 
 function schemaFor(schema: z.ZodType, io: 'input' | 'output' = 'input') {

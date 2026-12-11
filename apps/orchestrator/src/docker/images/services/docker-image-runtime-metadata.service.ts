@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import {
   resolveRuntimeImageMetadata,
   type RuntimeImageMetadata,
-} from '@rebroid/android-application-core/redroid-runtime';
+} from '@rebroid/core/android/redroid-runtime';
 import { PlatformImage } from '../../docker.types';
 import { ContainerImageRuntimeMetadata } from '../entities/container-image-runtime-metadata.entity';
 import type {

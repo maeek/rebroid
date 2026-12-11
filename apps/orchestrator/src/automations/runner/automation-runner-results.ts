@@ -1,5 +1,5 @@
 import { AutomationStepResult } from './automation-runner.types';
-import type { AutomationCommandOutcome } from '@rebroid/automation-core/command-registry';
+import type { AutomationCommandOutcome } from '@rebroid/core/automation/command-registry';
 import type { AutomationCommandResult } from '../commands/automation-command.types';
 
 export interface StepResultOptions {

@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { mkdir, readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { isDrmRenderDevice } from '@rebroid/android-application-core/redroid-runtime';
-import { viewerTransport } from '@rebroid/android-application-core/viewer-control';
+import { isDrmRenderDevice } from '@rebroid/core/android/redroid-runtime';
+import { viewerTransport } from '@rebroid/core/android/viewer-control';
 import {
   defaultExternalDeviceTrustPolicy,
   isExternalAdbTcpAllowlistEntry,
@@ -11,7 +11,7 @@ import {
   maxExternalAdbTcpEndpoints,
   type ExternalAdbTcpPolicy,
   type ExternalDeviceTrustPolicy,
-} from '@rebroid/android-application-core/android-device';
+} from '@rebroid/core/android/android-device';
 import { isMissingFileError } from '../common/errno';
 import { writePrivateFile } from '../common/write-private-file';
 import { SerialQueue } from '../common/serial-queue';

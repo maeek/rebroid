@@ -1,7 +1,7 @@
 'use client'
 
 import { type InputHTMLAttributes, type KeyboardEvent, type ReactNode, useState } from 'react'
-import { DEFAULT_AUTOMATION_TAG_COLOR, type AutomationTag } from '@rebroid/automation-core/definition'
+import { DEFAULT_AUTOMATION_TAG_COLOR, type AutomationTag } from '@rebroid/core/automation/definition'
 import { IconPalette, IconTrash, IconX } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'

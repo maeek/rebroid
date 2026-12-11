@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { AutomationDefinition } from '@rebroid/automation-core/definition';
+import { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { adHocAiAutomationIdPrefix } from '../contracts/automation-run-kind';
 import { AutomationsRepository } from '../persistence/automations.repository';
 import { RunnableAutomation } from './automation-runnable';

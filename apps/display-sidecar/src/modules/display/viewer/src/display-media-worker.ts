@@ -1,7 +1,7 @@
 import type {
   ViewerEffectiveProfile,
   ViewerStreamMetricsV4,
-} from "@rebroid/android-application-core/viewer-stream";
+} from "@rebroid/core/android/viewer-stream";
 import { DisplayMediaMetrics } from "./display-media-metrics.js";
 import { DisplaySizePresentationTracker } from "./display-size-presentation.js";
 import { codecConfiguration } from "./h264.js";

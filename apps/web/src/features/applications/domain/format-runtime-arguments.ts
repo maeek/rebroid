@@ -1,4 +1,4 @@
-import { parseCommandLine } from '@rebroid/android-application-core/redroid-runtime'
+import { parseCommandLine } from '@rebroid/core/android/redroid-runtime'
 
 const quoteShellArgument = (value: string) => {
   if (/^[a-zA-Z0-9_@%+=:,./-]+$/.test(value)) return value

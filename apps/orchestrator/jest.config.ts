@@ -6,7 +6,9 @@ const config: Config = {
   rootDir: '.',
   testRegex: '.*\\.spec\\.ts$',
   transform: {
-    '^.+\\.ts$': 'ts-jest',
+    // ts-jest type-checks each file. Its hybrid-module warning targets ESM
+    // output; this CommonJS package emits CommonJS under module node20.
+    '^.+\\.ts$': ['ts-jest', { diagnostics: { ignoreCodes: [151002] } }],
   },
   collectCoverageFrom: [
     'src/**/*.ts',
@@ -16,6 +18,10 @@ const config: Config = {
   ],
   coverageDirectory: './coverage',
   testEnvironment: 'node',
+  // Resolve @rebroid/core to its TypeScript source so tests need no package build.
+  testEnvironmentOptions: {
+    customExportConditions: ['@rebroid/source', 'node', 'node-addons'],
+  },
 };
 
 export default config;

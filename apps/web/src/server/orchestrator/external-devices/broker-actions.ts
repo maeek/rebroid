@@ -5,7 +5,7 @@ import {
   isExternalAdbTcpAllowlistEntry,
   isExternalAdbTcpEndpoint,
   maxExternalAdbTcpEndpoints
-} from '@rebroid/android-application-core/android-device'
+} from '@rebroid/core/android/android-device'
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { recordAuditEvent } from '@/server/audit/events'

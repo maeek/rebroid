@@ -18,7 +18,7 @@ import {
   externalDesktopModes,
   externalExtraDisplays,
   type ExternalAutomationOperation,
-} from '@rebroid/android-application-core/android-device';
+} from '@rebroid/core/android/android-device';
 import { z } from 'zod';
 
 const connection = z.object({

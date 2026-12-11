@@ -9,7 +9,7 @@ import {
   findUiTextTarget,
   hasCompleteUiHierarchy,
   type UiTextMatch,
-} from "@rebroid/android-application-core/ui-text";
+} from "@rebroid/core/android/ui-text";
 
 interface UiTextInput {
   text: string;

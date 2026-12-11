@@ -1,4 +1,4 @@
-import { allowsBroadInternetAccess, normalizeIpv4Cidr } from '@rebroid/firewall-policy-core/policy'
+import { allowsBroadInternetAccess, normalizeIpv4Cidr } from '@rebroid/core/firewall/policy'
 
 const ipv4Destination = /^(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?$/
 const broadAccessError = 'These destinations require internet access permission. Enter narrower IPv4 ranges.'

@@ -4,7 +4,7 @@ import {
   createExternalAdbTcpAllowlist,
   isExternalAdbTcpAllowlistEntry,
   type ExternalDeviceTrustPolicy,
-} from '@rebroid/android-application-core/android-device';
+} from '@rebroid/core/android/android-device';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { SettingsService } from '../../../settings/settings.service';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';

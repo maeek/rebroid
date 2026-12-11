@@ -1,4 +1,4 @@
-import type { ViewerEffectiveProfile } from "@rebroid/android-application-core/viewer-stream";
+import type { ViewerEffectiveProfile } from "@rebroid/core/android/viewer-stream";
 import type { DisplaySizePresentationTracker } from "./display-size-presentation.js";
 import { emitViewerStreamMetrics } from "./stream-status.js";
 import type { ViewerRelayMetrics } from "./types.js";

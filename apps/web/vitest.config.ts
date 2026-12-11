@@ -1,15 +1,21 @@
 import path from 'node:path'
+import { defaultClientConditions, defaultServerConditions } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 const src = path.resolve(__dirname, 'src')
+
+// Resolve @rebroid/core to its TypeScript source so tests need no package build.
+const sourceCondition = '@rebroid/source'
 
 export default defineConfig({
   resolve: {
     alias: {
       '@': src,
       'server-only': path.resolve(src, 'test/server-only.ts')
-    }
+    },
+    conditions: [sourceCondition, ...defaultClientConditions]
   },
+  ssr: { resolve: { conditions: [sourceCondition, ...defaultServerConditions] } },
   test: {
     maxWorkers: 4,
     mockReset: true,

@@ -6,10 +6,10 @@ import type {
   UpdateWebhookListener,
   WebhookEndpoint,
   WebhookEndpointSummary,
-  WebhookMethod,
   WebhookSettings,
   WebhookDelivery
 } from '@/shared/contracts/webhooks'
+import type { WebhookMethod } from '@rebroid/core/automation/webhook'
 
 const path = (owner: string, segments: string[] = []) =>
   `/workflow-webhooks${segments.map(value => '/' + encodePathSegment(value)).join('')}?${new URLSearchParams({ ownerUserId: owner })}`

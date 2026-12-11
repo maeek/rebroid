@@ -1,4 +1,4 @@
-import { normalizeIpv4Cidr } from '@rebroid/firewall-policy-core/policy'
+import { normalizeIpv4Cidr } from '@rebroid/core/firewall/policy'
 import { TextField } from '../shared/action-fields'
 import { stringInputValue } from '../shared/input-values'
 import type { AutomationActionEditorProps } from '../automation-action-definition'

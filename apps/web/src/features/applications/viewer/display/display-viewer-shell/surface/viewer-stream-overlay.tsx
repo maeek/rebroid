@@ -2,7 +2,7 @@ import { IconAlertTriangle, IconLoader2 } from '@tabler/icons-react'
 import { ViewerPlaceholderScreen } from '@/features/applications/viewer/player/viewer-placeholder-screen'
 import { StateIllustration } from '@/shared/ui/state-illustration'
 import { StateViewActionButton, type StateViewAction } from '@/shared/ui/state-view'
-import type { ViewerStreamStatus } from '@rebroid/android-application-core/viewer-stream'
+import type { ViewerStreamStatus } from '@rebroid/core/android/viewer-stream'
 
 export const ViewerStreamOverlay = ({
   status,

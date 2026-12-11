@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "customConditions": ["@rebroid/source"],
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "module": "node20",
+    "moduleResolution": "node16",
+    "skipLibCheck": true,
+    "strict": true,
+    "target": "ES2022",
+    "types": ["node"]
+  }
+}

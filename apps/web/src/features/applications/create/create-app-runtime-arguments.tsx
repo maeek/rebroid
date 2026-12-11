@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { applyRedroidDisplayContainerArgs } from '@rebroid/android-application-core/redroid-runtime'
+import { applyRedroidDisplayContainerArgs } from '@rebroid/core/android/redroid-runtime'
 import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/ui/disclosure'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { FormField } from '@/components/ui/form-field'

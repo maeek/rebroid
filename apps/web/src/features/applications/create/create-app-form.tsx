@@ -1,10 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useId, useRef, useState } from 'react'
-import {
-  getRedroidDisplayProfile,
-  imageIncludesGooglePlayServices
-} from '@rebroid/android-application-core/redroid-runtime'
+import { getRedroidDisplayProfile, imageIncludesGooglePlayServices } from '@rebroid/core/android/redroid-runtime'
 import { useRouter } from 'next/navigation'
 import { useTopLoader } from 'nextjs-toploader'
 import { Button } from '@/components/ui/button'

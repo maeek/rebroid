@@ -2,7 +2,7 @@ import {
   applyRedroidDisplayContainerArgs,
   defaultRedroidDisplayProfileId,
   type RuntimeImageKind
-} from '@rebroid/android-application-core/redroid-runtime'
+} from '@rebroid/core/android/redroid-runtime'
 import {
   customDisplayFields,
   getCustomDisplayConfig,

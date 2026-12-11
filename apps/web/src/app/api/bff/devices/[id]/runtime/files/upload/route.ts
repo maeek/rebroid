@@ -1,4 +1,4 @@
-import { runtimeFileUploadLimit } from '@rebroid/android-application-core/redroid-runtime'
+import { runtimeFileUploadLimit } from '@rebroid/core/android/redroid-runtime'
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { recordApplicationAudit } from '@/server/audit/application-event'

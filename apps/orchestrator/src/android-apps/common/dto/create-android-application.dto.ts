@@ -9,7 +9,7 @@ import {
 import {
   managedAndroidDeviceKind,
   type ManagedAndroidDeviceKind,
-} from '@rebroid/android-application-core/android-device';
+} from '@rebroid/core/android/android-device';
 import {
   InactivityTimeout,
   MemoryLimit,

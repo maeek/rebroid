@@ -2,7 +2,7 @@ import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-mi
 import { isViewerStreamingPreset, type ViewerStreamingPreset } from '@/shared/model/settings/viewer-streaming-preset'
 import type { ScrcpyTransport } from '@/shared/contracts/application'
 import type { OrchestratorSettingsResponse, WebSettingsResponse } from '@/shared/contracts/ui-settings'
-import type { AndroidRenderingSettings } from '@rebroid/android-application-core/redroid-runtime'
+import type { AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime'
 
 export interface OrchestratorUiSettings {
   androidRendering: AndroidRenderingSettings

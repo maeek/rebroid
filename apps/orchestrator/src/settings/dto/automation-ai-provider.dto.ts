@@ -16,7 +16,10 @@ import {
   modelRoles,
   type AutomationAiProviderModelRole,
 } from '../contracts/ai-provider';
-import { openAiBillingCodes } from '../../common/openai-billing';
+import {
+  openAiBillingCodes,
+  type OpenAiBillingCode,
+} from '@rebroid/core/automation/ai-provider-billing';
 
 class AutomationAiProviderModelSettingsDto {
   @ApiPropertyOptional({ type: String, nullable: true })
@@ -215,7 +218,7 @@ class AutomationAiProviderDto {
 
 class OpenAiBillingIssueDto {
   @ApiProperty({ enum: [...openAiBillingCodes] })
-  code!: (typeof openAiBillingCodes)[number];
+  code!: OpenAiBillingCode;
 
   @ApiProperty({ type: String, format: 'date-time' })
   observedAt!: string;

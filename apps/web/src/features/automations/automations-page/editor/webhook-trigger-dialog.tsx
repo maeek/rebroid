@@ -30,7 +30,8 @@ import { ListenerTargetFields, useListenerTarget } from '../../pages/webhooks/li
 import { WebhookExpiryField, WebhookMethodField } from '../../pages/webhooks/method-field'
 import type { TriggerApplication } from '../triggers/automation-trigger-resource-options'
 import type { AutomationOption } from '@/shared/contracts/automation'
-import type { WebhookEndpoint, WebhookMethod } from '@/shared/contracts/webhooks'
+import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
+import type { WebhookMethod } from '@rebroid/core/automation/webhook'
 
 type EndpointRef = Pick<WebhookEndpoint, 'id' | 'name'>
 type Created = EndpointRef & { url: string }

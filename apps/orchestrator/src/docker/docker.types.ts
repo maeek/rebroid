@@ -2,7 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import type {
   RuntimeImageMetadata,
   RuntimeImageMetadataSource,
-} from '@rebroid/android-application-core/redroid-runtime';
+} from '@rebroid/core/android/redroid-runtime';
 
 export interface ApplicationContainerSpec {
   applicationId: string;

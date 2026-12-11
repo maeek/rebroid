@@ -11,7 +11,7 @@ import { AutomationEditorPage } from './automation-editor-page'
 import { buildYaml, defaultStep, definitionToForm, type AutomationStepForm } from './builder-utils'
 import { WorkflowInputSettings } from './workflow-input-settings'
 import type { Automation, AutomationCommand, AutomationValidation } from '@/shared/contracts/automation'
-import type { AutomationDefinition } from '@rebroid/automation-core/definition'
+import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn(), getBff: vi.fn() }))

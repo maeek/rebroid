@@ -5,16 +5,16 @@ FROM node:24-bookworm-slim AS builder
 WORKDIR /workspace
 RUN corepack enable
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.package.json ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/display-sidecar/package.json apps/display-sidecar/package.json
-COPY packages/android-application-core/package.json packages/android-application-core/package.json
+COPY packages/core/package.json packages/core/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter @rebroid/display-sidecar... --frozen-lockfile
-COPY packages/android-application-core /workspace/packages/android-application-core
-RUN pnpm --filter @rebroid/android-application-core build
+COPY packages/core /workspace/packages/core
+RUN pnpm --filter @rebroid/core build
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm --filter @rebroid/display-sidecar deploy --prod /out
 
 WORKDIR /workspace/apps/display-sidecar
-COPY apps/display-sidecar/tsconfig.json ./
+COPY apps/display-sidecar/tsconfig.json apps/display-sidecar/tsconfig.build.json ./
 COPY apps/display-sidecar/scripts ./scripts
 COPY apps/display-sidecar/src ./src
 RUN pnpm build

@@ -20,15 +20,7 @@
       "entry": ["src/index.ts"],
       "project": ["src/**/*.ts"]
     },
-    "packages/android-application-core": {
-      "entry": ["src/**/*.spec.ts"],
-      "project": ["src/**/*.ts"]
-    },
-    "packages/automation-core": {
-      "entry": ["src/**/*.spec.ts"],
-      "project": ["src/**/*.ts"]
-    },
-    "packages/firewall-policy-core": {
+    "packages/core": {
       "entry": ["src/**/*.spec.ts"],
       "project": ["src/**/*.ts"]
     },

@@ -24,7 +24,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import type { FastifyReply } from "fastify";
-import { deviceUserStoragePathIssue } from "@rebroid/android-application-core/device-storage";
+import { deviceUserStoragePathIssue } from "@rebroid/core/android/device-storage";
 import { z } from "zod";
 import { SidecarAuthGuard } from "../shared/sidecar-auth.guard";
 import { AdbService } from "./adb.service";

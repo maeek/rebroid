@@ -1,4 +1,4 @@
-import { hasCompleteUiHierarchy } from '@rebroid/android-application-core/ui-text';
+import { hasCompleteUiHierarchy } from '@rebroid/core/android/ui-text';
 import { Injectable } from '@nestjs/common';
 import {
   extractUiDetections,

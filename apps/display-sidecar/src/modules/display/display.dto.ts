@@ -1,4 +1,4 @@
-import { viewerCommands } from "@rebroid/android-application-core/viewer-control";
+import { viewerCommands } from "@rebroid/core/android/viewer-control";
 import { ApiProperty, ApiPropertyOptional, PickType } from "@nestjs/swagger";
 import { DisplayFeatureStateDto } from "../shared/sidecar-feature.dto";
 

@@ -3,7 +3,7 @@ import {
   visitAutomationSteps,
   type AutomationDefinition,
   type AutomationDefinitionStep,
-} from '@rebroid/automation-core/definition';
+} from '@rebroid/core/automation/definition';
 import {
   AutomationOptionDto,
   AutomationsGridPageDto,

@@ -3,7 +3,7 @@ import { toast } from '@/hooks/use-toast'
 import { storePendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import type { ChatTurn } from './ai-agent-chat-utils'
 import type { AutomationAiModelCatalogProvider } from '@/shared/contracts/ai-provider'
-import type { AutomationYamlDraft } from '@rebroid/automation-core/yaml-draft'
+import type { AutomationYamlDraft } from '@rebroid/core/automation/yaml-draft'
 
 export type DraftWorkflowFromRun = (input: {
   runId: string

@@ -43,7 +43,7 @@ import {
   RevokeDisplaySessionsDto,
 } from "./display.dto";
 import { z } from "zod";
-import { viewerCommands } from "@rebroid/android-application-core/viewer-control";
+import { viewerCommands } from "@rebroid/core/android/viewer-control";
 import { DisplaySessionService } from "./display-session.service";
 import { DisplayWebrtcService } from "./display-webrtc.service";
 import { DisplayControlService } from "./display-control.service";

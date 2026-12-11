@@ -3,7 +3,7 @@ import type {
   RuntimeImageGmsMode,
   RuntimeImageKind,
   RuntimeImageSignatureSpoofing
-} from '@rebroid/android-application-core/redroid-runtime'
+} from '@rebroid/core/android/redroid-runtime'
 
 export type BuilderValues = {
   name: string

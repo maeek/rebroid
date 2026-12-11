@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { normalizeIpv4Cidr } from '@rebroid/firewall-policy-core/policy';
+import { normalizeIpv4Cidr } from '@rebroid/core/firewall/policy';
 import { DockerEngineService } from '../../docker-engine.service';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
 import type {

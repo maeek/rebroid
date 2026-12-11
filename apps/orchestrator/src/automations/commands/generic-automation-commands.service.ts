@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import {
   findUiTextTarget,
   hasCompleteUiHierarchy,
-} from '@rebroid/android-application-core/ui-text';
+} from '@rebroid/core/android/ui-text';
 import { z } from 'zod';
 import { fileSchema } from './android-automation-command-schemas';
 import {

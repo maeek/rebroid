@@ -181,6 +181,11 @@ export const runtimeImageSignatureSpoofingStates = [
 
 export type RuntimeImageKind = (typeof runtimeImageKinds)[number];
 export type RuntimeImageGmsMode = (typeof runtimeImageGmsModes)[number];
+
+/** Android versions the Google Play image builder supports, newest first. */
+export const supportedGappsAndroidVersions = ["16", "15", "14", "13"] as const;
+export type SupportedGappsAndroidVersion =
+  (typeof supportedGappsAndroidVersions)[number];
 export type RuntimeImageSignatureSpoofing =
   (typeof runtimeImageSignatureSpoofingStates)[number];
 

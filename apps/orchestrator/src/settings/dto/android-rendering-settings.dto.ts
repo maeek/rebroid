@@ -11,7 +11,7 @@ import {
   drmRenderDeviceMaxLength,
   drmRenderDevicePattern,
   type AndroidRenderingSettings,
-} from '@rebroid/android-application-core/redroid-runtime';
+} from '@rebroid/core/android/redroid-runtime';
 
 export class AndroidRenderingSettingsDto implements AndroidRenderingSettings {
   @ApiProperty({ enum: androidRenderingModes })

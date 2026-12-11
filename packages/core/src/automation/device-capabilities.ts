@@ -1,6 +1,6 @@
 import { visitAutomationSteps, type AutomationDefinition } from "./definition";
 
-export type ExternalAutomationCapability =
+type ExternalAutomationCapability =
   "neutral" | "screen" | "input" | "clipboard";
 
 const externalCapabilities: Readonly<

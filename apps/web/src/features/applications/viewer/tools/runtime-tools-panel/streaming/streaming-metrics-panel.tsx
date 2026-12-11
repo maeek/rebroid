@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { streamHistoryWindowMs, type StreamHistoryPoint, type StreamStatus } from './stream-health'
 import { StreamingGraphs } from './streaming-graphs'
 import type { StreamHistoryReader } from './stream-history'
-import type { ViewerStreamMetricsV4 } from '@rebroid/android-application-core/viewer-stream'
+import type { ViewerStreamMetricsV4 } from '@rebroid/core/android/viewer-stream'
 
 const metricValue = (value: number | undefined, digits = 0) =>
   typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '--'

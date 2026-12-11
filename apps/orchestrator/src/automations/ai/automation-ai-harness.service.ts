@@ -3,7 +3,7 @@ import {
   Injectable,
   RequestTimeoutException,
 } from '@nestjs/common';
-import { externalAutomationCapability } from '@rebroid/automation-core/device-capabilities';
+import { externalAutomationCapability } from '@rebroid/core/automation/device-capabilities';
 import type { DeviceAgentDecision } from './core/device-decision';
 import { providerProtocol } from '../../common/ai-provider-request';
 import type { AutomationAiRunInput } from '../../settings/contracts/ai-provider';

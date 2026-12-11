@@ -90,12 +90,8 @@ export interface AutomationConditionRule {
   compare?: AutomationValueRef;
 }
 
-export interface AutomationConditionGroup {
-  conditions: AutomationConditionRule[];
-}
-
 export interface AutomationConditionExpression {
-  groups: AutomationConditionGroup[];
+  groups: { conditions: AutomationConditionRule[] }[];
 }
 
 export interface AutomationSwitchCase {
@@ -161,21 +157,12 @@ export interface WorkflowInputDeclaration {
   default?: string;
 }
 
-export interface AutomationDefinitionSpec {
-  inputs?: WorkflowInputDeclaration[];
-  steps: AutomationDefinitionStep[];
-}
-
 export interface AutomationDefinition {
   apiVersion: typeof AUTOMATION_API_VERSION;
   kind: typeof AUTOMATION_KIND;
   metadata: AutomationDefinitionMetadata;
-  spec: AutomationDefinitionSpec;
-}
-
-export interface RawAutomationDefinition {
-  apiVersion?: unknown;
-  kind?: unknown;
-  metadata?: unknown;
-  spec?: unknown;
+  spec: {
+    inputs?: WorkflowInputDeclaration[];
+    steps: AutomationDefinitionStep[];
+  };
 }

@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, Optional } from '@nestjs/common';
-import type { ExternalDeviceConnection } from '@rebroid/android-application-core/android-device';
+import type { ExternalDeviceConnection } from '@rebroid/core/android/android-device';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import type { ExternalAndroidDevice } from './external-android-device.entity';

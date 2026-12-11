@@ -6,11 +6,13 @@ import {
   DOCKER_RESOURCE_RUNTIME,
   type DockerResourceRuntimePort,
 } from '../../docker/contracts/docker-resource-runtime.port';
-import { supportedGappsAndroidVersions } from '../dto/gapps-build.dto';
+import {
+  supportedGappsAndroidVersions,
+  type SupportedGappsAndroidVersion,
+} from '@rebroid/core/android/redroid-runtime';
 import type {
   GappsBuildPresetDto,
   GappsBuildPresetsResponseDto,
-  SupportedGappsAndroidVersion,
 } from '../dto/gapps-build.dto';
 
 const gibibyte = 1024 ** 3;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { actionInputBinding } from '@rebroid/automation-core/command-registry'
+import { actionInputBinding } from '@rebroid/core/automation/command-registry'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { workflowInputKey } from '../../steps/value-ref/workflow-input-key'

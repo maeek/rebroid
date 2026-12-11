@@ -1,4 +1,4 @@
-import { AUTOMATION_AI_RUN_MAX_TIMEOUT_MS } from '@rebroid/automation-core/ai-run';
+import { AUTOMATION_AI_RUN_MAX_TIMEOUT_MS } from '@rebroid/core/automation/ai-run';
 import {
   ApiProperty,
   ApiPropertyOptional,

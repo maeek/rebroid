@@ -11,12 +11,8 @@ import {
   recordAutomationAudit
 } from './action-helpers'
 import { webhookClient } from './webhook-client'
-import type {
-  NewWebhookListener,
-  UpdateWebhookListener,
-  WebhookMethod,
-  WebhookSettings
-} from '@/shared/contracts/webhooks'
+import type { NewWebhookListener, UpdateWebhookListener, WebhookSettings } from '@/shared/contracts/webhooks'
+import type { WebhookMethod } from '@rebroid/core/automation/webhook'
 
 const read = <T>(fn: (owner: string) => Promise<T>) =>
   runSafeAction(

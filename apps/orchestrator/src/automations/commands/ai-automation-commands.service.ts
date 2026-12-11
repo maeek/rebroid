@@ -1,7 +1,7 @@
 import {
   AUTOMATION_AI_RUN_MAX_TIMEOUT_MS,
   isSelectableAiCapability,
-} from '@rebroid/automation-core/ai-run';
+} from '@rebroid/core/automation/ai-run';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import {

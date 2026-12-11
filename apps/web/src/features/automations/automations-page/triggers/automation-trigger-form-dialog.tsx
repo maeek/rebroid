@@ -31,7 +31,7 @@ import { appProfileMode, appProfileName, appSavedProfiles } from './automation-t
 import type { TriggerApplication } from './automation-trigger-resource-options'
 import type { TriggerFormState } from './automation-trigger-types'
 import type { AutomationOption } from '@/shared/contracts/automation'
-import type { AutomationTag } from '@rebroid/automation-core/definition'
+import type { AutomationTag } from '@rebroid/core/automation/definition'
 
 export function AutomationTriggerFormDialog({
   applications,

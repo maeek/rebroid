@@ -1,6 +1,6 @@
 'use client'
 
-import { operatorsForType } from '@rebroid/automation-core/metadata'
+import { operatorsForType } from '@rebroid/core/automation/metadata'
 import { IconPlus, IconTrash } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
@@ -19,7 +19,7 @@ import type {
   AutomationConditionOperator,
   AutomationConditionRule,
   AutomationValueRef
-} from '@rebroid/automation-core/definition'
+} from '@rebroid/core/automation/definition'
 
 const createCondition = (): AutomationConditionRule => ({
   value: { source: 'runContext', key: 'targetDeviceId' },

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { isRedroidRuntime } from '@rebroid/android-application-core/redroid-runtime'
+import { isRedroidRuntime } from '@rebroid/core/android/redroid-runtime'
 import { IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'

@@ -3,7 +3,7 @@ import { AutomationDefinitionService } from '../definition/automation-definition
 import type {
   AutomationDefinition,
   AutomationTag,
-} from '@rebroid/automation-core/definition';
+} from '@rebroid/core/automation/definition';
 import { AutomationDto, AutomationSummaryDto } from '../dto/automation.dto';
 import {
   AutomationRunDto,

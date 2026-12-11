@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import {
   firewallChainName,
   type FirewallPolicy,
-} from "@rebroid/firewall-policy-core/policy";
+} from "@rebroid/core/firewall/policy";
 
 const ROOT_CHAIN = "REBROID_FW";
 const OWNED_APP_CHAIN = /^-N (RB_APP_[A-Z0-9]{1,16})$/;

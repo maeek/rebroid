@@ -2,7 +2,7 @@ import {
   isExternalAdbTcpEndpoint,
   type ExternalWirelessPairing,
   type ExternalWirelessPairingResult,
-} from "@rebroid/android-application-core/android-device";
+} from "@rebroid/core/android/android-device";
 
 function findService(list: string, type: string, name: string, host?: string) {
   const endpoints = new Set<string>();

@@ -1,5 +1,5 @@
-import { AUTOMATION_API_VERSION, AUTOMATION_KIND } from '@rebroid/automation-core/definition'
-import type { AutomationYamlDraft, AutomationYamlDraftStreamEvent } from '@rebroid/automation-core/yaml-draft'
+import { AUTOMATION_API_VERSION, AUTOMATION_KIND } from '@rebroid/core/automation/definition'
+import type { AutomationYamlDraft, AutomationYamlDraftStreamEvent } from '@rebroid/core/automation/yaml-draft'
 
 type DraftProgress = Pick<AutomationYamlDraftStreamEvent, 'type' | 'message'>
 type DraftOutcome =

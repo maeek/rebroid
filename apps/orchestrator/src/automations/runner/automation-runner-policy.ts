@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import {
   visitAutomationSteps,
   type AutomationDefinition,
-} from '@rebroid/automation-core/definition';
+} from '@rebroid/core/automation/definition';
 import { AutomationStartPolicy } from '../entities/automation-trigger.entity';
 import { AutomationRunStartPolicy } from './automation-runner-options';
 

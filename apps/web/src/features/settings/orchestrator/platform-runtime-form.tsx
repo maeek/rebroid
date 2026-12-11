@@ -19,7 +19,7 @@ import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { PlatformRuntimePageLayout } from './platform-runtime-page-layout'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { OrchestratorUiSettings, RuntimeUiSettingsPatch } from '@/shared/model/settings/orchestrator-ui-settings'
-import type { AndroidRenderingSettings as RenderingSettings } from '@rebroid/android-application-core/redroid-runtime'
+import type { AndroidRenderingSettings as RenderingSettings } from '@rebroid/core/android/redroid-runtime'
 
 const runtimeFields = [
   'defaultContainerImage',

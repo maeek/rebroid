@@ -3,7 +3,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
 import { AndroidAppsRuntimePreparationService } from './android-apps-runtime-preparation.service';
 import type { AndroidApplication } from '../../android-application.entity';
-import { redroidDefaultContainerArgs } from '@rebroid/android-application-core/redroid-runtime';
+import { redroidDefaultContainerArgs } from '@rebroid/core/android/redroid-runtime';
 
 const makeService = () => {
   const resources = {

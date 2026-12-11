@@ -1,7 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { DockerEngineService } from '../../docker-engine.service';
 import { ApplicationContainerSpec } from '../../docker.types';
-import { parseCommandLine } from '@rebroid/android-application-core/redroid-runtime';
+import { parseCommandLine } from '@rebroid/core/android/redroid-runtime';
 import { DockerImageRuntimeService } from '../../images/services/docker-image-runtime.service';
 import { DockerContainerLifecycleService } from './docker-container-lifecycle.service';
 import { withHostTimezoneEnv } from '../../utils/docker-container-env.utils';

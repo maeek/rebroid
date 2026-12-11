@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, type ReactNode } from 'react'
-import { parseAutomationGridSort } from '@rebroid/automation-core/grid-sort'
+import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { FormField } from '@/components/ui/form-field'
 import { Section } from '@/components/ui/section'

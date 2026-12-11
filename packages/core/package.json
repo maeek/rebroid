@@ -1,0 +1,39 @@
+{
+  "name": "@rebroid/core",
+  "version": "0.1.0",
+  "description": "Framework-neutral Android runtime, automation and firewall policy shared by Rebroid applications.",
+  "private": true,
+  "type": "commonjs",
+  "sideEffects": false,
+  "exports": {
+    "./android/command-line": null,
+    "./android/*.spec": null,
+    "./android/*": {
+      "@rebroid/source": "./src/android/*.ts",
+      "types": "./dist/android/*.d.ts",
+      "default": "./dist/android/*.js"
+    },
+    "./automation/*.spec": null,
+    "./automation/*": {
+      "@rebroid/source": "./src/automation/*.ts",
+      "types": "./dist/automation/*.d.ts",
+      "default": "./dist/automation/*.js"
+    },
+    "./firewall/policy": {
+      "@rebroid/source": "./src/firewall/policy.ts",
+      "types": "./dist/firewall/policy.d.ts",
+      "default": "./dist/firewall/policy.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "format:check": "prettier --check \"src/**/*.ts\"",
+    "test": "node --test \"dist/**/*.spec.js\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:"
+  }
+}

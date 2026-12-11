@@ -8,7 +8,7 @@ import {
   AutomationDefinitionStep,
   AutomationRepeatStep,
   AutomationSwitchStep,
-} from '@rebroid/automation-core/definition';
+} from '@rebroid/core/automation/definition';
 import { AutomationAiHarnessService } from '../ai/automation-ai-harness.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationCommandFailure } from '../commands/automation-command-failure';

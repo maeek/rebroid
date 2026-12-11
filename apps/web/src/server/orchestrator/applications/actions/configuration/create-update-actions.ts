@@ -1,7 +1,7 @@
 'use server'
 
-import { applyRedroidDefaultContainerArgs } from '@rebroid/android-application-core/redroid-runtime'
-import { allowsBroadInternetAccess } from '@rebroid/firewall-policy-core/policy'
+import { applyRedroidDefaultContainerArgs } from '@rebroid/core/android/redroid-runtime'
+import { allowsBroadInternetAccess } from '@rebroid/core/firewall/policy'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
 import { PublicActionError } from '@/server/errors/public-action-error'

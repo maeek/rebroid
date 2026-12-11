@@ -5,7 +5,7 @@ import {
   redroidGpuModeArgKey,
   redroidGpuNodeArgKey,
   type AndroidRenderingSettings,
-} from '@rebroid/android-application-core/redroid-runtime';
+} from '@rebroid/core/android/redroid-runtime';
 import { getErrorMessage } from '../../../common/error-message';
 import { RedroidRuntimeConfigService } from '../../../config/redroid-runtime-config.service';
 import {

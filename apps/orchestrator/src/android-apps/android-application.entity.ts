@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   managedAndroidDeviceKind,
   type ManagedAndroidDeviceKind,
-} from '@rebroid/android-application-core/android-device';
+} from '@rebroid/core/android/android-device';
 import {
   Column,
   CreateDateColumn,
@@ -13,12 +13,12 @@ import {
 import {
   runtimeImageKinds,
   type RuntimeImageKind,
-} from '@rebroid/android-application-core/redroid-runtime';
+} from '@rebroid/core/android/redroid-runtime';
 import {
   viewerTransport,
   viewerTransports,
   type ViewerTransport,
-} from '@rebroid/android-application-core/viewer-control';
+} from '@rebroid/core/android/viewer-control';
 import { ApplicationProfileMode } from './contracts/application-profile-mode';
 import {
   applicationFailureCodes,
@@ -258,7 +258,7 @@ export class AndroidApplication {
 
   @Column({ type: 'simple-json', nullable: true })
   appliedRendering!:
-    | (import('@rebroid/android-application-core/redroid-runtime').AndroidRenderingSettings & {
+    | (import('@rebroid/core/android/redroid-runtime').AndroidRenderingSettings & {
         containerId: string;
       })
     | null;

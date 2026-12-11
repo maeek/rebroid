@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { AutomationDefinition } from '@rebroid/automation-core/definition';
+import { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { AutomationsRepository } from '../persistence/automations.repository';
 import { RunnableAutomation } from './automation-runnable';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';

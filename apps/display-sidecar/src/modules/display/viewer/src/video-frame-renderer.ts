@@ -1,4 +1,4 @@
-import type { ViewerRendererBackend } from "@rebroid/android-application-core/viewer-stream";
+import type { ViewerRendererBackend } from "@rebroid/core/android/viewer-stream";
 
 export interface VideoFrameRenderer {
   readonly backend: ViewerRendererBackend;

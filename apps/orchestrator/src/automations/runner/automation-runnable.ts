@@ -1,4 +1,4 @@
-import { AutomationDefinition } from '@rebroid/automation-core/definition';
+import { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { Automation } from '../entities/automation.entity';
 
 export interface RunnableAutomation {

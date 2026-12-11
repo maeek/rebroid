@@ -1,4 +1,4 @@
-import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH } from '@rebroid/automation-core/yaml-draft';
+import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH } from '@rebroid/core/automation/yaml-draft';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {

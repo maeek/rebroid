@@ -3,7 +3,7 @@ import {
   isRoutedAiCapability,
   isSelectableAiCapability,
   type RoutedAiCapability,
-} from '@rebroid/automation-core/ai-run';
+} from '@rebroid/core/automation/ai-run';
 import type { AutomationAiRunInput } from '../../settings/contracts/ai-provider';
 import type { AutomationCommandDto } from '../dto/automation-command.dto';
 

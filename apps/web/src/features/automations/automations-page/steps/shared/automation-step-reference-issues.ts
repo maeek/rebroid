@@ -2,8 +2,8 @@ import {
   acceptsWorkflowInput,
   actionInputBinding,
   actionInputBindingType
-} from '@rebroid/automation-core/command-registry'
-import { controlStepOutputs, unaryOperators } from '@rebroid/automation-core/metadata'
+} from '@rebroid/core/automation/command-registry'
+import { controlStepOutputs, unaryOperators } from '@rebroid/core/automation/metadata'
 import { visitStepScopes } from '../tree/automation-step-tree'
 import { workflowInputKey } from '../value-ref/workflow-input-key'
 import { parseStepInput } from './automation-step-utils'
@@ -14,7 +14,7 @@ import type {
   AutomationValueRef,
   AutomationValueType,
   WorkflowInputDeclaration
-} from '@rebroid/automation-core/definition'
+} from '@rebroid/core/automation/definition'
 
 type StepReferenceIssue = { field: string; reference: string; reason: string }
 

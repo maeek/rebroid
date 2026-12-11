@@ -7,7 +7,7 @@ import {
 import { Socket } from "node:net";
 import { AdbService } from "../adb/adb.service";
 import type { AdbChildProcess } from "../adb/adb.service";
-import { type ViewerCommand } from "@rebroid/android-application-core/viewer-control";
+import { type ViewerCommand } from "@rebroid/core/android/viewer-control";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
 import { DirectAdbConnection } from "./direct-adb-connection";
 import {

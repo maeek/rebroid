@@ -1,16 +1,21 @@
+import { viewerTransports } from '@rebroid/core/android/viewer-control'
+import {
+  isDisplayFrameSize,
+  isViewerMessage,
+  viewerMessageType,
+  type ViewerStreamMetricsMessage,
+  type ViewerStreamStatusMessage
+} from '@rebroid/core/android/viewer-messages'
 import {
   optionalViewerStreamMetricFields,
-  viewerStreamMetricsMessageType,
-  viewerStreamStatusMessageType,
-  type DisplayFrameSize,
+  viewerDecoderPreferences,
+  viewerRendererBackends,
+  viewerStreamStatusCodes,
+  viewerStreamStatusSeverities,
   type DisplaySizePresentation,
   type FrameAcknowledgementStatus,
-  type ViewerFrameObservation,
-  type ViewerStreamStatusCode,
-  type ViewerStreamStatusSeverity,
-  type ViewerStreamStatusMessage,
-  type ViewerStreamMetricsMessage
-} from '@rebroid/android-application-core/viewer-stream'
+  type ViewerFrameObservation
+} from '@rebroid/core/android/viewer-stream'
 
 export const frameAcknowledgementLabels = {
   'callback-unavailable': 'Frame callback unavailable',
@@ -24,26 +29,18 @@ export const frameAcknowledgementLabels = {
   sent: 'Sent'
 } as const satisfies Record<FrameAcknowledgementStatus, string>
 
-const statusCodes = new Set<unknown>([
-  'audio-disabled',
-  'reconnecting',
-  'first-frame-timeout',
-  'video-stalled',
-  'session-expired',
-  'session-ready',
-  'stream-error'
-] satisfies ViewerStreamStatusCode[])
-const statusSeverities = new Set<unknown>(['info', 'warning', 'error'] satisfies ViewerStreamStatusSeverity[])
-const renderers = new Set<unknown>(['webrtc-video', 'chromium-webcodecs', 'firefox-mse', 'webcodecs-webgl2-fallback'])
-const decoderPreferences = new Set<unknown>(['hardware', 'software', 'native'])
+const statusCodes = new Set<unknown>(viewerStreamStatusCodes)
+const statusSeverities = new Set<unknown>(viewerStreamStatusSeverities)
+const renderers = new Set<unknown>(viewerRendererBackends)
+const decoderPreferences = new Set<unknown>(viewerDecoderPreferences)
+const transports = new Set<unknown>(viewerTransports)
 
 type Check = (value: unknown) => boolean
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object'
 const isString = (value: unknown): value is string => typeof value === 'string'
 const isBoolean: Check = value => typeof value === 'boolean'
 const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value)
-const isPositiveInteger = (value: unknown) => Number.isSafeInteger(value) && (value as number) > 0
-const isTransport: Check = value => value === 'webrtc' || value === 'websocket'
+const isTransport: Check = value => transports.has(value)
 const optional = (value: unknown, check: Check) => value === undefined || check(value)
 const fields = (record: Record<string, unknown>, keys: readonly string[], check: Check) =>
   keys.every(key => check(record[key]))
@@ -53,9 +50,6 @@ const matches =
   (pattern: RegExp): Check =>
   value =>
     isString(value) && pattern.test(value)
-
-export const isDisplayFrameSize = (value: unknown): value is DisplayFrameSize =>
-  isRecord(value) && isPositiveInteger(value.width) && isPositiveInteger(value.height)
 
 const isDisplaySizePresentation = (value: unknown): value is DisplaySizePresentation => {
   if (!isRecord(value)) return false
@@ -81,10 +75,9 @@ const isViewerFrameObservation = (value: unknown): value is ViewerFrameObservati
 }
 
 export const isDisplayViewerStreamStatus = (value: unknown): value is ViewerStreamStatusMessage => {
-  if (!isRecord(value)) return false
+  if (!isViewerMessage(value, viewerMessageType.streamStatus)) return false
   const { code, sessionId, closeCode } = value
   return (
-    value.type === viewerStreamStatusMessageType &&
     statusCodes.has(code) &&
     statusSeverities.has(value.severity) &&
     isBoolean(value.blocking) &&
@@ -114,8 +107,7 @@ const isEffectiveProfile = (value: unknown) =>
   )
 
 export const isDisplayViewerStreamMetrics = (value: unknown): value is ViewerStreamMetricsMessage =>
-  isRecord(value) &&
-  value.type === viewerStreamMetricsMessageType &&
+  isViewerMessage(value, viewerMessageType.streamMetrics) &&
   value.version === 4 &&
   isTransport(value.transport) &&
   value.fps === undefined &&

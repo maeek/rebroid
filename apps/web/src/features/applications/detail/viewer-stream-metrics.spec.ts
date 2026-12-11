@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { createViewerStreamMetrics } from './viewer-stream-metrics'
-import type { ViewerStreamMetricsV4 } from '@rebroid/android-application-core/viewer-stream'
+import type { ViewerStreamMetricsV4 } from '@rebroid/core/android/viewer-stream'
 
 const metrics = (collectedAt: number): ViewerStreamMetricsV4 => ({
   version: 4,

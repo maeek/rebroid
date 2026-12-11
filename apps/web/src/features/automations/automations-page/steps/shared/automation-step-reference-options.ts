@@ -1,4 +1,4 @@
-import { controlStepOutputs } from '@rebroid/automation-core/metadata'
+import { controlStepOutputs } from '@rebroid/core/automation/metadata'
 import { visitStepScopes } from '../tree/automation-step-tree'
 import { stepTitle } from './automation-step-utils'
 import type { AutomationStepForm } from '../../editor/builder-utils'

@@ -2,7 +2,7 @@
 
 import { Badge } from '@/components/ui/badge'
 import { automationTagStyle } from './automation-tags'
-import type { AutomationTag } from '@rebroid/automation-core/definition'
+import type { AutomationTag } from '@rebroid/core/automation/definition'
 
 export function AutomationTagBadge({ tag }: { tag: AutomationTag }) {
   return (

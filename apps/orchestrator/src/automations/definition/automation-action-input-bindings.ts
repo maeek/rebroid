@@ -5,8 +5,8 @@ import {
   actionInputBinding,
   actionInputBindingType,
   hasActionInputBinding,
-} from '@rebroid/automation-core/command-registry';
-import type { AutomationStepOutputRef } from '@rebroid/automation-core/definition';
+} from '@rebroid/core/automation/command-registry';
+import type { AutomationStepOutputRef } from '@rebroid/core/automation/definition';
 import { BadRequestException } from '@nestjs/common';
 import type { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import type {

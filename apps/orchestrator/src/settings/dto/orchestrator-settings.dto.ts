@@ -17,7 +17,7 @@ import {
   viewerTransport,
   viewerTransports,
   type ViewerTransport,
-} from '@rebroid/android-application-core/viewer-control';
+} from '@rebroid/core/android/viewer-control';
 import { AndroidRenderingSettingsDto } from './android-rendering-settings.dto';
 
 export class OptionalServiceSettingsDto {

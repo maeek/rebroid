@@ -1,5 +1,5 @@
 import { cache } from 'react'
-import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/android-application-core/redroid-runtime'
+import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/core/android/redroid-runtime'
 import { unstable_rethrow } from 'next/navigation'
 import { mapAndroidApplicationToAppDefinition } from '@/features/applications/domain/app-mapper'
 import { getStoredAppIcon } from '@/server/app-icons/store'

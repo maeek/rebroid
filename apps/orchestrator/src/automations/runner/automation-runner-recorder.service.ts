@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { waitForOperation } from '../../common/wait-for-operation';
-import type { AutomationCommandOutcome } from '@rebroid/automation-core/command-registry';
+import type { AutomationCommandOutcome } from '@rebroid/core/automation/command-registry';
 import type { AutomationCommandResult } from '../commands/automation-command.types';
 import { AutomationRun } from '../entities/automation-run.entity';
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';

@@ -1,6 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiPropertyOptional, type ApiPropertyOptions } from '@nestjs/swagger';
-import { androidApplicationResourceLimits } from '@rebroid/android-application-core/redroid-runtime';
+import { androidApplicationResourceLimits } from '@rebroid/core/android/redroid-runtime';
 import { Type } from 'class-transformer';
 import {
   IsInt,

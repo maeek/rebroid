@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { normalizeIpv4Cidr } from '@rebroid/firewall-policy-core/policy';
+import { normalizeIpv4Cidr } from '@rebroid/core/firewall/policy';
 import {
   AutomationCommandContext,
   AutomationCommandDefinition,

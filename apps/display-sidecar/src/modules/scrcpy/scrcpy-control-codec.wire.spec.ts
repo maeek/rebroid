@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   viewerCommands,
   type ViewerCommand,
-} from "@rebroid/android-application-core/viewer-control";
+} from "@rebroid/core/android/viewer-control";
 import type { TouchControlPayload } from "../shared/display-control.types";
 import { ScrcpyControlCodec } from "./scrcpy-control-codec";
 

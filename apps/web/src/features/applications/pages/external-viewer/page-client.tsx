@@ -21,7 +21,6 @@ import { ActionResultError } from '@/shared/actions/action-result'
 import {
   externalDeviceBffPath,
   type ExternalDevice,
-  type ExternalViewerDisplay,
   type ExternalViewerGrant
 } from '@/shared/contracts/external-device'
 import {
@@ -46,7 +45,8 @@ import { ViewerPlaceholderScreen } from '../../viewer/player/viewer-placeholder-
 import { loadViewerSettings } from '../../viewer/settings/viewer-settings'
 import { setExternalViewerDisplay, useExternalViewerDisplay } from './external-viewer-display'
 import { ExternalViewerControls } from './viewer-controls'
-import type { DisplayFrameSize } from '@rebroid/android-application-core/viewer-stream'
+import type { ExternalViewerDisplay } from '@rebroid/core/android/android-device'
+import type { DisplayFrameSize } from '@rebroid/core/android/viewer-stream'
 
 export function ExternalViewerPane({
   device,

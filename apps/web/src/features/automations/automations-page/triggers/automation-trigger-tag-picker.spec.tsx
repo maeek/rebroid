@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { buildAutomationTagCatalog } from '../shared/automation-tags'
 import { AutomationTriggerTagPicker } from './automation-trigger-tag-picker'
-import type { AutomationTag } from '@rebroid/automation-core/definition'
+import type { AutomationTag } from '@rebroid/core/automation/definition'
 
 function Picker() {
   const [value, setValue] = useState<AutomationTag[]>([{ name: 'Nightly', color: '#2563eb' }])

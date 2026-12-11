@@ -3,7 +3,7 @@ import {
   isManagedRedroidGpuArg,
   parseCommandLine,
   redroidDefaultContainerArgs,
-} from '@rebroid/android-application-core/redroid-runtime';
+} from '@rebroid/core/android/redroid-runtime';
 
 const displayArgKeys = new Set([
   'androidboot.redroid_width',

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/android-application-core/redroid-runtime';
+import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/core/android/redroid-runtime';
 import { ManagedAndroidDeviceDto } from './managed-android-device.dto';
 import type { AndroidApplication } from '../../android-application.entity';
 import {

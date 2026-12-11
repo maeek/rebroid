@@ -12,7 +12,7 @@ import {
   type ExternalDeviceTrustPolicy,
   type ExternalWirelessPairing,
   type ExternalDeviceVerificationProof,
-} from '@rebroid/android-application-core/android-device';
+} from '@rebroid/core/android/android-device';
 import { randomUUID } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
 import type { EntityManager } from 'typeorm';

@@ -1,4 +1,4 @@
-import { resolveRuntimeImageMetadata, type RuntimeImageKind } from '@rebroid/android-application-core/redroid-runtime'
+import { resolveRuntimeImageMetadata, type RuntimeImageKind } from '@rebroid/core/android/redroid-runtime'
 import { imageDisplayName } from './image-display-name'
 import type { PlatformImage } from '@/shared/contracts/platform'
 

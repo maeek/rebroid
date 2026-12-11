@@ -7,29 +7,17 @@ RUN corepack enable
 
 FROM base AS deps
 RUN apk add --no-cache libc6-compat python3 make g++
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.package.json ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/web/package.json apps/web/package.json
-COPY packages/automation-core/package.json packages/automation-core/package.json
-COPY packages/android-application-core/package.json packages/android-application-core/package.json
-COPY packages/firewall-policy-core/package.json packages/firewall-policy-core/package.json
+COPY packages/core/package.json packages/core/package.json
 COPY packages/orchestrator-contracts/package.json packages/orchestrator-contracts/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter rebroid-web... --frozen-lockfile
 
 FROM deps AS builder
 WORKDIR /workspace/apps/web
-COPY packages/automation-core /workspace/packages/automation-core
-COPY packages/android-application-core /workspace/packages/android-application-core
-COPY packages/firewall-policy-core /workspace/packages/firewall-policy-core
+# Workspace packages are symlinked; Next compiles @rebroid/core from source.
+COPY packages/core /workspace/packages/core
 COPY packages/orchestrator-contracts /workspace/packages/orchestrator-contracts
-RUN pnpm --filter @rebroid/android-application-core --filter @rebroid/automation-core --filter @rebroid/firewall-policy-core build
-# The deps stage injects package.json-only workspace snapshots. Point the
-# builder at the complete package directories after their dist output exists.
-RUN rm -rf node_modules/@rebroid \
-  && mkdir -p node_modules/@rebroid \
-  && ln -s /workspace/packages/android-application-core node_modules/@rebroid/android-application-core \
-  && ln -s /workspace/packages/automation-core node_modules/@rebroid/automation-core \
-  && ln -s /workspace/packages/firewall-policy-core node_modules/@rebroid/firewall-policy-core \
-  && ln -s /workspace/packages/orchestrator-contracts node_modules/@rebroid/orchestrator-contracts
 COPY apps/web ./
 RUN --mount=type=cache,target=/workspace/apps/web/.next/cache \
   pnpm build

@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/android-application-core/redroid-runtime'
+import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/core/android/redroid-runtime'
 import { IconLoader2, IconPictureInPicture } from '@tabler/icons-react'
 import { Visible } from '@/components/ui/visible'
 import { ViewerActionBar } from '@/features/applications/viewer/components/viewer-action-bar'
@@ -36,7 +36,7 @@ import type {
   ViewerStreamMetricsV4,
   ViewerStreamStatus,
   ViewerFrameObservation
-} from '@rebroid/android-application-core/viewer-stream'
+} from '@rebroid/core/android/viewer-stream'
 
 type EmbeddedViewerError = {
   description: string

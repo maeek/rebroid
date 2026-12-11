@@ -7,7 +7,7 @@ import type { VisionDetection } from '../vision/vision-observation';
 import type { AiObservationCandidate } from './core/screen-state-policy';
 import type { DeviceTargetSession } from './automation-device-target-session';
 import { sanitizeAiText } from './automation-ai-observation.utils';
-import type { AutomationCommandOutcome } from '@rebroid/automation-core/command-registry';
+import type { AutomationCommandOutcome } from '@rebroid/core/automation/command-registry';
 
 export interface DeviceAgentSubgoal {
   id: string;

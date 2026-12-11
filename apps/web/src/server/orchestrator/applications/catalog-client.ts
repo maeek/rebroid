@@ -1,9 +1,10 @@
-import { managedAndroidDeviceKind } from '@rebroid/android-application-core/android-device'
+import { managedAndroidDeviceKind } from '@rebroid/core/android/android-device'
+import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { emptyRequest, jsonRequest, OrchestratorRequestError } from '../request'
 import { applicationPath } from './application-path'
 import { applicationImageAccessHeaders, type ApplicationImageActor } from './image-access'
-import { openAppQuotaHeaders, throwOpenAppQuotaError } from './open-app-quota'
+import { throwOpenAppQuotaError } from './open-app-quota'
 import type {
   AndroidApplication,
   AndroidApplicationSummary,
@@ -54,7 +55,7 @@ export const orchestratorAppCatalogClient = {
       { ...input, kind: managedAndroidDeviceKind },
       {
         headers: {
-          ...openAppQuotaHeaders(maxOpenApps),
+          ...runtimeQuotaHeaderValues({ maxOpenApps }),
           ...applicationImageAccessHeaders(actor),
           'x-request-id': requestId
         }
@@ -120,7 +121,7 @@ export const orchestratorAppCatalogClient = {
 
   cloneApplication(id: string, input: CloneApplicationInput, maxOpenApps: number | null, actor: ApplicationImageActor) {
     return jsonRequest<ApplicationCommandResult>(`${applicationPath(id)}/clone`, 'POST', input, {
-      headers: { ...openAppQuotaHeaders(maxOpenApps), ...applicationImageAccessHeaders(actor) }
+      headers: { ...runtimeQuotaHeaderValues({ maxOpenApps }), ...applicationImageAccessHeaders(actor) }
     }).catch(throwAppCreateError)
   },
 

@@ -1,4 +1,4 @@
-import { runtimeFileUploadLimit } from '@rebroid/android-application-core/redroid-runtime'
+import { runtimeFileUploadLimit } from '@rebroid/core/android/redroid-runtime'
 import { expect, it, vi } from 'vitest'
 import { uploadFormDataWithProgress } from '@/lib/http/upload-form-data-with-progress'
 import { actionOk } from '@/shared/actions/action-result'

@@ -1,7 +1,7 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { setTimeout } from 'node:timers/promises';
-import type { AutomationDefinition } from '@rebroid/automation-core/definition';
-import { externalDefinitionIssue } from '@rebroid/automation-core/device-capabilities';
+import type { AutomationDefinition } from '@rebroid/core/automation/definition';
+import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
 import { AndroidApplicationStatus } from '../../android-apps/contracts/android-application-status';
 import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
 import {

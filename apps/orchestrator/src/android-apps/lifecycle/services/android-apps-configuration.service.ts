@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { KeyedSerialQueue } from '../../../common/keyed-serial-queue';
 import { resolveContainerImage } from '../../../common/container-image-reference';
 import { RedroidRuntimeConfigService } from '../../../config/redroid-runtime-config.service';
-import { applyRedroidDefaultContainerArgs } from '@rebroid/android-application-core/redroid-runtime';
+import { applyRedroidDefaultContainerArgs } from '@rebroid/core/android/redroid-runtime';
 import {
   APK_CATALOG,
   availableToApkOwner,

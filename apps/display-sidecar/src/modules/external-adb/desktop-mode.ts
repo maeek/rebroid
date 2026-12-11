@@ -2,7 +2,7 @@ import type {
   ExternalDesktopMode,
   ExternalDeviceProfile,
   ExternalExtraDisplay,
-} from "@rebroid/android-application-core/android-device";
+} from "@rebroid/core/android/android-device";
 
 const probeStart = "REBROID_DESKTOP_PROBE";
 const probeEnd = "REBROID_DESKTOP_PROBE_END";

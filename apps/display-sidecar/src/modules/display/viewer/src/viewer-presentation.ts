@@ -1,8 +1,8 @@
 import type { PageLifecycle } from "./types.js";
-
-const presentationMessageType = "rebroid-viewer-presentation";
-const minimizeShortcutMessageType = "rebroid-viewer-minimize-shortcut";
-const activateDisplayMessageType = "rebroid-viewer-activate-display";
+import {
+  isViewerPresentationMessage,
+  viewerMessageType,
+} from "./viewer-messages.js";
 
 export function createViewerPresentation(lifecycle: PageLifecycle) {
   let compact =
@@ -15,19 +15,11 @@ export function createViewerPresentation(lifecycle: PageLifecycle) {
       window.parent === window ||
       event.source !== window.parent ||
       event.origin !== window.location.origin ||
-      typeof event.data !== "object" ||
-      !event.data
+      !isViewerPresentationMessage(event.data)
     )
       return;
 
-    const message = event.data as Record<string, unknown>;
-    if (
-      message.type !== presentationMessageType ||
-      typeof message.compact !== "boolean" ||
-      typeof message.minimizeShortcutEnabled !== "boolean"
-    )
-      return;
-
+    const message = event.data;
     minimizeShortcutEnabled = message.minimizeShortcutEnabled;
     if (compact === message.compact) return;
     compact = message.compact;
@@ -60,7 +52,7 @@ export function createViewerPresentation(lifecycle: PageLifecycle) {
 
     event.preventDefault();
     window.parent.postMessage(
-      { type: minimizeShortcutMessageType },
+      { type: viewerMessageType.minimizeShortcut },
       window.location.origin,
     );
   };
@@ -68,7 +60,7 @@ export function createViewerPresentation(lifecycle: PageLifecycle) {
   const onPointerDown = () => {
     if (compact || window.parent === window || !lifecycle.hasDemand()) return;
     window.parent.postMessage(
-      { type: activateDisplayMessageType },
+      { type: viewerMessageType.activateDisplay },
       window.location.origin,
     );
   };

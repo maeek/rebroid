@@ -1,4 +1,4 @@
-import type { RuntimeImageMetadata } from '@rebroid/android-application-core/redroid-runtime';
+import type { RuntimeImageMetadata } from '@rebroid/core/android/redroid-runtime';
 
 export function buildRuntimeMetadata(input: Partial<RuntimeImageMetadata>) {
   const runtimeKind = input.runtimeKind ?? 'redroid';

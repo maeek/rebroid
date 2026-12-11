@@ -6,14 +6,12 @@ import {
 } from '@nestjs/common';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { MetricsService } from '../../../metrics/metrics.service';
+import type { ExternalViewerDisplay } from '@rebroid/core/android/android-device';
 import {
   ExternalAdbBrokerClient,
   type ExternalDesktopDisplay,
 } from './external-adb-broker.client';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
-
-export const externalViewerDisplays = ['phone', 'dex', 'second'] as const;
-export type ExternalViewerDisplay = (typeof externalViewerDisplays)[number];
 
 // A Full HD desktop at the density DeX uses on a typical monitor.
 const dexDesktop: ExternalDesktopDisplay = {

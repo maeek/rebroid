@@ -4,8 +4,12 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { ApiHeader } from '@nestjs/swagger';
+import {
+  parseRuntimeQuotaHeader,
+  runtimeQuotaHeaders,
+} from '@rebroid/core/android/runtime-quota';
 
-const headerName = 'x-rebroid-max-open-apps';
+const headerName = runtimeQuotaHeaders.maxOpenApps;
 
 export const ApiOpenAppQuota = () =>
   ApiHeader({
@@ -17,17 +21,13 @@ export const ApiOpenAppQuota = () =>
 
 export const OpenAppQuota = createParamDecorator(
   (_data: unknown, context: ExecutionContext): number | undefined => {
-    const value = context.switchToHttp().getRequest<{
-      headers: Record<string, unknown>;
-    }>().headers[headerName];
-    if (value === undefined) return undefined;
-    if (
-      typeof value !== 'string' ||
-      !/^\d+$/.test(value) ||
-      !Number.isSafeInteger(Number(value))
-    ) {
+    const limit = parseRuntimeQuotaHeader(
+      context.switchToHttp().getRequest<{
+        headers: Record<string, unknown>;
+      }>().headers[headerName],
+    );
+    if (limit === null)
       throw new BadRequestException('Invalid open application limit.');
-    }
-    return Number(value);
+    return limit;
   },
 );

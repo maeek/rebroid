@@ -1,4 +1,4 @@
-import type { AutomationDefinition } from '@rebroid/automation-core/definition';
+import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';

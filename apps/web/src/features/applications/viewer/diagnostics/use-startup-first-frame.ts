@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { startupRuntimeKey } from './startup-timings'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
-import type { ViewerFrameObservation } from '@rebroid/android-application-core/viewer-stream'
+import type { ViewerFrameObservation } from '@rebroid/core/android/viewer-stream'
 
 export type ViewerStartupDurations = {
   requestToConnectMs: number

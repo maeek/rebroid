@@ -4,7 +4,7 @@ import {
   managedAndroidDeviceOperations,
   type ManagedAndroidDeviceKind,
   type ManagedAndroidDeviceOperation,
-} from '@rebroid/android-application-core/android-device';
+} from '@rebroid/core/android/android-device';
 
 export class ManagedAndroidDeviceDto {
   @ApiProperty({ enum: [managedAndroidDeviceKind] })

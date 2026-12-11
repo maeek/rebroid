@@ -1,4 +1,5 @@
 const path = require('path')
+const { defaultConditionNames } = require('eslint-import-resolver-typescript')
 
 /** @type {import('@types/eslint').Linter.Config} */
 module.exports = {
@@ -86,6 +87,7 @@ module.exports = {
       },
       typescript: {
         alwaysTryTypes: true,
+        conditionNames: ['@rebroid/source', ...defaultConditionNames],
         project: './tsconfig.json'
       }
     },

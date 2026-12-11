@@ -9,12 +9,12 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
-import type { AutomationDefinition } from '@rebroid/automation-core/definition';
+import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import {
   assertUnattendedWorkflow,
   workflowUsesAi,
 } from '../runner/automation-runner-policy';
-import { externalDefinitionIssue } from '@rebroid/automation-core/device-capabilities';
+import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
 import type { AndroidAutomationApplication } from '../../android-apps/contracts/android-apps-automation.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {

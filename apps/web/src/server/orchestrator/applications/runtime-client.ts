@@ -1,4 +1,4 @@
-import { runtimeFileUploadLimit } from '@rebroid/android-application-core/redroid-runtime'
+import { runtimeFileUploadLimit } from '@rebroid/core/android/redroid-runtime'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { emptyRequest, jsonRequest, OrchestratorRequestError, responseRequest, streamRequest } from '../request'

@@ -6,20 +6,16 @@ RUN corepack enable
 
 FROM base AS deps
 RUN apk add --no-cache --virtual .build-deps python3 make g++
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.package.json ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/orchestrator/package.json apps/orchestrator/package.json
-COPY packages/automation-core/package.json packages/automation-core/package.json
-COPY packages/android-application-core/package.json packages/android-application-core/package.json
+COPY packages/core/package.json packages/core/package.json
 COPY packages/display-sidecar-contracts/package.json packages/display-sidecar-contracts/package.json
-COPY packages/firewall-policy-core/package.json packages/firewall-policy-core/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter rebroid-orchestrator... --frozen-lockfile
 
 FROM deps AS builder
-COPY packages/automation-core /workspace/packages/automation-core
-COPY packages/android-application-core /workspace/packages/android-application-core
+COPY packages/core /workspace/packages/core
 COPY packages/display-sidecar-contracts /workspace/packages/display-sidecar-contracts
-COPY packages/firewall-policy-core /workspace/packages/firewall-policy-core
-RUN pnpm --filter @rebroid/android-application-core --filter @rebroid/automation-core --filter @rebroid/firewall-policy-core build
+RUN pnpm --filter @rebroid/core build
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm --filter rebroid-orchestrator deploy --prod /out
 COPY apps/orchestrator /workspace/apps/orchestrator
 WORKDIR /workspace/apps/orchestrator

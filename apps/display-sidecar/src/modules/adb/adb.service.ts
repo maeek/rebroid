@@ -7,8 +7,8 @@ import {
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hasCompleteUiHierarchy } from "@rebroid/android-application-core/ui-text";
-import { type ViewerCommand } from "@rebroid/android-application-core/viewer-control";
+import { hasCompleteUiHierarchy } from "@rebroid/core/android/ui-text";
+import { type ViewerCommand } from "@rebroid/core/android/viewer-control";
 
 import {
   AdbCommandRunner,

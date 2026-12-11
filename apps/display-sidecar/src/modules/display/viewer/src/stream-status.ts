@@ -1,13 +1,14 @@
 import type {
-  ViewerStreamMetricsMessage,
   ViewerStreamMetricsV4,
   ViewerStreamStatus,
-  ViewerStreamStatusMessage,
-} from "@rebroid/android-application-core/viewer-stream";
+} from "@rebroid/core/android/viewer-stream";
 import {
-  viewerStreamMetricsMessageType,
-  viewerStreamStatusMessageType,
-} from "./stream-message-types.js";
+  viewerMessageType,
+  type ViewerClipboardMessage,
+  type ViewerSizeMessage,
+  type ViewerStreamMetricsMessage,
+  type ViewerStreamStatusMessage,
+} from "./viewer-messages.js";
 
 type CompatibilityStatusInput = {
   mode?: unknown;
@@ -57,7 +58,7 @@ export function statusFromCompatibility({
 export function emitViewerStreamStatus(status: ViewerStreamStatus): void {
   window.parent.postMessage(
     {
-      type: viewerStreamStatusMessageType,
+      type: viewerMessageType.streamStatus,
       ...status,
     } satisfies ViewerStreamStatusMessage,
     window.location.origin,
@@ -104,7 +105,11 @@ export function emitViewerSessionReady(
 export function emitViewerSize(width: number, height: number): void {
   if (width > 0 && height > 0) {
     window.parent.postMessage(
-      { type: "rebroid-viewer-size", width, height },
+      {
+        type: viewerMessageType.size,
+        width,
+        height,
+      } satisfies ViewerSizeMessage,
       window.location.origin,
     );
   }
@@ -113,9 +118,19 @@ export function emitViewerSize(width: number, height: number): void {
 export function emitViewerStreamMetrics(metrics: ViewerStreamMetricsV4): void {
   window.parent.postMessage(
     {
-      type: viewerStreamMetricsMessageType,
+      type: viewerMessageType.streamMetrics,
       ...metrics,
     } satisfies ViewerStreamMetricsMessage,
+    window.location.origin,
+  );
+}
+
+export function emitViewerClipboard(text: string): void {
+  window.parent.postMessage(
+    {
+      type: viewerMessageType.clipboard,
+      text,
+    } satisfies ViewerClipboardMessage,
     window.location.origin,
   );
 }

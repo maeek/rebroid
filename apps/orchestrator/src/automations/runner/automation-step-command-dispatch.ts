@@ -1,6 +1,6 @@
 import type { AndroidAppsAutomationPort } from '../../android-apps/contracts/android-apps-automation.port';
 import { ConflictException } from '@nestjs/common';
-import { externalAutomationCapability } from '@rebroid/automation-core/device-capabilities';
+import { externalAutomationCapability } from '@rebroid/core/automation/device-capabilities';
 import { waitForOperation } from '../../common/wait-for-operation';
 import type { AutomationTargetExecutor } from '../commands/automation-command.types';
 import type {

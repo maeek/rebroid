@@ -1,4 +1,4 @@
-import type { AutomationConditionOperator } from '@rebroid/automation-core/definition';
+import type { AutomationConditionOperator } from '@rebroid/core/automation/definition';
 
 type ConditionPredicate = (value: unknown, compare: unknown) => boolean;
 

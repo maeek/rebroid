@@ -1,11 +1,11 @@
-import { actionInputBinding } from '@rebroid/automation-core/command-registry'
+import { actionInputBinding } from '@rebroid/core/automation/command-registry'
 import { automationActionPresentation } from '@/shared/model/workflow-action-presentation'
 import { summarizeActionInput } from '../../actions/action-registry'
 import { conditionOperatorLabel, needsCompareValue, valueRefLabel } from '../value-ref/automation-value-ref-utils'
 import { workflowInputKey } from '../value-ref/workflow-input-key'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
-import type { AutomationConditionExpression, AutomationValueRef } from '@rebroid/automation-core/definition'
+import type { AutomationConditionExpression, AutomationValueRef } from '@rebroid/core/automation/definition'
 
 export const parseStepInput = (step: AutomationStepForm): Record<string, unknown> => {
   if (step.kind !== 'action') return {}

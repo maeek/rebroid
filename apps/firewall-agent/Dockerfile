@@ -1,14 +1,14 @@
 FROM node:24-alpine AS builder
 WORKDIR /workspace
 RUN corepack enable
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.package.json ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/firewall-agent/package.json apps/firewall-agent/package.json
-COPY packages/firewall-policy-core/package.json packages/firewall-policy-core/package.json
+COPY packages/core/package.json packages/core/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter rebroid-firewall-agent... --frozen-lockfile
-COPY packages/firewall-policy-core /workspace/packages/firewall-policy-core
-RUN pnpm --filter @rebroid/firewall-policy-core build
+COPY packages/core /workspace/packages/core
+RUN pnpm --filter @rebroid/core build
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm --filter rebroid-firewall-agent deploy --prod /out
-COPY apps/firewall-agent/tsconfig.json /workspace/apps/firewall-agent/tsconfig.json
+COPY apps/firewall-agent/tsconfig.json apps/firewall-agent/tsconfig.build.json /workspace/apps/firewall-agent/
 COPY apps/firewall-agent/src /workspace/apps/firewall-agent/src
 WORKDIR /workspace/apps/firewall-agent
 RUN pnpm build

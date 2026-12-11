@@ -17,7 +17,7 @@ import {
 import {
   externalDesktopModes,
   type ExternalDesktopMode,
-} from "@rebroid/android-application-core/android-device";
+} from "@rebroid/core/android/android-device";
 import type { FastifyReply } from "fastify";
 import { AdbService } from "../adb/adb.service";
 import { runAttachmentRequest } from "../external-adb/attachment-request-signal";

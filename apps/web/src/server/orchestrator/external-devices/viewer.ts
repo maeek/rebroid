@@ -8,7 +8,7 @@ import { assertViewerRevocationComplete } from '@/server/orchestrator/applicatio
 import { requireFeature } from '@/server/orchestrator/features'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import { externalDeviceClient } from './client'
-import type { ExternalViewerDisplay } from '@/shared/contracts/external-device'
+import type { ExternalViewerDisplay } from '@rebroid/core/android/android-device'
 
 const forbidden = () =>
   new PublicActionError('You lack access to this device attachment.', {

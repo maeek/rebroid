@@ -21,7 +21,7 @@ import type { ApplicationName } from '@/shared/contracts/application'
 import type { AutomationOption, AutomationRun, AutomationTrigger } from '@/shared/contracts/automation'
 import type { DataGridLoadMore } from '@/shared/ui/data-grid/data-grid-load-more'
 import type { StateViewAction } from '@/shared/ui/state-view'
-import type { AutomationTag } from '@rebroid/automation-core/definition'
+import type { AutomationTag } from '@rebroid/core/automation/definition'
 import type { CellContext, ColumnDef, OnChangeFn, SortingState } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 

@@ -39,8 +39,8 @@ import { RunnableAutomation } from './automation-runnable';
 import {
   AutomationDefinition,
   visitAutomationSteps,
-} from '@rebroid/automation-core/definition';
-import { hasActionInputBinding } from '@rebroid/automation-core/command-registry';
+} from '@rebroid/core/automation/definition';
+import { hasActionInputBinding } from '@rebroid/core/automation/command-registry';
 import { workflowInputReference } from '../definition/workflow-inputs';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationsRepository } from '../persistence/automations.repository';
@@ -50,7 +50,7 @@ import {
   ANDROID_APPS_AUTOMATION,
   type AndroidAppsAutomationPort,
 } from '../../android-apps/contracts/android-apps-automation.port';
-import { externalDefinitionIssue } from '@rebroid/automation-core/device-capabilities';
+import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
 
 const terminalStatuses = new Set<AutomationRunStatus>([
   AutomationRunStatus.Success,

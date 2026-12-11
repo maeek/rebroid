@@ -8,7 +8,7 @@ import type {
   ApplicationProfileMode,
   ScrcpyTransport
 } from '@/shared/contracts/application'
-import type { RuntimeImageKind } from '@rebroid/android-application-core/redroid-runtime'
+import type { RuntimeImageKind } from '@rebroid/core/android/redroid-runtime'
 
 export interface AppDefinition {
   id: string

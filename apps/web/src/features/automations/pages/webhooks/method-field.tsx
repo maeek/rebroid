@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { webhookMethods, type WebhookMethod } from '@rebroid/core/automation/webhook'
 import { IconCheck } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { webhookMethods, type WebhookMethod } from '@/shared/contracts/webhooks'
 
 export function WebhookMethodField({
   value,

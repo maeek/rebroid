@@ -11,7 +11,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiOperation, ApiSecurity, ApiTags } from "@nestjs/swagger";
-import { viewerCommands } from "@rebroid/android-application-core/viewer-control";
+import { viewerCommands } from "@rebroid/core/android/viewer-control";
 import type { FastifyReply } from "fastify";
 import { z } from "zod";
 import { AdbService } from "../adb/adb.service";

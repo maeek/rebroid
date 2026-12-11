@@ -1,8 +1,8 @@
 import {
-  keyboardCaptureMessageType,
-  keyboardEventMessageType,
-  viewerControlMessageType,
-} from "./config.js";
+  isViewerControlEventMessage,
+  isViewerKeyboardCaptureMessage,
+  isViewerKeyboardEventMessage,
+} from "./viewer-messages.js";
 import type { JsonRecord } from "./types.js";
 
 export const isControlRecord = (
@@ -23,33 +23,16 @@ type ParentControlMessage =
 export function decodeParentControlMessage(
   data: unknown,
 ): ParentControlMessage | undefined {
-  if (!isControlRecord(data)) return;
-  if (
-    data.type === keyboardCaptureMessageType &&
-    typeof data.enabled === "boolean"
-  ) {
+  if (isViewerKeyboardCaptureMessage(data)) {
     return { kind: "keyboard-capture", enabled: data.enabled };
   }
-  if (
-    data.type === viewerControlMessageType &&
-    typeof data.command === "string"
-  ) {
-    return {
-      kind: "action",
-      command: data.command,
-      requestId:
-        typeof data.requestId === "string" ? data.requestId : undefined,
-    };
+  if (isViewerControlEventMessage(data)) {
+    return { kind: "action", command: data.command, requestId: data.requestId };
   }
-  if (
-    data.type !== keyboardEventMessageType ||
-    (data.eventType !== "keydown" && data.eventType !== "keyup")
-  )
-    return;
+  if (!isViewerKeyboardEventMessage(data)) return;
 
-  const code = typeof data.code === "string" ? data.code : "";
-  const key = typeof data.key === "string" ? data.key : "";
-  if (!code && !key) return;
+  const code = data.code ?? "";
+  const key = data.key ?? "";
   return {
     kind: "keyboard",
     key: code || key,

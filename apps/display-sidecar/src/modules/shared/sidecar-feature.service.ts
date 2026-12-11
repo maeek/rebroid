@@ -9,7 +9,7 @@ import {
   isExternalAdbTcpAllowlistEntry,
   maxExternalAdbTcpEndpoints,
   type ExternalAdbTcpPolicy,
-} from "@rebroid/android-application-core/android-device";
+} from "@rebroid/core/android/android-device";
 import { SidecarConfigService } from "./sidecar-config.service";
 
 export const displayFeatureKeys = [

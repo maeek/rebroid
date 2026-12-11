@@ -2,16 +2,26 @@ import type { ViewerTransport } from "./viewer-control";
 
 export type ViewerFrameObservation = { connectAt: number; presentedAt: number };
 
-export type ViewerStreamStatusCode =
-  | "audio-disabled"
-  | "reconnecting"
-  | "first-frame-timeout"
-  | "video-stalled"
-  | "session-expired"
-  | "session-ready"
-  | "stream-error";
+export const viewerStreamStatusCodes = [
+  "audio-disabled",
+  "reconnecting",
+  "first-frame-timeout",
+  "video-stalled",
+  "session-expired",
+  "session-ready",
+  "stream-error",
+] as const;
 
-export type ViewerStreamStatusSeverity = "info" | "warning" | "error";
+export type ViewerStreamStatusCode = (typeof viewerStreamStatusCodes)[number];
+
+export const viewerStreamStatusSeverities = [
+  "info",
+  "warning",
+  "error",
+] as const;
+
+export type ViewerStreamStatusSeverity =
+  (typeof viewerStreamStatusSeverities)[number];
 
 export type ViewerStreamStatus = {
   code: ViewerStreamStatusCode;
@@ -64,11 +74,22 @@ export type FrameAcknowledgementStatus =
   | "send-failed"
   | "sent";
 
-export type ViewerRendererBackend =
-  | "webrtc-video"
-  | "chromium-webcodecs"
-  | "firefox-mse"
-  | "webcodecs-webgl2-fallback";
+export const viewerRendererBackends = [
+  "webrtc-video",
+  "chromium-webcodecs",
+  "firefox-mse",
+  "webcodecs-webgl2-fallback",
+] as const;
+
+export type ViewerRendererBackend = (typeof viewerRendererBackends)[number];
+
+export const viewerDecoderPreferences = [
+  "hardware",
+  "software",
+  "native",
+] as const;
+
+export type ViewerDecoderPreference = (typeof viewerDecoderPreferences)[number];
 
 export const optionalViewerStreamMetricFields = [
   "sourceFps",
@@ -152,24 +173,11 @@ export type ViewerStreamMetricsV4 = Partial<
   displaySizePresentation?: DisplaySizePresentation;
   frameAcknowledgement?: FrameAcknowledgementStatus;
   renderer: ViewerRendererBackend;
-  decoderPreference?: "hardware" | "software" | "native";
+  decoderPreference?: ViewerDecoderPreference;
   h264ProfileLevelId?: string;
   negotiatedH264ProfileLevelId?: string;
   sourceAttemptId?: string;
   consumerAttemptId?: string;
   effectiveProfile: ViewerEffectiveProfile;
   collectedAt: number;
-};
-
-export const viewerStreamStatusMessageType = "rebroid-viewer-stream-status";
-
-export type ViewerStreamStatusMessage = ViewerStreamStatus & {
-  type: typeof viewerStreamStatusMessageType;
-};
-
-export const viewerStreamMetricsMessageType =
-  "rebroid-viewer-stream-metrics-v4";
-
-export type ViewerStreamMetricsMessage = ViewerStreamMetricsV4 & {
-  type: typeof viewerStreamMetricsMessageType;
 };

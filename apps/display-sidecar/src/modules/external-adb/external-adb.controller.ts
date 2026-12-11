@@ -11,7 +11,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiBody, ApiOkResponse, ApiSecurity, ApiTags } from "@nestjs/swagger";
-import { isExternalWirelessPairing } from "@rebroid/android-application-core/android-device";
+import { isExternalWirelessPairing } from "@rebroid/core/android/android-device";
 import { z } from "zod";
 import { SidecarAuthGuard } from "../shared/sidecar-auth.guard";
 import { ExternalAdbAttachments } from "./external-adb-attachments";

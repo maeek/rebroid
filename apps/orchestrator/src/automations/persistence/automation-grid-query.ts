@@ -1,4 +1,4 @@
-import { parseAutomationGridSort } from '@rebroid/automation-core/grid-sort';
+import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort';
 import type { Repository } from 'typeorm';
 import type { ListAutomationsGridQueryDto } from '../dto/automation.dto';
 import {

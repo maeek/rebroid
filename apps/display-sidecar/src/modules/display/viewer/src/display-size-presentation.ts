@@ -1,7 +1,7 @@
 import type {
   DisplayFrameSize,
   DisplaySizePresentation,
-} from "@rebroid/android-application-core/viewer-stream";
+} from "@rebroid/core/android/viewer-stream";
 
 const sameSize = (a: DisplayFrameSize, b: DisplayFrameSize) =>
   a.width === b.width && a.height === b.height;

@@ -16,7 +16,7 @@ import { ViewerActionBar } from '@/features/applications/viewer/components/viewe
 import { IconActionButton } from '@/features/applications/viewer/display/display-viewer-shell/surface/icon-action-button'
 import { cn } from '@/lib/utils'
 import type { DisplayViewerSurface } from '@/features/applications/viewer/display/display-viewer-surfaces'
-import type { ViewerStreamStatus } from '@rebroid/android-application-core/viewer-stream'
+import type { ViewerStreamStatus } from '@rebroid/core/android/viewer-stream'
 
 const streamStatusLabel = (status: ViewerStreamStatus) => {
   if (status.code === 'audio-disabled') {

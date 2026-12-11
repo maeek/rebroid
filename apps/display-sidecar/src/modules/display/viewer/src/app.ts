@@ -7,6 +7,7 @@ import { applyControlRelayMetrics } from "./relay-metrics.js";
 import { setupMouseInput } from "./mouse-input.js";
 import { setupTouchInput } from "./touch-input.js";
 import {
+  emitViewerClipboard,
   emitViewerStreamStatus,
   statusFromCompatibility,
 } from "./stream-status.js";
@@ -44,10 +45,7 @@ const handleSidecarMessage = (message: Record<string, unknown>) => {
     message.type === "clipboard" &&
     typeof message.text === "string"
   ) {
-    window.parent.postMessage(
-      { type: "rebroid-viewer-clipboard", text: message.text },
-      window.location.origin,
-    );
+    emitViewerClipboard(message.text);
     return;
   }
   latestRelayMetrics = applyVideoRecoveryStatus(latestRelayMetrics, message);

@@ -15,6 +15,12 @@ const nextConfig = {
   logging: { serverFunctions: false, incomingRequests: { ignore: [/^\/hooks\//] } },
   allowedDevOrigins,
   output: 'standalone',
+  // Compile @rebroid/core from its TypeScript source; the web app needs no package build.
+  transpilePackages: ['@rebroid/core'],
+  webpack: config => {
+    config.resolve.conditionNames = ['@rebroid/source', ...(config.resolve.conditionNames ?? ['...'])]
+    return config
+  },
   // The display sidecar serves the viewer directly. Keep slash normalization
   // disabled so same-origin viewer routes do not trigger redirect loops.
   skipTrailingSlashRedirect: true,

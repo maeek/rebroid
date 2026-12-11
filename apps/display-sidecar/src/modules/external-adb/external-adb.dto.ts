@@ -14,7 +14,7 @@ import {
   type ExternalDeviceConnection,
   type ExternalDeviceFailure,
   type ExternalDeviceState,
-} from "@rebroid/android-application-core/android-device";
+} from "@rebroid/core/android/android-device";
 
 export class ExternalAdbTcpCheckDto {
   @ApiProperty({ enum: externalAdbTcpCheckStatuses })

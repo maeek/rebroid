@@ -12,7 +12,7 @@ import { useAiAgentWorkflowDraft } from './applications/viewer/tools/runtime-too
 import type { ChatTurn } from './applications/viewer/tools/runtime-tools-panel/ai-agent/ai-agent-chat-utils'
 import type { AutomationAiModelCatalogProvider } from '@/shared/contracts/ai-provider'
 import type { AutomationValidation } from '@/shared/contracts/automation'
-import type { AutomationDefinition } from '@rebroid/automation-core/definition'
+import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))

@@ -5,7 +5,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import type { ExternalAutomationOperation } from '@rebroid/android-application-core/android-device';
+import type { ExternalAutomationOperation } from '@rebroid/core/android/android-device';
 import { type Repository } from 'typeorm';
 import { z } from 'zod';
 import { MetricsService } from '../../../metrics/metrics.service';

@@ -7,7 +7,7 @@ import { definitionToForm } from './builder-utils'
 import { useAiDraftModelSelection } from './use-ai-draft-model-selection'
 import type { EditorSnapshot } from './use-automation-editor-history'
 import type { DraftAutomationYamlInput } from '@/shared/contracts/automation'
-import type { AutomationYamlDraft, AutomationYamlDraftStreamEvent } from '@rebroid/automation-core/yaml-draft'
+import type { AutomationYamlDraft, AutomationYamlDraftStreamEvent } from '@rebroid/core/automation/yaml-draft'
 
 export type AiDraftStatus = 'idle' | 'running' | 'needs-input' | 'completed' | 'failed'
 

@@ -15,7 +15,7 @@ import {
   type ExternalDeviceFailure,
   type ExternalDeviceTransport,
   type ExternalAdbTcpCheckStatus,
-} from "@rebroid/android-application-core/android-device";
+} from "@rebroid/core/android/android-device";
 import {
   createHash,
   createHmac,

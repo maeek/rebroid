@@ -1,7 +1,4 @@
-import {
-  managedAndroidDeviceKind,
-  managedAndroidDeviceOperations
-} from '@rebroid/android-application-core/android-device'
+import { managedAndroidDeviceKind, managedAndroidDeviceOperations } from '@rebroid/core/android/android-device'
 import type { AndroidApplication } from '@/shared/contracts/application'
 
 export const applicationPreview: AndroidApplication = {

@@ -1,7 +1,7 @@
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
 import type { AutomationStartPolicy } from '@/shared/contracts/automation'
 import type { ScheduleDraft } from '@/shared/model/automation-schedule'
-import type { AutomationTag } from '@rebroid/automation-core/definition'
+import type { AutomationTag } from '@rebroid/core/automation/definition'
 
 export type TriggerFormState = {
   inputRevision?: number

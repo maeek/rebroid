@@ -1,5 +1,5 @@
 import { createConnection } from "node:net";
-import type { ExternalAdbTcpCheckStatus } from "@rebroid/android-application-core/android-device";
+import type { ExternalAdbTcpCheckStatus } from "@rebroid/core/android/android-device";
 
 export function checkTcpPort(
   host: string,

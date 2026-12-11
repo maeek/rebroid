@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { AutomationDefinition } from '@rebroid/automation-core/definition';
+import { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 
 type AutomationAiDefinitionInput = {

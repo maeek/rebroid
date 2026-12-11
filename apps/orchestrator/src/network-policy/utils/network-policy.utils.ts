@@ -1,8 +1,3 @@
-export {
-  normalizeIpv4Cidr,
-  parseAllowCidrs,
-} from '@rebroid/firewall-policy-core/policy';
-
 export const uniqueStrings = (values: string[]) => [...new Set(values)];
 
 export const extractHostname = (value?: string) => {

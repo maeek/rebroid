@@ -1,20 +1,23 @@
 import { useEffect } from 'react'
 import type { RefObject } from 'react'
 import {
+  viewerMessageType,
+  type ViewerControlEventMessage,
+  type ViewerKeyboardCaptureMessage
+} from '@rebroid/core/android/viewer-messages'
+import {
   addViewerKeyboardRelay,
   listenForViewerWorkspaceSearch,
-  keyboardCaptureMessageType,
-  viewerControlCommandEventType,
-  viewerControlMessageType
+  viewerControlCommandEventType
 } from '@/features/applications/viewer/player/viewer-keyboard-relay'
 import type { ViewerControlCommandEventDetail } from '@/features/applications/viewer/player/viewer-keyboard-relay'
 
 export const postKeyboardCaptureState = (targetWindow: Window | null | undefined, enabled: boolean) => {
   targetWindow?.postMessage(
     {
-      type: keyboardCaptureMessageType,
+      type: viewerMessageType.keyboardCapture,
       enabled
-    },
+    } satisfies ViewerKeyboardCaptureMessage,
     window.location.origin
   )
 }
@@ -40,10 +43,10 @@ export const useViewerControlRelay = (
       customEvent.preventDefault()
       targetWindow.postMessage(
         {
-          type: viewerControlMessageType,
+          type: viewerMessageType.controlEvent,
           command,
           surfaceId: 'main'
-        },
+        } satisfies ViewerControlEventMessage,
         window.location.origin
       )
     }

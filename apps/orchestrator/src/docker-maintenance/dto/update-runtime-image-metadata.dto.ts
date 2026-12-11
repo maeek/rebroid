@@ -7,7 +7,7 @@ import {
   type RuntimeImageGmsMode,
   type RuntimeImageKind,
   type RuntimeImageSignatureSpoofing,
-} from '@rebroid/android-application-core/redroid-runtime';
+} from '@rebroid/core/android/redroid-runtime';
 
 export class UpdateRuntimeImageMetadataDto {
   @ApiPropertyOptional({ enum: runtimeImageKinds })

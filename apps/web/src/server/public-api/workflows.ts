@@ -1,4 +1,5 @@
 import { createHash, createHmac } from 'node:crypto'
+import { maxWorkflowInputValueLength, workflowInputKeyPattern } from '@rebroid/core/automation/workflow-inputs'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteInput } from '@/server/http/route-input'
@@ -26,8 +27,11 @@ const pageQuery = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).optional()
 })
 const yaml = z.strictObject({ yaml: z.string().min(1).max(250000) })
-const inputKey = z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/)
-const secretChanges = z.record(inputKey, z.string().min(1).max(4096).nullable()).meta({ writeOnly: true }).optional()
+const inputKey = z.string().regex(workflowInputKeyPattern)
+const secretChanges = z
+  .record(inputKey, z.string().min(1).max(maxWorkflowInputValueLength).nullable())
+  .meta({ writeOnly: true })
+  .optional()
 const revision = z.int().nonnegative().optional()
 const writeWorkflow = yaml.extend({ secretChanges, inputRevision: revision })
 const runInput = z.strictObject({
@@ -38,7 +42,7 @@ const runInput = z.strictObject({
   startPolicy: z.enum(['require-running', 'start-if-needed']).optional(),
   useCurrentProfile: z.boolean().optional(),
   inputRevision: revision.describe('Send the revision from GET /workflows when supplying input values.'),
-  inputs: z.record(inputKey, z.string().max(4096)).optional()
+  inputs: z.record(inputKey, z.string().max(maxWorkflowInputValueLength)).optional()
 })
 const receipt = z.strictObject({ id: z.uuid() })
 const runSummary = ({ id, automationId, status, createdAt, startedAt, completedAt, failureCode }: AutomationRun) => ({
@@ -71,7 +75,7 @@ const schedule = z.strictObject({
   profileMode: runInput.shape.profileMode,
   profileName: runInput.shape.profileName,
   triggerConfig: z.strictObject({
-    inputs: z.record(inputKey, z.string().max(4096)).optional(),
+    inputs: z.record(inputKey, z.string().max(maxWorkflowInputValueLength)).optional(),
     cronExpression: z.string().min(5).max(120),
     startPolicy: runInput.shape.startPolicy
   })

@@ -3,7 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import {
   AutomationTag,
   DEFAULT_AUTOMATION_TAG_COLOR,
-} from '@rebroid/automation-core/definition';
+} from '@rebroid/core/automation/definition';
 
 const hexColorPattern = /^#[0-9a-fA-F]{6}$/;
 

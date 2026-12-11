@@ -1,17 +1,11 @@
 import { createHash } from 'node:crypto';
+import {
+  openAiBillingCodes,
+  type OpenAiBillingCode,
+} from '@rebroid/core/automation/ai-provider-billing';
 import { z } from 'zod';
 import { readBoundedProviderText } from './ai-provider-http';
 import type { AutomationAiProvider } from '../settings/contracts/ai-provider';
-
-export const openAiBillingCodes = [
-  'credit_balance_exhausted',
-  'organization_spend_limit_exceeded',
-  'project_spend_limit_exceeded',
-  'organization_usage_limit_exceeded',
-  'insufficient_quota',
-] as const;
-
-type OpenAiBillingCode = (typeof openAiBillingCodes)[number];
 
 interface OpenAiBillingIssue {
   code: OpenAiBillingCode;

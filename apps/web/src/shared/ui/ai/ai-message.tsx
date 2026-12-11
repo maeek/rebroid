@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { normalizePublicAiText } from '@rebroid/automation-core/ai-public-text'
+import { normalizePublicAiText } from '@rebroid/core/automation/ai-public-text'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { cn } from '@/lib/utils'

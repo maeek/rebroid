@@ -151,6 +151,10 @@ module.exports = {
     tsConfig: { fileName: ".dependency-cruiser.tsconfig.json" },
     exclude: "(^|/)(node_modules|\\.next|dist)(/|$)",
     doNotFollow: { path: "node_modules" },
-    enhancedResolveOptions: { extensions: [".ts", ".tsx", ".js", ".mjs"] },
+    enhancedResolveOptions: {
+      exportsFields: ["exports"],
+      conditionNames: ["@rebroid/source", "import", "require", "node", "default"],
+      extensions: [".ts", ".tsx", ".js", ".mjs"],
+    },
   },
 };

@@ -16,12 +16,10 @@ import {
   DOCKER_IMAGE_RUNTIME,
   type DockerImageRuntimePort,
 } from '../../docker/contracts/docker-image-runtime.port';
-import type {
-  StartGappsBuildDto,
-  SupportedGappsAndroidVersion,
-} from '../dto/gapps-build.dto';
+import type { SupportedGappsAndroidVersion } from '@rebroid/core/android/redroid-runtime';
+import type { StartGappsBuildDto } from '../dto/gapps-build.dto';
 import type { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
-import { runtimeImageLabelKeys } from '@rebroid/android-application-core/redroid-runtime';
+import { runtimeImageLabelKeys } from '@rebroid/core/android/redroid-runtime';
 import {
   dockerfileWithRequiredLabels,
   requiredRuntimeImageLabels,

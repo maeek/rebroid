@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { maxWorkflowInputValueLength } from '@rebroid/core/automation/workflow-inputs'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
@@ -36,7 +37,7 @@ export function SavedSecretField({
           <Input
             type='password'
             autoComplete='new-password'
-            maxLength={4096}
+            maxLength={maxWorkflowInputValueLength}
             value={change}
             onChange={event => onChange(event.target.value)}
           />

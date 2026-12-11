@@ -1,7 +1,7 @@
 import {
   viewerCommands,
   type ViewerCommand,
-} from "@rebroid/android-application-core/viewer-control";
+} from "@rebroid/core/android/viewer-control";
 import {
   printableKeyboardText,
   type KeyboardControlPayload,

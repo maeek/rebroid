@@ -1,5 +1,10 @@
-import { acceptsWorkflowInput, actionInputBindingType } from '@rebroid/automation-core/command-registry'
-import { conditionOperators, runContextOutputs, unaryOperators } from '@rebroid/automation-core/metadata'
+import { acceptsWorkflowInput, actionInputBindingType } from '@rebroid/core/automation/command-registry'
+import { conditionOperators, runContextOutputs, unaryOperators } from '@rebroid/core/automation/metadata'
+import {
+  maxWorkflowInputs,
+  maxWorkflowInputValueLength,
+  workflowInputKeyPattern
+} from '@rebroid/core/automation/workflow-inputs'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 type JsonSchema = Record<string, unknown>
@@ -60,7 +65,7 @@ const inputBindingSchema = {
 const workflowInputSchema = {
   type: 'object',
   required: ['$input'],
-  properties: { $input: { type: 'string', pattern: '^[A-Za-z][A-Za-z0-9_]{0,63}$' } },
+  properties: { $input: { type: 'string', pattern: workflowInputKeyPattern.source } },
   additionalProperties: false
 }
 
@@ -197,15 +202,15 @@ export const buildAutomationYamlSchema = (commands: AutomationCommand[]): JsonSc
         properties: {
           inputs: {
             type: 'array',
-            maxItems: 32,
+            maxItems: maxWorkflowInputs,
             items: {
               type: 'object',
               required: ['key', 'type'],
               properties: {
-                key: { type: 'string', pattern: '^[A-Za-z][A-Za-z0-9_]{0,63}$' },
+                key: { type: 'string', pattern: workflowInputKeyPattern.source },
                 type: { enum: ['text', 'secret'] },
                 required: { type: 'boolean' },
-                default: { type: 'string', maxLength: 4096 }
+                default: { type: 'string', maxLength: maxWorkflowInputValueLength }
               },
               if: { properties: { type: { const: 'secret' } } },
               then: { not: { required: ['default'] } },

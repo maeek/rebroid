@@ -3,30 +3,29 @@ import { sealSecret, openSecret, type SealedSecret } from './secret-envelope';
 import type {
   AutomationDefinition,
   WorkflowInputDeclaration,
-} from '@rebroid/automation-core/definition';
+} from '@rebroid/core/automation/definition';
+import {
+  isWorkflowInputKey,
+  maxWorkflowInputs,
+  maxWorkflowInputValueLength,
+} from '@rebroid/core/automation/workflow-inputs';
 import { isRecord } from '../../common/object-record';
 import type { Automation } from '../entities/automation.entity';
 
-const maxInputs = 32;
-const maxLength = 4096;
-const validKey = (key: unknown): key is string =>
-  typeof key === 'string' &&
-  /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(key) &&
-  !Object.hasOwn(Object.prototype, key);
 const validValue = (value: unknown): value is string =>
-  typeof value === 'string' && value.length <= maxLength;
+  typeof value === 'string' && value.length <= maxWorkflowInputValueLength;
 
 export function workflowInputDeclarations(
   raw: unknown,
 ): WorkflowInputDeclaration[] {
   if (raw === undefined) return [];
-  if (!Array.isArray(raw) || raw.length > maxInputs)
+  if (!Array.isArray(raw) || raw.length > maxWorkflowInputs)
     throw new BadRequestException('Declare at most 32 workflow inputs.');
   const keys = new Set<string>();
   return raw.map((entry: unknown, index) => {
     if (
       !isRecord(entry) ||
-      !validKey(entry.key) ||
+      !isWorkflowInputKey(entry.key) ||
       keys.has(entry.key) ||
       (entry.type !== 'text' && entry.type !== 'secret') ||
       (entry.required !== undefined && typeof entry.required !== 'boolean') ||
@@ -51,7 +50,7 @@ export function workflowInputDeclarations(
 
 export function workflowInputReference(value: unknown): string | undefined {
   if (!isRecord(value) || !Object.hasOwn(value, '$input')) return;
-  if (Object.keys(value).length !== 1 || !validKey(value.$input))
+  if (Object.keys(value).length !== 1 || !isWorkflowInputKey(value.$input))
     throw new BadRequestException('Invalid workflow input reference.');
   return value.$input;
 }
@@ -87,7 +86,7 @@ export function patchWorkflowSecrets(
     ),
   );
   if (changes !== undefined) {
-    if (!isRecord(changes) || Object.keys(changes).length > maxInputs)
+    if (!isRecord(changes) || Object.keys(changes).length > maxWorkflowInputs)
       throw new BadRequestException('Invalid workflow secret changes.');
     for (const [k, v] of Object.entries(changes)) {
       const removingSaved =
@@ -132,12 +131,12 @@ export function textInputOverrides(
   value: unknown,
   definition?: AutomationDefinition,
 ) {
-  if (!isRecord(value) || Object.keys(value).length > maxInputs)
+  if (!isRecord(value) || Object.keys(value).length > maxWorkflowInputs)
     throw new BadRequestException('Invalid trigger inputs.');
   const result: Record<string, string> = {};
   for (const [key, v] of Object.entries(value)) {
     if (
-      !validKey(key) ||
+      !isWorkflowInputKey(key) ||
       !validValue(v) ||
       (definition &&
         !definition.spec.inputs?.some(

@@ -7,7 +7,7 @@ import { sendBff } from '@/lib/http/bff'
 import { definitionToForm } from './builder-utils'
 import type { EditorSnapshot, useAutomationEditorHistory } from './use-automation-editor-history'
 import type { AutomationValidation } from '@/shared/contracts/automation'
-import type { AutomationDefinition } from '@rebroid/automation-core/definition'
+import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 type YamlValidation = { draft: string } & (
   { error: string; retryable?: boolean } | { error: null; definition: AutomationDefinition }

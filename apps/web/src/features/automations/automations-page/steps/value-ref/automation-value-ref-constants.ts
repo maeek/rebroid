@@ -1,4 +1,4 @@
-import type { AutomationCommandOutput, AutomationValueType } from '@rebroid/automation-core/definition'
+import type { AutomationCommandOutput, AutomationValueType } from '@rebroid/core/automation/definition'
 
 export interface AutomationStepReferenceOption {
   id: string

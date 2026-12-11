@@ -11,7 +11,7 @@ import { DesktopMiniPlayer } from './desktop-mini-player'
 import { MiniPlayerToolbar } from './mini-player-toolbar'
 import { useDockedViewerPosition } from './use-docked-viewer-position'
 import type { DockedViewer } from './pinned-viewer-context'
-import type { DisplayFrameSize, ViewerStreamStatus } from '@rebroid/android-application-core/viewer-stream'
+import type { DisplayFrameSize, ViewerStreamStatus } from '@rebroid/core/android/viewer-stream'
 
 export const MiniPlayerDisplay = ({
   viewer,

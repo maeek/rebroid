@@ -14,8 +14,8 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
-import type { AutomationDefinition } from '@rebroid/automation-core/definition';
-import { externalDefinitionIssue } from '@rebroid/automation-core/device-capabilities';
+import type { AutomationDefinition } from '@rebroid/core/automation/definition';
+import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
 import {
   AutomationTriggersGridPageDto,
   CreateAutomationTriggerDto,

@@ -6,7 +6,7 @@ import {
   NotFoundException,
   Optional,
 } from "@nestjs/common";
-import type { ViewerCommand } from "@rebroid/android-application-core/viewer-control";
+import type { ViewerCommand } from "@rebroid/core/android/viewer-control";
 import { AdbService } from "../adb/adb.service";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
 import { ScrcpyService } from "../scrcpy/scrcpy.service";

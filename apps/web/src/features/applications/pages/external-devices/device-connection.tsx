@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { externalDeviceChallengePath, isExternalAdbTcpEndpoint } from '@rebroid/android-application-core/android-device'
+import { externalDeviceChallengePath, isExternalAdbTcpEndpoint } from '@rebroid/core/android/android-device'
 import { IconDots } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
@@ -30,7 +30,7 @@ import { DeviceDisconnectButton } from './device-disconnect'
 import { RememberDeviceDialog } from './remember-device-dialog'
 import { VerificationCodeInput } from './verification-code-input'
 import type { ExternalDevice, ExternalVerificationInstructions } from '@/shared/contracts/external-device'
-import type { ExternalDeviceVerificationProof } from '@rebroid/android-application-core/android-device'
+import type { ExternalDeviceVerificationProof } from '@rebroid/core/android/android-device'
 
 const failureMessage = {
   verification_required: 'Connect again and verify the new connection.',

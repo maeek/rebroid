@@ -19,7 +19,7 @@ import {
   resolveRuntimeImageMetadata,
   imageIncludesGooglePlayServices,
   type RuntimeImageKind,
-} from '@rebroid/android-application-core/redroid-runtime';
+} from '@rebroid/core/android/redroid-runtime';
 
 const connectionErrorCodes = new Set([
   'EACCES',

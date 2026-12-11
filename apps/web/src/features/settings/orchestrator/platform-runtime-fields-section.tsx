@@ -15,7 +15,7 @@ import { RuntimeImagePicker } from '@/shared/ui/runtime-image/runtime-image-pick
 import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { AndroidRenderingSection } from './android-rendering-section'
 import type { PlatformImage } from '@/shared/contracts/platform'
-import type { AndroidRenderingSettings } from '@rebroid/android-application-core/redroid-runtime'
+import type { AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime'
 
 const numberValue = (value: number, fallback: number) => (Number.isFinite(value) ? value : fallback)
 const secondsPerMinute = 60

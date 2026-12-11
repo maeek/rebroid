@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { StoredOrchestratorSettings } from './orchestrator-settings-store';
 import { AiProviderSettingsService } from './ai-provider-settings.service';
-import { viewerTransport } from '@rebroid/android-application-core/viewer-control';
+import { viewerTransport } from '@rebroid/core/android/viewer-control';
 import { withProviderChatResponse } from '../common/ai-provider-request';
 
 const createSettings = (): StoredOrchestratorSettings => ({

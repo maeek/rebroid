@@ -11,7 +11,7 @@ import type {
   ViewerStreamMetricsV4,
   ViewerFrameObservation,
   ViewerStreamStatus
-} from '@rebroid/android-application-core/viewer-stream'
+} from '@rebroid/core/android/viewer-stream'
 
 type DisplayViewerShellState = ReturnType<typeof useDisplayViewerShellState>
 

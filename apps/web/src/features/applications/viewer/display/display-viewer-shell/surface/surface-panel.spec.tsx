@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest'
 import { DisplayViewerProvider } from '../display-viewer-context'
 import { SurfacePanel } from './surface-panel'
 import type { DisplayViewerSurface } from '@/features/applications/viewer/display/display-viewer-surfaces'
-import type { ViewerStreamStatus } from '@rebroid/android-application-core/viewer-stream'
+import type { ViewerStreamStatus } from '@rebroid/core/android/viewer-stream'
 
 const { refreshSurfaces } = vi.hoisted(() => ({ refreshSurfaces: vi.fn() }))
 vi.mock('../hooks/use-display-viewer-actions', () => ({ useDisplayViewerActions: () => ({ refreshSurfaces }) }))

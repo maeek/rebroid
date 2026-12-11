@@ -1,4 +1,4 @@
-import { visibleUiNodes } from '@rebroid/android-application-core/ui-text';
+import { visibleUiNodes } from '@rebroid/core/android/ui-text';
 import {
   centerOfBox,
   normalizeBox,

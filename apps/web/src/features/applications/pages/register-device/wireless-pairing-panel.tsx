@@ -5,7 +5,7 @@ import {
   isExternalAdbTcpEndpoint,
   type ExternalWirelessPairing,
   type ExternalWirelessPairingResult
-} from '@rebroid/android-application-core/android-device'
+} from '@rebroid/core/android/android-device'
 import { QRCodeSVG } from 'qrcode.react'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'

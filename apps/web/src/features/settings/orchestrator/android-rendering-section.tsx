@@ -1,4 +1,4 @@
-import { isDrmRenderDevice, type AndroidRenderingSettings } from '@rebroid/android-application-core/redroid-runtime'
+import { isDrmRenderDevice, type AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime'
 import { Input } from '@/components/ui/input'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
 import { StatusBadge } from '@/components/ui/status-badge'

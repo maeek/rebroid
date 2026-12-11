@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   viewerTransports,
   type ViewerTransport,
-} from '@rebroid/android-application-core/viewer-control';
+} from '@rebroid/core/android/viewer-control';
 
 class ScrcpyViewerErrorDto {
   @ApiProperty({

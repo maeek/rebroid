@@ -3,7 +3,7 @@
 import { createContext, useContext } from 'react'
 import type { DisplaySize, DisplayViewerSurface } from '@/features/applications/viewer/display/display-viewer-surfaces'
 import type { ScrcpySession } from '@/shared/contracts/application'
-import type { ViewerStreamMetricsV4, ViewerStreamStatus } from '@rebroid/android-application-core/viewer-stream'
+import type { ViewerStreamMetricsV4, ViewerStreamStatus } from '@rebroid/core/android/viewer-stream'
 
 export type DockedViewer = {
   appId: string

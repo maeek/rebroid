@@ -3,11 +3,11 @@ import {
   runtimeImageKinds,
   stripManagedRedroidGpuArgs,
   type RuntimeImageKind,
-} from '@rebroid/android-application-core/redroid-runtime';
+} from '@rebroid/core/android/redroid-runtime';
 import {
   viewerTransports,
   type ViewerTransport,
-} from '@rebroid/android-application-core/viewer-control';
+} from '@rebroid/core/android/viewer-control';
 import { AndroidRenderingSettingsDto } from '../../../settings/dto/android-rendering-settings.dto';
 import { parseJsonStringArray } from '../../../common/json-array';
 import { AndroidApplication } from '../../android-application.entity';

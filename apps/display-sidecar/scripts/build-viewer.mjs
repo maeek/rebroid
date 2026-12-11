@@ -1,10 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { copyFile, mkdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import {
-  viewerStreamMetricsMessageType,
-  viewerStreamStatusMessageType,
-} from "@rebroid/android-application-core/viewer-stream";
+import ts from "typescript";
 
 const root = process.cwd();
 const viewerOutput = join(root, "dist/modules/display/viewer");
@@ -16,7 +13,7 @@ execFileSync(
   [
     join(root, "node_modules/typescript/bin/tsc"),
     "-p",
-    "src/modules/display/viewer/tsconfig.json",
+    "src/modules/display/viewer/tsconfig.build.json",
   ],
   { cwd: root, stdio: "inherit" },
 );
@@ -32,10 +29,22 @@ await copyFile(
   join(viewerOutput, "assets/device.webp"),
 );
 
-// The viewer loads native browser modules directly from the assets route.
+// The viewer loads native browser modules directly from the assets route, so
+// the shared message module it imports at runtime is emitted next to its own.
+const messages = ts.transpileModule(
+  await readFile(
+    join(root, "node_modules/@rebroid/core/src/android/viewer-messages.ts"),
+    "utf8",
+  ),
+  {
+    fileName: "viewer-messages.ts",
+    compilerOptions: {
+      module: ts.ModuleKind.ES2022,
+      target: ts.ScriptTarget.ES2022,
+    },
+  },
+);
 await writeFile(
-  join(viewerOutput, "assets", "stream-message-types.js"),
-  `export const viewerStreamMetricsMessageType = ${JSON.stringify(viewerStreamMetricsMessageType)};
-export const viewerStreamStatusMessageType = ${JSON.stringify(viewerStreamStatusMessageType)};
-`,
+  join(viewerOutput, "assets", "viewer-messages.js"),
+  messages.outputText,
 );

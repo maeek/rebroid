@@ -12,7 +12,7 @@ import { AutomationDefinitionNormalizerService } from '../definition/automation-
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { AutomationAiChatClientService } from './automation-ai-chat-client.service';
 import { AutomationAiProviderService } from './automation-ai-provider.service';
-import type { AutomationYamlDraftStreamEvent } from '@rebroid/automation-core/yaml-draft';
+import type { AutomationYamlDraftStreamEvent } from '@rebroid/core/automation/yaml-draft';
 import { AutomationAiYamlDraftService } from './automation-ai-yaml-draft.service';
 
 const provider: AutomationAiProvider = {

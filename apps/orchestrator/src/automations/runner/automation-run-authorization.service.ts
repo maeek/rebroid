@@ -2,11 +2,15 @@ import { secretHeaderName } from '../../security/shared-secret.guard';
 import {
   AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER,
   isDefaultAiCapability,
-} from '@rebroid/automation-core/ai-run';
+} from '@rebroid/core/automation/ai-run';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
-import type { AutomationDefinition } from '@rebroid/automation-core/definition';
+import type { AutomationDefinition } from '@rebroid/core/automation/definition';
+import {
+  parseRuntimeQuotaHeader,
+  runtimeQuotaHeaders,
+} from '@rebroid/core/android/runtime-quota';
 
 export class AutomationAuthorizationError extends Error {
   constructor(
@@ -116,7 +120,7 @@ export class AutomationRunAuthorizationService {
       return new AutomationAuthorizationError(message, requestId, code);
     };
     const maxOpenApps = readLimit(
-      response.headers.get('x-rebroid-max-open-apps'),
+      response.headers.get(runtimeQuotaHeaders.maxOpenApps),
     );
     if (maxOpenApps === null)
       throw invalidQuota(
@@ -126,7 +130,8 @@ export class AutomationRunAuthorizationService {
       return { maxOpenApps, maxSessionSeconds: undefined };
     // A connection keeps the owner's session limit, as when they connect it themselves.
     const maxSessionSeconds = readLimit(
-      response.headers.get('x-rebroid-max-session-seconds') ?? 'unlimited',
+      response.headers.get(runtimeQuotaHeaders.maxSessionSeconds) ??
+        'unlimited',
     );
     if (maxSessionSeconds === null)
       throw invalidQuota(
@@ -182,12 +187,8 @@ const transportCode = (error: unknown) => {
 };
 
 /** Reads `unlimited` or a whole number; `null` means the header is invalid. */
-const readLimit = (value: string | null) => {
-  if (value === 'unlimited') return undefined;
-  if (value === null || !/^\d+$/.test(value)) return null;
-  const limit = Number(value);
-  return Number.isSafeInteger(limit) ? limit : null;
-};
+const readLimit = (value: string | null) =>
+  value === 'unlimited' ? undefined : parseRuntimeQuotaHeader(value);
 
 const authorizationResponseFailure = (status: number) => {
   if (status === 401)

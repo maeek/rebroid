@@ -6,12 +6,12 @@ import {
   AutomationConditionOperator,
   AutomationConditionRule,
   AutomationValueRef,
-} from '@rebroid/automation-core/definition';
+} from '@rebroid/core/automation/definition';
 import {
   conditionOperators,
   runContextOutputs,
   unaryOperators,
-} from '@rebroid/automation-core/metadata';
+} from '@rebroid/core/automation/metadata';
 import { evaluateConditionPredicate } from './automation-condition-predicates';
 import type { AndroidAutomationApplication } from '../../android-apps/contracts/android-apps-automation.port';
 

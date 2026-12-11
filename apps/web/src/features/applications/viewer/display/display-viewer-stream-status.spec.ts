@@ -1,8 +1,5 @@
-import {
-  optionalViewerStreamMetricFields,
-  viewerStreamMetricsMessageType,
-  viewerStreamStatusMessageType
-} from '@rebroid/android-application-core/viewer-stream'
+import { viewerMessageType } from '@rebroid/core/android/viewer-messages'
+import { optionalViewerStreamMetricFields } from '@rebroid/core/android/viewer-stream'
 import { describe, expect, it } from 'vitest'
 import { isDisplayViewerStreamMetrics, isDisplayViewerStreamStatus } from './display-viewer-stream-status'
 
@@ -10,7 +7,7 @@ describe('display viewer stream status messages', () => {
   it('accepts a valid stream status message', () => {
     expect(
       isDisplayViewerStreamStatus({
-        type: viewerStreamStatusMessageType,
+        type: viewerMessageType.streamStatus,
         code: 'audio-disabled',
         severity: 'info',
         blocking: false,
@@ -23,7 +20,7 @@ describe('display viewer stream status messages', () => {
   it('rejects unknown status codes', () => {
     expect(
       isDisplayViewerStreamStatus({
-        type: viewerStreamStatusMessageType,
+        type: viewerMessageType.streamStatus,
         code: 'other',
         severity: 'info',
         blocking: false,
@@ -35,7 +32,7 @@ describe('display viewer stream status messages', () => {
   it('rejects malformed payloads', () => {
     expect(
       isDisplayViewerStreamStatus({
-        type: viewerStreamStatusMessageType,
+        type: viewerMessageType.streamStatus,
         code: 'reconnecting',
         severity: 'warning',
         blocking: 'no',
@@ -46,7 +43,7 @@ describe('display viewer stream status messages', () => {
 
   it('requires a session ID on a session-expiry signal', () => {
     const status = {
-      type: viewerStreamStatusMessageType,
+      type: viewerMessageType.streamStatus,
       code: 'session-expired',
       severity: 'error',
       blocking: true,
@@ -61,7 +58,7 @@ describe('display viewer stream metrics messages', () => {
   it('accepts presented-frame and transport diagnostics', () => {
     expect(
       isDisplayViewerStreamMetrics({
-        type: viewerStreamMetricsMessageType,
+        type: viewerMessageType.streamMetrics,
         version: 4,
         transport: 'webrtc',
         receivedFps: 60,
@@ -91,7 +88,7 @@ describe('display viewer stream metrics messages', () => {
 
   it('validates correlated recovery and receiver metrics without accepting malformed counters', () => {
     const message = {
-      type: viewerStreamMetricsMessageType,
+      type: viewerMessageType.streamMetrics,
       version: 4,
       transport: 'webrtc',
       renderer: 'webrtc-video',
@@ -149,7 +146,7 @@ describe('display viewer stream metrics messages', () => {
   it('rejects the removed ambiguous fps metric', () => {
     expect(
       isDisplayViewerStreamMetrics({
-        type: viewerStreamMetricsMessageType,
+        type: viewerMessageType.streamMetrics,
         version: 4,
         transport: 'websocket',
         fps: 60,

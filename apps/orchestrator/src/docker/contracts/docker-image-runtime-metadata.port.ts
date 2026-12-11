@@ -4,7 +4,7 @@ import type {
   RuntimeImageMetadata,
   RuntimeImageMetadataSource,
   RuntimeImageSignatureSpoofing,
-} from '@rebroid/android-application-core/redroid-runtime';
+} from '@rebroid/core/android/redroid-runtime';
 
 export const DOCKER_IMAGE_RUNTIME_METADATA = Symbol(
   'DOCKER_IMAGE_RUNTIME_METADATA',

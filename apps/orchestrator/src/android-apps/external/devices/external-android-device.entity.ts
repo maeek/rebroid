@@ -1,7 +1,7 @@
 import type {
   ExternalDeviceConnection,
   ExternalDeviceTransport,
-} from '@rebroid/android-application-core/android-device';
+} from '@rebroid/core/android/android-device';
 import {
   Column,
   CreateDateColumn,

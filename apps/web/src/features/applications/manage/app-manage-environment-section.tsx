@@ -1,7 +1,7 @@
 import {
   getRedroidDisplayDimensionsFromArgs,
   imageIncludesGooglePlayServices
-} from '@rebroid/android-application-core/redroid-runtime'
+} from '@rebroid/core/android/redroid-runtime'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { AppContainerRuntimeSection } from '@/features/applications/components/app-container-runtime-section'

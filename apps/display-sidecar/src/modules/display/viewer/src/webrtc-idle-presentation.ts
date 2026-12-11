@@ -1,4 +1,4 @@
-import type { FrameAcknowledgementStatus } from "@rebroid/android-application-core/viewer-stream";
+import type { FrameAcknowledgementStatus } from "@rebroid/core/android/viewer-stream";
 
 type PresentationChannel = Pick<
   RTCDataChannel,

@@ -1,4 +1,4 @@
-import { DEFAULT_AUTOMATION_TAG_COLOR, type AutomationTag } from '@rebroid/automation-core/definition'
+import { DEFAULT_AUTOMATION_TAG_COLOR, type AutomationTag } from '@rebroid/core/automation/definition'
 
 export const isHexColor = (value: string) => /^#[0-9a-fA-F]{6}$/.test(value.trim())
 

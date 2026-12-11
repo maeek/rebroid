@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { maxWorkflowInputValueLength } from '@rebroid/core/automation/workflow-inputs'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
@@ -167,7 +168,7 @@ export function ListenerInputs({
                     name={'value-' + input.key}
                     type={secret ? 'password' : 'text'}
                     required={secret}
-                    maxLength={4096}
+                    maxLength={maxWorkflowInputValueLength}
                     autoComplete={secret ? 'new-password' : 'off'}
                     spellCheck={!secret}
                     value={row.value}

@@ -1,4 +1,4 @@
-import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/automation-core/ai-run'
+import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/core/automation/ai-run'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { POST } from '@/app/api/internal/automations/authorize/route'
 import { PublicActionError } from '@/server/errors/public-action-error'

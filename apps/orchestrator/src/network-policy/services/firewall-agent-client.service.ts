@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { OrchestratorSettingsStore } from '../../settings/orchestrator-settings-store';
-import type { FirewallAgentPolicy } from '@rebroid/firewall-policy-core/policy';
+import type { FirewallAgentPolicy } from '@rebroid/core/firewall/policy';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 
 const FIREWALL_AGENT_TIMEOUT_MS = 5_000;

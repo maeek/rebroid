@@ -3,79 +3,32 @@
 import { useCallback, useEffect, useRef } from 'react'
 import {
   isDisplayFrameSize,
+  isViewerClipboardMessage,
+  isViewerControlEventMessage,
+  isViewerControlResultMessage,
+  isViewerKeyboardCaptureMessage,
+  isViewerKeyboardEventMessage,
+  isViewerMessage,
+  isViewerSizeMessage,
+  viewerClipboardTextMaxLength,
+  viewerMessageType,
+  type ViewerControlEventMessage,
+  type ViewerKeyboardCaptureMessage,
+  type ViewerPresentationMessage
+} from '@rebroid/core/android/viewer-messages'
+import {
   isDisplayViewerStreamMetrics,
   isDisplayViewerStreamStatus
 } from '@/features/applications/viewer/display/display-viewer-stream-status'
 import {
   addViewerKeyboardRelay,
   listenForViewerWorkspaceSearch,
-  keyboardCaptureMessageType,
-  keyboardEventMessageType,
-  viewerControlCommandEventType,
-  viewerControlMessageType,
-  viewerControlResultMessageType
+  viewerControlCommandEventType
 } from '@/features/applications/viewer/player/viewer-keyboard-relay'
 import { toast } from '@/hooks/use-toast'
 import { copyDeviceSelection, receiveClipboardText, requestClipboard } from './live-clipboard'
 import type { ViewerControlCommandEventDetail } from '@/features/applications/viewer/player/viewer-keyboard-relay'
-import type {
-  DisplayFrameSize,
-  ViewerStreamMetricsV4,
-  ViewerStreamStatus
-} from '@rebroid/android-application-core/viewer-stream'
-
-const presentationMessageType = 'rebroid-viewer-presentation'
-const minimizeShortcutMessageType = 'rebroid-viewer-minimize-shortcut'
-const activateDisplayMessageType = 'rebroid-viewer-activate-display'
-
-const isKeyboardCaptureMessage = (value: unknown): value is { type: string; enabled: boolean } => {
-  if (!value || typeof value !== 'object') {
-    return false
-  }
-
-  const record = value as Record<string, unknown>
-  return record.type === keyboardCaptureMessageType && typeof record.enabled === 'boolean'
-}
-
-const isKeyboardEventMessage = (value: unknown): value is { type: string; eventType: string } => {
-  if (!value || typeof value !== 'object') {
-    return false
-  }
-
-  const record = value as Record<string, unknown>
-  return (
-    record.type === keyboardEventMessageType &&
-    (record.eventType === 'keydown' || record.eventType === 'keyup') &&
-    typeof record.code === 'string'
-  )
-}
-
-const isViewerControlMessage = (value: unknown): value is { type: string; command: string; surfaceId?: string } => {
-  if (!value || typeof value !== 'object') {
-    return false
-  }
-
-  const record = value as Record<string, unknown>
-  return (
-    record.type === viewerControlMessageType &&
-    typeof record.command === 'string' &&
-    (record.surfaceId === undefined || typeof record.surfaceId === 'string')
-  )
-}
-
-const isViewerControlResult = (value: unknown): value is { requestId: string; ok: boolean; message?: string } => {
-  if (!value || typeof value !== 'object') return false
-  const record = value as Record<string, unknown>
-  return (
-    record.type === viewerControlResultMessageType &&
-    typeof record.requestId === 'string' &&
-    typeof record.ok === 'boolean' &&
-    (record.message === undefined || typeof record.message === 'string')
-  )
-}
-
-const hasMessageType = (value: unknown, type: string) =>
-  Boolean(value && typeof value === 'object' && 'type' in value && value.type === type)
+import type { DisplayFrameSize, ViewerStreamMetricsV4, ViewerStreamStatus } from '@rebroid/core/android/viewer-stream'
 
 let nextControlRequest = 0
 
@@ -118,7 +71,7 @@ export const DisplayViewerFrame = ({
 
   const postPresentation = useCallback(() => {
     iframeRef.current?.contentWindow?.postMessage(
-      { type: presentationMessageType, compact, minimizeShortcutEnabled },
+      { type: viewerMessageType.presentation, compact, minimizeShortcutEnabled } satisfies ViewerPresentationMessage,
       getViewerOrigin()
     )
   }, [compact, getViewerOrigin, minimizeShortcutEnabled])
@@ -132,9 +85,9 @@ export const DisplayViewerFrame = ({
 
       targetWindow.postMessage(
         {
-          type: keyboardCaptureMessageType,
+          type: viewerMessageType.keyboardCapture,
           enabled
-        },
+        } satisfies ViewerKeyboardCaptureMessage,
         getViewerOrigin()
       )
     },
@@ -178,15 +131,15 @@ export const DisplayViewerFrame = ({
       const viewerOrigin = getViewerOrigin()
       if (event.origin !== viewerOrigin) return
       const fromViewer = event.source === iframeRef.current?.contentWindow
-      if (fromViewer && hasMessageType(event.data, activateDisplayMessageType)) {
+      if (fromViewer && isViewerMessage(event.data, viewerMessageType.activateDisplay)) {
         if (!compact) onActivate?.()
         return
       }
-      if (fromViewer && hasMessageType(event.data, minimizeShortcutMessageType)) {
+      if (fromViewer && isViewerMessage(event.data, viewerMessageType.minimizeShortcut)) {
         if (minimizeShortcutEnabled && !enabledRef.current) onMinimizeShortcut?.()
         return
       }
-      if (fromViewer && isViewerControlResult(event.data)) {
+      if (fromViewer && isViewerControlResultMessage(event.data)) {
         const failure = event.data.message || 'The viewer did not execute the command.'
         pendingControls.current.get(event.data.requestId)?.(event.data.ok ? undefined : failure)
         return
@@ -195,7 +148,7 @@ export const DisplayViewerFrame = ({
         onStreamStatus?.(event.data)
         return
       }
-      if (fromViewer && hasMessageType(event.data, 'rebroid-viewer-size') && isDisplayFrameSize(event.data)) {
+      if (fromViewer && isViewerSizeMessage(event.data)) {
         hasSizeEvent.current = true
         onDisplaySize?.({ width: event.data.width, height: event.data.height })
         return
@@ -212,13 +165,7 @@ export const DisplayViewerFrame = ({
         fromViewer &&
         (clipboardSessionId || (isActive && onClipboard)) &&
         !compact &&
-        event.data &&
-        typeof event.data === 'object' &&
-        'type' in event.data &&
-        event.data.type === 'rebroid-viewer-clipboard' &&
-        'text' in event.data &&
-        typeof event.data.text === 'string' &&
-        event.data.text.length <= 64 * 1024
+        isViewerClipboardMessage(event.data)
       ) {
         if (clipboardSessionId) receiveClipboardText(clipboardSessionId, event.data.text)
         if (isActive) onClipboard?.(event.data.text)
@@ -226,10 +173,10 @@ export const DisplayViewerFrame = ({
       }
 
       if (event.source !== window.parent || !isActive || compact) return
-      if (!isKeyboardCaptureMessage(event.data)) {
+      if (!isViewerKeyboardCaptureMessage(event.data)) {
         if (
-          (enabledRef.current && isKeyboardEventMessage(event.data)) ||
-          (isViewerControlMessage(event.data) && (!event.data.surfaceId || event.data.surfaceId === surfaceId))
+          (enabledRef.current && isViewerKeyboardEventMessage(event.data)) ||
+          (isViewerControlEventMessage(event.data) && (!event.data.surfaceId || event.data.surfaceId === surfaceId))
         ) {
           iframeRef.current?.contentWindow?.postMessage(event.data, viewerOrigin)
         }
@@ -287,10 +234,10 @@ export const DisplayViewerFrame = ({
       }
       targetWindow.postMessage(
         {
-          type: viewerControlMessageType,
+          type: viewerMessageType.controlEvent,
           command,
           requestId
-        },
+        } satisfies ViewerControlEventMessage,
         getViewerOrigin()
       )
     }
@@ -323,7 +270,7 @@ export const DisplayViewerFrame = ({
       frame: iframeRef.current,
       onPasteText: clipboardSessionId
         ? text => {
-            if (text.length > 64 * 1024) {
+            if (text.length > viewerClipboardTextMaxLength) {
               toast({
                 title: 'Paste is too long',
                 description: 'Paste up to 65,536 characters at once.',

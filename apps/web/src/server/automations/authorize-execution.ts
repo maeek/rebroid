@@ -13,7 +13,7 @@ import { orchestratorAutomationsClient } from '@/server/orchestrator/automations
 import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { hasPermission } from '@/shared/permissions/permissions'
-import type { AutomationDefinition } from '@rebroid/automation-core/definition'
+import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 export const authorizeAutomationExecution = async (input: {
   ownerUserId: string

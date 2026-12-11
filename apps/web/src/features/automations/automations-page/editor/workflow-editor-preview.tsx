@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { summaryOutput } from '@rebroid/automation-core/command-registry'
+import { summaryOutput } from '@rebroid/core/automation/command-registry'
 import { useRouter } from 'next/navigation'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { getAutomationActionDefinitions } from '../actions/action-registry'

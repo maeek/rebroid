@@ -1,6 +1,6 @@
 import { Notice } from '@/components/ui/notice'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
-import type { ViewerStreamStatus } from '@rebroid/android-application-core/viewer-stream'
+import type { ViewerStreamStatus } from '@rebroid/core/android/viewer-stream'
 
 export type ObservedStreamIssue = {
   surfaceId: string

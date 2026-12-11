@@ -1,5 +1,5 @@
-export const webhookMethods = ['POST', 'GET', 'PUT', 'PATCH', 'DELETE'] as const
-export type WebhookMethod = (typeof webhookMethods)[number]
+import type { WebhookMethod } from '@rebroid/core/automation/webhook'
+
 export interface WebhookSettings {
   allowedMethods: WebhookMethod[]
   expiresAt: string | null

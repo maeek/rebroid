@@ -1,4 +1,4 @@
-import { viewerTransport, type ViewerTransport } from '@rebroid/android-application-core/viewer-control'
+import { viewerTransport, type ViewerTransport } from '@rebroid/core/android/viewer-control'
 import {
   viewerStreamingPresetBitrates,
   type ViewerStreamingPreset

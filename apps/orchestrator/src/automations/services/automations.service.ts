@@ -3,7 +3,7 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { type AutomationDefinition } from '@rebroid/automation-core/definition';
+import { type AutomationDefinition } from '@rebroid/core/automation/definition';
 import { randomUUID } from 'node:crypto';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { patchWorkflowSecrets } from '../definition/workflow-inputs';

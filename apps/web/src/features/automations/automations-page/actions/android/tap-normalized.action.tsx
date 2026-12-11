@@ -1,4 +1,4 @@
-import { actionInputBinding } from '@rebroid/automation-core/command-registry'
+import { actionInputBinding } from '@rebroid/core/automation/command-registry'
 import { Button } from '@/components/ui/button'
 import { NumberField } from '../shared/action-fields'
 import { numberInputValue } from '../shared/input-values'

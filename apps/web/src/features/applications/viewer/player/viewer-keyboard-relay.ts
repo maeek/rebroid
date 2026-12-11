@@ -1,8 +1,7 @@
-export const keyboardCaptureMessageType = 'rebroid-viewer-keyboard-capture'
-export const keyboardEventMessageType = 'rebroid-viewer-keyboard-event'
+import { viewerMessageType, type ViewerKeyboardEventMessage } from '@rebroid/core/android/viewer-messages'
+
+/** A window event that asks the active viewer frame to run a device command. */
 export const viewerControlCommandEventType = 'rebroid-viewer-control-command'
-export const viewerControlMessageType = 'rebroid-viewer-control-event'
-export const viewerControlResultMessageType = 'rebroid-viewer-control-result'
 
 export type ViewerControlCommandEventDetail = {
   command?: string
@@ -30,9 +29,9 @@ const isLocalControl = (target: EventTarget | null, key: string) => {
   )
 }
 
-const viewerKeyboardEventMessage = (event: KeyboardEvent) => ({
-  type: keyboardEventMessageType,
-  eventType: event.type,
+const viewerKeyboardEventMessage = (event: KeyboardEvent): ViewerKeyboardEventMessage => ({
+  type: viewerMessageType.keyboardEvent,
+  eventType: event.type === 'keyup' ? 'keyup' : 'keydown',
   key: event.key,
   code: event.code,
   location: event.location,
@@ -90,10 +89,7 @@ export const addViewerKeyboardRelay = ({
   onPasteText,
   onCopySelection
 }: ViewerKeyboardRelayOptions) => {
-  const pressed = new Map<
-    string,
-    { target: Window; origin: string; message: ReturnType<typeof viewerKeyboardEventMessage> }
-  >()
+  const pressed = new Map<string, { target: Window; origin: string; message: ViewerKeyboardEventMessage }>()
   const relayKeyboardEvent = (event: KeyboardEvent) => {
     if (event.type === 'keydown') forwardWorkspaceShortcut(event)
     if (event.defaultPrevented) return

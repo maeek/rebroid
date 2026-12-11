@@ -1,11 +1,7 @@
+import { viewerMessageType } from '@rebroid/core/android/viewer-messages'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import {
-  keyboardEventMessageType,
-  viewerControlCommandEventType,
-  viewerControlMessageType,
-  viewerControlResultMessageType
-} from '../player/viewer-keyboard-relay'
+import { viewerControlCommandEventType } from '../player/viewer-keyboard-relay'
 import { DisplayViewerFrame } from './display-viewer-frame'
 
 it('only accepts display activation from its own viewer frame and origin', () => {
@@ -54,7 +50,7 @@ it('routes parent keyboard input to one active display and correlates a targeted
   const virtualPost = vi.spyOn(virtualWindow, 'postMessage')
   const record = (message: unknown) => message as { type?: string; requestId?: string; eventType?: string }
   const keyMessages = (spy: typeof mainPost) =>
-    spy.mock.calls.filter(([message]) => record(message).type === keyboardEventMessageType)
+    spy.mock.calls.filter(([message]) => record(message).type === viewerMessageType.keyboardEvent)
 
   fireEvent.keyDown(window, { code: 'KeyA', key: 'a' })
   expect(keyMessages(mainPost)).toHaveLength(1)
@@ -74,14 +70,14 @@ it('routes parent keyboard input to one active display and correlates a targeted
   expect(window.dispatchEvent(command)).toBe(false)
   const outgoing = virtualPost.mock.calls
     .map(([message]) => record(message))
-    .find(message => message.type === viewerControlMessageType)
+    .find(message => message.type === viewerMessageType.controlEvent)
   expect(outgoing?.requestId).toBeDefined()
   const reply = (source: Window) => {
     window.dispatchEvent(
       new MessageEvent('message', {
         origin: window.location.origin,
         source,
-        data: { type: viewerControlResultMessageType, requestId: outgoing?.requestId, ok: true }
+        data: { type: viewerMessageType.controlResult, requestId: outgoing?.requestId, ok: true }
       })
     )
   }
@@ -173,5 +169,8 @@ it.each([true, false])('opens workspace search from the focused frame with keybo
   window.addEventListener('rebroid-open-workspace-search', open, { once: true })
   fireEvent.keyDown(target, { key: 'k', code: 'KeyK', metaKey: true })
   expect(open).toHaveBeenCalledOnce()
-  expect(post).not.toHaveBeenCalledWith(expect.objectContaining({ type: keyboardEventMessageType }), expect.anything())
+  expect(post).not.toHaveBeenCalledWith(
+    expect.objectContaining({ type: viewerMessageType.keyboardEvent }),
+    expect.anything()
+  )
 })

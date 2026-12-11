@@ -14,7 +14,7 @@ import { dirname } from "node:path";
 import {
   type FirewallPolicy,
   validatePolicies,
-} from "@rebroid/firewall-policy-core/policy";
+} from "@rebroid/core/firewall/policy";
 
 export interface FirewallPolicyState {
   policies: Map<string, FirewallPolicy>;

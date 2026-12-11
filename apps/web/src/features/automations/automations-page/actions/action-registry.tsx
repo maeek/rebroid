@@ -1,4 +1,4 @@
-import { hasActionInputBinding } from '@rebroid/automation-core/command-registry'
+import { hasActionInputBinding } from '@rebroid/core/automation/command-registry'
 import { aiRunAction } from './ai/ai-run.action'
 import { adbShellAction } from './android/adb-shell.action'
 import {

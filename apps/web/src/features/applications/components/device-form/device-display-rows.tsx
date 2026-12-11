@@ -2,7 +2,7 @@ import {
   defaultRedroidDisplayProfileId,
   getRedroidDisplayProfile,
   redroidDisplayProfiles
-} from '@rebroid/android-application-core/redroid-runtime'
+} from '@rebroid/core/android/redroid-runtime'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { SegmentedControl } from '@/components/ui/segmented-control'

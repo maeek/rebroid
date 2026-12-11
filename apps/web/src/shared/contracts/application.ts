@@ -1,5 +1,5 @@
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
-import type { RuntimeImageKind } from '@rebroid/android-application-core/redroid-runtime'
+import type { RuntimeImageKind } from '@rebroid/core/android/redroid-runtime'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export type AndroidApplication = Omit<OrchestratorApiSchemas['AndroidApplicationResponseDto'], 'runtime'> & {

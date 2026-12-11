@@ -1,4 +1,4 @@
-import type { FirewallPolicy } from "@rebroid/firewall-policy-core/policy";
+import type { FirewallPolicy } from "@rebroid/core/firewall/policy";
 import type { FirewallAdapter } from "./firewall";
 import type { FirewallPolicyState, FirewallPolicyStore } from "./policy-store";
 

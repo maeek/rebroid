@@ -1,4 +1,4 @@
-import { externalDeviceVerificationProofs } from '@rebroid/android-application-core/android-device'
+import { externalDeviceTransports, externalDeviceVerificationProofs } from '@rebroid/core/android/android-device'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { orchestratorApkUploadsClient } from '@/server/orchestrator/applications/apk-client'
@@ -31,7 +31,7 @@ const device = z.object({
   name: z.string(),
   ownerUserId: z.string(),
   kind: z.literal('external'),
-  transport: z.enum(['usb', 'tcp']),
+  transport: z.enum(externalDeviceTransports),
   createdAt: z.string(),
   connection: z.object({
     state: z.string(),

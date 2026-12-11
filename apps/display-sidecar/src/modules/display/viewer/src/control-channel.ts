@@ -11,6 +11,10 @@ import {
 import type { ControlChannel, JsonRecord, PageLifecycle } from "./types.js";
 import type { ViewerPresentation } from "./viewer-presentation.js";
 import { displayRequestPath } from "./config.js";
+import {
+  viewerMessageType,
+  type ViewerControlResultMessage,
+} from "./viewer-messages.js";
 
 type ControlChannelOptions = {
   sessionId: string | null;
@@ -343,11 +347,11 @@ export function createControlChannel({
         if (requestId === undefined) return;
         window.parent.postMessage(
           {
-            type: "rebroid-viewer-control-result",
+            type: viewerMessageType.controlResult,
             requestId,
             ok: error === undefined,
             message: error instanceof Error ? error.message : undefined,
-          },
+          } satisfies ViewerControlResultMessage,
           window.location.origin,
         );
       };

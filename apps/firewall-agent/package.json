@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "dev": "tsc -p tsconfig.json --watch",
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
     "format:check": "prettier --check \"src/**/*.ts\"",
     "lint": "tsc --noEmit -p tsconfig.json",
     "start": "node dist/index.js",
@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@rebroid/firewall-policy-core": "workspace:*",
+    "@rebroid/core": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

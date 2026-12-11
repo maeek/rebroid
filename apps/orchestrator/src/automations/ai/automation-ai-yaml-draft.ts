@@ -3,7 +3,7 @@ import { parseArguments } from './core/arguments';
 import {
   visitAutomationSteps,
   type AutomationDefinition,
-} from '@rebroid/automation-core/definition';
+} from '@rebroid/core/automation/definition';
 import { AutomationCommandDto } from '../dto/automation-command.dto';
 import { sanitizeAiText } from './automation-ai-observation.utils';
 import { textContent } from './automation-ai-message.utils';

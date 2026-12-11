@@ -20,7 +20,7 @@ import {
   type ExternalDeviceState,
   type ExternalDeviceTransport,
   type ExternalDeviceVerificationProof,
-} from '@rebroid/android-application-core/android-device';
+} from '@rebroid/core/android/android-device';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { ExternalAndroidDevice } from './external-android-device.entity';
 import { isTrustedExternalDevice } from './external-device-trust';

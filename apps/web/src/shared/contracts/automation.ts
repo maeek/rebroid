@@ -1,5 +1,5 @@
-import type { AutomationCommandEditorMetadata } from '@rebroid/automation-core/command-registry'
-import type { AutomationCommandOutput, AutomationDefinition, AutomationTag } from '@rebroid/automation-core/definition'
+import type { AutomationCommandEditorMetadata } from '@rebroid/core/automation/command-registry'
+import type { AutomationCommandOutput, AutomationDefinition, AutomationTag } from '@rebroid/core/automation/definition'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export type AutomationLastStatus = 'never_run' | 'success' | 'failed' | 'running'

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { parse, stringify } from 'yaml';
-import { AutomationDefinition } from '@rebroid/automation-core/definition';
+import { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { AutomationDefinitionNormalizerService } from './automation-definition-normalizer.service';
 
 @Injectable()

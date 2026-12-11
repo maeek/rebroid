@@ -11,8 +11,8 @@ import {
 } from '../../contracts/android-application-status';
 import { CreateAndroidApplicationDto } from '../../common/dto/create-android-application.dto';
 import { rememberSavedProfile } from '../../common/utils/android-apps-profile-history.utils';
-import { applyRedroidDefaultContainerArgs } from '@rebroid/android-application-core/redroid-runtime';
-import type { RuntimeImageKind } from '@rebroid/android-application-core/redroid-runtime';
+import { applyRedroidDefaultContainerArgs } from '@rebroid/core/android/redroid-runtime';
+import type { RuntimeImageKind } from '@rebroid/core/android/redroid-runtime';
 import type { UploadedApkReference } from '../../../apk/contracts/apk-catalog.port';
 
 type ApplicationSettings = Awaited<ReturnType<SettingsService['getSettings']>>;

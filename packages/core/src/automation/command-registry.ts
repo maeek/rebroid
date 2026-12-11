@@ -122,7 +122,7 @@ export const buildCommandEditorMetadata = (
     inputFieldOrder.filter(
       (fieldName: string) =>
         requiredFields.has(fieldName) ||
-        Object.prototype.hasOwnProperty.call(inputDefaults, fieldName),
+        Object.hasOwn(inputDefaults, fieldName),
     );
 
   return {
@@ -143,9 +143,7 @@ const propertiesOf = (schema: Record<string, unknown>) => {
 const defaultsOf = (properties: Record<string, Record<string, unknown>>) =>
   Object.fromEntries(
     Object.entries(properties)
-      .filter(([, propertySchema]) =>
-        Object.prototype.hasOwnProperty.call(propertySchema, "default"),
-      )
+      .filter(([, propertySchema]) => Object.hasOwn(propertySchema, "default"))
       .map(([propertyName, propertySchema]) => [
         propertyName,
         propertySchema.default,

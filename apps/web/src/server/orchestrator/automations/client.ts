@@ -1,4 +1,4 @@
-import { AUTOMATION_DRAFT_TIMEOUT_MS } from '@rebroid/automation-core/yaml-draft'
+import { AUTOMATION_DRAFT_TIMEOUT_MS } from '@rebroid/core/automation/yaml-draft'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, request, requestVoid, responseRequest } from '../request'
 import { withoutStepImages } from './run-step-images'

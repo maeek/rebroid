@@ -32,18 +32,32 @@ const readManifests = async (parent) => {
   return manifests;
 };
 
+// Each top-level export subpath of a handwritten package, such as
+// @rebroid/core/android, is a shared surface that needs its own consumers.
+const surfacesOf = (manifest) => {
+  const domains = Object.entries(manifest.exports ?? {})
+    .filter(([key, target]) => target !== null && key !== ".")
+    .map(([key]) => key.split("/")[1]);
+  return domains.length
+    ? [...new Set(domains)].map((domain) => `${manifest.name}/${domain}`)
+    : [manifest.name];
+};
+
 const packageManifests = await readManifests("packages");
 const appManifests = await readManifests("apps");
-const consumers = new Map(
+const surfaces = new Map(
   packageManifests
     .filter(({ manifest }) => !generatedContracts.has(manifest.name))
-    .map(({ manifest }) => [manifest.name, new Set()]),
+    .map(({ manifest }) => [manifest.name, surfacesOf(manifest)]),
+);
+const consumers = new Map(
+  [...surfaces.values()].flat().map((surface) => [surface, new Set()]),
 );
 
 for (const { directory, manifest } of appManifests) {
   const remaining = new Set(
-    Object.keys(manifest.dependencies ?? {}).filter((name) =>
-      consumers.has(name),
+    Object.keys(manifest.dependencies ?? {}).flatMap(
+      (name) => surfaces.get(name) ?? [],
     ),
   );
   if (!remaining.size) continue;
@@ -92,11 +106,13 @@ for (const { manifest } of packageManifests) {
     continue;
   }
 
-  const count = consumers.get(manifest.name).size;
-  if (count < 2) {
-    failures.push(
-      `${manifest.name} has ${count} runtime app consumer(s); handwritten packages require at least two.`,
-    );
+  for (const surface of surfaces.get(manifest.name)) {
+    const count = consumers.get(surface).size;
+    if (count < 2) {
+      failures.push(
+        `${surface} has ${count} runtime app consumer(s); handwritten package surfaces require at least two.`,
+      );
+    }
   }
 }
 

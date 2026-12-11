@@ -28,7 +28,7 @@ import { AndroidAppsQueryService } from '../../common/services/android-apps-quer
 import { AndroidAppsStateWriter } from '../../common/services/android-apps-state-writer.service';
 import { runtimeIdentityKey } from '../../common/utils/android-runtime-identity';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
-import { isRedroidRuntime } from '@rebroid/android-application-core/redroid-runtime';
+import { isRedroidRuntime } from '@rebroid/core/android/redroid-runtime';
 import {
   isPreparedViewerTargetExpired,
   selectPreparedViewerTarget,

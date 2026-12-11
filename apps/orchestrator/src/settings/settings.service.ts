@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import type { ExternalDeviceTrustPolicy } from '@rebroid/android-application-core/android-device';
+import type { ExternalDeviceTrustPolicy } from '@rebroid/core/android/android-device';
 import type { DockerOperationLimits } from '../docker/contracts/docker-operation-limits';
 import type { AutomationAiProviderModelRole } from './contracts/ai-provider';
 import { AiProviderSettingsService } from './ai-provider-settings.service';

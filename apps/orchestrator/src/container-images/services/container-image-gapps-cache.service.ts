@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import {
   supportedGappsAndroidVersions,
   type SupportedGappsAndroidVersion,
-} from '../dto/gapps-build.dto';
+} from '@rebroid/core/android/redroid-runtime';
 import { gappsTemporaryPackageDirectory } from '../utils/gapps-staging-paths';
 
 @Injectable()

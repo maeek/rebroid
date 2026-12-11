@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { FormField } from '@/components/ui/form-field'
 import { MultiSelectCombobox } from '@/components/ui/multi-select-combobox'
 import { buildAutomationTagCatalog, createAutomationTag } from '../shared/automation-tags'
-import type { AutomationTag } from '@rebroid/automation-core/definition'
+import type { AutomationTag } from '@rebroid/core/automation/definition'
 
 const createTagOption = (query: string) => {
   if (!query || query.length > 48) return null

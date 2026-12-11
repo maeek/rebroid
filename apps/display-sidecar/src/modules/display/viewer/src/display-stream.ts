@@ -5,6 +5,7 @@ import type {
 } from "./display-media-worker.js";
 import { MseVideoPlayer } from "./mse-video-player.js";
 import {
+  emitViewerClipboard,
   emitViewerSessionExpired,
   emitViewerSessionReady,
   emitViewerStreamMetrics,
@@ -123,10 +124,7 @@ export function createDisplayStream({
     }
     if (payload.type === "clipboard" && typeof payload.text === "string") {
       if (presentation?.isCompact()) return;
-      window.parent.postMessage(
-        { type: "rebroid-viewer-clipboard", text: payload.text },
-        window.location.origin,
-      );
+      emitViewerClipboard(payload.text);
       return;
     }
     if (payload.type === "audio-disabled") {

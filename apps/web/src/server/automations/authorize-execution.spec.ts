@@ -10,7 +10,7 @@ import { orchestratorAutomationsClient as workflows } from '@/server/orchestrato
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { defaultUserPermissions } from '@/shared/permissions/permissions'
 import { authorizeAutomationExecution } from './authorize-execution'
-import type { AutomationDefinition } from '@rebroid/automation-core/definition'
+import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 vi.mock('@/server/auth/user', () => ({ userService: { getUserById: vi.fn() } }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/applications/catalog-client', () => ({

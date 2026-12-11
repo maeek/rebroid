@@ -9,7 +9,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { ValidateBy, type ValidationOptions } from 'class-validator';
-import { normalizeIpv4Cidr } from './utils/network-policy.utils';
+import { normalizeIpv4Cidr } from '@rebroid/core/firewall/policy';
 
 const toStringArray = (value: unknown) => {
   if (Array.isArray(value)) return value;

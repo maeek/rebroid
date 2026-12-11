@@ -1,4 +1,4 @@
-import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH } from '@rebroid/automation-core/yaml-draft'
+import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH } from '@rebroid/core/automation/yaml-draft'
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { runResponseRouteHandler } from '@/server/http/route-handler'

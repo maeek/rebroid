@@ -1,3 +1,4 @@
+import { webhookMethods } from '@rebroid/core/automation/webhook'
 import { z } from 'zod'
 import {
   createWebhookAction,
@@ -14,7 +15,6 @@ import {
 } from '@/server/orchestrator/automations/webhook-actions'
 import { saveShortcutAction, deleteWorkflowShortcutAction } from '@/server/shortcuts/actions'
 import { readWorkflowShortcuts } from '@/server/shortcuts/queries'
-import { webhookMethods } from '@/shared/contracts/webhooks'
 import { workflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
 import { actionData, resource } from './operation'
 

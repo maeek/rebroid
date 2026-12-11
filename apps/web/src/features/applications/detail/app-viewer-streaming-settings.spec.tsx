@@ -9,7 +9,7 @@ import { useApplicationViewerApp } from './application-viewer-context'
 import { createViewerStreamMetrics, type ViewerStreamSample } from './viewer-stream-metrics'
 import type { ObservedStreamIssue } from './viewer-stream-issue'
 import type { DisplayViewerSurface } from '@/features/applications/viewer/display/display-viewer-surfaces'
-import type { ViewerStreamMetricsV4 } from '@rebroid/android-application-core/viewer-stream'
+import type { ViewerStreamMetricsV4 } from '@rebroid/core/android/viewer-stream'
 
 vi.mock('./application-viewer-context', () => ({ useApplicationViewerApp: vi.fn() }))
 vi.mock('@/features/applications/viewer/display/display-viewer-shell/display-viewer-context', () => ({

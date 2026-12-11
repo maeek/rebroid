@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { defaultConditionStep, defaultStep } from './builder-utils'
 import { WorkflowInputsProvider, WorkflowInputSettings } from './workflow-input-settings'
-import type { WorkflowInputDeclaration } from '@rebroid/automation-core/definition'
+import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 
 function setup(inputs: WorkflowInputDeclaration[], configured: string[] = []) {
   const onInputs = vi.fn()

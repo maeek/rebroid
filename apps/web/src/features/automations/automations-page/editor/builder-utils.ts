@@ -16,7 +16,7 @@ import type {
   AutomationRepeatStep,
   AutomationSwitchStep,
   AutomationTag
-} from '@rebroid/automation-core/definition'
+} from '@rebroid/core/automation/definition'
 
 export interface AutomationActionStepForm {
   kind: 'action'

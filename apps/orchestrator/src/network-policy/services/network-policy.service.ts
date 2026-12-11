@@ -5,7 +5,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { FirewallAgentPolicy } from '@rebroid/firewall-policy-core/policy';
+import type { FirewallAgentPolicy } from '@rebroid/core/firewall/policy';
 import { randomUUID } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import type {
@@ -27,11 +27,10 @@ import {
   ResolvedDefaultDestinations,
 } from '../types/network-policy.types';
 import {
-  extractHostname,
   normalizeIpv4Cidr,
   parseAllowCidrs,
-  uniqueStrings,
-} from '../utils/network-policy.utils';
+} from '@rebroid/core/firewall/policy';
+import { extractHostname, uniqueStrings } from '../utils/network-policy.utils';
 import { FirewallAgentClientService } from './firewall-agent-client.service';
 import { mapWithConcurrency } from '../../common/map-with-concurrency';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';

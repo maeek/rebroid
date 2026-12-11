@@ -1,4 +1,4 @@
-import { isDefaultAiCapability, isSelectableAiCapability } from '@rebroid/automation-core/ai-run'
+import { isDefaultAiCapability, isSelectableAiCapability } from '@rebroid/core/automation/ai-run'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 const defaultPrompt = 'Inspect the screen and complete the requested task.'

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { classifyStreamActivity, counterDelta, createStreamHealthTracker } from './stream-health'
 import { createStreamHistory } from './stream-history'
-import type { ViewerStreamMetricsV4 } from '@rebroid/android-application-core/viewer-stream'
+import type { ViewerStreamMetricsV4 } from '@rebroid/core/android/viewer-stream'
 
 const quiet = { droppedFrames: 0, recoveries: 0 }
 

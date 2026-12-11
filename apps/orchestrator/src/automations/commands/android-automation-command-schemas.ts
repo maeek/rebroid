@@ -1,4 +1,4 @@
-import { deviceUserStoragePathIssue } from '@rebroid/android-application-core/device-storage';
+import { deviceUserStoragePathIssue } from '@rebroid/core/android/device-storage';
 import { z } from 'zod';
 import { applicationViewerControlCommands } from '../../android-apps/contracts/application-viewer-control';
 

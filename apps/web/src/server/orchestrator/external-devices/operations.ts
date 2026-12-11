@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import {
   externalDeviceVerificationProofs,
+  externalViewerDisplays,
   isExternalWirelessPairing,
   isExternalAdbTcpEndpoint
-} from '@rebroid/android-application-core/android-device'
+} from '@rebroid/core/android/android-device'
 import 'server-only'
 import { z } from 'zod'
 import { recordApplicationAudit } from '@/server/audit/application-event'
@@ -11,7 +12,6 @@ import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getRequestId } from '@/server/observability/request-id'
 import { deleteWebMaintenance, enqueueWebMaintenance } from '@/server/persistence/web-maintenance-repository'
-import { externalViewerDisplays } from '@/shared/contracts/external-device'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../current-user'
 import { requireFeature } from '../features'

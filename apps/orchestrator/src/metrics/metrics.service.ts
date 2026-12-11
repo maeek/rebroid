@@ -3,7 +3,7 @@ import type {
   ExternalDeviceFailure,
   ExternalDeviceState,
   ExternalDeviceTransport,
-} from '@rebroid/android-application-core/android-device';
+} from '@rebroid/core/android/android-device';
 import {
   collectDefaultMetrics,
   Counter,

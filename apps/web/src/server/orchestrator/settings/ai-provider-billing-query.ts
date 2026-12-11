@@ -1,3 +1,4 @@
+import { openAiBillingCodes } from '@rebroid/core/automation/ai-provider-billing'
 import 'server-only'
 import { z } from 'zod'
 import { requireAdmin } from '@/server/auth/authorization'
@@ -5,13 +6,7 @@ import { orchestratorSettingsClient } from './client'
 import type { AiProviderBillingIssueEntry, OpenAiBillingIssue } from '@/shared/contracts/ai-provider'
 
 const billingIssueSchema = z.object({
-  code: z.enum([
-    'credit_balance_exhausted',
-    'organization_spend_limit_exceeded',
-    'project_spend_limit_exceeded',
-    'organization_usage_limit_exceeded',
-    'insufficient_quota'
-  ]),
+  code: z.enum(openAiBillingCodes),
   observedAt: z.iso.datetime()
 }) satisfies z.ZodType<OpenAiBillingIssue>
 

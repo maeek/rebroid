@@ -1,6 +1,6 @@
 import { RingBuffer } from './ring-buffer'
 import { createStreamHealthTracker, streamHistoryCapacity, type StreamHistoryPoint } from './stream-health'
-import type { ViewerStreamMetricsV4 } from '@rebroid/android-application-core/viewer-stream'
+import type { ViewerStreamMetricsV4 } from '@rebroid/core/android/viewer-stream'
 
 export type StreamHistoryReader = Pick<RingBuffer<StreamHistoryPoint>, 'size' | 'at' | 'toArray'>
 

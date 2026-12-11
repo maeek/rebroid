@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { isExternalAdbTcpNetwork, maxExternalAdbTcpEndpoints } from '@rebroid/android-application-core/android-device'
+import { isExternalAdbTcpNetwork, maxExternalAdbTcpEndpoints } from '@rebroid/core/android/android-device'
 import { IconPlus } from '@tabler/icons-react'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'

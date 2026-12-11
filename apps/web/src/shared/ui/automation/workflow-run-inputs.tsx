@@ -1,6 +1,7 @@
+import { maxWorkflowInputValueLength } from '@rebroid/core/automation/workflow-inputs'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import type { WorkflowInputDeclaration } from '@rebroid/automation-core/definition'
+import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 
 export function WorkflowRunInputs({
   inputs = [],
@@ -25,7 +26,7 @@ export function WorkflowRunInputs({
         value={values[input.key] ?? ''}
         type={input.type === 'secret' ? 'password' : 'text'}
         autoComplete={input.type === 'secret' ? 'new-password' : 'off'}
-        maxLength={4096}
+        maxLength={maxWorkflowInputValueLength}
         placeholder={input.default}
         onChange={event => {
           const next = { ...values }

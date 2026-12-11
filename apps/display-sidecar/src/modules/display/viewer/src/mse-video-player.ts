@@ -1,6 +1,6 @@
 import { summarizeFrameGaps } from "./frame-gap-metrics.js";
 import type { FragmentedMp4Fragment } from "./fragmented-mp4.js";
-import type { DisplayFrameSize } from "@rebroid/android-application-core/viewer-stream";
+import type { DisplayFrameSize } from "@rebroid/core/android/viewer-stream";
 
 type VideoFrameCallbackMetadata = {
   mediaTime?: number;

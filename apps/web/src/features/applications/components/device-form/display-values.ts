@@ -1,7 +1,4 @@
-import {
-  getRedroidDisplayDimensionsFromArgs,
-  redroidDisplayProfiles
-} from '@rebroid/android-application-core/redroid-runtime'
+import { getRedroidDisplayDimensionsFromArgs, redroidDisplayProfiles } from '@rebroid/core/android/redroid-runtime'
 
 /** The display a form edits: a named profile, or `custom` with its own width, height and density. */
 export type DeviceDisplayValues = {

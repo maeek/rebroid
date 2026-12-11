@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { isExternalAdbTcpEndpoint } from '@rebroid/android-application-core/android-device'
+import { isExternalAdbTcpEndpoint } from '@rebroid/core/android/android-device'
 import { IconRefresh } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import {

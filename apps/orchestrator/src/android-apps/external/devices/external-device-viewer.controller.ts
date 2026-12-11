@@ -19,15 +19,13 @@ import {
 } from '@nestjs/swagger';
 import {
   externalDesktopModes,
+  externalViewerDisplays,
   type ExternalDesktopMode,
-} from '@rebroid/android-application-core/android-device';
+  type ExternalViewerDisplay,
+} from '@rebroid/core/android/android-device';
 import { z } from 'zod';
 import { externalDeviceUser } from './external-device-actor';
-import {
-  ExternalDeviceViewerService,
-  externalViewerDisplays,
-  type ExternalViewerDisplay,
-} from './external-device-viewer.service';
+import { ExternalDeviceViewerService } from './external-device-viewer.service';
 
 const grants = ['control', 'clipboard', 'screenshot'] as const;
 const viewerInput = z.strictObject({

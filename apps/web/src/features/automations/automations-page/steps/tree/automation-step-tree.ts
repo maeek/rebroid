@@ -1,4 +1,4 @@
-import { forkAutomationStepScope } from '@rebroid/automation-core/definition'
+import { forkAutomationStepScope } from '@rebroid/core/automation/definition'
 import { workflowStepId, type AutomationStepForm } from '../../editor/builder-utils'
 
 export const ROOT_STEP_LIST_ID = 'root'

@@ -31,7 +31,7 @@ import {
   applyRedroidDefaultContainerArgs,
   isRedroidRuntime,
   stripManagedRedroidGpuArgs,
-} from '@rebroid/android-application-core/redroid-runtime';
+} from '@rebroid/core/android/redroid-runtime';
 import { StartAndroidApplicationDto } from '../dto/start-android-application.dto';
 import { SwitchApplicationProfileDto } from '../dto/switch-application-profile.dto';
 import { UpdateAndroidApplicationDto } from '../../common/dto/update-android-application.dto';

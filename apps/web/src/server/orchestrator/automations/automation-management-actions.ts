@@ -1,6 +1,7 @@
 'use server'
 
-import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH, type AutomationYamlDraft } from '@rebroid/automation-core/yaml-draft'
+import { maxWorkflowInputValueLength, workflowInputKeyPattern } from '@rebroid/core/automation/workflow-inputs'
+import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH, type AutomationYamlDraft } from '@rebroid/core/automation/yaml-draft'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
@@ -152,7 +153,7 @@ const saveWorkflowInput = z
     yaml: z.string(),
     inputRevision: z.number().int().nonnegative().optional(),
     secretChanges: z
-      .record(z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/), z.string().min(1).max(4096).nullable())
+      .record(z.string().regex(workflowInputKeyPattern), z.string().min(1).max(maxWorkflowInputValueLength).nullable())
       .optional()
   })
   .strict()

@@ -1,10 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import {
-  externalDeviceTrustDurations,
-  type ExternalDeviceTrustDuration
-} from '@rebroid/android-application-core/android-device'
+import { externalDeviceTrustDurations, type ExternalDeviceTrustDuration } from '@rebroid/core/android/android-device'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { MutationSwitch } from '@/components/ui/mutation-switch'

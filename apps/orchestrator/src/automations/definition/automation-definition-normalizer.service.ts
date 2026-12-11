@@ -10,14 +10,14 @@ import {
   AutomationDefinitionMetadata,
   AutomationDefinitionStep,
   AutomationSwitchCase,
-} from '@rebroid/automation-core/definition';
+} from '@rebroid/core/automation/definition';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import {
   AutomationConditionService,
   type AvailableStepOutputs,
 } from '../condition/automation-condition.service';
-import { acceptsWorkflowInput } from '@rebroid/automation-core/command-registry';
-import { controlStepOutputs } from '@rebroid/automation-core/metadata';
+import { acceptsWorkflowInput } from '@rebroid/core/automation/command-registry';
+import { controlStepOutputs } from '@rebroid/core/automation/metadata';
 import {
   workflowInputDeclarations,
   workflowInputReference,

@@ -1,4 +1,4 @@
-import type { ViewerStreamMetricsV4 } from '@rebroid/android-application-core/viewer-stream'
+import type { ViewerStreamMetricsV4 } from '@rebroid/core/android/viewer-stream'
 
 /**
  * How a sample interval looked from the viewer:

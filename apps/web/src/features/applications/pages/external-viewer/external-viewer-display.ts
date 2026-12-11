@@ -1,8 +1,8 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { externalViewerDisplays } from '@/shared/contracts/external-device'
-import type { ExternalDevice, ExternalViewerDisplay } from '@/shared/contracts/external-device'
+import { externalViewerDisplays, type ExternalViewerDisplay } from '@rebroid/core/android/android-device'
+import type { ExternalDevice } from '@/shared/contracts/external-device'
 
 const storageKeyPrefix = 'rebroid.external-viewer-display.'
 const changeEvent = 'rebroid-external-viewer-display'

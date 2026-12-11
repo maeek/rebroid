@@ -1,7 +1,7 @@
 import {
   applyRedroidDefaultContainerArgs,
   redroidDefaultContainerArgs,
-} from '@rebroid/android-application-core/redroid-runtime';
+} from '@rebroid/core/android/redroid-runtime';
 
 describe('redroid-runtime utils', () => {
   it('applies only documented redroid default boot arguments', () => {

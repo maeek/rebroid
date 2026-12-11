@@ -21,7 +21,11 @@ import {
   isExternalAdbTcpEndpoint,
   isExternalAdbTcpAllowlistEntry,
   maxExternalAdbTcpEndpoints,
-} from '@rebroid/android-application-core/android-device';
+} from '@rebroid/core/android/android-device';
+import {
+  parseRuntimeQuotaHeader,
+  runtimeQuotaHeaders,
+} from '@rebroid/core/android/runtime-quota';
 import { z } from 'zod';
 import {
   ApiOpenAppQuota,
@@ -225,14 +229,14 @@ export class ExternalAndroidDevicesController {
     },
   })
   @ApiOpenAppQuota()
-  @ApiHeader({ name: 'x-rebroid-max-session-seconds', required: false })
+  @ApiHeader({ name: runtimeQuotaHeaders.maxSessionSeconds, required: false })
   @ApiOkResponse({ type: ExternalAndroidDeviceDto })
   async connect(
     @Param('id', ParseUUIDPipe) id: string,
     @Headers() headers: ActorHeaders,
     @Body() body: unknown,
     @OpenAppQuota() maxOpenDevices?: number,
-    @Headers('x-rebroid-max-session-seconds') maxSessionSeconds?: string,
+    @Headers(runtimeQuotaHeaders.maxSessionSeconds) maxSessionSeconds?: string,
   ) {
     const input = z
       .strictObject({
@@ -241,21 +245,15 @@ export class ExternalAndroidDevicesController {
       .safeParse(body ?? {});
     if (!input.success)
       throw new BadRequestException('Invalid TCP connection address.');
-    const timeout = z.coerce
-      .number()
-      .int()
-      .min(0)
-      .max(Number.MAX_SAFE_INTEGER)
-      .optional()
-      .safeParse(maxSessionSeconds);
-    if (!timeout.success)
+    const timeout = parseRuntimeQuotaHeader(maxSessionSeconds);
+    if (timeout === null)
       throw new BadRequestException('Invalid session timeout.');
     return ExternalAndroidDeviceDto.fromEntity(
       await this.devices.connect(
         id,
         actorFrom(headers),
         maxOpenDevices,
-        timeout.data,
+        timeout,
         input.data.endpoint,
       ),
     );

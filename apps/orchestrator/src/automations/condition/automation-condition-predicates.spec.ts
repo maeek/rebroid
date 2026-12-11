@@ -1,4 +1,4 @@
-import { conditionOperators } from '@rebroid/automation-core/metadata';
+import { conditionOperators } from '@rebroid/core/automation/metadata';
 import { evaluateConditionPredicate } from './automation-condition-predicates';
 
 describe('evaluateConditionPredicate', () => {

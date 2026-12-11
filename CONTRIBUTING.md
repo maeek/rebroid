@@ -24,9 +24,13 @@ browser ──HTTPS──▶ edge (nginx)
 | `apps/ocr-sidecar`     | Python, FastAPI, PaddleOCR | Text recognition for workflows and the AI agent.                                                     |
 | `apps/gapps-patcher`   | Shell                      | Unprivileged worker that builds Google Play images.                                                  |
 | `deploy/edge`          | nginx                      | TLS termination and routing.                                                                         |
-| `packages/*`           | TypeScript                 | Shared policy cores and generated, type-only API contracts.                                          |
+| `packages/*`           | TypeScript                 | Shared code in `@rebroid/core` and generated, type-only API contracts.                               |
 
 Services authenticate to each other with a shared secret that the orchestrator generates in the `shared-secrets` volume. Browsers talk only to the edge: ordinary requests go through `web`, while viewer media, workflow event streams and terminals are routed directly to the owning service after `web` authorizes them.
+
+### Shared code
+
+`packages/core` (`@rebroid/core`) holds framework-neutral code shared by the apps, grouped into `android`, `automation` and `firewall`. Import it through public subpaths such as `@rebroid/core/automation/definition`; the package's `exports` map blocks internal modules. Type checks, the web build and the web and orchestrator tests resolve its TypeScript source through the `@rebroid/source` export condition, so they need no package build. Node service builds, the display sidecar and firewall agent tests, and the images run its compiled `dist`, which `pnpm build` produces first.
 
 ### Console design
 
@@ -95,7 +99,7 @@ Run the owning workspace's tests first, then the full gate for shared or cross-a
 pnpm --filter rebroid-web test
 pnpm --filter rebroid-orchestrator test
 pnpm turbo run test --filter=@rebroid/display-sidecar
-pnpm turbo run test --filter='./packages/*'
+pnpm turbo run test --filter=@rebroid/core
 pnpm check
 ```
 

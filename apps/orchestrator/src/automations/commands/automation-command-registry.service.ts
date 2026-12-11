@@ -9,7 +9,7 @@ import {
 import {
   buildCommandEditorMetadata,
   normalizeCommandOutputs,
-} from '@rebroid/automation-core/command-registry';
+} from '@rebroid/core/automation/command-registry';
 import { AndroidAutomationCommandsService } from './android-automation-commands.service';
 import { AiAutomationCommandsService } from './ai-automation-commands.service';
 import { ContainerNetworkAutomationCommandsService } from './container-network-automation-commands.service';

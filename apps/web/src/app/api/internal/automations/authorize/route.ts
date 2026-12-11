@@ -1,4 +1,5 @@
-import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/automation-core/ai-run'
+import { runtimeQuotaHeaderValues, runtimeQuotaHeaders } from '@rebroid/core/android/runtime-quota'
+import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/core/automation/ai-run'
 import { z } from 'zod'
 import { reauthorizeApiToken } from '@/server/auth/api-tokens'
 import { hasInternalSecret } from '@/server/auth/internal-secret'
@@ -6,9 +7,8 @@ import { authorizeAutomationExecution } from '@/server/automations/authorize-exe
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { logger } from '@/server/observability/logger'
 import { getRequestId } from '@/server/observability/request-id'
-import { openAppQuotaHeaders } from '@/server/orchestrator/applications/open-app-quota'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
-import type { AutomationDefinition } from '@rebroid/automation-core/definition'
+import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 const inputSchema = z
   .object({
@@ -42,12 +42,9 @@ export const POST = async (request: Request) => {
       status: 204,
       headers: {
         'x-request-id': requestId,
-        'x-rebroid-max-open-apps': 'unlimited',
-        ...openAppQuotaHeaders(maxOpenApps),
+        [runtimeQuotaHeaders.maxOpenApps]: 'unlimited',
+        ...runtimeQuotaHeaderValues({ maxOpenApps, maxSessionSeconds }),
         'x-rebroid-allow-broad-egress': String(canUseInternet),
-        ...(maxSessionSeconds != null && {
-          'x-rebroid-max-session-seconds': String(Math.min(Math.ceil(maxSessionSeconds), Number.MAX_SAFE_INTEGER))
-        }),
         ...(defaultAiCapabilities === undefined
           ? {}
           : { [AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER]: defaultAiCapabilities.join(',') })

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { createFirewallAgentConfig } from "./config";
-import type { FirewallPolicy } from "@rebroid/firewall-policy-core/policy";
+import type { FirewallPolicy } from "@rebroid/core/firewall/policy";
 import type { FirewallAdapter } from "./firewall";
 import {
   FirewallPolicyCommands,

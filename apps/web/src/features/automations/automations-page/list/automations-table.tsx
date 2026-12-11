@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import { parseAutomationGridSort } from '@rebroid/automation-core/grid-sort'
+import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort'
 import { IconActivityHeartbeat, IconPlayerPlay, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -32,7 +32,7 @@ import type {
   WorkflowDeviceName
 } from '@/shared/contracts/automation'
 import type { DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
-import type { AutomationTag } from '@rebroid/automation-core/definition'
+import type { AutomationTag } from '@rebroid/core/automation/definition'
 import type { ColumnDef } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 

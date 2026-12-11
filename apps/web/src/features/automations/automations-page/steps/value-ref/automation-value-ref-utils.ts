@@ -1,4 +1,4 @@
-import { operatorLabels, operatorsForType, runContextOutputs, unaryOperators } from '@rebroid/automation-core/metadata'
+import { operatorLabels, operatorsForType, runContextOutputs, unaryOperators } from '@rebroid/core/automation/metadata'
 import type {
   AutomationReferenceOption,
   AutomationStepReferenceOption,
@@ -9,7 +9,7 @@ import type {
   AutomationCommandOutput,
   AutomationValueRef,
   AutomationValueType
-} from '@rebroid/automation-core/definition'
+} from '@rebroid/core/automation/definition'
 
 export const referenceOptionId = (value: AutomationValueRef) => {
   if (value.source === 'runContext') return `context:${value.key}`

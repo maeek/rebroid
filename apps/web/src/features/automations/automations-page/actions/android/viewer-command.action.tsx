@@ -1,7 +1,7 @@
 import { SelectField } from '../shared/action-fields'
 import { normalizeStringInput, stringInputValue } from '../shared/input-values'
 import type { AutomationActionDefinition } from '../automation-action-definition'
-import type { ViewerCommand } from '@rebroid/android-application-core/viewer-control'
+import type { ViewerCommand } from '@rebroid/core/android/viewer-control'
 
 const controls = {
   back: 'Go back',

@@ -1,4 +1,4 @@
-import { androidApplicationResourceLimits } from '@rebroid/android-application-core/redroid-runtime'
+import { androidApplicationResourceLimits } from '@rebroid/core/android/redroid-runtime'
 import { FormField } from '@/components/ui/form-field'
 import { NumberSliderField } from '@/components/ui/number-slider-field'
 import { HostResourceTotal } from '@/shared/ui/platform/host-resource-total'

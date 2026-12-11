@@ -8,7 +8,7 @@ import {
   allowsBroadInternetAccess,
   normalizeIpv4Cidr,
   parseAllowCidrs,
-} from '@rebroid/firewall-policy-core/policy';
+} from '@rebroid/core/firewall/policy';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';

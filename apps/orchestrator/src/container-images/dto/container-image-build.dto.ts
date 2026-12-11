@@ -15,7 +15,7 @@ import {
   type RuntimeImageGmsMode,
   type RuntimeImageKind,
   type RuntimeImageSignatureSpoofing,
-} from '@rebroid/android-application-core/redroid-runtime';
+} from '@rebroid/core/android/redroid-runtime';
 
 import { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
 import {

@@ -1,4 +1,4 @@
-import { AUTOMATION_AI_RUN_MAX_TIMEOUT_MS } from '@rebroid/automation-core/ai-run'
+import { AUTOMATION_AI_RUN_MAX_TIMEOUT_MS } from '@rebroid/core/automation/ai-run'
 import { isActiveRunStatus, terminalEventStatus } from '@/shared/model/automation-run-status'
 import type { AutomationRun, AutomationRunEvent } from '@/shared/contracts/automation'
 

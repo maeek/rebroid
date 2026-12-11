@@ -10,7 +10,7 @@ import {
   valueRefLabel
 } from './automation-value-ref-utils'
 import type { AutomationStepReferenceOption } from './automation-value-ref-constants'
-import type { AutomationValueRef } from '@rebroid/automation-core/definition'
+import type { AutomationValueRef } from '@rebroid/core/automation/definition'
 
 export function AutomationReferencePicker({
   id,

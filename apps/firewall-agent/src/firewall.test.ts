@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   validatePolicy,
   type FirewallPolicy,
-} from "@rebroid/firewall-policy-core/policy";
+} from "@rebroid/core/firewall/policy";
 import { IptablesAdapter, type FirewallCommandRunner } from "./firewall";
 import {
   mkdtempSync,

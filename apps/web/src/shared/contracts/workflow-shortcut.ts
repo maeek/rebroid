@@ -1,3 +1,8 @@
+import {
+  isWorkflowInputKey,
+  maxWorkflowInputs,
+  maxWorkflowInputValueLength
+} from '@rebroid/core/automation/workflow-inputs'
 import { z } from 'zod'
 import type { RunnableAutomationOption } from './automation'
 
@@ -19,14 +24,8 @@ const profile = z.discriminatedUnion('binding', [
 ])
 
 const inputValues = z
-  .record(
-    z
-      .string()
-      .regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/)
-      .refine(key => !Object.hasOwn(Object.prototype, key)),
-    z.string().min(1).max(4096)
-  )
-  .refine(values => Object.keys(values).length <= 32)
+  .record(z.string().refine(isWorkflowInputKey), z.string().min(1).max(maxWorkflowInputValueLength))
+  .refine(values => Object.keys(values).length <= maxWorkflowInputs)
 export const reviewedShortcutInputs = z.strictObject({
   inputRevision: z.int().nonnegative(),
   attachmentId: resourceId.optional(),

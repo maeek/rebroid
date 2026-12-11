@@ -5,17 +5,18 @@ import {
   acceptsWorkflowInput,
   actionInputBinding,
   actionInputBindingType
-} from '@rebroid/automation-core/command-registry'
+} from '@rebroid/core/automation/command-registry'
+import { maxWorkflowInputs } from '@rebroid/core/automation/workflow-inputs'
 import { IconLink, IconLock, IconPlus, IconUnlink, IconVariable } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import { maxWorkflowInputs, workflowInputKey } from './workflow-input-key'
+import { workflowInputKey } from './workflow-input-key'
 import { WorkflowVariableChip } from './workflow-variable-chip'
 import type { AutomationStepReferenceOption } from './automation-value-ref-constants'
 import type { AutomationCommand } from '@/shared/contracts/automation'
-import type { WorkflowInputDeclaration } from '@rebroid/automation-core/definition'
+import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 
 export const WorkflowInputDeclarationsContext = createContext<WorkflowInputDeclaration[]>([])
 

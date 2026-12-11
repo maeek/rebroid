@@ -1,9 +1,5 @@
-import type { ViewerEffectiveProfile } from "@rebroid/android-application-core/viewer-stream";
+import type { ViewerEffectiveProfile } from "@rebroid/core/android/viewer-stream";
 import type { ViewerConfig, ViewerElements } from "./types.js";
-
-export const keyboardEventMessageType = "rebroid-viewer-keyboard-event";
-export const keyboardCaptureMessageType = "rebroid-viewer-keyboard-capture";
-export const viewerControlMessageType = "rebroid-viewer-control-event";
 
 export const displayRequestPath = (path: string) =>
   typeof location !== "undefined" &&

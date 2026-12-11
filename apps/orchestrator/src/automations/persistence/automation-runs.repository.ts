@@ -1,4 +1,4 @@
-import { parseAutomationGridSort } from '@rebroid/automation-core/grid-sort';
+import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort';
 import type { WorkflowRunHistoryQueryDto } from '../dto/automation-run.dto';
 import { readApiRunReceipt, type ApiRunGrant } from './api-run-receipt';
 import { Injectable } from '@nestjs/common';

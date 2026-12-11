@@ -26,7 +26,8 @@ import { WebhookExpiryField, WebhookMethodField } from './method-field'
 import { useWebhookActions, type WebhookMenuAction } from './use-webhook-actions'
 import { WebhookChangeDialog, WebhookUrlDialog, type Issued } from './webhook-action-dialogs'
 import { webhookHref } from './webhook-href'
-import type { WebhookEndpoint, WebhookMethod } from '@/shared/contracts/webhooks'
+import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
+import type { WebhookMethod } from '@rebroid/core/automation/webhook'
 
 export function CreateWebhookDialog({
   disabled = false,

@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream';
 import type { DockerImageBuildRequest } from '../../docker/contracts/docker-image-runtime.port';
-import { supportedGappsAndroidVersions } from '../dto/gapps-build.dto';
+import { supportedGappsAndroidVersions } from '@rebroid/core/android/redroid-runtime';
 import type { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
 import { requiredRuntimeImageLabels } from '../utils/container-image-dockerfile-labels';
 import type { ContainerImageBuildJobService } from './container-image-build-job.service';

@@ -1,4 +1,4 @@
-import { parseAutomationGridSort } from '@rebroid/automation-core/grid-sort'
+import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort'
 import { describe, expect, it } from 'vitest'
 import { buildAutomationGridHref } from './grid-query-utils'
 

@@ -9,7 +9,7 @@ import {
   summarizeAiRunInput
 } from './ai-run.model'
 import type { AutomationCommand } from '@/shared/contracts/automation'
-import type { AutomationDefinition } from '@rebroid/automation-core/definition'
+import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 const command = (uses: string): AutomationCommand => ({
   uses,

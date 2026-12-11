@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { parseAutomationGridSort } from '@rebroid/automation-core/grid-sort'
+import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort'
 import { IconPlus } from '@tabler/icons-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'

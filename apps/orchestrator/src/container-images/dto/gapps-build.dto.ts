@@ -1,9 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  supportedGappsAndroidVersions,
+  type SupportedGappsAndroidVersion,
+} from '@rebroid/core/android/redroid-runtime';
 import { IsIn, IsOptional, IsString, Matches } from 'class-validator';
-
-export const supportedGappsAndroidVersions = ['16', '15', '14', '13'] as const;
-export type SupportedGappsAndroidVersion =
-  (typeof supportedGappsAndroidVersions)[number];
 
 export class StartGappsBuildDto {
   @ApiProperty({ enum: supportedGappsAndroidVersions })

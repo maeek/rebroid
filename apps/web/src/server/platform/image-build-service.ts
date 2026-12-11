@@ -1,3 +1,4 @@
+import { supportedGappsAndroidVersions } from '@rebroid/core/android/redroid-runtime'
 import 'server-only'
 import { z } from 'zod'
 import { requireAdmin } from '@/server/auth/authorization'
@@ -5,7 +6,7 @@ import { orchestratorPlatformClient } from '@/server/orchestrator/platform/clien
 import { runAuditedPlatformAction } from '@/server/orchestrator/platform/platform-audit'
 import type { StartGappsBuildInput } from '@/shared/contracts/platform'
 
-export const gappsAndroidVersionSchema = z.enum(['16', '15', '14', '13'])
+export const gappsAndroidVersionSchema = z.enum(supportedGappsAndroidVersions)
 
 export const getImageBuildJob = async (id: string) => {
   await requireAdmin('api')

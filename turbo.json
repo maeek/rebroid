@@ -5,6 +5,9 @@
       "dependsOn": ["^build"],
       "outputs": [".next/**", "dist/**"]
     },
+    "rebroid-web#build": {
+      "outputs": [".next/**"]
+    },
     "dev": {
       "cache": false,
       "persistent": true,
@@ -23,22 +26,13 @@
       "outputs": []
     },
     "test": {
-      "dependsOn": ["^build"],
       "outputs": ["coverage/**"]
     },
-    "@rebroid/android-application-core#test": {
-      "dependsOn": ["^build", "build"],
-      "outputs": []
-    },
-    "@rebroid/automation-core#test": {
-      "dependsOn": ["^build", "build"],
+    "@rebroid/core#test": {
+      "dependsOn": ["build"],
       "outputs": []
     },
     "@rebroid/display-sidecar#test": {
-      "dependsOn": ["^build", "build"],
-      "outputs": []
-    },
-    "@rebroid/firewall-policy-core#test": {
       "dependsOn": ["^build", "build"],
       "outputs": []
     },
@@ -47,7 +41,6 @@
       "outputs": []
     },
     "typecheck": {
-      "dependsOn": ["^build"],
       "outputs": []
     }
   }

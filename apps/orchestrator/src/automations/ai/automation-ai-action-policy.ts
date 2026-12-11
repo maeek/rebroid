@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { AutomationCommandOutcome } from '@rebroid/automation-core/command-registry';
+import type { AutomationCommandOutcome } from '@rebroid/core/automation/command-registry';
 import type { DeviceAgentAction } from './core/device-decision';
 import type { AutomationScreenObservation } from '../vision/automation-vision.types';
 

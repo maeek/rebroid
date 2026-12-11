@@ -1,9 +1,9 @@
+import { webhookMethods } from '@rebroid/core/automation/webhook'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getRequestId } from '@/server/observability/request-id'
 import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { enforceStreamingLimit } from '@/server/upload-proxy/streaming-upload'
-import { webhookMethods } from '@/shared/contracts/webhooks'
 
 const maxBytes = 64 * 1024
 async function deliver(request: Request, context: { params: Promise<{ capability: string }> }) {

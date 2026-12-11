@@ -13,7 +13,7 @@ import type {
   AutomationCommandEditorMetadata,
   AutomationCommandOutcome,
   AutomationCommandOutputMetadata,
-} from '@rebroid/automation-core/command-registry';
+} from '@rebroid/core/automation/command-registry';
 
 export interface AutomationCommandContext {
   app: AndroidAutomationApplication;

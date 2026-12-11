@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useReducer, useRef } from 'react'
 import { buildYaml, type AutomationFormState } from './builder-utils'
-import type { WorkflowInputDeclaration } from '@rebroid/automation-core/definition'
+import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 
 // Undo and redo need pending writes in memory. A symbol keeps them out of serialized snapshots.
 const pendingSecrets = Symbol('pending workflow secrets')

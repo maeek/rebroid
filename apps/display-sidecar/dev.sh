@@ -80,13 +80,13 @@ if [ "${1:-}" = "--external-adb" ]; then
     echo 'Set EXTERNAL_ADB_BROKER_SECRET to at least 32 characters in apps/orchestrator/.env.' >&2
     exit 1
   fi
-  corepack pnpm --filter @rebroid/android-application-core build
+  corepack pnpm --filter @rebroid/core build
   corepack pnpm build
   start_broker "${EXTERNAL_ADB_DEV_PORT:-${broker_port:-8001}}"
 fi
 
 if [ -n "$broker_port" ] && [ "${#broker_secret}" -ge 32 ]; then
-  corepack pnpm --filter @rebroid/android-application-core build
+  corepack pnpm --filter @rebroid/core build
 fi
 corepack pnpm build
 

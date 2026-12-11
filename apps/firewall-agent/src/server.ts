@@ -5,7 +5,7 @@ import {
   isFirewallApplicationId,
   validatePolicies,
   validatePolicy,
-} from "@rebroid/firewall-policy-core/policy";
+} from "@rebroid/core/firewall/policy";
 import {
   firewallRecoveryPendingMessage,
   FirewallPolicyRecoveryPendingError,

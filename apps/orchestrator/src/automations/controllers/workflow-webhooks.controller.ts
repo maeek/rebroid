@@ -101,7 +101,7 @@ const describeSchema = (schema: z.ZodType) =>
   z.toJSONSchema(schema, {
     target: 'openapi-3.0',
     unrepresentable: 'throw',
-  }) as import('@nestjs/swagger/dist/interfaces/open-api-spec.interface').SchemaObject;
+  }) as import('@nestjs/swagger').SchemaObject;
 
 const keyUnavailableResponse = {
   schema: describeSchema(

@@ -138,6 +138,10 @@ export type ExternalDesktopMode = (typeof externalDesktopModes)[number];
 export const externalExtraDisplays = ["samsung-dex", "second"] as const;
 export type ExternalExtraDisplay = (typeof externalExtraDisplays)[number];
 
+/** Displays a viewer can show: the phone screen, Samsung DeX or a second display. */
+export const externalViewerDisplays = ["phone", "dex", "second"] as const;
+export type ExternalViewerDisplay = (typeof externalViewerDisplays)[number];
+
 /**
  * What a device reported the last time it was verified. It is kept while the
  * device is disconnected, so the console can describe the device.

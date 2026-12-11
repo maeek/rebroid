@@ -12,7 +12,7 @@ import type { OpenAiResponsesHistory } from '../../common/openai-responses';
 import {
   AUTOMATION_DRAFT_TIMEOUT_MS,
   type AutomationYamlDraftStreamEvent,
-} from '@rebroid/automation-core/yaml-draft';
+} from '@rebroid/core/automation/yaml-draft';
 import { DraftAutomationYamlDto } from '../dto/automation.dto';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';

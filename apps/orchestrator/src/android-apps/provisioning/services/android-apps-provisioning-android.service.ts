@@ -34,7 +34,7 @@ import { AndroidAppsLogService } from '../../common/services/android-apps-log.se
 import { AndroidAppsTcpAdbService } from '../../common/services/android-apps-tcp-adb.service';
 import { AndroidAppsProvisioningTrackerService } from '../../common/services/android-apps-provisioning-tracker.service';
 import { AndroidAppsViewerNetworkService } from '../../viewer/services/android-apps-viewer-network.service';
-import { isRedroidRuntime } from '@rebroid/android-application-core/redroid-runtime';
+import { isRedroidRuntime } from '@rebroid/core/android/redroid-runtime';
 import {
   androidBootDiagnosticSummary,
   androidBootProbeCommand,

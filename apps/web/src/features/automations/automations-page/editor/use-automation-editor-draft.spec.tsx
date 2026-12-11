@@ -5,7 +5,7 @@ import { buildYaml, definitionToForm } from './builder-utils'
 import { useAutomationEditorDraft } from './use-automation-editor-draft'
 import { useAutomationEditorHistory } from './use-automation-editor-history'
 import type { AutomationValidation } from '@/shared/contracts/automation'
-import type { AutomationDefinition } from '@rebroid/automation-core/definition'
+import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))

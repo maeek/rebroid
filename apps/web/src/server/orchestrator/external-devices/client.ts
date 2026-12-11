@@ -1,5 +1,5 @@
+import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
 import 'server-only'
-import { openAppQuotaHeaders } from '../applications/open-app-quota'
 import { emptyRequest, jsonRequest } from '../request'
 import type {
   ExternalDevice,
@@ -12,15 +12,15 @@ import type {
   ExternalTcpPolicy,
   ExternalUsbCandidate,
   ExternalVerificationInstructions,
-  ExternalViewerDisplay,
   ExternalViewerSession,
   ExternalViewerTarget
 } from '@/shared/contracts/external-device'
 import type {
+  ExternalViewerDisplay,
   ExternalWirelessPairing,
   ExternalWirelessPairingResult,
   ExternalDeviceVerificationProof
-} from '@rebroid/android-application-core/android-device'
+} from '@rebroid/core/android/android-device'
 
 interface Actor {
   userId: string
@@ -79,12 +79,7 @@ export const externalDeviceClient = {
     jsonRequest<ExternalDevice>(`${path(id)}/${action}`, 'POST', endpoint ? { endpoint } : {}, {
       headers: {
         ...headersFor(actor),
-        ...openAppQuotaHeaders(quotas?.maxOpenApps),
-        ...(quotas?.maxSessionSeconds != null && {
-          'x-rebroid-max-session-seconds': String(
-            Math.min(Math.ceil(quotas.maxSessionSeconds), Number.MAX_SAFE_INTEGER)
-          )
-        })
+        ...runtimeQuotaHeaderValues(quotas ?? {})
       }
     }),
   instructions: (id: string, attemptId: string, actor: Actor) =>

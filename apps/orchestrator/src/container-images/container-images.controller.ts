@@ -38,8 +38,8 @@ import { ContainerImageRecipeService } from './services/container-image-recipe.s
 import {
   GappsBuildPresetsResponseDto,
   StartGappsBuildDto,
-  supportedGappsAndroidVersions,
 } from './dto/gapps-build.dto';
+import { supportedGappsAndroidVersions } from '@rebroid/core/android/redroid-runtime';
 import { ContainerImageGappsBuilderService } from './services/container-image-gapps-builder.service';
 import { ContainerImageGappsPresetService } from './services/container-image-gapps-preset.service';
 import { ContainerImagePullService } from './services/container-image-pull.service';

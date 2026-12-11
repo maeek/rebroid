@@ -1,4 +1,4 @@
-import type { AutomationCommandOutcome } from '@rebroid/automation-core/command-registry';
+import type { AutomationCommandOutcome } from '@rebroid/core/automation/command-registry';
 
 export class AutomationCommandFailure extends Error {
   constructor(

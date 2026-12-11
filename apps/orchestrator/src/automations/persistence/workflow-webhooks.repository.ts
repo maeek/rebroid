@@ -19,10 +19,12 @@ import { loadWorkflowKeyring } from '../../database/workflow-keyring';
 import type { Automation } from '../entities/automation.entity';
 import { SerialQueue } from '../../common/serial-queue';
 import {
-  hashWebhookValue,
-  workflowReviewConflict,
   webhookMethods,
   type WebhookMethod,
+} from '@rebroid/core/automation/webhook';
+import {
+  hashWebhookValue,
+  workflowReviewConflict,
   type WebhookSettings,
   listenerConfig,
   type StoredListener,

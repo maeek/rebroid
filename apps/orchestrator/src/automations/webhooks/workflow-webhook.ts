@@ -1,15 +1,13 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { createHash, createHmac } from 'node:crypto';
+import { webhookMethods } from '@rebroid/core/automation/webhook';
+import {
+  maxWorkflowInputs,
+  maxWorkflowInputValueLength,
+  workflowInputKeyPattern,
+} from '@rebroid/core/automation/workflow-inputs';
 import { z } from 'zod';
 
-export const webhookMethods = [
-  'GET',
-  'POST',
-  'PUT',
-  'PATCH',
-  'DELETE',
-] as const;
-export type WebhookMethod = (typeof webhookMethods)[number];
 export const allowedMethodsSchema = z
   .array(z.enum(webhookMethods))
   .min(1)
@@ -29,13 +27,16 @@ const pointer = z
   .string()
   .max(512)
   .regex(/^(?:\/(?:[^~/]|~[01])*)*$/);
-const inputKey = z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/);
+const inputKey = z.string().regex(workflowInputKeyPattern);
 const valuesSchema = z
-  .record(inputKey, z.string().max(4096))
-  .refine((v) => Object.keys(v).length <= 32);
+  .record(inputKey, z.string().max(maxWorkflowInputValueLength))
+  .refine((v) => Object.keys(v).length <= maxWorkflowInputs);
 const changesSchema = z
-  .record(inputKey, z.string().min(1).max(4096).nullable())
-  .refine((v) => Object.keys(v).length <= 32);
+  .record(
+    inputKey,
+    z.string().min(1).max(maxWorkflowInputValueLength).nullable(),
+  )
+  .refine((v) => Object.keys(v).length <= maxWorkflowInputs);
 const workflowRevision = z.int().nonnegative();
 export const workflowReviewConflict = () =>
   new ConflictException({

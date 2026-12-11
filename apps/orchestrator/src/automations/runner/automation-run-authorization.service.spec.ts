@@ -1,4 +1,4 @@
-import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/automation-core/ai-run';
+import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/core/automation/ai-run';
 import { ConfigService } from '@nestjs/config';
 import { AutomationRunAuthorizationService } from './automation-run-authorization.service';
 

@@ -1,5 +1,5 @@
 import { createWorkflowWebhookSchema } from '../create-workflow-webhook-schema';
-import { managedAndroidDeviceKind } from '@rebroid/android-application-core/android-device';
+import { managedAndroidDeviceKind } from '@rebroid/core/android/android-device';
 import { MigrationInterface, QueryRunner, Table, TableIndex } from 'typeorm';
 import {
   createdAtColumn,

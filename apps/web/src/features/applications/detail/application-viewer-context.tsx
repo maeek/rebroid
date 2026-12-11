@@ -26,7 +26,7 @@ import type { ViewerSettings } from '@/features/applications/viewer/settings/vie
 import type { ApplicationDetailRefresh } from '@/shared/contracts/application'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import type { PermissionMap } from '@/shared/permissions/permissions'
-import type { ViewerFrameObservation } from '@rebroid/android-application-core/viewer-stream'
+import type { ViewerFrameObservation } from '@rebroid/core/android/viewer-stream'
 
 type ApplicationViewerContextValue = {
   app?: AppDefinition
