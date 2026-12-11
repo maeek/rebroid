@@ -2,7 +2,7 @@ import {
   modelRoles,
   type AutomationAiProviderModel,
   type AutomationAiProviderModelRole,
-} from './contracts/ai-provider';
+} from '../ai-provider/contracts/ai-provider';
 
 export const normalizeDefaultModel = (models: AutomationAiProviderModel[]) => {
   const defaultByRole = new Map<AutomationAiProviderModelRole, number>();

@@ -302,6 +302,15 @@ export class InitializeSqliteSchema1800000009000 implements MigrationInterface {
           { name: 'dataJson', type: 'text', default: "'{}'" },
           createdAtColumn,
         ],
+        foreignKeys: [
+          {
+            name: 'automation_run_events_run_fk',
+            columnNames: ['runId'],
+            referencedTableName: 'automation_runs',
+            referencedColumnNames: ['id'],
+            onDelete: 'CASCADE',
+          },
+        ],
       }),
     );
 
@@ -327,6 +336,15 @@ export class InitializeSqliteSchema1800000009000 implements MigrationInterface {
           { name: 'nextRunAt', type: 'datetime', isNullable: true },
           { name: 'lastEnqueueError', type: 'text', isNullable: true },
           ...timestampColumns,
+        ],
+        foreignKeys: [
+          {
+            name: 'automation_triggers_automation_fk',
+            columnNames: ['automationId'],
+            referencedTableName: 'automations',
+            referencedColumnNames: ['id'],
+            onDelete: 'CASCADE',
+          },
         ],
       }),
     );
@@ -357,7 +375,7 @@ export class InitializeSqliteSchema1800000009000 implements MigrationInterface {
     await queryRunner.query(
       `CREATE INDEX automation_runs_retention_idx ON automation_runs
        (strftime('%Y-%m-%d %H:%M:%f', COALESCE(completedAt, updatedAt)))
-       WHERE status IN ('success', 'failed', 'canceled') AND automationId NOT LIKE 'ephemeral-ai-%'`,
+       WHERE status IN ('success', 'failed', 'canceled')`,
     );
     await queryRunner.query(
       `CREATE INDEX automation_runs_owner_target_kind_created_idx ON automation_runs
@@ -499,6 +517,14 @@ export class InitializeSqliteSchema1800000009000 implements MigrationInterface {
         new TableIndex({
           name: 'automation_triggers_owner_automation_idx',
           columnNames: ['ownerUserId', 'automationId'],
+        }),
+      ],
+      [
+        'automation_triggers',
+        new TableIndex({
+          // Workflow deletion cascades to its triggers through this key.
+          name: 'automation_triggers_automation_idx',
+          columnNames: ['automationId'],
         }),
       ],
       [

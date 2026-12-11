@@ -56,8 +56,14 @@ async function provisionFile(file: string, manager: EntityManager) {
   }
 }
 
+/**
+ * Loads the keyring file once. The environment keyring takes precedence, and a
+ * missing file is provisioned only while no encrypted data exists.
+ */
 export async function loadWorkflowKeyring(manager: EntityManager) {
   if (process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS) return;
+  // Keys held since startup stay valid even if the file later becomes unreadable.
+  if (fileKeyring) return;
   const file =
     process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE ||
     (process.env.NODE_ENV === 'development'

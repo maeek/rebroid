@@ -17,7 +17,7 @@ import {
 } from './utils/ai-provider-health.utils';
 import { OrchestratorSettingsStore } from './orchestrator-settings-store';
 import type { AutomationAiProviderModelDownloadDto } from './dto/automation-ai-provider-download.dto';
-import { downloadOllamaModel } from './ollama-model-download';
+import { downloadOllamaModel } from '../ai-provider/ollama-model-download';
 
 type ActiveDownload = {
   endpoint: string;

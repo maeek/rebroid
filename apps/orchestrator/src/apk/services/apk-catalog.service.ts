@@ -29,6 +29,7 @@ import {
   ApkBlockPolicyService,
   isAndroidPackageName,
 } from './apk-block-policy.service';
+import { errorBody } from '../../common/errors/error-body';
 
 type PolicyInput = Pick<UploadedApk, 'filePath' | 'sha256' | 'packageName'>;
 type UploadDestination = { ownerUserId: string | null; isShared: boolean };
@@ -112,10 +113,12 @@ export class ApkCatalogService implements ApkCatalogPort {
       this.googlePlayServicesAnalyzer.analyze(filePath),
     ]);
     if (destination.isShared && !isAndroidPackageName(metadata.packageName)) {
-      throw new ConflictException({
-        code: 'apk_package_unavailable',
-        message: 'A shared APK must have an identifiable Android package.',
-      });
+      throw new ConflictException(
+        errorBody(
+          'apk_package_unavailable',
+          'A shared APK must have an identifiable Android package.',
+        ),
+      );
     }
     await this.policy.assertAllowed(sha256, metadata.packageName, () =>
       this.iconExtractor.extractPackageNameFromFile(filePath),

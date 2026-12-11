@@ -2,9 +2,15 @@ import { ConfigService } from '@nestjs/config';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type { NetworkPolicyTarget } from '../../android-apps/contracts/android-apps-runtime-inventory.port';
 import type { DockerNetworkRuntimePort } from '../../docker/contracts/docker-network-runtime.port';
-import type { DockerSidecarPort } from '../../docker/contracts/docker-sidecar.port';
-import { FirewallAgentClientService } from './firewall-agent-client.service';
-import { NetworkPolicyService } from './network-policy.service';
+import type { DockerSidecarNetworkPort as DockerSidecarPort } from '../../docker/contracts/docker-sidecar-network.port';
+import {
+  FirewallAgentClientService,
+  FirewallAgentStaleError,
+} from './firewall-agent-client.service';
+import {
+  FirewallReconciliationSupersededError,
+  NetworkPolicyService,
+} from './network-policy.service';
 import type { NetworkPolicyRuntimeService } from './network-policy-runtime.service';
 
 describe('disabled firewall policy enforcement', () => {
@@ -101,5 +107,113 @@ describe('manual firewall reconciliation completeness', () => {
     observeStartupRuntime.mockResolvedValue({ state: 'inactive' });
     await service.reconcile([app('stopped')], 123);
     expect(agent.reconcile).toHaveBeenCalledWith([], 123);
+  });
+});
+
+describe('stale firewall agent responses', () => {
+  const app: NetworkPolicyTarget = {
+    id: 'app-1',
+    containerId: 'container-1',
+    networkName: 'network-1',
+    networkPolicyEnabled: true,
+    networkPolicyAllowCidrs: '[]',
+    networkPolicyRevision: 2,
+  };
+
+  const setup = () => {
+    const agent = {
+      reconcile: jest.fn(),
+      apply: jest.fn(),
+      refresh: jest.fn(),
+      remove: jest.fn(),
+    };
+    const runtimes = {
+      observeStartupRuntime: jest
+        .fn()
+        .mockResolvedValue({ state: 'live', address: '10.1.0.2' }),
+      getContainerIp: jest.fn().mockResolvedValue('10.1.0.2'),
+    };
+    const service = new NetworkPolicyService(
+      { get: () => [] } as unknown as ConfigService,
+      runtimes as unknown as NetworkPolicyRuntimeService,
+      {
+        getOrchestratorIp: async () => null,
+        getNetworkGateway: async () => null,
+      } as unknown as DockerNetworkRuntimePort,
+      { getSidecarIp: async () => null } as unknown as DockerSidecarPort,
+      agent as unknown as FirewallAgentClientService,
+      {
+        isEnabled: () => true,
+        assertEnabled: () => undefined,
+      } as unknown as FeatureFlagsService,
+    );
+    return { service, agent };
+  };
+
+  it('reports a superseded application policy without removing rules', async () => {
+    const { service, agent } = setup();
+    agent.apply.mockRejectedValue(new FirewallAgentStaleError());
+
+    await expect(service.apply(app, 100)).resolves.toEqual({
+      status: 'error',
+      message: expect.stringContaining('newer network policy'),
+      stale: true,
+    });
+    expect(agent.remove).not.toHaveBeenCalled();
+  });
+
+  it('reports a stale viewer refresh the same way', async () => {
+    const { service, agent } = setup();
+    agent.refresh.mockRejectedValue(new FirewallAgentStaleError());
+
+    await expect(service.refreshViewerPolicy(app)).resolves.toMatchObject({
+      status: 'error',
+      stale: true,
+    });
+  });
+
+  it('keeps other agent failures distinct from stale ones', async () => {
+    const { service, agent } = setup();
+    agent.apply.mockRejectedValue(new Error('agent down'));
+
+    const result = await service.apply(app, 100);
+    expect(result).toEqual({ status: 'error', message: 'agent down' });
+  });
+
+  it('treats a superseded snapshot as changing nothing and skips per-app writes', async () => {
+    const { service, agent } = setup();
+    agent.reconcile.mockRejectedValue(new FirewallAgentStaleError());
+
+    await expect(service.reconcile([app], 100)).rejects.toBeInstanceOf(
+      FirewallReconciliationSupersededError,
+    );
+    expect(agent.apply).not.toHaveBeenCalled();
+    expect(agent.remove).not.toHaveBeenCalled();
+  });
+
+  it('lets startup restore retry a superseded snapshot with a fresh inventory', async () => {
+    const { service, agent } = setup();
+    agent.reconcile.mockRejectedValue(new FirewallAgentStaleError());
+
+    await expect(
+      service.restoreAtStartup([{ ...app, containerId: 'container-1' }], 100),
+    ).resolves.toMatchObject({
+      complete: false,
+      superseded: true,
+      unverified: [expect.objectContaining({ id: 'app-1' })],
+    });
+    expect(agent.apply).not.toHaveBeenCalled();
+  });
+
+  it('still falls back to per-app writes when the snapshot fails otherwise', async () => {
+    const { service, agent } = setup();
+    agent.reconcile.mockRejectedValue(new Error('agent down'));
+    agent.apply.mockResolvedValue({ status: 'applied' });
+
+    await expect(service.reconcile([app], 100)).rejects.toThrow('incomplete');
+    expect(agent.apply).toHaveBeenCalledWith(
+      'app-1',
+      expect.objectContaining({ generation: 100, revision: 2 }),
+    );
   });
 });

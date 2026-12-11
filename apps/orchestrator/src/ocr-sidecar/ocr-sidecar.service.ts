@@ -1,12 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   readBoundedResponseBody,
   ResponseBodyLimitError,
 } from '../common/bounded-response-body';
 import { waitForOperation } from '../common/wait-for-operation';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
-import { OrchestratorSettingsStore } from '../settings/orchestrator-settings-store';
-import type { OcrServiceSettingsDto } from '../settings/dto/orchestrator-settings.dto';
+import {
+  OCR_SERVICE_SETTINGS,
+  type OcrServiceSettings,
+  type OcrServiceSettingsReader,
+} from '../settings/contracts/settings-ports';
 import {
   ocrErrorMessage,
   ocrErrorSchema,
@@ -23,7 +26,7 @@ import {
 const maxReadinessResponseBytes = 16 * 1024;
 const maxRecognitionResponseBytes = 2 * 1024 * 1024;
 
-type Settings = OcrServiceSettingsDto;
+type Settings = OcrServiceSettings;
 type Connection =
   | { status: 'disabled' }
   | { status: 'unavailable'; message: string; settings?: Settings }
@@ -69,7 +72,8 @@ interface HttpExchange {
 @Injectable()
 export class OcrSidecarService {
   constructor(
-    private readonly settingsStore: OrchestratorSettingsStore,
+    @Inject(OCR_SERVICE_SETTINGS)
+    private readonly settings: OcrServiceSettingsReader,
     private readonly features: FeatureFlagsService,
   ) {}
 
@@ -230,9 +234,7 @@ export class OcrSidecarService {
   private async connection(): Promise<Connection> {
     if (!this.features.isEnabled('feature.ocr')) return { status: 'disabled' };
     try {
-      const {
-        services: { ocr },
-      } = await this.settingsStore.getStoredSettings();
+      const ocr = await this.settings.readOcrServiceSettings();
       if (!ocr.endpoint) {
         return {
           status: 'unavailable',

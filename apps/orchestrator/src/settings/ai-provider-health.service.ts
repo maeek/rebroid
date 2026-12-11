@@ -6,17 +6,17 @@ import {
   isOfficialOpenAiProvider,
   modelSupportsTools,
   providerModelsEndpoint,
-} from '../common/ai-provider-request';
+} from '../ai-provider/ai-provider-request';
 import {
   consumeChatCompletionStream,
   providerStreamFormat,
-} from '../common/ai-provider-stream';
+} from '../ai-provider/ai-provider-stream';
 import { parseProviderRemoteModels } from './ai-provider-remote-models';
 import type {
   AutomationAiProvider,
   AutomationAiProviderModel,
   AutomationAiProviderModelRole,
-} from './contracts/ai-provider';
+} from '../ai-provider/contracts/ai-provider';
 import type {
   AutomationAiProviderHealthDto,
   AutomationAiProviderRemoteModelDto,
@@ -26,7 +26,7 @@ import {
   readProviderJson,
   providerRequestHeaders,
   readBoundedProviderText,
-} from '../common/ai-provider-http';
+} from '../ai-provider/ai-provider-http';
 import { MetricsService } from '../metrics/metrics.service';
 import {
   aiProviderErrorMessage,

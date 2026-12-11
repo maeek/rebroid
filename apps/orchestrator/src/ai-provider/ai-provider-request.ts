@@ -1,4 +1,4 @@
-import { asRecord } from './object-record';
+import { asRecord } from '../common/object-record';
 import {
   providerRequestHeaders,
   withProviderResponse,
@@ -9,7 +9,7 @@ import type {
   AutomationAiProviderModel,
   AutomationAiProviderProtocol,
   AutomationAiProviderServerFlavor,
-} from '../settings/contracts/ai-provider';
+} from './contracts/ai-provider';
 
 export interface ChatToolCall {
   id: string;

@@ -1,4 +1,4 @@
-import type { AutomationAiProvider } from './contracts/ai-provider';
+import type { AutomationAiProvider } from '../ai-provider/contracts/ai-provider';
 
 export const MASKED_API_KEY = '********';
 

@@ -1,5 +1,5 @@
 import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image-runtime.port';
-import type { SettingsService } from '../../settings/settings.service';
+import type { ContainerImageRegistrySettings } from '../../settings/contracts/settings-ports';
 import { ContainerImagePullService } from './container-image-pull.service';
 
 it('shares active pulls and reports the last Docker phase until registration finishes', async () => {
@@ -17,7 +17,7 @@ it('shares active pulls and reports the last Docker phase until registration fin
     { pullImage } as unknown as DockerImageRuntimePort,
     {
       getSettings: () => Promise.resolve({ dockerImageRegistry: 'docker.io' }),
-    } as unknown as SettingsService,
+    } satisfies ContainerImageRegistrySettings,
   );
 
   const first = await service.start('docker.io/library/alpine:3');

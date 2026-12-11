@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { nextCronRun } from '../../common/cron-schedule';
 import { getErrorMessage } from '../../common/error-message';
+import { publicFailureMessage } from '../../common/errors/public-failure-message';
 import { ScheduledTaskLastStatus } from '../entities/scheduled-task.entity';
 import { requireScheduledTaskPayload } from '../persistence/scheduled-task-payload';
 import { ScheduledTasksRepository } from '../persistence/scheduled-tasks.repository';
@@ -66,8 +67,10 @@ export class ScheduledTaskRunnerService {
         );
       } catch (error) {
         lastStatus = ScheduledTaskLastStatus.Failed;
-        lastError = getErrorMessage(error);
-        this.logger.warn(`Scheduled task "${task.name}" failed: ${lastError}`);
+        lastError = publicFailureMessage(error);
+        this.logger.warn(
+          `Scheduled task "${task.name}" (${task.id}) failed: ${getErrorMessage(error)}`,
+        );
       }
       await this.tasks.recordRunResult(id, {
         lastStatus,

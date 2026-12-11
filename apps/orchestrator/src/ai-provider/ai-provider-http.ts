@@ -1,7 +1,7 @@
 import {
   readBoundedResponseBody,
   ResponseBodyLimitError,
-} from './bounded-response-body';
+} from '../common/bounded-response-body';
 
 interface AiProviderHttpCredentials {
   apiKey?: string | null;

@@ -1,7 +1,8 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import type { ExternalDeviceTrustPolicy } from '@rebroid/core/android/android-device';
 import type { DockerOperationLimits } from '../docker/contracts/docker-operation-limits';
-import type { AutomationAiProviderModelRole } from './contracts/ai-provider';
+import { asRecord } from '../common/object-record';
+import type { AutomationAiProviderModelRole } from '../ai-provider/contracts/ai-provider';
 import { AiProviderSettingsService } from './ai-provider-settings.service';
 import { OrchestratorSettingsDto } from './dto/orchestrator-settings.dto';
 import { OrchestratorSettingsStore } from './orchestrator-settings-store';
@@ -88,11 +89,12 @@ export class SettingsService {
   subscribeDiagnosticInputs(listener: () => void) {
     let previous: string | undefined;
     return this.store.subscribe(({ services, featureFlags }) => {
+      const flags = asRecord(asRecord(featureFlags)?.values);
       const current = JSON.stringify([
         services.firewall,
         services.ocr,
-        featureFlags.values['feature.firewall'],
-        featureFlags.values['feature.ocr'],
+        flags?.['feature.firewall'],
+        flags?.['feature.ocr'],
       ]);
       if (current === previous) return;
       previous = current;
@@ -140,14 +142,6 @@ export class SettingsService {
 
   listEnabledAiModelCatalog() {
     return this.aiProviders.listEnabledModelCatalog();
-  }
-
-  getAiProviderForExecution(
-    providerId?: string,
-    modelId?: string,
-    role: AutomationAiProviderModelRole = 'controller',
-  ) {
-    return this.aiProviders.getProviderForExecution(providerId, modelId, role);
   }
 
   checkAiProviderHealth(

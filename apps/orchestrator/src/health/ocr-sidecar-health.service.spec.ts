@@ -15,7 +15,10 @@ const createSidecar = (
   enabled = true,
 ) =>
   new OcrSidecarService(
-    { getStoredSettings } as never,
+    {
+      readOcrServiceSettings: async () =>
+        ((await getStoredSettings()) as typeof settings).services.ocr,
+    } as never,
     { isEnabled: () => enabled } as never,
   );
 

@@ -1,5 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import type { AutomationAiProvider } from './contracts/ai-provider';
+import type { AutomationAiProvider } from '../ai-provider/contracts/ai-provider';
 import type { StoredOrchestratorSettings } from './orchestrator-settings-store';
 
 export function requireAiProvider(

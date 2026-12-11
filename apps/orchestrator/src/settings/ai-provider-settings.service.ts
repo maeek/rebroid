@@ -6,8 +6,8 @@ import {
 import { text } from './ai-provider-values';
 import { replaceAiProvider, requireAiProvider } from './ai-provider-catalog';
 import { aiProviderErrorMessage } from './utils/ai-provider-health.utils';
-import { isOfficialOpenAiProvider } from '../common/ai-provider-request';
-import { getOpenAiBillingIssue } from '../common/openai-billing';
+import { isOfficialOpenAiProvider } from '../ai-provider/ai-provider-request';
+import { getOpenAiBillingIssue } from '../ai-provider/openai-billing';
 import {
   maskProvider,
   normalizeAiModel,
@@ -19,7 +19,8 @@ import type {
   AutomationAiProvider,
   AutomationAiProviderModel,
   AutomationAiProviderModelRole,
-} from './contracts/ai-provider';
+} from '../ai-provider/contracts/ai-provider';
+import type { AiProviderResolver } from '../ai-provider/contracts/ai-provider-resolver.port';
 import { AiProviderHealthService } from './ai-provider-health.service';
 import { AiProviderModelDownloadService } from './ai-provider-model-download.service';
 import { OrchestratorSettingsStore } from './orchestrator-settings-store';
@@ -45,7 +46,7 @@ const providerResponse = (
 };
 
 @Injectable()
-export class AiProviderSettingsService {
+export class AiProviderSettingsService implements AiProviderResolver {
   constructor(
     private readonly store: OrchestratorSettingsStore,
     private readonly aiProviderHealth: AiProviderHealthService,

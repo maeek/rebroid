@@ -1,4 +1,6 @@
+import { BadRequestException } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
+import { genericFailureMessage } from '../../common/errors/public-failure-message';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import {
   ScheduledTask,
@@ -242,6 +244,29 @@ describe('scheduled task execution reservation', () => {
     });
     await runner.runTask('task-1');
     expect(await tasks.findById('task-1')).toBeNull();
+  });
+
+  it('stores a generic error for an upstream failure and keeps its own messages', async () => {
+    run.mockRejectedValueOnce(
+      Object.assign(new Error('(HTTP code 500) server error - socket /x'), {
+        statusCode: 500,
+        json: { message: 'socket /x' },
+      }),
+    );
+    await runner.runTask('task-1');
+    expect(await tasks.findById('task-1')).toMatchObject({
+      lastStatus: ScheduledTaskLastStatus.Failed,
+      lastError: genericFailureMessage,
+    });
+
+    run.mockRejectedValueOnce(
+      new BadRequestException('danglingOnly must be a boolean.'),
+    );
+    await runner.runTask('task-1');
+    expect(await tasks.findById('task-1')).toMatchObject({
+      lastStatus: ScheduledTaskLastStatus.Failed,
+      lastError: 'danglingOnly must be a boolean.',
+    });
   });
 
   it('releases the reservation after completion persistence fails', async () => {

@@ -1,4 +1,5 @@
 import type { ConfigService } from '@nestjs/config';
+import { sidecarSecretHeader } from '@rebroid/core/access/headers';
 
 export function displaySidecarUrl(config: ConfigService, path: string) {
   const baseUrl = config
@@ -17,7 +18,7 @@ export function displaySidecarJsonHeaders(
   }
   const secret = config.get<string>('app.sharedSecret');
   if (secret) {
-    headers.set('x-rebroid-sidecar-secret', secret);
+    headers.set(sidecarSecretHeader, secret);
   }
   return headers;
 }

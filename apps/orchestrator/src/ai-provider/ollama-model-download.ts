@@ -1,9 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
-import {
-  providerRequestHeaders,
-  readProviderJson,
-} from '../common/ai-provider-http';
-import { readProviderStreamFrames } from '../common/ai-provider-stream';
+import { providerRequestHeaders, readProviderJson } from './ai-provider-http';
+import { readProviderStreamFrames } from './ai-provider-stream';
 
 type DownloadProgress = {
   message: string;

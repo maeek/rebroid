@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { IncomingHttpHeaders } from 'node:http';
 import { z } from 'zod';
+import { orchestratorSecretHeader } from '@rebroid/core/access/headers';
 
 const identitySchema = z.object({
   userId: z.string().min(1).max(200),
@@ -49,7 +50,7 @@ export class DockerTerminalAuthorizationService {
             cookie: credentials.cookie,
             'x-forwarded-host': credentials.host,
             'x-forwarded-proto': 'https',
-            'x-orchestrator-secret': secret,
+            [orchestratorSecretHeader]: secret,
           },
           redirect: 'error',
           cache: 'no-store',

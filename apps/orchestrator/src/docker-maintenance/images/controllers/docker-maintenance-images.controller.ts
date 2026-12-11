@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Query,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
@@ -18,10 +19,12 @@ import {
   DockerPlatformImageDto,
   DockerPlatformRemovalResponseDto,
 } from '../../dto/docker-maintenance-response.dto';
+import { RequestRejectedInterceptor } from '../../../common/errors/request-rejected.interceptor';
 import { UpdateRuntimeImageMetadataDto } from '../../dto/update-runtime-image-metadata.dto';
 
 @ApiTags('platform-docker')
 @Controller('platform/docker/images')
+@UseInterceptors(RequestRejectedInterceptor)
 export class DockerMaintenanceImagesController {
   constructor(
     @Inject(DOCKER_PLATFORM_IMAGES)

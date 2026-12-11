@@ -9,7 +9,7 @@ import {
   resolveUpdatedApiKey,
 } from './ai-provider-normalization';
 import { text } from './ai-provider-values';
-import type { AutomationAiProvider } from './contracts/ai-provider';
+import type { AutomationAiProvider } from '../ai-provider/contracts/ai-provider';
 
 const asBadRequest = <T>(operation: () => T): T => {
   try {

@@ -19,6 +19,10 @@ export async function createWorkflowWebhookSchema(db: QueryRunner) {
   await db.query(
     'CREATE INDEX workflow_webhook_listeners_endpoint ON workflow_webhook_listeners(endpointId)',
   );
+  // Workflow deletion cascades to its listeners through this key.
+  await db.query(
+    'CREATE INDEX workflow_webhook_listeners_workflow ON workflow_webhook_listeners(workflowId)',
+  );
   await db.query(`CREATE TABLE workflow_webhook_deliveries (
     id TEXT PRIMARY KEY, endpointId TEXT NOT NULL REFERENCES workflow_webhooks(id) ON DELETE CASCADE,
     ownerUserId TEXT NOT NULL, requestId TEXT NOT NULL, createdAt INTEGER NOT NULL, requestKey TEXT, fingerprint TEXT,

@@ -1,4 +1,4 @@
-import { asRecord } from './object-record';
+import { asRecord } from '../common/object-record';
 import { ProviderResponseLimitError } from './ai-provider-http';
 import {
   providerProtocol,

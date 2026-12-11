@@ -14,6 +14,17 @@ const control = z.discriminatedUnion('type', [
   }),
 ]);
 
+const frameBuffer = (data: Buffer | ArrayBuffer | Buffer[]) => {
+  if (Buffer.isBuffer(data)) return data;
+  if (Array.isArray(data)) return Buffer.concat(data);
+  return Buffer.from(data);
+};
+
+/**
+ * Relays a terminal over a WebSocket. Output is limited to an unacknowledged
+ * window; output left unacknowledged for 15 s, an oversized frame, an
+ * overfull input buffer or an invalid control message fail the stream.
+ */
 export const streamDockerTerminal = async (
   socket: WebSocket,
   terminal: DockerContainerTerminal,
@@ -40,11 +51,7 @@ export const streamDockerTerminal = async (
 
   const onFrame = (data: Buffer | ArrayBuffer | Buffer[], binary: boolean) => {
     if (ioSignal.aborted) return;
-    const frame = Buffer.isBuffer(data)
-      ? data
-      : Array.isArray(data)
-        ? Buffer.concat(data)
-        : Buffer.from(data);
+    const frame = frameBuffer(data);
     if (frame.length > terminalFrameLimit) return failure();
     if (binary) {
       if (!frame.length || stream.writableLength + frame.length > inputWindow)

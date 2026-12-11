@@ -6,6 +6,7 @@ import {
   Param,
   Post,
   Query,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
@@ -19,13 +20,20 @@ import {
   DockerPlatformContainerStatsDto,
   DockerPlatformContainerSummaryDto,
   DockerPlatformRemovalResponseDto,
+  DockerPlatformStartResponseDto,
   DockerPlatformStopResponseDto,
 } from '../../dto/docker-maintenance-response.dto';
+import { RequestRejectedInterceptor } from '../../../common/errors/request-rejected.interceptor';
+import {
+  parsePlatformLogTail,
+  parsePlatformLogWindow,
+} from '../utils/platform-log-query';
 import { DockerMaintenanceContainerQueryService } from '../services/docker-maintenance-container-query.service';
 import { DockerMaintenanceContainerCommandService } from '../services/docker-maintenance-container-command.service';
 
 @ApiTags('platform-docker')
 @Controller('platform/docker/containers')
+@UseInterceptors(RequestRejectedInterceptor)
 export class DockerMaintenanceContainersController {
   constructor(
     @Inject(DOCKER_PLATFORM_CONTAINERS)
@@ -69,8 +77,8 @@ export class DockerMaintenanceContainersController {
   ) {
     return this.containers.getPlatformContainerLogs(
       id,
-      tail ? Number(tail) : undefined,
-      sinceSeconds ? Number(sinceSeconds) : undefined,
+      parsePlatformLogTail(tail),
+      parsePlatformLogWindow(sinceSeconds),
     );
   }
 
@@ -79,6 +87,16 @@ export class DockerMaintenanceContainersController {
   @ApiOkResponse({ type: DockerPlatformContainerStatsDto })
   getContainerStats(@Param('id') id: string) {
     return this.containers.getPlatformContainerStats(id);
+  }
+
+  @Post(':id/start')
+  @ApiOperation({
+    summary:
+      'Start a stopped platform Docker container. Device runtimes start from their device.',
+  })
+  @ApiOkResponse({ type: DockerPlatformStartResponseDto })
+  startContainer(@Param('id') id: string) {
+    return this.commands.start(id);
   }
 
   @Post(':id/stop')

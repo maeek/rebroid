@@ -42,7 +42,7 @@ import { AndroidRenderingSettingsDto } from './dto/android-rendering-settings.dt
 import {
   modelRoles,
   type AutomationAiProviderModelRole,
-} from './contracts/ai-provider';
+} from '../ai-provider/contracts/ai-provider';
 
 @ApiTags('settings')
 @Controller('settings')

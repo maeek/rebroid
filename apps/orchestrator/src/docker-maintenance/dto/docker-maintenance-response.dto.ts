@@ -285,6 +285,14 @@ export class DockerPlatformRemovalResponseDto {
   removed!: boolean;
 }
 
+export class DockerPlatformStartResponseDto {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty()
+  started!: boolean;
+}
+
 export class DockerPlatformStopResponseDto {
   @ApiProperty()
   id!: string;

@@ -16,7 +16,7 @@ import { isMissingFileError } from '../common/errno';
 import { writePrivateFile } from '../common/write-private-file';
 import { SerialQueue } from '../common/serial-queue';
 import { SettingsSubscribers } from './settings-subscribers';
-import { numberInRange } from '../common/number-range';
+import { numberInRange } from './number-range';
 import type { DockerOperationLimits } from '../docker/contracts/docker-operation-limits';
 import { normalizeDockerOperationLimits } from './docker-operation-limits-settings';
 import {
@@ -29,45 +29,79 @@ import {
   OptionalServicesSettingsDto,
   OrchestratorSettingsDto,
 } from './dto/orchestrator-settings.dto';
-import type { AutomationAiProvider } from './contracts/ai-provider';
-import {
-  defaultRuntimeFeatureFlagValues,
-  featureFlagDefinitions,
-  type FeatureFlagKey,
-} from '../feature-flags/feature-flag.registry';
-
-export interface PersistedFeatureFlags {
-  revision: number;
-  values: Partial<Record<FeatureFlagKey, boolean>>;
-}
+import type { AutomationAiProvider } from '../ai-provider/contracts/ai-provider';
+import type {
+  FeatureFlagSettingsStorage,
+  FirewallServiceSettingsReader,
+  OcrServiceSettingsReader,
+  PersistedSettingsSection,
+  SettingsSectionCodec,
+} from './contracts/settings-ports';
 
 export type StoredOrchestratorSettings = OrchestratorSettingsDto & {
   aiProviders: AutomationAiProvider[];
-  featureFlags: PersistedFeatureFlags;
+  /** Owned and normalised by the feature flags module through its codec. */
+  featureFlags?: unknown;
   dockerOperationLimits?: DockerOperationLimits;
   externalAdbTcpPolicy?: ExternalAdbTcpPolicy;
   externalDeviceTrustPolicy: ExternalDeviceTrustPolicy;
 };
 
+/**
+ * Owns the settings file. The normalised document is read once and then kept
+ * in memory; every write through this store replaces the cached snapshot after
+ * the file is saved. Readers receive copies so the snapshot cannot be mutated.
+ */
 @Injectable()
-export class OrchestratorSettingsStore {
+export class OrchestratorSettingsStore
+  implements
+    FeatureFlagSettingsStorage,
+    FirewallServiceSettingsReader,
+    OcrServiceSettingsReader
+{
   private readonly writes = new SerialQueue();
   private readonly subscribers =
     new SettingsSubscribers<StoredOrchestratorSettings>(
       OrchestratorSettingsStore.name,
     );
+  private snapshot?: StoredOrchestratorSettings;
+  private loading?: Promise<StoredOrchestratorSettings>;
+  private generation = 0;
+  private featureFlagsCodec?: SettingsSectionCodec<unknown>;
 
   constructor(private readonly config: ConfigService) {}
 
   async getStoredSettings() {
-    let stored: Partial<StoredOrchestratorSettings> = {};
-    try {
-      const content = await readFile(this.settingsPath(), 'utf-8');
-      stored = JSON.parse(content) as Partial<StoredOrchestratorSettings>;
-    } catch (error) {
-      if (!isMissingFileError(error)) throw error;
-    }
-    return this.normalizeSettings(stored);
+    return structuredClone(await this.current());
+  }
+
+  async readOcrServiceSettings() {
+    return structuredClone((await this.current()).services.ocr);
+  }
+
+  async readFirewallServiceSettings() {
+    return structuredClone((await this.current()).services.firewall);
+  }
+
+  attachFeatureFlags<T>(
+    codec: SettingsSectionCodec<T>,
+  ): PersistedSettingsSection<T> {
+    this.featureFlagsCodec = codec as SettingsSectionCodec<unknown>;
+    this.invalidate();
+    return {
+      defaults: () => codec.defaults(),
+      subscribeWithCurrent: (listener) =>
+        this.subscribeWithCurrent((settings, initial) =>
+          listener(settings.featureFlags as T, initial),
+        ),
+      update: async (update) => {
+        const updated = await this.updateSettings((current) => ({
+          ...current,
+          featureFlags: update(current.featureFlags as T),
+        }));
+        return updated.featureFlags as T;
+      },
+    };
   }
 
   updateSettings(
@@ -81,6 +115,40 @@ export class OrchestratorSettingsStore {
       await this.persistSettings(updated);
       return updated;
     });
+  }
+
+  private current() {
+    if (this.snapshot) return Promise.resolve(this.snapshot);
+    if (!this.loading) {
+      const generation = this.generation;
+      const loading = this.load()
+        .then((settings) => {
+          if (generation === this.generation) this.snapshot = settings;
+          return settings;
+        })
+        .finally(() => {
+          if (this.loading === loading) this.loading = undefined;
+        });
+      this.loading = loading;
+    }
+    return this.loading;
+  }
+
+  private async load() {
+    let stored: Partial<StoredOrchestratorSettings> = {};
+    try {
+      const content = await readFile(this.settingsPath(), 'utf-8');
+      stored = JSON.parse(content) as Partial<StoredOrchestratorSettings>;
+    } catch (error) {
+      if (!isMissingFileError(error)) throw error;
+    }
+    return this.normalizeSettings(stored);
+  }
+
+  private invalidate() {
+    this.generation += 1;
+    this.snapshot = undefined;
+    this.loading = undefined;
   }
 
   subscribe(listener: (settings: StoredOrchestratorSettings) => void) {
@@ -100,6 +168,9 @@ export class OrchestratorSettingsStore {
     const path = this.settingsPath();
     await mkdir(dirname(path), { recursive: true });
     await writePrivateFile(path, `${JSON.stringify(settings, null, 2)}\n`);
+    this.generation += 1;
+    this.snapshot = structuredClone(settings);
+    this.loading = undefined;
     this.subscribers.notify(settings);
   }
 
@@ -120,7 +191,9 @@ export class OrchestratorSettingsStore {
       ),
       services: this.defaultServices(),
       aiProviders: defaultAiProviders(),
-      featureFlags: this.defaultFeatureFlags(),
+      ...(this.featureFlagsCodec && {
+        featureFlags: this.featureFlagsCodec.defaults(),
+      }),
       externalDeviceTrustPolicy: { ...defaultExternalDeviceTrustPolicy },
     };
   }
@@ -171,10 +244,12 @@ export class OrchestratorSettingsStore {
         value.externalDeviceTrustPolicy,
         defaults.externalDeviceTrustPolicy,
       ),
-      featureFlags: this.normalizeFeatureFlags(
-        value.featureFlags,
-        defaults.featureFlags,
-      ),
+      featureFlags: this.featureFlagsCodec
+        ? this.featureFlagsCodec.normalize(
+            value.featureFlags,
+            defaults.featureFlags,
+          )
+        : value.featureFlags,
     };
   }
 
@@ -228,29 +303,6 @@ export class OrchestratorSettingsStore {
       maxApkUploadSizeMb: settings.maxApkUploadSizeMb,
       services: settings.services,
     };
-  }
-
-  private defaultFeatureFlags(): PersistedFeatureFlags {
-    const values = defaultRuntimeFeatureFlagValues((key) =>
-      this.config.get(key),
-    );
-    return { revision: 0, values };
-  }
-
-  private normalizeFeatureFlags(
-    value: Partial<PersistedFeatureFlags> | undefined,
-    defaults: PersistedFeatureFlags,
-  ): PersistedFeatureFlags {
-    const values = { ...defaults.values };
-    for (const definition of featureFlagDefinitions) {
-      if (definition.control !== 'runtime') continue;
-      const stored = value?.values?.[definition.key];
-      if (typeof stored === 'boolean') values[definition.key] = stored;
-    }
-    const revision = Number.isSafeInteger(value?.revision)
-      ? Math.max(0, Number(value?.revision))
-      : defaults.revision;
-    return { revision, values };
   }
 
   private settingsPath() {

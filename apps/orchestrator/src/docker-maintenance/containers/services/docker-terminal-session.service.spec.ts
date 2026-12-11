@@ -2,7 +2,7 @@ import type { WebSocket } from '@fastify/websocket';
 import { ConflictException } from '@nestjs/common';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
-import type { AndroidAppsFacadeService } from '../../../android-apps/common/services/android-apps-facade.service';
+import type { AndroidAppsFacadeService } from '../../../android-apps/services/android-apps-facade.service';
 import type { DockerContainerLifecyclePort } from '../../../docker/contracts/docker-container-lifecycle.port';
 import { DockerTerminalSessionService } from './docker-terminal-session.service';
 

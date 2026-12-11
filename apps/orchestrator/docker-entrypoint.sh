@@ -23,17 +23,20 @@ ensure_secret_file() {
 }
 
 # Refreshes a group-readable copy on every start, so an existing root-only
-# secret is published and a regenerated one replaces a stale copy.
+# secret is published and a regenerated one replaces a stale copy. Returns
+# non-zero instead of exiting, for example on a read-only mount.
 publish_group_readable_copy() {
   source_path="$1"
   copy_path="$2"
-  temporary_file="$(mktemp "${copy_path}.XXXXXX")"
-  trap 'rm -f "$temporary_file"' 0
-  cat "$source_path" > "$temporary_file"
-  chgrp "$3" "$temporary_file"
-  chmod 640 "$temporary_file"
-  mv -f "$temporary_file" "$copy_path"
-  trap - 0
+  temporary_file="$(mktemp "${copy_path}.XXXXXX" 2>/dev/null)" || return 1
+  if cat "$source_path" > "$temporary_file" \
+    && chgrp "$3" "$temporary_file" \
+    && chmod 640 "$temporary_file" \
+    && mv -f "$temporary_file" "$copy_path"; then
+    return 0
+  fi
+  rm -f "$temporary_file"
+  return 1
 }
 
 export DATABASE_PATH="${DATABASE_PATH:-/app/data/orchestrator.sqlite}"
@@ -50,8 +53,20 @@ if [ -z "${ORCHESTRATOR_SHARED_SECRET:-}" ]; then
   secret_file="${ORCHESTRATOR_SHARED_SECRET_FILE:-/app/secrets/rebroid-shared-secret}"
   ensure_secret_file "$secret_file"
   chmod 600 "$secret_file" 2>/dev/null || true
-  # The display sidecar runs with GID 1000 and cannot read the root-only file.
-  publish_group_readable_copy "$secret_file" "$(dirname "$secret_file")/display-sidecar-secret" 1000
+  # The display sidecar runs with GID 1000, cannot read the root-only file and
+  # reads its copy from this fixed path wherever the source secret lives.
+  display_secret_copy=/app/secrets/display-sidecar-secret
+  if ! publish_group_readable_copy "$secret_file" "$display_secret_copy" 1000; then
+    echo "Warning: could not publish the display sidecar secret to $display_secret_copy" >&2
+  fi
+  # The firewall agent mounts only this directory, so it cannot read the
+  # broker or display secrets.
+  firewall_secret_dir="${FIREWALL_AGENT_SECRET_DIR:-/app/firewall-agent-secrets}"
+  if [ -d "$firewall_secret_dir" ] \
+    && ! publish_group_readable_copy "$secret_file" "$firewall_secret_dir/rebroid-shared-secret" 0; then
+    echo "Could not publish the firewall agent secret to $firewall_secret_dir" >&2
+    exit 1
+  fi
   export ORCHESTRATOR_SHARED_SECRET="$(cat "$secret_file")"
 fi
 export FIREWALL_AGENT_SHARED_SECRET="${FIREWALL_AGENT_SHARED_SECRET:-$ORCHESTRATOR_SHARED_SECRET}"

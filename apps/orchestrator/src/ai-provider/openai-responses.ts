@@ -13,7 +13,7 @@ import {
   readProviderSseEvents,
   type ChatCompletionStreamResult,
 } from './ai-provider-stream';
-import type { AutomationAiProvider } from '../settings/contracts/ai-provider';
+import type { AutomationAiProvider } from './contracts/ai-provider';
 
 const providerBaseUrl = (provider: AutomationAiProvider) =>
   provider.baseUrl.replace(/\/+$/, '');

@@ -16,7 +16,7 @@ import {
   type AutomationAiProviderProtocol,
   type AutomationAiProviderServerFlavor,
   type AutomationAiThinkingMode,
-} from './contracts/ai-provider';
+} from '../ai-provider/contracts/ai-provider';
 
 const providerProtocols = [
   'openai-chat-completions',

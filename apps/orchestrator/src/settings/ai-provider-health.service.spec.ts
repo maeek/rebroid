@@ -1,6 +1,6 @@
-import { maximumProviderJsonBytes } from '../common/ai-provider-http';
+import { maximumProviderJsonBytes } from '../ai-provider/ai-provider-http';
 import { AiProviderHealthService } from './ai-provider-health.service';
-import type { AutomationAiProvider } from './contracts/ai-provider';
+import type { AutomationAiProvider } from '../ai-provider/contracts/ai-provider';
 
 const provider = (
   override: Partial<AutomationAiProvider> = {},

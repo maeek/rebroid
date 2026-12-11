@@ -6,8 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { timingSafeEqual } from 'node:crypto';
-
-const secretHeaderName = 'x-orchestrator-secret';
+import { orchestratorSecretHeader as secretHeaderName } from '@rebroid/core/access/headers';
 
 @Injectable()
 export class SharedSecretGuard implements CanActivate {

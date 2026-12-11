@@ -10,6 +10,10 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ConfigService } from '@nestjs/config';
+import {
+  featureFlagSettingsCodec,
+  type PersistedFeatureFlags,
+} from '../feature-flags/feature-flag-settings';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { normalizeAiModel } from './ai-provider-settings';
 import { OrchestratorSettingsStore } from './orchestrator-settings-store';
@@ -78,24 +82,71 @@ describe('OrchestratorSettingsStore', () => {
     ]);
   });
 
-  it('starts optional runtime features disabled when their deployment support is absent', () => {
-    const unsupportedStore = new OrchestratorSettingsStore(
-      new ConfigService({
-        app: {
-          container: { image: 'rebroid:test' },
-          redroid: {
-            defaultInactivityTimeoutSeconds: 900,
-            maxApkUploadSizeMb: 64,
-          },
-        },
-      }),
+  it('reads the settings file once and serves copies of the cached snapshot', async () => {
+    await writeFile(
+      settingsPath,
+      JSON.stringify({ maxApkUploadSizeMb: 80, services: {} }),
     );
-    expect(unsupportedStore.defaults().featureFlags.values).toMatchObject({
-      'feature.ocr': false,
-      'feature.firewall': false,
-      'feature.workflows': true,
-      'feature.ai': false,
+    const first = await store.getStoredSettings();
+    first.maxApkUploadSizeMb = 1;
+    first.services.ocr.language = 'fr';
+    await writeFile(settingsPath, JSON.stringify({ maxApkUploadSizeMb: 96 }));
+
+    const second = await store.getStoredSettings();
+    expect(second.maxApkUploadSizeMb).toBe(80);
+    expect(second.services.ocr.language).toBe('en');
+    await expect(store.readOcrServiceSettings()).resolves.toMatchObject({
+      endpoint: 'http://ocr.test',
+      language: 'en',
     });
+    await expect(store.readFirewallServiceSettings()).resolves.toEqual({
+      endpoint: '/run/firewall.sock',
+      timeoutMs: 5_000,
+    });
+  });
+
+  it('replaces the cached snapshot after a write', async () => {
+    const written = await store.updateSettings((current) => ({
+      ...current,
+      maxApkUploadSizeMb: 120,
+    }));
+    written.maxApkUploadSizeMb = 1;
+    expect((await store.getStoredSettings()).maxApkUploadSizeMb).toBe(120);
+    expect(
+      JSON.parse(await readFile(settingsPath, 'utf8')) as {
+        maxApkUploadSizeMb: number;
+      },
+    ).toMatchObject({ maxApkUploadSizeMb: 120 });
+  });
+
+  it('retries a failed read instead of caching the failure', async () => {
+    await writeFile(settingsPath, '{');
+    await expect(store.getStoredSettings()).rejects.toThrow();
+    await writeFile(settingsPath, JSON.stringify({ maxApkUploadSizeMb: 90 }));
+    expect((await store.getStoredSettings()).maxApkUploadSizeMb).toBe(90);
+  });
+
+  it('keeps an unowned feature flag section until its codec is attached', async () => {
+    await writeFile(
+      settingsPath,
+      JSON.stringify({ featureFlags: { revision: 3, values: { x: true } } }),
+    );
+    expect((await store.getStoredSettings()).featureFlags).toEqual({
+      revision: 3,
+      values: { x: true },
+    });
+    const section = store.attachFeatureFlags({
+      defaults: () => ({ revision: 0 }),
+      normalize: (value) => ({
+        revision: (value as { revision: number }).revision,
+      }),
+    });
+    expect((await store.getStoredSettings()).featureFlags).toEqual({
+      revision: 3,
+    });
+    await expect(
+      section.update((current) => ({ revision: current.revision + 1 })),
+    ).resolves.toEqual({ revision: 4 });
   });
 
   it('acknowledges a saved revision and updates later listeners when an observer throws', async () => {
@@ -113,11 +164,9 @@ describe('OrchestratorSettingsStore', () => {
       changes: [{ key: 'feature.workflows', enabled: false }],
     });
     expect(changed.revision).toBe(1);
-    expect(
-      (await store.getStoredSettings()).featureFlags.values[
-        'feature.workflows'
-      ],
-    ).toBe(false);
+    const persisted = (await store.getStoredSettings())
+      .featureFlags as PersistedFeatureFlags;
+    expect(persisted.values['feature.workflows']).toBe(false);
     expect(observed).toHaveReturnedWith(false);
     flags.onModuleDestroy();
   });
@@ -156,6 +205,7 @@ describe('OrchestratorSettingsStore', () => {
   });
 
   it('serializes concurrent read-modify-write updates without losing fields', async () => {
+    store.attachFeatureFlags(featureFlagSettingsCodec(() => undefined));
     const settings = new SettingsService(store, {} as never);
     await expect(settings.readAndroidRendering()).resolves.toEqual({
       mode: 'software',

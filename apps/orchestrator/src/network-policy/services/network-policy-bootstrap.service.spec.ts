@@ -7,7 +7,7 @@ import type {
 } from '../../android-apps/contracts/android-apps-runtime-inventory.port';
 import type { DockerContainerLifecyclePort } from '../../docker/contracts/docker-container-lifecycle.port';
 import type { DockerNetworkRuntimePort } from '../../docker/contracts/docker-network-runtime.port';
-import type { DockerSidecarPort } from '../../docker/contracts/docker-sidecar.port';
+import type { DockerSidecarNetworkPort as DockerSidecarPort } from '../../docker/contracts/docker-sidecar-network.port';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type { FirewallAgentClientService } from './firewall-agent-client.service';
 import { NetworkPolicyBootstrapService } from './network-policy-bootstrap.service';

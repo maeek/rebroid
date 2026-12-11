@@ -5,7 +5,7 @@ import {
 } from '@rebroid/core/automation/ai-provider-billing';
 import { z } from 'zod';
 import { readBoundedProviderText } from './ai-provider-http';
-import type { AutomationAiProvider } from '../settings/contracts/ai-provider';
+import type { AutomationAiProvider } from './contracts/ai-provider';
 
 interface OpenAiBillingIssue {
   code: OpenAiBillingCode;
@@ -18,8 +18,37 @@ const errorFields = z.object({
   type: z.unknown().optional(),
 });
 const errorEnvelope = z.object({ error: errorFields });
-const billingIssues = new Map<string, OpenAiBillingIssue>();
-const maximumBillingIssues = 256;
+/**
+ * Latest billing rejection per OpenAI connection, keyed by a hash of the
+ * provider id, URL and key. It is process-wide on purpose: every request path
+ * (automations, health checks, settings) observes the same connections, and
+ * the settings response reports what any of them saw. It holds at most
+ * `maximum` entries and evicts the least recently recorded one.
+ */
+class OpenAiBillingIssues {
+  private readonly issues = new Map<string, OpenAiBillingIssue>();
+
+  constructor(private readonly maximum: number) {}
+
+  get(key: string) {
+    return this.issues.get(key);
+  }
+
+  record(key: string, code: OpenAiBillingCode) {
+    this.issues.delete(key);
+    this.issues.set(key, { code, observedAt: new Date().toISOString() });
+    const oldest = this.issues.keys().next().value;
+    if (this.issues.size > this.maximum && oldest !== undefined) {
+      this.issues.delete(oldest);
+    }
+  }
+
+  clear(key: string) {
+    this.issues.delete(key);
+  }
+}
+
+const billingIssues = new OpenAiBillingIssues(256);
 
 const connectionKey = (provider: AutomationAiProvider) =>
   createHash('sha256')
@@ -28,15 +57,6 @@ const connectionKey = (provider: AutomationAiProvider) =>
 
 export const getOpenAiBillingIssue = (provider: AutomationAiProvider) =>
   billingIssues.get(connectionKey(provider));
-
-const recordBillingIssue = (key: string, code: OpenAiBillingCode) => {
-  billingIssues.delete(key);
-  billingIssues.set(key, { code, observedAt: new Date().toISOString() });
-  const oldest = billingIssues.keys().next().value;
-  if (billingIssues.size > maximumBillingIssues && oldest !== undefined) {
-    billingIssues.delete(oldest);
-  }
-};
 
 export const openAiBillingError = (value: unknown) => {
   const envelope = errorEnvelope.safeParse(value);
@@ -76,15 +96,15 @@ export const observeOpenAiBilling =
     const key = connectionKey(provider);
     if (response.status === 429) {
       const error = await readBillingError(response);
-      if (error) recordBillingIssue(key, error.code);
+      if (error) billingIssues.record(key, error.code);
     }
     try {
       const result = await consume(response);
-      if (response.ok) billingIssues.delete(key);
+      if (response.ok) billingIssues.clear(key);
       return result;
     } catch (error) {
       if (error instanceof OpenAiBillingError)
-        recordBillingIssue(key, error.code);
+        billingIssues.record(key, error.code);
       throw error;
     }
   };

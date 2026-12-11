@@ -8,7 +8,7 @@ import {
 import type { WebSocket } from '@fastify/websocket';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { AndroidAppsFacadeService } from '../../../android-apps/common/services/android-apps-facade.service';
+import { AndroidAppsFacadeService } from '../../../android-apps/services/android-apps-facade.service';
 import {
   DOCKER_CONTAINER_TERMINAL,
   type DockerContainerTerminalPort,

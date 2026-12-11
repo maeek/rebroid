@@ -1,6 +1,6 @@
 import { text } from './ai-provider-values';
 import { isRecord } from '../common/object-record';
-import type { AutomationAiProviderRemoteModel } from './contracts/ai-provider';
+import type { AutomationAiProviderRemoteModel } from '../ai-provider/contracts/ai-provider';
 
 export const parseProviderRemoteModels = (
   body: unknown,

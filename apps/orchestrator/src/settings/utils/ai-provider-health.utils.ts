@@ -3,8 +3,8 @@ import { asRecord } from '../../common/object-record';
 import {
   providerAssistantMessage,
   type ChatMessage,
-} from '../../common/ai-provider-request';
-import type { AutomationAiProviderModelRole } from '../contracts/ai-provider';
+} from '../../ai-provider/ai-provider-request';
+import type { AutomationAiProviderModelRole } from '../../ai-provider/contracts/ai-provider';
 
 export const modelRoleLabel = (role: AutomationAiProviderModelRole) => {
   if (role === 'controller') return 'Controller';

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { AndroidAppsService } from '../../../android-apps/common/android-apps.service';
+import { AndroidAppsService } from '../../../android-apps/android-apps.service';
 import {
   DOCKER_PLATFORM_CONTAINERS,
   type AdmitPlatformContainerChange,
@@ -13,6 +13,10 @@ export class DockerMaintenanceContainerCommandService {
     private readonly containers: DockerPlatformContainersPort,
     private readonly applications: AndroidAppsService,
   ) {}
+
+  start(id: string) {
+    return this.containers.startPlatformContainer(id);
+  }
 
   stop(id: string) {
     return this.containers.stopPlatformContainer(id, this.admit);

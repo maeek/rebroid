@@ -1,13 +1,22 @@
 import {
   ConflictException,
+  Inject,
   Injectable,
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { OrchestratorSettingsStore } from '../settings/orchestrator-settings-store';
+import { errorBody } from '../common/errors/error-body';
 import { SettingsSubscribers } from '../settings/settings-subscribers';
-import type { StoredOrchestratorSettings } from '../settings/orchestrator-settings-store';
+import {
+  FEATURE_FLAG_SETTINGS,
+  type FeatureFlagSettingsStorage,
+  type PersistedSettingsSection,
+} from '../settings/contracts/settings-ports';
+import {
+  featureFlagSettingsCodec,
+  type PersistedFeatureFlags,
+} from './feature-flag-settings';
 import type {
   FeatureFlagManifestDto,
   FeatureFlagStateDto,
@@ -29,12 +38,12 @@ type FeatureSnapshot = Readonly<{
 
 export class FeatureDisabledException extends ConflictException {
   constructor(key: FeatureFlagKey) {
-    super({
-      statusCode: 409,
-      code: 'feature_disabled',
-      feature: key,
-      message: `${key} is disabled.`,
-    });
+    super(
+      errorBody('feature_disabled', `${key} is disabled.`, {
+        statusCode: 409,
+        feature: key,
+      }),
+    );
   }
 }
 
@@ -45,23 +54,24 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
   private readonly subscribers = new SettingsSubscribers(
     FeatureFlagsService.name,
   );
+  private readonly settings: PersistedSettingsSection<PersistedFeatureFlags>;
 
   constructor(
-    private readonly store: OrchestratorSettingsStore,
+    @Inject(FEATURE_FLAG_SETTINGS) storage: FeatureFlagSettingsStorage,
     private readonly config: ConfigService,
   ) {
-    this.snapshot = this.buildSnapshot(this.store.defaults());
+    this.settings = storage.attachFeatureFlags(
+      featureFlagSettingsCodec((key) => this.config.get(key)),
+    );
+    this.snapshot = this.buildSnapshot(this.settings.defaults());
   }
 
   async onModuleInit() {
-    this.unsubscribe = await this.store.subscribeWithCurrent(
-      (settings, initial) => {
-        if (
-          !initial &&
-          settings.featureFlags.revision === this.snapshot.revision
-        )
+    this.unsubscribe = await this.settings.subscribeWithCurrent(
+      (featureFlags, initial) => {
+        if (!initial && featureFlags.revision === this.snapshot.revision)
           return;
-        this.snapshot = this.buildSnapshot(settings);
+        this.snapshot = this.buildSnapshot(featureFlags);
         if (!initial) this.subscribers.notify();
       },
     );
@@ -88,12 +98,13 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
     const state = this.snapshot.states[key];
     if (state.enabled && state.supported) return;
     if (state.supported) throw new FeatureDisabledException(key);
-    throw new ConflictException({
-      statusCode: 409,
-      code: 'feature_unsupported',
-      feature: key,
-      message: `${key} is not supported by this deployment.`,
-    });
+    throw new ConflictException(
+      errorBody(
+        'feature_unsupported',
+        `${key} is not supported by this deployment.`,
+        { statusCode: 409, feature: key },
+      ),
+    );
   }
 
   subscribe(subscriber: () => void) {
@@ -127,34 +138,38 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
     const seen = new Set<FeatureFlagKey>();
     for (const change of dto.changes) {
       if (!isFeatureFlagKey(change.key)) {
-        throw new ConflictException({
-          statusCode: 409,
-          code: 'unknown_feature',
-          feature: change.key,
-          message: `Unknown feature ${change.key}.`,
-        });
+        throw new ConflictException(
+          errorBody('unknown_feature', `Unknown feature ${change.key}.`, {
+            statusCode: 409,
+            feature: change.key,
+          }),
+        );
       }
       if (seen.has(change.key)) {
-        throw new ConflictException({
-          statusCode: 409,
-          code: 'feature_dependency_conflict',
-          feature: change.key,
-          message: `Feature ${change.key} was changed more than once.`,
-        });
+        throw new ConflictException(
+          errorBody(
+            'feature_dependency_conflict',
+            `Feature ${change.key} was changed more than once.`,
+            { statusCode: 409, feature: change.key },
+          ),
+        );
       }
       seen.add(change.key);
     }
 
-    await this.store.updateSettings((current) => {
-      const persisted = current.featureFlags;
+    await this.settings.update((persisted) => {
       if (persisted.revision !== dto.revision) {
-        throw new ConflictException({
-          statusCode: 409,
-          code: 'feature_revision_conflict',
-          expectedRevision: dto.revision,
-          actualRevision: persisted.revision,
-          message: 'Feature flags changed since they were loaded.',
-        });
+        throw new ConflictException(
+          errorBody(
+            'feature_revision_conflict',
+            'Feature flags changed since they were loaded.',
+            {
+              statusCode: 409,
+              expectedRevision: dto.revision,
+              actualRevision: persisted.revision,
+            },
+          ),
+        );
       }
 
       const values = { ...persisted.values };
@@ -162,20 +177,22 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
       for (const change of dto.changes) {
         const definition = featureFlagRegistry[change.key];
         if (definition.control === 'deployment') {
-          throw new ConflictException({
-            statusCode: 409,
-            code: 'feature_read_only',
-            feature: change.key,
-            message: `${change.key} is controlled by the deployment.`,
-          });
+          throw new ConflictException(
+            errorBody(
+              'feature_read_only',
+              `${change.key} is controlled by the deployment.`,
+              { statusCode: 409, feature: change.key },
+            ),
+          );
         }
         if (change.enabled && !this.isSupported(definition)) {
-          throw new ConflictException({
-            statusCode: 409,
-            code: 'feature_unsupported',
-            feature: change.key,
-            message: `${change.key} is not supported by this deployment.`,
-          });
+          throw new ConflictException(
+            errorBody(
+              'feature_unsupported',
+              `${change.key} is not supported by this deployment.`,
+              { statusCode: 409, feature: change.key },
+            ),
+          );
         }
         if (values[change.key] !== change.enabled) {
           values[change.key] = change.enabled;
@@ -184,12 +201,9 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
       }
 
       this.validateRelationships(values);
-      if (!changed) return current;
+      if (!changed) return persisted;
 
-      return {
-        ...current,
-        featureFlags: { revision: persisted.revision + 1, values },
-      };
+      return { revision: persisted.revision + 1, values };
     });
 
     return this.getManifest();
@@ -210,20 +224,19 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  private buildSnapshot(settings: StoredOrchestratorSettings): FeatureSnapshot {
+  private buildSnapshot(featureFlags: PersistedFeatureFlags): FeatureSnapshot {
     const states = {} as Record<FeatureFlagKey, FeatureFlagStateDto>;
     for (const definition of featureFlagDefinitions) {
       const supported = this.isSupported(definition);
       const enabled =
         definition.control === 'deployment'
           ? definition.defaultEnabled
-          : (settings.featureFlags.values[definition.key] ??
-            definition.defaultEnabled);
+          : (featureFlags.values[definition.key] ?? definition.defaultEnabled);
       const needsSynchronization = definition.owner === 'display';
       states[definition.key] = Object.freeze({
         key: definition.key,
         owner: definition.owner,
-        revision: settings.featureFlags.revision,
+        revision: featureFlags.revision,
         description: definition.description,
         control: definition.control,
         mutable: definition.control === 'runtime',
@@ -239,7 +252,7 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
       });
     }
     return Object.freeze({
-      revision: settings.featureFlags.revision,
+      revision: featureFlags.revision,
       states: Object.freeze(states),
     });
   }
@@ -266,15 +279,19 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
       const missing = definition.dependencies.find((key) => !values[key]);
       const conflict = definition.conflicts.find((key) => values[key]);
       if (!missing && !conflict) continue;
-      throw new ConflictException({
-        statusCode: 409,
-        code: 'feature_dependency_conflict',
-        feature: definition.key,
-        relatedFeature: missing ?? conflict,
-        message: missing
-          ? `${definition.key} requires ${missing}.`
-          : `${definition.key} conflicts with ${conflict}.`,
-      });
+      throw new ConflictException(
+        errorBody(
+          'feature_dependency_conflict',
+          missing
+            ? `${definition.key} requires ${missing}.`
+            : `${definition.key} conflicts with ${conflict}.`,
+          {
+            statusCode: 409,
+            feature: definition.key,
+            relatedFeature: missing ?? conflict,
+          },
+        ),
+      );
     }
   }
 }

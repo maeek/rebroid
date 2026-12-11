@@ -1,4 +1,9 @@
 import type { StoredOrchestratorSettings } from '../settings/orchestrator-settings-store';
+import type {
+  PersistedSettingsSection,
+  SettingsSectionCodec,
+} from '../settings/contracts/settings-ports';
+import type { PersistedFeatureFlags } from './feature-flag-settings';
 import { featureFlagDefinitions } from './feature-flag.registry';
 import {
   FeatureDisabledException,
@@ -10,8 +15,23 @@ class SettingsStoreStub {
 
   constructor(private settings: StoredOrchestratorSettings) {}
 
-  defaults = jest.fn(() => this.settings);
   getStoredSettings = jest.fn(async () => this.settings);
+  attachFeatureFlags = <T>(
+    codec: SettingsSectionCodec<T>,
+  ): PersistedSettingsSection<T> => ({
+    defaults: () => codec.defaults(),
+    subscribeWithCurrent: (listener) =>
+      this.subscribeWithCurrent((settings, initial) =>
+        listener(settings.featureFlags as T, initial),
+      ),
+    update: async (update) =>
+      (
+        await this.updateSettings((current) => ({
+          ...current,
+          featureFlags: update(current.featureFlags as T),
+        }))
+      ).featureFlags as T,
+  });
   subscribeWithCurrent = jest.fn(
     async (
       listener: (
@@ -66,7 +86,7 @@ const settings = (): StoredOrchestratorSettings => ({
         definition.key,
         definition.defaultEnabled,
       ]),
-    ) as StoredOrchestratorSettings['featureFlags']['values'],
+    ) as PersistedFeatureFlags['values'],
   },
 });
 

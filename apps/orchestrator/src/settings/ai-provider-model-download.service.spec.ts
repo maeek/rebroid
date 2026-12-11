@@ -1,7 +1,7 @@
 import { setImmediate } from 'node:timers/promises';
 import { ConfigService } from '@nestjs/config';
-import { maximumProviderJsonBytes } from '../common/ai-provider-http';
-import { providerStreamLimits } from '../common/ai-provider-stream';
+import { maximumProviderJsonBytes } from '../ai-provider/ai-provider-http';
+import { providerStreamLimits } from '../ai-provider/ai-provider-stream';
 import { AiProviderModelDownloadService } from './ai-provider-model-download.service';
 import { normalizeAiProvider } from './ai-provider-normalization';
 import { OrchestratorSettingsStore } from './orchestrator-settings-store';

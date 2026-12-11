@@ -11,14 +11,14 @@ import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { HttpErrorEnvelopeFilter } from './http-error-envelope.filter';
 import { PinoNestLogger } from './pino-nest-logger';
+import { secretHeaders } from '@rebroid/core/access/headers';
 
 type LogDestination = { write(message: string): void };
 
 const redactedLogPaths = [
   'req.headers.authorization',
   'req.headers.cookie',
-  'req.headers["x-orchestrator-secret"]',
-  'req.headers["x-rebroid-sidecar-secret"]',
+  ...secretHeaders.map((name) => `req.headers["${name}"]`),
   'res.headers["set-cookie"]',
 ];
 

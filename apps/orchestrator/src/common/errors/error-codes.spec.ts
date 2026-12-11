@@ -19,7 +19,9 @@ const exceptionBodyCodes = (source: string) => {
     const body = source.slice(match.index, match.index + 600);
     const end = body.indexOf(');');
     const call = end === -1 ? body : body.slice(0, end);
-    for (const code of call.matchAll(/\bcode:\s*'([a-z0-9_]+)'/g)) {
+    for (const code of call.matchAll(
+      /(?:\bcode:\s*|\berrorBody\(\s*)'([a-z0-9_]+)'/g,
+    )) {
       codes.push(code[1]);
     }
   }

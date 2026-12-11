@@ -11,7 +11,10 @@ import {
   DOCKER_IMAGE_RUNTIME,
   type DockerImageRuntimePort,
 } from '../../docker/contracts/docker-image-runtime.port';
-import { SettingsService } from '../../settings/settings.service';
+import {
+  CONTAINER_IMAGE_REGISTRY_SETTINGS,
+  type ContainerImageRegistrySettings,
+} from '../../settings/contracts/settings-ports';
 import type { ContainerImagePullJobDto } from '../dto/container-image-pull-job.dto';
 
 const maxActivePulls = 32;
@@ -31,7 +34,8 @@ export class ContainerImagePullService {
   constructor(
     @Inject(DOCKER_IMAGE_RUNTIME)
     private readonly images: DockerImageRuntimePort,
-    private readonly settings: SettingsService,
+    @Inject(CONTAINER_IMAGE_REGISTRY_SETTINGS)
+    private readonly settings: ContainerImageRegistrySettings,
   ) {}
 
   async pull(reference: string) {

@@ -15,7 +15,7 @@ import {
 import {
   modelRoles,
   type AutomationAiProviderModelRole,
-} from '../contracts/ai-provider';
+} from '../../ai-provider/contracts/ai-provider';
 import {
   openAiBillingCodes,
   type OpenAiBillingCode,

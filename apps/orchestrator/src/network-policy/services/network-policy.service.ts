@@ -18,9 +18,9 @@ import {
   type DockerNetworkRuntimePort,
 } from '../../docker/contracts/docker-network-runtime.port';
 import {
-  DOCKER_SIDECAR,
-  type DockerSidecarPort,
-} from '../../docker/contracts/docker-sidecar.port';
+  DOCKER_SIDECAR_NETWORK,
+  type DockerSidecarNetworkPort,
+} from '../../docker/contracts/docker-sidecar-network.port';
 import {
   AllowedDestinations,
   AppliedNetworkPolicy,
@@ -31,7 +31,10 @@ import {
   parseAllowCidrs,
 } from '@rebroid/core/firewall/policy';
 import { extractHostname, uniqueStrings } from '../utils/network-policy.utils';
-import { FirewallAgentClientService } from './firewall-agent-client.service';
+import {
+  FirewallAgentClientService,
+  FirewallAgentStaleError,
+} from './firewall-agent-client.service';
 import { mapWithConcurrency } from '../../common/map-with-concurrency';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { NetworkPolicyRuntimeService } from './network-policy-runtime.service';
@@ -47,6 +50,28 @@ type RuntimePolicyObservation =
 
 const POLICY_CONCURRENCY = 4;
 
+const staleApplicationPolicyMessage =
+  'A newer network policy is already enforced for this app. Refresh to see its current state.';
+
+/**
+ * The firewall agent already committed a newer complete reconciliation
+ * snapshot. Its rules stay in place; retry once with a fresh inventory.
+ */
+export class FirewallReconciliationSupersededError extends ServiceUnavailableException {
+  constructor() {
+    super(
+      'A newer firewall reconciliation already ran. Existing rules were retained; reconcile again.',
+    );
+  }
+}
+
+type RuntimeReconciliation = {
+  complete: boolean;
+  /** The agent holds a newer snapshot, so this one changed nothing. */
+  superseded?: true;
+  unverified: RestrictedRuntimePolicyTarget[];
+};
+
 @Injectable()
 export class NetworkPolicyService {
   private readonly logger = new Logger(NetworkPolicyService.name);
@@ -56,8 +81,8 @@ export class NetworkPolicyService {
     private readonly runtimes: NetworkPolicyRuntimeService,
     @Inject(DOCKER_NETWORK_RUNTIME)
     private readonly networks: DockerNetworkRuntimePort,
-    @Inject(DOCKER_SIDECAR)
-    private readonly sidecar: DockerSidecarPort,
+    @Inject(DOCKER_SIDECAR_NETWORK)
+    private readonly sidecar: DockerSidecarNetworkPort,
     private readonly agent: FirewallAgentClientService,
     private readonly features: FeatureFlagsService,
   ) {}
@@ -117,6 +142,17 @@ export class NetworkPolicyService {
         message: this.appliedMessage(policy.destinations),
       };
     } catch (error) {
+      if (error instanceof FirewallAgentStaleError) {
+        // The agent keeps the newer rules it holds; nothing is removed here.
+        this.logger.warn(
+          `Firewall agent holds a newer policy for ${app.id} (generation ${generation}, revision ${app.networkPolicyRevision}); kept its current rules.`,
+        );
+        return {
+          status: 'error',
+          message: staleApplicationPolicyMessage,
+          stale: true,
+        };
+      }
       const message =
         error instanceof Error
           ? error.message
@@ -135,6 +171,7 @@ export class NetworkPolicyService {
         Boolean(app.containerId) && app.networkPolicyEnabled,
     );
     const result = await this.reconcileRestrictedRuntimes(targets, startedAt);
+    if (result.superseded) throw new FirewallReconciliationSupersededError();
     if (!result.complete) {
       throw new ServiceUnavailableException(
         'Firewall reconciliation is incomplete. Existing rules were retained for unverified runtimes.',
@@ -149,10 +186,7 @@ export class NetworkPolicyService {
   private async reconcileRestrictedRuntimes(
     apps: RestrictedRuntimePolicyTarget[],
     startedAt: number,
-  ): Promise<{
-    complete: boolean;
-    unverified: RestrictedRuntimePolicyTarget[];
-  }> {
+  ): Promise<RuntimeReconciliation> {
     if (!this.features.isEnabled('feature.firewall')) {
       return { complete: true, unverified: [] };
     }
@@ -181,6 +215,18 @@ export class NetworkPolicyService {
         }
         return { complete: true, unverified: [] };
       } catch (error) {
+        if (error instanceof FirewallAgentStaleError) {
+          // A newer complete snapshot is committed; per-app writes at this
+          // older generation would be fenced too, so leave its rules alone.
+          this.logger.warn(
+            `Firewall agent holds a newer reconciliation snapshot than ${startedAt}; kept its current rules.`,
+          );
+          return {
+            complete: false,
+            superseded: true,
+            unverified: live.map(({ app }) => app),
+          };
+        }
         this.logger.warn(
           `Could not apply the firewall snapshot: ${getErrorMessage(error)}`,
         );
