@@ -40,7 +40,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     -o /out/rebroid-opus-encoder ./cmd/opus-encoder \
   && /out/rebroid-opus-encoder < /dev/null
 
-FROM docker.io/library/eclipse-temurin:21-jdk-jammy@sha256:d8f38a1b0dd10ea48bfdd161614157d29ef6154ca86371446dcd54cadcda8faf AS android-input
+FROM docker.io/library/eclipse-temurin:25-jdk-jammy@sha256:43d6f1775a0660b561c1c42edfdf8538a89672a040961acb3730c3ccc53c53de AS android-input
 
 ENV ANDROID_HOME=/opt/android-sdk
 ADD --checksum=sha256:0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0 https://dl.google.com/android/repository/platform-35_r02.zip /tmp/platform.zip
