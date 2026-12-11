@@ -21,6 +21,10 @@ RUN pnpm build
 
 FROM golang:1.27.4-bookworm AS webrtc-bridge
 
+RUN apt-get -o Acquire::Check-Date=false update \
+  && apt-get install -y --no-install-recommends libopus-dev \
+  && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /src
 COPY apps/display-sidecar/webrtc-bridge/go.mod apps/display-sidecar/webrtc-bridge/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
@@ -28,6 +32,13 @@ COPY apps/display-sidecar/webrtc-bridge ./
 RUN --mount=type=cache,target=/go/pkg/mod \
   --mount=type=cache,target=/root/.cache/go-build \
   CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/rebroid-webrtc-bridge .
+# The audio encoder links libopus statically, so the runtime image needs no
+# codec packages. An encoder built without libopus fails on empty input.
+RUN --mount=type=cache,target=/go/pkg/mod \
+  --mount=type=cache,target=/root/.cache/go-build \
+  CGO_ENABLED=1 go build -trimpath -tags 'opus opus_static' -ldflags='-s -w' \
+    -o /out/rebroid-opus-encoder ./cmd/opus-encoder \
+  && /out/rebroid-opus-encoder < /dev/null
 
 FROM docker.io/library/eclipse-temurin:21-jdk-jammy AS android-input
 
@@ -78,6 +89,7 @@ ENV NODE_ENV=production \
   SCRCPY_VERSION=${SCRCPY_VERSION} \
   SCRCPY_SERVER_PATH=/opt/rebroid-display-sidecar/scrcpy-server \
   DISPLAY_WEBRTC_BRIDGE_PATH=/opt/rebroid-display-sidecar/rebroid-webrtc-bridge \
+  DISPLAY_AUDIO_ENCODER_PATH=/opt/rebroid-display-sidecar/rebroid-opus-encoder \
   DISPLAY_WEBRTC_UDP_PORT=40000
 
 WORKDIR /opt/rebroid-display-sidecar
@@ -93,6 +105,7 @@ RUN ln -s "$PWD/platform-tools/adb" /usr/local/bin/adb \
   && sh -lc 'timeout 5s adb version'
 COPY --from=scrcpy-server /tmp/scrcpy/scrcpy-server ./scrcpy-server
 COPY --from=webrtc-bridge /out/rebroid-webrtc-bridge ./rebroid-webrtc-bridge
+COPY --from=webrtc-bridge /out/rebroid-opus-encoder ./rebroid-opus-encoder
 
 EXPOSE 8000
 

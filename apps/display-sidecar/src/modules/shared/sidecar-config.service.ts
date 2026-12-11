@@ -25,6 +25,7 @@ const environmentSchema = z.object({
   DISPLAY_WEBRTC_ICE_HOST: z.string().trim().optional(),
   DISPLAY_WEBRTC_STUN_URLS: z.string().optional(),
   DISPLAY_WEBRTC_BRIDGE_PATH: z.string().trim().min(1).optional(),
+  DISPLAY_AUDIO_ENCODER_PATH: z.string().trim().min(1).optional(),
   DISPLAY_SIDECAR_SHARED_SECRET: z.string().optional(),
   WEB_INTERNAL_URL: z.url({ protocol: /^https?$/ }).optional(),
   DISPLAY_SIDECAR_SHARED_SECRET_FILE: z.string().trim().min(1).optional(),
@@ -78,6 +79,9 @@ export class SidecarConfigService {
   readonly webrtcBridgePath =
     environment.DISPLAY_WEBRTC_BRIDGE_PATH ||
     "/opt/rebroid-display-sidecar/rebroid-webrtc-bridge";
+  readonly audioEncoderPath =
+    environment.DISPLAY_AUDIO_ENCODER_PATH ||
+    "/opt/rebroid-display-sidecar/rebroid-opus-encoder";
   readonly webrtcUdpPort = environment.DISPLAY_WEBRTC_UDP_PORT ?? 40_000;
   readonly webrtcIceHostOverride = environment.DISPLAY_WEBRTC_ICE_HOST || "";
   readonly webrtcStunUrls = (environment.DISPLAY_WEBRTC_STUN_URLS ?? "")

@@ -10,13 +10,19 @@ Follow the [local setup](../../CONTRIBUTING.md#local-development), then run from
 ./apps/display-sidecar/dev.sh
 ```
 
-Live streaming needs an ADB target and the scrcpy server artifact; the [Dockerfile](Dockerfile) bundles both the server and the WebRTC bridge. Settings are parsed in [sidecar-config.service.ts](src/modules/shared/sidecar-config.service.ts).
+Live streaming needs an ADB target and the scrcpy server artifact; the [Dockerfile](Dockerfile) bundles the server, the WebRTC bridge and the audio encoder. Settings are parsed in [sidecar-config.service.ts](src/modules/shared/sidecar-config.service.ts).
 
 ```bash
 pnpm --filter @rebroid/display-sidecar typecheck
 pnpm --filter @rebroid/display-sidecar test
 cd apps/display-sidecar/webrtc-bridge && go test ./...
 ```
+
+### Audio
+
+Viewers always receive Opus. Phones encode it themselves. ReDroid has no Opus encoder and runs its codecs on the host CPU anyway, so the sidecar asks scrcpy for raw PCM and encodes it once per display source with [opus-encoder](webrtc-bridge/cmd/opus-encoder), a small libopus program ([scrcpy-audio-encoder.ts](src/modules/scrcpy/scrcpy-audio-encoder.ts)). Viewers share that output. A phone whose Opus encoder fails switches to raw audio once, and audio turns off only when raw capture fails too. Digital silence after its first 20 ms frame is not encoded or sent, so a silent device costs nothing; receivers see a timestamp gap.
+
+The Dockerfile builds the encoder with libopus linked in. For local development, install libopus and build it with `go build -tags opus -o <path> ./cmd/opus-encoder`, then set `DISPLAY_AUDIO_ENCODER_PATH` to that path. Without it, ReDroid streams have no audio.
 
 ### Android text entry
 
