@@ -4,14 +4,14 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadExternalDeviceInventory } from '@/server/orchestrator/external-devices/operations'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { listStoredRecentApps } from '@/server/recent-apps/store'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { getAppsListPageData } from '../apps-list/page-data.server'
 import { DeviceInventory } from './device-inventory'
 
 async function readExternalInventory() {
   const flags = await loadFeatureFlags()
   if (!flags) return { external: null, externalError: true }
-  if (!flags.features.some(flag => flag.key === 'feature.external-devices' && flag.effective))
-    return { external: null, externalError: false }
+  if (!isFeatureEffective(flags, 'feature.external-devices')) return { external: null, externalError: false }
   try {
     return { external: await loadExternalDeviceInventory(), externalError: false }
   } catch (error) {

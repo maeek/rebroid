@@ -50,6 +50,8 @@ export const AppLogsDialog = ({
   const openLinkedDialog = useEffectEvent(() => setDialogOpen(true))
 
   useEffect(() => {
+    // A ?logs=1 link opens the dialog; a controlled parent may own the open state, so this cannot run in render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (appId && openFromLink) openLinkedDialog()
   }, [appId, openFromLink])
 

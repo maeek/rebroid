@@ -128,7 +128,8 @@ export const AppStartupTimingsSection = ({
           loading={loading}
           fields={loading ? loadingFields : [...fields, ...viewerFields]}
         />
-      ) : !error ? (
+      ) : null}
+      {!loading && fields.length === 0 && !error ? (
         <StateView
           kind='empty'
           artwork='activity'

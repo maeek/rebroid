@@ -96,6 +96,49 @@ const dockedPreviewSurfaces = (virtualDisplay: string | null): DisplayViewerProv
   ]
 }
 
+const PreviewWorkspaceContent = ({
+  showAgent,
+  selected,
+  view,
+  activity
+}: {
+  showAgent: boolean
+  selected: string | null
+  view: 'activity' | 'diagnostics' | 'overview'
+  activity?: ReactNode
+}) => {
+  if (showAgent) {
+    return (
+      <AppWorkspaceLayout toolId='ai-agent'>
+        <RuntimeToolPanelLayout toolId='ai-agent'>
+          <AiAgentPreview />
+        </RuntimeToolPanelLayout>
+      </AppWorkspaceLayout>
+    )
+  }
+  if (selected === 'configuration') return <AppManage loadRuntimeImages={loadPreviewRuntimeImages} />
+  if (selected === 'network') return <AppNetworkPage />
+  if (selected === 'workflows') return <AppWorkspaceContent toolId='workflows' />
+  if (selected === 'files') {
+    return (
+      <AppWorkspaceLayout toolId='files'>
+        <RuntimeToolPanelLayout toolId='files'>
+          <DownloadsToolsSection
+            app={{ ...previewApp, status: 'running', running: true }}
+            permissions={fullPermissions}
+          />
+        </RuntimeToolPanelLayout>
+      </AppWorkspaceLayout>
+    )
+  }
+  return (
+    <AppResourceHome
+      view={view}
+      activity={activity}
+    />
+  )
+}
+
 type AppResourcePreviewProps = { activity?: ReactNode; agent?: boolean; docked?: boolean }
 
 export const AppResourcePreview = (props: AppResourcePreviewProps) => (
@@ -187,33 +230,12 @@ const AppResourcePreviewContent = ({ activity, agent = false, docked = false }: 
               }
               contained={showAgent}
             >
-              {showAgent ? (
-                <AppWorkspaceLayout toolId='ai-agent'>
-                  <RuntimeToolPanelLayout toolId='ai-agent'>
-                    <AiAgentPreview />
-                  </RuntimeToolPanelLayout>
-                </AppWorkspaceLayout>
-              ) : selected === 'configuration' ? (
-                <AppManage loadRuntimeImages={loadPreviewRuntimeImages} />
-              ) : selected === 'network' ? (
-                <AppNetworkPage />
-              ) : selected === 'workflows' ? (
-                <AppWorkspaceContent toolId='workflows' />
-              ) : selected === 'files' ? (
-                <AppWorkspaceLayout toolId='files'>
-                  <RuntimeToolPanelLayout toolId='files'>
-                    <DownloadsToolsSection
-                      app={{ ...previewApp, status: 'running', running: true }}
-                      permissions={fullPermissions}
-                    />
-                  </RuntimeToolPanelLayout>
-                </AppWorkspaceLayout>
-              ) : (
-                <AppResourceHome
-                  view={view}
-                  activity={activity}
-                />
-              )}
+              <PreviewWorkspaceContent
+                showAgent={showAgent}
+                selected={selected}
+                view={view}
+                activity={activity}
+              />
             </AppDeviceLayout>
           </Container>
         </AppViewerPowerProvider>

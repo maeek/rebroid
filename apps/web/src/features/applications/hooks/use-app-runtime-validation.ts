@@ -51,6 +51,8 @@ export const useAppRuntimeValidation = <Root extends HTMLElement>(
   }, [root, checkTimeout, checkMemory, checkCpu, checkModifiedTimeout, checkModifiedMemory, checkModifiedCpu])
 
   useLayoutEffect(() => {
+    // Native constraint validation is read from the rendered inputs, so it can only run after commit.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     validate()
   }, [validate, inactivityTimeoutSeconds, memoryLimitMb, cpuLimitCpus, bounds?.maxMemoryMb, bounds?.maxCpuCpus])
 

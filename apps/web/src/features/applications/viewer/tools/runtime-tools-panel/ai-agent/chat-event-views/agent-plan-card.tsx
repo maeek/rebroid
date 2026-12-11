@@ -3,6 +3,18 @@ import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import type { AgentPlanStep } from '../ai-agent-chat-presentation'
 
+const stepMarkerClassName: Record<AgentPlanStep['status'], string> = {
+  completed: 'border-success/35 bg-success/12 text-success',
+  active: 'border-primary/40 bg-primary/12 text-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.06)]',
+  pending: 'border-surface-border/75 text-foreground-muted'
+}
+
+const StepMarkerIcon = ({ status }: { status: AgentPlanStep['status'] }) => {
+  if (status === 'completed') return <IconCheck className='size-3.5' />
+  if (status === 'active') return <IconLoader2 className='size-3.5 motion-safe:animate-spin' />
+  return <IconCircle className='size-2.5' />
+}
+
 export const AgentPlanCard = ({ steps, updated }: { steps: AgentPlanStep[]; updated: boolean }) => {
   if (steps.length === 0) return null
   const completed = steps.filter(step => step.status === 'completed').length
@@ -42,20 +54,10 @@ export const AgentPlanCard = ({ steps, updated }: { steps: AgentPlanStep[]; upda
             <span
               className={cn(
                 'relative z-10 flex size-6 items-center justify-center rounded-full border bg-background',
-                step.status === 'completed'
-                  ? 'border-success/35 bg-success/12 text-success'
-                  : step.status === 'active'
-                    ? 'border-primary/40 bg-primary/12 text-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.06)]'
-                    : 'border-surface-border/75 text-foreground-muted'
+                stepMarkerClassName[step.status]
               )}
             >
-              {step.status === 'completed' ? (
-                <IconCheck className='size-3.5' />
-              ) : step.status === 'active' ? (
-                <IconLoader2 className='size-3.5 motion-safe:animate-spin' />
-              ) : (
-                <IconCircle className='size-2.5' />
-              )}
+              <StepMarkerIcon status={step.status} />
             </span>
             <div className='min-w-0 pt-0.5'>
               <p

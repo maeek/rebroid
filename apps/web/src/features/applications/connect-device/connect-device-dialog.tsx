@@ -65,6 +65,8 @@ export function ConnectDeviceProvider({ children }: { children: ReactNode }) {
     if (url.searchParams.get(connectParam) !== 'external') return
     url.searchParams.delete(connectParam)
     router.replace(url.pathname + url.search + url.hash, { scroll: false })
+    // The dialog opens after its access check resolves, in response to the address bar.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void openDialog()
   }, [pathname, router, openDialog])
 

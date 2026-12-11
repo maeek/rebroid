@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
 import { IconArrowUp, IconCheck, IconMessagePlus, IconPlayerPlay, IconPlayerStopFilled } from '@tabler/icons-react'
 import { catalogByRole, selectCatalogProviderAndModel } from '@/shared/model/ai-model-catalog'
 import { AiComposerAction } from '@/shared/ui/ai/ai-composer-action'
@@ -172,6 +172,40 @@ export const AiAgentConversation = ({
   if (canceling && activeTurn) actionLabel = 'Canceling'
   const SendIcon = submissionFeedback && !prompt.trim() ? IconCheck : IconArrowUp
   const ActionIcon = activeTurn ? IconPlayerStopFilled : SendIcon
+  let leadingControl: ReactNode = null
+  if (activeTurn) {
+    leadingControl = (
+      <AiComposerAction
+        label='Queue message'
+        shortcut='⌘+Enter / Ctrl+Enter'
+        variant='ghost'
+        size='icon-sm'
+        className='text-foreground-muted'
+        disabled={!canSendMessage}
+        onClick={sendMessage}
+      >
+        <IconMessagePlus
+          aria-hidden
+          className='size-4'
+        />
+      </AiComposerAction>
+    )
+  } else if (queuedTurn) {
+    leadingControl = (
+      <AiComposerAction
+        label='Run next task'
+        variant='ghost'
+        size='icon-sm'
+        disabled={!canRunQueuedTurn}
+        onClick={() => void runQueuedTurn()}
+      >
+        <IconPlayerPlay
+          aria-hidden
+          className='size-4'
+        />
+      </AiComposerAction>
+    )
+  }
 
   return (
     <AiAgentConversationLayout
@@ -222,37 +256,7 @@ export const AiAgentConversation = ({
             app.attachmentId ? 'Screen images and recognized text may be sent to the selected AI providers.' : undefined
           }
           status={submissionFeedback}
-          leadingControl={
-            activeTurn ? (
-              <AiComposerAction
-                label='Queue message'
-                shortcut='⌘+Enter / Ctrl+Enter'
-                variant='ghost'
-                size='icon-sm'
-                className='text-foreground-muted'
-                disabled={!canSendMessage}
-                onClick={sendMessage}
-              >
-                <IconMessagePlus
-                  aria-hidden
-                  className='size-4'
-                />
-              </AiComposerAction>
-            ) : queuedTurn ? (
-              <AiComposerAction
-                label='Run next task'
-                variant='ghost'
-                size='icon-sm'
-                disabled={!canRunQueuedTurn}
-                onClick={() => void runQueuedTurn()}
-              >
-                <IconPlayerPlay
-                  aria-hidden
-                  className='size-4'
-                />
-              </AiComposerAction>
-            ) : null
-          }
+          leadingControl={leadingControl}
           errors={[selectionMessage, error]}
           onChange={setPrompt}
           onSubmit={sendMessage}

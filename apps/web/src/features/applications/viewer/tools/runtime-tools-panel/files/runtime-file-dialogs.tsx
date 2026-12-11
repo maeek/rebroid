@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import {
@@ -15,6 +15,7 @@ import {
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { useValueChange } from '@/hooks/use-value-change'
 import { runtimeFileNameError } from './downloads-tools-section-model'
 import type { ApplicationRuntimeFile } from '@/shared/contracts/application'
 
@@ -43,9 +44,9 @@ const RuntimeFileNameDialog = ({
   const [pending, setPending] = useState(false)
   const nameError = runtimeFileNameError(name)
 
-  useEffect(() => {
+  useValueChange([initialName, open], () => {
     if (open) setName(initialName)
-  }, [initialName, open])
+  })
 
   const submit = async () => {
     const normalized = name.trim()

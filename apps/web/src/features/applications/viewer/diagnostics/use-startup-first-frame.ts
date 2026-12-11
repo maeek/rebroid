@@ -56,6 +56,8 @@ export const useStartupFirstFrame = (app?: AppDefinition) => {
   const runtime = startupRuntimeKey(app)
   const [record, setRecord] = useState<FirstFrame>()
   useEffect(() => {
+    // Session storage is only readable in the browser, after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setRecord(readRecords().find(item => item.runtime === runtime))
   }, [runtime])
 

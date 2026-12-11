@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useMemo, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { viewerControlCommandEventType } from '@/features/applications/viewer/player/viewer-keyboard-relay'
 import { toast } from '@/hooks/use-toast'
 import { sendApplicationViewerControlAction } from '@/server/orchestrator/applications/actions/runtime/viewer-actions'
@@ -37,6 +37,15 @@ const dispatchLocalViewerCommand = (command: ApplicationViewerControlCommand, su
   return window.dispatchEvent(event) ? undefined : result
 }
 
+interface ControlQueue {
+  key: string
+  appId: string
+  surfaceId?: string
+  baseControlsDisabled: boolean
+  active: boolean
+  commands: ApplicationViewerControlCommand[]
+}
+
 export const useViewerControlSender = ({
   appId,
   baseControlsDisabled,
@@ -48,32 +57,26 @@ export const useViewerControlSender = ({
   surfaceId?: string
   frameKey?: string
 }) => {
-  const queue = useMemo(
-    () => ({
-      appId,
-      surfaceId,
-      frameKey,
-      baseControlsDisabled,
-      active: true,
-      commands: [] as ApplicationViewerControlCommand[]
-    }),
-    [appId, baseControlsDisabled, frameKey, surfaceId]
-  )
-  const [feedback, setFeedback] = useState<{ queue: typeof queue; commands: ApplicationViewerControlCommand[] }>()
-  const pending = feedback?.queue === queue ? feedback.commands : []
+  // A new target or control state starts a new queue; commands pending for the old one are dropped.
+  const queueKey = JSON.stringify([appId, surfaceId ?? null, frameKey ?? null, baseControlsDisabled])
+  const queueRef = useRef<ControlQueue | null>(null)
+  const [feedback, setFeedback] = useState<{ queue: ControlQueue; commands: ApplicationViewerControlCommand[] }>()
+  const pending = feedback && feedback.queue.key === queueKey && feedback.queue.active ? feedback.commands : []
   useLayoutEffect(() => {
-    queue.active = true
+    const queue: ControlQueue = { key: queueKey, appId, surfaceId, baseControlsDisabled, active: true, commands: [] }
+    queueRef.current = queue
     return () => {
       queue.active = false
       queue.commands.length = 0
+      if (queueRef.current === queue) queueRef.current = null
     }
-  }, [queue])
+  }, [appId, baseControlsDisabled, queueKey, surfaceId])
 
-  const publishPending = () => {
+  const publishPending = (queue: ControlQueue) => {
     if (queue.active) setFeedback({ queue, commands: [...queue.commands] })
   }
 
-  const drain = async () => {
+  const drain = async (queue: ControlQueue) => {
     let usingDisplay = false
     while (queue.active && queue.commands.length > 0) {
       const command = queue.commands[0]
@@ -94,24 +97,30 @@ export const useViewerControlSender = ({
           variant: 'danger'
         })
         queue.commands.length = 0
-        publishPending()
+        publishPending(queue)
         return
       }
       queue.commands.shift()
-      publishPending()
+      publishPending(queue)
     }
   }
 
-  const commandDisabled = (command: ApplicationViewerControlCommand, commands = pending) =>
-    queue.baseControlsDisabled ||
-    commands.length >= maxPendingCommands ||
-    (!isRepeatable(command) && commands.includes(command))
+  const isDisabled = (
+    command: ApplicationViewerControlCommand,
+    commands: ApplicationViewerControlCommand[],
+    controlsDisabled: boolean
+  ) =>
+    controlsDisabled || commands.length >= maxPendingCommands || (!isRepeatable(command) && commands.includes(command))
+
+  const commandDisabled = (command: ApplicationViewerControlCommand) =>
+    isDisabled(command, pending, baseControlsDisabled)
 
   const sendControl = (command: ApplicationViewerControlCommand) => {
-    if (!queue.active || commandDisabled(command, queue.commands)) return
+    const queue = queueRef.current
+    if (!queue?.active || isDisabled(command, queue.commands, queue.baseControlsDisabled)) return
     queue.commands.push(command)
-    publishPending()
-    if (queue.commands.length === 1) void drain()
+    publishPending(queue)
+    if (queue.commands.length === 1) void drain(queue)
   }
 
   return {

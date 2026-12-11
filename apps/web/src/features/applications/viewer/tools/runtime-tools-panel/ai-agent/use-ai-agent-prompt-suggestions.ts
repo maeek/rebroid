@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useValueChange } from '@/hooks/use-value-change'
 import type { AiAgentTarget } from './ai-agent-target'
 import type { AutomationAiModelCatalogProvider } from '@/shared/contracts/ai-provider'
 import type { AiPromptSuggestion, SuggestAdHocAiPromptsInput } from '@/shared/contracts/automation'
@@ -24,12 +25,16 @@ export const useAiAgentPromptSuggestions = ({
   selectedModel: AutomationAiModelCatalogProvider['models'][number] | undefined
   selectedProvider: AutomationAiModelCatalogProvider | undefined
 }) => {
-  const [suggestions, setSuggestions] = useState<AiPromptSuggestion[]>(fallbackSuggestions)
+  const contextualAvailable = Boolean(
+    contextualSuggestionsEnabled && generatePromptSuggestions && selectedProvider && selectedModel
+  )
+  // Generated suggestions; the fallback shows until some arrive and whenever contextual suggestions are off.
+  const [suggestions, setSuggestions] = useState<AiPromptSuggestion[] | null>(null)
+  useValueChange([contextualAvailable], () => {
+    if (!contextualAvailable) setSuggestions(null)
+  })
   useEffect(() => {
-    if (!contextualSuggestionsEnabled || !generatePromptSuggestions || !selectedProvider || !selectedModel) {
-      setSuggestions(fallbackSuggestions)
-      return
-    }
+    if (!contextualSuggestionsEnabled || !generatePromptSuggestions || !selectedProvider || !selectedModel) return
     if (!visible) return
 
     let cancelled = false
@@ -67,5 +72,5 @@ export const useAiAgentPromptSuggestions = ({
     selectedProvider
   ])
 
-  return suggestions
+  return contextualAvailable && suggestions ? suggestions : fallbackSuggestions
 }

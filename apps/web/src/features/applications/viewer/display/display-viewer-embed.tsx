@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/android-application-core/redroid-runtime'
 import { IconLoader2, IconPictureInPicture } from '@tabler/icons-react'
@@ -49,15 +49,15 @@ const sessionUnavailable: EmbeddedViewerError = {
   recovery: 'retry'
 }
 
-const useBrowserBaseUrl = () => {
-  const [baseUrl, setBaseUrl] = useState('http://localhost')
+const subscribeToNothing = () => () => undefined
 
-  useEffect(() => {
-    setBaseUrl(window.location.origin)
-  }, [])
-
-  return baseUrl
-}
+/** The page origin; the server render uses a placeholder until hydration. */
+const useBrowserBaseUrl = () =>
+  useSyncExternalStore(
+    subscribeToNothing,
+    () => window.location.origin,
+    () => 'http://localhost'
+  )
 
 const viewerOrientation = (app: AppDefinition): ViewerOrientation => {
   const display = getRedroidDisplayDimensionsFromArgs(app.containerArgs)
@@ -178,6 +178,8 @@ export const DisplayViewerEmbed = ({
   useEffect(() => {
     const setSessionError = (error: EmbeddedViewerError | null) => setFailure(error ? { runtime, error } : null)
     if (app.status !== 'running') {
+      // Stopping the app ends the display session this effect starts and retries.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSessionRecord(null)
       setSessionError(null)
       return

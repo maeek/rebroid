@@ -10,16 +10,36 @@ type ToolEventRowValue = {
   format?: 'inline' | 'pre'
 }
 
+const toolValueText = (value: ToolEventRowValue['value']) => {
+  if (typeof value === 'string') return value
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'object') return JSON.stringify(value) ?? String(value)
+  return String(value)
+}
+
+type ToolStatus = ToolTimelineItem['status']
+
+const toolStatusLabel: Record<ToolStatus, string> = {
+  failed: 'Tool failed',
+  used: 'Tool completed',
+  using: 'Using tool'
+}
+
+const toolStatusClassName: Record<ToolStatus, string> = {
+  failed: 'border-danger/25 bg-danger/8 text-danger',
+  used: 'border-success/25 bg-success/10 text-success',
+  using: 'border-primary/20 bg-primary/8 text-primary'
+}
+
+const ToolStatusIcon = ({ status }: { status: ToolStatus }) => {
+  if (status === 'failed') return <IconAlertTriangle className='size-4' />
+  if (status === 'used') return <IconCheck className='size-4' />
+  return <IconLoader2 className='size-4 motion-safe:animate-spin' />
+}
+
 export const ToolEventRow = ({ item }: { item: ToolEventRowValue }) => {
   const isPre = item.format === 'pre'
-  const valueText =
-    typeof item.value === 'string'
-      ? item.value
-      : item.value === null || item.value === undefined
-        ? ''
-        : typeof item.value === 'object'
-          ? (JSON.stringify(item.value) ?? String(item.value))
-          : String(item.value)
+  const valueText = toolValueText(item.value)
 
   return (
     <div className='grid min-w-0 gap-0.5 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-2'>
@@ -38,7 +58,7 @@ export const ToolEventRow = ({ item }: { item: ToolEventRowValue }) => {
 }
 
 export const ToolEventView = ({ item }: { item: ToolTimelineItem }) => {
-  const label = item.status === 'failed' ? 'Tool failed' : item.status === 'used' ? 'Tool completed' : 'Using tool'
+  const label = toolStatusLabel[item.status]
   const hasArguments = item.arguments.length > 0
   const hasOutput = item.output.length > 0
 
@@ -51,20 +71,10 @@ export const ToolEventView = ({ item }: { item: ToolTimelineItem }) => {
           <span
             className={cn(
               'flex size-7 shrink-0 items-center justify-center rounded-panel border',
-              item.status === 'failed'
-                ? 'border-danger/25 bg-danger/8 text-danger'
-                : item.status === 'used'
-                  ? 'border-success/25 bg-success/10 text-success'
-                  : 'border-primary/20 bg-primary/8 text-primary'
+              toolStatusClassName[item.status]
             )}
           >
-            {item.status === 'failed' ? (
-              <IconAlertTriangle className='size-4' />
-            ) : item.status === 'used' ? (
-              <IconCheck className='size-4' />
-            ) : (
-              <IconLoader2 className='size-4 motion-safe:animate-spin' />
-            )}
+            <ToolStatusIcon status={item.status} />
           </span>
           <span className='grid min-w-0 flex-1 text-left'>
             <span className='font-medium text-foreground'>{label}</span>

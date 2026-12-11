@@ -16,6 +16,7 @@ import {
   viewerSettingsFromDefaults,
   viewerSettingsStorageKey
 } from '@/features/applications/viewer/settings/viewer-settings'
+import { useValueChange } from '@/hooks/use-value-change'
 import { getBff } from '@/lib/http/bff'
 import { rememberRecentAppAction } from '@/server/recent-apps/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
@@ -95,15 +96,17 @@ export const ApplicationViewerProvider = ({
   const canCaptureScreenshot = !isForeignOwnedApp && hasPermission(permissions, 'applications:capture-screenshot')
   const canControlViewer = !isForeignOwnedApp && hasPermission(permissions, 'applications:control-viewer')
 
-  useEffect(() => {
+  useValueChange([app], () => {
     setCurrentApp(current => {
       if (app && current?.id === app.id && current.updatedAt > app.updatedAt) return current
       return app
     })
-  }, [app])
+  })
 
   useEffect(() => {
     const hasStoredSettings = window.localStorage.getItem(viewerSettingsStorageKey) !== null
+    // Stored settings are read after hydration so the server and first client render agree.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setViewerSettings(hasStoredSettings ? loadViewerSettings() : viewerSettingsFromDefaults(initialSettings))
     setViewerSettingsHydrated(true)
   }, [initialSettings])
@@ -175,6 +178,8 @@ export const ApplicationViewerProvider = ({
 
   useEffect(() => {
     if (detailAccessLost(error)) {
+      // Merges each detail refresh from the query cache into the locally updated app.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCurrentApp(current => (current?.id === currentAppId ? undefined : current))
       return
     }

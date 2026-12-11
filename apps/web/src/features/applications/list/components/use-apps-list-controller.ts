@@ -32,6 +32,7 @@ import { compareAppNames } from '@/shared/model/applications/app-sort'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import type { AppsListContextValue, BulkAction, BulkAppProgress, PendingAppAction } from './apps-list-context'
 import type { AppGalleryItem, ApplicationGalleryRow } from '@/shared/contracts/application-gallery'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -58,7 +59,7 @@ export const useAppsListController = ({
   const refreshOverrideTimeoutMs = 60_000
   const [apps, setApps] = useState(yourApps)
   const [isManaging, setIsManaging] = useState(false)
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
+  const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(apps)
   const [bulkAction, setBulkAction] = useState<BulkAction | null>(null)
   const [pendingAppAction, setPendingAppAction] = useState<PendingAppAction | null>(null)
   const [bulkProgress, setBulkProgress] = useState<BulkAppProgress | null>(null)
@@ -70,13 +71,7 @@ export const useAppsListController = ({
   const settings = useOrchestratorUiSettings(initialSettings)
   const refreshIntervalMs = getAppsRefreshIntervalMs(apps, settings.appListRefreshIntervalSeconds * 1000)
 
-  useEffect(() => {
-    setSelectedIds(current => retainVisibleSelectedIds(apps, current))
-
-    if (apps.length === 0) {
-      setIsManaging(false)
-    }
-  }, [apps])
+  if (isManaging && apps.length === 0) setIsManaging(false)
 
   const {
     data: refreshedApps,
@@ -208,7 +203,6 @@ export const useAppsListController = ({
     })
   }
 
-  const clearSelection = () => setSelectedIds(new Set<string>())
   const exitManageMode = () => {
     setIsManaging(false)
     clearSelection()

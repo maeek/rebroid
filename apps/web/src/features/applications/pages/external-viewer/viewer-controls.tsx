@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { toast } from '@/hooks/use-toast'
+import { useValueChange } from '@/hooks/use-value-change'
 import { sendBff } from '@/lib/http/bff'
 import {
   externalDeviceBffPath,
@@ -26,9 +27,9 @@ export function ExternalViewerControls({
   const controls = useDisplayViewerControls()
   const [pending, setPending] = useState('')
   const lifetime = useRef<AbortController | null>(null)
+  useValueChange([grant.session.id, attachmentId], () => setPending(''))
   useEffect(() => {
     const controller = new AbortController()
-    setPending('')
     lifetime.current = controller
     return () => controller.abort()
   }, [grant.session.id, attachmentId])

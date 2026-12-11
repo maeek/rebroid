@@ -12,6 +12,7 @@ import {
   viewerControlRailWidth,
   workspacePadding
 } from '@/features/applications/viewer/display/display-viewer-shell/surface/surface-layout'
+import { useValueChange } from '@/hooks/use-value-change'
 import type { DisplayViewerSurface } from '@/features/applications/viewer/display/display-viewer-surfaces'
 import type {
   DisplayFrameSize,
@@ -82,7 +83,7 @@ export const useDisplayViewerShellState = ({
   const [fullscreenSurfaceId, setFullscreenSurfaceId] = useState<string | null>(null)
   const { fullscreen, fullscreenElement, toggleFullscreen } = useFullscreenState()
   const orderedSurfaces = useMemo(
-    () => [...surfaces].sort((left, right) => (left.kind === right.kind ? 0 : left.kind === 'main' ? -1 : 1)),
+    () => [...surfaces].sort((left, right) => Number(right.kind === 'main') - Number(left.kind === 'main')),
     [surfaces]
   )
   const multipleDisplays = orderedSurfaces.length > 1
@@ -136,18 +137,12 @@ export const useDisplayViewerShellState = ({
     clearStatus: clearStreamStatus
   })
 
-  useEffect(() => {
-    setKeyboardCaptureEnabled(initialKeyboardCaptureEnabled)
-  }, [initialKeyboardCaptureEnabled])
+  useValueChange([initialKeyboardCaptureEnabled], () => setKeyboardCaptureEnabled(initialKeyboardCaptureEnabled))
 
-  useEffect(() => {
-    if (orderedSurfaces.length === 0) {
-      return
-    }
-    if (!orderedSurfaces.some(surface => surface.id === activeSurfaceId)) {
-      setActiveSurfaceId(orderedSurfaces[0].id)
-    }
-  }, [activeSurfaceId, orderedSurfaces])
+  // A removed display hands focus to the first remaining one.
+  if (orderedSurfaces.length > 0 && !orderedSurfaces.some(surface => surface.id === activeSurfaceId)) {
+    setActiveSurfaceId(orderedSurfaces[0].id)
+  }
 
   useEffect(() => {
     const surfaceIds = new Set(orderedSurfaces.map(surface => surface.id))

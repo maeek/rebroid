@@ -34,6 +34,7 @@ import type { ApplicationRuntimeFile } from '@/shared/contracts/application'
 
 const sortLabels = { name: 'Name', size: 'Size', modified: 'Modified' } satisfies Record<RuntimeFileSort, string>
 const sortFields: RuntimeFileSort[] = ['name', 'size', 'modified']
+const sortDirectionArrow = { asc: ' ↑', desc: ' ↓' } satisfies Record<RuntimeFileSortDirection, string>
 const getRowId = (entry: ApplicationRuntimeFile) => entry.path
 const fileEntrySelector = '[data-runtime-file-entry]'
 
@@ -236,7 +237,7 @@ export const RuntimeFileList = ({
                       onClick={() => onSort(field, field === sort && sortDirection === 'asc' ? 'desc' : 'asc')}
                     >
                       {sortLabels[field]}
-                      {field === sort ? (sortDirection === 'asc' ? ' ↑' : ' ↓') : ''}
+                      {field === sort ? sortDirectionArrow[sortDirection] : ''}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>

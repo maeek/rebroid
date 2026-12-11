@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { IconPlayerPlay, IconRobot } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,6 +22,7 @@ import { useRemoveApplicationProfile } from '@/features/applications/manage/use-
 import { SaveWorkflowShortcut } from '@/features/shortcuts/save-workflow-shortcut'
 import { usePickerOptions } from '@/hooks/use-picker-options'
 import { toast } from '@/hooks/use-toast'
+import { useValueChange } from '@/hooks/use-value-change'
 import { failureToastFields, getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
@@ -67,15 +68,13 @@ export const AppAutomationRunAction = ({
   const [startIfNeeded, setStartIfNeeded] = useState(true)
   const [running, setRunning] = useState(false)
 
-  useEffect(() => {
-    if (automationId === undefined && selectedWorkflow) setAutomationId(selectedWorkflow.id)
-  }, [automationId, selectedWorkflow])
+  if (automationId === undefined && selectedWorkflow) setAutomationId(selectedWorkflow.id)
 
-  useEffect(() => {
+  useValueChange([app?.profileMode, app?.profileName, open], () => {
     if (!open) return
     setProfileMode(app?.profileMode ?? 'persistent')
     setProfileName(app?.profileName ?? 'default')
-  }, [app?.profileMode, app?.profileName, open])
+  })
 
   if (!app?.id) {
     return null

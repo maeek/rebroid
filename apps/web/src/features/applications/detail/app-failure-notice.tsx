@@ -90,7 +90,7 @@ const DetailRow = ({ label, children }: { label: string; children: ReactNode }) 
 )
 
 /** Labelled facts about a failure, for the notice's details disclosure. */
-export const ApplicationFailureDetails = ({ failure }: { failure: AndroidApplicationFailure }) => (
+const ApplicationFailureDetails = ({ failure }: { failure: AndroidApplicationFailure }) => (
   <div className='grid gap-2'>
     <dl className='grid gap-1'>
       <DetailRow label='Operation'>{failureOperationLabel(failure.operation)}</DetailRow>

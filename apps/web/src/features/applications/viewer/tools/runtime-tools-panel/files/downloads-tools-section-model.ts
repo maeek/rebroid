@@ -1,4 +1,4 @@
-import { formatBytes } from '../runtime-tools-panel.utils'
+import { formatBytes } from '@/lib/format-bytes'
 import type { ApplicationRuntimeFile } from '@/shared/contracts/application'
 
 export type RuntimeFileSort = 'modified' | 'name' | 'size'
@@ -41,7 +41,7 @@ export const runtimeFileNameError = (value: string) => {
 }
 
 export const runtimeFileEntryDetail = (entry: ApplicationRuntimeFile) => {
-  if (entry.type !== 'directory') return formatBytes(entry.sizeBytes ?? 0)
+  if (entry.type !== 'directory') return formatBytes(entry.sizeBytes ?? 0, { precision: 'compact' })
   return runtimeItemLabel(entry.itemCount)
 }
 

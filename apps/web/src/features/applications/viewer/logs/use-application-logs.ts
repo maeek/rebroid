@@ -77,6 +77,8 @@ export const useApplicationLogs = ({ app, enabled = true, loadWhenEnabled = fals
       return
     }
 
+    // Fetches logs once per source while the viewer is open.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadLogs()
   }, [attemptedKey, enabled, isLoading, loadLogs, loadWhenEnabled, log, requestKey])
 
@@ -85,6 +87,8 @@ export const useApplicationLogs = ({ app, enabled = true, loadWhenEnabled = fals
       return
     }
 
+    // Live mode starts by fetching the current logs.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadLogs()
   }, [enabled, isLive, loadLogs, sourceUnavailable])
 

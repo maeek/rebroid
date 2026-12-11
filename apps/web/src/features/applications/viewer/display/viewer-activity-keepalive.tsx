@@ -38,19 +38,28 @@ const ViewerActivityTimer = ({ applicationId, runtimeKey }: { applicationId: str
   return null
 }
 
-export const ViewerStartupRefresh = ({ deadlineAt, intervalMs }: { deadlineAt: string; intervalMs: number }) => {
+/** Refreshes the page until the startup deadline; a new deadline restarts the timer. */
+export const ViewerStartupRefresh = ({ deadlineAt, intervalMs }: { deadlineAt: string; intervalMs: number }) => (
+  <ViewerStartupRefreshTimer
+    key={deadlineAt}
+    deadlineMs={Date.parse(deadlineAt)}
+    intervalMs={intervalMs}
+  />
+)
+
+const ViewerStartupRefreshTimer = ({ deadlineMs, intervalMs }: { deadlineMs: number; intervalMs: number }) => {
   const router = useRouter()
-  const deadlineMs = Date.parse(deadlineAt)
 
   useVisibilityAwareInterval({
-    enabled: !Number.isNaN(deadlineMs) && Date.now() < deadlineMs,
+    enabled: !Number.isNaN(deadlineMs),
     intervalMs,
+    // A task that throws stops the timer once the deadline passes.
+    stopOnError: true,
     task: () => {
-      if (Date.now() < deadlineMs) {
-        startTransition(() => {
-          router.refresh()
-        })
-      }
+      if (Date.now() >= deadlineMs) throw new Error('Viewer startup deadline passed.')
+      startTransition(() => {
+        router.refresh()
+      })
     }
   })
 

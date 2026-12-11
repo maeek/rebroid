@@ -34,7 +34,7 @@ describe('downloads tools section model', () => {
     expect(runtimeItemLabel(2)).toBe('2 items')
     expect(runtimeFileEntryDetail(runtimeFile({ type: 'directory', itemCount: 3, sizeBytes: null }))).toBe('3 items')
     expect(runtimeFileEntryDetail(runtimeFile({ type: 'directory', itemCount: null, sizeBytes: null }))).toBe('Folder')
-    expect(runtimeFileEntryDetail(runtimeFile({ type: 'file', sizeBytes: 2048 }))).toBe('2.0 KB')
+    expect(runtimeFileEntryDetail(runtimeFile({ type: 'file', sizeBytes: 2048 }))).toBe('2 KB')
   })
 
   it('validates names before a create or rename request', () => {

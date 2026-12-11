@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { IconDownload, IconFile, IconPencil, IconTrash } from '@tabler/icons-react'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
@@ -25,12 +25,13 @@ export const RuntimeFileInspector = ({
   onDownload: (entry: ApplicationRuntimeFile) => void
   onRename: (entry: ApplicationRuntimeFile) => void
 }) => {
-  const [previewFailed, setPreviewFailed] = useState(false)
+  const previewKey = `${entry.path}\n${entry.modifiedAt ?? ''}`
+  // A preview failure belongs to one file version; another file or a newer version tries again.
+  const [failedPreviewKey, setFailedPreviewKey] = useState<string | null>(null)
+  const previewFailed = failedPreviewKey === previewKey
   const canPreview = runtimeFileCanPreview(entry)
   const query = new URLSearchParams({ path: entry.path, modifiedAt: entry.modifiedAt ?? '' })
   const previewUrl = `/api/bff/devices/${encodeURIComponent(appId)}/runtime/files/preview?${query.toString()}`
-
-  useEffect(() => setPreviewFailed(false), [entry.path, entry.modifiedAt])
 
   return (
     <div className='grid gap-5'>
@@ -48,7 +49,7 @@ export const RuntimeFileInspector = ({
             src={previewUrl}
             alt={`Preview of ${entry.name}`}
             className='object-contain'
-            onError={() => setPreviewFailed(true)}
+            onError={() => setFailedPreviewKey(previewKey)}
           />
         </div>
       ) : (

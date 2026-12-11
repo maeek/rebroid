@@ -14,6 +14,7 @@ import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { getWebSettings } from '@/server/web-settings/store'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { AvailabilityNotice } from './availability-notice'
 import { DeviceDetails, DeviceDetailShell, DeviceSectionLoading } from './device-detail-layout'
@@ -55,7 +56,7 @@ export async function ExternalDeviceDetail({
   const canEnroll = owned && hasPermission(user.permissions, 'devices:enroll-external')
   const canRun = canUse && hasPermission(user.permissions, 'automations:run')
   const manifest = await manifestPromise
-  const enabled = (key: FeatureFlagKey) => manifest?.features.some(flag => flag.key === key && flag.effective) === true
+  const enabled = (key: FeatureFlagKey) => isFeatureEffective(manifest, key)
   const workflowsEnabled = canRun && enabled('feature.workflows')
   const views: ExternalDeviceView[] = ['overview', 'connection']
   if (user.isPlatformAdmin) views.push('activity')
@@ -144,23 +145,23 @@ export async function ExternalDeviceDetail({
       const workflows = attachment
         ? await orchestratorAutomationsClient.listRunnableOptions(user.ownerUserId).catch(() => [])
         : []
+      let workflowRun: ReactNode = requiresConnection
+      if (attachment && workflows.length) {
+        workflowRun = (
+          <ExternalWorkflowRun
+            key={attachment}
+            deviceId={id}
+            attachmentId={attachment}
+            workflows={workflows}
+            initialWorkflowId={launchWorkflow}
+          />
+        )
+      } else if (attachment) {
+        workflowRun = <Notice>Create a saved workflow to run it on this device.</Notice>
+      }
       return (
         <>
-          {attachment ? (
-            workflows.length ? (
-              <ExternalWorkflowRun
-                key={attachment}
-                deviceId={id}
-                attachmentId={attachment}
-                workflows={workflows}
-                initialWorkflowId={launchWorkflow}
-              />
-            ) : (
-              <Notice>Create a saved workflow to run it on this device.</Notice>
-            )
-          ) : (
-            requiresConnection
-          )}
+          {workflowRun}
           <AppWorkflowsSection
             appId={id}
             canViewFullTrace={hasPermission(user.permissions, 'automations:manage')}

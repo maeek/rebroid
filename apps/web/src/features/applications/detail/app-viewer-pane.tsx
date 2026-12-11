@@ -31,10 +31,8 @@ export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'to
     viewerSettings
   } = useApplicationViewerApp()
   const [streamMetrics] = useState(createViewerStreamMetrics)
-  const [orientation, setOrientation] = useState<ViewerOrientation>(() => {
-    const display = getRedroidDisplayDimensionsFromArgs(app.containerArgs)
-    return display.width >= display.height ? 'landscape' : 'portrait'
-  })
+  const display = getRedroidDisplayDimensionsFromArgs(app.containerArgs)
+  const orientation: ViewerOrientation = display.width >= display.height ? 'landscape' : 'portrait'
   const [streamIssue, setStreamIssue] = useState<ObservedStreamIssue & { appId: string; runtimeId: string | null }>()
   const currentIssue =
     streamIssue?.appId === app.id && streamIssue.runtimeId === app.containerId ? streamIssue : undefined
@@ -44,11 +42,6 @@ export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'to
   const canCopyApp = isForeignOwnedApp && hasPermission(permissions, 'applications:create')
 
   useEffect(() => streamMetrics.clear(), [app.containerId, app.id, streamMetrics])
-
-  useEffect(() => {
-    const display = getRedroidDisplayDimensionsFromArgs(app.containerArgs)
-    setOrientation(display.width >= display.height ? 'landscape' : 'portrait')
-  }, [app.containerArgs, app.id])
 
   return (
     <AppViewerPaneLayout

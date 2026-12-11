@@ -63,6 +63,12 @@ const tcpCheckNotices = {
   }
 } satisfies Record<ExternalTcpCheck['status'], { tone: NoticeTone; title: string; description: string }>
 
+const registrationDescription = (paired: boolean, canConnect: boolean) => {
+  if (paired) return 'Give your paired device a name and register it. Next, connect and verify it to open the viewer.'
+  if (canConnect) return 'Pair an Android phone over Wi-Fi or register an existing ADB connection.'
+  return 'You can register this device now. Ask an administrator for Use external devices permission to connect it.'
+}
+
 export function ExternalDeviceRegistrationDialog({
   open,
   onClose,
@@ -195,13 +201,7 @@ export function ExternalDeviceRegistrationDialog({
       >
         <DialogHeader>
           <DialogTitle>{inventoryLabels.enroll}</DialogTitle>
-          <DialogDescription>
-            {pairingFeedback
-              ? 'Give your paired device a name and register it. Next, connect and verify it to open the viewer.'
-              : canConnect
-                ? 'Pair an Android phone over Wi-Fi or register an existing ADB connection.'
-                : 'You can register this device now. Ask an administrator for Use external devices permission to connect it.'}
-          </DialogDescription>
+          <DialogDescription>{registrationDescription(Boolean(pairingFeedback), canConnect)}</DialogDescription>
         </DialogHeader>
         <form
           className='grid min-w-0 gap-4'

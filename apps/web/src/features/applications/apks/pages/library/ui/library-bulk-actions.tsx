@@ -111,7 +111,8 @@ export const ApkLibraryBulkActions = ({
             </SheetContent>
           </Sheet>
         </div>
-      ) : selected.length ? (
+      ) : null}
+      {!available.length && selected.length ? (
         <span className='min-w-0 text-xs text-foreground-muted'>No actions available</span>
       ) : null}
       <Button

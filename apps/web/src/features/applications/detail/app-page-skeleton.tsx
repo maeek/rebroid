@@ -107,9 +107,8 @@ const LoadingAppLayout = ({ view, children }: { view?: AppResourceView; children
               loading
               showStatusBadge
             >
-              {configuration ? (
-                <AppConfigurationMenu />
-              ) : view === 'network' ? null : (
+              {configuration ? <AppConfigurationMenu /> : null}
+              {configuration || view === 'network' ? null : (
                 <Button disabled>
                   <IconPlayerPlay className='size-4' />
                   Start

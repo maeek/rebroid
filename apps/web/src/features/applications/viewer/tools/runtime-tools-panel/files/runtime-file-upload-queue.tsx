@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { IconCheck, IconRotate, IconX } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Section } from '@/components/ui/section'
 import { StateTransition } from '@/components/ui/state-transition'
+import { useValueChange } from '@/hooks/use-value-change'
 import { cn } from '@/lib/utils'
 import type { RuntimeFileUploadItem } from './use-runtime-file-uploads'
 
@@ -33,9 +34,9 @@ export const RuntimeFileUploadQueue = ({
 }) => {
   const [expanded, setExpanded] = useState(true)
 
-  useEffect(() => {
+  useValueChange([items], () => {
     if (items.some(item => item.status === 'conflict' || item.status === 'failed')) setExpanded(true)
-  }, [items])
+  })
 
   if (items.length === 0) return null
 

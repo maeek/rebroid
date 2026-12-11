@@ -13,6 +13,7 @@ import { isApplicationId } from '@/shared/model/application-id'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ApkListEmptyState } from '../apk-list-empty-state'
 import { ApkLibraryPageLayout } from './library-page-layout'
 import {
@@ -63,7 +64,6 @@ export const ApkLibraryPageClient = ({
   const inspectedId = params.get('apk')
   const [data, setData] = useState(initialData)
   const [search, setSearch] = useState(query)
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [action, setAction] = useState<PendingLibraryAction | null>(null)
   const [scope, setScope] = useState<ApkBlockScope>('sha256')
   const [reason, setReason] = useState('')
@@ -74,6 +74,7 @@ export const ApkLibraryPageClient = ({
   const [result, setResult] = useState<{ message: string; details: string[] }>()
   const mutationLock = useRef(false)
   const filtered = filterLibraryEntries(data.entries, query, status, usage)
+  const { selectedIds, setSelectedIds, deselect, clearSelection } = useRowSelection(filtered)
   const selected = filtered.filter(entry => selectedIds.has(entry.id))
   const canManage = data.canBlock || data.canDelete
   const inspectedEntry = data.entries.find(entry => {
@@ -88,7 +89,7 @@ export const ApkLibraryPageClient = ({
       else updated.delete(key)
     }
     if (!replaceLibraryQuery(updated)) return
-    setSelectedIds(new Set())
+    clearSelection()
   }
 
   const refresh = async () => {
@@ -96,8 +97,6 @@ export const ApkLibraryPageClient = ({
     try {
       const next = await getBff<ApkLibraryData>(api)
       setData(next)
-      const visibleIds = new Set(filterLibraryEntries(next.entries, query, status, usage).map(entry => entry.id))
-      setSelectedIds(current => new Set([...current].filter(id => visibleIds.has(id))))
       setReadError(undefined)
     } catch (error) {
       setReadError(getDisplayErrorMessage(error, 'Could not refresh the APK review.'))
@@ -146,7 +145,7 @@ export const ApkLibraryPageClient = ({
         reason: action.action === 'block' ? reason.trim() : undefined
       })
       const changedIds = new Set(updated.changed)
-      setSelectedIds(current => new Set([...current].filter(id => !changedIds.has(id))))
+      deselect(changedIds)
       const details = [
         ...action.entries.flatMap(entry => {
           const exclusion = getActionExclusion(entry, action.action, scope)
@@ -268,7 +267,7 @@ export const ApkLibraryPageClient = ({
               canDelete={data.canDelete && !readError}
               disabled={busy}
               onAction={next => openAction(next, selected)}
-              clear={() => setSelectedIds(new Set())}
+              clear={clearSelection}
             />
           ) : null
         }

@@ -93,6 +93,7 @@ export const CreateAppEnvironmentSection = ({
   const focusDestinations = useRef(false)
   const destinationsError = fieldError('networkPolicyAllowCidrs')
   const destinationsExpanded = destinationsOpen || destinations.trim() !== '' || Boolean(destinationsError)
+  const egressDestinationsEditable = canConfigureEgress && values.networkPolicyEnabled
   const imageIsDefault = values.containerImage === defaults.containerImage
   const limitsId = useId()
   const showLimits = lifecycle.showSession || lifecycle.showResources
@@ -183,50 +184,49 @@ export const CreateAppEnvironmentSection = ({
           description={networkSummary}
         />
       )}
-      {canConfigureEgress && values.networkPolicyEnabled ? (
-        destinationsExpanded ? (
-          <SettingsField
-            label='Additional IPv4 destinations'
-            description='Optional. IPv4 addresses or CIDR ranges, one per line or separated by commas.'
-            error={destinationsError}
-            wide
+      {egressDestinationsEditable && destinationsExpanded ? (
+        <SettingsField
+          label='Additional IPv4 destinations'
+          description='Optional. IPv4 addresses or CIDR ranges, one per line or separated by commas.'
+          error={destinationsError}
+          wide
+        >
+          <Textarea
+            className='font-mono'
+            rows={3}
+            spellCheck={false}
+            autoCapitalize='none'
+            placeholder='10.20.0.0/16'
+            value={destinations}
+            disabled={disabled}
+            ref={element => {
+              // Opened from the Add button, so the person can type straight away.
+              if (element && focusDestinations.current) element.focus()
+              focusDestinations.current = false
+            }}
+            onChange={event => onDestinationsChange(event.target.value)}
+          />
+        </SettingsField>
+      ) : null}
+      {egressDestinationsEditable && !destinationsExpanded ? (
+        <SettingsItem
+          title='Additional destinations'
+          description={destinationCount(destinations)}
+        >
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            aria-label='Add IPv4 destinations'
+            disabled={disabled}
+            onClick={() => {
+              focusDestinations.current = true
+              setDestinationsOpen(true)
+            }}
           >
-            <Textarea
-              className='font-mono'
-              rows={3}
-              spellCheck={false}
-              autoCapitalize='none'
-              placeholder='10.20.0.0/16'
-              value={destinations}
-              disabled={disabled}
-              ref={element => {
-                // Opened from the Add button, so the person can type straight away.
-                if (element && focusDestinations.current) element.focus()
-                focusDestinations.current = false
-              }}
-              onChange={event => onDestinationsChange(event.target.value)}
-            />
-          </SettingsField>
-        ) : (
-          <SettingsItem
-            title='Additional destinations'
-            description={destinationCount(destinations)}
-          >
-            <Button
-              type='button'
-              variant='outline'
-              size='sm'
-              aria-label='Add IPv4 destinations'
-              disabled={disabled}
-              onClick={() => {
-                focusDestinations.current = true
-                setDestinationsOpen(true)
-              }}
-            >
-              Add
-            </Button>
-          </SettingsItem>
-        )
+            Add
+          </Button>
+        </SettingsItem>
       ) : null}
 
       {showLimits ? (

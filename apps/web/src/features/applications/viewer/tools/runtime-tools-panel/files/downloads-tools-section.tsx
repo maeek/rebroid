@@ -167,9 +167,8 @@ const RuntimeFiles = ({ appId, scope, canManageFiles }: { appId: string; scope: 
         >
           {browser.hasLoadedFiles
             ? `${browser.files.length} entries in ${browser.currentPath}${browser.isRefreshing ? ', refreshing' : ''}.`
-            : browser.error
-              ? ''
-              : `Loading ${browser.currentPath}.`}
+            : null}
+          {!browser.hasLoadedFiles && !browser.error ? `Loading ${browser.currentPath}.` : null}
         </span>
         <span
           role='status'

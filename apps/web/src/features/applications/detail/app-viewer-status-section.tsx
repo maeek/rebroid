@@ -7,7 +7,7 @@ import { AppStatusNoticeTransition } from './app-status-notice-transition'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
 /** An app has failed when its status says so, or when an operation on a running app failed. */
-export const hasApplicationFailed = (app: Pick<AppDefinition, 'status' | 'lifecycleStage'>) =>
+const hasApplicationFailed = (app: Pick<AppDefinition, 'status' | 'lifecycleStage'>) =>
   app.status === 'error' || app.lifecycleStage === 'error'
 
 const ProgressNotice = ({ app }: { app: AppDefinition }) => {

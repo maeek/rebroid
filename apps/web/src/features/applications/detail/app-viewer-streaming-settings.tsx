@@ -108,11 +108,7 @@ export function ViewerStreamingSettings({
 
   useEffect(() => {
     if (!open || collectedAt === undefined) return
-    const remaining = collectedAt + streamSampleStaleMs - Date.now()
-    if (remaining <= 0) {
-      setStaleSampleTime(collectedAt)
-      return
-    }
+    const remaining = Math.max(0, collectedAt + streamSampleStaleMs - Date.now())
     const timer = window.setTimeout(() => setStaleSampleTime(collectedAt), remaining)
     return () => window.clearTimeout(timer)
   }, [collectedAt, open])

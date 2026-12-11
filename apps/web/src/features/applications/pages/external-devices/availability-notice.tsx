@@ -1,6 +1,6 @@
 'use client'
 
-import { useTransition } from 'react'
+import { useTransition, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -34,15 +34,18 @@ export function AvailabilityNotice({
   const router = useRouter()
   const [checking, startCheck] = useTransition()
   const { title, detail } = availabilityCopy[status]
-  const actions =
-    status === 'feature_disabled' && administrator ? (
+  let actions: ReactNode
+  if (status === 'feature_disabled' && administrator) {
+    actions = (
       <Button
         asChild
         variant='outline'
       >
         <Link href='/platform/features'>Feature management</Link>
       </Button>
-    ) : status === 'broker_unavailable' ? (
+    )
+  } else if (status === 'broker_unavailable') {
+    actions = (
       <MutationButton
         variant='outline'
         pending={checking}
@@ -51,7 +54,8 @@ export function AvailabilityNotice({
       >
         Check broker again
       </MutationButton>
-    ) : undefined
+    )
+  }
 
   return (
     <Notice

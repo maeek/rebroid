@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useValueChange } from '@/hooks/use-value-change'
 import { savedApplicationProfiles } from '@/shared/model/application-profile/profile-history'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
@@ -23,11 +24,11 @@ export const usePowerActionProfileState = (app: AppDefinition | undefined, start
   const [profileName, setProfileName] = useState(activeName)
   const savedProfiles = app ? savedApplicationProfiles({ mode: activeMode, name: activeName }, app.savedProfiles) : []
 
-  useEffect(() => {
+  useValueChange([app, activeMode, activeName, startDialogOpen], () => {
     if (!app || startDialogOpen) return
     setProfileMode(activeMode)
     setProfileName(activeName)
-  }, [app, activeMode, activeName, startDialogOpen])
+  })
 
   const handleProfileModeChange = (mode: ApplicationProfileMode) => {
     setProfileMode(mode)

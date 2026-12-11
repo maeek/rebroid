@@ -122,12 +122,12 @@ export const StreamingGraphs = ({
   const valueIndex = hoverIndex === -1 ? points.length - 1 : hoverIndex
   const described = points[valueIndex]
 
-  const hoverFromPointer = (clientX: number) => {
+  const hoverFromPointer = (clientX: number, now: number) => {
     const canvas = canvasRefs.current.values().next().value
     if (!canvas) return null
     const box = canvas.getBoundingClientRect()
     if (!box.width) return null
-    const at = Date.now() - streamHistoryWindowMs * (1 - (clientX - box.left) / box.width)
+    const at = now - streamHistoryWindowMs * (1 - (clientX - box.left) / box.width)
     return nearestPoint(points, at)?.at ?? null
   }
 
@@ -155,8 +155,8 @@ export const StreamingGraphs = ({
         aria-valuenow={Math.max(valueIndex, 0)}
         aria-valuetext={described ? describeStreamPoint(described) : 'No samples yet'}
         className='grid touch-manipulation gap-3 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring'
-        onPointerDown={event => onHoverChange(hoverFromPointer(event.clientX))}
-        onPointerMove={event => onHoverChange(hoverFromPointer(event.clientX))}
+        onPointerDown={event => onHoverChange(hoverFromPointer(event.clientX, Date.now()))}
+        onPointerMove={event => onHoverChange(hoverFromPointer(event.clientX, Date.now()))}
         onPointerLeave={event => {
           if (event.pointerType === 'mouse') onHoverChange(null)
         }}
