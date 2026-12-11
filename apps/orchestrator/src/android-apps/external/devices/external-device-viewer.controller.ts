@@ -16,15 +16,25 @@ import {
   ApiHeader,
   ApiOkResponse,
   ApiProperty,
+  ApiPropertyOptional,
   ApiTags,
 } from '@nestjs/swagger';
+import {
+  externalDesktopModes,
+  type ExternalDesktopMode,
+} from '@rebroid/android-application-core/android-device';
 import { z } from 'zod';
-import { ExternalDeviceViewerService } from './external-device-viewer.service';
+import {
+  ExternalDeviceViewerService,
+  externalViewerDisplays,
+  type ExternalViewerDisplay,
+} from './external-device-viewer.service';
 
 const grants = ['control', 'clipboard', 'screenshot'] as const;
 const viewerInput = z.strictObject({
   attachmentId: z.uuid(),
   grants: z.array(z.enum(grants)).max(grants.length),
+  display: z.enum(externalViewerDisplays).optional(),
 });
 
 class ExternalViewerTargetDto {
@@ -36,16 +46,68 @@ class ExternalViewerTargetDto {
 class ExternalViewerInputDto {
   @ApiProperty({ format: 'uuid' }) attachmentId!: string;
   @ApiProperty({ enum: grants, isArray: true }) grants!: string[];
+  @ApiPropertyOptional({ enum: externalViewerDisplays, default: 'phone' })
+  display?: ExternalViewerDisplay;
+}
+
+class ExternalViewerDisplaySizeDto {
+  @ApiProperty({ type: 'integer' }) width!: number;
+  @ApiProperty({ type: 'integer' }) height!: number;
+  @ApiProperty({ type: 'integer' }) dpi!: number;
 }
 
 class ExternalViewerSessionDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty() viewerPath!: string;
   @ApiProperty() audioSupported!: boolean;
+  @ApiProperty({ enum: externalViewerDisplays })
+  display!: ExternalViewerDisplay;
+  @ApiPropertyOptional({ type: ExternalViewerDisplaySizeDto })
+  displaySize?: ExternalViewerDisplaySizeDto;
 }
 
 class ExternalViewerScreenshotDto {
   @ApiProperty() pngBase64!: string;
+}
+
+class ExternalDesktopModeDto {
+  @ApiProperty({ format: 'date-time' }) checkedAt!: string;
+  @ApiProperty() manufacturer!: string;
+  @ApiProperty() model!: string;
+  @ApiProperty() androidRelease!: string;
+  @ApiProperty() sdk!: string;
+  @ApiProperty({ description: 'Empty when the device does not report it.' })
+  oneUi!: string;
+  @ApiProperty({
+    type: [String],
+    description: 'DeX components the device lists. Reported only.',
+  })
+  dexPackages!: string[];
+  @ApiProperty({ description: 'Whether the device can show a second display.' })
+  virtualDisplays!: boolean;
+  @ApiProperty({ enum: externalDesktopModes, nullable: true })
+  desktopMode!: ExternalDesktopMode | null;
+  @ApiProperty({
+    enum: externalDesktopModes,
+    nullable: true,
+    description: 'Recorded by the broker when the attachment was verified.',
+  })
+  attachmentDesktopMode!: ExternalDesktopMode | null;
+  @ApiProperty({
+    enum: externalDesktopModes,
+    nullable: true,
+    description: 'Stored by the console for the current connection.',
+  })
+  recordedDesktopMode!: ExternalDesktopMode | null;
+  @ApiProperty({
+    description: 'Recorded by the broker when the attachment was verified.',
+  })
+  attachmentVirtualDisplays!: boolean;
+  @ApiProperty({
+    description: 'Stored by the console for the current connection.',
+  })
+  recordedVirtualDisplays!: boolean;
+  @ApiProperty({ type: String, nullable: true }) reason!: string | null;
 }
 
 class ExternalViewerLogcatDto {
@@ -106,6 +168,7 @@ export class ExternalDeviceViewerController {
       input.data.attachmentId,
       input.data.grants,
       administrator === 'true',
+      input.data.display,
     );
   }
 
@@ -123,6 +186,23 @@ export class ExternalDeviceViewerController {
       ownerFrom(owner, canUse),
       attachmentId,
       'screenshot',
+      administrator === 'true',
+    );
+  }
+
+  @Get('attachments/:attachmentId/desktop-mode')
+  @ApiOkResponse({ type: ExternalDesktopModeDto })
+  desktopMode(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @Headers('x-rebroid-device-user') owner?: string,
+    @Headers('x-rebroid-device-use') canUse?: string,
+    @Headers('x-rebroid-device-admin') administrator?: string,
+  ) {
+    return this.viewer.desktopMode(
+      id,
+      ownerFrom(owner, canUse),
+      attachmentId,
       administrator === 'true',
     );
   }

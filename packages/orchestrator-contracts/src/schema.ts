@@ -1484,6 +1484,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/devices/external/{id}/attachments/{attachmentId}/desktop-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExternalDeviceViewerController_desktopMode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/devices/external/{id}/attachments/{attachmentId}/logcat": {
         parameters: {
             query?: never;
@@ -3993,8 +4009,34 @@ export interface components {
             width: number;
             height: number;
         };
+        ExternalDeviceProfileDto: {
+            /** @example samsung */
+            manufacturer: string;
+            /** @example SM-S931B */
+            model: string;
+            /** @example 16 */
+            androidRelease: string;
+            /**
+             * @description Android API level.
+             * @example 36
+             */
+            sdk: string;
+            /**
+             * @description Samsung's One UI version code.
+             * @example 80500
+             */
+            oneUi?: string;
+            /** @enum {string} */
+            extraDisplay?: "samsung-dex" | "second";
+        };
         ExternalDeviceConnectionDto: {
             displaySize?: components["schemas"]["ExternalDisplaySizeDto"];
+            /** @description What the device reported when it was last verified. Kept while it is disconnected. */
+            profile?: components["schemas"]["ExternalDeviceProfileDto"];
+            /** @enum {string} */
+            desktopMode?: "samsung-dex";
+            /** @description The device can show a second display (Android 10 or later). */
+            virtualDisplays?: boolean;
             /** @enum {string} */
             state: "disconnected" | "connecting" | "awaiting_android_approval" | "awaiting_usb_replug" | "awaiting_verification" | "ready" | "offline";
             /** @enum {string|null} */
@@ -4115,15 +4157,59 @@ export interface components {
             /** Format: uuid */
             attachmentId: string;
             grants: ("control" | "clipboard" | "screenshot")[];
+            /**
+             * @default phone
+             * @enum {string}
+             */
+            display: "phone" | "dex" | "second";
+        };
+        ExternalViewerDisplaySizeDto: {
+            width: number;
+            height: number;
+            dpi: number;
         };
         ExternalViewerSessionDto: {
             /** Format: uuid */
             id: string;
             viewerPath: string;
             audioSupported: boolean;
+            /** @enum {string} */
+            display: "phone" | "dex" | "second";
+            displaySize?: components["schemas"]["ExternalViewerDisplaySizeDto"];
         };
         ExternalViewerScreenshotDto: {
             pngBase64: string;
+        };
+        ExternalDesktopModeDto: {
+            /** Format: date-time */
+            checkedAt: string;
+            manufacturer: string;
+            model: string;
+            androidRelease: string;
+            sdk: string;
+            /** @description Empty when the device does not report it. */
+            oneUi: string;
+            /** @description DeX components the device lists. Reported only. */
+            dexPackages: string[];
+            /** @description Whether the device can show a second display. */
+            virtualDisplays: boolean;
+            /** @enum {string|null} */
+            desktopMode: "samsung-dex" | null;
+            /**
+             * @description Recorded by the broker when the attachment was verified.
+             * @enum {string|null}
+             */
+            attachmentDesktopMode: "samsung-dex" | null;
+            /**
+             * @description Stored by the console for the current connection.
+             * @enum {string|null}
+             */
+            recordedDesktopMode: "samsung-dex" | null;
+            /** @description Recorded by the broker when the attachment was verified. */
+            attachmentVirtualDisplays: boolean;
+            /** @description Stored by the console for the current connection. */
+            recordedVirtualDisplays: boolean;
+            reason: string | null;
         };
         ExternalViewerLogcatDto: {
             /** Format: date-time */
@@ -5214,7 +5300,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -8013,6 +8099,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExternalViewerScreenshotDto"];
+                };
+            };
+        };
+    };
+    ExternalDeviceViewerController_desktopMode: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-rebroid-device-admin": string;
+                "x-rebroid-device-use": string;
+                "x-rebroid-device-user": string;
+            };
+            path: {
+                id: string;
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalDesktopModeDto"];
                 };
             };
         };

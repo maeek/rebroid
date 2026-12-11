@@ -15,6 +15,8 @@ import {
   isExternalAdbTcpEndpoint,
   externalDeviceFailures,
   externalDeviceStates,
+  externalDesktopModes,
+  externalExtraDisplays,
   type ExternalAutomationOperation,
 } from '@rebroid/android-application-core/android-device';
 import { z } from 'zod';
@@ -29,6 +31,18 @@ const connection = z.object({
     .object({
       width: z.number().int().min(1).max(65535),
       height: z.number().int().min(1).max(65535),
+    })
+    .optional(),
+  desktopMode: z.enum(externalDesktopModes).optional(),
+  virtualDisplays: z.boolean().optional(),
+  profile: z
+    .object({
+      manufacturer: z.string().max(64),
+      model: z.string().max(64),
+      androidRelease: z.string().max(64),
+      sdk: z.string().max(64),
+      oneUi: z.string().max(64).optional(),
+      extraDisplay: z.enum(externalExtraDisplays).optional(),
     })
     .optional(),
 });
@@ -70,6 +84,11 @@ const adminSession = z.object({
   expiresAt: z.iso.datetime(),
   capabilities: z.array(z.string()),
 });
+
+export type ExternalDesktopDisplay = {
+  name: string;
+  newDisplay: { width: number; height: number; dpi: number };
+};
 
 @Injectable()
 export class ExternalAdbBrokerClient {
@@ -220,6 +239,7 @@ export class ExternalAdbBrokerClient {
     ownerUserId: string,
     attachmentId: string,
     capabilities: string[],
+    desktop?: ExternalDesktopDisplay,
   ) {
     return this.request(
       '/sessions',
@@ -231,6 +251,11 @@ export class ExternalAdbBrokerClient {
         udid: attachmentId,
         runtimeId: attachmentId,
         capabilities,
+        ...(desktop && {
+          surfaceId: 'desktop',
+          displayName: desktop.name,
+          newDisplay: desktop.newDisplay,
+        }),
       },
       '/rebroid/display',
     );
@@ -275,6 +300,28 @@ export class ExternalAdbBrokerClient {
       z.object({
         collectedAt: z.iso.datetime(),
         output: z.string().max(256 * 1024),
+      }),
+    );
+  }
+
+  desktopMode(id: string, attachmentId: string) {
+    const property = z.string().max(64);
+    const mode = z.enum(externalDesktopModes).nullable();
+    return this.request(
+      `/devices/${id}/attachments/${attachmentId}/desktop-mode`,
+      z.object({
+        checkedAt: z.iso.datetime(),
+        manufacturer: property,
+        model: property,
+        androidRelease: property,
+        sdk: property,
+        oneUi: property,
+        dexPackages: z.array(z.string().max(128)).max(8),
+        virtualDisplays: z.boolean(),
+        desktopMode: mode,
+        attachmentDesktopMode: mode,
+        attachmentVirtualDisplays: z.boolean(),
+        reason: z.string().max(200).nullable(),
       }),
     );
   }

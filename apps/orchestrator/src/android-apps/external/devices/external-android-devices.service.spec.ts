@@ -408,7 +408,7 @@ describe('external device enrollment', () => {
     ).toBe(1);
   });
 
-  it('keeps verified screen dimensions through restart, disconnect, and reconnect with a legacy broker', async () => {
+  it('keeps verified screen dimensions and device profile through restart, disconnect, and reconnect with a legacy broker', async () => {
     const device = await service.register(makeInput(), ownerEnroller);
     broker.connect.mockImplementation(
       async (_id: string, attemptId: string) => ({
@@ -421,11 +421,19 @@ describe('external device enrollment', () => {
     );
     const connection = (await service.connect(device.id, owner)).connection;
     const displaySize = { width: 2400, height: 1080 };
+    const profile = {
+      manufacturer: 'Google',
+      model: 'Pixel 9',
+      androidRelease: '16',
+      sdk: '36',
+      extraDisplay: 'second' as const,
+    };
     broker.verify.mockResolvedValue({
       ...connection,
       state: 'ready',
       attachmentId: randomUUID(),
       displaySize,
+      profile,
     });
     await service.verify(device.id, connection.attemptId!, 'challenge', admin);
     expect(
@@ -439,9 +447,12 @@ describe('external device enrollment', () => {
     expect(
       (await service.get(device.id, owner)).connection.displaySize,
     ).toEqual(displaySize);
-    expect(
-      (await service.connect(device.id, owner)).connection.displaySize,
-    ).toEqual(displaySize);
+    expect((await service.get(device.id, owner)).connection.profile).toEqual(
+      profile,
+    );
+    const reconnected = (await service.connect(device.id, owner)).connection;
+    expect(reconnected.displaySize).toEqual(displaySize);
+    expect(reconnected.profile).toEqual(profile);
   });
 
   it('binds verification to the current attempt and forgets only after detach', async () => {

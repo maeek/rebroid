@@ -5117,6 +5117,92 @@
         ]
       }
     },
+    "/api/v1/devices/external/{id}/attachments/{attachmentId}/desktop-mode": {
+      "get": {
+        "operationId": "ExternalDeviceViewerController_desktopMode",
+        "parameters": [
+          {
+            "name": "x-rebroid-device-admin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-use",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-user",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-user",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-use",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-admin",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalDesktopModeDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "external-devices"
+        ]
+      }
+    },
     "/api/v1/devices/external/{id}/attachments/{attachmentId}/logcat": {
       "get": {
         "operationId": "ExternalDeviceViewerController_logcat",
@@ -15039,11 +15125,69 @@
           "height"
         ]
       },
+      "ExternalDeviceProfileDto": {
+        "type": "object",
+        "properties": {
+          "manufacturer": {
+            "type": "string",
+            "example": "samsung"
+          },
+          "model": {
+            "type": "string",
+            "example": "SM-S931B"
+          },
+          "androidRelease": {
+            "type": "string",
+            "example": "16"
+          },
+          "sdk": {
+            "type": "string",
+            "example": "36",
+            "description": "Android API level."
+          },
+          "oneUi": {
+            "type": "string",
+            "example": "80500",
+            "description": "Samsung's One UI version code."
+          },
+          "extraDisplay": {
+            "type": "string",
+            "enum": [
+              "samsung-dex",
+              "second"
+            ]
+          }
+        },
+        "required": [
+          "manufacturer",
+          "model",
+          "androidRelease",
+          "sdk"
+        ]
+      },
       "ExternalDeviceConnectionDto": {
         "type": "object",
         "properties": {
           "displaySize": {
             "$ref": "#/components/schemas/ExternalDisplaySizeDto"
+          },
+          "profile": {
+            "description": "What the device reported when it was last verified. Kept while it is disconnected.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExternalDeviceProfileDto"
+              }
+            ]
+          },
+          "desktopMode": {
+            "type": "string",
+            "enum": [
+              "samsung-dex"
+            ]
+          },
+          "virtualDisplays": {
+            "type": "boolean",
+            "description": "The device can show a second display (Android 10 or later)."
           },
           "state": {
             "type": "string",
@@ -15441,11 +15585,39 @@
                 "screenshot"
               ]
             }
+          },
+          "display": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "dex",
+              "second"
+            ],
+            "default": "phone"
           }
         },
         "required": [
           "attachmentId",
           "grants"
+        ]
+      },
+      "ExternalViewerDisplaySizeDto": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "dpi": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "dpi"
         ]
       },
       "ExternalViewerSessionDto": {
@@ -15460,12 +15632,24 @@
           },
           "audioSupported": {
             "type": "boolean"
+          },
+          "display": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "dex",
+              "second"
+            ]
+          },
+          "displaySize": {
+            "$ref": "#/components/schemas/ExternalViewerDisplaySizeDto"
           }
         },
         "required": [
           "id",
           "viewerPath",
-          "audioSupported"
+          "audioSupported",
+          "display"
         ]
       },
       "ExternalViewerScreenshotDto": {
@@ -15477,6 +15661,93 @@
         },
         "required": [
           "pngBase64"
+        ]
+      },
+      "ExternalDesktopModeDto": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "manufacturer": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "androidRelease": {
+            "type": "string"
+          },
+          "sdk": {
+            "type": "string"
+          },
+          "oneUi": {
+            "type": "string",
+            "description": "Empty when the device does not report it."
+          },
+          "dexPackages": {
+            "description": "DeX components the device lists. Reported only.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "virtualDisplays": {
+            "type": "boolean",
+            "description": "Whether the device can show a second display."
+          },
+          "desktopMode": {
+            "type": "string",
+            "enum": [
+              "samsung-dex"
+            ],
+            "nullable": true
+          },
+          "attachmentDesktopMode": {
+            "type": "string",
+            "enum": [
+              "samsung-dex"
+            ],
+            "nullable": true,
+            "description": "Recorded by the broker when the attachment was verified."
+          },
+          "recordedDesktopMode": {
+            "type": "string",
+            "enum": [
+              "samsung-dex"
+            ],
+            "nullable": true,
+            "description": "Stored by the console for the current connection."
+          },
+          "attachmentVirtualDisplays": {
+            "type": "boolean",
+            "description": "Recorded by the broker when the attachment was verified."
+          },
+          "recordedVirtualDisplays": {
+            "type": "boolean",
+            "description": "Stored by the console for the current connection."
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "checkedAt",
+          "manufacturer",
+          "model",
+          "androidRelease",
+          "sdk",
+          "oneUi",
+          "dexPackages",
+          "virtualDisplays",
+          "desktopMode",
+          "attachmentDesktopMode",
+          "recordedDesktopMode",
+          "attachmentVirtualDisplays",
+          "recordedVirtualDisplays",
+          "reason"
         ]
       },
       "ExternalViewerLogcatDto": {
@@ -19320,8 +19591,10 @@
               "external_adb_already_registered",
               "external_adb_attachment_changed",
               "external_adb_attempt_conflict",
+              "external_adb_broker_outdated",
               "external_adb_broker_unavailable",
               "external_adb_endpoint_forbidden",
+              "external_desktop_unavailable",
               "external_device_trust_disabled",
               "feature_disabled",
               "feature_unsupported",

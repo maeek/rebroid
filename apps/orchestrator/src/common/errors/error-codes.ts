@@ -55,8 +55,10 @@ export const externalDeviceErrorCodes = [
   'external_adb_already_registered',
   'external_adb_attachment_changed',
   'external_adb_attempt_conflict',
+  'external_adb_broker_outdated',
   'external_adb_broker_unavailable',
   'external_adb_endpoint_forbidden',
+  'external_desktop_unavailable',
   'external_device_trust_disabled',
 ] as const;
 

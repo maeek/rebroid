@@ -2,10 +2,12 @@ import {
   BadGatewayException,
   ConflictException,
   Injectable,
+  OnApplicationBootstrap,
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Cron } from '@nestjs/schedule';
 import type { DisplaySidecarApiSchemas } from '@rebroid/display-sidecar-contracts';
 import { setTimeout as delay } from 'node:timers/promises';
 import {
@@ -49,7 +51,11 @@ type DisplaySidecarSessionListResponse =
 
 @Injectable()
 export class DockerSidecarApiService
-  implements SidecarFeatureSyncPort, OnModuleInit, OnModuleDestroy
+  implements
+    SidecarFeatureSyncPort,
+    OnModuleInit,
+    OnApplicationBootstrap,
+    OnModuleDestroy
 {
   private unsubscribeFeatures?: () => void;
 
@@ -65,8 +71,26 @@ export class DockerSidecarApiService
     });
   }
 
+  onApplicationBootstrap() {
+    void this.reconcileFeatures();
+  }
+
   onModuleDestroy() {
     this.unsubscribeFeatures?.();
+  }
+
+  /**
+   * Pushes display feature state to a reachable sidecar. Covers a sidecar that
+   * was already running when the orchestrator started and one that restarted
+   * on its own and lost its snapshot. An unreachable sidecar stays pending.
+   */
+  @Cron('*/15 * * * * *', {
+    name: 'display-sidecar-features',
+    waitForCompletion: true,
+  })
+  async reconcileFeatures() {
+    if (await this.probeHealth()) return;
+    await this.synchronizeFeatures().catch(() => undefined);
   }
 
   async listDisplaySessions() {

@@ -165,6 +165,48 @@ describe('DockerSidecarApiService', () => {
     });
   });
 
+  it('reconciles features with a reachable sidecar', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockResolvedValueOnce(Response.json({ revision: 4, features: [] }));
+    global.fetch = fetchMock;
+    const api = service();
+    const features = (
+      api as unknown as {
+        features: { markSynchronization: jest.Mock };
+      }
+    ).features;
+
+    await api.reconcileFeatures();
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      'http://display.test/rebroid/display/health',
+      'http://display.test/rebroid/display/features',
+    ]);
+    expect(features.markSynchronization).toHaveBeenCalledWith(
+      'feature.display-webrtc',
+      4,
+      'applied',
+    );
+  });
+
+  it('leaves features pending while the sidecar is unreachable', async () => {
+    const fetchMock = jest.fn().mockRejectedValue(new TypeError('fetch'));
+    global.fetch = fetchMock;
+    const api = service();
+    const features = (
+      api as unknown as {
+        features: { markSynchronization: jest.Mock };
+      }
+    ).features;
+
+    await api.reconcileFeatures();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(features.markSynchronization).not.toHaveBeenCalled();
+  });
+
   it.each(['health', 'features'])(
     'bounds the %s readiness request by the caller deadline',
     async (phase) => {

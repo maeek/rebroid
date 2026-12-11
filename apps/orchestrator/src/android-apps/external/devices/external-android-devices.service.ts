@@ -51,6 +51,7 @@ const disconnected = (
   previous?: ExternalDeviceConnection,
 ): ExternalDeviceConnection => ({
   ...(previous?.displaySize && { displaySize: previous.displaySize }),
+  ...(previous?.profile && { profile: previous.profile }),
   attemptId: null,
   attachmentId: null,
   state: 'disconnected',
@@ -935,7 +936,15 @@ export class ExternalAndroidDevicesService
     const displaySize =
       (connection.state === 'ready' && connection.displaySize) ||
       device.connection.displaySize;
-    connection = { ...connection, displaySize };
+    // Keep what the device last reported, so it can be described while offline.
+    const profile =
+      (connection.state === 'ready' && connection.profile) ||
+      device.connection.profile;
+    connection = {
+      ...connection,
+      displaySize,
+      ...(profile && { profile }),
+    };
     const changed = await this.devices.update(
       { id: device.id, attemptId },
       {
