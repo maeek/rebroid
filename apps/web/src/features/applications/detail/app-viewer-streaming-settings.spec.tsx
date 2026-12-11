@@ -219,7 +219,7 @@ it('defaults to the display with the issue and tracks first, fresh, and stale sa
     streamMetrics.record('main', {
       sessionId: 'main',
       runtimeId: 'runtime',
-      metrics: { ...sample, presentedFps: 45 }
+      metrics: { ...sample, presentedFps: 45, collectedAt: now + 1_000 }
     })
   )
   expect(vi.mocked(useApplicationViewerApp)).toHaveBeenCalledTimes(virtualRenderCount)
@@ -230,9 +230,107 @@ it('defaults to the display with the issue and tracks first, fresh, and stale sa
   expect(selector).toHaveTextContent('Main display')
   expect(screen.getByText('Sample taken')).toBeVisible()
   expect(screen.getByText('45')).toBeVisible()
-  act(() => streamMetrics.record('main', { sessionId: 'main', runtimeId: 'runtime', metrics: sample }))
+  act(() =>
+    streamMetrics.record('main', {
+      sessionId: 'main',
+      runtimeId: 'runtime',
+      metrics: { ...sample, collectedAt: now + 2_000 }
+    })
+  )
   expect(screen.getByText('42')).toBeVisible()
-  advance(5001)
+  advance(7001)
   expect(screen.getByText('Stale sample from')).toBeVisible()
+  expect(screen.getByText('No recent samples')).toBeVisible()
   expect(screen.getByText('42')).toBeVisible()
+})
+
+const webrtcSample = (patch: Partial<ViewerStreamMetricsV4>): ViewerStreamMetricsV4 => ({
+  version: 4,
+  transport: 'webrtc',
+  renderer: 'webrtc-video',
+  roundTripTimeMs: 56,
+  effectiveProfile: {
+    transport: 'webrtc',
+    codec: 'h264',
+    maxSize: 0,
+    maxFps: 60,
+    bitrate: 18_000_000,
+    iFrameInterval: 1,
+    audio: false
+  },
+  collectedAt: Date.now(),
+  ...patch
+})
+
+it('shows a static screen as idle instead of zero frame rate and bitrate', () => {
+  const now = Date.now()
+  const { streamMetrics } = renderSettings(undefined, 'running', {}, [
+    {
+      id: 'main',
+      surfaceId: 'main',
+      sessionId: 'main',
+      name: 'Main display',
+      kind: 'main',
+      src: '/',
+      popoutUrl: '/',
+      displaySize: { width: 1080, height: 2340 }
+    }
+  ])
+  fireEvent.click(screen.getByRole('button', { name: 'Streaming settings' }))
+  expect(screen.queryByRole('combobox', { name: 'Metrics display' })).toBeNull()
+  const record = (metrics: ViewerStreamMetricsV4) =>
+    act(() => streamMetrics.record('main', { sessionId: 'main', runtimeId: 'runtime', metrics }))
+
+  record(webrtcSample({ sourceFps: 60, presentedFps: 60, wireBitrateMbps: 6.2, collectedAt: now - 2_000 }))
+  expect(screen.getByText('Live')).toBeVisible()
+  expect(screen.getByText('60')).toBeVisible()
+
+  record(
+    webrtcSample({
+      sourceFps: 0,
+      presentedFps: 0,
+      wireBitrateMbps: 0,
+      frameAcknowledgement: 'sent',
+      collectedAt: now - 1_000
+    })
+  )
+  expect(screen.getByText('Idle', { selector: 'span[aria-live]' })).toBeVisible()
+  expect(screen.getByText(/The screen hasn't changed/)).toHaveTextContent('The last frame was confirmed on screen.')
+  expect(screen.queryByText('0.0')).toBeNull()
+  expect(screen.getByRole('slider', { name: 'Stream history, last 5 minutes' })).toHaveAttribute(
+    'aria-valuetext',
+    expect.stringContaining('idle, no new frames')
+  )
+})
+
+it('warns when the source keeps producing frames that never reach the screen', () => {
+  const now = Date.now()
+  const { streamMetrics } = renderSettings(undefined, 'running', {}, [
+    {
+      id: 'main',
+      surfaceId: 'main',
+      sessionId: 'main',
+      name: 'Main display',
+      kind: 'main',
+      src: '/',
+      popoutUrl: '/',
+      displaySize: { width: 1080, height: 2340 }
+    }
+  ])
+  fireEvent.click(screen.getByRole('button', { name: 'Streaming settings' }))
+  for (const [offset, presentedFps] of [
+    [3_000, 60],
+    [2_000, 0],
+    [1_000, 0]
+  ]) {
+    act(() =>
+      streamMetrics.record('main', {
+        sessionId: 'main',
+        runtimeId: 'runtime',
+        metrics: webrtcSample({ sourceFps: 60, presentedFps, collectedAt: now - offset })
+      })
+    )
+  }
+  expect(screen.getByText('Stalled', { selector: 'span[aria-live]' })).toBeVisible()
+  expect(screen.getByText('Video stalled')).toBeVisible()
 })

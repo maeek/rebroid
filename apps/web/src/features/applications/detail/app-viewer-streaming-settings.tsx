@@ -13,6 +13,8 @@ import {
   mobileViewerActionRowClassName
 } from '@/features/applications/viewer/display/viewer-control-bar/mobile/mobile-viewer-action-rows'
 import { normalizeViewerSettings, type ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
+import { streamSampleStaleMs } from '@/features/applications/viewer/tools/runtime-tools-panel/streaming/stream-health'
+import { StreamingMetricsPanel } from '@/features/applications/viewer/tools/runtime-tools-panel/streaming/streaming-metrics-panel'
 import { StreamingToolsSection } from '@/features/applications/viewer/tools/runtime-tools-panel/streaming/streaming-tools-section'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { useApplicationViewerApp } from './application-viewer-context'
@@ -20,7 +22,6 @@ import { ViewerStreamIssue, type ObservedStreamIssue } from './viewer-stream-iss
 import type { ViewerStreamMetrics } from './viewer-stream-metrics'
 
 const bitrateDebounceMs = 400
-const streamSampleStaleMs = 5_000
 const emptySample = () => undefined
 const skipSubscription = () => () => undefined
 
@@ -94,6 +95,10 @@ export function ViewerStreamingSettings({
     },
     emptySample
   )
+  const history =
+    open && selectedSurface
+      ? streamMetrics.history(selectedSurface.id, selectedSurface.sessionId, runtimeId)
+      : undefined
   const collectedAt = metrics?.collectedAt
   const capturedAt = collectedAt === undefined ? null : new Date(collectedAt)
   const captureTimestamp = capturedAt && Number.isFinite(capturedAt.getTime()) ? capturedAt.toISOString() : null
@@ -179,55 +184,63 @@ export function ViewerStreamingSettings({
             displayName={issueSurface?.name}
           />
         )}
-        {selectedSurface ? (
-          <div className='mb-4 grid gap-2'>
-            <FormField
-              label='Metrics display'
-              layout='vertical'
-            >
-              <Select
-                value={selectedSurface.id}
-                onValueChange={setSelectedSurfaceId}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue>{selectedSurface.name}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {surfaces.map(surface => (
-                    <SelectItem
-                      key={surface.id}
-                      value={surface.id}
-                    >
-                      {surface.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormField>
-            {collectedAt === undefined ? (
-              <p className='text-xs text-foreground-muted'>Collecting the first sample for this display…</p>
-            ) : (
-              <p className='flex flex-wrap items-center gap-x-1 text-xs text-foreground-muted'>
-                {staleSampleTime === collectedAt ? 'Stale sample from' : 'Sample taken'}
-                <DateTimeValue
-                  value={captureTimestamp}
-                  compact
-                  showSeconds
-                />
-              </p>
-            )}
-          </div>
-        ) : null}
         <StreamingToolsSection
           audioSupported={audioSupported}
           viewerSettings={viewerSettings}
           onViewerSettingsChange={updateSettings}
           bitrateInput={bitrateDraft ?? String(viewerSettings.bitrateMbps)}
           onBitrateInputChange={setBitrateDraft}
-          streamMetrics={metrics}
           className='border-0 bg-transparent p-0 shadow-none'
           hideHeader
         />
+        {selectedSurface ? (
+          <div className='mt-6 border-t border-surface-border pt-5'>
+            <StreamingMetricsPanel
+              metrics={metrics}
+              history={history}
+              stale={collectedAt !== undefined && staleSampleTime === collectedAt}
+              displaySelector={
+                surfaces.length > 1 ? (
+                  <FormField
+                    label='Metrics display'
+                    layout='vertical'
+                  >
+                    <Select
+                      value={selectedSurface.id}
+                      onValueChange={setSelectedSurfaceId}
+                    >
+                      <SelectTrigger className='w-full'>
+                        <SelectValue>{selectedSurface.name}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {surfaces.map(surface => (
+                          <SelectItem
+                            key={surface.id}
+                            value={surface.id}
+                          >
+                            {surface.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormField>
+                ) : null
+              }
+              sampleTime={
+                collectedAt === undefined ? null : (
+                  <p className='flex flex-wrap items-center gap-x-1 text-xs text-foreground-muted'>
+                    {staleSampleTime === collectedAt ? 'Stale sample from' : 'Sample taken'}
+                    <DateTimeValue
+                      value={captureTimestamp}
+                      compact
+                      showSeconds
+                    />
+                  </p>
+                )
+              }
+            />
+          </div>
+        ) : null}
       </SheetContent>
     </Sheet>
   )
