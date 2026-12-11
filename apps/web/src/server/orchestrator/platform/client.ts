@@ -79,7 +79,8 @@ export const orchestratorPlatformClient = {
     input: ReadableStream<Uint8Array>,
     contextPath: string,
     contentType: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    requestId?: string
   ) {
     const query = new URLSearchParams({ contextPath })
     return streamRequest<ContainerImageBuildContextFile>(
@@ -87,7 +88,7 @@ export const orchestratorPlatformClient = {
       'POST',
       input,
       contentType,
-      { signal }
+      { signal, ...(requestId && { headers: { 'x-request-id': requestId } }) }
     )
   },
 

@@ -28,12 +28,12 @@ function displayMessage(message: string, fallback: string) {
 const defaultFailureMessage = 'The server did not return details for this failure.'
 
 /** The user-facing message for a failure, without its support reference. */
-export function getFailureMessage(error: unknown, fallback = defaultFailureMessage): string {
+function getFailureMessage(error: unknown, fallback = defaultFailureMessage): string {
   return displayMessage(errorMessage(error), fallback)
 }
 
 /** The request ID a user can pass to an administrator, when the server issued one. */
-export function getFailureReference(error: unknown): string | undefined {
+function getFailureReference(error: unknown): string | undefined {
   const requestId = error instanceof ActionResultError ? error.failure.requestId : undefined
   return requestId && requestId !== 'local' ? requestId : undefined
 }

@@ -55,9 +55,8 @@ export const AppGalleryTile = ({ app }: { app?: AppGalleryCardData }) => (
           >
             {app.name}
           </span>
-          {app.kindLabel ? (
-            <span className='shrink-0 text-xs text-foreground-muted'>{app.kindLabel}</span>
-          ) : app.ownerDisplayName ? (
+          {app.kindLabel ? <span className='shrink-0 text-xs text-foreground-muted'>{app.kindLabel}</span> : null}
+          {!app.kindLabel && app.ownerDisplayName ? (
             <span
               className='max-w-[50%] shrink-0 truncate text-xs text-foreground-muted'
               title={app.ownerDisplayName}
@@ -77,7 +76,8 @@ export const AppGalleryTile = ({ app }: { app?: AppGalleryCardData }) => (
               status={app.status}
               label={app.statusLabel ?? app.status}
             />
-          ) : app.statusLabel ? (
+          ) : null}
+          {!app.status && app.statusLabel ? (
             <span className='truncate text-xs text-foreground-muted'>{app.statusLabel}</span>
           ) : null}
         </div>

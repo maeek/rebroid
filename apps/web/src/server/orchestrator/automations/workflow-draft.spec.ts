@@ -38,4 +38,13 @@ describe('workflow draft admission', () => {
     await expect(openWorkflowDraft('owner-a', input)).rejects.toThrow('offline')
     await (await openWorkflowDraft('owner-a', input)).cancel()
   })
+
+  it('shares the account slot with separately loaded module copies', async () => {
+    const stream = await openWorkflowDraft('owner-a', input)
+    vi.resetModules()
+    const copy = await import('./workflow-draft')
+    expect(copy.openWorkflowDraft).not.toBe(openWorkflowDraft)
+    await expect(copy.openWorkflowDraft('owner-a', input)).rejects.toMatchObject({ status: 429 })
+    await stream.cancel()
+  })
 })

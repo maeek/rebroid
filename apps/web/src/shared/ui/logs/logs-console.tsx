@@ -438,30 +438,34 @@ export const LogsConsole = ({
                       </span>
                     ) : null}
                     <span className={cn('min-w-0', stderr && 'text-terminal-danger')}>
-                      {pieces.map((piece, pieceIndex) =>
-                        piece.match ? (
-                          <mark
-                            key={pieceIndex}
-                            ref={
-                              piece.match === 'current' ? element => void (currentMark.current = element) : undefined
-                            }
-                            data-current={piece.match === 'current' || undefined}
-                            style={piece.style}
-                            className='rounded-[3px] bg-terminal-match px-px text-terminal-match-foreground data-current:bg-terminal-match-current data-current:text-terminal-match-current-foreground'
-                          >
-                            {piece.content}
-                          </mark>
-                        ) : piece.style ? (
-                          <span
-                            key={pieceIndex}
-                            style={piece.style}
-                          >
-                            {piece.content}
-                          </span>
-                        ) : (
-                          piece.content
-                        )
-                      )}
+                      {pieces.map((piece, pieceIndex) => {
+                        if (piece.match) {
+                          return (
+                            <mark
+                              key={pieceIndex}
+                              ref={
+                                piece.match === 'current' ? element => void (currentMark.current = element) : undefined
+                              }
+                              data-current={piece.match === 'current' || undefined}
+                              style={piece.style}
+                              className='rounded-[3px] bg-terminal-match px-px text-terminal-match-foreground data-current:bg-terminal-match-current data-current:text-terminal-match-current-foreground'
+                            >
+                              {piece.content}
+                            </mark>
+                          )
+                        }
+                        if (piece.style) {
+                          return (
+                            <span
+                              key={pieceIndex}
+                              style={piece.style}
+                            >
+                              {piece.content}
+                            </span>
+                          )
+                        }
+                        return piece.content
+                      })}
                     </span>
                   </span>
                 )

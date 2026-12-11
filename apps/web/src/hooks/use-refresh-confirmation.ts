@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useConfirmedFeedback } from './use-confirmed-feedback'
 
 /** `version` must change identity only when a refresh delivers new data; `succeeded` rejects error fallbacks. */
@@ -12,12 +12,11 @@ export const useRefreshConfirmation = (isRefreshing: boolean, refreshResult?: Re
   const [attempt, setAttempt] = useState<{ version: unknown } | null>(null)
   const version = refreshResult?.version
   const succeeded = refreshResult?.succeeded
-  useEffect(() => {
-    if (!attempt || isRefreshing) return
+  if (attempt && !isRefreshing) {
     // A finished refresh can still contain stale data or an error fallback.
     if (version !== attempt.version && succeeded) confirm(true)
     setAttempt(null)
-  }, [attempt, isRefreshing, version, succeeded, confirm])
+  }
   const begin = useCallback(() => {
     reset()
     setAttempt({ version })

@@ -4,7 +4,7 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { POST } from './route'
 
 const { account } = vi.hoisted(() => ({ account: { ownerUserId: 'owner', isPlatformAdmin: false } }))
-vi.mock('../apk-route-auth', () => ({ getApkRouteUser: () => Promise.resolve({ user: account, response: null }) }))
+vi.mock('../apk-route-auth', () => ({ requireApkUploader: () => Promise.resolve(account) }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn() } }))
 
@@ -98,9 +98,15 @@ it('distinguishes a timeout after forwarding the full APK', async () => {
   const requestId = upstream.headers.get('x-request-id')
   expect(result.status).toBe(504)
   expect(result.headers.get('server-timing')).toMatch(/^apk_transfer;dur=[\d.]+, apk_finish;dur=[\d.]+$/)
-  await expect(result.json()).resolves.toEqual({
-    message: `APK upload timed out while waiting for processing to finish. Request ID ${requestId}.`,
-    requestId
+  expect(result.headers.get('x-request-id')).toBe(requestId)
+  await expect(result.json()).resolves.toMatchObject({
+    ok: false,
+    requestId,
+    error: {
+      message: `APK upload timed out while waiting for processing to finish. Request ID ${requestId}.`,
+      code: 'upstream_unavailable',
+      status: 504
+    }
   })
 })
 
@@ -138,8 +144,9 @@ it('reports when the APK upload deadline expires and returns the upstream reques
   expect(requestId).toBeTruthy()
   expect(result.headers.get('server-timing')).toMatch(/^apk_transfer;dur=[\d.]+$/)
   expect(result.headers.get('x-request-id')).toBe(requestId)
-  await expect(result.json()).resolves.toEqual({
-    message: `APK upload timed out while transferring the file. Request ID ${requestId}.`,
-    requestId
+  await expect(result.json()).resolves.toMatchObject({
+    ok: false,
+    requestId,
+    error: { message: `APK upload timed out while transferring the file. Request ID ${requestId}.` }
   })
 })

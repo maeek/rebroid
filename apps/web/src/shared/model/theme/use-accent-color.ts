@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useValueChange } from '@/hooks/use-value-change'
 import { accentColorChangeEvent, defaultAccentColor, isAccentColor, type AccentColor } from './accent-color'
 
 export const applyAccentColorPreference = (accentColor: AccentColor) => {
@@ -33,9 +34,9 @@ export const useAccentColorPreference = ({
   const [accentColor, setAccentColorState] = useState<AccentColor>(initialAccentColor)
   const persistedAccentColorRef = useRef(initialAccentColor)
 
+  useValueChange([initialAccentColor], () => setAccentColorState(initialAccentColor))
   useEffect(() => {
     persistedAccentColorRef.current = initialAccentColor
-    setAccentColorState(initialAccentColor)
     applyAccentColorPreference(initialAccentColor)
   }, [initialAccentColor])
 

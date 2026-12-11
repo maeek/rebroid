@@ -8,6 +8,7 @@ import { getOwnerDisplayName, getVisibleOwnerDisplayNames } from '@/server/users
 import { compareAppNames } from '@/shared/model/applications/app-sort'
 import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
 import { externalDeviceHref, externalDeviceStatusLabel } from '@/shared/model/applications/external-device-links'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { navigationAppsLimit } from '@/shared/model/recent-apps/recent-apps'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { selectNavigationAppEntries, selectRecentlyOpenedAppEntries } from './navigation'
@@ -86,7 +87,7 @@ const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
     return entries
   }
   const flags = await loadFeatureFlags()
-  if (!flags?.features.some(flag => flag.key === 'feature.external-devices' && flag.effective)) return entries
+  if (!isFeatureEffective(flags, 'feature.external-devices')) return entries
 
   const external = await externalDeviceClient
     .list({ userId: user.ownerUserId, administrator: user.isPlatformAdmin })

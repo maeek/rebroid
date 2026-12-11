@@ -4,10 +4,11 @@ import { encode, type JWT } from 'next-auth/jwt'
 import Credentials from 'next-auth/providers/credentials'
 import { z } from 'zod'
 import { recordAuditEvent } from '@/server/audit/events'
+import { clientAddressFromHeaders } from '@/server/http/client-address'
 import { deleteAccountSession, extendAccountSession } from '@/server/persistence/account-sessions-repository'
 import { isAccentColor } from '@/shared/model/theme/accent-color'
 import { accountSessionMaxAgeSeconds, checkAccountSession, startAccountSession } from './account-sessions'
-import { clearLoginAccountAttempts, consumeLoginAttempt, loginSourceFromHeaderRecord } from './login-security'
+import { clearLoginAccountAttempts, consumeLoginAttempt } from './login-security'
 import { readAccountSessionIdentity } from './session-identity'
 import { userService } from './user'
 
@@ -93,7 +94,7 @@ const serverAuthOptions: NextAuthOptions = {
           return null
         }
         const { username, password, mfaCode } = parsed.data
-        const attempt = consumeLoginAttempt(username, loginSourceFromHeaderRecord(req.headers))
+        const attempt = consumeLoginAttempt(username, clientAddressFromHeaders(req.headers))
         if (!attempt.allowed) {
           recordAuditEvent({
             actorLabel: username,

@@ -1,19 +1,24 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useValueChange } from '@/hooks/use-value-change'
 import { ActionResultError } from '@/shared/actions/action-result'
 
 export const usePickerOptions = <T>(open: boolean, read: (signal: AbortSignal) => Promise<T[]>) => {
   const [items, setItems] = useState<T[]>()
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(open)
   const [error, setError] = useState<unknown>()
   const [attempt, setAttempt] = useState(0)
+
+  useValueChange([attempt, open, read], () => {
+    if (!open) return
+    setLoading(true)
+    setError(undefined)
+  })
 
   useEffect(() => {
     if (!open) return
     const controller = new AbortController()
-    setLoading(true)
-    setError(undefined)
     void read(controller.signal)
       .then(nextItems => {
         if (!controller.signal.aborted) setItems(nextItems)

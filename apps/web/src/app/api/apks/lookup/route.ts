@@ -1,26 +1,30 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest } from 'next/server'
+import { z } from 'zod'
+import { PublicActionError } from '@/server/errors/public-action-error'
+import { runResponseRouteHandler } from '@/server/http/route-handler'
+import { parseRouteInput } from '@/server/http/route-input'
 import { orchestratorApkUploadsClient } from '@/server/orchestrator/applications/apk-client'
 import { consumeRateLimit } from '@/server/rate-limit/in-memory'
-import { getApkRouteUser } from '../apk-route-auth'
+import { requireApkUploader } from '../apk-route-auth'
 
-const noCache = { headers: { 'cache-control': 'no-store' } }
+const sha256Schema = z
+  .string()
+  .trim()
+  .regex(/^[a-fA-F0-9]{64}$/)
+  .transform(value => value.toLowerCase())
 
-export const GET = async (request: NextRequest) => {
-  const { user, response } = await getApkRouteUser()
-  if (response) return response
-
-  const sha256 = request.nextUrl.searchParams.get('sha256')?.trim() ?? ''
-  if (!/^[a-fA-F0-9]{64}$/.test(sha256)) {
-    return NextResponse.json({ message: 'Valid SHA-256 hash is required' }, { status: 400 })
-  }
-  if (!consumeRateLimit(`apk-lookup:${user.ownerUserId}`, 20, 15 * 60_000)) {
-    return NextResponse.json(null, noCache)
-  }
-
-  try {
-    const uploaded = await orchestratorApkUploadsClient.lookupUploadedApk(sha256.toLowerCase(), user.ownerUserId)
-    return NextResponse.json(uploaded, noCache)
-  } catch {
-    return NextResponse.json(null, noCache)
-  }
-}
+// The client treats any failure as "not saved yet" and uploads the file instead.
+export const GET = (request: NextRequest) =>
+  runResponseRouteHandler(async () => {
+    const user = await requireApkUploader()
+    const sha256 = parseRouteInput(
+      sha256Schema,
+      request.nextUrl.searchParams.get('sha256') ?? '',
+      'Valid SHA-256 hash is required.'
+    )
+    if (!consumeRateLimit(`apk-lookup:${user.ownerUserId}`, 20, 15 * 60_000)) {
+      throw new PublicActionError('Too many APK lookups. Try again later.', { code: 'rate_limited', status: 429 })
+    }
+    const uploaded = await orchestratorApkUploadsClient.lookupUploadedApk(sha256, user.ownerUserId)
+    return Response.json(uploaded, { headers: { 'cache-control': 'no-store' } })
+  })

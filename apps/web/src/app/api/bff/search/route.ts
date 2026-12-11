@@ -15,6 +15,7 @@ import {
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
 import { externalDeviceHref, externalDeviceStatusLabel } from '@/shared/model/applications/external-device-links'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { searchWorkspaceCandidates } from '@/shared/model/workspace-search'
 import { hasPermission } from '@/shared/permissions/permissions'
 import type { WorkspaceSearchCandidate, WorkspaceSearchResponse } from '@/shared/contracts/workspace-search'
@@ -51,7 +52,7 @@ async function search(request: Request): Promise<WorkspaceSearchResponse> {
         }))
       ),
       flags.then(async manifest => {
-        if (!manifest?.features.some(flag => flag.key === 'feature.external-devices' && flag.effective)) return []
+        if (!isFeatureEffective(manifest, 'feature.external-devices')) return []
         const { devices } = await loadExternalDeviceInventory('api')
         return devices.map(device => ({
           area: 'Devices',
@@ -89,7 +90,7 @@ async function search(request: Request): Promise<WorkspaceSearchResponse> {
   if (searchWorkflows) {
     sources.push(
       flags.then(async manifest => {
-        if (!manifest?.features.some(flag => flag.key === 'feature.workflows' && flag.effective)) return []
+        if (!isFeatureEffective(manifest, 'feature.workflows')) return []
         const workflows = await orchestratorAutomationsClient.listOptions(user.ownerUserId)
         return workflows.map(workflow => ({
           area: 'Workflows',

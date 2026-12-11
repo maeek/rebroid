@@ -250,7 +250,7 @@ export const DataGridWorkspace = ({
                 count={selectedCount}
                 sticky={stickyMobileSelection}
                 floating
-                onClear={() => clearSelection.current?.()}
+                onClear={clearSelection.clear}
               >
                 {bulkActions}
               </DataGridSelectionBar>

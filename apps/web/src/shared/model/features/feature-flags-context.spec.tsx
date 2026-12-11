@@ -30,7 +30,7 @@ it('keeps preferences usable and enables feature links when the streamed manifes
   await act(() => {
     pending.resolve({
       revision: 1,
-      features: [{ key: 'feature.workflows', enabled: true, supported: true }]
+      features: [{ key: 'feature.workflows', enabled: true, supported: true, effective: true }]
     } as FeatureFlagManifest)
     return pending.promise
   })

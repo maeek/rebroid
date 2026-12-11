@@ -13,6 +13,11 @@ import { AiPromptComposer } from '@/shared/ui/ai/ai-prompt-composer'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 
+const composerActionLabel = (canceling: boolean, running: boolean) => {
+  if (canceling) return 'Canceling'
+  return running ? 'Stop' : 'Send message'
+}
+
 export const ImmediateFeedbackPreview = () => {
   const [enabled, setEnabled] = useState(false)
   const feedback = useImmediateSave()
@@ -81,7 +86,7 @@ export const ImmediateFeedbackPreview = () => {
               modelControl={<span className='text-xs text-foreground-muted'>Local model</span>}
               actions={
                 <AiComposerAction
-                  label={canceling ? 'Canceling' : running ? 'Stop' : 'Send message'}
+                  label={composerActionLabel(canceling, running)}
                   disabled={!running && !prompt.trim()}
                   pending={canceling}
                   onClick={running ? () => setCanceling(true) : submit}

@@ -6,6 +6,7 @@ import { AddDeviceChooser } from '@/features/applications/pages/devices/add-devi
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { addDeviceAction } from '@/shared/model/applications/add-device-action'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { firstSearchParamValue } from '@/shared/model/search-params'
 import { hasPermission } from '@/shared/permissions/permissions'
 export default async function AddDevicePage({
@@ -16,8 +17,7 @@ export default async function AddDevicePage({
   const [params, user, flags] = await Promise.all([searchParams, getCurrentUserContext(), loadFeatureFlags()])
   const canCreate = hasPermission(user.permissions, 'applications:create')
   const canEnroll =
-    hasPermission(user.permissions, 'devices:enroll-external') &&
-    !!flags?.features.some(flag => flag.key === 'feature.external-devices' && flag.effective)
+    hasPermission(user.permissions, 'devices:enroll-external') && isFeatureEffective(flags, 'feature.external-devices')
   const kind = firstSearchParamValue(params.kind)
   if (kind === 'managed' || kind === 'external') {
     if (kind === 'managed' && canCreate)

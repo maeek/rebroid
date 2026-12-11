@@ -27,6 +27,11 @@ type PageHeaderProps = {
   meta?: ReactNode
 }
 
+const toolbarRowMode = (showBreadcrumbRow: boolean, desktopOnly: boolean) => {
+  if (!showBreadcrumbRow) return undefined
+  return desktopOnly ? 'desktop' : 'always'
+}
+
 export const PageHeader = ({
   actions,
   secondaryActions,
@@ -90,7 +95,7 @@ export const PageHeader = ({
 
   return (
     <header
-      data-toolbar-row={showBreadcrumbRow ? (desktopOnlyBreadcrumbRow ? 'desktop' : 'always') : undefined}
+      data-toolbar-row={toolbarRowMode(showBreadcrumbRow, desktopOnlyBreadcrumbRow)}
       className={cn(
         'shrink-0 px-(--page-inline-gutter) pt-(--page-header-top-inset) pb-4',
         showCompactTitle && styles.compactHeader,

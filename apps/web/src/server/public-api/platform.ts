@@ -4,7 +4,7 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { orchestratorScheduledTasksClient } from '@/server/orchestrator/scheduled-tasks/client'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import { getWebSettings, saveWebSettings } from '@/server/web-settings/store'
-import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
+import { runtimeSettingsSchema, webSettingsSchema } from '@/shared/contracts/ui-settings'
 import { resource } from './operation'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
@@ -43,22 +43,6 @@ const featureView = z.object({
   )
 })
 
-const webSettings = z.object({
-  appListRefreshIntervalSeconds: z.int().min(2).max(120),
-  removeDataOnDelete: z.boolean(),
-  defaultViewerPreset: z.enum(['low-latency', 'balanced', 'high-quality', 'bandwidth-saver']),
-  defaultViewerBitrateMbps: z.number().multipleOf(0.5).min(1).max(32),
-  defaultViewerKeyboardCaptureEnabled: z.boolean(),
-  defaultViewerSoundEnabled: z.boolean(),
-  aiContextualSuggestionsEnabled: z.boolean(),
-  auditRetentionDays: z.int().min(1).max(3650),
-  passwordMinimumLength: z.int().min(passwordMinimumLengthLimits.min).max(passwordMinimumLengthLimits.max)
-})
-const runtimeSettings = z.object({
-  defaultInactivityTimeoutSeconds: z.int().min(-1).max(86400),
-  maxApkUploadSizeMb: z.int().min(1).max(512),
-  removeRuntimeOnStop: z.boolean()
-})
 const modelRole = z.enum(['controller', 'planner', 'vision'])
 const providerView = z.object({
   id: z.string(),
@@ -142,7 +126,7 @@ export const platformOperations = [
   platform.get(
     '/platform/settings',
     'Read console, viewer and account defaults',
-    { response: webSettings },
+    { response: webSettingsSchema },
     async ({ actor }) => {
       assertAdmin(actor)
       return getWebSettings()
@@ -151,7 +135,7 @@ export const platformOperations = [
   platform.patch(
     '/platform/settings',
     'Update console, viewer and account defaults',
-    { body: webSettings.strict().partial(), response: webSettings },
+    { body: webSettingsSchema.strict().partial(), response: webSettingsSchema },
     async ({ actor }, body) => {
       requireWrite(actor)
       return saveWebSettings(body)
@@ -160,7 +144,7 @@ export const platformOperations = [
   platform.get(
     '/platform/settings/applications',
     'Read application runtime defaults',
-    { response: runtimeSettings },
+    { response: runtimeSettingsSchema },
     async ({ actor }) => {
       assertAdmin(actor)
       return orchestratorSettingsClient.getSettings()
@@ -169,7 +153,7 @@ export const platformOperations = [
   platform.patch(
     '/platform/settings/applications',
     'Update application runtime defaults',
-    { body: runtimeSettings.strict().partial(), response: runtimeSettings },
+    { body: runtimeSettingsSchema.strict().partial(), response: runtimeSettingsSchema },
     async ({ actor }, body) => {
       requireWrite(actor)
       return orchestratorSettingsClient.updateSettings(body)

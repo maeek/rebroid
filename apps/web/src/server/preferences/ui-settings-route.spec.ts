@@ -143,7 +143,10 @@ describe('Runtime settings BFF validation', () => {
     { defaultContainerImage: 'local/runtime:latest' },
     { maxApkUploadSizeMb: 256, androidRendering: { mode: 'host', renderDevice: '/dev/dri/renderD128' } },
     { removeRuntimeOnStop: true },
-    { removeDataOnDelete: false }
+    { removeDataOnDelete: false },
+    { maxApkUploadSizeMb: 512 },
+    { defaultInactivityTimeoutSeconds: -1 },
+    { defaultInactivityTimeoutSeconds: 86_400 }
   ])('accepts a scoped update %o', async settings => {
     const response = await POST(request(settings))
     expect(response.status).toBe(200)
@@ -156,7 +159,9 @@ describe('Runtime settings BFF validation', () => {
     { removeRuntimeOnStop: 'false' },
     { services: {} },
     { maxApkUploadSizeMb: 0 },
-    { maxApkUploadSizeMb: 4097 },
+    { maxApkUploadSizeMb: 513 },
+    { defaultInactivityTimeoutSeconds: -2 },
+    { defaultInactivityTimeoutSeconds: 86_401 },
     { defaultContainerImage: '' },
     { defaultContainerImage: 'https://registry.example/android/redroid:14' },
     { defaultContainerImage: 'android/redroid:latest invalid' },

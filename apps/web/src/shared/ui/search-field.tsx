@@ -5,6 +5,7 @@ import { IconLoader2, IconSearch, IconX } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { feedbackIconClassName } from '@/components/ui/feedback-motion'
 import { Input } from '@/components/ui/input'
+import { useValueChange } from '@/hooks/use-value-change'
 import { cn } from '@/lib/utils'
 
 type SearchFieldProps = {
@@ -40,11 +41,11 @@ export const SearchField = ({
   const [showPending, setShowPending] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const busy = pending || isSearching
+  useValueChange([busy], () => {
+    if (!busy) setShowPending(false)
+  })
   useEffect(() => {
-    if (!busy) {
-      setShowPending(false)
-      return
-    }
+    if (!busy) return
     const timer = setTimeout(() => setShowPending(true), 200)
     return () => clearTimeout(timer)
   }, [busy])

@@ -1,9 +1,8 @@
 import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH } from '@rebroid/automation-core/yaml-draft'
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest } from 'next/server'
 import { z } from 'zod'
-import { toActionError } from '@/server/actions/safe-action'
+import { runResponseRouteHandler } from '@/server/http/route-handler'
 import { parseBoundedRouteJson } from '@/server/http/route-input'
-import { getRequestId } from '@/server/observability/request-id'
 import {
   assertAutomationPermission,
   listPermittedDraftCommands
@@ -26,8 +25,8 @@ const draftInput = z.object({
     .optional()
 })
 
-export const POST = async (request: NextRequest) => {
-  try {
+export const POST = (request: NextRequest) =>
+  runResponseRouteHandler(async () => {
     const user = await getCurrentUserContext('api')
     assertAutomationPermission(user, 'automations:manage')
     assertAutomationPermission(user, 'automations:run-ai')
@@ -44,8 +43,4 @@ export const POST = async (request: NextRequest) => {
     return new Response(body, {
       headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' }
     })
-  } catch (error) {
-    const publicError = toActionError(error, await getRequestId())
-    return NextResponse.json({ message: publicError.message }, { status: publicError.status ?? 500 })
-  }
-}
+  })

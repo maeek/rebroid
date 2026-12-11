@@ -68,6 +68,16 @@ type DataGridTableProps<TData> = {
   loading?: DataGridLoadingState
 }
 
+const columnPaddingClass = (columnId: string, rowMenuClassName: string) => {
+  if (columnId === '__select' || columnId === '__spacer') return 'px-0'
+  return columnId === '__row_menu' ? rowMenuClassName : 'px-4'
+}
+
+const nextOpenMenuId = (current: string | undefined, rowId: string, open: boolean) => {
+  if (open) return rowId
+  return current === rowId ? undefined : current
+}
+
 const interactiveRowTargetSelector = [
   'a',
   'button',
@@ -139,14 +149,7 @@ const DataGridRowCellsBase = <TData,>({
           data-select-cell={cell.column.id === '__select' || undefined}
           data-row-menu-cell={cell.column.id === '__row_menu' || undefined}
           data-grid-title={cell.column.id === titleColumnId || undefined}
-          className={cn(
-            'overflow-hidden py-2 align-middle',
-            cell.column.id === '__select' || cell.column.id === '__spacer'
-              ? 'px-0'
-              : cell.column.id === '__row_menu'
-                ? 'px-2 text-center'
-                : 'px-4'
-          )}
+          className={cn('overflow-hidden py-2 align-middle', columnPaddingClass(cell.column.id, 'px-2 text-center'))}
           style={{
             width: getColumnPixelWidth(cell.column),
             maxWidth: getColumnPixelWidth(cell.column)
@@ -614,7 +617,7 @@ export const DataGridTable = <TData,>({
           onOpenChange={
             virtualized
               ? open => {
-                  setMenuId(current => (open ? row.id : current === row.id ? undefined : current))
+                  setMenuId(current => nextOpenMenuId(current, row.id, open))
                 }
               : undefined
           }
@@ -677,10 +680,7 @@ export const DataGridTable = <TData,>({
             data-kind={column.columnDef.meta?.kind}
             data-column-id={settingsLayout ? column.id : undefined}
             data-select-cell={isSelectColumn || undefined}
-            className={cn(
-              'overflow-hidden py-2 align-middle',
-              isSelectColumn || isSpacerColumn ? 'px-0' : isRowMenuColumn ? 'px-2 text-center' : 'px-4'
-            )}
+            className={cn('overflow-hidden py-2 align-middle', columnPaddingClass(column.id, 'px-2 text-center'))}
             style={{ width: widthPx, maxWidth: widthPx }}
           >
             <div
@@ -691,17 +691,15 @@ export const DataGridTable = <TData,>({
                 column.columnDef.meta?.cellContentClassName
               )}
             >
-              {isSpacerColumn ? null : isSelectColumn ? (
-                <Skeleton className='size-4 rounded-control' />
-              ) : isRowMenuColumn ? (
-                <Skeleton className='size-8 rounded-control' />
-              ) : (
-                renderLoadingCell(
-                  column.columnDef.meta?.skeleton,
-                  rowIndex,
-                  getCompactSlot(column.columnDef.meta) === 'title'
-                )
-              )}
+              {isSelectColumn ? <Skeleton className='size-4 rounded-control' /> : null}
+              {isRowMenuColumn ? <Skeleton className='size-8 rounded-control' /> : null}
+              {isSpacerColumn || isSelectColumn || isRowMenuColumn
+                ? null
+                : renderLoadingCell(
+                    column.columnDef.meta?.skeleton,
+                    rowIndex,
+                    getCompactSlot(column.columnDef.meta) === 'title'
+                  )}
             </div>
           </TableCell>
         )
@@ -791,7 +789,6 @@ export const DataGridTable = <TData,>({
                   const canResize = header.column.getCanResize()
                   const isSelectColumn = header.column.id === '__select'
                   const isSpacerColumn = header.column.id === '__spacer'
-                  const isRowMenuColumn = header.column.id === '__row_menu'
                   const hasColumnVisibilityMenu =
                     header.column.id === lastVisibleColumnId && Boolean(columnVisibilityMenu)
                   const widthPx = getColumnPixelWidth(header.column)
@@ -811,7 +808,7 @@ export const DataGridTable = <TData,>({
                       className={cn(
                         'h-9 overflow-hidden py-1.5 text-xs font-normal text-foreground-muted touch:h-11 touch:py-0',
                         hasColumnVisibilityMenu ? 'sticky end-0 z-[1] pointer-events-none' : 'relative',
-                        isSelectColumn || isSpacerColumn ? 'px-0' : isRowMenuColumn ? 'px-2' : 'px-4'
+                        columnPaddingClass(header.column.id, 'px-2')
                       )}
                       aria-sort={ariaSort}
                       style={{
@@ -827,7 +824,7 @@ export const DataGridTable = <TData,>({
                           hasColumnVisibilityMenu && 'pr-10'
                         )}
                       >
-                        {header.isPlaceholder ? null : canSort ? (
+                        {!header.isPlaceholder && canSort ? (
                           <button
                             type='button'
                             className='group/sort flex w-full min-w-0 items-center gap-1 rounded-control text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring touch:min-h-11'
@@ -846,11 +843,12 @@ export const DataGridTable = <TData,>({
                               />
                             )}
                           </button>
-                        ) : (
+                        ) : null}
+                        {!header.isPlaceholder && !canSort ? (
                           <div className='min-w-0 truncate'>
                             {flexRender(header.column.columnDef.header, header.getContext())}
                           </div>
-                        )}
+                        ) : null}
                       </div>
                       {canResize && !loading ? (
                         <DataGridColumnResize

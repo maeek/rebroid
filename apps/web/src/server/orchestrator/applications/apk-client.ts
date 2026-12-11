@@ -9,20 +9,30 @@ import type {
 import type { UploadedApk } from '@/shared/contracts/application'
 
 const apkUploadTimeoutMs = 5 * 60_000
+// Upload routes stream outside Proxy, so they pass their own request ID to correlate logs.
+const requestIdHeaders = (requestId?: string) => (requestId ? { 'x-request-id': requestId } : undefined)
 
 export const orchestratorApkUploadsClient = {
-  uploadApk(input: ReadableStream<Uint8Array>, ownerUserId: string, contentType: string, signal?: AbortSignal) {
+  uploadApk(
+    input: ReadableStream<Uint8Array>,
+    ownerUserId: string,
+    contentType: string,
+    signal?: AbortSignal,
+    requestId?: string
+  ) {
     const query = new URLSearchParams({ ownerUserId })
     return streamRequest<UploadedApk>(`/apk-uploads?${query.toString()}`, 'POST', input, contentType, {
       signal,
-      timeoutMs: apkUploadTimeoutMs
+      timeoutMs: apkUploadTimeoutMs,
+      headers: requestIdHeaders(requestId)
     })
   },
 
-  uploadSharedApk(input: ReadableStream<Uint8Array>, contentType: string, signal?: AbortSignal) {
+  uploadSharedApk(input: ReadableStream<Uint8Array>, contentType: string, signal?: AbortSignal, requestId?: string) {
     return streamRequest<UploadedApk>('/apk-uploads/library/upload', 'POST', input, contentType, {
       signal,
-      timeoutMs: apkUploadTimeoutMs
+      timeoutMs: apkUploadTimeoutMs,
+      headers: requestIdHeaders(requestId)
     })
   },
 

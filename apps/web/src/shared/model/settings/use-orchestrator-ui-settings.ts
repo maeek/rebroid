@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useValueChange } from '@/hooks/use-value-change'
 import { sendBff } from '@/lib/http/bff'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import type {
@@ -52,9 +53,7 @@ export const resetOrchestratorUiSettings = async (): Promise<OrchestratorUiSetti
 export const useOrchestratorUiSettings = (initialSettings = defaultOrchestratorUiSettings) => {
   const [settings, setSettings] = useState(initialSettings)
 
-  useEffect(() => {
-    setSettings(initialSettings)
-  }, [initialSettings])
+  useValueChange([initialSettings], () => setSettings(initialSettings))
 
   useEffect(() => {
     const onSettingsUpdated = (event: Event) => {

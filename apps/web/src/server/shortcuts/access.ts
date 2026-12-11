@@ -5,6 +5,7 @@ import { requireAutomationUser } from '@/server/orchestrator/automations/action-
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { hasPermission } from '@/shared/permissions/permissions'
 
 export async function shortcutUser() {
@@ -15,7 +16,7 @@ export async function shortcutUser() {
       code: 'upstream_unavailable',
       status: 503
     })
-  if (!manifest.features.some(flag => flag.key === 'feature.workflows' && flag.effective))
+  if (!isFeatureEffective(manifest, 'feature.workflows'))
     throw new PublicActionError('Workflows are unavailable.', { code: 'not_found', status: 404 })
   return { ...user, ...shortcutAccess(user, manifest) }
 }
@@ -24,13 +25,12 @@ function shortcutAccess(
   user: Awaited<ReturnType<typeof getCurrentUserContext>>,
   manifest: Awaited<ReturnType<typeof loadFeatureFlags>>
 ) {
-  const externalEnabled =
-    manifest?.features.some(flag => flag.key === 'feature.external-devices' && flag.effective) === true
+  const externalEnabled = isFeatureEffective(manifest, 'feature.external-devices')
   const externalAllowed = externalEnabled && hasPermission(user.permissions, 'devices:use-external')
   const canBrowseExternal =
     externalEnabled &&
     (user.isPlatformAdmin || externalAllowed || hasPermission(user.permissions, 'devices:enroll-external'))
-  const workflowsEnabled = manifest?.features.some(flag => flag.key === 'feature.workflows' && flag.effective) === true
+  const workflowsEnabled = isFeatureEffective(manifest, 'feature.workflows')
   return {
     externalEnabled,
     externalAllowed,

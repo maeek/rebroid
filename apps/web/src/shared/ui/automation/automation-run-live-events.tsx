@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/ui/disclosure'
 import { Notice } from '@/components/ui/notice'
@@ -30,6 +30,35 @@ const eventLabel = (event: AutomationRunEvent) => {
   if (event.type === 'ai.tool.completed') return `Completed ${textValue(event.data.uses) || 'tool action'}`
   if (event.type === 'step.started') return event.stepId ? `Step ${event.stepId}` : event.message
   return event.message || event.type
+}
+
+const RunEventDetails = ({
+  event,
+  authorizationFailure
+}: {
+  event: AutomationRunEvent
+  authorizationFailure?: { description: ReactNode }
+}) => {
+  if (authorizationFailure) {
+    return (
+      <div className='grid gap-1 text-sm text-foreground-muted'>
+        <p>{authorizationFailure.description}</p>
+        {typeof event.data.requestId === 'string' ? (
+          <p className='text-xs'>
+            Request ID <code className='break-all'>{event.data.requestId}</code>
+          </p>
+        ) : null}
+      </div>
+    )
+  }
+  if (event.type === 'vision.ocr.exchange') return <WorkflowOcrExchangeDetails data={event.data} />
+  if (!Object.keys(event.data).length) return null
+  return (
+    <JsonViewer
+      value={event.data}
+      title='Event data'
+    />
+  )
 }
 
 const ExpandableRunEvent = ({
@@ -90,23 +119,10 @@ const ExpandableRunEvent = ({
               />
             </span>
           </div>
-          {authorizationFailure ? (
-            <div className='grid gap-1 text-sm text-foreground-muted'>
-              <p>{authorizationFailure.description}</p>
-              {typeof event.data.requestId === 'string' ? (
-                <p className='text-xs'>
-                  Request ID <code className='break-all'>{event.data.requestId}</code>
-                </p>
-              ) : null}
-            </div>
-          ) : event.type === 'vision.ocr.exchange' ? (
-            <WorkflowOcrExchangeDetails data={event.data} />
-          ) : Object.keys(event.data).length ? (
-            <JsonViewer
-              value={event.data}
-              title='Event data'
-            />
-          ) : null}
+          <RunEventDetails
+            event={event}
+            authorizationFailure={authorizationFailure}
+          />
         </div>
       ) : null}
     </Disclosure>

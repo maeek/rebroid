@@ -3,26 +3,33 @@ type RateLimitEntry = {
   resetAt: number
 }
 
-const entries = new Map<string, RateLimitEntry>()
+type RateLimitState = {
+  entries: Map<string, RateLimitEntry>
+  nextExpiry: number
+}
+
+// Route handlers and Server Actions can load separate copies of this module, so the counters live on globalThis.
+const runtime = globalThis as typeof globalThis & { rebroidRateLimits?: RateLimitState }
+const state: RateLimitState = (runtime.rebroidRateLimits ??= { entries: new Map(), nextExpiry: Infinity })
 const maxTrackedKeys = 10_000
-let nextExpiry = Infinity
 
 const removeExpiredEntries = (now: number) => {
-  nextExpiry = Infinity
-  for (const [key, entry] of entries) {
+  state.nextExpiry = Infinity
+  for (const [key, entry] of state.entries) {
     if (entry.resetAt <= now) {
-      entries.delete(key)
+      state.entries.delete(key)
     } else {
-      nextExpiry = Math.min(nextExpiry, entry.resetAt)
+      state.nextExpiry = Math.min(state.nextExpiry, entry.resetAt)
     }
   }
 }
 
 export const consumeRateLimit = (key: string, limit: number, windowMs: number) => {
+  const { entries } = state
   const now = Date.now()
   const current = entries.get(key)
   if (!current && entries.size >= maxTrackedKeys) {
-    if (now < nextExpiry) return false
+    if (now < state.nextExpiry) return false
     removeExpiredEntries(now)
     if (entries.size >= maxTrackedKeys) return false
   }
@@ -30,7 +37,7 @@ export const consumeRateLimit = (key: string, limit: number, windowMs: number) =
   if (!current || current.resetAt <= now) {
     const resetAt = now + windowMs
     entries.set(key, { count: 1, resetAt })
-    nextExpiry = Math.min(nextExpiry, resetAt)
+    state.nextExpiry = Math.min(state.nextExpiry, resetAt)
     return true
   }
 

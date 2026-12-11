@@ -4,9 +4,10 @@ import { headers } from 'next/headers'
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { recordAuditEvent } from '@/server/audit/events'
-import { consumeLoginAttempt, loginSourceFromHeaders } from '@/server/auth/login-security'
+import { consumeLoginAttempt } from '@/server/auth/login-security'
 import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { clientAddressFromHeaders } from '@/server/http/client-address'
 
 const inputSchema = z.object({
   username: z.string().trim().min(1).max(128),
@@ -22,7 +23,7 @@ export const beginLoginAction = async (input: { username: string; password: stri
       const parsed = inputSchema.safeParse(input)
       if (!parsed.success) throw invalidCredentials()
       const requestHeaders = await headers()
-      const attempt = consumeLoginAttempt(parsed.data.username, loginSourceFromHeaders(requestHeaders))
+      const attempt = consumeLoginAttempt(parsed.data.username, clientAddressFromHeaders(requestHeaders))
       if (!attempt.allowed) throw invalidCredentials()
 
       const result = await userService.verifyPrimaryCredentials(parsed.data.username, parsed.data.password)

@@ -9,8 +9,7 @@ vi.mock('@/server/auth/user', () => ({
 }))
 vi.mock('@/server/auth/login-security', () => ({
   consumeLoginAttempt: vi.fn(),
-  clearLoginAccountAttempts: vi.fn(),
-  loginSourceFromHeaders: () => 'source'
+  clearLoginAccountAttempts: vi.fn()
 }))
 describe('primary authentication', () => {
   it('preserves second-factor failure counters after password verification', async () => {

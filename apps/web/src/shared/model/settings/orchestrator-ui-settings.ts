@@ -1,7 +1,7 @@
 import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
+import { isViewerStreamingPreset, type ViewerStreamingPreset } from '@/shared/model/settings/viewer-streaming-preset'
 import type { ScrcpyTransport } from '@/shared/contracts/application'
 import type { OrchestratorSettingsResponse, WebSettingsResponse } from '@/shared/contracts/ui-settings'
-import type { ViewerStreamingPreset } from '@/shared/model/settings/viewer-streaming-preset'
 import type { AndroidRenderingSettings } from '@rebroid/android-application-core/redroid-runtime'
 
 export interface OrchestratorUiSettings {
@@ -188,13 +188,9 @@ export const normalizeOrchestratorUiSettings = (
     typeof web.removeDataOnDelete === 'boolean'
       ? web.removeDataOnDelete
       : defaultOrchestratorUiSettings.removeDataOnDelete,
-  defaultViewerPreset:
-    web.defaultViewerPreset === 'low-latency' ||
-    web.defaultViewerPreset === 'balanced' ||
-    web.defaultViewerPreset === 'high-quality' ||
-    web.defaultViewerPreset === 'bandwidth-saver'
-      ? web.defaultViewerPreset
-      : defaultOrchestratorUiSettings.defaultViewerPreset,
+  defaultViewerPreset: isViewerStreamingPreset(web.defaultViewerPreset)
+    ? web.defaultViewerPreset
+    : defaultOrchestratorUiSettings.defaultViewerPreset,
   defaultViewerBitrateMbps:
     Number(web.defaultViewerBitrateMbps) || defaultOrchestratorUiSettings.defaultViewerBitrateMbps,
   defaultViewerMaxFps: 60,

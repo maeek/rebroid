@@ -20,11 +20,9 @@ export const subscribeToAutomationRunEvents = async (runId: string, after: numbe
     requestHeaders.get('origin')?.startsWith('https://') === true
   const forwardedHost = requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host')
   const origin = requestHeaders.get('origin')
-  const browserOrigin = origin?.startsWith('https://')
-    ? origin
-    : isHttps && forwardedHost
-      ? `https://${forwardedHost}`
-      : null
+  let browserOrigin: string | null = null
+  if (origin?.startsWith('https://')) browserOrigin = origin
+  else if (isHttps && forwardedHost) browserOrigin = `https://${forwardedHost}`
   const streamUrl = browserOrigin
     ? new URL(`/api/v1/automations/runs/events/ws?${query}`, browserOrigin.replace(/^https:/, 'wss:')).toString()
     : getOrchestratorBrowserWsUrl(`/automations/runs/events/ws?${query}`, { secure: isHttps })

@@ -13,27 +13,29 @@ import {
 import { androidRenderingSettingsSchema } from '@/shared/contracts/android-rendering-settings'
 import { firewallServiceSettingsSchema } from '@/shared/contracts/firewall-service-settings'
 import { ocrServiceSettingsSchema } from '@/shared/contracts/ocr-service-settings'
-import { defaultImageReferenceSchema } from '@/shared/contracts/ui-settings'
+import { defaultImageReferenceSchema, runtimeSettingsSchema, webSettingsSchema } from '@/shared/contracts/ui-settings'
 
-const generalSettingsSchema = z.object({
-  appListRefreshIntervalSeconds: z.number().int().min(2).max(120),
-  defaultViewerPreset: z.enum(['low-latency', 'balanced', 'high-quality', 'bandwidth-saver']),
-  defaultViewerBitrateMbps: z.number().multipleOf(0.5).min(1).max(32),
-  defaultViewerMaxFps: z.number().int().min(1).max(120),
-  defaultViewerMaxSize: z.number().int().min(0).max(4096),
-  defaultViewerIFrameInterval: z.number().int().min(1).max(30),
-  defaultViewerKeyboardCaptureEnabled: z.boolean(),
-  defaultViewerSoundEnabled: z.boolean()
-})
+const generalSettingsSchema = webSettingsSchema
+  .pick({
+    appListRefreshIntervalSeconds: true,
+    defaultViewerPreset: true,
+    defaultViewerBitrateMbps: true,
+    defaultViewerKeyboardCaptureEnabled: true,
+    defaultViewerSoundEnabled: true
+  })
+  .extend({
+    // The web store pins these three to fixed values; clients still send them.
+    defaultViewerMaxFps: z.number().int().min(1).max(120),
+    defaultViewerMaxSize: z.number().int().min(0).max(4096),
+    defaultViewerIFrameInterval: z.number().int().min(1).max(30)
+  })
 
-const runtimeSettingsSchema = z
+const runtimeUpdateSchema = z
   .object({
     androidRendering: androidRenderingSettingsSchema,
     defaultContainerImage: defaultImageReferenceSchema,
     dockerImageRegistry: z.string().trim().min(1).max(2048).nullable(),
-    defaultInactivityTimeoutSeconds: z.number().int().nonnegative().max(31_536_000),
-    maxApkUploadSizeMb: z.number().int().positive().max(4096),
-    removeRuntimeOnStop: z.boolean(),
+    ...runtimeSettingsSchema.shape,
     removeDataOnDelete: z.boolean().optional(),
     services: z
       .object({
@@ -50,7 +52,7 @@ const updateSchema = z.discriminatedUnion('operation', [
   z.object({ operation: z.literal('save-general'), settings: generalSettingsSchema }),
   z.object({ operation: z.literal('reset-general') }),
   z.object({ operation: z.literal('save-ai'), settings: z.object({ aiContextualSuggestionsEnabled: z.boolean() }) }),
-  z.object({ operation: z.literal('save-runtime'), settings: runtimeSettingsSchema }),
+  z.object({ operation: z.literal('save-runtime'), settings: runtimeUpdateSchema }),
   z.object({ operation: z.literal('reset-runtime') })
 ])
 

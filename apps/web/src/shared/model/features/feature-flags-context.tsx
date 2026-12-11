@@ -46,10 +46,7 @@ export const FeatureFlagsProvider = ({
       manifest,
       isLoading,
       getFeature: key => states.get(key),
-      isFeatureEnabled: key => {
-        const feature = states.get(key)
-        return feature?.enabled === true && feature.supported
-      }
+      isFeatureEnabled: key => states.get(key)?.effective === true
     }
   }, [isLoading, manifest])
 

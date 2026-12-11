@@ -17,6 +17,7 @@ import { listPlatformContainersGridAction } from '@/server/orchestrator/platform
 import { listPlatformImagesGridAction } from '@/server/orchestrator/platform/image-actions'
 import { listPlatformNetworksGridAction } from '@/server/orchestrator/platform/network-actions'
 import { hasWorkspacePageSearch, workflowHistoryPath } from '@/shared/contracts/workspace-search'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import type { WorkspacePageSearchQuery, WorkspaceSearchItem } from '@/shared/contracts/workspace-search'
@@ -67,7 +68,7 @@ async function workflowItems(path: string, params: PageParams, user: User): Prom
   const flags = await loadFeatureFlags()
   if (!flags)
     throw new PublicActionError('Workflow search is unavailable.', { code: 'upstream_unavailable', status: 503 })
-  if (!flags.features.some(flag => flag.key === 'feature.workflows' && flag.effective))
+  if (!isFeatureEffective(flags, 'feature.workflows'))
     throw new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
   if (path === '/automations') {
     const { items } = await orchestratorAutomationsClient.listGrid(

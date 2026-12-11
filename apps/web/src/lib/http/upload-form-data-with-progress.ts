@@ -16,24 +16,13 @@ interface UploadFormDataWithProgressOptions {
   url: string
 }
 
-const hasResponseMessage = (value: unknown): value is { message: unknown } =>
-  value !== null && typeof value === 'object' && 'message' in value
-
-const normalizeResponseMessage = (message: unknown) => (Array.isArray(message) ? message.join(', ') : message)
-
+/** Reads the ActionResult envelope's error message, even from a partial envelope. */
 const responseErrorMessage = (value: unknown, fallback: string) => {
-  if (value && typeof value === 'object' && 'error' in value) {
-    const error = (value as { error?: unknown }).error
-    if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
-      return error.message
-    }
-  }
-  if (!hasResponseMessage(value)) {
-    return fallback
-  }
-
-  const message = normalizeResponseMessage(value.message)
-  return typeof message === 'string' ? message : fallback
+  if (!value || typeof value !== 'object' || !('error' in value)) return fallback
+  const { error } = value
+  return error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
+    ? error.message
+    : fallback
 }
 
 export const uploadFormDataWithProgress = <Response>({

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useValueChange } from '@/hooks/use-value-change'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { sendBff } from '@/lib/http/bff'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
@@ -68,10 +69,10 @@ export const useWorkflowRunUpdates = (
     schedule()
   }, [])
 
+  useValueChange([runId, active], () => setCancellation(undefined))
   useEffect(() => {
     const current = { runId, pending: false, repeat: false } satisfies RefreshQueue
     queue.current = current
-    setCancellation(undefined)
     return () => {
       clearTimeout(queue.current?.timer)
       queue.current = undefined

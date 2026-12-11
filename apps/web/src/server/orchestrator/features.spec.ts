@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { requireFeature } from './features'
 import { OrchestratorRequestError } from './request'
 import { orchestratorSettingsClient } from './settings/client'
+import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 vi.mock('next/navigation', () => ({
   notFound: vi.fn(() => {
@@ -38,5 +39,21 @@ describe('feature availability failures', () => {
   it('still denies a feature that is absent from a successfully loaded registry', async () => {
     vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce({ revision: 1, features: [] })
     await expect(requireFeature('feature.firewall')).rejects.toThrow('not-found')
+  })
+
+  it('denies an enabled feature until its owning service has applied it', async () => {
+    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce({
+      revision: 1,
+      features: [
+        {
+          key: 'feature.display-virtual',
+          enabled: true,
+          supported: true,
+          effective: false,
+          syncStatus: 'pending'
+        } as FeatureFlagState
+      ]
+    })
+    await expect(requireFeature('feature.display-virtual', 'api')).rejects.toMatchObject({ status: 404 })
   })
 })

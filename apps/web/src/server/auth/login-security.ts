@@ -7,15 +7,6 @@ const rateLimitKey = (kind: 'account-source' | 'source', ...values: string[]) =>
     .update(JSON.stringify([kind, ...values.map(value => value.trim().toLowerCase())]))
     .digest('hex')
 
-export const loginSourceFromHeaders = (headers: Headers) =>
-  headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
-
-export const loginSourceFromHeaderRecord = (headers?: Record<string, string | string[] | undefined>) => {
-  const forwarded = headers?.['x-forwarded-for']
-  const value = Array.isArray(forwarded) ? forwarded[0] : forwarded
-  return value?.split(',')[0]?.trim() || 'unknown'
-}
-
 export const consumeLoginAttempt = (username: string, source: string) => {
   const accountKey = rateLimitKey('account-source', username, source)
   const sourceKey = rateLimitKey('source', source)

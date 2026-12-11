@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useValueChange } from '@/hooks/use-value-change'
 import { isActiveRunStatus, runStatusFromEvent } from '@/shared/model/automation-run-status'
 import { subscribeToRunEvents } from '@/shared/model/run-event-delivery'
 import type { AutomationRun, AutomationRunEvent, AutomationRunStatus } from '@/shared/contracts/automation'
@@ -18,14 +19,16 @@ export const useAutomationRunEvents = (run: Pick<AutomationRun, 'id' | 'status'>
   const status = sameRun && isActiveRunStatus(serverStatus) ? state.status : serverStatus
   const getServerStatus = useEffectEvent(() => serverStatus)
 
-  useEffect(() => {
-    const initialStatus = getServerStatus()
-    cursor.current = 0
-    statusRef.current = initialStatus
-    setState({ runId, status: initialStatus })
+  useValueChange([runId], () => {
+    setState({ runId, status: serverStatus })
     setEvents([])
     setHasLoadedEvents(false)
     setStreamError(null)
+  })
+
+  useEffect(() => {
+    cursor.current = 0
+    statusRef.current = getServerStatus()
   }, [runId])
 
   useEffect(() => {
@@ -41,6 +44,8 @@ export const useAutomationRunEvents = (run: Pick<AutomationRun, 'id' | 'status'>
   })
 
   useEffect(() => {
+    // Each subscription starts disconnected until the event stream reports ready.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setConnected(false)
     if (!enabled) return
     return subscribeToRunEvents({

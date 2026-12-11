@@ -192,7 +192,8 @@ export const PageBreadcrumbs = ({
                     {currentContent ?? item.label}
                     {item.badge}
                   </BreadcrumbPage>
-                ) : item.href ? (
+                ) : null}
+                {!isLast && item.href ? (
                   <BreadcrumbLink asChild>
                     <Link
                       href={item.href}
@@ -202,14 +203,15 @@ export const PageBreadcrumbs = ({
                       <span className='max-lg:truncate'>{item.label}</span>
                     </Link>
                   </BreadcrumbLink>
-                ) : (
+                ) : null}
+                {!isLast && !item.href ? (
                   <span
                     className='max-lg:truncate'
                     title={title}
                   >
                     {item.label}
                   </span>
-                )}
+                ) : null}
               </BreadcrumbItem>
               {!isLast ? (
                 <BreadcrumbSeparator

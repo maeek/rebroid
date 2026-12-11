@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { serializeSortParam } from '@/shared/model/search-params'
-import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import { useRoutedGridQuery } from '@/shared/ui/data-grid/use-routed-grid-query'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import type { OnChangeFn, SortingState } from '@tanstack/react-table'
 
 interface ResourceGridQuery {
@@ -43,12 +43,8 @@ export const useResourceGridController = <TItem extends { id: string }, TQuery e
     searchFrom: next => next.q,
     navigate: href => (history === 'push' ? router.push(href) : router.replace(href, { scroll: false }))
   })
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(items)
   const sorting = useMemo(() => parseSort(query.sort), [query.sort, parseSort])
-
-  useEffect(() => {
-    setSelectedIds(current => retainVisibleSelectedIds(items, current))
-  }, [items])
 
   const selectedItems = items.filter(item => selectedIds.has(item.id))
   const pushGridParams = (patch: Partial<TQuery>) => submit(current => ({ ...current, ...patch }))
@@ -82,8 +78,7 @@ export const useResourceGridController = <TItem extends { id: string }, TQuery e
           kind: 'full'
         }
       ),
-    deselectItems: (ids: ReadonlySet<string>) =>
-      setSelectedIds(current => new Set([...current].filter(id => !ids.has(id)))),
+    deselectItems: deselect,
     refresh: () => router.refresh()
   }
 }

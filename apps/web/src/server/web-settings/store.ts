@@ -4,61 +4,38 @@ import {
   updateSettingsDocument,
   writeSettingsDocument
 } from '@/server/persistence/settings-repository'
-import {
-  isPasswordMinimumLength,
-  passwordMinimumLengthError,
-  passwordMinimumLengthLimits
-} from '@/shared/model/settings/password-minimum-length'
+import { webSettingsLimits } from '@/shared/contracts/ui-settings'
+import { defaultWebSettingsResponse } from '@/shared/model/settings/orchestrator-ui-settings'
+import { isPasswordMinimumLength, passwordMinimumLengthError } from '@/shared/model/settings/password-minimum-length'
+import { isViewerStreamingPreset } from '@/shared/model/settings/viewer-streaming-preset'
 import type { WebSettings } from './types'
 
-const defaultWebSettings: WebSettings = {
-  appListRefreshIntervalSeconds: 5,
-  removeDataOnDelete: true,
-  defaultViewerPreset: 'low-latency',
-  defaultViewerBitrateMbps: 16,
-  defaultViewerMaxFps: 60,
-  defaultViewerMaxSize: 0,
-  defaultViewerIFrameInterval: 1,
-  defaultViewerKeyboardCaptureEnabled: false,
-  defaultViewerSoundEnabled: true,
-  aiContextualSuggestionsEnabled: true,
-  auditRetentionDays: 30,
-  passwordMinimumLength: passwordMinimumLengthLimits.default
-}
+const defaultWebSettings: WebSettings = defaultWebSettingsResponse
 
-const numberInRange = (value: unknown, fallback: number, minimum: number, maximum: number) => {
+type Range = { min: number; max: number; step?: number }
+
+const numberInRange = (value: unknown, fallback: number, { min, max, step = 1 }: Range) => {
   const parsed = Number(value)
   if (!Number.isFinite(parsed)) return fallback
-  return Math.min(maximum, Math.max(minimum, Math.trunc(parsed)))
-}
-
-const halfStepInRange = (value: unknown, fallback: number, minimum: number, maximum: number) => {
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed)) return fallback
-  return Math.min(maximum, Math.max(minimum, Math.round(parsed * 2) / 2))
+  const stepped = step === 1 ? Math.trunc(parsed) : Math.round(parsed / step) * step
+  return Math.min(max, Math.max(min, stepped))
 }
 
 const normalize = (value: Partial<WebSettings>): WebSettings => ({
   appListRefreshIntervalSeconds: numberInRange(
     value.appListRefreshIntervalSeconds,
     defaultWebSettings.appListRefreshIntervalSeconds,
-    2,
-    120
+    webSettingsLimits.appListRefreshIntervalSeconds
   ),
   removeDataOnDelete:
     typeof value.removeDataOnDelete === 'boolean' ? value.removeDataOnDelete : defaultWebSettings.removeDataOnDelete,
-  defaultViewerPreset:
-    value.defaultViewerPreset === 'low-latency' ||
-    value.defaultViewerPreset === 'balanced' ||
-    value.defaultViewerPreset === 'high-quality' ||
-    value.defaultViewerPreset === 'bandwidth-saver'
-      ? value.defaultViewerPreset
-      : defaultWebSettings.defaultViewerPreset,
-  defaultViewerBitrateMbps: halfStepInRange(
+  defaultViewerPreset: isViewerStreamingPreset(value.defaultViewerPreset)
+    ? value.defaultViewerPreset
+    : defaultWebSettings.defaultViewerPreset,
+  defaultViewerBitrateMbps: numberInRange(
     value.defaultViewerBitrateMbps,
     defaultWebSettings.defaultViewerBitrateMbps,
-    1,
-    32
+    webSettingsLimits.defaultViewerBitrateMbps
   ),
   defaultViewerMaxFps: 60,
   defaultViewerMaxSize: 0,
@@ -75,7 +52,11 @@ const normalize = (value: Partial<WebSettings>): WebSettings => ({
     typeof value.aiContextualSuggestionsEnabled === 'boolean'
       ? value.aiContextualSuggestionsEnabled
       : defaultWebSettings.aiContextualSuggestionsEnabled,
-  auditRetentionDays: numberInRange(value.auditRetentionDays, defaultWebSettings.auditRetentionDays, 1, 3650),
+  auditRetentionDays: numberInRange(
+    value.auditRetentionDays,
+    defaultWebSettings.auditRetentionDays,
+    webSettingsLimits.auditRetentionDays
+  ),
   passwordMinimumLength: isPasswordMinimumLength(value.passwordMinimumLength)
     ? value.passwordMinimumLength
     : defaultWebSettings.passwordMinimumLength

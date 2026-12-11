@@ -4,7 +4,9 @@ import { consumeRateLimit } from '@/server/rate-limit/in-memory'
 import { orchestratorAutomationsClient } from './client'
 import type { DraftAutomationYamlInput } from '@/shared/contracts/automation'
 
-const activeDraftOwners = new Set<string>()
+// Route handlers and Server Actions can load separate copies of this module, so the slots live on globalThis.
+const runtime = globalThis as typeof globalThis & { rebroidActiveDraftOwners?: Set<string> }
+const activeDraftOwners = (runtime.rebroidActiveDraftOwners ??= new Set<string>())
 const draftLimit = 10
 const draftWindowMs = 15 * 60 * 1000
 

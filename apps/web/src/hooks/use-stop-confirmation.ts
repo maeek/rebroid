@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useValueChange } from '@/hooks/use-value-change'
 import { sendBff } from '@/lib/http/bff'
 import type { ApplicationName } from '@/shared/contracts/application'
 import type { ApplicationStopImpacts, ProfileStopImpact } from '@/shared/contracts/application-stop-impact'
@@ -18,8 +19,8 @@ export function useStopConfirmation(targets: readonly ApplicationName[]) {
     .sort()
     .join(',')
   const [result, setResult] = useState<{ ids: string; impacts: ApplicationStopImpacts }>()
+  useValueChange([ids], () => setResult(undefined))
   useEffect(() => {
-    setResult(undefined)
     if (!ids) return
     const controller = new AbortController()
     void sendBff<ApplicationStopImpacts>(

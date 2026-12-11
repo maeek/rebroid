@@ -1,25 +1,12 @@
-import { NextResponse } from 'next/server'
+import { PublicActionError } from '@/server/errors/public-action-error'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { hasPermission } from '@/shared/permissions/permissions'
 
-export type ApkRouteUser = Awaited<ReturnType<typeof getCurrentUserContext>>
-
-export const getApkRouteUser = async (): Promise<
-  { user: ApkRouteUser; response: null } | { user: null; response: NextResponse }
-> => {
-  let user: ApkRouteUser
-  try {
-    user = await getCurrentUserContext()
-  } catch {
-    return { user: null, response: NextResponse.json({ message: 'Authentication required' }, { status: 401 }) }
-  }
-
+/** The signed-in APK uploader. Session failures throw 401; other failures keep their own status. */
+export const requireApkUploader = async () => {
+  const user = await getCurrentUserContext('api')
   if (!hasPermission(user.permissions, 'applications:upload-apk')) {
-    return {
-      user: null,
-      response: NextResponse.json({ message: 'APK upload permission is required' }, { status: 403 })
-    }
+    throw new PublicActionError('APK upload permission is required.', { code: 'forbidden', status: 403 })
   }
-
-  return { user, response: null }
+  return user
 }

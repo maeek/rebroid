@@ -114,6 +114,8 @@ export const useAiModelCatalogSelection = ({
 
   useEffect(() => {
     let cancelled = false
+    // Marks the catalog as loading while its request is in flight.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsLoadingCatalog(true)
     void loadCatalog()
       .then(nextCatalog => {
@@ -154,6 +156,8 @@ export const useAiModelCatalogSelection = ({
   }, [checkHealth, role, selectedModelId, selectedProviderId])
 
   useEffect(() => {
+    // Checks the selected model whenever the selection changes; the check tracks its own request state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void checkSelectedModelHealth()
     return () => {
       healthRequest.current += 1

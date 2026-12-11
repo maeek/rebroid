@@ -1,5 +1,6 @@
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../current-user'
 import { loadFeatureFlags } from '../features'
@@ -33,7 +34,7 @@ export const readWorkflowTraceRun = async (workflowId: string, runId: string, si
   if (!hasPermission(user.permissions, 'automations:manage')) throw unavailable()
   if (!hasPermission(user.permissions, 'automations:run')) {
     const manifest = await loadFeatureFlags()
-    if (!manifest?.features.some(flag => flag.key === 'feature.workflows' && flag.effective)) throw unavailable()
+    if (!isFeatureEffective(manifest, 'feature.workflows')) throw unavailable()
   }
   const run = await orchestratorAutomationsClient.getRun(user.ownerUserId, runId, signal)
   if (run.automationId !== workflowId || !isWorkflowRun(run)) throw unavailable()

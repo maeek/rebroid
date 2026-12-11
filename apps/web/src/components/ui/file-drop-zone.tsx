@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { IconUpload } from '@tabler/icons-react'
+import { useValueChange } from '@/hooks/use-value-change'
 import { cn } from '@/lib/utils'
 import { fieldFeedbackClassName } from './feedback-motion'
 
@@ -34,9 +35,10 @@ export const FileDropZone = ({
       window.removeEventListener('blur', reset)
     }
   }, [])
-  useEffect(() => {
-    if (disabled) reset()
-  }, [disabled])
+  // Disabling the zone mid-drag drops the drag state; the depth restarts with the next drag.
+  useValueChange([disabled], () => {
+    if (disabled) setDragging(false)
+  })
   const active = dragging && !disabled
   return (
     <div
@@ -46,6 +48,7 @@ export const FileDropZone = ({
         if (!event.dataTransfer.types.includes('Files')) return
         event.preventDefault()
         if (disabled) return
+        if (!dragging) depth.current = 0
         depth.current += 1
         setDragging(true)
       }}

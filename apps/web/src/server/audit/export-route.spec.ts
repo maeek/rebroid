@@ -2,12 +2,14 @@ import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from '@/app/api/activity/export/route'
 import { getCurrentUser } from '@/server/auth/authorization'
+import { PublicActionError } from '@/server/errors/public-action-error'
 import { exportAuditEvents } from '@/server/persistence/audit-repository'
 import { recordAuditEvent } from './events'
 
 vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn() }))
 vi.mock('@/server/persistence/audit-repository', () => ({ exportAuditEvents: vi.fn() }))
 vi.mock('./events', () => ({ recordAuditEvent: vi.fn() }))
+vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn() } }))
 
 const request = (query = '') => new NextRequest(`https://localhost/api/activity/export${query}`)
 beforeEach(() => {
@@ -22,9 +24,14 @@ beforeEach(() => {
 })
 
 describe('audit CSV authorization and scope', () => {
-  it('does not read or export events if current-session verification fails', async () => {
-    vi.mocked(getCurrentUser).mockRejectedValue(new Error('Authentication required'))
-    await expect(GET(request())).rejects.toThrow('Authentication required')
+  it('answers 401 without reading or exporting events if current-session verification fails', async () => {
+    vi.mocked(getCurrentUser).mockRejectedValueOnce(
+      new PublicActionError('Sign in to continue.', { code: 'unauthenticated', status: 401 })
+    )
+    const response = await GET(request())
+    expect(response.status).toBe(401)
+    expect(getCurrentUser).toHaveBeenCalledWith('api')
+    await expect(response.json()).resolves.toMatchObject({ ok: false, error: { code: 'unauthenticated' } })
     expect(exportAuditEvents).not.toHaveBeenCalled()
     expect(recordAuditEvent).not.toHaveBeenCalled()
   })

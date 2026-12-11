@@ -7,6 +7,7 @@ import {
 } from '@/server/orchestrator/automations/active-workflow-runs-query'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { hasPermission } from '@/shared/permissions/permissions'
 import type { PlatformOperationsSnapshot } from '@/shared/contracts/platform-operations'
@@ -33,8 +34,6 @@ export const getPlatformOperations = async (): Promise<PlatformOperationsSnapsho
       impact: run.status === 'queued' ? 'Queued' : 'Running',
       href: workflowTraceHref(run.automationId, run.id)
     })),
-    workflowCatalogAvailable:
-      manifest?.features.some(feature => feature.key === 'feature.workflows' && feature.enabled && feature.supported) ??
-      false
+    workflowCatalogAvailable: isFeatureEffective(manifest, 'feature.workflows')
   }
 }
