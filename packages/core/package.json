@@ -1,11 +1,17 @@
 {
   "name": "@rebroid/core",
   "version": "0.1.0",
-  "description": "Framework-neutral Android runtime, automation and firewall policy shared by Rebroid applications.",
+  "description": "Framework-neutral access vocabulary, Android runtime, automation and firewall policy shared by Rebroid applications.",
   "private": true,
   "type": "commonjs",
   "sideEffects": false,
   "exports": {
+    "./access/*.spec": null,
+    "./access/*": {
+      "@rebroid/source": "./src/access/*.ts",
+      "types": "./dist/access/*.d.ts",
+      "default": "./dist/access/*.js"
+    },
     "./android/command-line": null,
     "./android/*.spec": null,
     "./android/*": {

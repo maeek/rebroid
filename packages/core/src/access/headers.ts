@@ -1,0 +1,27 @@
+/** Shared secret the web sends to the orchestrator and the orchestrator sends to the web. */
+export const orchestratorSecretHeader = "x-orchestrator-secret";
+
+/** Shared secret the orchestrator sends to the display sidecar. */
+export const sidecarSecretHeader = "x-rebroid-sidecar-secret";
+
+/** Shared secret the orchestrator sends to the host firewall agent. */
+export const firewallAgentSecretHeader = "x-firewall-agent-secret";
+
+/** Whether the requesting account may allow broad internet egress (`true` or `false`). */
+export const allowBroadEgressHeader = "x-rebroid-allow-broad-egress";
+
+/** Target the display sidecar asks the web to authorize a viewer for. */
+export const viewerAuthorizationHeaders = {
+  app: "x-rebroid-viewer-app",
+  runtime: "x-rebroid-viewer-runtime",
+  owner: "x-rebroid-viewer-owner",
+  /** `external` when the request comes from the external ADB broker. */
+  kind: "x-rebroid-viewer-kind",
+} as const;
+
+/** Headers that carry secrets and must be redacted from logs. */
+export const secretHeaders = [
+  orchestratorSecretHeader,
+  sidecarSecretHeader,
+  firewallAgentSecretHeader,
+] as const;

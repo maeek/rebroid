@@ -2482,6 +2482,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/docker/containers/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a stopped platform Docker container. Device runtimes start from their device. */
+        post: operations["DockerMaintenanceContainersController_startContainer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/docker/containers/{id}/stop": {
         parameters: {
             query?: never;
@@ -5132,6 +5149,10 @@ export interface components {
             networkRxBytes: number;
             networkTxBytes: number;
             collectedAt: string;
+        };
+        DockerPlatformStartResponseDto: {
+            id: string;
+            started: boolean;
         };
         DockerPlatformStopResponseDto: {
             id: string;
@@ -10349,6 +10370,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DockerPlatformContainerStatsDto"];
+                };
+            };
+        };
+    };
+    DockerMaintenanceContainersController_startContainer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerPlatformStartResponseDto"];
                 };
             };
         };

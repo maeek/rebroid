@@ -10167,6 +10167,37 @@
         ]
       }
     },
+    "/api/v1/platform/docker/containers/{id}/start": {
+      "post": {
+        "operationId": "DockerMaintenanceContainersController_startContainer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerPlatformStartResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start a stopped platform Docker container. Device runtimes start from their device.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
     "/api/v1/platform/docker/containers/{id}/stop": {
       "post": {
         "operationId": "DockerMaintenanceContainersController_stopContainer",
@@ -18949,6 +18980,21 @@
           "networkRxBytes",
           "networkTxBytes",
           "collectedAt"
+        ]
+      },
+      "DockerPlatformStartResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "started": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "started"
         ]
       },
       "DockerPlatformStopResponseDto": {
