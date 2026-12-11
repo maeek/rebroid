@@ -26,6 +26,7 @@ export const ViewerBitrateField = ({
       max={32}
       step={0.5}
       suffix=' Mbps'
+      layout='side-by-side'
       rangeLabel='Bitrate range'
       onValueChange={onValueChange}
     />

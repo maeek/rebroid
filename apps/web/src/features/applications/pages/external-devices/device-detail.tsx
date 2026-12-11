@@ -192,6 +192,7 @@ export async function ExternalDeviceDetail({
       view={view}
       device={device}
       canUse={canUse}
+      canConnect={enabled('feature.external-devices')}
       canDisconnect={owned || user.isPlatformAdmin}
       attachmentId={canUse ? attachment : null}
       staleLink={staleLink}

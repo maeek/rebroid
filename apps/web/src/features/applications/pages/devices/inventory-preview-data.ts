@@ -49,6 +49,16 @@ export const inventoryPreviewExternal: ExternalDevice[] = [
     observedAt: null,
     failure: null,
     // A landscape VM shows how wide screens take two gallery columns.
-    displaySize: index === 2 ? { width: 1920, height: 1080 } : undefined
+    displaySize: index === 2 ? { width: 1920, height: 1080 } : undefined,
+    ...(index === 0 && {
+      virtualDisplays: true,
+      profile: {
+        manufacturer: 'Google',
+        model: 'Pixel 9',
+        androidRelease: '16',
+        sdk: '36',
+        extraDisplay: 'second' as const
+      }
+    })
   }
 }))

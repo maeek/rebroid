@@ -11,6 +11,7 @@ import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getRequestId } from '@/server/observability/request-id'
 import { deleteWebMaintenance, enqueueWebMaintenance } from '@/server/persistence/web-maintenance-repository'
+import { externalViewerDisplays } from '@/shared/contracts/external-device'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../current-user'
 import { requireFeature } from '../features'
@@ -39,7 +40,12 @@ const command = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('remember'), attachmentId: z.uuid(), unattendedConnect: z.boolean().optional() }),
   z.strictObject({ action: z.literal('instructions'), attemptId: z.uuid() }),
   z.strictObject({ action: z.literal('unattended-connect'), enabled: z.boolean() }),
-  z.strictObject({ action: z.enum(['screenshot', 'logcat', 'viewer']), attachmentId: z.uuid() })
+  z.strictObject({ action: z.enum(['screenshot', 'logcat', 'desktopMode']), attachmentId: z.uuid() }),
+  z.strictObject({
+    action: z.literal('viewer'),
+    attachmentId: z.uuid(),
+    display: z.enum(externalViewerDisplays).optional()
+  })
 ])
 const forbidden = () =>
   new PublicActionError('You lack permission for this device action.', { code: 'forbidden', status: 403 })
@@ -123,8 +129,9 @@ export const operateExternalDevice = async (id: string, readInput: () => Promise
   const input = command.safeParse(await readInput())
   if (!input.success || !z.uuid().safeParse(id).success) throw invalid('Invalid device operation.')
   const { action } = input.data
-  if (action === 'viewer') return loadExternalViewer(id, input.data.attachmentId).catch(translateBrokerFailure)
-  if (action === 'screenshot' || action === 'logcat') {
+  if (action === 'viewer')
+    return loadExternalViewer(id, input.data.attachmentId, input.data.display).catch(translateBrokerFailure)
+  if (action === 'screenshot' || action === 'logcat' || action === 'desktopMode') {
     return runExternalViewerTool(id, input.data.attachmentId, action).catch(translateBrokerFailure)
   }
   if (action === 'verify' || action === 'instructions') {
@@ -244,6 +251,16 @@ function translateBrokerFailure(error: unknown): never {
     })
   if (error.details?.code === 'external_adb_already_registered')
     throw new PublicActionError('This device is already registered.', {
+      code: 'conflict',
+      status: 409
+    })
+  if (error.details?.code === 'external_adb_broker_outdated')
+    throw new PublicActionError(
+      'The external device broker is older than this console. Ask a platform administrator to update the display sidecar image.',
+      { code: 'conflict', status: 409 }
+    )
+  if (error.details?.code === 'external_desktop_unavailable')
+    throw new PublicActionError('This device cannot open that display. Open the phone screen instead.', {
       code: 'conflict',
       status: 409
     })

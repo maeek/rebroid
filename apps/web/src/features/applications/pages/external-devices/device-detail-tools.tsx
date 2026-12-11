@@ -18,6 +18,7 @@ import { externalDeviceBffPath } from '@/shared/contracts/external-device'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { LogsConsole } from '@/shared/ui/logs/logs-console'
 import { ExternalDeviceConnection } from './device-connection'
+import { ExternalDeviceDesktopModeCheck } from './device-desktop-mode'
 import type { ExternalDevice, ExternalDeviceLogcat } from '@/shared/contracts/external-device'
 
 export function RememberExternalDevice({ id }: { id: string }) {
@@ -106,29 +107,35 @@ export function ExternalDeviceDiagnostics({ device, attachmentId }: { device: Ex
     }
   }
   return (
-    <Section
-      title='Android logs'
-      surface='panel'
-    >
-      <MutationButton
-        className='w-fit'
-        variant='outline'
-        pending={pending}
-        pendingLabel='Reading…'
-        onClick={() => void read()}
+    <>
+      <ExternalDeviceDesktopModeCheck
+        deviceId={device.id}
+        attachmentId={attachmentId}
+      />
+      <Section
+        title='Android logs'
+        surface='panel'
       >
-        Read Android logs
-      </MutationButton>
-      {error ? <Notice tone='danger'>{error}</Notice> : null}
-      {log ? (
-        <LogsConsole
-          log={log}
-          emptyMessage='No recent log entries.'
-          outputLabel='Recent Android logs'
-          outputClassName='max-h-80'
-        />
-      ) : null}
-    </Section>
+        <MutationButton
+          className='w-fit'
+          variant='outline'
+          pending={pending}
+          pendingLabel='Reading…'
+          onClick={() => void read()}
+        >
+          Read Android logs
+        </MutationButton>
+        {error ? <Notice tone='danger'>{error}</Notice> : null}
+        {log ? (
+          <LogsConsole
+            log={log}
+            emptyMessage='No recent log entries.'
+            outputLabel='Recent Android logs'
+            outputClassName='max-h-80'
+          />
+        ) : null}
+      </Section>
+    </>
   )
 }
 

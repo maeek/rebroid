@@ -56,6 +56,10 @@ type ExternalDeviceInteraction = {
   rememberFailed?: boolean
 }
 
+// Attachments whose remember dialog is open in a mounted section. The device page remounts
+// this section per attachment when it refreshes after verification, so the offer lives outside it.
+const rememberOffers = new Set<string>()
+
 const rememberedHelp = (device: ExternalDevice) => {
   if (!device.rememberedUntil) return 'Remembered: connecting skips verification until you stop remembering it.'
   const until = new Date(device.rememberedUntil).toLocaleDateString(undefined, { dateStyle: 'medium' })
@@ -88,7 +92,25 @@ export function ExternalDeviceConnection({
   const [delivery, setDelivery] = useState<'sent' | 'unconfirmed'>()
   const [code, setCode] = useState('')
   const [codeError, setCodeError] = useState<string>()
-  const [offerRemember, setOfferRemember] = useState(false)
+  const [offerRemember, setOfferRememberState] = useState(() =>
+    Boolean(device.connection.attachmentId && rememberOffers.has(device.connection.attachmentId))
+  )
+  const setOfferRemember = (open: boolean, offeredAttachmentId = device.connection.attachmentId) => {
+    if (offeredAttachmentId) {
+      if (open) rememberOffers.add(offeredAttachmentId)
+      else rememberOffers.delete(offeredAttachmentId)
+    }
+    setOfferRememberState(open)
+  }
+  const offeredAttachmentId = offerRemember ? device.connection.attachmentId : null
+  useEffect(() => {
+    if (!offeredAttachmentId) return
+    rememberOffers.add(offeredAttachmentId)
+    // A replacement for this section has already read the offer while rendering.
+    return () => {
+      rememberOffers.delete(offeredAttachmentId)
+    }
+  }, [offeredAttachmentId])
   const codeInput = useRef<HTMLInputElement>(null)
   const sentForAttempt = useRef<string | null>(null)
   const submittedCode = useRef<string | null>(null)
@@ -198,7 +220,7 @@ export function ExternalDeviceConnection({
       // Ask to remember once the person has proved they hold the device.
       if (action === 'verify' && canRemember && changed.connection.state === 'ready' && !changed.remembered) {
         updateInteraction({ rememberFailed: false })
-        setOfferRemember(true)
+        setOfferRemember(true, changed.connection.attachmentId)
       }
       if (action !== 'refresh' || changed.connection.attemptId !== attemptId || changed.connection.state !== state) {
         updateInteraction({ verification: undefined })
@@ -336,6 +358,7 @@ export function ExternalDeviceConnection({
         description='Schedules, webhooks and shortcuts connect it while it is offline and disconnect it afterwards.'
       >
         <MutationSwitch
+          feedback='before'
           checked={device.unattendedConnect}
           pending={pending === 'unattended-connect'}
           disabled={Boolean(pending)}
@@ -555,7 +578,7 @@ export function ExternalDeviceConnection({
           path={path}
           open={offerRemember && ready && !device.remembered}
           canAllowWorkflows={canAllowWorkflows}
-          onOpenChange={setOfferRemember}
+          onOpenChange={open => setOfferRemember(open)}
           onRemembered={changed => {
             updateInteraction({ rememberFailed: !changed.remembered })
             onChange(changed)

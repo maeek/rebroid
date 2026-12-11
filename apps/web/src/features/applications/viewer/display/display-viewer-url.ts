@@ -95,7 +95,8 @@ export const getProtectedDisplaySidecarSurfaceUrl = ({
   player,
   baseUrl,
   soundEnabled,
-  settings
+  settings,
+  pointer
 }: {
   surface: Pick<DisplaySessionWithSurfaces, 'viewerPath' | 'surfaceKind'> | DisplaySurfaceRef
   player: string
@@ -105,6 +106,8 @@ export const getProtectedDisplaySidecarSurfaceUrl = ({
     ViewerSettings,
     'bitrateMbps' | 'fitToFrame' | 'iFrameInterval' | 'maxFps' | 'maxSize' | 'player' | 'transport'
   >
+  /** Desktop displays such as Samsung DeX take a real mouse instead of touches. */
+  pointer?: 'mouse'
 }) => {
   const viewerUrl = new URL(surface.viewerPath, `${trimTrailingSlash(baseUrl)}/`)
   viewerUrl.searchParams.set('surfaceKind', ('kind' in surface ? surface.kind : surface.surfaceKind) ?? 'main')
@@ -121,6 +124,7 @@ export const getProtectedDisplaySidecarSurfaceUrl = ({
   if (settings?.fitToFrame !== undefined) {
     viewerUrl.searchParams.set('fitToFrame', settings.fitToFrame ? '1' : '0')
   }
+  if (pointer) viewerUrl.searchParams.set('pointer', pointer)
 
   return toSameOriginPath(viewerUrl)
 }

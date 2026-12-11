@@ -10,8 +10,15 @@ export type ExternalDeviceTrustPolicy = OrchestratorApiSchemas['ExternalDeviceTr
 export type ExternalVerificationInstructions = OrchestratorApiSchemas['ExternalDeviceVerificationInstructionsDto']
 export type ExternalViewerTarget = OrchestratorApiSchemas['ExternalViewerTargetDto']
 export type ExternalViewerSession = OrchestratorApiSchemas['ExternalViewerSessionDto']
+export const externalViewerDisplays = [
+  'phone',
+  'dex',
+  'second'
+] as const satisfies readonly ExternalViewerSession['display'][]
+export type ExternalViewerDisplay = (typeof externalViewerDisplays)[number]
 export type ExternalDeviceScreenshot = OrchestratorApiSchemas['ExternalViewerScreenshotDto']
 export type ExternalDeviceLogcat = OrchestratorApiSchemas['ExternalViewerLogcatDto']
+export type ExternalDeviceDesktopMode = OrchestratorApiSchemas['ExternalDesktopModeDto']
 
 export type ExternalViewerGrant = {
   session: ExternalViewerSession

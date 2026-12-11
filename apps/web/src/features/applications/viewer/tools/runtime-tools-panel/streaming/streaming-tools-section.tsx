@@ -84,7 +84,7 @@ export const StreamingToolsSection = ({
               onViewerSettingsChange({ transport: value === 'websocket' ? 'websocket' : 'webrtc' })
             }
           >
-            <SelectTrigger className='w-full lg:max-w-100'>
+            <SelectTrigger className='w-full'>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -119,7 +119,7 @@ export const StreamingToolsSection = ({
               if (value !== 'custom') onViewerSettingsChange(viewerStreamingPresets[value])
             }}
           >
-            <SelectTrigger className='w-full lg:max-w-100'>
+            <SelectTrigger className='w-full'>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

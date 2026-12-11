@@ -60,9 +60,12 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   external_adb_already_registered: passthrough,
   external_adb_attachment_changed: 'The device connection changed. Reconnect the device, then try again.',
   external_adb_attempt_conflict: passthrough,
+  external_adb_broker_outdated:
+    'The external device broker is older than this console. Ask a platform administrator to update the display sidecar image.',
   external_adb_broker_unavailable:
     'External ADB is unavailable. Ask a platform administrator to check the ADB broker, then try again.',
   external_adb_endpoint_forbidden: passthrough,
+  external_desktop_unavailable: 'This device cannot open that display. Open the phone screen instead.',
   external_device_trust_disabled: 'An administrator turned off remembered devices. Verify without remembering.',
   feature_disabled: 'This feature is turned off. Ask a platform administrator to turn it on.',
   feature_unsupported: 'This deployment does not support that feature.',

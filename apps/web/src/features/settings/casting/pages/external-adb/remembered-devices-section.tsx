@@ -61,6 +61,7 @@ export const RememberedDevicesSection = ({ initialPolicy }: { initialPolicy?: Ex
             description='Rebroid saves a secret on the device and checks it on each connection. Anyone with shell access to the device can read it.'
           >
             <MutationSwitch
+              feedback='before'
               checked={policy.enabled}
               pending={pending === 'enabled'}
               success={saved === 'enabled'}

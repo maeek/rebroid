@@ -61,7 +61,8 @@ export function ViewerStreamingSettings({
   viewerSettings,
   setViewerSettings,
   surfaces,
-  audioSupported = true
+  audioSupported = true,
+  displayChoice
 }: {
   streamIssue?: ObservedStreamIssue
   streamMetrics: ViewerStreamMetrics
@@ -71,6 +72,8 @@ export function ViewerStreamingSettings({
   setViewerSettings: React.Dispatch<React.SetStateAction<ViewerSettings>>
   surfaces: { id: string; name: string; sessionId: string }[]
   audioSupported?: boolean
+  /** Lets a viewer offer another display for the same device. */
+  displayChoice?: React.ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const [bitrateDraft, setBitrateDraft] = useState<string | null>(null)
@@ -184,6 +187,7 @@ export function ViewerStreamingSettings({
             displayName={issueSurface?.name}
           />
         )}
+        {displayChoice}
         <StreamingToolsSection
           audioSupported={audioSupported}
           viewerSettings={viewerSettings}

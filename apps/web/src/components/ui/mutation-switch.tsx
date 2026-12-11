@@ -9,11 +9,14 @@ import { feedbackIconClassName } from './feedback-motion'
 export const MutationSwitch = ({
   pending = false,
   success = false,
+  feedback = 'after',
   disabled,
   ...props
 }: ComponentProps<typeof Switch> & {
   pending?: boolean
   success?: boolean
+  /** Where the saving and saved icons sit. Use `before` when the switch lines up with a right edge. */
+  feedback?: 'before' | 'after'
 }) => {
   const statusId = useId()
   let message = ''
@@ -22,7 +25,8 @@ export const MutationSwitch = ({
   return (
     <span
       data-slot='mutation-switch'
-      className='inline-flex shrink-0 items-center gap-2'
+      data-feedback={feedback}
+      className={cn('inline-flex shrink-0 items-center gap-2', feedback === 'before' && 'flex-row-reverse')}
     >
       <Switch
         {...props}

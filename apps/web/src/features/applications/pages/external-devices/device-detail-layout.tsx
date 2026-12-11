@@ -19,8 +19,18 @@ import { RuntimeToolsPanelLoading } from '../../viewer/tools/runtime-tools-panel
 import { ExternalViewerPane } from '../external-viewer/page-client'
 import { ConnectionSetupLoading } from './connection-setup-art'
 import { DeviceDisconnectButton, DeviceDisconnectProvider } from './device-disconnect'
+import { deviceProfileFields } from './device-profile'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
 import type { ExternalDeviceView } from '@/shared/model/applications/external-device-links'
+
+// Loading rows use the same labels as a loaded device, so the panel keeps its shape.
+const loadingConnection: ExternalDevice['connection'] = {
+  state: 'disconnected',
+  failure: null,
+  attemptId: null,
+  attachmentId: null,
+  observedAt: null
+}
 
 export function DeviceDetails({ device }: { device?: ExternalDevice }) {
   return (
@@ -31,6 +41,7 @@ export function DeviceDetails({ device }: { device?: ExternalDevice }) {
       <DetailFields
         loading={!device}
         fields={[
+          ...deviceProfileFields(device?.connection ?? loadingConnection),
           { label: 'Connection type', value: device?.transport === 'usb' ? 'USB' : 'ADB over TCP' },
           { label: 'Connection status', value: device && externalDeviceStatusLabel[device.connection.state] },
           {
@@ -51,6 +62,7 @@ export function DeviceDetails({ device }: { device?: ExternalDevice }) {
 export function DeviceDetailShell({
   device,
   canUse,
+  canConnect = false,
   canDisconnect = canUse,
   attachmentId,
   staleLink,
@@ -62,6 +74,7 @@ export function DeviceDetailShell({
 }: {
   device?: ExternalDevice
   canUse?: boolean
+  canConnect?: boolean
   canDisconnect?: boolean
   attachmentId?: string | null
   staleLink?: boolean
@@ -91,6 +104,7 @@ export function DeviceDetailShell({
             key={attachmentId ?? device?.id}
             device={device}
             canUse={canUse}
+            canConnect={canConnect}
             attachmentId={attachmentId}
             staleLink={staleLink}
             onConnectionTab={view === 'connection'}

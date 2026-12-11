@@ -4,6 +4,7 @@ import { emptyRequest, jsonRequest } from '../request'
 import type {
   ExternalDevice,
   ExternalDeviceAvailability,
+  ExternalDeviceDesktopMode,
   ExternalDeviceLogcat,
   ExternalDeviceTrustPolicy,
   ExternalDeviceScreenshot,
@@ -11,6 +12,7 @@ import type {
   ExternalTcpPolicy,
   ExternalUsbCandidate,
   ExternalVerificationInstructions,
+  ExternalViewerDisplay,
   ExternalViewerSession,
   ExternalViewerTarget
 } from '@/shared/contracts/external-device'
@@ -111,11 +113,11 @@ export const externalDeviceClient = {
     emptyRequest<{ id: string }>(path(id), { method: 'DELETE', headers: headersFor(actor) }),
   attachment: (id: string, attachmentId: string, owner: Owner, signal?: AbortSignal) =>
     emptyRequest<ExternalViewerTarget>(attachmentPath(id, attachmentId), { headers: ownerHeaders(owner), signal }),
-  viewer: (id: string, attachmentId: string, owner: Owner, grants: string[]) =>
+  viewer: (id: string, attachmentId: string, owner: Owner, grants: string[], display: ExternalViewerDisplay) =>
     jsonRequest<ExternalViewerSession>(
       `${path(id)}/viewer`,
       'POST',
-      { attachmentId, grants },
+      { attachmentId, grants, display },
       {
         headers: ownerHeaders(owner)
       }
@@ -126,6 +128,10 @@ export const externalDeviceClient = {
     }),
   logcat: (id: string, attachmentId: string, owner: Owner) =>
     emptyRequest<ExternalDeviceLogcat>(`${attachmentPath(id, attachmentId)}/logcat`, {
+      headers: ownerHeaders(owner)
+    }),
+  desktopMode: (id: string, attachmentId: string, owner: Owner) =>
+    emptyRequest<ExternalDeviceDesktopMode>(`${attachmentPath(id, attachmentId)}/desktop-mode`, {
       headers: ownerHeaders(owner)
     })
 }

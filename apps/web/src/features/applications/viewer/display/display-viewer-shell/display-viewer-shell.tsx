@@ -22,6 +22,8 @@ import { ViewerClipboard } from './surface/viewer-clipboard'
 type DisplayViewerShellProps = {
   className?: string
   streamingSettings?: ReactNode
+  /** Controls shown above the display, such as a choice between a device's displays. */
+  toolbarActions?: ReactNode
   miniPlayerEnabled?: boolean
 }
 
@@ -34,6 +36,7 @@ export const DisplayViewerShell = (props: DisplayViewerShellProps) => (
 export const DisplayViewerShellContent = ({
   className,
   streamingSettings,
+  toolbarActions,
   miniPlayerEnabled = false,
   allowVirtualDisplays = true
 }: DisplayViewerShellProps & { allowVirtualDisplays?: boolean }) => {
@@ -113,6 +116,7 @@ export const DisplayViewerShellContent = ({
           ) : null}
           {headerSlot && selector ? createPortal(selector, headerSlot) : null}
           {!headerSlot && selector ? <div className='flex shrink-0 justify-end px-2'>{selector}</div> : null}
+          {toolbarActions ? <div className='flex shrink-0 items-center px-2 pt-2'>{toolbarActions}</div> : null}
           {!compact && canAddDisplay ? (
             <AddVirtualDisplay
               pending={viewerActions.isAddingDisplay}

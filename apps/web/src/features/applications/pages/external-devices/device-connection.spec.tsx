@@ -35,6 +35,8 @@ function Harness(
   const [current, setCurrent] = useState(props.device ?? device)
   return (
     <ExternalDeviceConnection
+      // The device page refreshes after verification and remounts this per attachment.
+      key={current.connection.attachmentId ?? current.connection.attemptId ?? current.id}
       enabled
       canEnroll
       canConnect
@@ -115,7 +117,10 @@ it('leaves the device unremembered when the person chooses not now, and offers i
   fireEvent.pointerDown(screen.getByRole('button', { name: 'Device actions' }))
   fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Remember device…' }))
-  expect(await screen.findByRole('dialog', { name: 'Remember Checkout VM?' })).toBeVisible()
+  const reopened = await screen.findByRole('dialog', { name: 'Remember Checkout VM?' })
+  expect(reopened).toBeVisible()
+  fireEvent.click(within(reopened).getByRole('button', { name: 'Not now' }))
+  await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 })
 
 it.each([
