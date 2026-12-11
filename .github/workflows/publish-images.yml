@@ -3,17 +3,26 @@ name: Publish release images
 on:
   push:
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+'
-      - 'v[0-9]+.[0-9]+.[0-9]+-[0-9A-Za-z]*'
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-[0-9A-Za-z]*"
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
+  checks:
+    if: ${{ !github.event.deleted }}
+    uses: ./.github/workflows/checks.yml
+    permissions:
+      contents: read
+
   publish:
+    needs: checks
     if: ${{ !github.event.deleted }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
     concurrency:
       group: publish-images-${{ github.ref }}
     steps:
@@ -32,7 +41,7 @@ jobs:
 
       - name: Build and push all seven images
         env:
-          BUILDX_BAKE_FILE_RELATIVE_PATHS: '1'
+          BUILDX_BAKE_FILE_RELATIVE_PATHS: "1"
         run: |
           if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ || ${#GITHUB_REF_NAME} -gt 128 ]]; then
             echo '::error::Use a release tag like v1.2.3 or v1.2.3-rc.1, up to 128 characters.'

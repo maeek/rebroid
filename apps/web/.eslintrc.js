@@ -17,7 +17,7 @@ module.exports = {
   overrides: [
     {
       files: ['*.ts', '*.tsx'],
-      excludedFiles: ['.test.ts', '.test.tsx'],
+      excludedFiles: ['*.spec.ts', '*.spec.tsx'],
       extends: [
         'plugin:@typescript-eslint/eslint-recommended',
         'plugin:@typescript-eslint/recommended-requiring-type-checking'
@@ -52,7 +52,15 @@ module.exports = {
       }
     },
     {
-      files: ['*.test.ts', '*.test.tsx'],
+      // Specs skip the type-aware override above, so repeat the rules TypeScript handles there.
+      files: ['*.spec.ts', '*.spec.tsx'],
+      rules: {
+        'no-unused-vars': 'off',
+        'react/react-in-jsx-scope': 'off'
+      }
+    },
+    {
+      files: ['src/**/*.spec.ts', 'src/**/*.spec.tsx'],
       plugins: ['jest', 'testing-library'],
       extends: ['plugin:jest/recommended', 'plugin:testing-library/react'],
       rules: {
@@ -97,6 +105,7 @@ module.exports = {
     '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     'arrow-parens': 'off',
     'no-console': ['error', { allow: ['warn', 'error'] }],
+    'no-nested-ternary': 'error',
     'no-shadow': 'off',
     '@typescript-eslint/no-shadow': ['error'],
     '@typescript-eslint/explicit-module-boundary-types': 'off',
@@ -104,11 +113,11 @@ module.exports = {
     'react/prop-types': 'off',
     'react/display-name': 'off',
     'react/function-component-definition': 'off',
-    'react-hooks/error-boundaries': 'off',
-    'react-hooks/immutability': 'off',
-    'react-hooks/preserve-manual-memoization': 'off',
-    'react-hooks/purity': 'off',
-    'react-hooks/set-state-in-effect': 'off',
+    'react-hooks/error-boundaries': 'error',
+    'react-hooks/immutability': 'error',
+    'react-hooks/preserve-manual-memoization': 'error',
+    'react-hooks/purity': 'error',
+    'react-hooks/set-state-in-effect': 'error',
     'jsx-quotes': ['warn', 'prefer-single'],
     'prettier/prettier': 'error',
     'import/no-extraneous-dependencies': ['error', { devDependencies: true }],

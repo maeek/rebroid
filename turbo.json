@@ -26,6 +26,26 @@
       "dependsOn": ["^build"],
       "outputs": ["coverage/**"]
     },
+    "@rebroid/android-application-core#test": {
+      "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
+    "@rebroid/automation-core#test": {
+      "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
+    "@rebroid/display-sidecar#test": {
+      "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
+    "@rebroid/firewall-policy-core#test": {
+      "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
+    "rebroid-firewall-agent#test": {
+      "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
     "typecheck": {
       "dependsOn": ["^build"],
       "outputs": []

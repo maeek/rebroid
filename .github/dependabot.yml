@@ -40,3 +40,69 @@ updates:
       # The web lint plugins still declare ESLint 9 compatibility.
       - dependency-name: eslint
         update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    # Actions are pinned by commit SHA; Dependabot updates the SHA and comment.
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - "*"
+  - package-ecosystem: docker
+    # Base images for each service image and the edge proxy.
+    directories:
+      - /apps/display-sidecar
+      - /apps/firewall-agent
+      - /apps/gapps-patcher
+      - /apps/ocr-sidecar
+      - /apps/orchestrator
+      - /apps/web
+      - /deploy/edge
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      base-images:
+        update-types:
+          - minor
+          - patch
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+    ignore:
+      # Keep the Node images on the Node 24 deployment runtime.
+      - dependency-name: node
+        versions: [">=25"]
+  - package-ecosystem: gomod
+    # The display sidecar's WebRTC bridge and audio encoder.
+    directory: /apps/display-sidecar/webrtc-bridge
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      go:
+        update-types:
+          - minor
+          - patch
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+  - package-ecosystem: pip
+    # OCR sidecar runtime and test requirements.
+    directory: /apps/ocr-sidecar
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      python:
+        update-types:
+          - minor
+          - patch
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"

@@ -1,20 +1,18 @@
 {
-  "ignoreDependencies": ["openapi-typescript", "tw-animate-css"],
+  "ignoreDependencies": ["openapi-typescript"],
   "workspaces": {
     "apps/web": {
       "entry": ["src/app/**/*.{ts,tsx}", "src/test/server-only.ts"],
-      "project": ["src/**/*.{ts,tsx}"]
+      "ignoreBinaries": ["vm_stat"],
+      "project": ["src/**/*.{ts,tsx,css}"]
     },
     "apps/orchestrator": {
       "entry": ["src/main.ts"],
+      "ignoreDependencies": ["@types/ws"],
       "project": ["src/**/*.ts"]
     },
     "apps/display-sidecar": {
-      "entry": [
-        "src/main.ts",
-        "src/modules/display/viewer/src/app.ts",
-        "src/**/*.spec.ts"
-      ],
+      "entry": ["src/modules/display/viewer/src/app.ts", "src/**/*.spec.ts"],
       "ignoreBinaries": ["go"],
       "project": ["src/**/*.ts"]
     },
@@ -23,35 +21,22 @@
       "project": ["src/**/*.ts"]
     },
     "packages/android-application-core": {
-      "entry": [
-        "src/redroid-runtime.ts",
-        "src/viewer-control.ts",
-        "src/**/*.spec.ts"
-      ],
+      "entry": ["src/**/*.spec.ts"],
       "project": ["src/**/*.ts"]
     },
     "packages/automation-core": {
-      "entry": [
-        "src/ai-public-text.ts",
-        "src/command-registry.ts",
-        "src/definition.ts",
-        "src/metadata.ts",
-        "src/yaml-draft.ts",
-        "src/**/*.spec.ts"
-      ],
+      "entry": ["src/**/*.spec.ts"],
       "project": ["src/**/*.ts"]
     },
     "packages/firewall-policy-core": {
-      "entry": ["src/policy.ts", "src/**/*.spec.ts"],
+      "entry": ["src/**/*.spec.ts"],
       "project": ["src/**/*.ts"]
     },
     "packages/orchestrator-contracts": {
-      "entry": ["src/index.ts"],
-      "project": ["src/index.ts"]
+      "ignore": ["src/schema.ts"]
     },
     "packages/display-sidecar-contracts": {
-      "entry": ["src/index.ts"],
-      "project": ["src/index.ts"]
+      "ignore": ["src/schema.ts"]
     }
   }
 }

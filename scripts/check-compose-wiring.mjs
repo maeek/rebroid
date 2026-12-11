@@ -60,12 +60,23 @@ function loadCompose(files, overrides = {}) {
   return JSON.parse(result.stdout);
 }
 
+// The display image runs as the node user and reads only group-readable secrets.
+function assertUnprivileged(service) {
+  assert.equal(service.user, "1000:1000");
+  assert.deepEqual(service.cap_drop, ["ALL"]);
+  assert.deepEqual(service.security_opt, ["no-new-privileges:true"]);
+  assert(!service.privileged);
+  assert(!service.cap_add?.length);
+}
+
 function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
   const { orchestrator, web, edge } = services;
   const display = services["display-sidecar"];
   const firewall = services["firewall-agent"];
   // adb daemonizes its server; an init process reaps it instead of Node as PID 1.
   assert.equal(display.init, true);
+  assertUnprivileged(display);
+  assert.equal(display.depends_on.orchestrator.condition, "service_healthy");
   assert.equal(orchestrator.environment.WEB_INTERNAL_URL, "http://web:3101");
   assert.equal(
     orchestrator.environment.OCR_SIDECAR_BASE_URL,
@@ -227,12 +238,10 @@ checkStack(
 );
 function checkBroker({ services }, port, keyVolume) {
   const broker = services["external-adb"];
-  assert.equal(broker.user, "1000:1000");
+  assertUnprivileged(broker);
   assert.equal(broker.environment.EXTERNAL_ADB_ENABLED, "true");
   assert.equal(broker.image, services["display-sidecar"].image);
   assert.deepEqual(broker.build, services["display-sidecar"].build);
-  assert.deepEqual(broker.cap_drop, ["ALL"]);
-  assert(!broker.privileged);
   assert.equal(broker.init, true);
   assert.equal(broker.healthcheck, undefined);
   assert.equal(services["display-sidecar"].healthcheck, undefined);
@@ -375,6 +384,15 @@ const sidecarDockerfile = readFileSync(
   "utf8",
 );
 assert.match(sidecarDockerfile, /^HEALTHCHECK .*\/health\/ready/m);
+assert.match(sidecarDockerfile, /^USER node$/m);
+const orchestratorEntrypoint = readFileSync(
+  new URL("../apps/orchestrator/docker-entrypoint.sh", import.meta.url),
+  "utf8",
+);
+assert.match(
+  orchestratorEntrypoint,
+  /publish_group_readable_copy "\$secret_file" "\$\(dirname "\$secret_file"\)\/display-sidecar-secret" 1000/,
+);
 assert.match(
   edgeFile("Dockerfile"),
   /COPY external-display\.conf \/opt\/rebroid-edge\/external-display\.conf/,

@@ -22,7 +22,7 @@
     "build": "tsc -p tsconfig.json",
     "format:check": "prettier --check \"src/**/*.ts\"",
     "lint": "tsc --noEmit -p tsconfig.json",
-    "test": "pnpm build && node --test \"dist/**/*.spec.js\"",
+    "test": "node --test \"dist/**/*.spec.js\"",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
