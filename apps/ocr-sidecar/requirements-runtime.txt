@@ -2,5 +2,5 @@
 # PaddleOCR and its OpenCV-dependent packages are installed by install_runtime.py.
 opencv-contrib-python-headless==4.11.0.86
 paddlepaddle==3.0.0
-setuptools==80.9.0
+setuptools==84.2.1
 uvicorn[standard]==0.55.0
