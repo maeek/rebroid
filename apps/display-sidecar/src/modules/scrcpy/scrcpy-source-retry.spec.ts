@@ -64,7 +64,7 @@ function createRun({
   service["delay"] = async (ms: number) => {
     log.push(`delay(${ms})`);
   };
-  service["collectCompatibilityProbe"] = async () => {
+  service["diagnostics"].collectCompatibilityProbe = async () => {
     log.push("probe");
     return null;
   };

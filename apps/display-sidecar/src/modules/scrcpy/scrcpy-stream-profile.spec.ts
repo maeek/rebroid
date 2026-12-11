@@ -19,7 +19,7 @@ test("profile conflict preserves both active captures and settings can change af
     {} as never,
     { scrcpyVersion: "5.0.1" } as never,
   );
-  service["collectCompatibilityProbe"] = async () => null;
+  service["diagnostics"].collectCompatibilityProbe = async () => null;
   service["runSource"] = () => new Promise<void>(() => undefined);
   t.after(() => service.onModuleDestroy());
   const attach = (sessionId: string, bitrate = profile.bitrate) =>
@@ -65,7 +65,7 @@ test("failed uploads on the same device clean up their own capture files", async
     } as never,
     { scrcpyVersion: "5.0.1", externalAdbEnabled: true } as never,
   );
-  service["collectCompatibilityProbe"] = async () => null;
+  service["diagnostics"].collectCompatibilityProbe = async () => null;
   await Promise.all(
     ["first", "second"].map(async (sessionId) => {
       const sink = new ScrcpyBootstrapSink();
@@ -102,7 +102,7 @@ test("a verified reconnect reclaims interrupted uploads after a broker restart",
     } as never,
     config as never,
   );
-  firstBroker["collectCompatibilityProbe"] = async () => null;
+  firstBroker["diagnostics"].collectCompatibilityProbe = async () => null;
   const sink = new ScrcpyBootstrapSink();
   const closed = new Promise<void>((resolve) => sink.onClose(() => resolve()));
   firstBroker.attachStream({ ...profile, udid: lost, sessionId: "lost", sink });

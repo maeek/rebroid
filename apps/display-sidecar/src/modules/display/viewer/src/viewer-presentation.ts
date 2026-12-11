@@ -2,7 +2,7 @@ import type { PageLifecycle } from "./types.js";
 import {
   isViewerPresentationMessage,
   viewerMessageType,
-} from "./viewer-messages.js";
+} from "@rebroid/core/android/viewer-messages";
 
 export function createViewerPresentation(lifecycle: PageLifecycle) {
   let compact =

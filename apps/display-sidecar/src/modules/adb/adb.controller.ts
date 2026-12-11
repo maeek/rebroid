@@ -24,6 +24,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import type { FastifyReply } from "fastify";
+import { sidecarSecretHeader } from "@rebroid/core/access/headers";
 import { deviceUserStoragePathIssue } from "@rebroid/core/android/device-storage";
 import { z } from "zod";
 import { SidecarAuthGuard } from "../shared/sidecar-auth.guard";
@@ -102,7 +103,7 @@ async function whileClientConnected<T>(
 @Controller("rebroid/adb/:udid")
 @ApiTags("adb")
 @ApiHeader({
-  name: "x-rebroid-sidecar-secret",
+  name: sidecarSecretHeader,
   required: false,
   description: "Required when sidecar shared-secret auth is configured.",
 })

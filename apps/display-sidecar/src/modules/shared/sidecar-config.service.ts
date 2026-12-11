@@ -78,6 +78,30 @@ export const sharedSecretFileCandidates = (
         "/data/secrets/display-sidecar-secret",
       ];
 
+/**
+ * Returns the first readable candidate's trimmed contents. A file that exists
+ * but cannot be read (for example a root-only copy) falls through to the next
+ * candidate; an empty readable file still wins because the orchestrator may
+ * be publishing it.
+ */
+export const readSharedSecretFile = (
+  candidates: readonly (string | undefined)[],
+  readFile: (path: string) => string = (path) => readFileSync(path, "utf8"),
+  fileExists: (path: string) => boolean = existsSync,
+) => {
+  for (const candidate of candidates) {
+    if (!candidate || !fileExists(candidate)) {
+      continue;
+    }
+    try {
+      return readFile(candidate).trim();
+    } catch {
+      // Unreadable or removed while reading: try the next candidate.
+    }
+  }
+  return "";
+};
+
 @Injectable()
 export class SidecarConfigService {
   readonly port = environment.PORT ?? 8000;
@@ -159,19 +183,6 @@ export class SidecarConfigService {
       this.externalAdbEnabled,
       environment.DISPLAY_SIDECAR_SHARED_SECRET_FILE,
     );
-    const filePath = candidates.find(
-      (candidate) => candidate && existsSync(candidate),
-    );
-
-    if (filePath) {
-      try {
-        return readFileSync(filePath, "utf8").trim();
-      } catch {
-        // The orchestrator may still be publishing the shared file.
-        return "";
-      }
-    }
-
-    return "";
+    return readSharedSecretFile(candidates);
   }
 }

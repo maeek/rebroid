@@ -2,7 +2,10 @@ import { viewerCommands } from "@rebroid/core/android/viewer-control";
 import { ApiProperty, ApiPropertyOptional, PickType } from "@nestjs/swagger";
 import { DisplayFeatureStateDto } from "../shared/sidecar-feature.dto";
 
-import type { DisplaySessionStatus } from "./display.types";
+import {
+  displaySessionStatuses,
+  type DisplaySessionStatus,
+} from "@rebroid/core/android/display-session-status";
 
 class DisplayNewDisplayDto {
   @ApiProperty({ example: 1280 })
@@ -102,7 +105,7 @@ class DisplaySurfaceDto {
   name!: string;
 
   @ApiProperty({
-    enum: ["created", "active", "released", "expired"],
+    enum: displaySessionStatuses,
     example: "created",
   })
   status!: DisplaySessionStatus;
@@ -152,7 +155,7 @@ export class DisplaySessionDto {
   newDisplay?: DisplayNewDisplayDto;
 
   @ApiProperty({
-    enum: ["created", "active", "released", "expired"],
+    enum: displaySessionStatuses,
     example: "created",
   })
   status!: DisplaySessionStatus;

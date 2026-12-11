@@ -1,3 +1,4 @@
+import { runInBackground } from "./background.js";
 import type { ViewerMediaFrame } from "./media-frame.js";
 
 type PendingFrame = {
@@ -39,7 +40,7 @@ export class MediaIngressQueue {
       this.armExpiry();
     } else {
       this.draining = true;
-      void this.drain();
+      runInBackground("Media ingress drain", this.drain());
     }
     return true;
   }

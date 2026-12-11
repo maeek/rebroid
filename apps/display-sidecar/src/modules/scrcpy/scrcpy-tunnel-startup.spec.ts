@@ -92,7 +92,7 @@ test(
     t.after(() => server.close());
     await once(server, "listening");
     const accepted = once(server, "connection");
-    const handshake = scrcpy["connectToForwardedSocket"](
+    const handshake = scrcpy["sockets"].connectToForwardedSocket(
       (server.address() as AddressInfo).port,
       { handshake: true },
     );
@@ -184,8 +184,10 @@ test(
         scrcpyControlChannel: true,
       } as never,
     );
-    const createAcceptor = service["createReverseSocketAcceptor"].bind(service);
-    service["createReverseSocketAcceptor"] = async () => {
+    const createAcceptor = service["sockets"].createReverseSocketAcceptor.bind(
+      service["sockets"],
+    );
+    service["sockets"].createReverseSocketAcceptor = async () => {
       const acceptor = await createAcceptor();
       steps.push("listen");
       return {
@@ -297,7 +299,7 @@ test(
   "reverse tunnel stops accepting while handed-off video remains readable",
   { timeout: 3_000 },
   async (t) => {
-    const acceptor = await scrcpy["createReverseSocketAcceptor"]();
+    const acceptor = await scrcpy["sockets"].createReverseSocketAcceptor();
     const sockets: Socket[] = [];
     t.after(async () => {
       for (const socket of sockets) socket.destroy();
@@ -415,7 +417,7 @@ test(
   "a reverse socket that fails before the attempt attaches handlers does not throw",
   { timeout: 3_000 },
   async (t) => {
-    const acceptor = await scrcpy["createReverseSocketAcceptor"]();
+    const acceptor = await scrcpy["sockets"].createReverseSocketAcceptor();
     const device = createConnection(acceptor.port, "127.0.0.1");
     t.after(async () => {
       device.destroy();

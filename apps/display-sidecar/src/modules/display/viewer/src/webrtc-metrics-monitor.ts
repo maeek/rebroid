@@ -1,3 +1,4 @@
+import { runInBackground } from "./background.js";
 import type { ViewerEffectiveProfile } from "@rebroid/core/android/viewer-stream";
 import type { DisplaySizePresentationTracker } from "./display-size-presentation.js";
 import { emitViewerStreamMetrics } from "./stream-status.js";
@@ -252,81 +253,86 @@ export function startWebrtcMetricsMonitor({
     idlePresentation.sample(reliableChannel, now);
     const frameAcknowledgement = idlePresentation.diagnostics();
     const statsRequest = peer.getStats().catch(() => null);
-    void statsRequest.then((stats) => {
-      sampling = false;
-      if (stopped || !stats) return;
-      const receiverStats = readWebrtcReceiverStats(
-        stats,
-        previousSample.receiver,
-      );
-      const { receiver, droppedFrames } = receiverStats;
-      const { framesReceived: receivedFrames, framesDecoded: decodedFrames } =
-        receiver;
-      const relayMetrics = getRelayMetrics();
-      const quality = hasFrameCallback
-        ? undefined
-        : video.getVideoPlaybackQuality?.();
-      let presentedFrameCount = hasFrameCallback ? presentedFrames : undefined;
-      if (quality) {
-        presentedFrameCount =
-          quality.totalVideoFrames - quality.droppedVideoFrames;
-      }
-      const currentSample: WebrtcIntervalSample = {
-        receiver,
-        presentedFrames: presentedFrameCount,
-        droppedFrames: droppedFrames ?? previousSample.droppedFrames,
-        sampledAt: now,
-      };
-      const intervalMetrics = calculateWebrtcIntervalMetrics(
-        previousSample,
-        currentSample,
-      );
-      const presentation = progress.sample(
-        relayMetrics,
-        presentedFrameCount,
-        receivedFrames,
-        decodedFrames,
-        !document.hidden,
-        waitingForVideoReset(),
-      );
-      sourceActive = !presentation.idle;
-      if (presentation.idle) lastPresentedAt = null;
-      if (presentation.freeze) freezeCount += 1;
-
-      const gapMetrics = frameGaps.takeSummary();
-      jitterController.sample(
-        gapMetrics.frameGapP95Ms,
-        intervalMetrics.droppedFramesDelta,
-      );
-
-      emitViewerStreamMetrics(
-        buildWebrtcMetricsReport({
-          displaySizePresentation: displaySizePresentation.snapshot(),
-          receiverStats,
-          intervalMetrics,
-          gapMetrics,
-          relayMetrics,
-          effectiveProfile,
+    runInBackground(
+      "WebRTC metrics sample",
+      statsRequest.then((stats) => {
+        sampling = false;
+        if (stopped || !stats) return;
+        const receiverStats = readWebrtcReceiverStats(
+          stats,
+          previousSample.receiver,
+        );
+        const { receiver, droppedFrames } = receiverStats;
+        const { framesReceived: receivedFrames, framesDecoded: decodedFrames } =
+          receiver;
+        const relayMetrics = getRelayMetrics();
+        const quality = hasFrameCallback
+          ? undefined
+          : video.getVideoPlaybackQuality?.();
+        let presentedFrameCount = hasFrameCallback
+          ? presentedFrames
+          : undefined;
+        if (quality) {
+          presentedFrameCount =
+            quality.totalVideoFrames - quality.droppedVideoFrames;
+        }
+        const currentSample: WebrtcIntervalSample = {
+          receiver,
           presentedFrames: presentedFrameCount,
-          frameAcknowledgement: hasFrameCallback
-            ? frameAcknowledgement.status
-            : "callback-unavailable",
-          frameAcknowledgementsSent: frameAcknowledgement.sentCount,
-          jitterBufferTargetMs: jitterController.target(),
-          freezeCount,
-          reconnectCount: getReconnectCount(),
-          mainThreadLongTaskCount,
-          width: video.videoWidth || undefined,
-          height: video.videoHeight || undefined,
-          consumerGeneration,
-          negotiatedProfileLevelId,
-          collectedAt: Date.now(),
-        }),
-      );
+          droppedFrames: droppedFrames ?? previousSample.droppedFrames,
+          sampledAt: now,
+        };
+        const intervalMetrics = calculateWebrtcIntervalMetrics(
+          previousSample,
+          currentSample,
+        );
+        const presentation = progress.sample(
+          relayMetrics,
+          presentedFrameCount,
+          receivedFrames,
+          decodedFrames,
+          !document.hidden,
+          waitingForVideoReset(),
+        );
+        sourceActive = !presentation.idle;
+        if (presentation.idle) lastPresentedAt = null;
+        if (presentation.freeze) freezeCount += 1;
 
-      previousSample = currentSample;
-      if (presentation.stalled) onStall();
-    });
+        const gapMetrics = frameGaps.takeSummary();
+        jitterController.sample(
+          gapMetrics.frameGapP95Ms,
+          intervalMetrics.droppedFramesDelta,
+        );
+
+        emitViewerStreamMetrics(
+          buildWebrtcMetricsReport({
+            displaySizePresentation: displaySizePresentation.snapshot(),
+            receiverStats,
+            intervalMetrics,
+            gapMetrics,
+            relayMetrics,
+            effectiveProfile,
+            presentedFrames: presentedFrameCount,
+            frameAcknowledgement: hasFrameCallback
+              ? frameAcknowledgement.status
+              : "callback-unavailable",
+            frameAcknowledgementsSent: frameAcknowledgement.sentCount,
+            jitterBufferTargetMs: jitterController.target(),
+            freezeCount,
+            reconnectCount: getReconnectCount(),
+            mainThreadLongTaskCount,
+            width: video.videoWidth || undefined,
+            height: video.videoHeight || undefined,
+            consumerGeneration,
+            negotiatedProfileLevelId,
+            collectedAt: Date.now(),
+          }),
+        );
+
+        previousSample = currentSample;
+        if (presentation.stalled) onStall();
+      }),
+    );
   }, webrtcMetricsIntervalMs);
 
   return () => {

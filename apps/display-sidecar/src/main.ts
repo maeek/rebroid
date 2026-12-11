@@ -8,6 +8,7 @@ import {
 import { WsAdapter } from "@nestjs/platform-ws";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import helmet from "@fastify/helmet";
+import { sidecarSecretHeader } from "@rebroid/core/access/headers";
 import { AppModule } from "./modules/app.module";
 import { SidecarConfigService } from "./modules/shared/sidecar-config.service";
 import {
@@ -47,7 +48,7 @@ async function bootstrap() {
       .addApiKey(
         {
           type: "apiKey",
-          name: "x-rebroid-sidecar-secret",
+          name: sidecarSecretHeader,
           in: "header",
           description:
             "Required when sidecar shared-secret auth is configured.",

@@ -5,6 +5,10 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { createHash } from "node:crypto";
+import {
+  orchestratorSecretHeader,
+  viewerAuthorizationHeaders,
+} from "@rebroid/core/access/headers";
 import type { IncomingHttpHeaders } from "node:http";
 import { z } from "zod";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
@@ -148,12 +152,12 @@ export class DisplayViewerAccessService {
             cookie: credentials.cookie,
             "x-forwarded-host": credentials.host,
             "x-forwarded-proto": credentials.protocol,
-            "x-orchestrator-secret": secret,
-            "x-rebroid-viewer-app": target.appId,
-            "x-rebroid-viewer-runtime": target.runtimeId,
-            "x-rebroid-viewer-owner": target.ownerUserId,
+            [orchestratorSecretHeader]: secret,
+            [viewerAuthorizationHeaders.app]: target.appId,
+            [viewerAuthorizationHeaders.runtime]: target.runtimeId,
+            [viewerAuthorizationHeaders.owner]: target.ownerUserId,
             ...(this.config.externalAdbEnabled && {
-              "x-rebroid-viewer-kind": "external",
+              [viewerAuthorizationHeaders.kind]: "external",
             }),
           },
           redirect: "error",

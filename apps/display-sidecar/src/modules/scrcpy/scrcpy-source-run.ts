@@ -63,9 +63,13 @@ export class ScrcpySourceRun {
       );
       return;
     }
-    host.sendCompatibilityStatus(options.sink, this.effectiveOptions, {
-      message: compatibilityProbeSummary(this.compatibilityProbe),
-    });
+    host.diagnostics.sendCompatibilityStatus(
+      options.sink,
+      this.effectiveOptions,
+      {
+        message: compatibilityProbeSummary(this.compatibilityProbe),
+      },
+    );
     this.stopAttemptOnClientClose();
 
     while (!this.clientClosed && options.sink.isOpen()) {
@@ -90,7 +94,7 @@ export class ScrcpySourceRun {
           continue;
         }
 
-        const diagnostics = await host
+        const diagnostics = await host.diagnostics
           .collectCompatibilityProbe(
             options.udid,
             `scrcpy:${options.udid}:${options.sessionId}`,
@@ -165,7 +169,10 @@ export class ScrcpySourceRun {
     }
     if (restart.disablesAudio) {
       host.streamSessions.markAudioDisabled(this.effectiveOptions.sessionId);
-      host.sendCompatibilityStatus(options.sink, this.effectiveOptions);
+      host.diagnostics.sendCompatibilityStatus(
+        options.sink,
+        this.effectiveOptions,
+      );
       host.logger.debug(
         `${logPrefix} Android audio configuration failed; retrying with video only`,
       );
@@ -209,10 +216,14 @@ export class ScrcpySourceRun {
       });
     }
     const diagnostic = latestCompatibilityDiagnostic(diagnostics);
-    host.sendCompatibilityStatus(options.sink, this.effectiveOptions, {
-      message: compatibilityProbeSummary(diagnostics),
-      diagnostic,
-    });
+    host.diagnostics.sendCompatibilityStatus(
+      options.sink,
+      this.effectiveOptions,
+      {
+        message: compatibilityProbeSummary(diagnostics),
+        diagnostic,
+      },
+    );
     options.sink.sendStatus({
       type: "reconnecting",
       message: retry.reconnectMessage,

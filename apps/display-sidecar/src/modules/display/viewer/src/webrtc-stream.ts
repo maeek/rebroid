@@ -1,3 +1,4 @@
+import { runInBackground, settleMediaCall } from "./background.js";
 import {
   PermanentWebrtcError,
   preferH264PacketizationModeOne,
@@ -140,7 +141,10 @@ function waitForTrack(
       if (previous instanceof MediaStream && previous !== video.srcObject) {
         for (const track of previous.getTracks()) track.stop();
       }
-      void playVideoWithAutoplayFallback(video, isAudioAudible(), signal);
+      runInBackground(
+        "Video playback",
+        playVideoWithAutoplayFallback(video, isAudioAudible(), signal),
+      );
       cleanup();
       resolve();
     };
@@ -160,199 +164,265 @@ async function playVideoWithAutoplayFallback(
   } catch {
     if (signal.aborted) return;
     video.muted = true;
-    await video.play().catch(() => undefined);
+    await video.play().catch(() => {
+      // Even muted autoplay can be blocked; resumeOnPointer retries on the next gesture.
+    });
   }
 }
 
-export function createWebrtcStream({
-  config,
-  video,
-  controlChannel,
-  ui,
-  lifecycle,
-  presentation,
-  getRelayMetrics,
-}: WebrtcStreamOptions) {
-  const viewerId = Array.from(
-    crypto.getRandomValues(new Uint8Array(16)),
-    (byte) => byte.toString(16).padStart(2, "0"),
+type RetirementReason =
+  | "viewer_suspended"
+  | "viewer_page_closed"
+  | "viewer_playback_recovery"
+  | "viewer_first_frame_recovery"
+  | "viewer_connection_recovery";
+
+type WebrtcAnswer = Awaited<ReturnType<typeof requestWebrtcAnswer>>;
+
+// One peer connection attempt. Its failure stage and video reset deadline
+// change while the attempt progresses.
+type WebrtcAttempt = {
+  generation: number;
+  connection: RTCPeerConnection;
+  jitterController: AdaptiveJitterBufferController;
+  signal: AbortSignal;
+  reliableChannel: RTCDataChannel;
+  movementChannel: RTCDataChannel;
+  failureStage: string;
+  videoResetDeadline: number;
+  isCurrent: () => boolean;
+  recoverCurrent: (reason: string) => void;
+};
+
+const retirementReasons: Record<
+  string,
+  "viewer_playback_recovery" | "viewer_first_frame_recovery"
+> = {
+  playback: "viewer_playback_recovery",
+  "first-frame": "viewer_first_frame_recovery",
+};
+
+function createViewerId(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, "0"),
   ).join("");
-  const displaySizePresentation = new DisplaySizePresentationTracker();
-  let peer: RTCPeerConnection | null = null;
-  let activeControl: RTCDataChannel | null = null;
-  let terminalFailure = false;
-  let stopMetricsMonitor: (() => void) | null = null;
-  let stopConnectionMonitor: (() => void) | null = null;
-  let retryTimer = 0;
-  let retriesUsed = 0;
-  let reconnectCount = 0;
-  let peerGeneration = 0;
-  let attemptAbort: AbortController | null = null;
-  let consumerAttemptId: string | undefined;
-  let heldPicture = false;
-  let started = false;
-  let hadDemand = lifecycle.hasDemand();
-  const isAudioAudible = () => config.audio && !presentation?.isCompact();
-  const stopWatchingPresentation = presentation?.onChange(() => {
-    const audible = isAudioAudible();
-    const signal = attemptAbort?.signal;
-    if (audible && signal && video.srcObject) {
-      void playVideoWithAutoplayFallback(video, audible, signal);
+}
+
+class WebrtcStream {
+  private readonly viewerId = createViewerId();
+  private readonly displaySizePresentation =
+    new DisplaySizePresentationTracker();
+  private peer: RTCPeerConnection | null = null;
+  private activeControl: RTCDataChannel | null = null;
+  private terminalFailure = false;
+  private stopMetricsMonitor: (() => void) | null = null;
+  private stopConnectionMonitor: (() => void) | null = null;
+  private retryTimer = 0;
+  private retriesUsed = 0;
+  private reconnectCount = 0;
+  private peerGeneration = 0;
+  private attemptAbort: AbortController | null = null;
+  private consumerAttemptId: string | undefined;
+  private heldPicture = false;
+  private started = false;
+  private hadDemand: boolean;
+  private readonly config: ViewerConfig;
+  private readonly video: HTMLVideoElement;
+  private readonly controlChannel: ControlChannel;
+  private readonly ui: ViewerUi;
+  private readonly lifecycle: PageLifecycle;
+  private readonly presentation: ViewerPresentation | undefined;
+  private readonly getRelayMetrics: () => ViewerRelayMetrics | null;
+
+  constructor(options: WebrtcStreamOptions) {
+    this.config = options.config;
+    this.video = options.video;
+    this.controlChannel = options.controlChannel;
+    this.ui = options.ui;
+    this.lifecycle = options.lifecycle;
+    this.presentation = options.presentation;
+    this.getRelayMetrics = options.getRelayMetrics;
+    this.hadDemand = this.lifecycle.hasDemand();
+    const stopWatchingPresentation = this.presentation?.onChange(() =>
+      this.applyAudibility(),
+    );
+    this.video.addEventListener("pointerdown", () => this.resumeOnPointer(), {
+      passive: true,
+    });
+    const unsubscribeDemand = this.lifecycle.onDemandChange((active) =>
+      this.changeDemand(active),
+    );
+    this.lifecycle.onClose(() => {
+      unsubscribeDemand();
+      stopWatchingPresentation?.();
+      this.clearRetry();
+      closePeer(this.retireAttempt("viewer_page_closed"), this.video);
+    });
+  }
+
+  async connect(): Promise<void> {
+    if (this.started) return;
+    this.started = true;
+    await this.connectAttempt();
+  }
+
+  scheduleReconnect(): void {
+    this.retryOrFail("WebRTC reconnection requested.");
+  }
+
+  private isAudioAudible(): boolean {
+    return this.config.audio && !this.presentation?.isCompact();
+  }
+
+  private applyAudibility(): void {
+    const audible = this.isAudioAudible();
+    const signal = this.attemptAbort?.signal;
+    if (audible && signal && this.video.srcObject) {
+      runInBackground(
+        "Video playback",
+        playVideoWithAutoplayFallback(this.video, audible, signal),
+      );
     } else {
-      video.muted = !audible;
+      this.video.muted = !audible;
     }
-  });
+  }
 
-  const clearRetry = () => {
-    if (!retryTimer) return;
-    window.clearTimeout(retryTimer);
-    retryTimer = 0;
-  };
+  private resumeOnPointer(): void {
+    if (!this.lifecycle.hasDemand()) return;
+    if (this.isAudioAudible()) {
+      this.video.muted = false;
+    }
+    settleMediaCall(this.video.play());
+  }
 
-  const retireAttempt = (
-    reason:
-      | "viewer_suspended"
-      | "viewer_page_closed"
-      | "viewer_playback_recovery"
-      | "viewer_first_frame_recovery"
-      | "viewer_connection_recovery",
-  ) => {
-    if (activeControl?.readyState === "open") {
+  private changeDemand(active: boolean): void {
+    if (active === this.hadDemand) return;
+    this.hadDemand = active;
+    if (!this.started || this.terminalFailure || this.lifecycle.isClosing())
+      return;
+    if (active) {
+      this.displaySizePresentation.beginRecovery(performance.now());
+      void this.connectAttempt().catch(() =>
+        this.retryOrFail("WebRTC resume failed."),
+      );
+      return;
+    }
+    this.clearRetry();
+    this.retriesUsed = 0;
+    this.displaySizePresentation.cancelPending();
+    if (this.peer && !this.heldPicture)
+      this.heldPicture = this.ui.preserveVideoFrame(this.video);
+    closePeer(this.retireAttempt("viewer_suspended"), this.video);
+  }
+
+  private clearRetry(): void {
+    if (!this.retryTimer) return;
+    window.clearTimeout(this.retryTimer);
+    this.retryTimer = 0;
+  }
+
+  private retireAttempt(reason: RetirementReason): RTCPeerConnection | null {
+    if (this.activeControl?.readyState === "open") {
       try {
-        activeControl.send(JSON.stringify({ type: "viewer-retiring", reason }));
+        this.activeControl.send(
+          JSON.stringify({ type: "viewer-retiring", reason }),
+        );
       } catch {
         // The channel may close before the peer can deliver its final notice.
       }
     }
-    activeControl = null;
-    attemptAbort?.abort();
-    attemptAbort = null;
-    stopMetricsMonitor?.();
-    stopMetricsMonitor = null;
-    stopConnectionMonitor?.();
-    stopConnectionMonitor = null;
-    const retiringPeer = peer;
-    peer = null;
+    this.activeControl = null;
+    this.attemptAbort?.abort();
+    this.attemptAbort = null;
+    this.stopMetricsMonitor?.();
+    this.stopMetricsMonitor = null;
+    this.stopConnectionMonitor?.();
+    this.stopConnectionMonitor = null;
+    const retiringPeer = this.peer;
+    this.peer = null;
     return retiringPeer;
-  };
+  }
 
-  video.addEventListener(
-    "pointerdown",
-    () => {
-      if (!lifecycle.hasDemand()) return;
-      if (isAudioAudible()) {
-        video.muted = false;
-      }
-      void video.play().catch(() => undefined);
-    },
-    { passive: true },
-  );
-
-  const failPermanently = (
+  private failPermanently(
     reason: string,
     sessionExpired = false,
     failureStage?: string,
-  ) => {
-    if (terminalFailure || lifecycle.isClosing() || !lifecycle.hasDemand()) {
+  ): void {
+    if (
+      this.terminalFailure ||
+      this.lifecycle.isClosing() ||
+      !this.lifecycle.hasDemand()
+    ) {
       return;
     }
-    terminalFailure = true;
-    clearRetry();
+    this.terminalFailure = true;
+    this.clearRetry();
     if (sessionExpired) {
-      emitViewerSessionExpired("webrtc", config.sessionId);
+      emitViewerSessionExpired("webrtc", this.config.sessionId);
     } else {
       emitViewerStreamStatus({
         code: "stream-error",
         severity: "error",
         blocking: true,
         message: reason,
-        sessionId: config.sessionId,
-        consumerAttemptId,
+        sessionId: this.config.sessionId,
+        consumerAttemptId: this.consumerAttemptId,
         failureStage,
         transport: "webrtc",
       });
     }
-    closePeer(retireAttempt("viewer_connection_recovery"), video);
-    ui.showFailure(reason);
-  };
+    closePeer(this.retireAttempt("viewer_connection_recovery"), this.video);
+    this.ui.showFailure(reason);
+  }
 
-  const unsubscribeDemand = lifecycle.onDemandChange((active) => {
-    if (active === hadDemand) return;
-    hadDemand = active;
-    if (!started || terminalFailure || lifecycle.isClosing()) return;
-    if (active) {
-      displaySizePresentation.beginRecovery(performance.now());
-      void connectAttempt().catch(() => retryOrFail("WebRTC resume failed."));
-      return;
-    }
-    clearRetry();
-    retriesUsed = 0;
-    displaySizePresentation.cancelPending();
-    if (peer && !heldPicture) heldPicture = ui.preserveVideoFrame(video);
-    closePeer(retireAttempt("viewer_suspended"), video);
-  });
-
-  lifecycle.onClose(() => {
-    unsubscribeDemand();
-    stopWatchingPresentation?.();
-    clearRetry();
-    closePeer(retireAttempt("viewer_page_closed"), video);
-  });
-
-  const retryOrFail = (reason: string, failureStage = "peer-recovery") => {
+  private retryOrFail(reason: string, failureStage = "peer-recovery"): void {
     if (
-      !started ||
-      terminalFailure ||
-      lifecycle.isClosing() ||
-      !lifecycle.hasDemand() ||
-      retryTimer
+      !this.started ||
+      this.terminalFailure ||
+      this.lifecycle.isClosing() ||
+      !this.lifecycle.hasDemand() ||
+      this.retryTimer
     ) {
       return;
     }
-    displaySizePresentation.beginRecovery(performance.now());
-    reconnectCount += 1;
-    if (!heldPicture) heldPicture = ui.preserveVideoFrame(video);
-    const retirementReasons: Record<
-      string,
-      "viewer_playback_recovery" | "viewer_first_frame_recovery"
-    > = {
-      playback: "viewer_playback_recovery",
-      "first-frame": "viewer_first_frame_recovery",
-    };
-    retireAttempt(
+    this.displaySizePresentation.beginRecovery(performance.now());
+    this.reconnectCount += 1;
+    if (!this.heldPicture)
+      this.heldPicture = this.ui.preserveVideoFrame(this.video);
+    this.retireAttempt(
       retirementReasons[failureStage] ?? "viewer_connection_recovery",
     )?.close();
-    if (retriesUsed >= webrtcRetryDelaysMs.length) {
+    if (this.retriesUsed >= webrtcRetryDelaysMs.length) {
       console.warn("WebRTC recovery exhausted.", reason);
-      failPermanently(
+      this.failPermanently(
         `WebRTC stopped after ${webrtcRetryDelaysMs.length} recovery attempts: ${reason}`,
         false,
         failureStage,
       );
       return;
     }
-    const delayMs = webrtcRetryDelaysMs[retriesUsed]!;
-    retriesUsed += 1;
+    const delayMs = webrtcRetryDelaysMs[this.retriesUsed]!;
+    this.retriesUsed += 1;
     emitViewerStreamStatus({
       code: "reconnecting",
       severity: "info",
-      blocking: !heldPicture,
+      blocking: !this.heldPicture,
       message: reason,
-      sessionId: config.sessionId,
-      consumerAttemptId,
+      sessionId: this.config.sessionId,
+      consumerAttemptId: this.consumerAttemptId,
       failureStage,
       transport: "webrtc",
     });
-    retryTimer = window.setTimeout(() => {
-      retryTimer = 0;
-      void connectAttempt();
+    this.retryTimer = window.setTimeout(() => {
+      this.retryTimer = 0;
+      runInBackground("WebRTC connection attempt", this.connectAttempt());
     }, delayMs);
-  };
+  }
 
-  const monitorConnection = (
+  private monitorConnection(
     connection: RTCPeerConnection,
     currentGeneration: number,
-  ) => {
+  ): () => void {
     let disconnectedTimer = 0;
     const clearDisconnectedTimer = () => {
       if (disconnectedTimer) {
@@ -361,7 +431,10 @@ export function createWebrtcStream({
       }
     };
     const check = () => {
-      if (peer !== connection || peerGeneration !== currentGeneration) {
+      if (
+        this.peer !== connection ||
+        this.peerGeneration !== currentGeneration
+      ) {
         clearDisconnectedTimer();
         return;
       }
@@ -372,7 +445,7 @@ export function createWebrtcStream({
         connection.iceConnectionState === "closed"
       ) {
         clearDisconnectedTimer();
-        retryOrFail(
+        this.retryOrFail(
           `WebRTC connection ${connection.connectionState}/${connection.iceConnectionState}.`,
         );
         return;
@@ -382,10 +455,12 @@ export function createWebrtcStream({
           disconnectedTimer = window.setTimeout(() => {
             disconnectedTimer = 0;
             if (
-              peer === connection &&
+              this.peer === connection &&
               connection.iceConnectionState === "disconnected"
             ) {
-              retryOrFail("WebRTC ICE remained disconnected for 5 seconds.");
+              this.retryOrFail(
+                "WebRTC ICE remained disconnected for 5 seconds.",
+              );
             }
           }, iceDisconnectedGraceMs);
         }
@@ -400,54 +475,86 @@ export function createWebrtcStream({
       connection.removeEventListener("connectionstatechange", check);
       connection.removeEventListener("iceconnectionstatechange", check);
     };
-  };
+  }
 
-  async function connectAttempt(): Promise<void> {
+  private canAttempt(): boolean {
     if (
-      lifecycle.isClosing() ||
-      !lifecycle.hasDemand() ||
-      terminalFailure ||
-      peer
+      this.lifecycle.isClosing() ||
+      !this.lifecycle.hasDemand() ||
+      this.terminalFailure ||
+      this.peer
     )
-      return;
-    if (!config.sessionId) {
-      failPermanently("Open the viewer again from the app page.");
-      return;
+      return false;
+    if (!this.config.sessionId) {
+      this.failPermanently("Open the viewer again from the app page.");
+      return false;
     }
     if (!("RTCPeerConnection" in window)) {
-      failPermanently("This browser does not support WebRTC playback.");
-      return;
+      this.failPermanently("This browser does not support WebRTC playback.");
+      return false;
     }
+    return true;
+  }
 
-    if (!heldPicture) {
-      const title = retriesUsed
+  private beginAttempt(): WebrtcAttempt {
+    if (!this.heldPicture) {
+      const title = this.retriesUsed
         ? "Reconnecting live display"
         : "Connecting to live display";
-      ui.showStatus(`${title}…`, title, "The app screen will appear here.");
+      this.ui.showStatus(
+        `${title}…`,
+        title,
+        "The app screen will appear here.",
+      );
     }
-    const currentGeneration = ++peerGeneration;
-    consumerAttemptId = undefined;
-    let failureStage = "signaling";
+    const generation = ++this.peerGeneration;
+    this.consumerAttemptId = undefined;
     const connection = new RTCPeerConnection();
     const jitterController = new AdaptiveJitterBufferController();
     const controller = new AbortController();
     const { signal } = controller;
-    attemptAbort = controller;
-    peer = connection;
+    this.attemptAbort = controller;
+    this.peer = connection;
     const isCurrent = () =>
       !signal.aborted &&
-      lifecycle.hasDemand() &&
-      !lifecycle.isClosing() &&
-      peer === connection &&
-      peerGeneration === currentGeneration;
-    const recoverCurrent = (reason: string, stage = failureStage) => {
-      if (isCurrent()) retryOrFail(reason, stage);
+      this.lifecycle.hasDemand() &&
+      !this.lifecycle.isClosing() &&
+      this.peer === connection &&
+      this.peerGeneration === generation;
+    this.stopConnectionMonitor = this.monitorConnection(connection, generation);
+    const attempt: WebrtcAttempt = {
+      generation,
+      connection,
+      jitterController,
+      signal,
+      failureStage: "signaling",
+      videoResetDeadline: 0,
+      isCurrent,
+      recoverCurrent: (reason) => {
+        if (isCurrent()) this.retryOrFail(reason, attempt.failureStage);
+      },
+      ...this.openDataChannels(connection, isCurrent, signal),
     };
-    stopConnectionMonitor = monitorConnection(connection, currentGeneration);
+    const videoTransceiver = connection.addTransceiver("video", {
+      direction: "recvonly",
+    });
+    preferH264PacketizationModeOne(videoTransceiver);
+    if (this.config.audio) {
+      connection.addTransceiver("audio", { direction: "recvonly" });
+    }
+    this.video.muted = !this.isAudioAudible();
+    return attempt;
+  }
+
+  private openDataChannels(
+    connection: RTCPeerConnection,
+    isCurrent: () => boolean,
+    signal: AbortSignal,
+  ) {
     const reliableChannel = connection.createDataChannel("rebroid-control", {
       ordered: true,
     });
-    activeControl = reliableChannel;
+    this.activeControl = reliableChannel;
     const movementChannel = connection.createDataChannel("rebroid-pointer", {
       ordered: false,
       maxRetransmits: 0,
@@ -455,20 +562,133 @@ export function createWebrtcStream({
     reliableChannel.addEventListener(
       "close",
       () => {
-        if (isCurrent()) controlChannel.connect();
+        if (isCurrent()) this.controlChannel.connect();
       },
       { once: true, signal },
     );
-    let videoResetDeadline = 0;
-    const videoTransceiver = connection.addTransceiver("video", {
-      direction: "recvonly",
-    });
-    preferH264PacketizationModeOne(videoTransceiver);
-    if (config.audio) {
-      connection.addTransceiver("audio", { direction: "recvonly" });
-    }
-    video.muted = !isAudioAudible();
+    return { reliableChannel, movementChannel };
+  }
 
+  private switchToWebsocket(attempt: WebrtcAttempt): void {
+    if (attempt.isCurrent()) {
+      const url = new URL(location.href);
+      url.searchParams.set("transport", "websocket");
+      location.replace(url.href);
+    } else {
+      attempt.connection.close();
+    }
+  }
+
+  private startPlaybackMonitor(
+    attempt: WebrtcAttempt,
+    answer: WebrtcAnswer,
+  ): void {
+    const { connection, signal, reliableChannel, jitterController } = attempt;
+    const reportSize = () =>
+      emitViewerSize(this.video.videoWidth, this.video.videoHeight);
+    this.video.addEventListener("resize", reportSize, { signal });
+    reportSize();
+    this.stopMetricsMonitor = startWebrtcMetricsMonitor({
+      peer: connection,
+      video: this.video,
+      effectiveProfile: configuredStreamProfile(this.config, "webrtc"),
+      getRelayMetrics: () =>
+        reliableChannel.readyState === "open" ? this.getRelayMetrics() : null,
+      consumerGeneration: attempt.generation,
+      getReconnectCount: () => this.reconnectCount,
+      jitterController,
+      negotiatedProfileLevelId: answer.profileLevelId,
+      onStall: () => {
+        if (attempt.failureStage === "playback")
+          attempt.recoverCurrent("WebRTC video stopped presenting frames.");
+      },
+      waitingForVideoReset: () =>
+        performance.now() < attempt.videoResetDeadline,
+      reliableChannel,
+      displaySizePresentation: this.displaySizePresentation,
+    });
+  }
+
+  private useAnswer(attempt: WebrtcAttempt, answer: WebrtcAnswer) {
+    this.consumerAttemptId = answer.attemptId;
+    this.controlChannel.useDataChannels(
+      attempt.reliableChannel,
+      attempt.movementChannel,
+      (remainingMs) => {
+        attempt.videoResetDeadline =
+          performance.now() + Math.min(remainingMs, 3_000);
+      },
+      answer.canControl,
+    );
+    const trackReady = waitForTrack(
+      attempt.connection,
+      this.video,
+      () => this.isAudioAudible(),
+      attempt.jitterController,
+      attempt.signal,
+    ).then(() => {
+      if (attempt.isCurrent()) this.startPlaybackMonitor(attempt, answer);
+    });
+    void trackReady.catch(() => {
+      // The caller awaits trackReady; this only covers a remote description
+      // failure that happens before it does.
+    });
+    return trackReady;
+  }
+
+  private async startPlayback(
+    attempt: WebrtcAttempt,
+    answer: WebrtcAnswer,
+    offerAt: number,
+    trackReady: Promise<void>,
+  ): Promise<void> {
+    const { connection, signal } = attempt;
+    attempt.failureStage = "connection";
+    await connection.setRemoteDescription({ type: "answer", sdp: answer.sdp });
+    await waitForConnected(connection, signal);
+    attempt.failureStage = "first-frame";
+    if (!this.heldPicture && !this.retriesUsed && attempt.isCurrent()) {
+      this.ui.showStatus(
+        "Waiting for the first frame…",
+        "Waiting for the first frame",
+        "The app screen will appear here.",
+      );
+    }
+    await trackReady;
+    await waitForFirstVideoFrame(this.video, signal);
+    if (!attempt.isCurrent()) {
+      connection.close();
+      return;
+    }
+    this.heldPicture = false;
+    attempt.failureStage = "playback";
+    this.ui.showVideo();
+    emitViewerSessionReady("webrtc", this.config.sessionId, offerAt);
+    this.retriesUsed = 0;
+  }
+
+  private handleAttemptError(attempt: WebrtcAttempt, error: unknown): void {
+    if (attempt.isCurrent()) {
+      const reason =
+        error instanceof Error ? error.message : "WebRTC recovery failed.";
+      if (error instanceof PermanentWebrtcError) {
+        this.failPermanently(
+          reason,
+          error instanceof WebrtcSessionExpiredError,
+          attempt.failureStage,
+        );
+      } else {
+        this.retryOrFail(reason, attempt.failureStage);
+      }
+    } else if (attempt.connection.connectionState !== "closed") {
+      attempt.connection.close();
+    }
+  }
+
+  private async connectAttempt(): Promise<void> {
+    if (!this.canAttempt()) return;
+    const attempt = this.beginAttempt();
+    const { connection, signal } = attempt;
     try {
       const offer = await connection.createOffer();
       signal.throwIfAborted();
@@ -477,119 +697,29 @@ export function createWebrtcStream({
       signal.throwIfAborted();
       const offerAt = performance.timeOrigin + performance.now();
       const answer = await requestWebrtcAnswer(
-        config.sessionId,
-        config,
-        viewerId,
+        this.config.sessionId!,
+        this.config,
+        this.viewerId,
         connection.localDescription?.sdp ?? offer.sdp,
         signal,
       );
       if (answer.transport === "websocket") {
-        if (isCurrent()) {
-          const url = new URL(location.href);
-          url.searchParams.set("transport", "websocket");
-          location.replace(url.href);
-        } else {
-          connection.close();
-        }
+        this.switchToWebsocket(attempt);
         return;
       }
       signal.throwIfAborted();
-      consumerAttemptId = answer.attemptId;
-      controlChannel.useDataChannels(
-        reliableChannel,
-        movementChannel,
-        (remainingMs) => {
-          videoResetDeadline = performance.now() + Math.min(remainingMs, 3_000);
-        },
-        answer.canControl,
-      );
-      const trackReady = waitForTrack(
-        connection,
-        video,
-        isAudioAudible,
-        jitterController,
-        signal,
-      ).then(() => {
-        if (!isCurrent()) return;
-        const reportSize = () =>
-          emitViewerSize(video.videoWidth, video.videoHeight);
-        video.addEventListener("resize", reportSize, { signal });
-        reportSize();
-        stopMetricsMonitor = startWebrtcMetricsMonitor({
-          peer: connection,
-          video,
-          effectiveProfile: configuredStreamProfile(config, "webrtc"),
-          getRelayMetrics: () =>
-            reliableChannel.readyState === "open" ? getRelayMetrics() : null,
-          consumerGeneration: currentGeneration,
-          getReconnectCount: () => reconnectCount,
-          jitterController,
-          negotiatedProfileLevelId: answer.profileLevelId,
-          onStall: () => {
-            if (failureStage === "playback")
-              recoverCurrent("WebRTC video stopped presenting frames.");
-          },
-          waitingForVideoReset: () => performance.now() < videoResetDeadline,
-          reliableChannel,
-          displaySizePresentation,
-        });
-      });
-      // The remote description can fail before the track wait is consumed.
-      void trackReady.catch(() => undefined);
-      failureStage = "connection";
-      await connection.setRemoteDescription({
-        type: "answer",
-        sdp: answer.sdp,
-      });
-      await waitForConnected(connection, signal);
-      failureStage = "first-frame";
-      if (!heldPicture && !retriesUsed && isCurrent()) {
-        ui.showStatus(
-          "Waiting for the first frame…",
-          "Waiting for the first frame",
-          "The app screen will appear here.",
-        );
-      }
-      await trackReady;
-      await waitForFirstVideoFrame(video, signal);
-      if (!isCurrent()) {
-        connection.close();
-        return;
-      }
-      heldPicture = false;
-      failureStage = "playback";
-      ui.showVideo();
-      emitViewerSessionReady("webrtc", config.sessionId, offerAt);
-      retriesUsed = 0;
+      const trackReady = this.useAnswer(attempt, answer);
+      await this.startPlayback(attempt, answer, offerAt, trackReady);
     } catch (error) {
-      if (isCurrent()) {
-        const reason =
-          error instanceof Error ? error.message : "WebRTC recovery failed.";
-        if (error instanceof PermanentWebrtcError) {
-          failPermanently(
-            reason,
-            error instanceof WebrtcSessionExpiredError,
-            failureStage,
-          );
-        } else {
-          retryOrFail(reason, failureStage);
-        }
-      } else if (connection.connectionState !== "closed") {
-        connection.close();
-      }
+      this.handleAttemptError(attempt, error);
     }
   }
+}
 
-  async function connect(): Promise<void> {
-    if (started) return;
-    started = true;
-    await connectAttempt();
-  }
-
+export function createWebrtcStream(options: WebrtcStreamOptions) {
+  const stream = new WebrtcStream(options);
   return {
-    connect,
-    scheduleReconnect() {
-      retryOrFail("WebRTC reconnection requested.");
-    },
+    connect: () => stream.connect(),
+    scheduleReconnect: () => stream.scheduleReconnect(),
   };
 }

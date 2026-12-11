@@ -32,7 +32,10 @@ export async function pairWirelessDevice(
 ): Promise<ExternalWirelessPairingResult> {
   let endpoint: string;
   if (input.method === "qr") {
-    const list = await services().catch(() => undefined);
+    const list = await services().catch(() => {
+      // Reported to the caller as discovery_unavailable.
+      return undefined;
+    });
     if (list === undefined) return { status: "discovery_unavailable" };
     const discovered = findService(
       list,

@@ -76,7 +76,7 @@ test("a reset waits for control dispatch and cannot restart a later control sock
     resetDispatchPending: false,
   };
   scrcpy["sources"].set("display", source);
-  scrcpy["controlSockets"].set("display", active);
+  scrcpy["controls"].set("display", active);
   assert.equal(scrcpy.requestVideoReset("display", "test"), true);
   t.mock.timers.tick(2_900);
   assert.equal(source.resetWatchdog.pending, false);
@@ -95,7 +95,7 @@ test("a reset waits for control dispatch and cannot restart a later control sock
   assert.equal(scrcpy.requestVideoReset("display", "webrtc:pli"), true);
   assert.equal(publishDeadline.mock.callCount(), 1);
   assert.equal(stopAttempt.mock.callCount(), 0);
-  scrcpy["controlSockets"].set("display", { ...active });
+  scrcpy["controls"].set("display", { ...active });
   t.mock.timers.tick(100);
   assert.equal(stopAttempt.mock.callCount(), 0);
   assert.equal(source.resetWatchdog.deadlineMs, undefined);

@@ -14,6 +14,7 @@ import {
   type ScrcpyServerLaunch,
 } from "./scrcpy-attempt-host";
 import { audioConfigurationFailureReason } from "./scrcpy-compatibility";
+import { scrcpyControlEnabled } from "./scrcpy-server-launcher";
 import { forwardDeviceControlMessages } from "./scrcpy-device-messages";
 import {
   SCRCPY_CODEC_H264,
@@ -110,7 +111,7 @@ export class ScrcpyCaptureAttempt {
     this.sessionId = options.sessionId;
     this.sink = options.sink;
     this.udid = options.udid;
-    this.scid = host.createScid();
+    this.scid = host.launcher.createScid();
     this.socketName = `scrcpy_${this.scid}`;
     this.localSocket = `localabstract:${this.socketName}`;
     this.logPrefix = `scrcpy:${this.udid}:${this.scid}`;
@@ -131,14 +132,15 @@ export class ScrcpyCaptureAttempt {
 
     try {
       this.assertOwnsSource();
-      this.host.controlUnavailableSessions.delete(this.sessionId);
+      this.host.controls.clearUnavailable(this.sessionId);
       await adb.ensureConnected(udid);
       this.assertOwnsSource();
       this.serverPushStarted = true;
       await adb.pushFile(udid, config.scrcpyServerPath, this.serverJar);
       this.assertOwnsSource();
       if (tunnelMode === "reverse") {
-        this.reverseAcceptor = await this.host.createReverseSocketAcceptor();
+        this.reverseAcceptor =
+          await this.host.sockets.createReverseSocketAcceptor();
         this.localPort = this.reverseAcceptor.port;
         await adb.reverse(udid, this.localSocket, `tcp:${this.localPort}`);
         this.reverseActive = true;
@@ -153,10 +155,11 @@ export class ScrcpyCaptureAttempt {
       this.assertOwnsSource();
       const launch = this.launchServer();
       if (tunnelMode === "direct") {
-        this.directConnection = await this.host.connectToDirectAdbConnection(
-          udid,
-          this.logPrefix,
-        );
+        this.directConnection =
+          await this.host.sockets.connectToDirectAdbConnection(
+            udid,
+            this.logPrefix,
+          );
       }
 
       // Sockets are acquired in scrcpy's order: video, then audio, then control.
@@ -169,13 +172,13 @@ export class ScrcpyCaptureAttempt {
           initialPayload: Buffer.alloc(0),
         };
       } else if (tunnelMode === "direct") {
-        connectedVideo = await this.host.connectToDirectAdbVideoSocket(
+        connectedVideo = await this.host.sockets.connectToDirectAdbVideoSocket(
           this.directConnection!,
           this.socketName,
           () => this.launcherFailure,
         );
       } else {
-        connectedVideo = await this.host.connectToForwardedSocket(
+        connectedVideo = await this.host.sockets.connectToForwardedSocket(
           this.localPort,
           {
             handshake: true,
@@ -190,7 +193,7 @@ export class ScrcpyCaptureAttempt {
           this.openAuxiliarySocket("audio"),
         );
       }
-      const controlRequested = this.host.streamControlEnabled(options);
+      const controlRequested = scrcpyControlEnabled(this.config, options);
       if (controlRequested) {
         this.controlSocket = await this.connectOptionalSocket("control", () =>
           this.openAuxiliarySocket("control"),
@@ -234,8 +237,7 @@ export class ScrcpyCaptureAttempt {
   }
 
   private markControlUnavailable() {
-    this.host.controlUnavailableSessions.add(this.sessionId);
-    this.host.queuedControlMessages.discard(this.sessionId);
+    this.host.controls.markUnavailable(this.sessionId);
   }
 
   private background(operation: Promise<unknown>, label: string) {
@@ -243,7 +245,7 @@ export class ScrcpyCaptureAttempt {
   }
 
   private launchServer() {
-    const launch = this.host.startServer(
+    const launch = this.host.launcher.startServer(
       this.options,
       this.scid,
       this.socketName,
@@ -258,7 +260,7 @@ export class ScrcpyCaptureAttempt {
       if (this.resolveAttempt && !this.released)
         this.background(this.release(reason), "cleanup");
     });
-    this.host.pipeServerLogs(launch.process, this.logPrefix, (line) =>
+    this.host.launcher.pipeServerLogs(launch.process, this.logPrefix, (line) =>
       this.observeServerLog(line),
     );
     if (launch.detached) {
@@ -267,7 +269,7 @@ export class ScrcpyCaptureAttempt {
         const reason = `display server launcher exited with code ${code}${signal ? ` signal ${signal}` : ""}`;
         this.launcherFailure = new Error(reason);
         this.background(
-          this.host.maybeLogDeviceDiagnostics(
+          this.host.diagnostics.maybeLogDeviceDiagnostics(
             this.udid,
             this.logPrefix,
             reason,
@@ -298,16 +300,19 @@ export class ScrcpyCaptureAttempt {
       );
     }
     if (this.tunnelMode === "direct") {
-      return this.host.connectToDirectAdbSocket(
+      return this.host.sockets.connectToDirectAdbSocket(
         this.directConnection!,
         this.socketName,
         label,
         AUXILIARY_SOCKET_CONNECT_TIMEOUT_MS,
       );
     }
-    const connected = await this.host.connectToForwardedSocket(this.localPort, {
-      timeoutMs: AUXILIARY_SOCKET_CONNECT_TIMEOUT_MS,
-    });
+    const connected = await this.host.sockets.connectToForwardedSocket(
+      this.localPort,
+      {
+        timeoutMs: AUXILIARY_SOCKET_CONNECT_TIMEOUT_MS,
+      },
+    );
     return connected.socket;
   }
 
@@ -385,8 +390,8 @@ export class ScrcpyCaptureAttempt {
         }
       : null;
     if (this.activeControl) {
-      this.host.controlSockets.set(sessionId, this.activeControl);
-      this.host.flushQueuedControlMessages(sessionId);
+      this.host.controls.set(sessionId, this.activeControl);
+      this.host.controls.flush(sessionId);
     }
     if (options.audio && !this.audioSocket) {
       this.host.streamSessions.markAudioDisabled(sessionId);
@@ -409,7 +414,7 @@ export class ScrcpyCaptureAttempt {
       bitrate: options.bitrate,
       iFrameInterval: options.iFrameInterval ?? 1,
       audio: options.audio,
-      control: this.host.streamControlEnabled(options),
+      control: scrcpyControlEnabled(this.config, options),
     };
     this.sink.sendStatus({
       type: "ready",
@@ -548,13 +553,13 @@ export class ScrcpyCaptureAttempt {
         "stream socket close cleanup",
       );
     });
-    videoSocket.once("error", (error) => {
+    videoSocket.once("error", (error: Error) => {
       this.background(
         this.release(`display stream socket failed: ${error.message}`),
         "stream socket error cleanup",
       );
     });
-    this.audioSocket?.once("error", (error) => {
+    this.audioSocket?.once("error", (error: Error) => {
       this.host.logger.debug(
         `[${this.logPrefix}] audio stream socket failed: ${error.message}`,
       );
@@ -562,7 +567,7 @@ export class ScrcpyCaptureAttempt {
     this.controlSocket?.once("close", () =>
       this.onControlLost("socket closed"),
     );
-    this.controlSocket?.once("error", (error) =>
+    this.controlSocket?.once("error", (error: Error) =>
       this.onControlLost(`socket failed: ${error.message}`),
     );
   }
@@ -572,7 +577,11 @@ export class ScrcpyCaptureAttempt {
       if (this.released) return;
       const reason = `display server exited with code ${code ?? 0}${signal ? ` signal ${signal}` : ""}`;
       this.background(
-        this.host.maybeLogDeviceDiagnostics(this.udid, this.logPrefix, reason),
+        this.host.diagnostics.maybeLogDeviceDiagnostics(
+          this.udid,
+          this.logPrefix,
+          reason,
+        ),
         "server exit diagnostics",
       );
       this.background(this.release(reason), "cleanup");
@@ -602,7 +611,7 @@ export class ScrcpyCaptureAttempt {
     if (
       source &&
       activeControl &&
-      this.host.controlSockets.get(this.sessionId) === activeControl
+      this.host.controls.get(this.sessionId) === activeControl
     ) {
       this.host.observeVideoReset(source, packet);
     }
@@ -676,7 +685,7 @@ export class ScrcpyCaptureAttempt {
 
   private onControlLost(detail: string) {
     if (this.released || !this.ownsSource()) return;
-    this.host.controlSockets.delete(this.sessionId);
+    this.host.controls.delete(this.sessionId);
     if (this.source) this.host.clearVideoReset(this.source);
     this.markControlUnavailable();
     this.host.logger.debug(
@@ -699,9 +708,13 @@ export class ScrcpyCaptureAttempt {
     this.host.logger.debug(
       `[${logPrefix}] closing scrcpy attempt: ${reason}; bytes=${this.bytesForwarded}; mediaPackets=${this.videoStats.mediaPackets}; keyframes=${this.videoStats.keyFrames}; configPackets=${this.videoStats.configPackets}; durationMs=${Date.now() - this.startedAt}; sinkOpen=${sink.isOpen()}; queues=${JSON.stringify(sink.snapshot())}`,
     );
-    if (this.host.shouldCollectDeviceDiagnostics(reason)) {
+    if (this.host.diagnostics.shouldCollectDeviceDiagnostics(reason)) {
       this.background(
-        this.host.maybeLogDeviceDiagnostics(udid, logPrefix, reason),
+        this.host.diagnostics.maybeLogDeviceDiagnostics(
+          udid,
+          logPrefix,
+          reason,
+        ),
         "device diagnostics",
       );
     }
@@ -717,13 +730,13 @@ export class ScrcpyCaptureAttempt {
     this.liveness = null;
     this.directConnection?.destroy();
     if (this.ownsSource()) {
-      this.host.controlSockets.delete(this.sessionId);
-      this.host.controlUnavailableSessions.delete(this.sessionId);
+      this.host.controls.delete(this.sessionId);
+      this.host.controls.clearUnavailable(this.sessionId);
     }
     this.serverLaunch?.process.kill("SIGTERM");
     if (this.serverLaunch?.detached) {
       this.background(
-        this.host.stopDetachedServer(udid, this.scid, logPrefix),
+        this.host.launcher.stopDetachedServer(udid, this.scid, logPrefix),
         "detached server cleanup",
       );
     }

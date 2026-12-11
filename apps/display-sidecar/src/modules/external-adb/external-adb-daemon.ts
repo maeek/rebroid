@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
+import { settleInBackground } from "../shared/fault-isolation";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
 import { requestAdb } from "./adb-server-socket";
 
@@ -153,7 +154,10 @@ export class ExternalAdbDaemon implements OnModuleDestroy {
       daemon.alive = false;
       if (daemon === this.pairing) this.pairing = undefined;
       if (daemon === this.current) this.current = undefined;
-      void rm(directory, { force: true, recursive: true }).catch(() => {});
+      settleInBackground(
+        "External ADB daemon directory cleanup",
+        rm(directory, { force: true, recursive: true }),
+      );
     };
     child.once("error", retire);
     child.once("exit", retire);

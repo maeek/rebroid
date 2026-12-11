@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { timingSafeEqual } from "node:crypto";
+import { sidecarSecretHeader } from "@rebroid/core/access/headers";
 import { SidecarConfigService } from "./sidecar-config.service";
 import { Logger } from "@nestjs/common";
 
@@ -28,7 +29,7 @@ export class SidecarAuthGuard implements CanActivate {
     const request = context
       .switchToHttp()
       .getRequest<{ headers: Record<string, string | string[] | undefined> }>();
-    const header = request.headers["x-rebroid-sidecar-secret"];
+    const header = request.headers[sidecarSecretHeader];
     const provided = Array.isArray(header) ? header[0] : header;
     const expected = this.config.sharedSecret;
     const providedBuffer = Buffer.from(provided ?? "");

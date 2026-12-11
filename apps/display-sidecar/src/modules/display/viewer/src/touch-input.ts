@@ -85,7 +85,9 @@ export function setupTouchInput({
     if (!pointer) return;
     pointers.delete(id);
     for (const contact of pointer.contacts)
-      void send(contact, pointer.size, phase).catch(() => undefined);
+      void send(contact, pointer.size, phase).catch(() => {
+        // Input is dropped while the viewer is inactive or the control queue is full.
+      });
     if (target.hasPointerCapture(id)) target.releasePointerCapture(id);
     if (!pointers.size && moveFrame) {
       window.cancelAnimationFrame(moveFrame);
@@ -183,7 +185,9 @@ export function setupTouchInput({
         for (const contact of contacts) {
           if (!contact.moved) continue;
           contact.moved = false;
-          void send(contact, size, "move").catch(() => undefined);
+          void send(contact, size, "move").catch(() => {
+            // Input is dropped while the viewer is inactive or the control queue is full.
+          });
         }
       }
     });
@@ -242,7 +246,7 @@ export function setupWheelInput(
       if (!point || (!deltaX && !deltaY)) return;
       event.preventDefault();
       // A wheel notch commonly scrolls three lines. Preserve fractional trackpad deltas.
-      const scale = mode === 1 ? 1 / 3 : mode === 2 ? 8 : 1 / 48;
+      const scale = wheelDeltaScale(mode);
       const previous = pending && sameSize(pending, size) ? pending : undefined;
       pending = {
         ...size,
@@ -273,4 +277,12 @@ export function setupWheelInput(
     { passive: false },
   );
   return clear;
+}
+
+function wheelDeltaScale(deltaMode: number) {
+  // WheelEvent.DOM_DELTA_LINE
+  if (deltaMode === 1) return 1 / 3;
+  // WheelEvent.DOM_DELTA_PAGE
+  if (deltaMode === 2) return 8;
+  return 1 / 48;
 }

@@ -118,11 +118,17 @@ export interface ScrcpySocket {
   destroyed: boolean;
   writable: boolean;
   destroy: (error?: Error) => ScrcpySocket;
-  on: (event: string, listener: (...args: any[]) => void) => ScrcpySocket;
-  once: (event: string, listener: (...args: any[]) => void) => ScrcpySocket;
-  removeListener: (
+  on: <Args extends unknown[]>(
     event: string,
-    listener: (...args: any[]) => void,
+    listener: (...args: Args) => void,
+  ) => ScrcpySocket;
+  once: <Args extends unknown[]>(
+    event: string,
+    listener: (...args: Args) => void,
+  ) => ScrcpySocket;
+  removeListener: <Args extends unknown[]>(
+    event: string,
+    listener: (...args: Args) => void,
   ) => ScrcpySocket;
   pause: () => ScrcpySocket;
   resume: () => ScrcpySocket;

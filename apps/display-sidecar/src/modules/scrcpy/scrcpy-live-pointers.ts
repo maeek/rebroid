@@ -64,7 +64,10 @@ export class ScrcpyLivePointers {
     const contact: Contact = {
       event,
       release: () => {
-        void this.release(id, contact, connection).catch(() => undefined);
+        void this.release(id, contact, connection).catch(() => {
+          // Runs on disconnect: the control socket may already be closed, and
+          // the contact is forgotten either way.
+        });
       },
     };
     this.owner = connection;

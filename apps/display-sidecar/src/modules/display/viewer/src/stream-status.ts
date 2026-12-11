@@ -8,7 +8,7 @@ import {
   type ViewerSizeMessage,
   type ViewerStreamMetricsMessage,
   type ViewerStreamStatusMessage,
-} from "./viewer-messages.js";
+} from "@rebroid/core/android/viewer-messages";
 
 type CompatibilityStatusInput = {
   mode?: unknown;
@@ -29,12 +29,9 @@ export function statusFromCompatibility({
     return null;
   }
 
-  const detail =
-    typeof message === "string"
-      ? message
-      : typeof diagnostic === "string"
-        ? diagnostic
-        : null;
+  let detail: string | null = null;
+  if (typeof message === "string") detail = message;
+  else if (typeof diagnostic === "string") detail = diagnostic;
 
   if (mode === "audio-disabled") {
     return {

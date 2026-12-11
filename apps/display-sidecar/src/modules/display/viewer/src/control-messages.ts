@@ -2,7 +2,7 @@ import {
   isViewerControlEventMessage,
   isViewerKeyboardCaptureMessage,
   isViewerKeyboardEventMessage,
-} from "./viewer-messages.js";
+} from "@rebroid/core/android/viewer-messages";
 import type { JsonRecord } from "./types.js";
 
 export const isControlRecord = (

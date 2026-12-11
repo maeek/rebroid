@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import { ExternalAdbAttachments } from "../external-adb/external-adb-attachments";
 import { ScrcpyService } from "../scrcpy/scrcpy.service";
+import { settleInBackground } from "../shared/fault-isolation";
 import { DisplaySessionService } from "./display-session.service";
 import { DisplayWebrtcService } from "./display-webrtc.service";
 
@@ -31,8 +32,11 @@ export class DisplaySessionLifecycleService
     });
     const attachments = this.attachments;
     this.unsubscribeVerification = attachments?.onVerified((id) => {
-      void this.scrcpy.recoverExternalUploads(id, (owner) =>
-        attachments.hasAttachment(owner),
+      settleInBackground(
+        "External scrcpy upload recovery",
+        this.scrcpy.recoverExternalUploads(id, (owner) =>
+          attachments.hasAttachment(owner),
+        ),
       );
     });
     this.unsubscribeAttachment = this.attachments?.onRetired((attachmentId) =>

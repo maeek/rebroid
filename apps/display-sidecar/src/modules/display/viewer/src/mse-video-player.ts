@@ -1,3 +1,4 @@
+import { settleMediaCall } from "./background.js";
 import { summarizeFrameGaps } from "./frame-gap-metrics.js";
 import type { FragmentedMp4Fragment } from "./fragmented-mp4.js";
 import type { DisplayFrameSize } from "@rebroid/core/android/viewer-stream";
@@ -172,7 +173,7 @@ export class MseVideoPlayer {
           });
           this.sourceBuffer = sourceBuffer;
           this.appendNext();
-          void this.video.play().catch(() => undefined);
+          settleMediaCall(this.video.play());
         } catch (error) {
           this.requestResync(
             error instanceof Error ? error.message : "mse-initialization",
@@ -366,7 +367,7 @@ export class MseVideoPlayer {
     try {
       sourceBuffer.appendBuffer(data);
       if (mediaSegments.length > 0) {
-        void this.video.play().catch(() => undefined);
+        settleMediaCall(this.video.play());
       }
     } catch {
       this.requestResync("mse-append-failed");

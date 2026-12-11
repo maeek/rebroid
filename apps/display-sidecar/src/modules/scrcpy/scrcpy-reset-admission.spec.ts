@@ -69,12 +69,12 @@ test(
         scrcpyTunnelMode: "direct",
       } as never,
     );
-    service["collectCompatibilityProbe"] = async () =>
+    service["diagnostics"].collectCompatibilityProbe = async () =>
       parseCompatibilityProbe(
         "== props ==\nro.build.version.sdk=37\nro.build.version.release=17\nro.product.model=SM-S931B",
         "",
       );
-    service["startServer"] = () => ({
+    service["launcher"].startServer = () => ({
       process: Object.assign(new EventEmitter(), {
         stdout: new EventEmitter(),
         stderr: new EventEmitter(),
@@ -82,13 +82,14 @@ test(
       }) as never,
       detached: false,
     });
-    service["connectToDirectAdbConnection"] = async () =>
+    service["sockets"].connectToDirectAdbConnection = async () =>
       ({ destroy: () => undefined }) as never;
-    service["connectToDirectAdbVideoSocket"] = async () => ({
+    service["sockets"].connectToDirectAdbVideoSocket = async () => ({
       socket: current.video as never,
       initialPayload: Buffer.from("h264"),
     });
-    service["connectToDirectAdbSocket"] = async () => current.control as never;
+    service["sockets"].connectToDirectAdbSocket = async () =>
+      current.control as never;
     service["delay"] = async () => undefined;
     t.after(() => service.closeSession("display"));
 

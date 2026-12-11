@@ -1,9 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "customConditions": [],
-    "rootDir": "./src",
-    "outDir": "../../../../dist/modules/display/viewer/assets",
-    "noEmitOnError": true
-  }
-}

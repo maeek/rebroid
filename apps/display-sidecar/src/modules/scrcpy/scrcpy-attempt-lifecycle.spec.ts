@@ -15,7 +15,7 @@ import type {
 // ("Protected scrcpy lifecycle") before changing an expected sequence.
 
 type Log = string[];
-type Listener = (...args: any[]) => void;
+type Listener = Parameters<EventEmitter["on"]>[1];
 
 class FakeSocket {
   destroyed = false;
@@ -244,7 +244,9 @@ function createHarness(t: TestContext, options: HarnessOptions) {
       packet: { config: boolean; keyFrame: boolean },
       done?: (error?: Error) => void,
     ) => {
-      const kind = packet.config ? "config" : packet.keyFrame ? "key" : "delta";
+      let kind = "delta";
+      if (packet.config) kind = "config";
+      else if (packet.keyFrame) kind = "key";
       log.push(`sink.video(${kind})`);
       done?.(options.sinkWriteError);
     },
@@ -340,7 +342,7 @@ function createHarness(t: TestContext, options: HarnessOptions) {
       initialPayload: options.initialVideo ?? startedVideo,
     };
   };
-  service["connectToForwardedSocket"] = (async (
+  service["sockets"].connectToForwardedSocket = (async (
     port: number,
     settings: { handshake?: boolean; shouldAbort?: () => Error | null } = {},
   ) => {
@@ -355,11 +357,11 @@ function createHarness(t: TestContext, options: HarnessOptions) {
       initialPayload: Buffer.alloc(0),
     };
   }) as never;
-  service["connectToDirectAdbConnection"] = (async () => {
+  service["sockets"].connectToDirectAdbConnection = (async () => {
     log.push("direct.connect");
     return { destroy: () => log.push("direct.destroy") };
   }) as never;
-  service["connectToDirectAdbVideoSocket"] = (async (
+  service["sockets"].connectToDirectAdbVideoSocket = (async (
     _connection: unknown,
     _socketName: string,
     shouldAbort: () => Error | null,
@@ -367,7 +369,7 @@ function createHarness(t: TestContext, options: HarnessOptions) {
     log.push("connect.video(direct)");
     return connectVideo(shouldAbort);
   }) as never;
-  service["connectToDirectAdbSocket"] = (async (
+  service["sockets"].connectToDirectAdbSocket = (async (
     _connection: unknown,
     _socketName: string,
     label: "audio" | "control",
@@ -377,7 +379,7 @@ function createHarness(t: TestContext, options: HarnessOptions) {
     return auxiliarySocket(label);
   }) as never;
   const accepted: FailingStep[] = ["video", ...auxiliary];
-  service["createReverseSocketAcceptor"] = (async () => {
+  service["sockets"].createReverseSocketAcceptor = (async () => {
     log.push("acceptor.listen");
     return {
       port: 4100,
@@ -564,7 +566,7 @@ test(
         },
       },
     );
-    assert.ok(harness.service["controlSockets"].has("display"));
+    assert.ok(harness.service["controls"].has("display"));
 
     await harness.stop();
     const result = await attempt;
@@ -584,7 +586,7 @@ test(
       result.bytesForwarded,
       configPacket.byteLength - 12 + keyFramePacket.byteLength - 12,
     );
-    assert.equal(harness.service["controlSockets"].has("display"), false);
+    assert.equal(harness.service["controls"].has("display"), false);
 
     const released = harness.log.length;
     await harness.stop("again");
@@ -1212,10 +1214,7 @@ test(
     await settle();
     assert.equal(harness.settled, undefined);
     assert.equal(harness.service.hasActiveControl("display"), false);
-    assert.equal(
-      harness.service["controlUnavailableSessions"].has("display"),
-      true,
-    );
+    assert.equal(harness.service["controls"].isUnavailable("display"), true);
     const streaming = harness.log.length;
     await harness.stop();
     await attempt;
@@ -1229,9 +1228,6 @@ test(
       "server.kill(SIGTERM)",
       "adb.removeJar",
     ]);
-    assert.equal(
-      harness.service["controlUnavailableSessions"].has("display"),
-      false,
-    );
+    assert.equal(harness.service["controls"].isUnavailable("display"), false);
   },
 );

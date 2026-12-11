@@ -14,7 +14,7 @@ import { displayRequestPath } from "./config.js";
 import {
   viewerMessageType,
   type ViewerControlResultMessage,
-} from "./viewer-messages.js";
+} from "@rebroid/core/android/viewer-messages";
 
 type ControlChannelOptions = {
   sessionId: string | null;
@@ -23,53 +23,95 @@ type ControlChannelOptions = {
   onMessage?: (message: JsonRecord) => void;
 };
 
-export function createControlChannel({
-  sessionId,
-  lifecycle,
-  presentation,
-  onMessage,
-}: ControlChannelOptions): ControlChannel {
-  let keyboardCaptureEnabled = false;
-  const pressedKeys = new Set<string>();
-  let controlWs: WebSocket | null = null;
-  let authorizedControlWs: WebSocket | null = null;
-  let canControlWs = false;
-  let canControlRtc = false;
-  let controlWsReady: Promise<boolean> | null = null;
-  let reliableDataChannel: RTCDataChannel | null = null;
-  let movementDataChannel: RTCDataChannel | null = null;
-  let controlRequestSeq = 0;
+type ParentControlMessage = NonNullable<
+  ReturnType<typeof decodeParentControlMessage>
+>;
+type ParentActionMessage = Extract<ParentControlMessage, { kind: "action" }>;
+type ParentKeyboardMessage = Extract<
+  ParentControlMessage,
+  { kind: "keyboard" }
+>;
+type ActivePointer = { payload: JsonRecord; channel: LiveControlChannel };
 
-  const pending = new Map<string, (error?: Error) => void>();
-  const connectionWaitMs = 1_000;
-  const responseWaitMs = 6_000;
-  const maxInFlight = 32;
-  let inFlight = 0;
-  let demand = new AbortController();
-  let connectRequested = false;
-  const activePointers = new Map<
-    number,
-    { payload: JsonRecord; channel: LiveControlChannel }
-  >();
+const connectionWaitMs = 1_000;
+const responseWaitMs = 6_000;
+const maxInFlight = 32;
+const maxBufferedLiveBytes = 16_384;
 
-  const liveChannel = () =>
-    selectLiveControlChannel(
-      canControlRtc ? reliableDataChannel : null,
-      canControlWs ? authorizedControlWs : null,
+function isChannelOpen(channel: LiveControlChannel): boolean {
+  return channel.readyState === "open" || channel.readyState === WebSocket.OPEN;
+}
+
+class ViewerControlChannel {
+  private keyboardCaptureEnabled = false;
+  private readonly pressedKeys = new Set<string>();
+  private controlWs: WebSocket | null = null;
+  private authorizedControlWs: WebSocket | null = null;
+  private canControlWs = false;
+  private canControlRtc = false;
+  private controlWsReady: Promise<boolean> | null = null;
+  private reliableDataChannel: RTCDataChannel | null = null;
+  private movementDataChannel: RTCDataChannel | null = null;
+  private controlRequestSeq = 0;
+  private readonly pending = new Map<string, (error?: Error) => void>();
+  private inFlight = 0;
+  private demand = new AbortController();
+  private connectRequested = false;
+  private readonly activePointers = new Map<number, ActivePointer>();
+  private readonly sessionId: string | null;
+  private readonly lifecycle: PageLifecycle;
+  private readonly presentation: ViewerPresentation | undefined;
+  private readonly onMessage: ((message: JsonRecord) => void) | undefined;
+
+  constructor({
+    sessionId,
+    lifecycle,
+    presentation,
+    onMessage,
+  }: ControlChannelOptions) {
+    this.sessionId = sessionId;
+    this.lifecycle = lifecycle;
+    this.presentation = presentation;
+    this.onMessage = onMessage;
+    lifecycle.onDemandChange((active) => {
+      if (!active) {
+        this.disconnect("Viewer suspended");
+        return;
+      }
+      this.demand = new AbortController();
+      if (this.connectRequested) this.connectControlWs();
+    });
+    lifecycle.onClose(() => this.disconnect("The viewer closed."));
+    window.addEventListener("message", (event: MessageEvent<unknown>) =>
+      this.receiveParentMessage(event),
     );
-  const canSendLiveInput = () => {
-    if (!lifecycle.hasDemand()) return false;
-    if (liveChannel()) return true;
-    if (connectRequested && !authorizedControlWs) connectControlWs();
-    return false;
-  };
+  }
 
-  const readReply = (
+  private nextRequestId(): string {
+    return String(++this.controlRequestSeq);
+  }
+
+  private liveChannel(): LiveControlChannel | null {
+    return selectLiveControlChannel(
+      this.canControlRtc ? this.reliableDataChannel : null,
+      this.canControlWs ? this.authorizedControlWs : null,
+    );
+  }
+
+  canSendLiveInput(): boolean {
+    if (!this.lifecycle.hasDemand()) return false;
+    if (this.liveChannel()) return true;
+    if (this.connectRequested && !this.authorizedControlWs)
+      this.connectControlWs();
+    return false;
+  }
+
+  private readReply(
     data: unknown,
     onReady?: (canControl: boolean) => void,
     acceptStatus = true,
     onVideoReset?: (remainingMs: number) => void,
-  ) => {
+  ): void {
     const reply = decodeControlReply(data);
     if (!reply) return;
     try {
@@ -78,7 +120,7 @@ export function createControlChannel({
           onReady?.(reply.canControl);
           break;
         case "result":
-          pending.get(reply.id)?.(
+          this.pending.get(reply.id)?.(
             reply.executed ? undefined : controlFailure(reply.payload),
           );
           break;
@@ -86,21 +128,21 @@ export function createControlChannel({
           if (acceptStatus) onVideoReset?.(reply.remainingMs);
           break;
         case "status":
-          if (acceptStatus) onMessage?.(reply.payload);
+          if (acceptStatus) this.onMessage?.(reply.payload);
           break;
       }
     } catch {
       // Ignore rejected control notifications.
     }
-  };
+  }
 
-  const disconnect = (reason: string) => {
-    for (const { payload, channel } of activePointers.values()) {
+  private cancelActivePointers(): void {
+    for (const { payload, channel } of this.activePointers.values()) {
       try {
         channel.send(
           JSON.stringify({
             ...payload,
-            id: String(++controlRequestSeq),
+            id: this.nextRequestId(),
             eventType: "cancel",
           }),
         );
@@ -108,41 +150,39 @@ export function createControlChannel({
         // The original channel may already have closed.
       }
     }
-    activePointers.clear();
-    pressedKeys.clear();
-    demand.abort(new Error(reason));
-    for (const finish of pending.values()) finish(new Error(reason));
-    const socket = controlWs;
-    controlWs = null;
-    authorizedControlWs = null;
-    controlWsReady = null;
-    reliableDataChannel = null;
-    movementDataChannel = null;
+    this.activePointers.clear();
+  }
+
+  private disconnect(reason: string): void {
+    this.cancelActivePointers();
+    this.pressedKeys.clear();
+    this.demand.abort(new Error(reason));
+    for (const finish of this.pending.values()) finish(new Error(reason));
+    const socket = this.controlWs;
+    this.controlWs = null;
+    this.authorizedControlWs = null;
+    this.controlWsReady = null;
+    this.reliableDataChannel = null;
+    this.movementDataChannel = null;
     if (
       socket?.readyState === WebSocket.OPEN ||
       socket?.readyState === WebSocket.CONNECTING
     ) {
       socket.close(1000, reason);
     }
-  };
-  lifecycle.onDemandChange((active) => {
-    if (!active) {
-      disconnect("Viewer suspended");
-      return;
-    }
-    demand = new AbortController();
-    if (connectRequested) connectControlWs();
-  });
-  lifecycle.onClose(() => disconnect("The viewer closed."));
+  }
 
-  async function postPublic(
+  private async postPublic(
     path: string,
     payload: JsonRecord,
     signal: AbortSignal,
   ): Promise<void> {
-    if (!sessionId) throw new Error("No viewer control session is available.");
+    if (!this.sessionId)
+      throw new Error("No viewer control session is available.");
     const response = await fetch(
-      displayRequestPath(`/rebroid/display/public/sessions/${encodeURIComponent(sessionId)}/${path}`),
+      displayRequestPath(
+        `/rebroid/display/public/sessions/${encodeURIComponent(this.sessionId)}/${path}`,
+      ),
       {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -161,27 +201,36 @@ export function createControlChannel({
     }
   }
 
-  function connectControlWs(): WebSocket | null {
-    if (!sessionId || !lifecycle.hasDemand()) {
+  private connectControlWs(): WebSocket | null {
+    if (!this.sessionId || !this.lifecycle.hasDemand()) {
       return null;
     }
 
     if (
-      controlWs &&
-      (controlWs.readyState === WebSocket.OPEN ||
-        controlWs.readyState === WebSocket.CONNECTING)
+      this.controlWs &&
+      (this.controlWs.readyState === WebSocket.OPEN ||
+        this.controlWs.readyState === WebSocket.CONNECTING)
     ) {
-      return controlWs;
+      return this.controlWs;
     }
 
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-    const controlParams = new URLSearchParams({ sessionId });
-    controlWs = new WebSocket(
+    const controlParams = new URLSearchParams({ sessionId: this.sessionId });
+    this.controlWs = new WebSocket(
       `${protocol}//${location.host}${displayRequestPath("/rebroid/display/control")}?${controlParams.toString()}`,
     );
-    const socket = controlWs;
-    const signal = demand.signal;
-    controlWsReady = new Promise((resolve) => {
+    const socket = this.controlWs;
+    this.controlWsReady = this.watchControlWs(socket, this.demand.signal);
+    return socket;
+  }
+
+  // Resolves once the socket is authorized, or false when it closes, fails,
+  // times out or demand ends first.
+  private watchControlWs(
+    socket: WebSocket,
+    signal: AbortSignal,
+  ): Promise<boolean> {
+    return new Promise((resolve) => {
       const abort = () => finish(false);
       const finish = (ready: boolean) => {
         window.clearTimeout(timer);
@@ -191,127 +240,144 @@ export function createControlChannel({
       const timer = window.setTimeout(abort, connectionWaitMs);
       signal.addEventListener("abort", abort, { once: true });
       socket.onclose = () => {
-        forgetClosedPointers(socket);
-        if (controlWs === socket) controlWs = null;
-        if (authorizedControlWs === socket) authorizedControlWs = null;
+        this.forgetClosedPointers(socket);
+        if (this.controlWs === socket) this.controlWs = null;
+        if (this.authorizedControlWs === socket)
+          this.authorizedControlWs = null;
         finish(false);
       };
       socket.onerror = () => finish(false);
       const markReady = (canControl: boolean) => {
-        if (controlWs !== socket) return;
-        canControlWs = canControl;
-        authorizedControlWs = socket;
+        if (this.controlWs !== socket) return;
+        this.canControlWs = canControl;
+        this.authorizedControlWs = socket;
         finish(true);
       };
       socket.onmessage = (event) =>
-        readReply(event.data, markReady, controlWs === socket);
+        this.readReply(event.data, markReady, this.controlWs === socket);
     });
-    return socket;
   }
 
-  async function send(
+  async send(
     messagePayload: JsonRecord,
     fallbackPath: string,
     fallbackPayload?: JsonRecord,
   ): Promise<void> {
-    if (!lifecycle.hasDemand()) throw new Error("The viewer is not active.");
-    const signal = demand.signal;
-    const id = String(++controlRequestSeq);
+    if (!this.lifecycle.hasDemand())
+      throw new Error("The viewer is not active.");
+    const signal = this.demand.signal;
+    const id = this.nextRequestId();
     const payload = { ...messagePayload, id };
     if (
       messagePayload.type === "touch" &&
       messagePayload.action === "pointer"
     ) {
-      return sendPointer(payload, id);
+      return this.sendPointer(payload, id);
     }
-    if (inFlight + activePointers.size >= maxInFlight)
+    if (this.inFlight + this.activePointers.size >= maxInFlight)
       throw new Error("The viewer control queue is full.");
-    inFlight += 1;
+    this.inFlight += 1;
     try {
       await dispatchDiscreteControl(
-        reliableDataChannel,
+        this.reliableDataChannel,
         () => {
-          const socket = connectControlWs();
+          const socket = this.connectControlWs();
           return {
             socket,
-            ready: socket === authorizedControlWs || controlWsReady,
+            ready: socket === this.authorizedControlWs || this.controlWsReady,
           };
         },
         connectionWaitMs,
         signal,
         (channel) =>
-          sendAndConfirm(id, () => channel.send(JSON.stringify(payload))),
+          this.sendAndConfirm(id, () => channel.send(JSON.stringify(payload))),
         () =>
-          postPublic(fallbackPath, fallbackPayload ?? messagePayload, signal),
+          this.postPublic(
+            fallbackPath,
+            fallbackPayload ?? messagePayload,
+            signal,
+          ),
       );
     } finally {
-      inFlight -= 1;
+      this.inFlight -= 1;
     }
   }
 
-  function forgetClosedPointers(channel: LiveControlChannel) {
-    for (const [id, pointer] of activePointers) {
-      if (pointer.channel === channel) activePointers.delete(id);
+  private forgetClosedPointers(channel: LiveControlChannel): void {
+    for (const [id, pointer] of this.activePointers) {
+      if (pointer.channel === channel) this.activePointers.delete(id);
     }
   }
 
-  async function sendPointer(payload: JsonRecord, requestId: string) {
+  // Movement goes over the unordered channel when the pointer started on the
+  // reliable one.
+  private movementChannelFor(channel: LiveControlChannel): LiveControlChannel {
+    return channel === this.reliableDataChannel
+      ? (this.movementDataChannel ?? channel)
+      : channel;
+  }
+
+  private sendPointerMove(pointer: ActivePointer, payload: JsonRecord): void {
+    const channel = this.movementChannelFor(pointer.channel);
+    if (
+      isChannelOpen(channel) &&
+      channel.bufferedAmount < maxBufferedLiveBytes
+    ) {
+      pointer.payload = payload;
+      channel.send(JSON.stringify(payload));
+    }
+  }
+
+  private assertPointerDownAllowed(
+    pointer: ActivePointer | undefined,
+    channel: LiveControlChannel,
+  ): void {
+    if (
+      pointer ||
+      this.activePointers.size >= 2 ||
+      this.inFlight + this.activePointers.size + 1 >= maxInFlight
+    ) {
+      throw new Error("The viewer control queue is full.");
+    }
+    if (
+      [...this.activePointers.values()].some(
+        (active) => active.channel !== channel,
+      )
+    )
+      throw new Error("Live pointer controls are reconnecting.");
+  }
+
+  private async sendPointer(payload: JsonRecord, requestId: string) {
     const id = typeof payload.pointerId === "number" ? payload.pointerId : -1;
-    const pointer = activePointers.get(id);
+    const pointer = this.activePointers.get(id);
     const event = payload.eventType;
     if (event === "move") {
-      if (!pointer) return;
-      const channel =
-        pointer.channel === reliableDataChannel
-          ? (movementDataChannel ?? pointer.channel)
-          : pointer.channel;
-      if (
-        (channel.readyState === "open" ||
-          channel.readyState === WebSocket.OPEN) &&
-        channel.bufferedAmount < 16_384
-      ) {
-        pointer.payload = payload;
-        channel.send(JSON.stringify(payload));
-      }
+      if (pointer) this.sendPointerMove(pointer, payload);
       return;
     }
 
     const down = event === "down";
     if (!down && !pointer) return;
-    const channel = pointer?.channel ?? liveChannel();
+    const channel = pointer?.channel ?? this.liveChannel();
     if (!channel) throw new Error("Live pointer controls are unavailable.");
-    if (down) {
-      if (
-        pointer ||
-        activePointers.size >= 2 ||
-        inFlight + activePointers.size + 1 >= maxInFlight
-      ) {
-        throw new Error("The viewer control queue is full.");
-      }
-      if (
-        [...activePointers.values()].some(
-          (active) => active.channel !== channel,
-        )
-      )
-        throw new Error("Live pointer controls are reconnecting.");
-    }
-    inFlight += 1;
+    if (down) this.assertPointerDownAllowed(pointer, channel);
+    this.inFlight += 1;
     try {
-      await sendAndConfirm(requestId, () => {
+      await this.sendAndConfirm(requestId, () => {
         channel.send(JSON.stringify(payload));
-        if (down) activePointers.set(id, { payload, channel });
-        else activePointers.delete(id);
+        if (down) this.activePointers.set(id, { payload, channel });
+        else this.activePointers.delete(id);
       });
     } finally {
-      inFlight -= 1;
+      this.inFlight -= 1;
     }
   }
 
-  function sendAndConfirm(id: string, dispatch: () => void): Promise<void> {
+  private sendAndConfirm(id: string, dispatch: () => void): Promise<void> {
     return new Promise((resolve, reject) => {
       const finish = (error?: Error) => {
         window.clearTimeout(timeout);
-        pending.delete(id);
+        this.pending.delete(id);
         if (error) reject(error);
         else resolve();
       };
@@ -319,7 +385,7 @@ export function createControlChannel({
         () => finish(new Error("The viewer did not confirm the command.")),
         responseWaitMs,
       );
-      pending.set(id, finish);
+      this.pending.set(id, finish);
       try {
         dispatch();
       } catch {
@@ -328,7 +394,7 @@ export function createControlChannel({
     });
   }
 
-  window.addEventListener("message", (event: MessageEvent<unknown>) => {
+  private receiveParentMessage(event: MessageEvent<unknown>): void {
     if (
       event.origin !== window.location.origin ||
       event.source !== window.parent
@@ -338,127 +404,155 @@ export function createControlChannel({
     const message = decodeParentControlMessage(event.data);
     if (!message) return;
     if (message.kind === "keyboard-capture") {
-      keyboardCaptureEnabled = message.enabled;
+      this.keyboardCaptureEnabled = message.enabled;
       return;
     }
     if (message.kind === "action") {
-      const { command, requestId } = message;
-      const reply = (error?: unknown) => {
-        if (requestId === undefined) return;
-        window.parent.postMessage(
-          {
-            type: viewerMessageType.controlResult,
-            requestId,
-            ok: error === undefined,
-            message: error instanceof Error ? error.message : undefined,
-          } satisfies ViewerControlResultMessage,
-          window.location.origin,
-        );
-      };
-      if (presentation?.isCompact()) {
-        reply(new Error("The mini-player is read-only while collapsed."));
-        return;
-      }
-      void send({ type: "action", command }, "actions", { command }).then(
-        () => reply(),
-        reply,
-      );
+      this.runParentAction(message);
       return;
     }
+    this.forwardParentKey(message);
+  }
 
-    if (!lifecycle.hasDemand()) return;
-    const { key, eventType, payload } = message;
-    if (eventType === "keyup") {
-      if (!pressedKeys.delete(key)) return;
-    } else {
-      if (!keyboardCaptureEnabled || presentation?.isCompact()) return;
-      pressedKeys.add(key);
+  private runParentAction({ command, requestId }: ParentActionMessage): void {
+    const reply = (error?: unknown) => {
+      if (requestId === undefined) return;
+      window.parent.postMessage(
+        {
+          type: viewerMessageType.controlResult,
+          requestId,
+          ok: error === undefined,
+          message: error instanceof Error ? error.message : undefined,
+        } satisfies ViewerControlResultMessage,
+        window.location.origin,
+      );
+    };
+    if (this.presentation?.isCompact()) {
+      reply(new Error("The mini-player is read-only while collapsed."));
+      return;
     }
-    void send({ type: "keyboard", ...payload }, "keyboard", payload).catch(
-      () => undefined,
+    void this.send({ type: "action", command }, "actions", { command }).then(
+      () => reply(),
+      reply,
     );
-  });
+  }
 
-  return {
-    canSendLiveInput,
-    sendHover(payload) {
-      const live = liveChannel();
-      const channel =
-        live === reliableDataChannel ? (movementDataChannel ?? live) : live;
-      if (
-        !lifecycle.hasDemand() ||
-        activePointers.size > 0 ||
-        !channel ||
-        (channel.readyState !== "open" &&
-          channel.readyState !== WebSocket.OPEN) ||
-        channel.bufferedAmount >= 16_384
-      )
+  private forwardParentKey({
+    key,
+    eventType,
+    payload,
+  }: ParentKeyboardMessage): void {
+    if (!this.lifecycle.hasDemand()) return;
+    if (eventType === "keyup") {
+      if (!this.pressedKeys.delete(key)) return;
+    } else {
+      if (!this.keyboardCaptureEnabled || this.presentation?.isCompact())
         return;
-      try {
-        channel.send(
-          JSON.stringify({
-            ...payload,
-            id: String(++controlRequestSeq),
-            type: "touch",
-            action: "pointer",
-            pointerType: "mouse",
-            eventType: "move",
-            buttons: 0,
-          }),
-        );
-      } catch {
-        // A hover applies only to the live surface.
+      this.pressedKeys.add(key);
+    }
+    void this.send({ type: "keyboard", ...payload }, "keyboard", payload).catch(
+      () => {
+        // Input is dropped while the viewer is inactive or the control queue is full.
+      },
+    );
+  }
+
+  sendHover(payload: JsonRecord): void {
+    const live = this.liveChannel();
+    const channel =
+      live === this.reliableDataChannel
+        ? (this.movementDataChannel ?? live)
+        : live;
+    if (
+      !this.lifecycle.hasDemand() ||
+      this.activePointers.size > 0 ||
+      !channel ||
+      !isChannelOpen(channel) ||
+      channel.bufferedAmount >= maxBufferedLiveBytes
+    )
+      return;
+    try {
+      channel.send(
+        JSON.stringify({
+          ...payload,
+          id: this.nextRequestId(),
+          type: "touch",
+          action: "pointer",
+          pointerType: "mouse",
+          eventType: "move",
+          buttons: 0,
+        }),
+      );
+    } catch {
+      // A hover applies only to the live surface.
+    }
+  }
+
+  sendScroll(payload: JsonRecord): void {
+    const channel = this.liveChannel();
+    if (
+      !this.lifecycle.hasDemand() ||
+      !channel ||
+      channel.bufferedAmount >= maxBufferedLiveBytes
+    )
+      return;
+    try {
+      channel.send(JSON.stringify({ ...payload, type: "scroll" }));
+    } catch {
+      // Scroll deltas apply only to the live surface.
+    }
+  }
+
+  connect(): WebSocket | null {
+    this.connectRequested = true;
+    return this.connectControlWs();
+  }
+
+  useDataChannels(
+    reliable: RTCDataChannel,
+    movement?: RTCDataChannel,
+    onVideoReset?: (remainingMs: number) => void,
+    canControl = true,
+  ): void {
+    this.reliableDataChannel = reliable;
+    this.canControlRtc = canControl;
+    this.movementDataChannel = movement ?? null;
+    reliable.onmessage = (event) =>
+      this.readReply(
+        event.data,
+        undefined,
+        this.reliableDataChannel === reliable,
+        onVideoReset,
+      );
+    reliable.onclose = () => {
+      this.forgetClosedPointers(reliable);
+      if (this.reliableDataChannel === reliable) {
+        this.reliableDataChannel = null;
       }
-    },
-    sendScroll(payload) {
-      const channel = liveChannel();
-      if (
-        !lifecycle.hasDemand() ||
-        !channel ||
-        channel.bufferedAmount >= 16_384
-      )
-        return;
-      try {
-        channel.send(JSON.stringify({ ...payload, type: "scroll" }));
-      } catch {
-        // Scroll deltas apply only to the live surface.
-      }
-    },
-    connect() {
-      connectRequested = true;
-      return connectControlWs();
-    },
-    useDataChannels(
-      reliable,
-      movement,
-      onVideoReset,
-      canControl = true,
-    ) {
-      reliableDataChannel = reliable;
-      canControlRtc = canControl;
-      movementDataChannel = movement ?? null;
-      reliable.onmessage = (event) =>
-        readReply(
-          event.data,
-          undefined,
-          reliableDataChannel === reliable,
-          onVideoReset,
-        );
-      reliable.onclose = () => {
-        forgetClosedPointers(reliable);
-        if (reliableDataChannel === reliable) {
-          reliableDataChannel = null;
+    };
+    if (movement) {
+      movement.onclose = () => {
+        if (this.movementDataChannel === movement) {
+          this.movementDataChannel = null;
         }
       };
-      if (movement) {
-        movement.onclose = () => {
-          if (movementDataChannel === movement) {
-            movementDataChannel = null;
-          }
-        };
-      }
-    },
-    send,
+    }
+  }
+}
+
+export function createControlChannel(
+  options: ControlChannelOptions,
+): ControlChannel {
+  const channel = new ViewerControlChannel(options);
+  return {
+    canSendLiveInput: () => channel.canSendLiveInput(),
+    sendHover: (payload) => channel.sendHover(payload),
+    sendScroll: (payload) => channel.sendScroll(payload),
+    connect: () => channel.connect(),
+    useDataChannels: (reliable, movement, onVideoReset, canControl) =>
+      channel.useDataChannels(reliable, movement, onVideoReset, canControl),
+    send: (messagePayload, fallbackPath, fallbackPayload) =>
+      channel.send(messagePayload, fallbackPath, fallbackPayload),
   };
 }
 

@@ -8,7 +8,7 @@
     "build": "tsc -p tsconfig.build.json && node scripts/build-viewer.mjs",
     "dev": "./dev.sh",
     "format:check": "prettier --check \"src/**/*.ts\" \"scripts/**/*.mjs\"",
-    "lint": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint \"src/**/*.ts\"",
     "start": "node dist/main.js",
     "start:dev": "ts-node -r tsconfig-paths/register src/main.ts",
     "test": "pnpm test:bridge && node --test \"dist/**/*.spec.js\" \"scripts/*.test.mjs\"",
@@ -32,9 +32,15 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@eslint/js": "catalog:",
     "@types/node": "catalog:",
     "@types/ws": "catalog:",
+    "@typescript-eslint/eslint-plugin": "catalog:",
+    "@typescript-eslint/parser": "catalog:",
+    "eslint": "catalog:",
+    "eslint-config-prettier": "catalog:",
     "prettier": "catalog:",
+    "rolldown": "catalog:",
     "ts-node": "catalog:",
     "tsconfig-paths": "^4.2.0",
     "typescript": "catalog:"

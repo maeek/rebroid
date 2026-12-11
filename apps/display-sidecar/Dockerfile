@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:24-bookworm-slim AS builder
+FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS builder
 
 WORKDIR /workspace
 RUN corepack enable
@@ -19,9 +19,9 @@ COPY apps/display-sidecar/scripts ./scripts
 COPY apps/display-sidecar/src ./src
 RUN pnpm build
 
-FROM golang:1.27.4-bookworm AS webrtc-bridge
+FROM golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS webrtc-bridge
 
-RUN apt-get -o Acquire::Check-Date=false update \
+RUN apt-get update \
   && apt-get install -y --no-install-recommends libopus-dev \
   && rm -rf /var/lib/apt/lists/*
 
@@ -40,7 +40,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     -o /out/rebroid-opus-encoder ./cmd/opus-encoder \
   && /out/rebroid-opus-encoder < /dev/null
 
-FROM docker.io/library/eclipse-temurin:21-jdk-jammy AS android-input
+FROM docker.io/library/eclipse-temurin:21-jdk-jammy@sha256:d8f38a1b0dd10ea48bfdd161614157d29ef6154ca86371446dcd54cadcda8faf AS android-input
 
 ENV ANDROID_HOME=/opt/android-sdk
 ADD --checksum=sha256:0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0 https://dl.google.com/android/repository/platform-35_r02.zip /tmp/platform.zip
@@ -53,31 +53,20 @@ WORKDIR /src/android-input
 COPY apps/display-sidecar/android-input/FocusedTextInput.java apps/display-sidecar/android-input/build.sh ./
 RUN sh build.sh
 
-FROM node:24-bookworm-slim AS scrcpy-server
+FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS scrcpy-server
 
-ARG SCRCPY_VERSION=5.0.1
-ARG SCRCPY_LINUX_X86_64_SHA256=9f969d30cc574816077edecda65719c1c70b0aee1df1ba5fa00779ac07b8fd6e
-
-RUN apt-get -o Acquire::Check-Date=false update \
-  && apt-get install -y --no-install-recommends \
-  ca-certificates \
-  curl \
-  tar \
-  && rm -rf /var/lib/apt/lists/*
-
-RUN curl -fL --retry 3 --max-time 60 \
-  -o /tmp/scrcpy.tar.gz \
-  "https://github.com/Genymobile/scrcpy/releases/download/v${SCRCPY_VERSION}/scrcpy-linux-x86_64-v${SCRCPY_VERSION}.tar.gz" \
-  && echo "${SCRCPY_LINUX_X86_64_SHA256}  /tmp/scrcpy.tar.gz" | sha256sum -c - \
-  && mkdir -p /tmp/scrcpy \
+# Keep the version in step with SCRCPY_VERSION in the runtime stage.
+ADD --checksum=sha256:9f969d30cc574816077edecda65719c1c70b0aee1df1ba5fa00779ac07b8fd6e \
+  https://github.com/Genymobile/scrcpy/releases/download/v5.0.1/scrcpy-linux-x86_64-v5.0.1.tar.gz /tmp/scrcpy.tar.gz
+RUN mkdir -p /tmp/scrcpy \
   && tar -xzf /tmp/scrcpy.tar.gz -C /tmp/scrcpy --strip-components=1 \
   && test -f /tmp/scrcpy/scrcpy-server
 
-FROM node:24-bookworm-slim AS runtime
+FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS runtime
 
 ARG SCRCPY_VERSION=5.0.1
 
-RUN apt-get -o Acquire::Check-Date=false update \
+RUN apt-get update \
   && apt-get install -y --no-install-recommends \
   ca-certificates \
   libusb-1.0-0 \

@@ -9,7 +9,6 @@ interface ScrcpyStreamLivenessOptions {
 
 export class ScrcpyStreamLiveness {
   private firstKeyFrameTimer: NodeJS.Timeout | null = null;
-  private firstKeyFrameSeen = false;
   private stopped = false;
 
   constructor(private readonly options: ScrcpyStreamLivenessOptions) {}
@@ -35,7 +34,6 @@ export class ScrcpyStreamLiveness {
     }
 
     if (packet.keyFrame) {
-      this.firstKeyFrameSeen = true;
       this.clearFirstKeyFrameTimer();
     }
   }

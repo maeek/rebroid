@@ -67,7 +67,9 @@ export function setupMouseInput({
     const current = press;
     if (!current) return;
     press = null;
-    void send(current, phase).catch(() => undefined);
+    void send(current, phase).catch(() => {
+      // Input is dropped while the viewer is inactive or the control queue is full.
+    });
     if (target.hasPointerCapture(current.pointerId))
       target.releasePointerCapture(current.pointerId);
   };
@@ -105,7 +107,9 @@ export function setupMouseInput({
         return;
       }
       press.moved = false;
-      void send(press, "move").catch(() => undefined);
+      void send(press, "move").catch(() => {
+        // Input is dropped while the viewer is inactive or the control queue is full.
+      });
       return;
     }
     const point = hover;

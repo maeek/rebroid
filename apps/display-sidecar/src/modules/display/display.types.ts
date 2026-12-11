@@ -1,14 +1,9 @@
+import type { DisplaySessionStatus } from "@rebroid/core/android/display-session-status";
 import type {
   KeyboardControlPayload,
   ScrollControlPayload,
   TouchControlPayload,
 } from "../shared/display-control.types";
-
-export type DisplaySessionStatus =
-  | "created"
-  | "active"
-  | "released"
-  | "expired";
 
 export interface DisplaySession<Timestamp = number> {
   id: string;
@@ -52,8 +47,10 @@ export interface DisplaySurface {
   newDisplay?: DisplayNewDisplayConfig;
 }
 
-export interface PublicDisplaySession
-  extends Omit<DisplaySession<string>, "udid" | "ownerUserId" | "runtimeId"> {
+export interface PublicDisplaySession extends Omit<
+  DisplaySession<string>,
+  "udid" | "ownerUserId" | "runtimeId"
+> {
   surface: DisplaySurface;
   surfaces: DisplaySurface[];
   streamPath: string;

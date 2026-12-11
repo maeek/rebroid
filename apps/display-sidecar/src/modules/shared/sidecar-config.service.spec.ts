@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   parseSidecarEnvironment,
+  readSharedSecretFile,
   sharedSecretFileCandidates,
 } from "./sidecar-config.service";
 
@@ -47,4 +48,36 @@ test("display sidecar prefers the group-readable shared secret copy", () => {
   assert.deepEqual(sharedSecretFileCandidates(true, undefined), [
     "/run/rebroid-external-adb/broker-secret",
   ]);
+});
+
+test("shared secret lookup skips an existing but unreadable candidate", () => {
+  const files = new Map<string, string | Error>([
+    ["/root-only", Object.assign(new Error("denied"), { code: "EACCES" })],
+    ["/readable", "fixture-secret\n"],
+  ]);
+  const read = (path: string) => {
+    const value = files.get(path);
+    if (value instanceof Error) throw value;
+    if (value === undefined) throw new Error("missing");
+    return value;
+  };
+  const exists = (path: string) => files.has(path);
+
+  assert.equal(
+    readSharedSecretFile(
+      [undefined, "/missing", "/root-only", "/readable"],
+      read,
+      exists,
+    ),
+    "fixture-secret",
+  );
+  assert.equal(readSharedSecretFile(["/root-only"], read, exists), "");
+});
+
+test("shared secret lookup keeps an empty readable file while it is published", () => {
+  const read = (path: string) => (path === "/empty" ? "" : "later-secret");
+  assert.equal(
+    readSharedSecretFile(["/empty", "/other"], read, () => true),
+    "",
+  );
 });

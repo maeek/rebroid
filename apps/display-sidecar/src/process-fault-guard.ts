@@ -146,7 +146,9 @@ setInterval(() => {
   if (stalledMs < stallMs) return;
   try {
     writeSync(2, "[display-sidecar] event loop stalled for " + stalledMs + "ms; killing the process so it restarts\\n");
-  } catch {}
+  } catch {
+    // stderr is unavailable; restart the process anyway.
+  }
   process.kill(process.pid, signal);
 }, checkMs);
 `;

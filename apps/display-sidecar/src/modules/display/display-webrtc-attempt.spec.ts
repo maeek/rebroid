@@ -17,6 +17,12 @@ import type {
   WebrtcBridgeMessage,
 } from "./display-webrtc-bridge";
 
+const testNalHex = {
+  config: "000000016742c032da0280b7fe5c050505020000000168ce06e2",
+  idr: "00000001658884",
+  delta: "00000001418884",
+} as const;
+
 test("incompatible codec closes the peer and fences retired controls", async (t) => {
   const debug = t.mock.method(Logger.prototype, "debug", () => undefined);
   let onMessage: (message: WebrtcBridgeMessage) => void = () => {
@@ -228,14 +234,7 @@ test("a connected peer accepts the reset IDR after 2.85 seconds", async (t) => {
       timestampUs,
       config: kind === "config",
       keyFrame: kind === "idr",
-      data: Buffer.from(
-        kind === "config"
-          ? "000000016742c032da0280b7fe5c050505020000000168ce06e2"
-          : kind === "idr"
-            ? "00000001658884"
-            : "00000001418884",
-        "hex",
-      ),
+      data: Buffer.from(testNalHex[kind], "hex"),
     };
     if (watchdog.observe(packet)) source.setVideoReset();
     source.writeVideo(packet);
@@ -361,14 +360,7 @@ test("a connected peer handles bursts without RTCP feedback", async (t) => {
           timestampUs,
           config: kind === "config",
           keyFrame: kind === "idr",
-          data: Buffer.from(
-            kind === "config"
-              ? "000000016742c032da0280b7fe5c050505020000000168ce06e2"
-              : kind === "idr"
-                ? "00000001658884"
-                : "00000001418884",
-            "hex",
-          ),
+          data: Buffer.from(testNalHex[kind], "hex"),
         });
       };
       writeVideo(0n, "config");

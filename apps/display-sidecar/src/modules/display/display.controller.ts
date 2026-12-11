@@ -20,6 +20,7 @@ import {
   ApiQuery,
   ApiTags,
 } from "@nestjs/swagger";
+import { sidecarSecretHeader } from "@rebroid/core/access/headers";
 import { AdbService } from "../adb/adb.service";
 import { ScrcpyService } from "../scrcpy/scrcpy.service";
 import { SidecarAuthGuard } from "../shared/sidecar-auth.guard";
@@ -118,7 +119,7 @@ export class DisplayController {
       "Create or reuse an owner-scoped display session for an ADB target.",
   })
   @ApiHeader({
-    name: "x-rebroid-sidecar-secret",
+    name: sidecarSecretHeader,
     required: false,
     description: "Required when sidecar shared-secret auth is configured.",
   })
@@ -156,7 +157,7 @@ export class DisplayController {
   @ApiOperation({
     summary: "List display sessions known to this sidecar instance.",
   })
-  @ApiHeader({ name: "x-rebroid-sidecar-secret", required: false })
+  @ApiHeader({ name: sidecarSecretHeader, required: false })
   @ApiOkResponse({ type: DisplaySessionListResponseDto })
   listSessions() {
     return { items: this.sessions.list() };
@@ -167,7 +168,7 @@ export class DisplayController {
   @ApiOperation({
     summary: "List display session metadata for administration.",
   })
-  @ApiHeader({ name: "x-rebroid-sidecar-secret", required: false })
+  @ApiHeader({ name: sidecarSecretHeader, required: false })
   @ApiOkResponse({ type: DisplaySessionInventoryDto })
   listSessionInventory() {
     return { items: this.sessions.listInventory() };
@@ -179,7 +180,7 @@ export class DisplayController {
   @ApiOperation({
     summary: "Revoke display sessions owned by the supplied accounts.",
   })
-  @ApiHeader({ name: "x-rebroid-sidecar-secret", required: false })
+  @ApiHeader({ name: sidecarSecretHeader, required: false })
   @ApiBody({ type: RevokeDisplaySessionsDto })
   @ApiOkResponse({ type: DisplaySessionRevocationDto })
   revokeSessions(@Body() body: unknown) {
@@ -197,7 +198,7 @@ export class DisplayController {
   @UseGuards(SidecarAuthGuard)
   @Get("rebroid/display/sessions/:id")
   @ApiOperation({ summary: "Read one display session." })
-  @ApiHeader({ name: "x-rebroid-sidecar-secret", required: false })
+  @ApiHeader({ name: sidecarSecretHeader, required: false })
   @ApiParam({ name: "id", description: "Display session id." })
   @ApiOkResponse({ type: DisplaySessionDto })
   getSession(@Param("id") id: string) {
@@ -207,7 +208,7 @@ export class DisplayController {
   @UseGuards(SidecarAuthGuard)
   @Get("rebroid/display/sessions/:id/surfaces")
   @ApiOperation({ summary: "List display surfaces for one display session." })
-  @ApiHeader({ name: "x-rebroid-sidecar-secret", required: false })
+  @ApiHeader({ name: sidecarSecretHeader, required: false })
   @ApiParam({ name: "id", description: "Display session id." })
   @ApiOkResponse({ type: DisplaySurfaceListResponseDto })
   listSessionSurfaces(@Param("id") id: string) {
@@ -219,7 +220,7 @@ export class DisplayController {
   @ApiOperation({
     summary: "Create or reuse one experimental virtual display surface.",
   })
-  @ApiHeader({ name: "x-rebroid-sidecar-secret", required: false })
+  @ApiHeader({ name: sidecarSecretHeader, required: false })
   @ApiParam({ name: "id", description: "Parent display session id." })
   @ApiBody({ type: CreateDisplaySurfaceDto })
   @ApiOkResponse({ type: DisplaySessionResponseDto })
@@ -233,7 +234,7 @@ export class DisplayController {
   @UseGuards(SidecarAuthGuard)
   @Delete("rebroid/display/sessions/:id/surfaces/:surfaceId")
   @ApiOperation({ summary: "Release one virtual display surface." })
-  @ApiHeader({ name: "x-rebroid-sidecar-secret", required: false })
+  @ApiHeader({ name: sidecarSecretHeader, required: false })
   @ApiParam({ name: "id", description: "Parent display session id." })
   @ApiParam({ name: "surfaceId", description: "Display surface id." })
   @ApiOkResponse({ type: DisplaySessionDto })
@@ -253,7 +254,7 @@ export class DisplayController {
   @ApiOperation({
     summary: "Release a virtual surface for a specific application runtime.",
   })
-  @ApiHeader({ name: "x-rebroid-sidecar-secret", required: false })
+  @ApiHeader({ name: sidecarSecretHeader, required: false })
   @ApiParam({ name: "appId", description: "Application id." })
   @ApiParam({ name: "runtimeId", description: "Current runtime container id." })
   @ApiParam({
@@ -297,7 +298,7 @@ export class DisplayController {
   @UseGuards(SidecarAuthGuard)
   @Delete("rebroid/display/sessions/apps/:appId")
   @ApiOperation({ summary: "Release every display session for one app." })
-  @ApiHeader({ name: "x-rebroid-sidecar-secret", required: false })
+  @ApiHeader({ name: sidecarSecretHeader, required: false })
   @ApiParam({ name: "appId", description: "Application id." })
   @ApiOkResponse({ type: DisplaySessionListResponseDto })
   releaseAppSessions(@Param("appId") appId: string) {
@@ -312,7 +313,7 @@ export class DisplayController {
   @UseGuards(SidecarAuthGuard)
   @Delete("rebroid/display/sessions/:id")
   @ApiOperation({ summary: "Release one display session." })
-  @ApiHeader({ name: "x-rebroid-sidecar-secret", required: false })
+  @ApiHeader({ name: sidecarSecretHeader, required: false })
   @ApiParam({ name: "id", description: "Display session id." })
   @ApiOkResponse({ type: DisplaySessionDto })
   releaseSession(@Param("id") id: string) {
@@ -325,7 +326,7 @@ export class DisplayController {
   @UseGuards(SidecarAuthGuard)
   @Put("rebroid/display/sessions/:id/clipboard")
   @ApiOperation({ summary: "Set Android clipboard for a display session." })
-  @ApiHeader({ name: "x-rebroid-sidecar-secret", required: false })
+  @ApiHeader({ name: sidecarSecretHeader, required: false })
   @ApiParam({ name: "id", description: "Display session id." })
   @ApiBody({ type: DisplayClipboardDto })
   @ApiOkResponse({ type: DisplayClipboardResultDto })
@@ -351,7 +352,7 @@ export class DisplayController {
   @ApiOperation({
     summary: "Execute a viewer control action for a display session.",
   })
-  @ApiHeader({ name: "x-rebroid-sidecar-secret", required: false })
+  @ApiHeader({ name: sidecarSecretHeader, required: false })
   @ApiParam({ name: "id", description: "Display session id." })
   @ApiBody({ type: DisplayActionDto })
   @ApiOkResponse({ type: DisplayActionAcknowledgmentDto })
@@ -364,7 +365,7 @@ export class DisplayController {
   @ApiOperation({
     summary: "Read recent Android logcat output for a display session.",
   })
-  @ApiHeader({ name: "x-rebroid-sidecar-secret", required: false })
+  @ApiHeader({ name: sidecarSecretHeader, required: false })
   @ApiParam({ name: "id", description: "Display session id." })
   @ApiQuery({ name: "tail", required: false, example: 300 })
   @ApiOkResponse({ type: DisplayLogcatDto })

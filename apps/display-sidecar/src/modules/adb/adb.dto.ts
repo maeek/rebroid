@@ -1,4 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import {
+  screenOrientations,
+  type ScreenOrientation,
+} from "@rebroid/core/android/screen-orientation";
 
 export class AdbClipboardDto {
   @ApiPropertyOptional({ example: "Text copied from the host." })
@@ -72,11 +76,10 @@ export class AdbKeyDto {
 
 export class AdbRotateDisplayDto {
   @ApiProperty({
-    enum: ["portrait", "landscape", "reverse-portrait", "reverse-landscape"],
+    enum: screenOrientations,
     example: "landscape",
   })
-  orientation!:
-    "portrait" | "landscape" | "reverse-portrait" | "reverse-landscape";
+  orientation!: ScreenOrientation;
 }
 
 export class AdbShellDto {

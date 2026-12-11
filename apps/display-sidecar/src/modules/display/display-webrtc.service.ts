@@ -11,6 +11,7 @@ import { randomBytes } from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
 import { ScrcpyService } from "../scrcpy/scrcpy.service";
 import type { ScrcpyStreamOptions } from "../scrcpy/scrcpy.types";
+import { settleInBackground } from "../shared/fault-isolation";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
 import { SidecarFeatureService } from "../shared/sidecar-feature.service";
 import { DisplaySessionService } from "./display-session.service";
@@ -193,19 +194,25 @@ export class DisplayWebrtcService implements OnModuleDestroy {
     const available = new Promise<boolean>((resolve) => {
       const timer = setTimeout(() => resolve(false), peerRetirementTimeoutMs);
       timer.unref();
-      void released.then(() => {
-        clearTimeout(timer);
-        resolve(true);
-      });
+      settleInBackground(
+        "WebRTC peer retirement timer",
+        released.then(() => {
+          clearTimeout(timer);
+          resolve(true);
+        }),
+      );
     });
     const retirement = { available };
     entry.retirement = retirement;
-    void released.then(() => {
-      const current = this.active.get(key);
-      if (current?.retirement !== retirement) return;
-      current.retirement = undefined;
-      if (!current.attempt) this.active.delete(key);
-    });
+    settleInBackground(
+      "WebRTC peer retirement",
+      released.then(() => {
+        const current = this.active.get(key);
+        if (current?.retirement !== retirement) return;
+        current.retirement = undefined;
+        if (!current.attempt) this.active.delete(key);
+      }),
+    );
   }
 
   private sourceOptions(

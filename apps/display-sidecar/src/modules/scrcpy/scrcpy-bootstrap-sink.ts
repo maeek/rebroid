@@ -38,7 +38,9 @@ export class ScrcpyBootstrapSink implements ScrcpyMediaSink {
     this.closeListeners.add(listener);
   }
 
-  sendStatus(_payload: unknown): void {}
+  sendStatus(_payload: unknown): void {
+    // A bootstrap attempt has no viewer to report status to.
+  }
 
   writeVideo(
     _packet: ScrcpyPacket,

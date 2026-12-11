@@ -7,16 +7,31 @@ import {
 } from "@nestjs/common";
 import { OnGatewayConnection, WebSocketGateway } from "@nestjs/websockets";
 import { IncomingMessage } from "node:http";
-import { WebSocket } from "ws";
+import { WebSocket, type RawData } from "ws";
 import { createRelayMetricsSampler } from "./display-relay-metrics";
 import { QueuedScrcpyMediaSink } from "../scrcpy/scrcpy-media-sink";
 import { ScrcpyService } from "../scrcpy/scrcpy.service";
 import { DisplaySessionService } from "./display-session.service";
 import { DisplayViewerAccessService } from "./display-viewer-access.service";
 import type { ScrcpyStreamAttachment } from "../scrcpy/scrcpy.types";
+import type { DisplaySession } from "./display.types";
 import { resolveDisplayStreamProfile } from "./display-stream-profile";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
 import { closeReason } from "../shared/fault-isolation";
+
+interface BrowserWatermark {
+  generation: number;
+  receivedSequence?: number;
+  decodedSequence?: number;
+  presentedSequence?: number;
+}
+
+/** One viewer socket's media relay state. */
+interface ViewerStream {
+  sink: QueuedScrcpyMediaSink;
+  attachment: ScrcpyStreamAttachment | null;
+  watermark: BrowserWatermark | null;
+}
 
 @WebSocketGateway({
   path: "/rebroid/display/stream",
@@ -51,112 +66,22 @@ export class DisplayGateway implements OnGatewayConnection {
         maxFps: url.searchParams.get("maxFps"),
         bitrate: url.searchParams.get("bitrate"),
       });
-      let attachment: ScrcpyStreamAttachment | null = null;
-      // Allow one frame interval of buffered video at 30 fps before waiting for a flush.
-      const videoHighWaterBytes = Math.ceil(profile.bitrate / 8 / 30);
-      const sink = new QueuedScrcpyMediaSink({
-        allowShortVideoBursts: true,
-        allowClipboard: session.capabilities.includes("clipboard"),
-        isOpen: () => client.readyState === WebSocket.OPEN,
-        onClose: (listener) => client.once("close", listener),
-        writeStatus: (payload) => client.send(payload),
-        writeVideo: (payload) => {
-          const flushed = this.writeBinary(client, payload);
-          if (
-            client.bufferedAmount >= videoHighWaterBytes ||
-            client.readyState !== WebSocket.OPEN
-          ) {
-            return flushed;
-          }
-          // The socket accepted this frame. A delayed write callback alone
-          // should not turn an ADB packet burst into a congested video queue.
-          void flushed.catch(() => client.terminate());
-        },
-        writeAudio: (payload) => this.writeBinary(client, payload),
-        close: (code, reason) =>
-          client.close(
-            code,
-            reason === undefined ? undefined : closeReason(reason),
-          ),
-      });
-      let browserWatermark: {
-        generation: number;
-        receivedSequence?: number;
-        decodedSequence?: number;
-        presentedSequence?: number;
-      } | null = null;
-      client.on("message", (data, isBinary) => {
-        if (
-          isBinary ||
-          Array.isArray(data) ||
-          data.byteLength > 512 ||
-          !attachment
-        ) {
-          return;
-        }
-        try {
-          const message = JSON.parse(data.toString()) as Record<
-            string,
-            unknown
-          >;
-          if (
-            message.type === "video-resync-request" &&
-            typeof message.reason === "string" &&
-            message.reason.length <= 120 &&
-            Number.isInteger(message.generation)
-          ) {
-            attachment.requestVideoReset(
-              `websocket:${message.reason.slice(0, 100)}`,
-            );
-            return;
-          }
-          if (
-            message.type === "consumer-watermark" &&
-            Number.isInteger(message.generation) &&
-            this.isOptionalSequence(message.receivedSequence) &&
-            this.isOptionalSequence(message.decodedSequence) &&
-            this.isOptionalSequence(message.presentedSequence)
-          ) {
-            browserWatermark = {
-              generation: Number(message.generation),
-              receivedSequence: this.optionalSequence(message.receivedSequence),
-              decodedSequence: this.optionalSequence(message.decodedSequence),
-              presentedSequence: this.optionalSequence(
-                message.presentedSequence,
-              ),
-            };
-          }
-        } catch {
-          // Media sockets accept only the bounded resync control message.
-        }
-      });
-      const sampleRelayMetrics = createRelayMetricsSampler();
-      const queueMetricsTimer = setInterval(() => {
-        const snapshotAt = Date.now();
-        const snapshot = sink.snapshot();
-        sink.sendStatus({
-          type: "relay-metrics",
-          metrics: {
-            ...sampleRelayMetrics(snapshot, snapshotAt),
-            browserGeneration: browserWatermark?.generation,
-            browserReceivedSequence: browserWatermark?.receivedSequence,
-            browserDecodedSequence: browserWatermark?.decodedSequence,
-            browserPresentedSequence: browserWatermark?.presentedSequence,
-            browserPresentationLagFrames: this.sequenceLag(
-              snapshot.lastVideoSequence,
-              browserWatermark?.presentedSequence,
-            ),
-          },
-        });
-      }, 1_000);
-      queueMetricsTimer.unref?.();
+      const stream: ViewerStream = {
+        sink: this.createSink(client, session, profile.bitrate),
+        attachment: null,
+        watermark: null,
+      };
+      client.on("message", (data, isBinary) =>
+        this.handleViewerMessage(stream, data, isBinary),
+      );
+      const queueMetricsTimer = this.startRelayMetrics(stream);
       let stopWatching: (() => void) | undefined;
       try {
         stopWatching = admission.watch(() => {
           client.close(4404, "Display session not found.");
-          attachment?.detach("Viewer access revoked");
+          stream.attachment?.detach("Viewer access revoked");
         });
-        attachment = this.scrcpy.attachStream({
+        stream.attachment = this.scrcpy.attachStream({
           sessionId,
           udid: session.udid,
           ...(this.config?.externalAdbEnabled && {
@@ -164,7 +89,7 @@ export class DisplayGateway implements OnGatewayConnection {
               session.capabilities.includes("control") ||
               session.capabilities.includes("clipboard"),
           }),
-          sink,
+          sink: stream.sink,
           codec: "h264",
           displayId: session.displayId,
           newDisplay: session.newDisplay,
@@ -176,33 +101,146 @@ export class DisplayGateway implements OnGatewayConnection {
             this.sessions.touch(sessionId);
           },
         });
-        await attachment.closed;
+        await stream.attachment.closed;
       } finally {
         stopWatching?.();
         clearInterval(queueMetricsTimer);
-        attachment?.detach("WebSocket consumer closed");
-        if (!attachment) sink.dispose();
+        stream.attachment?.detach("WebSocket consumer closed");
+        if (!stream.attachment) stream.sink.dispose();
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.warn(`Display stream failed: ${message}`);
-      if (client.readyState === WebSocket.OPEN) {
-        let code = 1011;
-        if (error instanceof ConflictException) {
-          const response = error.getResponse();
-          if (
-            typeof response === "object" &&
-            "code" in response &&
-            response.code === "display_profile_in_use"
-          ) {
-            code = 4409;
-          }
+      this.closeAfterFailure(client, error);
+    }
+  }
+
+  private createSink(
+    client: WebSocket,
+    session: DisplaySession,
+    bitrate: number,
+  ) {
+    // Allow one frame interval of buffered video at 30 fps before waiting for a flush.
+    const videoHighWaterBytes = Math.ceil(bitrate / 8 / 30);
+    return new QueuedScrcpyMediaSink({
+      allowShortVideoBursts: true,
+      allowClipboard: session.capabilities.includes("clipboard"),
+      isOpen: () => client.readyState === WebSocket.OPEN,
+      onClose: (listener) => client.once("close", listener),
+      writeStatus: (payload) => client.send(payload),
+      writeVideo: (payload) => {
+        const flushed = this.writeBinary(client, payload);
+        if (
+          client.bufferedAmount >= videoHighWaterBytes ||
+          client.readyState !== WebSocket.OPEN
+        ) {
+          return flushed;
         }
-        if (error instanceof NotFoundException) code = 4404;
-        if (error instanceof UnauthorizedException) code = 1008;
-        client.close(code, closeReason(message));
+        // The socket accepted this frame. A delayed write callback alone
+        // should not turn an ADB packet burst into a congested video queue.
+        void flushed.catch(() => client.terminate());
+      },
+      writeAudio: (payload) => this.writeBinary(client, payload),
+      close: (code, reason) =>
+        client.close(
+          code,
+          reason === undefined ? undefined : closeReason(reason),
+        ),
+    });
+  }
+
+  /** Accepts only the bounded resync and watermark messages from the viewer. */
+  private handleViewerMessage(
+    stream: ViewerStream,
+    data: RawData,
+    isBinary: boolean,
+  ) {
+    const { attachment } = stream;
+    if (
+      isBinary ||
+      Array.isArray(data) ||
+      data.byteLength > 512 ||
+      !attachment
+    ) {
+      return;
+    }
+    try {
+      const message = JSON.parse(data.toString()) as Record<string, unknown>;
+      if (
+        message.type === "video-resync-request" &&
+        typeof message.reason === "string" &&
+        message.reason.length <= 120 &&
+        Number.isInteger(message.generation)
+      ) {
+        attachment.requestVideoReset(
+          `websocket:${message.reason.slice(0, 100)}`,
+        );
+        return;
+      }
+      if (
+        message.type === "consumer-watermark" &&
+        Number.isInteger(message.generation) &&
+        this.isOptionalSequence(message.receivedSequence) &&
+        this.isOptionalSequence(message.decodedSequence) &&
+        this.isOptionalSequence(message.presentedSequence)
+      ) {
+        stream.watermark = {
+          generation: Number(message.generation),
+          receivedSequence: this.optionalSequence(message.receivedSequence),
+          decodedSequence: this.optionalSequence(message.decodedSequence),
+          presentedSequence: this.optionalSequence(message.presentedSequence),
+        };
+      }
+    } catch {
+      // Media sockets accept only the bounded resync control message.
+    }
+  }
+
+  private startRelayMetrics(stream: ViewerStream) {
+    const { sink } = stream;
+    const sampleRelayMetrics = createRelayMetricsSampler();
+    const queueMetricsTimer = setInterval(() => {
+      const snapshotAt = Date.now();
+      const snapshot = sink.snapshot();
+      const watermark = stream.watermark;
+      sink.sendStatus({
+        type: "relay-metrics",
+        metrics: {
+          ...sampleRelayMetrics(snapshot, snapshotAt),
+          browserGeneration: watermark?.generation,
+          browserReceivedSequence: watermark?.receivedSequence,
+          browserDecodedSequence: watermark?.decodedSequence,
+          browserPresentedSequence: watermark?.presentedSequence,
+          browserPresentationLagFrames: this.sequenceLag(
+            snapshot.lastVideoSequence,
+            watermark?.presentedSequence,
+          ),
+        },
+      });
+    }, 1_000);
+    queueMetricsTimer.unref?.();
+    return queueMetricsTimer;
+  }
+
+  private closeAfterFailure(client: WebSocket, error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    this.logger.warn(`Display stream failed: ${message}`);
+    if (client.readyState !== WebSocket.OPEN) return;
+    client.close(this.failureCloseCode(error), closeReason(message));
+  }
+
+  private failureCloseCode(error: unknown) {
+    if (error instanceof NotFoundException) return 4404;
+    if (error instanceof UnauthorizedException) return 1008;
+    if (error instanceof ConflictException) {
+      const response = error.getResponse();
+      if (
+        typeof response === "object" &&
+        "code" in response &&
+        response.code === "display_profile_in_use"
+      ) {
+        return 4409;
       }
     }
+    return 1011;
   }
 
   private writeBinary(client: WebSocket, payload: Buffer): Promise<void> {

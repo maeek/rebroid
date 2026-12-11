@@ -6,7 +6,7 @@ import { DisplayViewerAccessService } from "./display-viewer-access.service";
 import type { DisplayControlRequest } from "./display.types";
 import { DisplayControlService } from "./display-control.service";
 import { displayControlError } from "./display-control-response";
-import { closeReason } from "../shared/fault-isolation";
+import { closeReason, settleInBackground } from "../shared/fault-isolation";
 
 @WebSocketGateway({ path: "/rebroid/display/control", maxPayload: 256 * 1024 })
 export class DisplayControlGateway implements OnGatewayConnection {
@@ -38,7 +38,10 @@ export class DisplayControlGateway implements OnGatewayConnection {
       });
       client.on("message", (raw) => {
         if (client.readyState === WebSocket.OPEN) {
-          void this.handleMessage(client, sessionId, raw, connection.signal);
+          settleInBackground(
+            "Display control message",
+            this.handleMessage(client, sessionId, raw, connection.signal),
+          );
         }
       });
       this.send(client, {
@@ -91,13 +94,7 @@ export class DisplayControlGateway implements OnGatewayConnection {
 
   private parseMessage(raw: RawData): DisplayControlRequest | null {
     try {
-      const text = Array.isArray(raw)
-        ? Buffer.concat(raw).toString("utf8")
-        : Buffer.isBuffer(raw)
-          ? raw.toString("utf8")
-          : raw instanceof ArrayBuffer
-            ? Buffer.from(raw).toString("utf8")
-            : Buffer.from(raw as Buffer).toString("utf8");
+      const text = rawDataText(raw);
       const parsed = JSON.parse(text) as unknown;
       if (!parsed || typeof parsed !== "object") {
         return null;
@@ -121,4 +118,10 @@ export class DisplayControlGateway implements OnGatewayConnection {
   private errorMessage(error: unknown) {
     return error instanceof Error ? error.message : String(error);
   }
+}
+
+function rawDataText(raw: RawData): string {
+  if (Array.isArray(raw)) return Buffer.concat(raw).toString("utf8");
+  if (Buffer.isBuffer(raw)) return raw.toString("utf8");
+  return Buffer.from(raw).toString("utf8");
 }

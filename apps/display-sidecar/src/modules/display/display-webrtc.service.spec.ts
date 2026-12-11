@@ -236,7 +236,7 @@ test("session release during source compatibility prevents capture launch", asyn
     service.onModuleDestroy();
     scrcpy.onModuleDestroy();
   });
-  scrcpy["collectCompatibilityProbe"] = async () => {
+  scrcpy["diagnostics"].collectCompatibilityProbe = async () => {
     started.resolve();
     await probe.promise;
     return null;

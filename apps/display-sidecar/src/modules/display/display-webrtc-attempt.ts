@@ -98,6 +98,20 @@ interface WebrtcAttemptOptions {
   onFinish: () => void;
 }
 
+/** State shared by the steps of one WebRTC negotiation. */
+interface WebrtcNegotiation {
+  bridge: WebrtcBridge;
+  bootstrap: ScrcpyVideoBootstrap;
+  sink: QueuedScrcpyMediaSink;
+  detachBootstrap: () => void;
+  declaredLevelSupportsRequestedRate: boolean;
+  audioDisabled: boolean;
+  answerReady: boolean;
+  connected: boolean;
+  attachment: ScrcpyStreamAttachment | null;
+  connectTimer: NodeJS.Timeout | undefined;
+}
+
 export class DisplayWebrtcAttempt {
   private readonly logger = new Logger(DisplayWebrtcAttempt.name);
   private readonly controller = new AbortController();
@@ -210,7 +224,7 @@ export class DisplayWebrtcAttempt {
     negotiatedProfile: string,
   ) {
     const { signal } = this.controller;
-    const { sessionId, audio, iceHost, maxFps, iceServers, sdp } = this.options;
+    const { iceServers } = this.options;
     signal.throwIfAborted();
     this.failureStage = "bridge_start_failed";
     const bridge = await this.options.launchBridge(signal, this.attemptId);
@@ -219,14 +233,85 @@ export class DisplayWebrtcAttempt {
       bridge.close();
       signal.throwIfAborted();
     }
-    let audioDisabled = !audio;
-    const disableAudio = (message = "Audio relay stopped.") => {
-      if (audioDisabled || signal.aborted) return;
-      audioDisabled = true;
-      bridge.stopAudio();
-      sink.sendStatus({ type: "audio-disabled", message });
+    // Everything from here to the offer runs synchronously, so an abort
+    // always finds the relay's cleanup listener registered.
+    const negotiation = this.createNegotiation(
+      bridge,
+      bootstrap,
+      detachBootstrap,
+      declaredLevelSupportsRequestedRate,
+    );
+    const answer = await this.exchangeOffer(negotiation, negotiatedProfile);
+    signal.throwIfAborted();
+
+    if (!bootstrap.isCurrent()) {
+      this.failureStage = "source_codec_changed";
+      throw new ServiceUnavailableException(
+        "The video codec generation changed during WebRTC negotiation.",
+      );
+    }
+    this.awaitPeerConnection(negotiation);
+    signal.throwIfAborted();
+
+    return {
+      transport: "webrtc" as const,
+      codec: "h264" as const,
+      sdp: answer,
+      iceServers,
+      profileLevelId: bootstrap.profileLevelId,
+      consumerAttemptId: this.attemptId,
     };
-    const sink = new QueuedScrcpyMediaSink({
+  }
+
+  /** Creates the media sink and registers the relay's cleanup on abort and bridge close. */
+  private createNegotiation(
+    bridge: WebrtcBridge,
+    bootstrap: ScrcpyVideoBootstrap,
+    detachBootstrap: () => void,
+    declaredLevelSupportsRequestedRate: boolean,
+  ) {
+    const { signal } = this.controller;
+    // The sink's callbacks read the negotiation, so it is assigned just below.
+    const negotiation = {
+      bridge,
+      bootstrap,
+      detachBootstrap,
+      declaredLevelSupportsRequestedRate,
+      audioDisabled: !this.options.audio,
+      answerReady: false,
+      connected: false,
+      attachment: null,
+      connectTimer: undefined,
+    } as WebrtcNegotiation;
+    const sink = this.createSink(negotiation);
+    negotiation.sink = sink;
+    const queueMetricsTimer = this.startRelayMetrics(sink);
+    signal.addEventListener(
+      "abort",
+      () => {
+        clearInterval(queueMetricsTimer);
+        clearTimeout(negotiation.connectTimer);
+        // Abort listeners run inside whatever callback stopped the attempt.
+        isolate("WebRTC consumer detach", () =>
+          negotiation.attachment?.detach("WebRTC consumer closed"),
+        );
+        isolate("WebRTC sink close", () => sink.close());
+      },
+      { once: true },
+    );
+    bridge.onClose(() => {
+      this.stop(
+        new ServiceUnavailableException("WebRTC bridge connection closed."),
+        "bridge_connection_closed",
+      );
+    });
+    return negotiation;
+  }
+
+  private createSink(negotiation: WebrtcNegotiation) {
+    const { signal } = this.controller;
+    const { bridge } = negotiation;
+    return new QueuedScrcpyMediaSink({
       allowShortVideoBursts: true,
       allowClipboard: this.options.allowClipboard,
       isOpen: () => bridge.isOpen(),
@@ -241,11 +326,11 @@ export class DisplayWebrtcAttempt {
       },
       writeVideo: (payload, reset) => bridge.writeVideo(payload, reset),
       writeAudio: async (payload) => {
-        if (audioDisabled) return;
+        if (negotiation.audioDisabled) return;
         try {
           await bridge.writeAudio(payload);
         } catch {
-          disableAudio();
+          this.disableAudio(negotiation);
         }
       },
       close: (code, reason) => {
@@ -253,8 +338,9 @@ export class DisplayWebrtcAttempt {
         bridge.close();
       },
     });
-    let attachment: ScrcpyStreamAttachment | null = null;
-    let connectTimer: NodeJS.Timeout | undefined;
+  }
+
+  private startRelayMetrics(sink: QueuedScrcpyMediaSink) {
     const sampleRelayMetrics = createRelayMetricsSampler();
     const queueMetricsTimer = setInterval(() => {
       const snapshotAt = Date.now();
@@ -268,65 +354,27 @@ export class DisplayWebrtcAttempt {
       });
     }, 1_000);
     queueMetricsTimer.unref?.();
-    signal.addEventListener(
-      "abort",
-      () => {
-        clearInterval(queueMetricsTimer);
-        clearTimeout(connectTimer);
-        // Abort listeners run inside whatever callback stopped the attempt.
-        isolate("WebRTC consumer detach", () =>
-          attachment?.detach("WebRTC consumer closed"),
-        );
-        isolate("WebRTC sink close", () => sink.close());
-      },
-      { once: true },
-    );
-    bridge.onClose(() => {
-      this.stop(
-        new ServiceUnavailableException("WebRTC bridge connection closed."),
-        "bridge_connection_closed",
-      );
-    });
+    return queueMetricsTimer;
+  }
 
-    let answerReady = false;
-    let connected = false;
-    const attachMedia = () => {
-      if (!answerReady || !connected || signal.aborted || attachment) return;
-      clearTimeout(connectTimer);
-      try {
-        attachment = bootstrap.attachMedia(sink);
-        if (!attachment) {
-          throw new ServiceUnavailableException(
-            "The video codec generation changed before WebRTC connected.",
-          );
-        }
-        this.sourceAttemptId = attachment.sourceAttemptId;
-        detachBootstrap();
-        this.logger.debug(
-          `[webrtc:${sessionId}:${this.attemptId}] media attached sourceAttemptId=${attachment.sourceAttemptId} consumerId=${attachment.consumerId}`,
-        );
-        sink.sendStatus({
-          type: "webrtc-profile",
-          consumerAttemptId: this.attemptId,
-          sourceAttemptId: attachment.sourceAttemptId,
-          profileLevelId: bootstrap.profileLevelId,
-          sdpFmtpLine: bootstrap.sdpFmtpLine,
-          width: bootstrap.width,
-          height: bootstrap.height,
-          actualEncoder: bootstrap.actualEncoder,
-          declaredLevelSupportsRequestedRate,
-        });
-        settleInBackground(
-          "WebRTC media consumer close",
-          attachment.closed.then(() => {
-            this.stop(undefined, "media_consumer_closed");
-          }),
-        );
-      } catch (error) {
-        this.stop(error, "source_attach_failed");
-      }
-    };
+  private disableAudio(
+    negotiation: WebrtcNegotiation,
+    message = "Audio relay stopped.",
+  ) {
+    if (negotiation.audioDisabled || this.controller.signal.aborted) return;
+    negotiation.audioDisabled = true;
+    negotiation.bridge.stopAudio();
+    negotiation.sink.sendStatus({ type: "audio-disabled", message });
+  }
 
+  /** Sends the offer and resolves with the bridge's answer SDP. */
+  private exchangeOffer(
+    negotiation: WebrtcNegotiation,
+    negotiatedProfile: string,
+  ): Promise<string> {
+    const { signal } = this.controller;
+    const { bridge, bootstrap } = negotiation;
+    const { sdp, iceHost, iceServers, maxFps, audio } = this.options;
     const offer: WebrtcBridgeOffer = {
       type: "offer",
       sdp,
@@ -341,7 +389,7 @@ export class DisplayWebrtcAttempt {
       h264ProfileLevelId: bootstrap.profileLevelId,
     };
     let answerTimeout: NodeJS.Timeout | undefined;
-    const answer = await awaitAttempt(
+    return awaitAttempt(
       new Promise<string>((resolve, reject) => {
         answerTimeout = setTimeout(
           () => reject(new Error("Timed out creating WebRTC answer.")),
@@ -356,81 +404,121 @@ export class DisplayWebrtcAttempt {
                 ? "bridge_command_queue_full"
                 : "bridge_input_closed",
             ),
-          onAudioFailure: () => disableAudio(),
-          onLog: (message) =>
-            this.logger.debug(
-              `[webrtc:${sessionId}:${this.attemptId}] ${message}`,
-            ),
-          onMessage: (message) => {
-            if (signal.aborted) return;
-            switch (message.type) {
-              case "viewer-retiring":
-                this.stop(undefined, message.message);
-                break;
-              case "control-unavailable":
-                this.controls.abort();
-                this.logger.debug(
-                  `[webrtc:${sessionId}:${this.attemptId}] event=control_unavailable reason=${message.message}`,
-                );
-                break;
-              case "answer":
-                resolve(message.sdp);
-                break;
-              case "state":
-                this.logger.debug(
-                  `[webrtc:${sessionId}:${this.attemptId}] ${message.state}`,
-                );
-                if (message.state === "connected") {
-                  connected = true;
-                  attachMedia();
-                }
-                break;
-              case "video-resync-request":
-                attachment?.requestVideoReset(
-                  `webrtc:${message.message?.slice(0, 80) || "pli"}`,
-                );
-                break;
-              case "audio-disabled":
-                disableAudio(message.message);
-                break;
-              default:
-                this.handleBridgeMessage(bridge, message);
-            }
-          },
+          onAudioFailure: () => this.disableAudio(negotiation),
+          onLog: (message) => this.logDebug(message),
+          onMessage: (message) =>
+            this.handleNegotiationMessage(negotiation, message, resolve),
         });
         bridge.sendOffer(offer);
       }),
       signal,
     ).finally(() => clearTimeout(answerTimeout));
-    signal.throwIfAborted();
+  }
 
-    if (!bootstrap.isCurrent()) {
-      this.failureStage = "source_codec_changed";
-      throw new ServiceUnavailableException(
-        "The video codec generation changed during WebRTC negotiation.",
-      );
+  private handleNegotiationMessage(
+    negotiation: WebrtcNegotiation,
+    message: WebrtcBridgeMessage,
+    resolveAnswer: (sdp: string) => void,
+  ) {
+    if (this.controller.signal.aborted) return;
+    switch (message.type) {
+      case "viewer-retiring":
+        this.stop(undefined, message.message);
+        break;
+      case "control-unavailable":
+        this.controls.abort();
+        this.logDebug(`event=control_unavailable reason=${message.message}`);
+        break;
+      case "answer":
+        resolveAnswer(message.sdp);
+        break;
+      case "state":
+        this.logDebug(message.state);
+        if (message.state === "connected") {
+          negotiation.connected = true;
+          this.attachMedia(negotiation);
+        }
+        break;
+      case "video-resync-request":
+        negotiation.attachment?.requestVideoReset(
+          `webrtc:${message.message?.slice(0, 80) || "pli"}`,
+        );
+        break;
+      case "audio-disabled":
+        this.disableAudio(negotiation, message.message);
+        break;
+      default:
+        this.handleBridgeMessage(negotiation.bridge, message);
     }
-    // The answer must reach the browser before its SRTP transport can accept
-    // the cached GOP. Keep the bootstrap consumer alive across that gap.
-    answerReady = true;
-    connectTimer = setTimeout(() => {
+  }
+
+  /**
+   * The answer must reach the browser before its SRTP transport can accept
+   * the cached GOP. Keep the bootstrap consumer alive across that gap.
+   */
+  private awaitPeerConnection(negotiation: WebrtcNegotiation) {
+    negotiation.answerReady = true;
+    negotiation.connectTimer = setTimeout(() => {
       this.stop(
         new ServiceUnavailableException("WebRTC peer did not connect."),
         "peer_connect_timeout",
       );
     }, connectTimeoutMs);
-    connectTimer.unref();
-    attachMedia();
-    signal.throwIfAborted();
+    negotiation.connectTimer.unref();
+    this.attachMedia(negotiation);
+  }
 
-    return {
-      transport: "webrtc" as const,
-      codec: "h264" as const,
-      sdp: answer,
-      iceServers,
-      profileLevelId: bootstrap.profileLevelId,
-      consumerAttemptId: this.attemptId,
-    };
+  /** Moves the viewer from the bootstrap consumer to live media once the peer connects. */
+  private attachMedia(negotiation: WebrtcNegotiation) {
+    if (
+      !negotiation.answerReady ||
+      !negotiation.connected ||
+      this.controller.signal.aborted ||
+      negotiation.attachment
+    )
+      return;
+    clearTimeout(negotiation.connectTimer);
+    const { bootstrap, sink } = negotiation;
+    try {
+      const attachment = bootstrap.attachMedia(sink);
+      negotiation.attachment = attachment;
+      if (!attachment) {
+        throw new ServiceUnavailableException(
+          "The video codec generation changed before WebRTC connected.",
+        );
+      }
+      this.sourceAttemptId = attachment.sourceAttemptId;
+      negotiation.detachBootstrap();
+      this.logDebug(
+        `media attached sourceAttemptId=${attachment.sourceAttemptId} consumerId=${attachment.consumerId}`,
+      );
+      sink.sendStatus({
+        type: "webrtc-profile",
+        consumerAttemptId: this.attemptId,
+        sourceAttemptId: attachment.sourceAttemptId,
+        profileLevelId: bootstrap.profileLevelId,
+        sdpFmtpLine: bootstrap.sdpFmtpLine,
+        width: bootstrap.width,
+        height: bootstrap.height,
+        actualEncoder: bootstrap.actualEncoder,
+        declaredLevelSupportsRequestedRate:
+          negotiation.declaredLevelSupportsRequestedRate,
+      });
+      settleInBackground(
+        "WebRTC media consumer close",
+        attachment.closed.then(() => {
+          this.stop(undefined, "media_consumer_closed");
+        }),
+      );
+    } catch (error) {
+      this.stop(error, "source_attach_failed");
+    }
+  }
+
+  private logDebug(message: string) {
+    this.logger.debug(
+      `[webrtc:${this.options.sessionId}:${this.attemptId}] ${message}`,
+    );
   }
 
   private handleBridgeMessage(
@@ -469,7 +557,9 @@ export class DisplayWebrtcAttempt {
         ) {
           void this.options
             .executeControl(pointer, this.controls.signal)
-            .catch(() => undefined);
+            .catch(() => {
+              // A failed move is superseded by the next one or by the release.
+            });
         }
         break;
       }

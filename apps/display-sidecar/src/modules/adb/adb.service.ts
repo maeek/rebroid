@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -7,7 +6,7 @@ import {
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hasCompleteUiHierarchy } from "@rebroid/core/android/ui-text";
+import type { ScreenOrientation } from "@rebroid/core/android/screen-orientation";
 import { type ViewerCommand } from "@rebroid/core/android/viewer-control";
 
 import {
@@ -17,42 +16,42 @@ import {
 } from "./adb-command-runner";
 import { inputAndroidText } from "./adb-focused-text-input";
 import {
-  clampDuration,
   keyboardCommand,
   quoteAdbShellArgument,
   touchCommand,
 } from "./adb-input";
+import {
+  androidKeyCode,
+  getDisplaySize,
+  rotateDisplayTo,
+  swipeArgs,
+  viewerAction,
+} from "./adb-device-controls";
+import { emptyAdbResult, type AdbShell } from "./adb-shell";
+import { dumpUiHierarchy } from "./adb-ui-dump";
 import type {
   KeyboardControlPayload,
   TouchControlPayload,
 } from "../shared/display-control.types";
 export type { AdbChildProcess } from "./adb-command-runner";
 
-interface UiDumpDiagnostics {
-  command: string;
-  compressed: boolean;
-  durationMs: number;
-  exitCode: number | null;
-  stdout: string;
-  stderr: string;
-  xmlBytes: number;
-  rawNodeCount: number;
+/** Records how long each named phase took, including phases that throw. */
+function phaseTimer<Phase extends string>(
+  timings: Record<Phase, number | null>,
+) {
+  const measure = async <T>(phase: Phase, run: () => Promise<T>) => {
+    const phaseStartedAt = performance.now();
+    try {
+      return await run();
+    } finally {
+      timings[phase] = Math.round(performance.now() - phaseStartedAt);
+    }
+  };
+  return { timings, measure };
 }
 
-const KEY_EVENTS: Partial<Record<ViewerCommand, string>> = {
-  back: "KEYCODE_BACK",
-  home: "KEYCODE_HOME",
-  recents: "KEYCODE_APP_SWITCH",
-  power: "KEYCODE_POWER",
-  wake: "KEYCODE_WAKEUP",
-  sleep: "KEYCODE_SLEEP",
-  "volume-up": "KEYCODE_VOLUME_UP",
-  "volume-down": "KEYCODE_VOLUME_DOWN",
-  mute: "KEYCODE_MUTE",
-};
-
 @Injectable()
-export class AdbService {
+export class AdbService implements AdbShell {
   private readonly logger = new Logger(AdbService.name);
 
   constructor(private readonly runner: AdbCommandRunner) {}
@@ -72,29 +71,21 @@ export class AdbService {
 
   async ensureViewerConnected(udid: string) {
     const startedAt = performance.now();
-    const timings = {
-      initialGetStateMs: null as number | null,
-      connectMs: null as number | null,
-      verificationGetStateMs: null as number | null,
-    };
-    const measure = async <T>(
-      phase: keyof typeof timings,
-      run: () => Promise<T>,
-    ): Promise<T> => {
-      const phaseStartedAt = performance.now();
-      try {
-        return await run();
-      } finally {
-        timings[phase] = Math.round(performance.now() - phaseStartedAt);
-      }
-    };
+    const { timings, measure } = phaseTimer({
+      initialGetStateMs: null,
+      connectMs: null,
+      verificationGetStateMs: null,
+    });
 
     let outcome: "reused" | "reconnected" | "failed" = "failed";
     try {
       // Bound the extra wait if the local ADB server does not answer promptly.
       const existing = await measure("initialGetStateMs", () =>
         this.getState(udid, 1_000),
-      ).catch(() => undefined);
+      ).catch(() => {
+        // An unanswered probe falls through to reconnecting below.
+        return undefined;
+      });
       if (existing?.stdout.trim() === "device") {
         outcome = "reused";
         return existing;
@@ -189,7 +180,12 @@ export class AdbService {
       await writeFile(source, Buffer.from(contentBase64, "base64"));
       return await this.pushFile(udid, source, target);
     } finally {
-      await rm(directory, { recursive: true, force: true }).catch(() => {});
+      await rm(directory, { recursive: true, force: true }).catch(
+        (error: unknown) =>
+          this.logger.warn(
+            `Could not remove ADB push staging directory: ${error instanceof Error ? error.message : String(error)}`,
+          ),
+      );
     }
   }
 
@@ -317,37 +313,18 @@ export class AdbService {
   }
 
   async viewerAction(udid: string, command: ViewerCommand) {
-    if (command === "rotate") {
-      return this.rotateDisplay(udid);
-    }
-
-    if (command === "expand-settings") {
-      return this.shell(udid, ["cmd", "statusbar", "expand-settings"]);
-    }
-
-    if (command === "collapse-panels") {
-      return this.shell(udid, ["cmd", "statusbar", "collapse"]);
-    }
-
-    const key = KEY_EVENTS[command];
-    if (!key) {
-      throw new InternalServerErrorException(
-        `Unsupported viewer command: ${command}`,
-      );
-    }
-
-    return this.shell(udid, ["input", "keyevent", key]);
+    return viewerAction(this, udid, command);
   }
 
   async keyboardEvent(udid: string, event: KeyboardControlPayload) {
     const args = keyboardCommand(event);
-    return args ? this.shell(udid, args, 5_000) : this.noop();
+    return args ? this.shell(udid, args, 5_000) : emptyAdbResult();
   }
 
   async touchEvent(udid: string, event: TouchControlPayload) {
-    const displaySize = await this.getDisplaySize(udid).catch(() => null);
+    const displaySize = await getDisplaySize(this, udid).catch(() => null);
     const args = touchCommand(event, displaySize);
-    return args ? this.shell(udid, args, 5_000) : this.noop();
+    return args ? this.shell(udid, args, 5_000) : emptyAdbResult();
   }
 
   async tap(udid: string, x: number, y: number, signal?: AbortSignal) {
@@ -369,19 +346,7 @@ export class AdbService {
       durationMs?: number;
     },
   ) {
-    return this.shell(
-      udid,
-      [
-        "input",
-        "swipe",
-        String(input.x1),
-        String(input.y1),
-        String(input.x2),
-        String(input.y2),
-        String(clampDuration(input.durationMs, 50, 5_000, 300)),
-      ],
-      10_000,
-    );
+    return this.shell(udid, swipeArgs(input), 10_000);
   }
 
   async inputText(udid: string, text: string, signal?: AbortSignal) {
@@ -389,50 +354,11 @@ export class AdbService {
   }
 
   async keyEvent(udid: string, key: string) {
-    const normalized =
-      typeof key === "string"
-        ? key
-            .trim()
-            .toUpperCase()
-            .replace(/^KEYCODE_/, "")
-        : "";
-    if (!/^[A-Z0-9_]{1,80}$/.test(normalized)) {
-      throw new BadRequestException("Invalid Android key code.");
-    }
-    return this.shell(
-      udid,
-      ["input", "keyevent", `KEYCODE_${normalized}`],
-      5_000,
-    );
+    return this.shell(udid, ["input", "keyevent", androidKeyCode(key)], 5_000);
   }
 
-  async rotateDisplayTo(
-    udid: string,
-    orientation:
-      "portrait" | "landscape" | "reverse-portrait" | "reverse-landscape",
-  ) {
-    const rotationByOrientation = {
-      portrait: "0",
-      landscape: "1",
-      "reverse-portrait": "2",
-      "reverse-landscape": "3",
-    } as const;
-    await this.shell(
-      udid,
-      ["settings", "put", "system", "accelerometer_rotation", "0"],
-      5_000,
-    );
-    return this.shell(
-      udid,
-      [
-        "settings",
-        "put",
-        "system",
-        "user_rotation",
-        rotationByOrientation[orientation],
-      ],
-      5_000,
-    );
+  async rotateDisplayTo(udid: string, orientation: ScreenOrientation) {
+    return rotateDisplayTo(this, udid, orientation);
   }
 
   async shellCommand(
@@ -451,183 +377,7 @@ export class AdbService {
   }
 
   async dumpUi(udid: string, signal?: AbortSignal) {
-    signal?.throwIfAborted();
-    const dumpPath = `/data/local/tmp/rebroid-window-${Date.now()}-${Math.random().toString(36).slice(2)}.xml`;
-    const attempts: UiDumpDiagnostics[] = [];
-    try {
-      for (const compressed of [false, true]) {
-        const attempt = await this.runUiDumpAttempt(
-          udid,
-          dumpPath,
-          compressed,
-          signal,
-        );
-        attempts.push(attempt.diagnostics);
-        if (attempt.xml) {
-          return {
-            status: "available" as const,
-            xml: attempt.xml,
-            diagnostics: attempt.diagnostics,
-            attempts,
-          };
-        }
-      }
-      return {
-        status: "failed" as const,
-        error: this.summarizeUiDumpFailure(attempts),
-        diagnostics: attempts.at(-1),
-        attempts,
-      };
-    } catch (error) {
-      signal?.throwIfAborted();
-      return {
-        status: "failed" as const,
-        error: `UI hierarchy dump failed: ${this.errorMessage(error)}`,
-        attempts,
-      };
-    } finally {
-      const cleanup = this.shell(udid, ["rm", "-f", dumpPath], 5_000).catch(
-        () => {},
-      );
-      if (!signal) await cleanup;
-    }
-  }
-
-  private async runUiDumpAttempt(
-    udid: string,
-    dumpPath: string,
-    compressed: boolean,
-    signal?: AbortSignal,
-  ): Promise<{ xml?: string; diagnostics: UiDumpDiagnostics }> {
-    const dumpArgs = [
-      "uiautomator",
-      "dump",
-      ...(compressed ? ["--compressed"] : []),
-      dumpPath,
-    ];
-    const command = dumpArgs.map(quoteAdbShellArgument).join(" ");
-    const started = Date.now();
-    await this.shellResult(udid, ["rm", "-f", dumpPath], 5_000, signal);
-    const dump = await this.shellResult(udid, dumpArgs, 10_000, signal);
-    let xml = "";
-    let catResult: AdbCommandResult | null = null;
-    if (dump.exitCode === 0) {
-      catResult = await this.shellResult(
-        udid,
-        ["cat", dumpPath],
-        10_000,
-        signal,
-      );
-      if (catResult.exitCode === 0) {
-        xml = catResult.stdout.trim();
-      }
-    }
-    const complete = hasCompleteUiHierarchy(xml);
-    const stderr = [
-      dump.stderr,
-      catResult?.stderr,
-      xml && !complete ? "Android returned an incomplete UI hierarchy." : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
-    const stdout = [
-      dump.stdout,
-      catResult?.stdout && !xml ? catResult.stdout : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
-    const diagnostics: UiDumpDiagnostics = {
-      command,
-      compressed,
-      durationMs: Date.now() - started,
-      exitCode:
-        dump.exitCode !== 0 ? dump.exitCode : (catResult?.exitCode ?? 0),
-      stdout: this.boundedExcerpt(stdout),
-      stderr: this.boundedExcerpt(stderr),
-      xmlBytes: Buffer.byteLength(xml),
-      rawNodeCount: this.countUiNodes(xml),
-    };
-    if (!complete) {
-      return { diagnostics };
-    }
-    return { xml, diagnostics };
-  }
-
-  private summarizeUiDumpFailure(attempts: UiDumpDiagnostics[]) {
-    const parts = attempts.map((attempt) => {
-      const mode = attempt.compressed ? "compressed" : "normal";
-      const detail =
-        attempt.stderr || attempt.stdout || `exit code ${attempt.exitCode}`;
-      return `${mode}: ${detail}`;
-    });
-    return `UI hierarchy dump failed. ${parts.join("; ")}`;
-  }
-
-  private countUiNodes(xml: string) {
-    return [...xml.matchAll(/<node\b/g)].length;
-  }
-
-  private boundedExcerpt(value: string, maxLength = 1_000) {
-    const normalized = value.replace(/\s+$/g, "");
-    if (normalized.length <= maxLength) {
-      return normalized;
-    }
-    return `${normalized.slice(0, maxLength)}...[truncated ${normalized.length - maxLength} chars]`;
-  }
-
-  private async rotateDisplay(udid: string) {
-    let nextRotation = "1";
-
-    try {
-      const current = await this.shell(
-        udid,
-        ["settings", "get", "system", "user_rotation"],
-        5_000,
-      );
-      const currentRotation = Number(current.stdout.trim());
-      nextRotation = String(
-        Number.isFinite(currentRotation) ? (currentRotation + 1) % 4 : 1,
-      );
-    } catch {
-      nextRotation = "1";
-    }
-
-    await this.shell(
-      udid,
-      ["settings", "put", "system", "accelerometer_rotation", "0"],
-      5_000,
-    );
-    return this.shell(
-      udid,
-      ["settings", "put", "system", "user_rotation", nextRotation],
-      5_000,
-    );
-  }
-
-  private async getDisplaySize(udid: string) {
-    const result = await this.shell(udid, ["wm", "size"], 5_000);
-    const matches = [...result.stdout.matchAll(/(\d+)x(\d+)/g)];
-    const match = matches[matches.length - 1];
-    if (!match) {
-      return null;
-    }
-
-    return {
-      width: Number(match[1]),
-      height: Number(match[2]),
-    };
-  }
-
-  private errorMessage(error: unknown) {
-    return error instanceof Error ? error.message : String(error);
-  }
-
-  private noop(): AdbCommandResult {
-    return {
-      stdout: "",
-      stderr: "",
-      exitCode: 0,
-    };
+    return dumpUiHierarchy(this, udid, signal);
   }
 
   private adb(

@@ -1,8 +1,9 @@
+import { settleMediaCall } from "./background.js";
 import { configuredStreamProfile, displayRequestPath } from "./config.js";
 import type {
   MediaWorkerMessage,
   ReconnectCause,
-} from "./display-media-worker.js";
+} from "./media-worker-protocol.js";
 import { MseVideoPlayer } from "./mse-video-player.js";
 import {
   emitViewerClipboard,
@@ -57,7 +58,7 @@ async function createAudioWorklet(): Promise<{
     ]);
     return { context, output, workerPort: channel.port2 };
   } catch (error) {
-    void context.close().catch(() => undefined);
+    settleMediaCall(context.close());
     throw error;
   }
 }
@@ -74,28 +75,122 @@ function websocketUrl(config: ViewerConfig): string {
   return `${protocol}//${location.host}${displayRequestPath("/rebroid/display/stream")}?${streamParams.toString()}`;
 }
 
-export function createDisplayStream({
-  config,
-  ui,
-  lifecycle,
-  presentation,
-}: DisplayStreamOptions): DisplayTransport {
-  let worker: Worker | null = null;
-  let workerReady = false;
-  let audioContext: AudioContext | null = null;
-  let audioOutput: GainNode | null = null;
-  let audioWasRunning = false;
-  let msePlayer: MseVideoPlayer | null = null;
-  let mseVideo: HTMLVideoElement | null = null;
-  let initialized = false;
-  let requested = false;
-  let active = lifecycle.hasDemand();
-  let demandEpoch = 0;
-  let terminal = false;
-  let connectAt: number | undefined;
-  let hasVisibleFrame = false;
+type MetricsMessage = Extract<MediaWorkerMessage, { type: "metrics" }>;
+type MseInitMessage = Extract<MediaWorkerMessage, { type: "mse-init" }>;
+type ReconnectingMessage = Extract<
+  MediaWorkerMessage,
+  { type: "reconnecting" }
+>;
 
-  const showAudioDisabled = (message?: unknown) => {
+function sequenceLag(
+  received: number | undefined,
+  presented: number | undefined,
+): number | undefined {
+  if (received === undefined || presented === undefined) return undefined;
+  return (received - presented) >>> 0;
+}
+
+class DisplayStream {
+  private worker: Worker | null = null;
+  private workerReady = false;
+  private audioContext: AudioContext | null = null;
+  private audioOutput: GainNode | null = null;
+  private audioWasRunning = false;
+  private msePlayer: MseVideoPlayer | null = null;
+  private mseVideo: HTMLVideoElement | null = null;
+  private initialized = false;
+  private requested = false;
+  private active: boolean;
+  private demandEpoch = 0;
+  private terminal = false;
+  private connectAt: number | undefined;
+  private hasVisibleFrame = false;
+  private readonly config: ViewerConfig;
+  private readonly ui: ViewerUi;
+  private readonly lifecycle: PageLifecycle;
+  private readonly presentation: ViewerPresentation | undefined;
+
+  constructor({ config, ui, lifecycle, presentation }: DisplayStreamOptions) {
+    this.config = config;
+    this.ui = ui;
+    this.lifecycle = lifecycle;
+    this.presentation = presentation;
+    this.active = lifecycle.hasDemand();
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
+    const stopWatchingPresentation = presentation?.onChange((compact) => {
+      if (this.audioOutput) this.audioOutput.gain.value = compact ? 0 : 1;
+      if (!compact) this.resumeAudio();
+    });
+    const stopWatchingDemand = lifecycle.onDemandChange((next) =>
+      this.changeDemand(next),
+    );
+    lifecycle.onClose(() => {
+      stopWatchingDemand();
+      stopWatchingPresentation?.();
+      document.removeEventListener("visibilitychange", this.onVisibilityChange);
+      window.removeEventListener("pointerdown", this.resumeAudio);
+      this.stopPermanently();
+    });
+  }
+
+  async connect(): Promise<void> {
+    this.requested = true;
+    await this.start().catch(this.handleStartupError);
+  }
+
+  scheduleReconnect(): void {
+    if (!this.active || this.terminal) return;
+    this.worker?.postMessage({
+      type: "reconnect",
+      cause: {
+        initiator: "main",
+        category: "socket",
+        generation: 0,
+        detail: "Display consumer requested reconnection.",
+      } satisfies ReconnectCause,
+    });
+  }
+
+  private readonly onVisibilityChange = () => {
+    this.worker?.postMessage({
+      type: "visibility",
+      visible: document.visibilityState === "visible",
+    });
+  };
+
+  private readonly resumeAudio = () => {
+    if (this.active && this.audioContext?.state === "suspended") {
+      settleMediaCall(this.audioContext.resume());
+    }
+  };
+
+  private changeDemand(next: boolean): void {
+    if (this.active === next || this.terminal) return;
+    this.active = next;
+    this.demandEpoch += 1;
+    if (this.workerReady) {
+      this.worker?.postMessage({
+        type: "demand",
+        active: this.active,
+        epoch: this.demandEpoch,
+      });
+    }
+    if (!this.active) {
+      if (this.msePlayer && this.mseVideo && this.hasVisibleFrame) {
+        this.ui.preserveVideoFrame(this.mseVideo);
+      }
+      this.closeMsePlayer();
+      this.audioWasRunning ||= this.audioContext?.state === "running";
+      settleMediaCall(this.audioContext?.suspend());
+    } else {
+      if (this.audioWasRunning) {
+        settleMediaCall(this.audioContext?.resume());
+      }
+      if (this.requested) void this.start().catch(this.handleStartupError);
+    }
+  }
+
+  private showAudioDisabled(message?: unknown): void {
     emitViewerStreamStatus({
       code: "audio-disabled",
       severity: "info",
@@ -106,16 +201,16 @@ export function createDisplayStream({
           : "Audio capture is disabled for this stream.",
       transport: "websocket",
     });
-  };
+  }
 
-  const handleStatus = (payload: Record<string, unknown>) => {
+  private handleStatus(payload: Record<string, unknown>): void {
     if (payload.type === "compatibility") {
       const status = statusFromCompatibility({
         mode: payload.mode,
         message: payload.message,
         diagnostic: payload.diagnostic,
         transport: "websocket",
-        hasVisibleFrame,
+        hasVisibleFrame: this.hasVisibleFrame,
       });
       if (status) {
         emitViewerStreamStatus(status);
@@ -123,19 +218,19 @@ export function createDisplayStream({
       return;
     }
     if (payload.type === "clipboard" && typeof payload.text === "string") {
-      if (presentation?.isCompact()) return;
+      if (this.presentation?.isCompact()) return;
       emitViewerClipboard(payload.text);
       return;
     }
     if (payload.type === "audio-disabled") {
-      showAudioDisabled(payload.message);
+      this.showAudioDisabled(payload.message);
       return;
     }
     if (payload.type === "reconnecting") {
       emitViewerStreamStatus({
         code: "reconnecting",
-        severity: hasVisibleFrame ? "info" : "warning",
-        blocking: !hasVisibleFrame,
+        severity: this.hasVisibleFrame ? "info" : "warning",
+        blocking: !this.hasVisibleFrame,
         message:
           typeof payload.message === "string"
             ? payload.message
@@ -143,358 +238,377 @@ export function createDisplayStream({
         transport: "websocket",
       });
     }
-  };
+  }
 
-  const handleWorkerMessage = (event: MessageEvent<MediaWorkerMessage>) => {
-    const message = event.data;
-    if (!active || terminal || message.demandEpoch !== demandEpoch) return;
-    if (message.type === "stream-requested") {
-      connectAt = message.at;
+  private handleMetrics(message: MetricsMessage): void {
+    if (!this.msePlayer) {
+      emitViewerStreamMetrics(message.metrics);
       return;
     }
-    if (message.type === "first-frame") {
-      emitViewerSessionReady("websocket", config.sessionId, connectAt);
-      closeMsePlayer();
-      hasVisibleFrame = true;
-      ui.showCanvas();
-      return;
-    }
-    if (message.type === "resolution") {
-      emitViewerSize(message.width, message.height);
-      return;
-    }
-    if (message.type === "status") {
-      handleStatus(message.payload);
-      return;
-    }
-    if (message.type === "metrics") {
-      if (!msePlayer) {
-        emitViewerStreamMetrics(message.metrics);
-        return;
-      }
-      const nativeMetrics = msePlayer.snapshot(
-        (message.metrics.sourceFps ?? 0) > 0,
-      );
-      const epoch = msePlayer.activeEpoch();
-      if (epoch !== null) {
-        worker?.postMessage({
-          type: "watermark",
-          epoch,
-          decodedSequence: nativeMetrics.highestDecodedSequence,
-          presentedSequence: nativeMetrics.highestPresentedSequence,
-          presentedTimestampUs: nativeMetrics.highestPresentedTimestampUs,
-        });
-      }
-      emitViewerStreamMetrics({
-        ...message.metrics,
-        ...nativeMetrics,
-        renderer: "firefox-mse",
-        decoderPreference: "native",
-        presentationSequenceLag:
-          message.metrics.highestReceivedSequence !== undefined &&
-          nativeMetrics.highestPresentedSequence !== undefined
-            ? (message.metrics.highestReceivedSequence -
-                nativeMetrics.highestPresentedSequence) >>>
-              0
-            : undefined,
-      });
-      return;
-    }
-    if (message.type === "mse-reset") {
-      msePlayer?.discardBefore(message.epoch);
-      return;
-    }
-    if (message.type === "mse-init") {
-      const video = mseVideo;
-      if (!video) return;
-      try {
-        if (hasVisibleFrame) {
-          ui.preserveVideoFrame(video);
-        }
-        msePlayer ??= createMsePlayer(video);
-        msePlayer.initialize(
-          message.codec,
-          message.segment,
-          message.sourcePtsOriginUs,
-          message.epoch,
-          { width: message.width, height: message.height },
-        );
-      } catch (error) {
-        closeMsePlayer();
-        worker?.postMessage({
-          type: "use-webcodecs-fallback",
-          epoch: message.epoch,
-        });
-        console.warn(
-          "Firefox native WebSocket playback is unavailable; using WebCodecs.",
-          error,
-        );
-      }
-      return;
-    }
-    if (message.type === "renderer-fallback") {
-      const heldPicture =
-        Boolean(msePlayer) && mseVideo && hasVisibleFrame
-          ? ui.preserveVideoFrame(mseVideo)
-          : false;
-      closeMsePlayer();
-      hasVisibleFrame = heldPicture;
-      console.warn(
-        "Firefox native WebSocket playback failed; using WebCodecs.",
-        message.reason,
-      );
-      return;
-    }
-    if (message.type === "mse-segment") {
-      msePlayer?.appendMedia(message);
-      return;
-    }
-    if (message.type === "reconnecting") {
-      console.warn("Display stream consumer reconnecting.", message.cause);
-      emitViewerStreamStatus({
-        code: "reconnecting",
-        severity: hasVisibleFrame ? "info" : "warning",
-        blocking: !hasVisibleFrame,
-        message: message.cause.detail,
-        sessionId: config.sessionId,
-        failureStage: message.cause.category,
-        closeCode: message.cause.closeCode,
-        transport: "websocket",
-      });
-      if (!hasVisibleFrame) {
-        ui.showStatus(
-          "Reconnecting…",
-          "Reconnecting live display",
-          "The app screen will resume when the connection returns.",
-        );
-      }
-      return;
-    }
-    if (message.type === "session-expired") {
-      stopPermanently();
-      emitViewerSessionExpired("websocket", config.sessionId);
-      ui.showFailure(
-        "The display session ended. Open the viewer again to continue.",
-      );
-      return;
-    }
-    showFailure(
-      message.message,
-      message.closeCode === 4409 ? "profile-conflict" : "playback",
-      message.closeCode,
+    const nativeMetrics = this.msePlayer.snapshot(
+      (message.metrics.sourceFps ?? 0) > 0,
     );
+    const epoch = this.msePlayer.activeEpoch();
+    if (epoch !== null) {
+      this.worker?.postMessage({
+        type: "watermark",
+        epoch,
+        decodedSequence: nativeMetrics.highestDecodedSequence,
+        presentedSequence: nativeMetrics.highestPresentedSequence,
+        presentedTimestampUs: nativeMetrics.highestPresentedTimestampUs,
+      });
+    }
+    emitViewerStreamMetrics({
+      ...message.metrics,
+      ...nativeMetrics,
+      renderer: "firefox-mse",
+      decoderPreference: "native",
+      presentationSequenceLag: sequenceLag(
+        message.metrics.highestReceivedSequence,
+        nativeMetrics.highestPresentedSequence,
+      ),
+    });
+  }
+
+  private handleMseInit(message: MseInitMessage): void {
+    const video = this.mseVideo;
+    if (!video) return;
+    try {
+      if (this.hasVisibleFrame) {
+        this.ui.preserveVideoFrame(video);
+      }
+      this.msePlayer ??= this.createMsePlayer(video);
+      this.msePlayer.initialize(
+        message.codec,
+        message.segment,
+        message.sourcePtsOriginUs,
+        message.epoch,
+        { width: message.width, height: message.height },
+      );
+    } catch (error) {
+      this.closeMsePlayer();
+      this.worker?.postMessage({
+        type: "use-webcodecs-fallback",
+        epoch: message.epoch,
+      });
+      console.warn(
+        "Firefox native WebSocket playback is unavailable; using WebCodecs.",
+        error,
+      );
+    }
+  }
+
+  private handleRendererFallback(reason: string): void {
+    const heldPicture =
+      Boolean(this.msePlayer) && this.mseVideo && this.hasVisibleFrame
+        ? this.ui.preserveVideoFrame(this.mseVideo)
+        : false;
+    this.closeMsePlayer();
+    this.hasVisibleFrame = heldPicture;
+    console.warn(
+      "Firefox native WebSocket playback failed; using WebCodecs.",
+      reason,
+    );
+  }
+
+  private handleReconnecting(message: ReconnectingMessage): void {
+    console.warn("Display stream consumer reconnecting.", message.cause);
+    emitViewerStreamStatus({
+      code: "reconnecting",
+      severity: this.hasVisibleFrame ? "info" : "warning",
+      blocking: !this.hasVisibleFrame,
+      message: message.cause.detail,
+      sessionId: this.config.sessionId,
+      failureStage: message.cause.category,
+      closeCode: message.cause.closeCode,
+      transport: "websocket",
+    });
+    if (!this.hasVisibleFrame) {
+      this.ui.showStatus(
+        "Reconnecting…",
+        "Reconnecting live display",
+        "The app screen will resume when the connection returns.",
+      );
+    }
+  }
+
+  private handleSessionExpired(): void {
+    this.stopPermanently();
+    emitViewerSessionExpired("websocket", this.config.sessionId);
+    this.ui.showFailure(
+      "The display session ended. Open the viewer again to continue.",
+    );
+  }
+
+  private handleFirstFrame(): void {
+    emitViewerSessionReady("websocket", this.config.sessionId, this.connectAt);
+    this.closeMsePlayer();
+    this.hasVisibleFrame = true;
+    this.ui.showCanvas();
+  }
+
+  private readonly handleWorkerMessage = (
+    event: MessageEvent<MediaWorkerMessage>,
+  ) => {
+    const message = event.data;
+    if (
+      !this.active ||
+      this.terminal ||
+      message.demandEpoch !== this.demandEpoch
+    )
+      return;
+    switch (message.type) {
+      case "stream-requested":
+        this.connectAt = message.at;
+        return;
+      case "first-frame":
+        this.handleFirstFrame();
+        return;
+      case "resolution":
+        emitViewerSize(message.width, message.height);
+        return;
+      case "status":
+        this.handleStatus(message.payload);
+        return;
+      case "metrics":
+        this.handleMetrics(message);
+        return;
+      case "mse-reset":
+        this.msePlayer?.discardBefore(message.epoch);
+        return;
+      case "mse-init":
+        this.handleMseInit(message);
+        return;
+      case "renderer-fallback":
+        this.handleRendererFallback(message.reason);
+        return;
+      case "mse-segment":
+        this.msePlayer?.appendMedia(message);
+        return;
+      case "reconnecting":
+        this.handleReconnecting(message);
+        return;
+      case "session-expired":
+        this.handleSessionExpired();
+        return;
+      case "fatal":
+        this.showFailure(
+          message.message,
+          message.closeCode === 4409 ? "profile-conflict" : "playback",
+          message.closeCode,
+        );
+        return;
+    }
   };
 
-  function createMsePlayer(video: HTMLVideoElement): MseVideoPlayer {
+  private createMsePlayer(video: HTMLVideoElement): MseVideoPlayer {
     const player = new MseVideoPlayer(
       video,
       (epoch, frame) => {
-        if (!active || msePlayer !== player || player.activeEpoch() !== epoch) {
+        if (
+          !this.active ||
+          this.msePlayer !== player ||
+          player.activeEpoch() !== epoch
+        ) {
           return;
         }
-        emitViewerSessionReady("websocket", config.sessionId, connectAt);
-        hasVisibleFrame = true;
-        ui.showVideo();
+        emitViewerSessionReady(
+          "websocket",
+          this.config.sessionId,
+          this.connectAt,
+        );
+        this.hasVisibleFrame = true;
+        this.ui.showVideo();
         emitViewerSize(frame.width, frame.height);
-        worker?.postMessage({ type: "mse-presented", epoch, ...frame });
+        this.worker?.postMessage({ type: "mse-presented", epoch, ...frame });
       },
       (reason, epoch) => {
-        if (active && msePlayer === player) {
-          worker?.postMessage({ type: "mse-resync", reason, epoch });
+        if (this.active && this.msePlayer === player) {
+          this.worker?.postMessage({ type: "mse-resync", reason, epoch });
         }
       },
     );
     return player;
   }
 
-  function closeMsePlayer(): void {
-    const previous = msePlayer;
-    msePlayer = null;
+  private closeMsePlayer(): void {
+    const previous = this.msePlayer;
+    this.msePlayer = null;
     previous?.close();
   }
 
-  function stopPermanently(): void {
-    terminal = true;
-    workerReady = false;
-    worker?.postMessage({ type: "close" });
-    worker = null;
-    void audioContext?.close().catch(() => undefined);
-    audioContext = null;
-    audioOutput = null;
-    closeMsePlayer();
-    mseVideo = null;
+  private stopPermanently(): void {
+    this.terminal = true;
+    this.workerReady = false;
+    this.worker?.postMessage({ type: "close" });
+    this.worker = null;
+    settleMediaCall(this.audioContext?.close());
+    this.audioContext = null;
+    this.audioOutput = null;
+    this.closeMsePlayer();
+    this.mseVideo = null;
   }
 
-  const onVisibilityChange = () => {
-    worker?.postMessage({
-      type: "visibility",
-      visible: document.visibilityState === "visible",
-    });
+  private readonly handleStartupError = (error: unknown): void => {
+    if (this.terminal) return;
+    this.showFailure(
+      error instanceof Error
+        ? error.message
+        : "The display media worker failed.",
+      "startup",
+    );
   };
-  document.addEventListener("visibilitychange", onVisibilityChange);
 
-  const resumeAudio = () => {
-    if (active && audioContext?.state === "suspended") {
-      void audioContext.resume().catch(() => undefined);
-    }
-  };
-  const stopWatchingPresentation = presentation?.onChange((compact) => {
-    if (audioOutput) audioOutput.gain.value = compact ? 0 : 1;
-    if (!compact) resumeAudio();
-  });
-
-  const stopWatchingDemand = lifecycle.onDemandChange((next) => {
-    if (active === next || terminal) return;
-    active = next;
-    demandEpoch += 1;
-    if (workerReady) {
-      worker?.postMessage({ type: "demand", active, epoch: demandEpoch });
-    }
-    if (!active) {
-      if (msePlayer && mseVideo && hasVisibleFrame) {
-        ui.preserveVideoFrame(mseVideo);
-      }
-      closeMsePlayer();
-      audioWasRunning ||= audioContext?.state === "running";
-      void audioContext?.suspend().catch(() => undefined);
-    } else {
-      if (audioWasRunning) {
-        void audioContext?.resume().catch(() => undefined);
-      }
-      if (requested) void start().catch(handleStartupError);
-    }
-  });
-
-  lifecycle.onClose(() => {
-    stopWatchingDemand();
-    stopWatchingPresentation?.();
-    document.removeEventListener("visibilitychange", onVisibilityChange);
-    window.removeEventListener("pointerdown", resumeAudio);
-    stopPermanently();
-  });
-
-  function handleStartupError(error: unknown): void {
-    if (terminal) return;
-    showFailure(error instanceof Error ? error.message : "The display media worker failed.", "startup");
-  }
-
-  function showFailure(message: string, failureStage: string, closeCode?: number) {
-    stopPermanently();
+  private showFailure(
+    message: string,
+    failureStage: string,
+    closeCode?: number,
+  ): void {
+    this.stopPermanently();
     emitViewerStreamStatus({
-      code: "stream-error", severity: "error", blocking: true, message,
-      sessionId: config.sessionId, failureStage, closeCode, transport: "websocket",
+      code: "stream-error",
+      severity: "error",
+      blocking: true,
+      message,
+      sessionId: this.config.sessionId,
+      failureStage,
+      closeCode,
+      transport: "websocket",
     });
-    ui.showFailure(message);
+    this.ui.showFailure(message);
   }
 
-  async function start(): Promise<void> {
-    if (initialized || !active || terminal || lifecycle.isClosing()) {
-      return;
+  private canStart(): boolean {
+    if (
+      this.initialized ||
+      !this.active ||
+      this.terminal ||
+      this.lifecycle.isClosing()
+    ) {
+      return false;
     }
-    if (!config.sessionId) {
-      ui.showFailure("Open the viewer again from the app page.");
-      return;
+    if (!this.config.sessionId) {
+      this.ui.showFailure("Open the viewer again from the app page.");
+      return false;
     }
-    const firefoxMse =
-      navigator.userAgent.includes("Firefox/") && "MediaSource" in window;
+    return true;
+  }
+
+  private hasPlaybackSupport(firefoxMse: boolean): boolean {
     const webCodecs = "VideoDecoder" in window && "EncodedVideoChunk" in window;
     if (
       !("Worker" in window) ||
       (!firefoxMse && !webCodecs) ||
       !("transferControlToOffscreen" in HTMLCanvasElement.prototype)
     ) {
-      ui.showFailure(
+      this.ui.showFailure(
         "WebSocket playback requires Worker, OffscreenCanvas, and either MediaSource or WebCodecs.",
       );
-      return;
+      return false;
     }
+    return true;
+  }
 
-    initialized = true;
-    ui.showStatus(
+  private startWorker(): Worker {
+    const worker = new Worker(
+      new URL("./display-media-worker.js", import.meta.url),
+      {
+        type: "module",
+        name: "rebroid-display-media",
+      },
+    );
+    this.worker = worker;
+    worker.addEventListener("message", this.handleWorkerMessage);
+    worker.addEventListener("error", (event) => {
+      this.handleStartupError(
+        new Error(event.message || "The display media worker failed."),
+      );
+    });
+    return worker;
+  }
+
+  // Returns the worklet port, undefined if audio is unavailable, or null
+  // after the viewer closed.
+  private async openAudio(): Promise<MessagePort | undefined | null> {
+    try {
+      const audio = await createAudioWorklet();
+      if (this.terminal || this.lifecycle.isClosing()) {
+        audio.workerPort.close();
+        settleMediaCall(audio.context.close());
+        return null;
+      }
+      this.audioContext = audio.context;
+      this.audioOutput = audio.output;
+      this.audioOutput.gain.value = this.presentation?.isCompact() ? 0 : 1;
+      if (!this.active) {
+        this.audioWasRunning = this.audioContext.state === "running";
+        settleMediaCall(this.audioContext.suspend());
+      }
+      return audio.workerPort;
+    } catch (error) {
+      if (this.active && !this.terminal) {
+        this.showAudioDisabled(
+          error instanceof Error ? error.message : undefined,
+        );
+      }
+      return undefined;
+    }
+  }
+
+  private async start(): Promise<void> {
+    if (!this.canStart()) return;
+    const firefoxMse =
+      navigator.userAgent.includes("Firefox/") && "MediaSource" in window;
+    if (!this.hasPlaybackSupport(firefoxMse)) return;
+
+    this.initialized = true;
+    this.ui.showStatus(
       "Waiting for the first frame…",
       "Waiting for the first frame",
       "The app screen will appear here.",
     );
-    worker = new Worker(new URL("./display-media-worker.js", import.meta.url), {
-      type: "module",
-      name: "rebroid-display-media",
-    });
-    worker.addEventListener("message", handleWorkerMessage);
-    worker.addEventListener("error", (event) => {
-      handleStartupError(
-        new Error(event.message || "The display media worker failed."),
-      );
-    });
+    this.startWorker();
     const canvas = document.getElementById("screen");
     if (!(canvas instanceof HTMLCanvasElement)) {
       throw new Error("Viewer canvas is missing.");
     }
     const video = document.getElementById("screen-video");
     if (firefoxMse && video instanceof HTMLVideoElement) {
-      mseVideo = video;
+      this.mseVideo = video;
     }
     const offscreen = canvas.transferControlToOffscreen();
     const transfer: Transferable[] = [offscreen];
-    let audioPort: MessagePort | undefined;
-    if (config.audio) {
-      try {
-        const audio = await createAudioWorklet();
-        if (terminal || lifecycle.isClosing()) {
-          audio.workerPort.close();
-          void audio.context.close().catch(() => undefined);
-          return;
-        }
-        audioContext = audio.context;
-        audioOutput = audio.output;
-        audioOutput.gain.value = presentation?.isCompact() ? 0 : 1;
-        if (!active) {
-          audioWasRunning = audioContext.state === "running";
-          void audioContext.suspend().catch(() => undefined);
-        }
-        audioPort = audio.workerPort;
-        transfer.push(audioPort);
-      } catch (error) {
-        if (active && !terminal) {
-          showAudioDisabled(error instanceof Error ? error.message : undefined);
-        }
-      }
-    }
-    if (!worker || terminal || lifecycle.isClosing()) return;
-    worker.postMessage(
+    // Startup stays synchronous without audio.
+    const audioPort = this.config.audio ? await this.openAudio() : undefined;
+    if (audioPort === null) return;
+    if (audioPort) transfer.push(audioPort);
+    if (!this.worker || this.terminal || this.lifecycle.isClosing()) return;
+    this.worker.postMessage(
       {
         type: "init",
-        url: websocketUrl(config),
+        url: websocketUrl(this.config),
         canvas: offscreen,
         audio: Boolean(audioPort),
         audioPort,
-        effectiveProfile: configuredStreamProfile(config, "websocket"),
+        effectiveProfile: configuredStreamProfile(this.config, "websocket"),
         renderer: firefoxMse ? "mse" : "webcodecs",
         visible: document.visibilityState === "visible",
-        demand: active,
-        demandEpoch,
+        demand: this.active,
+        demandEpoch: this.demandEpoch,
       },
       transfer,
     );
-    workerReady = true;
-    window.addEventListener("pointerdown", resumeAudio, { passive: true });
+    this.workerReady = true;
+    window.addEventListener("pointerdown", this.resumeAudio, { passive: true });
   }
+}
 
+export function createDisplayStream(
+  options: DisplayStreamOptions,
+): DisplayTransport {
+  const stream = new DisplayStream(options);
   return {
-    async connect() {
-      requested = true;
-      await start().catch(handleStartupError);
-    },
-    scheduleReconnect() {
-      if (!active || terminal) return;
-      worker?.postMessage({
-        type: "reconnect",
-        cause: {
-          initiator: "main",
-          category: "socket",
-          generation: 0,
-          detail: "Display consumer requested reconnection.",
-        } satisfies ReconnectCause,
-      });
-    },
+    connect: () => stream.connect(),
+    scheduleReconnect: () => stream.scheduleReconnect(),
   };
 }

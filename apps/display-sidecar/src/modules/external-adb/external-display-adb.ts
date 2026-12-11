@@ -79,7 +79,9 @@ export class ExternalDisplayAdb extends AdbService {
         target.socket,
         [`host-transport-id:${target.transportId}:killforward:tcp:${port}`],
         "status",
-      ).catch(() => undefined);
+      ).catch(() => {
+        // The attachment's ADB server may already be gone, taking the forward with it.
+      });
     };
     this.releaseForward.set(port, () =>
       target.signal.removeEventListener("abort", cleanup),

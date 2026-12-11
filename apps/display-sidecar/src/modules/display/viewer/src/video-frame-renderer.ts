@@ -29,7 +29,9 @@ class Canvas2dVideoFrameRenderer implements VideoFrameRenderer {
     this.context.drawImage(frame, 0, 0, width, height);
   }
 
-  close(): void {}
+  close(): void {
+    // The 2D canvas context holds no resources to release.
+  }
 }
 
 function compileShader(

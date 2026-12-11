@@ -7,64 +7,35 @@ import {
   Optional,
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { z } from "zod";
 import { ExternalAdbAttachments } from "../external-adb/external-adb-attachments";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
 import { SidecarFeatureService } from "../shared/sidecar-feature.service";
-import { isolate } from "../shared/fault-isolation";
+import {
+  activeSurfacesOf,
+  deadlineMs,
+  EXTERNAL_DESKTOP_SURFACE_ID,
+  isReusableFor,
+  isValidExternalCreate,
+  MAIN_SURFACE_ID,
+  normalizeCapabilities,
+  normalizeNewDisplay,
+  sameCapabilities,
+  toSurface,
+  validDisplayId,
+} from "./display-session-shape";
+import { DisplaySessionStore } from "./display-session-store";
 import {
   CreateDisplaySessionBody,
   CreateDisplaySurfaceBody,
-  DisplayNewDisplayConfig,
   DisplaySession,
-  DisplaySurface,
   PublicDisplaySession,
 } from "./display.types";
 
-const MAIN_SURFACE_ID = "main";
 const VIRTUAL_SURFACE_LIMIT = 1;
-const DEFAULT_VIRTUAL_DISPLAY: DisplayNewDisplayConfig = {
-  width: 1280,
-  height: 720,
-  dpi: 160,
-};
-const DEFAULT_DISPLAY_CAPABILITIES = [
-  "video",
-  "audio",
-  "control",
-  "clipboard",
-  "files",
-  "screenshot",
-  "diagnostics",
-] as const;
-// External devices stream one surface: the phone screen or, when the verified
-// attachment supports it, a headless desktop such as Samsung DeX.
-const EXTERNAL_DESKTOP_SURFACE_ID = "desktop";
-const externalDesktopDisplay = z.strictObject({
-  width: z.number().int().min(640).max(3840),
-  height: z.number().int().min(480).max(2160),
-  dpi: z.number().int().min(120).max(640),
-});
-const externalCapability = z.enum([
-  "video",
-  "audio",
-  "control",
-  "clipboard",
-  "screenshot",
-]);
-
-function deadlineMs(now: number, seconds: number): number {
-  const deadline = new Date(now + seconds * 1000).getTime();
-  if (!Number.isFinite(deadline)) throw new RangeError("Invalid time value");
-  return deadline;
-}
 
 @Injectable()
 export class DisplaySessionService {
-  // Every stored expiry is at or after this time. Renewals may leave it early.
-  private nextExpiryCheck = Infinity;
-  private readonly sessions = new Map<string, DisplaySession>();
-  private readonly closeListeners = new Set<(sessionId: string) => void>();
+  private readonly sessions = new DisplaySessionStore();
 
   constructor(
     private readonly config: SidecarConfigService,
@@ -76,38 +47,9 @@ export class DisplaySessionService {
     if (!body.udid?.trim()) {
       throw new BadRequestException("udid is required.");
     }
-    if (this.config.externalAdbEnabled) {
-      if (
-        !body.appId ||
-        !z.uuid().safeParse(body.appId).success ||
-        !body.ownerUserId ||
-        body.ownerUserId.length > 200 ||
-        body.runtimeId !== body.udid ||
-        !this.validExternalSurface(body) ||
-        body.displayId !== undefined ||
-        (body.surfaceKind && body.surfaceKind !== "main") ||
-        !Array.isArray(body.capabilities) ||
-        !body.capabilities.includes("video") ||
-        !body.capabilities.every(
-          (capability) => externalCapability.safeParse(capability).success,
-        )
-      ) {
-        throw new BadRequestException(
-          "A verified external main display target is required.",
-        );
-      }
-      const target = this.attachments!.requireVerified(body.udid, body.appId);
-      if (
-        body.surfaceId === EXTERNAL_DESKTOP_SURFACE_ID &&
-        !target.virtualDisplays
-      ) {
-        throw new ConflictException(
-          "This device cannot start a second display.",
-        );
-      }
-    }
+    if (this.config.externalAdbEnabled) this.assertExternalTarget(body);
 
-    this.purgeInactiveSessions();
+    this.sessions.purge();
     const reusable = this.findReusable(body);
     if (reusable) {
       this.extend(reusable);
@@ -125,9 +67,30 @@ export class DisplaySessionService {
       );
     }
 
+    const session = this.newSession(body);
+    this.sessions.add(session);
+    return this.toPublic(session);
+  }
+
+  private assertExternalTarget(body: CreateDisplaySessionBody) {
+    if (!isValidExternalCreate(body)) {
+      throw new BadRequestException(
+        "A verified external main display target is required.",
+      );
+    }
+    const target = this.attachments!.requireVerified(body.udid, body.appId);
+    if (
+      body.surfaceId === EXTERNAL_DESKTOP_SURFACE_ID &&
+      !target.virtualDisplays
+    ) {
+      throw new ConflictException("This device cannot start a second display.");
+    }
+  }
+
+  private newSession(body: CreateDisplaySessionBody): DisplaySession {
     const now = Date.now();
     const ttlSeconds = body.ttlSeconds ?? this.config.sessionTtlSeconds;
-    const session: DisplaySession = {
+    return {
       id: randomUUID(),
       appId: body.appId,
       runtimeId: body.runtimeId,
@@ -138,19 +101,15 @@ export class DisplaySessionService {
       displayName:
         body.displayName ??
         (body.surfaceKind === "virtual" ? "Virtual display" : "Main display"),
-      displayId: this.validDisplayId(body.displayId),
+      displayId: validDisplayId(body.displayId),
       newDisplay: body.newDisplay,
       status: "created",
       createdAt: new Date(now).toISOString(),
       lastActivityAt: now,
       expiresAt: deadlineMs(now, ttlSeconds),
       maxExpiresAt: deadlineMs(now, this.config.sessionMaxLifetimeSeconds),
-      capabilities: this.normalizeCapabilities(body.capabilities),
+      capabilities: normalizeCapabilities(body.capabilities),
     };
-
-    this.sessions.set(session.id, session);
-    this.nextExpiryCheck = Math.min(this.nextExpiryCheck, session.expiresAt);
-    return this.toPublic(session);
   }
 
   createVirtualSurface(
@@ -168,18 +127,18 @@ export class DisplaySessionService {
       );
     }
 
-    const existing = [...this.sessions.values()].filter(
-      (session) =>
-        session.appId === parent.appId &&
-        session.runtimeId === parent.runtimeId &&
-        session.udid === parent.udid &&
-        session.ownerUserId === parent.ownerUserId &&
-        session.surfaceKind === "virtual",
-    );
+    const existing = this.sessions
+      .values()
+      .filter(
+        (session) =>
+          session.appId === parent.appId &&
+          session.runtimeId === parent.runtimeId &&
+          session.udid === parent.udid &&
+          session.ownerUserId === parent.ownerUserId &&
+          session.surfaceKind === "virtual",
+      );
     if (existing.length >= VIRTUAL_SURFACE_LIMIT) {
-      if (
-        !this.sameCapabilities(existing[0].capabilities, parent.capabilities)
-      ) {
+      if (!sameCapabilities(existing[0].capabilities, parent.capabilities)) {
         throw new ConflictException(
           "Close the existing virtual display before changing its capabilities.",
         );
@@ -197,18 +156,18 @@ export class DisplaySessionService {
       surfaceId: `virtual-${randomUUID()}`,
       surfaceKind: "virtual",
       displayName: body.name?.trim() || "Virtual display",
-      newDisplay: this.normalizeNewDisplay(body),
+      newDisplay: normalizeNewDisplay(body),
     });
   }
 
   list(): PublicDisplaySession[] {
-    this.purgeInactiveSessions();
-    return [...this.sessions.values()].map((session) => this.toPublic(session));
+    this.sessions.purge();
+    return this.sessions.values().map((session) => this.toPublic(session));
   }
 
   listInventory() {
-    this.purgeInactiveSessions();
-    return [...this.sessions.values()].map((session) => ({
+    this.sessions.purge();
+    return this.sessions.values().map((session) => ({
       id: session.id,
       appId: session.appId,
       ...(this.config.externalAdbEnabled && { runtimeId: session.runtimeId }),
@@ -222,21 +181,23 @@ export class DisplaySessionService {
   }
 
   releaseForOwners(ownerUserIds: readonly string[]): number {
-    this.purgeInactiveSessions();
+    this.sessions.purge();
     const owners = new Set(ownerUserIds);
-    const released = [...this.sessions.values()].filter(
-      (session) => session.ownerUserId && owners.has(session.ownerUserId),
-    );
+    const released = this.sessions
+      .values()
+      .filter(
+        (session) => session.ownerUserId && owners.has(session.ownerUserId),
+      );
     for (const session of released) {
       session.status = "released";
       this.sessions.delete(session.id);
     }
-    for (const session of released) this.notifyClosed(session.id);
+    for (const session of released) this.sessions.notifyClosed(session.id);
     return released.length;
   }
 
   releaseForAttachment(attachmentId: string) {
-    for (const session of this.sessions.values()) {
+    for (const session of this.sessions.live()) {
       if (session.runtimeId === attachmentId) this.release(session.id);
     }
   }
@@ -254,7 +215,7 @@ export class DisplaySessionService {
   }
 
   find(id: string): DisplaySession | undefined {
-    this.purgeInactiveSessions();
+    this.sessions.purge();
     return this.sessions.get(id);
   }
 
@@ -263,15 +224,13 @@ export class DisplaySessionService {
   }
 
   touch(id: string) {
-    const now = Date.now();
-    if (now >= this.nextExpiryCheck) this.purgeInactiveSessions(now);
+    this.sessions.purgeIfDue(Date.now());
     const session = this.sessions.get(id);
     if (session) this.extend(session);
   }
 
   onClosed(listener: (sessionId: string) => void): () => void {
-    this.closeListeners.add(listener);
-    return () => this.closeListeners.delete(listener);
+    return this.sessions.onClosed(listener);
   }
 
   release(id: string): PublicDisplaySession {
@@ -280,12 +239,13 @@ export class DisplaySessionService {
     session.lastActivityAt = Date.now();
     const released = this.toPublic(session);
     this.sessions.delete(id);
-    this.notifyClosed(id);
+    this.sessions.notifyClosed(id);
     return released;
   }
 
   releaseForApp(appId: string): PublicDisplaySession[] {
-    const released = [...this.sessions.values()]
+    const released = this.sessions
+      .values()
       .filter((session) => session.appId === appId)
       .map((session) => {
         session.status = "released";
@@ -294,7 +254,7 @@ export class DisplaySessionService {
       });
     for (const session of released) {
       this.sessions.delete(session.id);
-      this.notifyClosed(session.id);
+      this.sessions.notifyClosed(session.id);
     }
     return released;
   }
@@ -319,7 +279,7 @@ export class DisplaySessionService {
     surfaceId: string,
     ownerUserId?: string,
   ): PublicDisplaySession {
-    this.purgeInactiveSessions();
+    this.sessions.purge();
     const matchesRuntime = (session: DisplaySession) =>
       session.appId === appId &&
       session.runtimeId === runtimeId &&
@@ -328,10 +288,12 @@ export class DisplaySessionService {
     const surface =
       direct && matchesRuntime(direct)
         ? direct
-        : [...this.sessions.values()].find(
-            (session) =>
-              session.surfaceId === surfaceId && matchesRuntime(session),
-          );
+        : this.sessions
+            .values()
+            .find(
+              (session) =>
+                session.surfaceId === surfaceId && matchesRuntime(session),
+            );
     if (!surface) throw new NotFoundException("Display surface not found.");
     return this.closeVirtualSurface(surface);
   }
@@ -345,7 +307,7 @@ export class DisplaySessionService {
     surface.lastActivityAt = Date.now();
     this.sessions.delete(surface.id);
     const released = this.toPublic(surface);
-    this.notifyClosed(surface.id);
+    this.sessions.notifyClosed(surface.id);
     return released;
   }
 
@@ -358,7 +320,7 @@ export class DisplaySessionService {
 
   assertCapability(session: DisplaySession, capability: string) {
     this.assertCurrentAttachment(session);
-    const normalized = this.normalizeCapability(capability);
+    const normalized = capability.trim();
     if (!session.capabilities.includes(normalized)) {
       throw new BadRequestException({
         statusCode: 400,
@@ -376,7 +338,7 @@ export class DisplaySessionService {
   }
 
   toPublic(session: DisplaySession): PublicDisplaySession {
-    const surface = this.toSurface(session);
+    const surface = toSurface(session, this.config.externalAdbEnabled);
     return {
       id: session.id,
       appId: session.appId,
@@ -393,7 +355,7 @@ export class DisplaySessionService {
       capabilities: session.capabilities,
       surface,
       surfaces: this.findActiveSurfaces(session).map((item) =>
-        this.toSurface(item),
+        toSurface(item, this.config.externalAdbEnabled),
       ),
       streamPath: surface.streamPath,
       viewerPath: surface.viewerPath,
@@ -401,167 +363,20 @@ export class DisplaySessionService {
     };
   }
 
-  private validExternalSurface(body: CreateDisplaySessionBody) {
-    if (body.surfaceId === EXTERNAL_DESKTOP_SURFACE_ID) {
-      return externalDesktopDisplay.safeParse(body.newDisplay).success;
-    }
-    return (
-      !body.newDisplay &&
-      (body.surfaceId === undefined || body.surfaceId === MAIN_SURFACE_ID)
-    );
-  }
-
   private findReusable(body: CreateDisplaySessionBody) {
     const now = Date.now();
-    const capabilities = this.normalizeCapabilities(body.capabilities);
-    return [...this.sessions.values()].find((session) => {
-      if (session.status === "released" || session.status === "expired") {
-        return false;
-      }
-      if (session.expiresAt <= now) {
-        return false;
-      }
-      return (
-        session.udid === body.udid &&
-        session.appId === body.appId &&
-        session.runtimeId === body.runtimeId &&
-        session.ownerUserId === body.ownerUserId &&
-        session.surfaceKind === (body.surfaceKind ?? "main") &&
-        session.surfaceId === (body.surfaceId ?? MAIN_SURFACE_ID) &&
-        this.sameCapabilities(session.capabilities, capabilities)
-      );
-    });
-  }
-
-  private sameCapabilities(left: string[], right: string[]) {
-    const normalizedLeft = this.normalizeCapabilities(left);
-    const normalizedRight = this.normalizeCapabilities(right);
-    return (
-      normalizedLeft.length === normalizedRight.length &&
-      normalizedLeft.every((capability) => normalizedRight.includes(capability))
-    );
-  }
-
-  private normalizeCapabilities(capabilities?: string[]) {
-    const normalized = (capabilities ?? [...DEFAULT_DISPLAY_CAPABILITIES])
-      .map((capability) => capability.trim())
-      .filter(Boolean);
-    return [...new Set(normalized)];
-  }
-
-  private normalizeCapability(capability: string) {
-    return capability.trim();
-  }
-
-  private purgeInactiveSessions(now = Date.now()) {
-    this.nextExpiryCheck = Infinity;
-    for (const [id, session] of this.sessions) {
-      if (session.status === "released" || session.expiresAt <= now) {
-        session.status = "expired";
-        this.sessions.delete(id);
-        // A close listener can reenter touch before the rest of the map is checked.
-        this.nextExpiryCheck = -Infinity;
-        this.notifyClosed(id);
-      } else {
-        this.nextExpiryCheck = Math.min(
-          this.nextExpiryCheck,
-          session.expiresAt,
-        );
-      }
-    }
-  }
-
-  private notifyClosed(sessionId: string): void {
-    // Close listeners stop streams for this session. They also run from socket data callbacks via
-    // touch(), so a failure must not escape or skip the other listeners.
-    for (const listener of this.closeListeners) {
-      isolate(`display session ${sessionId} close listener`, () =>
-        listener(sessionId),
-      );
-    }
+    const capabilities = normalizeCapabilities(body.capabilities);
+    return this.sessions
+      .values()
+      .find((session) => isReusableFor(session, body, capabilities, now));
   }
 
   private findActiveSurfaces(session: DisplaySession) {
-    this.purgeInactiveSessions();
-    return [...this.sessions.values()]
-      .filter((candidate) => {
-        if (candidate.status === "released" || candidate.status === "expired") {
-          return false;
-        }
-
-        if (candidate.surfaceKind === "main" && candidate.id !== session.id) {
-          return false;
-        }
-
-        return (
-          candidate.appId === session.appId &&
-          candidate.runtimeId === session.runtimeId &&
-          candidate.udid === session.udid &&
-          candidate.ownerUserId === session.ownerUserId &&
-          candidate.capabilities.every((capability) =>
-            session.capabilities.includes(capability),
-          )
-        );
-      })
-      .sort((left, right) => {
-        if (left.surfaceKind !== right.surfaceKind) {
-          return left.surfaceKind === "main" ? -1 : 1;
-        }
-
-        return left.createdAt.localeCompare(right.createdAt);
-      });
-  }
-
-  private toSurface(session: DisplaySession): DisplaySurface {
-    const prefix = this.config.externalAdbEnabled ? "/external-display" : "";
-    return {
-      id: session.surfaceId,
-      sessionId: session.id,
-      kind: session.surfaceKind,
-      name: session.displayName,
-      status: session.status,
-      createdAt: session.createdAt,
-      lastActivityAt: new Date(session.lastActivityAt).toISOString(),
-      streamPath: `${prefix}/rebroid/display/stream?sessionId=${encodeURIComponent(session.id)}`,
-      viewerPath: `${prefix}/viewer/display?sessionId=${encodeURIComponent(session.id)}&surfaceKind=${session.surfaceKind}`,
-      webrtcOfferPath: `${prefix}/rebroid/display/public/sessions/${encodeURIComponent(session.id)}/webrtc/offer`,
-      displayId: session.displayId,
-      newDisplay: session.newDisplay,
-    };
-  }
-
-  private normalizeNewDisplay(body: CreateDisplaySurfaceBody) {
-    const width = this.dimension(body.width, DEFAULT_VIRTUAL_DISPLAY.width);
-    const height = this.dimension(body.height, DEFAULT_VIRTUAL_DISPLAY.height);
-    const dpi = this.dimension(body.dpi, DEFAULT_VIRTUAL_DISPLAY.dpi);
-
-    return { width, height, dpi };
-  }
-
-  private dimension(value: number | undefined, fallback: number) {
-    if (!Number.isFinite(value)) {
-      return fallback;
-    }
-
-    return Math.min(Math.max(Math.round(value!), 1), 4096);
-  }
-
-  private validDisplayId(value: number | undefined) {
-    if (!Number.isInteger(value) || value! < 0) {
-      return undefined;
-    }
-
-    return value;
+    this.sessions.purge();
+    return activeSurfacesOf(session, this.sessions.values());
   }
 
   private extend(session: DisplaySession) {
-    const now = Date.now();
-    session.lastActivityAt = now;
-    session.expiresAt = Math.min(
-      now + this.config.sessionTtlSeconds * 1000,
-      session.maxExpiresAt,
-    );
-    // The first renewal may shorten a caller-supplied TTL.
-    this.nextExpiryCheck = Math.min(this.nextExpiryCheck, session.expiresAt);
+    this.sessions.extend(session, this.config.sessionTtlSeconds);
   }
 }

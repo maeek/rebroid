@@ -168,12 +168,7 @@ export class ScrcpyControlCodec {
 
     if (event.action === "pointer") {
       const point = this.touchPoint(event.x, event.y);
-      const action =
-        event.eventType === "down"
-          ? MOTION_EVENT_ACTION_DOWN
-          : event.eventType === "move"
-            ? MOTION_EVENT_ACTION_MOVE
-            : MOTION_EVENT_ACTION_UP;
+      const action = motionEventAction(event.eventType);
       return [
         this.serializeTouch(
           action,
@@ -423,4 +418,12 @@ export class ScrcpyControlCodec {
   private finiteNumber(value: number | undefined) {
     return typeof value === "number" && Number.isFinite(value) ? value : 0;
   }
+}
+
+function motionEventAction(
+  eventType: "down" | "move" | "up" | "cancel" | undefined,
+) {
+  if (eventType === "down") return MOTION_EVENT_ACTION_DOWN;
+  if (eventType === "move") return MOTION_EVENT_ACTION_MOVE;
+  return MOTION_EVENT_ACTION_UP;
 }

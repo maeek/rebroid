@@ -27,12 +27,9 @@ export function parseViewerMediaFrame(buffer: ArrayBuffer): ViewerMediaFrame {
     throw new Error("Invalid RBD1 media frame.");
   }
   const kindValue = view.getUint8(rbd1Offset.kind);
-  const kind =
-    kindValue === rbd1MediaKind.video
-      ? "video"
-      : kindValue === rbd1MediaKind.audio
-        ? "audio"
-        : null;
+  let kind: "video" | "audio" | null = null;
+  if (kindValue === rbd1MediaKind.video) kind = "video";
+  else if (kindValue === rbd1MediaKind.audio) kind = "audio";
   if (!kind) {
     throw new Error("Unsupported RBD1 media kind.");
   }
