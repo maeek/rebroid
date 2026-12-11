@@ -6,11 +6,11 @@ import type {
 
 export const scrcpyVideoConfigurationChangedCloseCode = 4001;
 
-export type ScrcpyVideoCodec = "h264";
+type ScrcpyVideoCodec = "h264";
 // "raw" asks the device for PCM, which the sidecar encodes to Opus itself.
 export type ScrcpyAudioCodec = "opus" | "raw";
 export type ScrcpyTunnelMode = "direct" | "reverse" | "forward";
-export type ScrcpyCompatibilityMode =
+type ScrcpyCompatibilityMode =
   "normal" | "audio-disabled" | "stream-control-disabled";
 
 export interface ScrcpyAudioPacket {
@@ -57,7 +57,7 @@ export interface ScrcpyMediaSink {
   close: (code?: number, reason?: string) => void;
 }
 
-export interface ScrcpyRequestedProfile {
+interface ScrcpyRequestedProfile {
   codec: ScrcpyVideoCodec;
   maxSize: number;
   maxFps: number;

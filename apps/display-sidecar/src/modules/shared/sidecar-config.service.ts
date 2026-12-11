@@ -63,6 +63,21 @@ export const parseSidecarEnvironment = (
 
 const environment = parseSidecarEnvironment(process.env);
 
+export const sharedSecretFileCandidates = (
+  externalAdbEnabled: boolean,
+  explicitFilePath: string | undefined,
+) =>
+  externalAdbEnabled
+    ? [explicitFilePath ?? "/run/rebroid-external-adb/broker-secret"]
+    : [
+        explicitFilePath,
+        // The orchestrator publishes this copy for the unprivileged sidecar.
+        // The root-only original stays a fallback for a sidecar run as root.
+        "/app/secrets/display-sidecar-secret",
+        "/app/secrets/rebroid-shared-secret",
+        "/data/secrets/display-sidecar-secret",
+      ];
+
 @Injectable()
 export class SidecarConfigService {
   readonly port = environment.PORT ?? 8000;
@@ -140,15 +155,10 @@ export class SidecarConfigService {
       return inline;
     }
 
-    const explicitFilePath = environment.DISPLAY_SIDECAR_SHARED_SECRET_FILE;
-    const candidates = this.externalAdbEnabled
-      ? [explicitFilePath ?? "/run/rebroid-external-adb/broker-secret"]
-      : [
-          explicitFilePath,
-          "/app/secrets/rebroid-shared-secret",
-          "/app/secrets/display-sidecar-secret",
-          "/data/secrets/display-sidecar-secret",
-        ];
+    const candidates = sharedSecretFileCandidates(
+      this.externalAdbEnabled,
+      environment.DISPLAY_SIDECAR_SHARED_SECRET_FILE,
+    );
     const filePath = candidates.find(
       (candidate) => candidate && existsSync(candidate),
     );

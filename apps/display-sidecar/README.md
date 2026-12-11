@@ -14,7 +14,7 @@ Live streaming needs an ADB target and the scrcpy server artifact; the [Dockerfi
 
 ```bash
 pnpm --filter @rebroid/display-sidecar typecheck
-pnpm --filter @rebroid/display-sidecar test
+pnpm turbo run test --filter=@rebroid/display-sidecar
 cd apps/display-sidecar/webrtc-bridge && go test ./...
 ```
 

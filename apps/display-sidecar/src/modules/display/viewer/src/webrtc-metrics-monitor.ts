@@ -89,6 +89,7 @@ export class AdaptiveJitterBufferController {
   }
 }
 
+/** @public Tested through the compiled viewer bundle in scripts/webrtc-adaptive-jitter.test.mjs. */
 export class WebrtcPresentationProgress {
   private sampled = false;
   private source: ViewerRelayMetrics | null = null;

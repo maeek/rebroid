@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseSidecarEnvironment } from "./sidecar-config.service";
+import {
+  parseSidecarEnvironment,
+  sharedSecretFileCandidates,
+} from "./sidecar-config.service";
 
 test("display configuration accepts bounded defaults and explicit authentication override", () => {
   const parsed = parseSidecarEnvironment({
@@ -33,4 +36,15 @@ test("display configuration rejects invalid capacity and ports", () => {
     parseSidecarEnvironment({ SCRCPY_VIDEO_ENCODER: "" }).SCRCPY_VIDEO_ENCODER,
     undefined,
   );
+});
+
+test("display sidecar prefers the group-readable shared secret copy", () => {
+  assert.deepEqual(sharedSecretFileCandidates(false, undefined).slice(1, 3), [
+    "/app/secrets/display-sidecar-secret",
+    "/app/secrets/rebroid-shared-secret",
+  ]);
+  assert.equal(sharedSecretFileCandidates(false, "/custom")[0], "/custom");
+  assert.deepEqual(sharedSecretFileCandidates(true, undefined), [
+    "/run/rebroid-external-adb/broker-secret",
+  ]);
 });

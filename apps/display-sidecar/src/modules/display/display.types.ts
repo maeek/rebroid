@@ -29,7 +29,7 @@ export interface DisplaySession<Timestamp = number> {
   capabilities: string[];
 }
 
-export type DisplaySurfaceKind = "main" | "virtual";
+type DisplaySurfaceKind = "main" | "virtual";
 
 export interface DisplayNewDisplayConfig {
   width: number;
