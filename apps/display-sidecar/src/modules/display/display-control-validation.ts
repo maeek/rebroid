@@ -31,6 +31,11 @@ const controlSchema = z.discriminatedUnion("type", [
       action: z.enum(["tap", "swipe", "pointer"]).optional(),
       eventType: z.enum(["down", "move", "up", "cancel"]).optional(),
       pointerId: z.number().int().min(0).max(0x7fffffff).optional(),
+      pointerType: z.literal("mouse").optional(),
+      buttons: z.number().int().min(0).max(7).optional(),
+      actionButton: z
+        .union([z.literal(1), z.literal(2), z.literal(4)])
+        .optional(),
       x: coordinate.optional(),
       y: coordinate.optional(),
       x1: coordinate.optional(),
@@ -54,6 +59,11 @@ const controlSchema = z.discriminatedUnion("type", [
           touch.y !== undefined &&
           touch.y >= 0 &&
           touch.y < touch.videoHeight),
+    )
+    .refine((touch) =>
+      touch.pointerType === "mouse"
+        ? touch.pointerId !== undefined
+        : touch.buttons === undefined && touch.actionButton === undefined,
     ),
   z.object({
     ...identity,

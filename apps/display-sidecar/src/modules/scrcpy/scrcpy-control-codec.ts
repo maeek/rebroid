@@ -27,6 +27,8 @@ const KEY_EVENT_ACTION_UP = 1;
 const MOTION_EVENT_ACTION_DOWN = 0;
 const MOTION_EVENT_ACTION_UP = 1;
 const MOTION_EVENT_ACTION_MOVE = 2;
+const MOTION_EVENT_ACTION_HOVER_MOVE = 7;
+const POINTER_ID_MOUSE = -1n;
 const POINTER_ID_GENERIC_FINGER = -2n;
 export const SCRCPY_TOUCH_EVENT_BYTES = 32;
 export const MAX_LIVE_POINTERS = 2;
@@ -158,6 +160,10 @@ export class ScrcpyControlCodec {
           0,
         ),
       ];
+    }
+
+    if (event.action === "pointer" && event.pointerType === "mouse") {
+      return [this.mousePayload(event)];
     }
 
     if (event.action === "pointer") {
@@ -324,6 +330,56 @@ export class ScrcpyControlCodec {
     return payload;
   }
 
+  /**
+   * scrcpy injects POINTER_ID_MOUSE as a mouse, so a desktop such as DeX sees
+   * hover, right and middle clicks. Releases carry the released button and no
+   * remaining pressed buttons.
+   */
+  private mousePayload(event: TouchControlPayload) {
+    const point = this.touchPoint(event.x, event.y);
+    const videoWidth = this.clampUInt16(event.videoWidth);
+    const videoHeight = this.clampUInt16(event.videoHeight);
+    const actionButton = event.actionButton ?? 1;
+    const buttons = event.buttons ?? 0;
+    if (event.eventType === "down") {
+      return this.serializeTouch(
+        MOTION_EVENT_ACTION_DOWN,
+        point.x,
+        point.y,
+        videoWidth,
+        videoHeight,
+        1,
+        POINTER_ID_MOUSE,
+        actionButton,
+        buttons | actionButton,
+      );
+    }
+    if (event.eventType === "move") {
+      return this.serializeTouch(
+        buttons ? MOTION_EVENT_ACTION_MOVE : MOTION_EVENT_ACTION_HOVER_MOVE,
+        point.x,
+        point.y,
+        videoWidth,
+        videoHeight,
+        buttons ? 1 : 0,
+        POINTER_ID_MOUSE,
+        0,
+        buttons,
+      );
+    }
+    return this.serializeTouch(
+      MOTION_EVENT_ACTION_UP,
+      point.x,
+      point.y,
+      videoWidth,
+      videoHeight,
+      0,
+      POINTER_ID_MOUSE,
+      actionButton,
+      0,
+    );
+  }
+
   private serializeTouch(
     action: number,
     x: number,
@@ -332,6 +388,8 @@ export class ScrcpyControlCodec {
     videoHeight: number,
     pressure: number,
     pointerId = POINTER_ID_GENERIC_FINGER,
+    actionButton = 0,
+    buttons = 0,
   ) {
     const payload = Buffer.alloc(SCRCPY_TOUCH_EVENT_BYTES);
     payload.writeUInt8(CONTROL_MESSAGE.INJECT_TOUCH_EVENT, 0);
@@ -342,8 +400,8 @@ export class ScrcpyControlCodec {
     payload.writeUInt16BE(videoWidth, 18);
     payload.writeUInt16BE(videoHeight, 20);
     payload.writeUInt16BE(pressure > 0 ? 0xffff : 0, 22);
-    payload.writeInt32BE(0, 24);
-    payload.writeInt32BE(0, 28);
+    payload.writeInt32BE(actionButton, 24);
+    payload.writeInt32BE(buttons, 28);
     return payload;
   }
 

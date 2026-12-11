@@ -800,6 +800,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rebroid/external-adb/devices/{id}/attachments/{attachmentId}/desktop-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExternalDisplayToolsController_desktopMode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -858,6 +874,12 @@ export interface components {
         };
         ExternalAdbConnectionDto: {
             displaySize?: components["schemas"]["ExternalDisplaySizeDto"];
+            /** @description What the device reported when it was last verified. */
+            profile?: components["schemas"]["ExternalDeviceProfileDto"];
+            /** @enum {string} */
+            desktopMode?: "samsung-dex";
+            /** @description The device can show a second display (Android 10 or later). */
+            virtualDisplays?: boolean;
             /** @enum {string} */
             state: "disconnected" | "connecting" | "awaiting_android_approval" | "awaiting_usb_replug" | "awaiting_verification" | "ready" | "offline";
             /** @enum {string|null} */
@@ -1469,6 +1491,57 @@ export interface components {
             status: "waiting" | "paired" | "not_allowed" | "network_blocked" | "failed" | "busy" | "discovery_unavailable";
             pairingEndpoint?: string;
             connectionEndpoint?: string;
+        };
+        ExternalDesktopModeDto: {
+            /** Format: date-time */
+            checkedAt: string;
+            /** @example samsung */
+            manufacturer: string;
+            /** @example SM-S931B */
+            model: string;
+            /** @example 16 */
+            androidRelease: string;
+            /** @example 36 */
+            sdk: string;
+            /**
+             * @description Empty when the device does not report it.
+             * @example 80000
+             */
+            oneUi: string;
+            /** @description DeX components the device lists. Reported only. */
+            dexPackages: string[];
+            /** @description Whether the device can show a second display. */
+            virtualDisplays: boolean;
+            /** @enum {string|null} */
+            desktopMode: "samsung-dex" | null;
+            /**
+             * @description The desktop mode recorded when this attachment was verified.
+             * @enum {string|null}
+             */
+            attachmentDesktopMode: "samsung-dex" | null;
+            /** @description Whether this attachment recorded second display support when it was verified. */
+            attachmentVirtualDisplays: boolean;
+            reason: string | null;
+        };
+        ExternalDeviceProfileDto: {
+            /** @example samsung */
+            manufacturer: string;
+            /** @example SM-S931B */
+            model: string;
+            /** @example 16 */
+            androidRelease: string;
+            /**
+             * @description Android API level.
+             * @example 36
+             */
+            sdk: string;
+            /**
+             * @description Samsung's One UI version code.
+             * @example 80500
+             */
+            oneUi?: string;
+            /** @enum {string} */
+            extraDisplay?: "samsung-dex" | "second";
         };
     };
     responses: never;
@@ -2931,6 +3004,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WirelessPairingResultDto"];
+                };
+            };
+        };
+    };
+    ExternalDisplayToolsController_desktopMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalDesktopModeDto"];
                 };
             };
         };

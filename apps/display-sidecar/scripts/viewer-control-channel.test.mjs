@@ -838,3 +838,111 @@ test("live resize and control fallback preserve video while a failed peer reconn
   assert.equal(retries.size, 0);
   assert.equal(surfaces.at(-1), "video");
 });
+
+test("desktop mouse input hovers, right-clicks and releases one press at a time", async (t) => {
+  const { setupMouseInput } =
+    await import("../dist/modules/display/viewer/assets/mouse-input.js");
+  const frames = [];
+  const window = Object.assign(new EventTarget(), {
+    requestAnimationFrame: (callback) => frames.push(callback),
+    cancelAnimationFrame: () => undefined,
+  });
+  const originalWindow = globalThis.window;
+  const closeCallbacks = new Set();
+  Object.assign(globalThis, { window });
+  t.after(() => {
+    for (const close of closeCallbacks) close();
+    Object.assign(globalThis, { window: originalWindow });
+  });
+  const lifecycle = {
+    hasDemand: () => true,
+    onDemandChange: () => () => false,
+    onClose: (listener) => closeCallbacks.add(listener),
+  };
+  const sent = [];
+  const hovers = [];
+  let captured = false;
+  const target = Object.assign(new EventTarget(), {
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 192, height: 108 }),
+    classList: { contains: () => false },
+    setPointerCapture: () => {
+      captured = true;
+    },
+    hasPointerCapture: () => captured,
+    releasePointerCapture: () => {
+      captured = false;
+    },
+  });
+  setupMouseInput({
+    target,
+    getVideoSize: () => ({ width: 1920, height: 1080 }),
+    controlChannel: {
+      canSendLiveInput: () => true,
+      send: async (message) => {
+        sent.push(message);
+      },
+      sendHover: (message) => hovers.push(message),
+    },
+    lifecycle,
+  });
+  const pointer = (type, init) =>
+    target.dispatchEvent(
+      Object.assign(new Event(type, { cancelable: true }), {
+        pointerType: "mouse",
+        pointerId: 1,
+        button: -1,
+        clientX: 10,
+        clientY: 20,
+        ...init,
+      }),
+    );
+  const runFrames = () => frames.splice(0).forEach((callback) => callback());
+
+  pointer("pointermove", { clientX: 19.2, clientY: 10.8 });
+  pointer("pointermove", { clientX: 96, clientY: 54 });
+  runFrames();
+  assert.deepEqual(hovers, [
+    { pointerId: 0, x: 960, y: 540, videoWidth: 1920, videoHeight: 1080 },
+  ]);
+
+  pointer("pointerdown", { button: 2 });
+  pointer("pointerdown", { button: 0, pointerId: 2 });
+  pointer("pointermove", { clientX: 30, clientY: 20 });
+  runFrames();
+  pointer("pointerup", { button: 2, clientX: 30, clientY: 20 });
+  assert.equal(captured, false);
+  assert.deepEqual(
+    sent.map(({ eventType, pointerType, buttons, actionButton, x }) => ({
+      eventType,
+      pointerType,
+      buttons,
+      actionButton,
+      x,
+    })),
+    [
+      {
+        eventType: "down",
+        pointerType: "mouse",
+        buttons: 2,
+        actionButton: 2,
+        x: 100,
+      },
+      {
+        eventType: "move",
+        pointerType: "mouse",
+        buttons: 2,
+        actionButton: 2,
+        x: 300,
+      },
+      {
+        eventType: "up",
+        pointerType: "mouse",
+        buttons: 0,
+        actionButton: 2,
+        x: 300,
+      },
+    ],
+  );
+  assert.equal(new Set(sent.map(({ pointerId }) => pointerId)).size, 1);
+  assert.equal(hovers.length, 1);
+});

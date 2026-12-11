@@ -37,6 +37,14 @@ const DEFAULT_DISPLAY_CAPABILITIES = [
   "screenshot",
   "diagnostics",
 ] as const;
+// External devices stream one surface: the phone screen or, when the verified
+// attachment supports it, a headless desktop such as Samsung DeX.
+const EXTERNAL_DESKTOP_SURFACE_ID = "desktop";
+const externalDesktopDisplay = z.strictObject({
+  width: z.number().int().min(640).max(3840),
+  height: z.number().int().min(480).max(2160),
+  dpi: z.number().int().min(120).max(640),
+});
 const externalCapability = z.enum([
   "video",
   "audio",
@@ -75,10 +83,9 @@ export class DisplaySessionService {
         !body.ownerUserId ||
         body.ownerUserId.length > 200 ||
         body.runtimeId !== body.udid ||
-        body.newDisplay ||
+        !this.validExternalSurface(body) ||
         body.displayId !== undefined ||
         (body.surfaceKind && body.surfaceKind !== "main") ||
-        (body.surfaceId && body.surfaceId !== MAIN_SURFACE_ID) ||
         !Array.isArray(body.capabilities) ||
         !body.capabilities.includes("video") ||
         !body.capabilities.every(
@@ -89,7 +96,15 @@ export class DisplaySessionService {
           "A verified external main display target is required.",
         );
       }
-      this.attachments!.requireVerified(body.udid, body.appId);
+      const target = this.attachments!.requireVerified(body.udid, body.appId);
+      if (
+        body.surfaceId === EXTERNAL_DESKTOP_SURFACE_ID &&
+        !target.virtualDisplays
+      ) {
+        throw new ConflictException(
+          "This device cannot start a second display.",
+        );
+      }
     }
 
     this.purgeInactiveSessions();
@@ -384,6 +399,16 @@ export class DisplaySessionService {
       viewerPath: surface.viewerPath,
       webrtcOfferPath: surface.webrtcOfferPath,
     };
+  }
+
+  private validExternalSurface(body: CreateDisplaySessionBody) {
+    if (body.surfaceId === EXTERNAL_DESKTOP_SURFACE_ID) {
+      return externalDesktopDisplay.safeParse(body.newDisplay).success;
+    }
+    return (
+      !body.newDisplay &&
+      (body.surfaceId === undefined || body.surfaceId === MAIN_SURFACE_ID)
+    );
   }
 
   private findReusable(body: CreateDisplaySessionBody) {

@@ -2,6 +2,9 @@ import type { TouchControlPayload } from "../shared/display-control.types";
 import { MAX_LIVE_POINTERS } from "./scrcpy-control-codec";
 import { ScrcpyControlDispatchError } from "./scrcpy-control-dispatch-error";
 
+const isMouseHover = (event: TouchControlPayload) =>
+  event.pointerType === "mouse" && event.eventType === "move" && !event.buttons;
+
 interface Contact {
   event: TouchControlPayload;
   release: () => void;
@@ -29,7 +32,12 @@ export class ScrcpyLivePointers {
       if (contact || this.contacts.size >= MAX_LIVE_POINTERS) return false;
       return this.admit(id, event, connection);
     }
-    if (!contact) return false;
+    if (!contact) {
+      // A mouse hovers between presses. Drop hovers while any contact is held.
+      if (isMouseHover(event) && !this.contacts.size)
+        return this.write(event, false);
+      return false;
+    }
     if (event.eventType === "move") {
       contact.event = event;
       return this.write(event, false);

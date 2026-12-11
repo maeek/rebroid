@@ -303,3 +303,67 @@ test("a failing close listener neither escapes the heartbeat nor skips the other
   assert.doesNotThrow(() => service.touch(session.id));
   assert.deepEqual(closed, [session.id]);
 });
+
+test("external devices open a second display only when the attachment supports it", () => {
+  const appId = "4f8c8a8e-8c4b-4c55-9b0f-6a1d6f3f9a10";
+  const attachmentId = "0d3a3b9e-5f41-4b2c-9a43-8e7c6d5f4a21";
+  let virtualDisplays = false;
+  const sessions = new DisplaySessionService(
+    {
+      externalAdbEnabled: true,
+      sessionTtlSeconds: 900,
+      sessionMaxLifetimeSeconds: 3600,
+      sessionMaxActive: 8,
+    } as SidecarConfigService,
+    new SidecarFeatureService(),
+    {
+      requireVerified: () => ({ virtualDisplays }),
+    } as never,
+  );
+  const target = {
+    appId,
+    ownerUserId: "owner",
+    udid: attachmentId,
+    runtimeId: attachmentId,
+    capabilities: ["video", "control"],
+  };
+  const desktop = {
+    ...target,
+    surfaceId: "desktop",
+    displayName: "DeX desktop",
+    newDisplay: { width: 1920, height: 1080, dpi: 160 },
+  };
+
+  const phone = sessions.create(target);
+  assert.equal(phone.surfaceId, "main");
+  assert.equal(phone.newDisplay, undefined);
+  assert.throws(
+    () => sessions.create({ ...target, newDisplay: desktop.newDisplay }),
+    /verified external main display/,
+  );
+  assert.throws(
+    () => sessions.create(desktop),
+    /cannot start a second display/,
+  );
+
+  virtualDisplays = true;
+  assert.throws(
+    () =>
+      sessions.create({
+        ...desktop,
+        newDisplay: { width: 8000, height: 1080, dpi: 160 },
+      }),
+    /verified external main display/,
+  );
+  const dex = sessions.create(desktop);
+  assert.equal(dex.surfaceId, "desktop");
+  assert.equal(dex.surfaceKind, "main");
+  assert.deepEqual(dex.newDisplay, desktop.newDisplay);
+  assert.notEqual(dex.id, phone.id);
+  assert.equal(sessions.create(desktop).id, dex.id);
+  assert.equal(sessions.create(target).id, phone.id);
+  assert.deepEqual(
+    dex.surfaces.map((surface) => surface.id),
+    ["desktop"],
+  );
+});

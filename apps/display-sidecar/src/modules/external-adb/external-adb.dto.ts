@@ -6,6 +6,11 @@ import {
   type ExternalAdbTcpCheckStatus,
   externalDeviceFailures,
   externalDeviceStates,
+  externalDesktopModes,
+  externalExtraDisplays,
+  type ExternalDesktopMode,
+  type ExternalDeviceProfile,
+  type ExternalExtraDisplay,
   type ExternalDeviceConnection,
   type ExternalDeviceFailure,
   type ExternalDeviceState,
@@ -23,9 +28,38 @@ class ExternalDisplaySizeDto {
   height!: number;
 }
 
+class ExternalDeviceProfileDto implements ExternalDeviceProfile {
+  @ApiProperty({ example: "samsung" })
+  manufacturer!: string;
+  @ApiProperty({ example: "SM-S931B" })
+  model!: string;
+  @ApiProperty({ example: "16" })
+  androidRelease!: string;
+  @ApiProperty({ example: "36", description: "Android API level." })
+  sdk!: string;
+  @ApiPropertyOptional({
+    example: "80500",
+    description: "Samsung's One UI version code.",
+  })
+  oneUi?: string;
+  @ApiPropertyOptional({ enum: externalExtraDisplays })
+  extraDisplay?: ExternalExtraDisplay;
+}
+
 export class ExternalAdbConnectionDto implements ExternalDeviceConnection {
   @ApiPropertyOptional({ type: ExternalDisplaySizeDto })
   displaySize?: ExternalDisplaySizeDto;
+  @ApiPropertyOptional({
+    type: ExternalDeviceProfileDto,
+    description: "What the device reported when it was last verified.",
+  })
+  profile?: ExternalDeviceProfileDto;
+  @ApiPropertyOptional({ enum: externalDesktopModes })
+  desktopMode?: ExternalDesktopMode;
+  @ApiPropertyOptional({
+    description: "The device can show a second display (Android 10 or later).",
+  })
+  virtualDisplays?: boolean;
   @ApiProperty({ enum: externalDeviceStates })
   state!: ExternalDeviceState;
   @ApiProperty({ enum: externalDeviceFailures, nullable: true })

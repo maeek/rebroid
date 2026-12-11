@@ -435,12 +435,18 @@ export class AdbService {
     );
   }
 
-  async shellCommand(udid: string, command: string, timeoutMs = 15_000) {
+  async shellCommand(
+    udid: string,
+    command: string,
+    timeoutMs = 15_000,
+    signal?: AbortSignal,
+  ) {
     // adb joins arguments before Android's shell parses them.
     return this.shellResult(
       udid,
       ["sh", "-c", quoteAdbShellArgument(command)],
       timeoutMs,
+      signal,
     );
   }
 

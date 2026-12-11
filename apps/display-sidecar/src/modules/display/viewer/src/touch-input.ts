@@ -2,7 +2,7 @@ import type { ControlChannel, PageLifecycle, TouchPoint } from "./types.js";
 import type { ViewerPresentation } from "./viewer-presentation.js";
 
 type VideoSize = { width: number; height: number };
-type TouchInputOptions = {
+export type TouchInputOptions = {
   target: HTMLElement;
   getVideoSize: () => VideoSize;
   controlChannel: ControlChannel;
@@ -15,11 +15,11 @@ type Pointer = { size: VideoSize; contacts: Contact[] };
 type PointerPhase = "down" | "move" | "up" | "cancel";
 let nextContact = 0;
 
-function sameSize(a: VideoSize, b: VideoSize) {
+export function sameSize(a: VideoSize, b: VideoSize) {
   return a.width === b.width && a.height === b.height;
 }
 
-function targetPoint(
+export function targetPoint(
   target: HTMLElement,
   size: VideoSize,
   event: Pick<MouseEvent, "clientX" | "clientY">,
@@ -208,7 +208,7 @@ export function setupTouchInput({
   target.addEventListener("lostpointercapture", onPointerLost);
 }
 
-function setupWheelInput(
+export function setupWheelInput(
   target: HTMLElement,
   getVideoSize: () => VideoSize,
   controlChannel: ControlChannel,

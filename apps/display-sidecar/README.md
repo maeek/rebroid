@@ -56,6 +56,8 @@ Use a native Linux host with a rootful engine and binder support. Record the hos
 | Cleanup   | No new `/data/local/tmp/rebroid-scrcpy-*.jar` files remain after the scenarios above.                                                                                                  |
 | Access    | Revoking permissions or the account session during a stream ends control and media.                                                                                                    |
 | Rotation  | Portrait to landscape and back keeps touch mapping correct on each transport.                                                                                                          |
+| DeX       | A Samsung phone on One UI 8 or later offers DeX; other phones open the phone screen without asking. DeX takes mouse hover, right and middle clicks, and the wheel.                     |
+| Second display | A non-Samsung phone on Android 10 or later opens the phone screen without asking and offers **Second display** under Display; it streams a 1920x1080 virtual display that takes touch, keys, Home and Back. |
 
 To exercise the ADB transport fixture with the built image:
 

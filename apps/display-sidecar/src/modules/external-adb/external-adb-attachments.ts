@@ -2,6 +2,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   ServiceUnavailableException,
   type OnModuleDestroy,
 } from "@nestjs/common";
@@ -29,6 +30,12 @@ import { SidecarConfigService } from "../shared/sidecar-config.service";
 import { SidecarFeatureService } from "../shared/sidecar-feature.service";
 import { parseAdbInventory, type AdbTransport } from "./adb-inventory";
 import { parsePrimaryDisplaySize } from "./display-size";
+import {
+  describeDesktopMode,
+  desktopModeProbeCommand,
+  parseDeviceProfile,
+  parseDisplayCapabilities,
+} from "./desktop-mode";
 import { requestAdb } from "./adb-server-socket";
 import { openAttachmentAdbClient } from "./attachment-adb-client";
 import { ExternalAdbDaemon, type AdbDaemon } from "./external-adb-daemon";
@@ -86,6 +93,7 @@ interface Attempt {
 
 @Injectable()
 export class ExternalAdbAttachments implements OnModuleDestroy {
+  private readonly logger = new Logger(ExternalAdbAttachments.name);
   private readonly candidates = new Map<string, Candidate>();
   private readonly attempts = new Map<string, Attempt>();
   private readonly retired = new Map<string, RetiredAttempt>();
@@ -405,14 +413,18 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
     }
     if (!verified || !this.current(row) || !row.daemon.alive)
       throw new ConflictException("Device verification did not match.");
-    const displaySize = await requestAdb(
+    const deviceProbe = await requestAdb(
       row.daemon.socket,
       [
         `host:transport-id:${row.transportId}`,
-        "shell:cmd display get-displays | grep -m 1 'Display id 0:'; wm size",
+        `shell:cmd display get-displays | grep -m 1 'Display id 0:'; wm size; ${desktopModeProbeCommand}`,
       ],
       "stream",
-    ).then(parsePrimaryDisplaySize, () => undefined);
+    ).catch(() => "");
+    const displaySize = parsePrimaryDisplaySize(deviceProbe);
+    const displays = parseDisplayCapabilities(deviceProbe);
+    const profile = parseDeviceProfile(deviceProbe);
+    this.logger.log(`Verified device: ${describeDesktopMode(deviceProbe)}`);
     this.applyInventory(row, await this.inventory(row.daemon));
     if (
       !this.current(row) ||
@@ -442,6 +454,8 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
       state: "ready",
       attachmentId: randomUUID(),
       ...(displaySize && { displaySize }),
+      ...displays,
+      ...(profile && { profile }),
     };
     this.verified.set(row.connection.attachmentId!, row);
     for (const listener of this.verificationListeners)
@@ -539,6 +553,10 @@ export class ExternalAdbAttachments implements OnModuleDestroy {
       transportId: row.transportId,
       socket: row.daemon!.socket,
       signal: row.retirement.signal,
+      desktopMode: row.connection.desktopMode,
+      virtualDisplays:
+        row.connection.virtualDisplays === true ||
+        row.connection.desktopMode !== undefined,
     };
   }
 

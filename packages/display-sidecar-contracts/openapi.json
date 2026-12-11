@@ -2487,6 +2487,49 @@
           "external-adb"
         ]
       }
+    },
+    "/rebroid/external-adb/devices/{id}/attachments/{attachmentId}/desktop-mode": {
+      "get": {
+        "operationId": "ExternalDisplayToolsController_desktopMode",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalDesktopModeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sidecar-secret": []
+          }
+        ],
+        "tags": [
+          "external-adb"
+        ]
+      }
     }
   },
   "info": {
@@ -2708,6 +2751,24 @@
         "properties": {
           "displaySize": {
             "$ref": "#/components/schemas/ExternalDisplaySizeDto"
+          },
+          "profile": {
+            "description": "What the device reported when it was last verified.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExternalDeviceProfileDto"
+              }
+            ]
+          },
+          "desktopMode": {
+            "type": "string",
+            "enum": [
+              "samsung-dex"
+            ]
+          },
+          "virtualDisplays": {
+            "type": "boolean",
+            "description": "The device can show a second display (Android 10 or later)."
           },
           "state": {
             "type": "string",
@@ -4240,6 +4301,124 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "ExternalDesktopModeDto": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "manufacturer": {
+            "type": "string",
+            "example": "samsung"
+          },
+          "model": {
+            "type": "string",
+            "example": "SM-S931B"
+          },
+          "androidRelease": {
+            "type": "string",
+            "example": "16"
+          },
+          "sdk": {
+            "type": "string",
+            "example": "36"
+          },
+          "oneUi": {
+            "type": "string",
+            "example": "80000",
+            "description": "Empty when the device does not report it."
+          },
+          "dexPackages": {
+            "description": "DeX components the device lists. Reported only.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "virtualDisplays": {
+            "type": "boolean",
+            "description": "Whether the device can show a second display."
+          },
+          "desktopMode": {
+            "type": "string",
+            "enum": [
+              "samsung-dex"
+            ],
+            "nullable": true
+          },
+          "attachmentDesktopMode": {
+            "type": "string",
+            "enum": [
+              "samsung-dex"
+            ],
+            "nullable": true,
+            "description": "The desktop mode recorded when this attachment was verified."
+          },
+          "attachmentVirtualDisplays": {
+            "type": "boolean",
+            "description": "Whether this attachment recorded second display support when it was verified."
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "checkedAt",
+          "manufacturer",
+          "model",
+          "androidRelease",
+          "sdk",
+          "oneUi",
+          "dexPackages",
+          "virtualDisplays",
+          "desktopMode",
+          "attachmentDesktopMode",
+          "attachmentVirtualDisplays",
+          "reason"
+        ]
+      },
+      "ExternalDeviceProfileDto": {
+        "type": "object",
+        "properties": {
+          "manufacturer": {
+            "type": "string",
+            "example": "samsung"
+          },
+          "model": {
+            "type": "string",
+            "example": "SM-S931B"
+          },
+          "androidRelease": {
+            "type": "string",
+            "example": "16"
+          },
+          "sdk": {
+            "type": "string",
+            "example": "36",
+            "description": "Android API level."
+          },
+          "oneUi": {
+            "type": "string",
+            "example": "80500",
+            "description": "Samsung's One UI version code."
+          },
+          "extraDisplay": {
+            "type": "string",
+            "enum": [
+              "samsung-dex",
+              "second"
+            ]
+          }
+        },
+        "required": [
+          "manufacturer",
+          "model",
+          "androidRelease",
+          "sdk"
         ]
       }
     }

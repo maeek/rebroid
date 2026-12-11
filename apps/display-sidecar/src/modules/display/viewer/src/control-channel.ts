@@ -377,6 +377,35 @@ export function createControlChannel({
 
   return {
     canSendLiveInput,
+    sendHover(payload) {
+      const live = liveChannel();
+      const channel =
+        live === reliableDataChannel ? (movementDataChannel ?? live) : live;
+      if (
+        !lifecycle.hasDemand() ||
+        activePointers.size > 0 ||
+        !channel ||
+        (channel.readyState !== "open" &&
+          channel.readyState !== WebSocket.OPEN) ||
+        channel.bufferedAmount >= 16_384
+      )
+        return;
+      try {
+        channel.send(
+          JSON.stringify({
+            ...payload,
+            id: String(++controlRequestSeq),
+            type: "touch",
+            action: "pointer",
+            pointerType: "mouse",
+            eventType: "move",
+            buttons: 0,
+          }),
+        );
+      } catch {
+        // A hover applies only to the live surface.
+      }
+    },
     sendScroll(payload) {
       const channel = liveChannel();
       if (

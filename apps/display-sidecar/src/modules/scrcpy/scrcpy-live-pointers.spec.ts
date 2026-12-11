@@ -79,3 +79,96 @@ test("live contacts belong to their connection and release at the current frame 
     { phase: 0, id: 8n, width: 100, release: false },
   ]);
 });
+
+test("a mouse hovers, presses secondary and releases as an scrcpy mouse", async () => {
+  const codec = new ScrcpyControlCodec();
+  const written: Array<{
+    action: number;
+    id: bigint;
+    pressure: number;
+    actionButton: number;
+    buttons: number;
+  }> = [];
+  const pointers = new ScrcpyLivePointers(
+    (event) => {
+      const payload = codec.touchEventPayloads(event)?.[0];
+      assert.ok(payload);
+      written.push({
+        action: payload[1]!,
+        id: payload.readBigInt64BE(2),
+        pressure: payload.readUInt16BE(22),
+        actionButton: payload.readInt32BE(24),
+        buttons: payload.readInt32BE(28),
+      });
+      return true;
+    },
+    () => ({ width: 1920, height: 1080 }),
+  );
+  const connection = new AbortController().signal;
+  const mouse = (
+    eventType: TouchControlPayload["eventType"],
+    buttons: number,
+    pointerId = 4,
+  ) =>
+    pointers.dispatch(
+      {
+        action: "pointer",
+        pointerType: "mouse",
+        pointerId,
+        eventType,
+        buttons,
+        actionButton: 2,
+        videoWidth: 1920,
+        videoHeight: 1080,
+        x: 300,
+        y: 200,
+      },
+      connection,
+    );
+  assert.equal(await mouse("move", 0, 3), true);
+  assert.equal(await mouse("down", 2), true);
+  assert.equal(await mouse("move", 0, 3), false);
+  assert.equal(await mouse("move", 2), true);
+  assert.equal(await mouse("up", 0), true);
+  assert.equal(await mouse("move", 0, 6), true);
+  assert.deepEqual(written, [
+    { action: 7, id: -1n, pressure: 0, actionButton: 0, buttons: 0 },
+    { action: 0, id: -1n, pressure: 0xffff, actionButton: 2, buttons: 2 },
+    { action: 2, id: -1n, pressure: 0xffff, actionButton: 0, buttons: 2 },
+    { action: 1, id: -1n, pressure: 0, actionButton: 2, buttons: 0 },
+    { action: 7, id: -1n, pressure: 0, actionButton: 0, buttons: 0 },
+  ]);
+});
+
+test("touch contacts keep the finger encoding and never hover", async () => {
+  const codec = new ScrcpyControlCodec();
+  const writes: Buffer[] = [];
+  const pointers = new ScrcpyLivePointers(
+    (event) => {
+      writes.push(codec.touchEventPayloads(event)![0]);
+      return true;
+    },
+    () => ({ width: 100, height: 200 }),
+  );
+  const connection = new AbortController().signal;
+  const touch = {
+    action: "pointer",
+    pointerId: 2,
+    x: 5,
+    y: 6,
+    videoWidth: 100,
+    videoHeight: 200,
+  } as const;
+  assert.equal(
+    await pointers.dispatch({ ...touch, eventType: "move" }, connection),
+    false,
+  );
+  assert.equal(
+    await pointers.dispatch({ ...touch, eventType: "down" }, connection),
+    true,
+  );
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].readBigInt64BE(2), 2n);
+  assert.equal(writes[0].readInt32BE(24), 0);
+  assert.equal(writes[0].readInt32BE(28), 0);
+});

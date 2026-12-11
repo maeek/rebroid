@@ -130,8 +130,35 @@ export const isExternalDeviceTrustPolicy = (
   );
 };
 
+/** Desktop experiences a verified device can run on a headless virtual display. */
+export const externalDesktopModes = ["samsung-dex"] as const;
+export type ExternalDesktopMode = (typeof externalDesktopModes)[number];
+
+/** Extra displays a device can open besides its phone screen. */
+export const externalExtraDisplays = ["samsung-dex", "second"] as const;
+export type ExternalExtraDisplay = (typeof externalExtraDisplays)[number];
+
+/**
+ * What a device reported the last time it was verified. It is kept while the
+ * device is disconnected, so the console can describe the device.
+ */
+export interface ExternalDeviceProfile {
+  manufacturer: string;
+  model: string;
+  androidRelease: string;
+  /** Android API level, such as "36". */
+  sdk: string;
+  /** Samsung's One UI version code, such as "80500" for One UI 8.5. */
+  oneUi?: string;
+  extraDisplay?: ExternalExtraDisplay;
+}
+
 export interface ExternalDeviceConnection {
   displaySize?: { width: number; height: number };
+  profile?: ExternalDeviceProfile;
+  desktopMode?: ExternalDesktopMode;
+  /** The device can show a second display created by scrcpy (Android 10 or later). */
+  virtualDisplays?: boolean;
   state: ExternalDeviceState;
   failure: ExternalDeviceFailure | null;
   attemptId: string | null;

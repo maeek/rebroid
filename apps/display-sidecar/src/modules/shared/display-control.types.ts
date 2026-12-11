@@ -27,6 +27,12 @@ export interface TouchControlPayload {
   action?: "tap" | "swipe" | "pointer";
   eventType?: "down" | "move" | "up" | "cancel";
   pointerId?: number;
+  /** A live mouse pointer. A move with no buttons pressed is a hover. */
+  pointerType?: "mouse";
+  /** Pressed buttons as an Android mask: 1 primary, 2 secondary, 4 tertiary. */
+  buttons?: number;
+  /** The button a down or up event presses or releases, as the same mask. */
+  actionButton?: number;
   x?: number;
   y?: number;
   x1?: number;

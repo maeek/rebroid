@@ -69,7 +69,7 @@ test("USB admission retires the selected transport after replacement or daemon l
         socket.once("data", (shell) => {
           assert.match(
             shell.toString().slice(4),
-            /^shell:cmd display get-displays/,
+            /^shell:cmd display get-displays.*; echo REBROID_DESKTOP_PROBE;/,
           );
           socket.end(
             "OKAYDisplay id 0: DisplayInfo{real 2400 x 1080}\nPhysical size: 1080x2400\n",
@@ -139,6 +139,18 @@ test("USB admission retires the selected transport after replacement or daemon l
     const ready = await attachments.verify(id, attempt, "physical");
     assert.equal(ready.state, "ready");
     assert.deepEqual(ready.displaySize, { width: 2400, height: 1080 });
+    // Phones without headless DeX keep the plain phone screen.
+    assert.equal(ready.desktopMode, undefined);
+    assert.equal(
+      attachments.requireVerified(ready.attachmentId!, id).desktopMode,
+      undefined,
+    );
+    // Without a device report the attachment offers no second display.
+    assert.equal(ready.virtualDisplays, undefined);
+    assert.equal(
+      attachments.requireVerified(ready.attachmentId!, id).virtualDisplays,
+      false,
+    );
     assert.ok(ready.attachmentId);
     assert.deepEqual(verified, [ready.attachmentId]);
     const target = attachments.requireVerified(ready.attachmentId, id);

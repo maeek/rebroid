@@ -4,6 +4,7 @@ import { createControlChannel } from "./control-channel.js";
 import { createDisplayStream } from "./display-stream.js";
 import { createPageLifecycle } from "./page-lifecycle.js";
 import { applyControlRelayMetrics } from "./relay-metrics.js";
+import { setupMouseInput } from "./mouse-input.js";
 import { setupTouchInput } from "./touch-input.js";
 import {
   emitViewerStreamStatus,
@@ -15,6 +16,9 @@ import { createWebrtcStream } from "./webrtc-stream.js";
 import type { ViewerRelayMetrics } from "./types.js";
 
 const config = readViewerConfig();
+// Desktop displays such as Samsung DeX take a real mouse instead of touches.
+const setupPointerInput =
+  config.params.get("pointer") === "mouse" ? setupMouseInput : setupTouchInput;
 const elements = getViewerElements();
 const ui = createViewerUi(elements);
 const lifecycle = createPageLifecycle(
@@ -182,7 +186,7 @@ if (config.transport === "websocket") {
     presentation,
   });
   controlChannel.connect();
-  setupTouchInput({
+  setupPointerInput({
     target: elements.canvas,
     getVideoSize: () => ({
       width: elements.canvas.width,
@@ -206,7 +210,7 @@ if (config.transport === "websocket") {
   webrtcStream.connect().catch(() => webrtcStream.scheduleReconnect());
 }
 
-setupTouchInput({
+setupPointerInput({
   target: elements.video,
   getVideoSize: () => ({
     width: elements.video.videoWidth,

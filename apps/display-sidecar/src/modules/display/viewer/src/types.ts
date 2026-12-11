@@ -41,6 +41,8 @@ export type ControlChannel = {
   connect: () => WebSocket | null;
   canSendLiveInput: () => boolean;
   sendScroll: (payload: JsonRecord) => void;
+  /** Sends an unconfirmed mouse hover while no pointer is pressed. */
+  sendHover?: (payload: JsonRecord) => void;
   useDataChannels: (
     reliable: RTCDataChannel,
     movement?: RTCDataChannel,
