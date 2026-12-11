@@ -89,18 +89,18 @@ export const externalDeviceClient = {
     emptyRequest<ExternalVerificationInstructions>(`${path(id)}/verification?${new URLSearchParams({ attemptId })}`, {
       headers: headersFor(actor)
     }),
-  verify: (
-    id: string,
-    attemptId: string,
-    proof: ExternalDeviceVerificationProof,
-    actor: Actor,
-    code?: string,
-    remember?: boolean
-  ) =>
+  verify: (id: string, attemptId: string, proof: ExternalDeviceVerificationProof, actor: Actor, code?: string) =>
     jsonRequest<ExternalDevice>(
       `${path(id)}/verify`,
       'POST',
-      { attemptId, proof, code, ...(remember && { remember }) },
+      { attemptId, proof, code },
+      { headers: headersFor(actor) }
+    ),
+  remember: (id: string, attachmentId: string, unattendedConnect: boolean, actor: Actor) =>
+    jsonRequest<ExternalDevice>(
+      `${path(id)}/trust`,
+      'POST',
+      { attachmentId, ...(unattendedConnect && { unattendedConnect }) },
       { headers: headersFor(actor) }
     ),
   setUnattendedConnect: (id: string, enabled: boolean, actor: Actor) =>

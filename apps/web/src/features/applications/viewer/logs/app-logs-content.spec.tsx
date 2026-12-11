@@ -26,10 +26,10 @@ it('hides manual refresh during live updates and restores it when paused', async
   expect(await screen.findByText('Application started')).toBeVisible()
   expect(screen.getByRole('button', { name: 'Refresh' })).toBeVisible()
 
-  fireEvent.click(screen.getByRole('switch', { name: 'Live' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Live' }))
   expect(screen.queryByRole('button', { name: 'Refresh' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Copy' })).toBeEnabled()
 
-  fireEvent.click(screen.getByRole('switch', { name: 'Live' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Live' }))
   expect(screen.getByRole('button', { name: 'Refresh' })).toBeVisible()
 })

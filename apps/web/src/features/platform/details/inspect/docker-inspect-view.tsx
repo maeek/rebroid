@@ -51,7 +51,7 @@ const Highlight = ({ text, query }: { text: string; query: string }) => {
     parts.push(
       <mark
         key={index}
-        className='rounded-sm bg-primary/25 text-foreground'
+        className='rounded-xs bg-primary/25 text-foreground'
       >
         {text.slice(index, index + needle.length)}
       </mark>

@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { sendBff } from '@/lib/http/bff'
 import { ExternalDeviceConnection } from './device-connection'
@@ -28,20 +29,35 @@ const ready = (remembered: boolean): ExternalDevice => ({
   connection: { ...device.connection, state: 'ready', attachmentId: '00000000-0000-4000-8000-000000000003' }
 })
 
+function Harness(
+  props: Partial<Parameters<typeof ExternalDeviceConnection>[0]> & { onChange: (device: ExternalDevice) => void }
+) {
+  const [current, setCurrent] = useState(props.device ?? device)
+  return (
+    <ExternalDeviceConnection
+      enabled
+      canEnroll
+      canConnect
+      rememberDevices
+      ownedByCurrentUser
+      onForget={vi.fn()}
+      {...props}
+      device={current}
+      onChange={changed => {
+        setCurrent(changed)
+        props.onChange(changed)
+      }}
+    />
+  )
+}
+
 const renderSetup = (props: Partial<Parameters<typeof ExternalDeviceConnection>[0]> = {}) => {
   const onChange = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <ExternalDeviceConnection
-        device={device}
-        enabled
-        canEnroll
-        canConnect
-        rememberDevices
-        ownedByCurrentUser
-        onChange={onChange}
-        onForget={vi.fn()}
+      <Harness
         {...props}
+        onChange={onChange}
       />
     </QueryClientProvider>
   )
@@ -52,31 +68,81 @@ beforeEach(() => {
   send.mockReset()
 })
 
-it('remembers the device only when the person asks to skip verification next time', async () => {
-  send.mockImplementation((_path, body) => Promise.resolve((body as { code?: string }).code ? ready(true) : device))
-  const { onChange } = renderSetup()
-  const remember = screen.getByRole('checkbox', { name: 'Skip verification next time' })
-  expect(remember).not.toBeChecked()
-  fireEvent.click(remember)
-  expect(remember).toBeChecked()
-
+const verifyWithCode = () =>
   fireEvent.change(screen.getByRole('textbox', { name: 'Verification code' }), { target: { value: '123456' } })
-  await vi.waitFor(() => expect(onChange).toHaveBeenLastCalledWith(ready(true)))
+
+it('offers to remember the device once the code is correct', async () => {
+  const remembered = { ...ready(true), unattendedConnect: true }
+  send.mockImplementation((_path, body) => {
+    const action = (body as { action: string; code?: string }).action
+    if (action === 'remember') return Promise.resolve(remembered)
+    return Promise.resolve((body as { code?: string }).code ? ready(false) : device)
+  })
+  const { onChange } = renderSetup()
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  verifyWithCode()
+
+  const dialog = await screen.findByRole('dialog', { name: 'Remember Checkout VM?' })
+  // Verification never remembers the device by itself.
   expect(send).toHaveBeenCalledWith(expect.any(String), {
     action: 'verify',
     attemptId,
     proof: 'phone_code',
-    code: '123456',
-    remember: true
+    code: '123456'
   })
-  // Requesting the notification never asks to remember the device.
-  expect(send).toHaveBeenCalledWith(expect.any(String), { action: 'verify', attemptId, proof: 'phone_code' })
+  const workflows = within(dialog).getByRole('switch', { name: 'Let workflows connect it' })
+  expect(workflows).not.toBeChecked()
+  fireEvent.click(workflows)
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Remember device' }))
+  await vi.waitFor(() => expect(onChange).toHaveBeenLastCalledWith(remembered))
+  expect(send).toHaveBeenCalledWith(expect.any(String), {
+    action: 'remember',
+    attachmentId: ready(false).connection.attachmentId,
+    unattendedConnect: true
+  })
+  await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(screen.getByRole('switch', { name: 'Let workflows connect it' })).toBeChecked()
 })
 
-it('hides the option when an administrator turned remembered devices off', () => {
-  send.mockResolvedValue(device)
-  renderSetup({ rememberDevices: false })
-  expect(screen.queryByRole('checkbox', { name: 'Skip verification next time' })).not.toBeInTheDocument()
+it('leaves the device unremembered when the person chooses not now, and offers it again from the menu', async () => {
+  send.mockImplementation((_path, body) => Promise.resolve((body as { code?: string }).code ? ready(false) : device))
+  renderSetup()
+  verifyWithCode()
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Not now' }))
+  await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(send).not.toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ action: 'remember' }))
+
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'Device actions' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Remember device…' }))
+  expect(await screen.findByRole('dialog', { name: 'Remember Checkout VM?' })).toBeVisible()
+})
+
+it.each([
+  ['an administrator turned remembered devices off', { rememberDevices: false }],
+  ['the person cannot enroll devices', { canEnroll: false }]
+])('does not offer to remember when %s', async (_case, props) => {
+  send.mockImplementation((_path, body) => Promise.resolve((body as { code?: string }).code ? ready(false) : device))
+  renderSetup({
+    ...props,
+    device: {
+      ...device,
+      connection: { ...device.connection, state: 'ready', attachmentId: ready(false).connection.attachmentId }
+    }
+  })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'Device actions' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
+  await screen.findByRole('menuitem', { name: /Forget device/ })
+  expect(screen.queryByRole('menuitem', { name: 'Remember device…' })).not.toBeInTheDocument()
+})
+
+it('offers workflow access in the dialog only to the owner', async () => {
+  send.mockImplementation((_path, body) => Promise.resolve((body as { code?: string }).code ? ready(false) : device))
+  renderSetup({ ownedByCurrentUser: false })
+  verifyWithCode()
+  const dialog = await screen.findByRole('dialog')
+  expect(within(dialog).queryByRole('switch')).not.toBeInTheDocument()
 })
 
 it('shows when a connected device is remembered and lets the person stop remembering it', async () => {
@@ -95,7 +161,7 @@ it('lets the owner of a remembered device allow workflows to connect it', async 
   const allowed = { ...ready(true), unattendedConnect: true }
   send.mockResolvedValue(allowed)
   const { onChange } = renderSetup({ device: ready(true) })
-  const workflows = screen.getByRole('checkbox', { name: 'Let workflows connect it' })
+  const workflows = screen.getByRole('switch', { name: 'Let workflows connect it' })
   expect(workflows).not.toBeChecked()
   fireEvent.click(workflows)
   await vi.waitFor(() => expect(onChange).toHaveBeenCalledWith(allowed))
@@ -108,5 +174,5 @@ it.each([
   ['an owner who cannot enroll devices', { device: ready(true), canEnroll: false }]
 ])('does not offer workflow connections for %s', (_case, props) => {
   renderSetup(props)
-  expect(screen.queryByRole('checkbox', { name: 'Let workflows connect it' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('switch', { name: 'Let workflows connect it' })).not.toBeInTheDocument()
 })

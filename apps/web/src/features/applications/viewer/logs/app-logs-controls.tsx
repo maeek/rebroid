@@ -1,6 +1,6 @@
-import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
+import { cn } from '@/lib/utils'
+import { LogsToggleButton } from '@/shared/ui/logs/logs-console'
 import type { LogSource } from './app-logs-utils'
 
 const sourceLabels: Record<LogSource, string> = {
@@ -17,6 +17,7 @@ type AppLogsControlsProps = {
   onLiveChange: (isLive: boolean) => void
 }
 
+/** Toolbar controls sized like the rest of the log toolbar, matching the container logs Follow and filters. */
 export const AppLogsControls = ({
   source,
   isLive,
@@ -24,19 +25,16 @@ export const AppLogsControls = ({
   onSourceChange,
   onLiveChange
 }: AppLogsControlsProps) => (
-  <div className='flex items-end gap-4 max-sm:flex-col max-sm:items-stretch'>
-    <FormField
-      label='Source'
-      layout='vertical'
-      className='w-fit max-sm:w-full'
-    >
+  <>
+    <span className='flex items-center gap-1.5 text-xs text-foreground-muted'>
+      <span aria-hidden>Source</span>
       <Select
         value={source}
         onValueChange={onSourceChange}
       >
         <SelectTrigger
           aria-label='Log source'
-          className='min-w-52 w-fit max-w-full max-sm:w-full'
+          className='h-8 w-fit min-w-44'
         >
           <SelectValue>{sourceLabels[source]}</SelectValue>
         </SelectTrigger>
@@ -46,18 +44,20 @@ export const AppLogsControls = ({
           <SelectItem value='adb'>ADB logcat</SelectItem>
         </SelectContent>
       </Select>
-    </FormField>
-    <label
-      htmlFor='app-logs-live'
-      className='mb-2 ml-auto flex items-center gap-2 text-sm text-foreground-muted max-sm:ml-0'
+    </span>
+    <LogsToggleButton
+      pressed={isLive}
+      disabled={sourceUnavailable}
+      onClick={() => onLiveChange(!isLive)}
     >
-      Live
-      <Switch
-        id='app-logs-live'
-        checked={isLive}
-        disabled={sourceUnavailable}
-        onCheckedChange={onLiveChange}
+      <span
+        aria-hidden
+        className={cn(
+          'size-1.5 rounded-full',
+          isLive ? 'bg-primary motion-safe:animate-pulse' : 'bg-foreground-subtle'
+        )}
       />
-    </label>
-  </div>
+      Live
+    </LogsToggleButton>
+  </>
 )

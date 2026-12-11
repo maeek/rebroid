@@ -34,9 +34,9 @@ const command = z.discriminatedUnion('action', [
     code: z
       .string()
       .regex(/^[0-9]{6}$/)
-      .optional(),
-    remember: z.boolean().optional()
+      .optional()
   }),
+  z.strictObject({ action: z.literal('remember'), attachmentId: z.uuid(), unattendedConnect: z.boolean().optional() }),
   z.strictObject({ action: z.literal('instructions'), attemptId: z.uuid() }),
   z.strictObject({ action: z.literal('unattended-connect'), enabled: z.boolean() }),
   z.strictObject({ action: z.enum(['screenshot', 'logcat', 'viewer']), attachmentId: z.uuid() })
@@ -132,13 +132,20 @@ export const operateExternalDevice = async (id: string, readInput: () => Promise
     if (action === 'instructions') {
       return externalDeviceClient.instructions(id, input.data.attemptId, actor).catch(translateBrokerFailure)
     }
-    const { attemptId, proof, code, remember } = input.data
+    const { attemptId, proof, code } = input.data
+    const device = await externalDeviceClient.verify(id, attemptId, proof, actor, code).catch(translateBrokerFailure)
+    recordApplicationAudit(actor.userId, 'application.external.verify', device, { proof })
+    return device
+  }
+  if (action === 'remember') {
+    const { attachmentId, unattendedConnect = false } = input.data
+    if (!actor.canEnroll || (unattendedConnect && !actor.canUse)) throw forbidden()
     const device = await externalDeviceClient
-      .verify(id, attemptId, proof, actor, code, remember)
+      .remember(id, attachmentId, unattendedConnect, actor)
       .catch(translateBrokerFailure)
-    recordApplicationAudit(actor.userId, 'application.external.verify', device, {
-      proof,
-      ...(remember && { remembered: device.remembered })
+    recordApplicationAudit(actor.userId, 'application.external.remember', device, {
+      remembered: device.remembered,
+      unattendedConnect: device.unattendedConnect
     })
     return device
   }
