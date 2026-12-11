@@ -5,7 +5,7 @@ packages:
 catalog:
   "@eslint/js": ^10.0.1
   "@fastify/helmet": ^13.2.0
-  "@fastify/static": ^10.1.12
+  "@fastify/static": ^11.0.0
   # Keep the NestJS runtime, adapters and testing package on one release.
   # The root overrides for @nestjs/platform-express and @nestjs/websockets use these entries.
   "@nestjs/common": 11.2.12
