@@ -1,6 +1,14 @@
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { ForbiddenException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
@@ -65,6 +73,7 @@ const fixture = async ({
     db,
     {} as never,
     { readOwnedAttachmentId: async () => null },
+    new SerialQueue(),
   );
   const runner = {
     dispatchCommittedRun: jest.fn(),
@@ -377,7 +386,7 @@ it('recovers only the owner’s current encrypted URL and keeps legacy URLs work
   }
 });
 
-it('provisions on demand for a legacy URL and preserves missing or invalid keyrings protecting encrypted rows', async () => {
+it('provisions on demand for a legacy URL, preserves missing or invalid keyrings protecting encrypted rows and keeps loaded keys', async () => {
   const { db, repo, endpoint } = await fixture();
   const temp = await mkdtemp(join(tmpdir(), 'rebroid-webhook-keyring-'));
   const keyfile = join(temp, 'workflow-secrets', 'input-keys');
@@ -388,10 +397,6 @@ it('provisions on demand for a legacy URL and preserves missing or invalid keyri
     response: { code: 'webhook_key_unavailable' },
   };
   try {
-    await db.query(
-      'UPDATE workflow_webhooks SET sealedCapability=NULL WHERE id=?',
-      [endpoint.id],
-    );
     delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
     delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE;
     process.env.NODE_ENV = 'production';
@@ -400,34 +405,35 @@ it('provisions on demand for a legacy URL and preserves missing or invalid keyri
     );
     process.env.NODE_ENV = 'development';
     process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE = keyfile;
-    const rotated = await repo.rotate('owner', endpoint.id);
-    expect((await stat(keyfile)).mode & 0o777).toBe(0o600);
-    const persisted = await readFile(keyfile, 'utf8');
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-    expect(await repo.copyUrl('owner', endpoint.id)).toEqual({
-      capability: rotated.capability,
-    });
-    await rm(keyfile);
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-    await expect(repo.create('owner', 'Blocked')).rejects.toMatchObject(
-      unavailable,
-    );
+    // The sealed URL from the fixture must not be stranded by a new key.
     await expect(repo.rotate('owner', endpoint.id)).rejects.toMatchObject(
       unavailable,
     );
-    await expect(repo.copyUrl('owner', endpoint.id)).rejects.toMatchObject(
-      unavailable,
-    );
     await expect(stat(keyfile)).rejects.toMatchObject({ code: 'ENOENT' });
+    await mkdir(dirname(keyfile), { recursive: true });
     await writeFile(keyfile, 'invalid');
     await expect(repo.rotate('owner', endpoint.id)).rejects.toMatchObject(
       unavailable,
     );
     expect(await readFile(keyfile, 'utf8')).toBe('invalid');
-    await writeFile(keyfile, persisted);
+    await rm(keyfile);
+    await db.query(
+      'UPDATE workflow_webhooks SET sealedCapability=NULL WHERE id=?',
+      [endpoint.id],
+    );
+    const rotated = await repo.rotate('owner', endpoint.id);
+    expect((await stat(keyfile)).mode & 0o777).toBe(0o600);
     expect(await repo.copyUrl('owner', endpoint.id)).toEqual({
       capability: rotated.capability,
     });
+    // Keys loaded once stay in use when the file later becomes unreadable.
+    await rm(keyfile);
+    await repo.create('owner', 'Second');
+    const again = await repo.rotate('owner', endpoint.id);
+    expect(await repo.copyUrl('owner', endpoint.id)).toEqual({
+      capability: again.capability,
+    });
+    await expect(stat(keyfile)).rejects.toMatchObject({ code: 'ENOENT' });
   } finally {
     if (previousFile === undefined)
       delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE;
@@ -621,6 +627,41 @@ it('maps escaped JSON Pointer tokens and rejects coercion', () => {
   expect(() => mapDeliveryInputs({ tag: '/tag' }, { tag: 123 })).toThrow(
     'strings',
   );
+});
+
+it('logs unexpected authorization failures and still reports the listener unavailable', async () => {
+  const { db, repo, service, endpoint, capability, listen, auth } =
+    await fixture();
+  const logged = jest
+    .spyOn(Logger.prototype, 'error')
+    .mockImplementation(() => undefined);
+  try {
+    await listen('first');
+    auth.assertAllowed.mockRejectedValueOnce(
+      new ForbiddenException('Workflow access was revoked.'),
+    );
+    await service.deliver(capability, '{"release":{"tag":"v1"}}', 'a');
+    expect(logged).not.toHaveBeenCalled();
+
+    auth.assertAllowed.mockRejectedValueOnce(
+      new TypeError("Cannot read properties of undefined (reading 'kind')"),
+    );
+    await service.deliver(capability, '{"release":{"tag":"v2"}}', 'b');
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(logged.mock.calls[0][0]).toMatch(
+      /Could not authorize webhook listener .+: Cannot read properties/,
+    );
+
+    const deliveries = await repo.deliveries('owner', endpoint.id);
+    expect(
+      deliveries.flatMap((delivery) =>
+        delivery.outcomes.map((outcome) => outcome.status),
+      ),
+    ).toEqual(['unavailable', 'unavailable']);
+  } finally {
+    logged.mockRestore();
+    await db.destroy();
+  }
 });
 
 it('rechecks the actor, isolates denied listeners, and fences a changed workflow after admission', async () => {

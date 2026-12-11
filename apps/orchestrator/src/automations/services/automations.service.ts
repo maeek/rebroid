@@ -12,7 +12,7 @@ import {
   UpdateAutomationDto,
 } from '../dto/automation.dto';
 import { AutomationsRepository } from '../persistence/automations.repository';
-import { AutomationTriggersService } from './automation-triggers.service';
+import { AutomationTriggerSchedulerService } from './automation-trigger-scheduler.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
 
@@ -24,7 +24,7 @@ export class AutomationsService {
     private readonly definitions: AutomationDefinitionService,
     private readonly mapper: AutomationsDtoMapper,
     private readonly queries: AutomationsQueryService,
-    private readonly automationTriggers: AutomationTriggersService,
+    private readonly triggerScheduler: AutomationTriggerSchedulerService,
   ) {}
 
   async create(dto: CreateAutomationDto) {
@@ -82,11 +82,12 @@ export class AutomationsService {
   async remove(ownerUserId: string, id: string) {
     const automation = await this.queries.getEntity(ownerUserId, id);
     const dto = await this.queries.get(ownerUserId, id);
-    await this.automationTriggers.removeByAutomation(
-      ownerUserId,
+    const removedTriggers = await this.automations.removeWithTriggers(
+      automation.ownerUserId,
       automation.id,
     );
-    await this.automations.remove(automation);
+    for (const triggerId of removedTriggers)
+      this.triggerScheduler.unregister(triggerId);
     return dto;
   }
 

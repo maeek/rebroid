@@ -4,7 +4,7 @@ import {
   isSelectableAiCapability,
   type RoutedAiCapability,
 } from '@rebroid/core/automation/ai-run';
-import type { AutomationAiRunInput } from '../../settings/contracts/ai-provider';
+import type { AutomationAiRunInput } from './automation-ai.types';
 import type { AutomationCommandDto } from '../dto/automation-command.dto';
 
 export type RoutedAiCapabilities = readonly AutomationCommandDto[];

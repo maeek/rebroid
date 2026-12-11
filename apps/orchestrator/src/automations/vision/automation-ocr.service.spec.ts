@@ -20,7 +20,7 @@ const settings = {
 const createService = () =>
   new AutomationOcrService(
     new OcrSidecarService(
-      { getStoredSettings: async () => settings } as never,
+      { readOcrServiceSettings: async () => settings.services.ocr } as never,
       { isEnabled: () => true } as never,
     ),
   );

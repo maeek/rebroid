@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, Logger } from '@nestjs/common';
 import { MetricsService } from '../../metrics/metrics.service';
 import {
   AutomationRunStatus,
@@ -596,6 +596,9 @@ describe('AutomationRunnerService', () => {
       runs: { findMetadataByOwnerAndId: jest.fn().mockResolvedValue(run) },
       events: { transitionRun },
     });
+    const warned = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
 
     try {
       const request = service.cancel(run.ownerUserId, run.id);
@@ -612,7 +615,13 @@ describe('AutomationRunnerService', () => {
         run.id,
         expect.objectContaining({ status: AutomationRunStatus.Canceled }),
       );
+      expect(warned.mock.calls.map(([message]) => message)).toEqual([
+        `Cancellation write attempt 1 for automation run ${run.id} failed: SQLite write failed`,
+        `Cancellation write attempt 2 for automation run ${run.id} failed: SQLite write failed`,
+        `Retrying cancellation write for automation run ${run.id}: SQLite write failed`,
+      ]);
     } finally {
+      warned.mockRestore();
       service.onModuleDestroy();
     }
   });

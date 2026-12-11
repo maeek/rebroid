@@ -23,7 +23,10 @@ import {
   AutomationRun,
   AutomationRunStatus,
 } from '../entities/automation-run.entity';
-import { SerialQueue } from '../../common/serial-queue';
+import {
+  AUTOMATION_WRITE_QUEUE,
+  type AutomationWriteQueue,
+} from './automation-write-queue';
 import { MetricsService } from '../../metrics/metrics.service';
 import {
   EXTERNAL_ATTACHMENT_RESERVATION,
@@ -152,7 +155,8 @@ export class AutomationRunEventsRepository {
     private readonly metrics: MetricsService,
     @Inject(EXTERNAL_ATTACHMENT_RESERVATION)
     private readonly attachments: ExternalAttachmentReservationPort,
-    private readonly queue: SerialQueue = new SerialQueue(),
+    @Inject(AUTOMATION_WRITE_QUEUE)
+    private readonly queue: AutomationWriteQueue,
   ) {}
 
   enqueueRun(

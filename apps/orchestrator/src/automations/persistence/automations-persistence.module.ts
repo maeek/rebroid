@@ -9,7 +9,7 @@ import { AutomationRunsRepository } from './automation-runs.repository';
 import { AutomationTriggersRepository } from './automation-triggers.repository';
 import { AutomationsRepository } from './automations.repository';
 import { WorkflowWebhooksRepository } from './workflow-webhooks.repository';
-import { SerialQueue } from '../../common/serial-queue';
+import { automationWriteQueueProvider } from './automation-write-queue';
 import { MetricsModule } from '../../metrics/metrics.module';
 import { AndroidAppsModule } from '../../android-apps/android-apps.module';
 import { WORKFLOW_HISTORY_MAINTENANCE } from '../contracts/workflow-history-maintenance.port';
@@ -26,7 +26,7 @@ import { WORKFLOW_HISTORY_MAINTENANCE } from '../contracts/workflow-history-main
     AndroidAppsModule,
   ],
   providers: [
-    SerialQueue,
+    automationWriteQueueProvider,
     AutomationsRepository,
     AutomationRunEventsRepository,
     AutomationRunsRepository,

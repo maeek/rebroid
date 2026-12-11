@@ -15,9 +15,10 @@ import { AiAutomationCommandsService } from './ai-automation-commands.service';
 import { ContainerNetworkAutomationCommandsService } from './container-network-automation-commands.service';
 import { GenericAutomationCommandsService } from './generic-automation-commands.service';
 import { RedroidRuntimeConfigService } from '../../config/redroid-runtime-config.service';
+import type { PermissionId } from '@rebroid/core/access/permissions';
 
 // Free-form Android shell runs as root in the device. In a privileged container that reaches the host.
-const deviceRootPermission = 'automations:run-adb-shell';
+const deviceRootPermission: PermissionId = 'automations:run-adb-shell';
 
 @Injectable()
 export class AutomationCommandRegistryService implements OnModuleInit {

@@ -1,4 +1,3 @@
-import { secretHeaderName } from '../../security/shared-secret.guard';
 import {
   AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER,
   isDefaultAiCapability,
@@ -11,6 +10,10 @@ import {
   parseRuntimeQuotaHeader,
   runtimeQuotaHeaders,
 } from '@rebroid/core/android/runtime-quota';
+import {
+  allowBroadEgressHeader,
+  orchestratorSecretHeader,
+} from '@rebroid/core/access/headers';
 
 export class AutomationAuthorizationError extends Error {
   constructor(
@@ -69,7 +72,7 @@ export class AutomationRunAuthorizationService {
       redirect: 'error',
       headers: {
         'content-type': 'application/json',
-        [secretHeaderName]: secret,
+        [orchestratorSecretHeader]: secret,
         'x-request-id': requestId,
         [AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER]: '1',
       },
@@ -154,7 +157,7 @@ export interface AutomationAuthorizationTarget {
 /** Reads broad egress and the default AI capabilities granted to the run. */
 const readPermissions = (response: Response, requestId: string) => {
   const canUseInternet =
-    response.headers.get('x-rebroid-allow-broad-egress') === 'true';
+    response.headers.get(allowBroadEgressHeader) === 'true';
   const capabilityHeader = response.headers.get(
     AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER,
   );

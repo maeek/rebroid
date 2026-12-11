@@ -7,6 +7,7 @@ import {
   workflowInputKeyPattern,
 } from '@rebroid/core/automation/workflow-inputs';
 import { z } from 'zod';
+import { errorBody } from '../../common/errors/error-body';
 
 export const allowedMethodsSchema = z
   .array(z.enum(webhookMethods))
@@ -39,10 +40,12 @@ const changesSchema = z
   .refine((v) => Object.keys(v).length <= maxWorkflowInputs);
 const workflowRevision = z.int().nonnegative();
 export const workflowReviewConflict = () =>
-  new ConflictException({
-    code: 'webhook_workflow_changed',
-    message: 'Workflow changed. Reload and review its inputs before saving.',
-  });
+  new ConflictException(
+    errorBody(
+      'webhook_workflow_changed',
+      'Workflow changed. Reload and review its inputs before saving.',
+    ),
+  );
 
 export const webhookListenerSchema = z.strictObject({
   workflowRevision,

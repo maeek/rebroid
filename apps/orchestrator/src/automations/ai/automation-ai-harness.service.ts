@@ -5,8 +5,8 @@ import {
 } from '@nestjs/common';
 import { externalAutomationCapability } from '@rebroid/core/automation/device-capabilities';
 import type { DeviceAgentDecision } from './core/device-decision';
-import { providerProtocol } from '../../common/ai-provider-request';
-import type { AutomationAiRunInput } from '../../settings/contracts/ai-provider';
+import { providerProtocol } from '../../ai-provider/ai-provider-request';
+import type { AutomationAiRunInput } from './automation-ai.types';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
 import { AutomationPerceptionService } from '../vision/automation-perception.service';

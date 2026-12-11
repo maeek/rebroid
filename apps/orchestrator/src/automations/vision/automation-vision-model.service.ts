@@ -9,16 +9,16 @@ import {
   providerAssistantMessage,
   withProviderChatResponse,
   type ChatMessage,
-} from '../../common/ai-provider-request';
+} from '../../ai-provider/ai-provider-request';
 import type {
   AutomationAiProvider,
   AutomationAiProviderModel,
-} from '../../settings/contracts/ai-provider';
+} from '../../ai-provider/contracts/ai-provider';
 import {
   ProviderRequestAbort,
   readProviderJson,
   readBoundedProviderText,
-} from '../../common/ai-provider-http';
+} from '../../ai-provider/ai-provider-http';
 import { MetricsService } from '../../metrics/metrics.service';
 import {
   providerErrorDetailFromText,

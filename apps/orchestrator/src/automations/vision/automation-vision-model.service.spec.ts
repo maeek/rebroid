@@ -2,7 +2,7 @@ import { MetricsService } from '../../metrics/metrics.service';
 import type {
   AutomationAiProvider,
   AutomationAiProviderModel,
-} from '../../settings/contracts/ai-provider';
+} from '../../ai-provider/contracts/ai-provider';
 import { AutomationVisionModelService } from './automation-vision-model.service';
 
 const model: AutomationAiProviderModel = {

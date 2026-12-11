@@ -1,4 +1,5 @@
 import { deviceUserStoragePathIssue } from '@rebroid/core/android/device-storage';
+import { screenOrientations } from '@rebroid/core/android/screen-orientation';
 import { z } from 'zod';
 import { applicationViewerControlCommands } from '../../android-apps/contracts/application-viewer-control';
 
@@ -15,12 +16,7 @@ export const viewerCommandSchema = z.object({
 });
 
 export const rotateSchema = z.object({
-  orientation: z.enum([
-    'portrait',
-    'landscape',
-    'reverse-portrait',
-    'reverse-landscape',
-  ]),
+  orientation: z.enum(screenOrientations),
 });
 
 export const tapSchema = z.object({

@@ -1,4 +1,5 @@
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
+import { SerialQueue } from '../../common/serial-queue';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
@@ -36,7 +37,10 @@ describe('workflow run summaries', () => {
       migrations: [InitializeSqliteSchema1800000009000],
       migrationsRun: true,
     }).initialize();
-    runs = new AutomationRunsRepository(db.getRepository(AutomationRun));
+    runs = new AutomationRunsRepository(
+      db.getRepository(AutomationRun),
+      new SerialQueue(),
+    );
     definitions = new AutomationDefinitionService({} as never);
     queries = new AutomationsQueryService(
       new AutomationsRepository(db.getRepository(Automation)),

@@ -7,12 +7,12 @@ import type { AutomationRunEventInput } from '../events/automation-run-events.ty
 import { VisionAutomationCommandsService } from '../commands/vision-automation-commands.service';
 import { AutomationVisionService } from '../vision/automation-vision.service';
 import { createDetection } from '../vision/vision-observation';
-import { buildChatRequestBody } from '../../common/ai-provider-request';
+import { buildChatRequestBody } from '../../ai-provider/ai-provider-request';
 import { AutomationAiChatClientService } from './automation-ai-chat-client.service';
 import type {
   AutomationAiProvider,
   AutomationAiProviderModel,
-} from '../../settings/contracts/ai-provider';
+} from '../../ai-provider/contracts/ai-provider';
 import { z } from 'zod';
 
 const provider = {

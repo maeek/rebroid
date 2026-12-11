@@ -1,4 +1,6 @@
+import { ConflictException, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { genericFailureMessage } from '../../common/errors/public-failure-message';
 import { setImmediate } from 'node:timers/promises';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { plainToInstance } from 'class-transformer';
@@ -329,6 +331,57 @@ describe('trigger configuration', () => {
     );
     expect(unregister).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [
+      'an upstream failure body',
+      { error: { message: 'Incorrect API key provided: sk-upstream' } },
+      genericFailureMessage,
+    ],
+    [
+      'its own conflict',
+      new ConflictException(
+        'Saved trigger inputs have changed. Start a new run.',
+      ),
+      'Saved trigger inputs have changed. Start a new run.',
+    ],
+  ])(
+    'stores a public enqueue error for %s',
+    async (_label, failure, lastError) => {
+      findByOwnerAndId.mockResolvedValue({
+        id: input.automationId,
+        ownerUserId: input.ownerUserId,
+        definitionJson: JSON.stringify({ spec: { steps: [] } }),
+      });
+      enqueue.mockRejectedValueOnce(failure);
+      const warned = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      const recorded = new Promise<string | undefined>((resolve) => {
+        jest
+          .spyOn(repository, 'updateSchedule')
+          .mockImplementationOnce(async (_trigger, _next, value) => {
+            resolve(value?.message);
+            return undefined as never;
+          });
+      });
+      try {
+        const trigger = await service.create(input);
+        const tick = register.mock.calls[0][1] as (value: {
+          cronExpression: string;
+          isCurrent: () => boolean;
+        }) => void;
+        tick({ cronExpression: '0 9 * * *', isCurrent: () => true });
+
+        await expect(recorded).resolves.toBe(lastError);
+        expect(warned).toHaveBeenCalledWith(
+          expect.stringContaining(`automation trigger ${trigger.id}`),
+        );
+      } finally {
+        warned.mockRestore();
+      }
+    },
+  );
 
   it('does not enqueue from a superseded expression after a tick starts', async () => {
     const started = new Promise<void>((resolve) => {

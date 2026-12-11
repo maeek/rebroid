@@ -1,4 +1,5 @@
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
+import { SerialQueue } from '../../common/serial-queue';
 import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
 import { Automation } from '../entities/automation.entity';
 import { AutomationRunEvent } from '../entities/automation-run-event.entity';
@@ -21,7 +22,10 @@ beforeEach(async () => {
     migrations: [InitializeSqliteSchema1800000009000],
     migrationsRun: true,
   }).initialize();
-  runs = new AutomationRunsRepository(db.getRepository(AutomationRun));
+  runs = new AutomationRunsRepository(
+    db.getRepository(AutomationRun),
+    new SerialQueue(),
+  );
 });
 
 afterEach(async () => {
@@ -224,7 +228,7 @@ it('pages persisted workflow runs by owner and app, retaining deleted workflow r
   }
 });
 
-it('prunes only expired finished workflows with their results and events', async () => {
+it('prunes only expired finished workflow and ad hoc AI runs with their results and events', async () => {
   const events = db.getRepository(AutomationRunEvent);
   const cutoff = new Date('2026-11-01T12:00:00Z');
   const old = new Date('2026-10-01T00:00:00Z');
@@ -264,15 +268,24 @@ it('prunes only expired finished workflows with their results and events', async
   await save('cutoff', { completedAt: cutoff });
   await save('recent', { completedAt: new Date('2026-11-02T00:00:00Z') });
   await save('ad-hoc', { automationId: 'ephemeral-ai-fixture' });
+  await save('ad-hoc-active', {
+    automationId: 'ephemeral-ai-active',
+    status: AutomationRunStatus.Running,
+  });
+  await save('ad-hoc-recent', {
+    automationId: 'ephemeral-ai-recent',
+    completedAt: new Date('2026-11-02T00:00:00Z'),
+  });
   await save('unknown-finish', { completedAt: null });
   await save('legacy-finish', { completedAt: null, updatedAt: old });
 
   await expect(runs.pruneWorkflowHistory(cutoff)).resolves.toEqual({
-    removedRuns: 4,
+    removedRuns: 5,
   });
   const remaining = [
     'active',
-    'ad-hoc',
+    'ad-hoc-active',
+    'ad-hoc-recent',
     'cutoff',
     'queued',
     'recent',
@@ -297,7 +310,7 @@ it('prunes only expired finished workflows with their results and events', async
   });
 });
 
-it('retains exactly the runs prescribed by status, kind and effective finish time', async () => {
+it('retains exactly the runs prescribed by status and effective finish time for every run kind', async () => {
   const cutoff = new Date('2026-11-01T00:00:00Z');
   const dates = [
     '2026-10-31 23:59:59.999',
@@ -325,12 +338,7 @@ it('retains exactly the runs prescribed by status, kind and effective finish tim
           const finish = Date.parse(
             (completed ?? updated).replace(' ', 'T') + 'Z',
           );
-          if (
-            automationId !== 'workflow' ||
-            status === 'queued' ||
-            status === 'running' ||
-            finish >= +cutoff
-          )
+          if (status === 'queued' || status === 'running' || finish >= +cutoff)
             survivors.push(id);
         }
       }

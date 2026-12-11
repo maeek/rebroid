@@ -39,8 +39,16 @@ export class AutomationsRepository {
     return result.affected === 1;
   }
 
-  remove(automation: Automation) {
-    return this.automations.remove(automation);
+  /** Deletes the workflow and its triggers together and returns the removed trigger IDs. */
+  removeWithTriggers(ownerUserId: string, id: string) {
+    return this.automations.manager.transaction(async (manager) => {
+      const triggers = manager.getRepository(AutomationTrigger);
+      const where = { ownerUserId, automationId: id };
+      const removed = await triggers.find({ where, select: { id: true } });
+      await triggers.delete(where);
+      await manager.delete(Automation, { ownerUserId, id });
+      return removed.map((trigger) => trigger.id);
+    });
   }
 
   listByOwner(ownerUserId: string) {

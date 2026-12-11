@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../../common/ai-provider-request';
+import type { ChatMessage } from '../../ai-provider/ai-provider-request';
 import { parseArguments } from './core/arguments';
 import {
   visitAutomationSteps,

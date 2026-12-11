@@ -1,7 +1,7 @@
 import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort';
 import type { WorkflowRunHistoryQueryDto } from '../dto/automation-run.dto';
 import { readApiRunReceipt, type ApiRunGrant } from './api-run-receipt';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   type EntityManager,
@@ -11,7 +11,10 @@ import {
 } from 'typeorm';
 import { adHocAiAutomationIdPrefix } from '../contracts/automation-run-kind';
 import type { WorkflowHistoryMaintenancePort } from '../contracts/workflow-history-maintenance.port';
-import { SerialQueue } from '../../common/serial-queue';
+import {
+  AUTOMATION_WRITE_QUEUE,
+  type AutomationWriteQueue,
+} from './automation-write-queue';
 import { Automation } from '../entities/automation.entity';
 import { AutomationRunEvent } from '../entities/automation-run-event.entity';
 import {
@@ -28,9 +31,10 @@ const adHocAiPattern = `${adHocAiAutomationIdPrefix}%`;
 const adHocRunKind = `(run.automationId LIKE '${adHocAiPattern}')`;
 const historyBatchSize = 250;
 // This expression and predicate match the retention index in the initial schema.
+// Retention covers workflow runs and ad hoc AI conversation runs alike.
 const finishTime =
   "strftime('%Y-%m-%d %H:%M:%f', COALESCE(completedAt, updatedAt))";
-const finishedWorkflow = `status IN ('success', 'failed', 'canceled') AND automationId NOT LIKE '${adHocAiPattern}'`;
+const finishedRun = "status IN ('success', 'failed', 'canceled')";
 
 async function deleteHistoryBatch(
   manager: EntityManager,
@@ -39,7 +43,8 @@ async function deleteHistoryBatch(
 ) {
   const owner = ownerUserId === undefined ? {} : { ownerUserId };
   await manager.delete(AutomationRunEvent, { ...owner, runId: In(ids) });
-  // Step results cascade with their run. Events must commit with it on existing databases too.
+  // Step results and events cascade with their run. Databases created before the
+  // event foreign key existed still need the explicit event delete in this transaction.
   return (
     (await manager.delete(AutomationRun, { ...owner, id: In(ids) })).affected ??
     0
@@ -57,7 +62,8 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
   constructor(
     @InjectRepository(AutomationRun)
     private readonly runs: Repository<AutomationRun>,
-    private readonly queue: SerialQueue = new SerialQueue(),
+    @Inject(AUTOMATION_WRITE_QUEUE)
+    private readonly queue: AutomationWriteQueue,
   ) {}
 
   findById(id: string) {
@@ -442,7 +448,7 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
           const expired = await manager
             .createQueryBuilder(AutomationRun, 'run')
             .select('run.id', 'id')
-            .where(finishedWorkflow)
+            .where(finishedRun)
             .andWhere(`${finishTime} < :cutoff`, { cutoff })
             .orderBy(finishTime, 'ASC')
             .limit(historyBatchSize)

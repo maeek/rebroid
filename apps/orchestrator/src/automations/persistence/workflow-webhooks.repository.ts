@@ -2,159 +2,45 @@ import {
   BadRequestException,
   ConflictException,
   HttpException,
+  Inject,
   Injectable,
   NotFoundException,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { DataSource, EntityManager } from 'typeorm';
-import { z } from 'zod';
-import {
-  openSecret,
-  sealedSecretSchema,
-  sealSecret,
-} from '../definition/secret-envelope';
-import { loadWorkflowKeyring } from '../../database/workflow-keyring';
 import type { Automation } from '../entities/automation.entity';
-import { SerialQueue } from '../../common/serial-queue';
 import {
-  webhookMethods,
-  type WebhookMethod,
-} from '@rebroid/core/automation/webhook';
+  AUTOMATION_WRITE_QUEUE,
+  type AutomationWriteQueue,
+} from './automation-write-queue';
+import { webhookMethods } from '@rebroid/core/automation/webhook';
 import {
   hashWebhookValue,
   workflowReviewConflict,
   type WebhookSettings,
   listenerConfig,
   type StoredListener,
-  type ListenerConfig,
-  type WebhookOutcome,
-  webhookListenerSchema,
-  webhookOutcomeStatuses,
 } from '../webhooks/workflow-webhook';
-
-export interface WebhookEndpointRow {
-  id: string;
-  ownerUserId: string;
-  name: string;
-  enabled: number;
-  generation: number;
-  allowedMethodsJson: string;
-  expiresAt: number | null;
-}
-type SavedListenerConfig = Omit<ListenerConfig, 'secretChanges'>;
-type ListenerView = SavedListenerConfig & {
-  id: string;
-  revision: number;
-  configuredSecrets: string[];
-  needsReview: boolean;
-};
-interface ListenerRow {
-  id: string;
-  configJson: string;
-  inputSecretsJson: string;
-  revision: number;
-  definitionHash: string;
-}
-interface ListenerViewRow extends Pick<
-  ListenerRow,
-  'id' | 'revision' | 'configJson'
-> {
-  endpointId: string;
-  configuredKeysJson: string;
-  definitionHash: string;
-  definitionJson: string;
-  workflowName: string;
-}
-
-// Saved configs also carry the workflow revision they were reviewed against.
-const savedListenerConfigSchema: z.ZodType<SavedListenerConfig> = z.looseObject(
-  webhookListenerSchema.omit({ workflowRevision: true, secretChanges: true })
-    .shape,
-);
-const allowedMethodsSchema: z.ZodType<WebhookMethod[]> = z.array(
-  z.enum(webhookMethods),
-);
-const namesSchema = z.array(z.string());
-const outcomesSchema: z.ZodType<WebhookOutcome[]> = z.array(
-  z.looseObject({
-    targetDeviceId: z.string().optional(),
-    listenerId: z.string(),
-    workflowId: z.string(),
-    status: z.enum(webhookOutcomeStatuses),
-    runId: z.string().optional(),
-  }),
-);
-
-/** Parses JSON stored in a webhook column, failing loudly when it is malformed. */
-function readStored<T>(schema: z.ZodType<T>, json: string, column: string): T {
-  let value: unknown;
-  try {
-    value = JSON.parse(json);
-  } catch {
-    throw new Error(`Stored webhook ${column} is not valid JSON.`);
-  }
-  const result = schema.safeParse(value);
-  if (!result.success)
-    throw new Error(`Stored webhook ${column} has an invalid shape.`);
-  return result.data;
-}
-
-function readListener({ configJson, ...binding }: ListenerRow): StoredListener {
-  return {
-    ...readStored(savedListenerConfigSchema, configJson, 'listener config'),
-    ...binding,
-  };
-}
-export interface ListenerWrite {
-  listenerId: string;
-  config: SavedListenerConfig;
-  definitionHash: string;
-  inputSecretsJson: string;
-  workflowRevision: number;
-}
-export interface DeliveryRecord {
-  id: string;
-  endpointId: string;
-  owner: string;
-  requestId: string;
-  key: string | null;
-  fingerprint: string | null;
-  outcomes: WebhookOutcome[];
-}
-interface DeliveryRow {
-  id: string;
-  createdAt: number;
-  outcomesJson: string;
-  fingerprint: string | null;
-}
-const capabilityContext = (owner: string, id: string, digest: string) => [
-  'webhook-capability-v1',
-  owner,
-  id,
-  digest,
-];
-
-const webhookKeyUnavailable = () =>
-  new ServiceUnavailableException({
-    statusCode: 503,
-    code: 'webhook_key_unavailable',
-    message:
-      'The webhook encryption key is unavailable or the saved URL could not be opened.',
-  });
-
-async function issueCapability(db: EntityManager, owner: string, id: string) {
-  const capability = randomBytes(32).toString('base64url');
-  const digest = hashWebhookValue(capability);
-  try {
-    await loadWorkflowKeyring(db);
-    const sealed = sealSecret(capabilityContext(owner, id, digest), capability);
-    return { capability, digest, sealedCapability: JSON.stringify(sealed) };
-  } catch {
-    throw webhookKeyUnavailable();
-  }
-}
+import { errorBody } from '../../common/errors/error-body';
+import {
+  allowedMethodsSchema,
+  deliveryRetentionMs,
+  isoTime,
+  namesSchema,
+  outcomesSchema,
+  readListener,
+  readStored,
+  savedListenerConfigSchema,
+  type DeliveryRecord,
+  type DeliveryRow,
+  type ListenerRow,
+  type ListenerView,
+  type ListenerViewRow,
+  type ListenerWrite,
+  type WebhookEndpointRow,
+} from './workflow-webhook-records';
+import { issueCapability, openCapability } from './workflow-webhook-capability';
 
 function futureExpiry(value: string | null) {
   if (value === null) return null;
@@ -163,15 +49,13 @@ function futureExpiry(value: string | null) {
     throw new BadRequestException('Choose a future webhook expiry.');
   return time;
 }
-const isoTime = (time: number | null) =>
-  time === null ? null : new Date(time).toISOString();
-const day = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class WorkflowWebhooksRepository {
   constructor(
     @InjectDataSource() private readonly db: DataSource,
-    private readonly queue: SerialQueue,
+    @Inject(AUTOMATION_WRITE_QUEUE)
+    private readonly queue: AutomationWriteQueue,
   ) {}
   transaction<T>(fn: (manager: EntityManager) => Promise<T>) {
     return this.queue.run(() => this.db.transaction(fn));
@@ -200,12 +84,11 @@ export class WorkflowWebhooksRepository {
     );
     if (!allowedMethods.some((candidate) => candidate === method))
       throw new HttpException(
-        {
-          statusCode: 405,
-          code: 'webhook_method_not_allowed',
-          message: 'This webhook does not accept that HTTP method.',
-          allowedMethods,
-        },
+        errorBody(
+          'webhook_method_not_allowed',
+          'This webhook does not accept that HTTP method.',
+          { allowedMethods },
+        ),
         405,
       );
     return endpoint;
@@ -406,18 +289,15 @@ export class WorkflowWebhooksRepository {
       throw new ConflictException(
         'Rotate this older webhook URL before copying it.',
       );
-    try {
-      await loadWorkflowKeyring(this.db.manager);
-      const sealed = sealedSecretSchema.parse(JSON.parse(row.sealedCapability));
-      return {
-        capability: openSecret(
-          capabilityContext(owner, id, row.digest),
-          sealed,
-        ),
-      };
-    } catch {
-      throw webhookKeyUnavailable();
-    }
+    return {
+      capability: await openCapability(
+        this.db.manager,
+        owner,
+        id,
+        row.digest,
+        row.sealedCapability,
+      ),
+    };
   }
 
   rename(owner: string, id: string, name: string) {
@@ -643,7 +523,7 @@ export class WorkflowWebhooksRepository {
     if (!key) return;
     const rows: DeliveryRow[] = await db.query(
       'SELECT id,fingerprint FROM workflow_webhook_deliveries WHERE endpointId=? AND requestKey=? AND createdAt>=?',
-      [id, key, Date.now() - day],
+      [id, key, Date.now() - deliveryRetentionMs],
     );
     if (!rows[0]) return;
     if (rows[0].fingerprint !== fingerprint)
@@ -677,7 +557,7 @@ export class WorkflowWebhooksRepository {
     const createdAt = Date.now();
     await db.query(
       'DELETE FROM workflow_webhook_deliveries WHERE createdAt<?',
-      [createdAt - day],
+      [createdAt - deliveryRetentionMs],
     );
     await db.query(
       'INSERT INTO workflow_webhook_deliveries(id,endpointId,ownerUserId,requestId,createdAt,requestKey,fingerprint,outcomesJson) VALUES(?,?,?,?,?,?,?,?)',
@@ -708,7 +588,7 @@ export class WorkflowWebhooksRepository {
        WHERE d.ownerUserId=? AND d.createdAt>=? AND EXISTS (
          SELECT 1 FROM json_each(d.outcomesJson) x WHERE json_extract(x.value,'$.workflowId')=?
        ) ORDER BY d.createdAt DESC,d.rowid DESC LIMIT 50`,
-      [owner, Date.now() - day, workflowId],
+      [owner, Date.now() - deliveryRetentionMs, workflowId],
     );
     return rows.map(
       ({ id, createdAt, endpointId, endpointName, outcomesJson }) => ({
@@ -728,7 +608,7 @@ export class WorkflowWebhooksRepository {
       await this.owned(db, owner, id);
       const rows: DeliveryRow[] = await db.query(
         'SELECT id,createdAt,outcomesJson FROM workflow_webhook_deliveries WHERE endpointId=? AND createdAt>=? ORDER BY createdAt DESC,rowid DESC LIMIT 50',
-        [id, Date.now() - day],
+        [id, Date.now() - deliveryRetentionMs],
       );
       return rows.map((row) => ({
         id: row.id,

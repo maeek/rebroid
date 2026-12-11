@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { DEVICE_DECISION_TOOL_NAME } from './device-decision';
-import { consumeChatCompletionStream } from '../../../common/ai-provider-stream';
+import { consumeChatCompletionStream } from '../../../ai-provider/ai-provider-stream';
 
 describe('automation AI streaming', () => {
   it('consumes streamed assistant text', async () => {

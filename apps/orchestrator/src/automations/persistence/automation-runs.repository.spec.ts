@@ -1,0 +1,298 @@
+import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
+import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
+import { SerialQueue } from '../../common/serial-queue';
+import { Automation } from '../entities/automation.entity';
+import { AutomationRunEvent } from '../entities/automation-run-event.entity';
+import {
+  AutomationTrigger,
+  AutomationTriggerType,
+} from '../entities/automation-trigger.entity';
+import {
+  AutomationRun,
+  AutomationRunStatus,
+  AutomationRunTrigger,
+} from '../entities/automation-run.entity';
+import { adHocAiAutomationIdPrefix } from '../contracts/automation-run-kind';
+import { AutomationRunsRepository } from './automation-runs.repository';
+
+let db: SerializedSqliteDataSource;
+let runs: AutomationRunsRepository;
+
+beforeEach(async () => {
+  db = await new SerializedSqliteDataSource({
+    type: 'better-sqlite3',
+    database: ':memory:',
+    entities: [
+      Automation,
+      AutomationRun,
+      AutomationRunEvent,
+      AutomationTrigger,
+    ],
+    migrations: [InitializeSqliteSchema1800000009000],
+    migrationsRun: true,
+  }).initialize();
+  runs = new AutomationRunsRepository(
+    db.getRepository(AutomationRun),
+    new SerialQueue(),
+  );
+});
+
+afterEach(async () => {
+  await db.destroy();
+});
+
+const second = (offset: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, offset));
+
+const saveRun = (run: Partial<AutomationRun> = {}) =>
+  db.getRepository(AutomationRun).save({
+    ownerUserId: 'owner',
+    automationId: 'workflow',
+    automationTriggerId: null,
+    targetDeviceId: 'phone',
+    targetProfileMode: null,
+    targetProfileName: null,
+    trigger: AutomationRunTrigger.Manual,
+    status: AutomationRunStatus.Success,
+    startedAt: null,
+    completedAt: null,
+    error: null,
+    createdAt: second(0),
+    ...run,
+  });
+
+const saveWorkflow = (id: string, ownerUserId = 'owner', name = id) =>
+  db.getRepository(Automation).save({
+    id,
+    ownerUserId,
+    name,
+    description: null,
+    definitionJson: '{}',
+  });
+
+const saveStepResult = (runId: string, sequence: number, status: string) =>
+  db.query(
+    'INSERT INTO automation_run_step_results(runId,sequence,resultJson) VALUES(?,?,?)',
+    [runId, sequence, JSON.stringify({ stepId: `step-${sequence}`, status })],
+  );
+
+describe('AutomationRunsRepository', () => {
+  it('returns the latest run per owned workflow, breaking timestamp ties by insertion order', async () => {
+    await saveWorkflow('first');
+    await saveWorkflow('second');
+    await saveWorkflow('foreign', 'other');
+    await saveRun({ automationId: 'first', createdAt: second(1) });
+    const tied = await saveRun({
+      automationId: 'first',
+      createdAt: second(1),
+      status: AutomationRunStatus.Failed,
+    });
+    const onlySecond = await saveRun({
+      automationId: 'second',
+      createdAt: second(0),
+    });
+    await saveRun({
+      ownerUserId: 'other',
+      automationId: 'foreign',
+      createdAt: second(5),
+    });
+
+    const latest = await runs.latestForAutomations('owner');
+
+    expect([...latest.keys()].sort()).toEqual(['first', 'second']);
+    expect(latest.get('first')).toMatchObject({
+      id: tied.id,
+      status: AutomationRunStatus.Failed,
+    });
+    expect(latest.get('second')?.id).toBe(onlySecond.id);
+    const single = await runs.latestForAutomations('owner', 'second');
+    expect([...single.keys()]).toEqual(['second']);
+  });
+
+  it('returns the latest run per owned trigger', async () => {
+    await saveWorkflow('workflow');
+    await db.getRepository(AutomationTrigger).save({
+      id: 'nightly',
+      ownerUserId: 'owner',
+      name: 'Nightly',
+      description: null,
+      automationId: 'workflow',
+      targetDeviceId: 'phone',
+      profileMode: null,
+      profileName: null,
+      triggerType: AutomationTriggerType.Schedule,
+      triggerConfigJson: '{}',
+      nextRunAt: null,
+      lastEnqueueFailureAt: null,
+      lastEnqueueError: null,
+    });
+    await saveRun({ automationTriggerId: 'nightly', createdAt: second(1) });
+    const latest = await saveRun({
+      automationTriggerId: 'nightly',
+      createdAt: second(2),
+    });
+    await saveRun({ automationTriggerId: null, createdAt: second(3) });
+
+    const result = await runs.latestForTriggers('owner');
+
+    expect([...result.keys()]).toEqual(['nightly']);
+    expect(result.get('nightly')?.id).toBe(latest.id);
+  });
+
+  it('lists active runs with their workflow name, newest first', async () => {
+    await saveWorkflow('workflow', 'owner', 'Release');
+    const queued = await saveRun({
+      status: AutomationRunStatus.Queued,
+      createdAt: second(1),
+    });
+    const running = await saveRun({
+      automationId: `${adHocAiAutomationIdPrefix}chat`,
+      status: AutomationRunStatus.Running,
+      createdAt: second(2),
+      targetDeviceId: 'tablet',
+    });
+    await saveRun({
+      status: AutomationRunStatus.Success,
+      createdAt: second(3),
+    });
+    const foreign = await saveRun({
+      ownerUserId: 'other',
+      status: AutomationRunStatus.Running,
+      targetDeviceId: 'watch',
+      createdAt: second(4),
+    });
+
+    const active = await runs.listActive('owner');
+
+    expect(
+      active.map(({ run, workflowName }) => [run.id, workflowName]),
+    ).toEqual([
+      [running.id, null],
+      [queued.id, 'Release'],
+    ]);
+    expect((await runs.listAllActive()).map(({ id }) => id)).toEqual([
+      queued.id,
+      running.id,
+      foreign.id,
+    ]);
+  });
+
+  it('lists workflow runs newest first with ordered step results and a bounded limit', async () => {
+    const older = await saveRun({ createdAt: second(1) });
+    const newer = await saveRun({ createdAt: second(2) });
+    await saveRun({ automationId: 'another', createdAt: second(3) });
+    await saveStepResult(newer.id, 2, 'failed');
+    await saveStepResult(newer.id, 1, 'success');
+
+    const listed = await runs.listForAutomation('owner', 'workflow');
+
+    expect(listed.map(({ id }) => id)).toEqual([newer.id, older.id]);
+    expect(
+      JSON.parse(listed[0].stepResultsJson!).map(
+        ({ status }: { status: string }) => status,
+      ),
+    ).toEqual(['success', 'failed']);
+    expect(listed[1].stepResultsJson).toBe('[]');
+    expect(await runs.listForAutomation('owner', 'workflow', 0)).toHaveLength(
+      1,
+    );
+    const detail = await runs.findByOwnerAndId('owner', newer.id);
+    expect(JSON.parse(detail!.stepResultsJson!)).toHaveLength(2);
+    expect(await runs.findByOwnerAndId('other', newer.id)).toBeNull();
+  });
+
+  it('lists ad hoc AI runs for one target and optionally one attachment', async () => {
+    const adHoc = `${adHocAiAutomationIdPrefix}chat`;
+    const first = await saveRun({
+      automationId: adHoc,
+      targetAttachmentId: 'old',
+      createdAt: second(1),
+    });
+    const current = await saveRun({
+      automationId: adHoc,
+      targetAttachmentId: 'current',
+      createdAt: second(2),
+    });
+    await saveRun({ automationId: 'workflow', createdAt: second(3) });
+    await saveRun({
+      automationId: adHoc,
+      targetDeviceId: 'tablet',
+      createdAt: second(4),
+    });
+
+    expect(
+      (await runs.listAdHocAiForTarget('owner', 'phone')).map(({ id }) => id),
+    ).toEqual([current.id, first.id]);
+    expect(
+      (await runs.listAdHocAiForTarget('owner', 'phone', 1)).map(
+        ({ id }) => id,
+      ),
+    ).toEqual([current.id]);
+    expect(
+      await runs.listAllAdHocAiForTarget('owner', 'phone', 'current'),
+    ).toEqual([
+      expect.objectContaining({
+        id: current.id,
+        status: AutomationRunStatus.Success,
+      }),
+    ]);
+  });
+
+  it('finds shortcut invocations and checks ownership', async () => {
+    const run = await saveRun({ invocationKey: 'shortcut-1' });
+
+    expect((await runs.findShortcutInvocation('owner', 'shortcut-1'))?.id).toBe(
+      run.id,
+    );
+    expect(await runs.findShortcutInvocation('other', 'shortcut-1')).toBeNull();
+    expect(await runs.existsForOwner('owner', run.id)).toBe(true);
+    expect(await runs.existsForOwner('other', run.id)).toBe(false);
+    expect((await runs.findMetadataByOwnerAndId('owner', run.id))?.id).toBe(
+      run.id,
+    );
+  });
+
+  it('deletes only the owner’s runs together with their events and step results', async () => {
+    const owned = await saveRun();
+    const foreign = await saveRun({ ownerUserId: 'other' });
+    await saveStepResult(owned.id, 1, 'success');
+    await db.getRepository(AutomationRunEvent).save({
+      runId: owned.id,
+      ownerUserId: 'owner',
+      sequence: 1,
+      type: 'run.queued',
+      message: 'Automation queued.',
+    });
+
+    expect(await runs.deleteByIds('owner', [])).toBe(0);
+    expect(await runs.deleteByIds('owner', [owned.id, foreign.id])).toBe(1);
+
+    expect(await runs.findById(owned.id)).toBeNull();
+    expect(await runs.findById(foreign.id)).not.toBeNull();
+    expect(await db.getRepository(AutomationRunEvent).count()).toBe(0);
+    expect(
+      await db.query(
+        'SELECT count(*) AS count FROM automation_run_step_results',
+      ),
+    ).toEqual([{ count: 0 }]);
+  });
+
+  it('prunes finished runs older than the cutoff and keeps active ones', async () => {
+    const expired = await saveRun({
+      status: AutomationRunStatus.Failed,
+      completedAt: second(1),
+    });
+    const active = await saveRun({ status: AutomationRunStatus.Running });
+    const recent = await saveRun({
+      status: AutomationRunStatus.Success,
+      completedAt: second(30),
+    });
+
+    expect(await runs.pruneWorkflowHistory(second(10))).toEqual({
+      removedRuns: 1,
+    });
+
+    expect(await runs.findById(expired.id)).toBeNull();
+    expect(await runs.findById(active.id)).not.toBeNull();
+    expect(await runs.findById(recent.id)).not.toBeNull();
+  });
+});

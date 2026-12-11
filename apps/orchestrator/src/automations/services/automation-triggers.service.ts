@@ -27,6 +27,7 @@ import { AutomationRunTrigger } from '../entities/automation-run.entity';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
 import type { CronTick } from '../../common/cron-registration';
 import { getErrorMessage } from '../../common/error-message';
+import { automationPublicFailure } from '../runner/automation-public-failure';
 import { AutomationsRepository } from '../persistence/automations.repository';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationTriggersRepository } from '../persistence/automation-triggers.repository';
@@ -370,14 +371,6 @@ export class AutomationTriggersService implements OnModuleInit {
     return removed;
   }
 
-  async removeByAutomation(ownerUserId: string, automationId: string) {
-    const removed = await this.triggers.deleteByAutomation(
-      ownerUserId,
-      automationId,
-    );
-    for (const id of removed) this.triggerScheduler.unregister(id);
-  }
-
   async run(ownerUserId: string, id: string) {
     const trigger = await this.getEntity(ownerUserId, id);
     const automation = await this.queries.getEntity(
@@ -490,16 +483,18 @@ export class AutomationTriggersService implements OnModuleInit {
     try {
       await this.enqueueTriggerRun(trigger, automation, config);
     } catch (error) {
-      await this.recordSchedule(
-        trigger,
-        config,
-        error instanceof FeatureDisabledException
-          ? undefined
-          : {
-              at: attemptedAt,
-              message: error instanceof Error ? error.message : String(error),
-            },
+      if (error instanceof FeatureDisabledException) {
+        await this.recordSchedule(trigger, config);
+        return;
+      }
+      const failure = automationPublicFailure(error);
+      this.logger.warn(
+        `Scheduled automation trigger ${trigger.id} could not enqueue a run: ${getErrorMessage(error)}`,
       );
+      await this.recordSchedule(trigger, config, {
+        at: attemptedAt,
+        message: failure.message,
+      });
       return;
     }
     await this.recordSchedule(trigger, config);

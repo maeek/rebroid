@@ -1,9 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
-import { getOpenAiBillingIssue } from '../../common/openai-billing';
+import { getOpenAiBillingIssue } from '../../ai-provider/openai-billing';
 import type {
   AutomationAiProvider,
   AutomationAiProviderModel,
-} from '../../settings/contracts/ai-provider';
+} from '../../ai-provider/contracts/ai-provider';
 import { AutomationAiChatClientService } from './automation-ai-chat-client.service';
 
 const provider: AutomationAiProvider = {

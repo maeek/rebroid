@@ -27,6 +27,7 @@ import {
 } from './automation-runner-target.service';
 import { AutomationTargetRelease } from './automation-target-release';
 import { AutomationAuthorizationError } from './automation-run-authorization.service';
+import { automationPublicFailure } from './automation-public-failure';
 import type {
   AdmitAutomationTargetWork,
   AutomationRunTargetOptions,
@@ -131,7 +132,7 @@ export class AutomationRunExecutionService {
         this.finishRun(
           input.runId,
           AutomationRunStatus.Failed,
-          getErrorMessage(error),
+          automationPublicFailure(error).message,
           authorizationFailureData(error),
         ),
       );
@@ -178,6 +179,7 @@ export class AutomationRunExecutionService {
     runnable: RunnableAutomation,
   ) {
     return this.targets.prepareTarget({
+      runId: queuedRun.id,
       ownerUserId: queuedRun.ownerUserId,
       targetDeviceId: queuedRun.targetDeviceId,
       definition: runnable.definition,

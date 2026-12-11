@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ZodError } from 'zod';
 import type { DeviceAgentDecision } from './core/device-decision';
-import type { AutomationAiRunInput } from '../../settings/contracts/ai-provider';
+import type { AutomationAiRunInput } from './automation-ai.types';
 import type { AutomationCommandResult } from '../commands/automation-command.types';
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
 import { AutomationPerceptionService } from '../vision/automation-perception.service';

@@ -342,11 +342,12 @@ export class AutomationRunnerService
 
   private async persistCancellation(runId: string) {
     const { signal } = this.shutdown;
-    for (const delayMs of cancellationWriteRetryDelaysMs) {
+    for (const [index, delayMs] of cancellationWriteRetryDelaysMs.entries()) {
       signal.throwIfAborted();
       try {
         return await this.writeCancellation(runId);
-      } catch {
+      } catch (error) {
+        this.logCancellationWriteFailure(runId, index + 1, error);
         await delay(delayMs, undefined, { signal });
       }
     }
@@ -361,16 +362,30 @@ export class AutomationRunnerService
       `Retrying cancellation write for automation run ${runId}: ${getErrorMessage(error)}`,
     );
     let delayMs = cancellationRecoveryInitialDelayMs;
+    let attempt = cancellationWriteRetryDelaysMs.length + 1;
     while (!signal.aborted) {
       try {
         await delay(delayMs, undefined, { signal, ref: false });
         signal.throwIfAborted();
+        attempt += 1;
         await this.writeCancellation(runId);
         return;
-      } catch {
+      } catch (writeError) {
+        if (!signal.aborted)
+          this.logCancellationWriteFailure(runId, attempt, writeError);
         delayMs = Math.min(delayMs * 2, cancellationRecoveryMaxDelayMs);
       }
     }
+  }
+
+  private logCancellationWriteFailure(
+    runId: string,
+    attempt: number,
+    error: unknown,
+  ) {
+    this.logger.warn(
+      `Cancellation write attempt ${attempt} for automation run ${runId} failed: ${getErrorMessage(error)}`,
+    );
   }
 
   private async writeCancellation(runId: string) {

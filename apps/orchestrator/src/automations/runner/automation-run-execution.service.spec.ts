@@ -1,3 +1,4 @@
+import { genericFailureMessage } from '../../common/errors/public-failure-message';
 import { MetricsService } from '../../metrics/metrics.service';
 import { AndroidApplicationStatus } from '../../android-apps/contracts/android-application-status';
 import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
@@ -530,10 +531,31 @@ describe('AutomationRunExecutionService', () => {
 
     expect(events.transitionRun).toHaveBeenCalledWith(
       queuedRun.id,
-      expect.objectContaining({ status: AutomationRunStatus.Failed }),
+      expect.objectContaining({
+        status: AutomationRunStatus.Failed,
+        error: 'target preparation failed',
+      }),
       undefined,
     );
     expect(ephemeral.delete).toHaveBeenCalledWith(runnable.entity.id);
+  });
+
+  it('stores a generic run error for an upstream failure body', async () => {
+    const getTarget = jest.fn().mockRejectedValue({
+      error: { message: 'Incorrect API key provided: sk-upstream' },
+    });
+    const { service, events } = createExecution({ getTarget });
+
+    await service.execute(runInput());
+
+    expect(events.transitionRun).toHaveBeenCalledWith(
+      queuedRun.id,
+      expect.objectContaining({
+        status: AutomationRunStatus.Failed,
+        error: genericFailureMessage,
+      }),
+      undefined,
+    );
   });
 
   it('keeps the active gauge balanced when cancellation precedes the running transition response', async () => {

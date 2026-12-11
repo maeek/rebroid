@@ -7,8 +7,8 @@ import {
 import {
   isOfficialOpenAiProvider,
   modelSupportsTools,
-} from '../../common/ai-provider-request';
-import type { OpenAiResponsesHistory } from '../../common/openai-responses';
+} from '../../ai-provider/ai-provider-request';
+import type { OpenAiResponsesHistory } from '../../ai-provider/openai-responses';
 import {
   AUTOMATION_DRAFT_TIMEOUT_MS,
   type AutomationYamlDraftStreamEvent,

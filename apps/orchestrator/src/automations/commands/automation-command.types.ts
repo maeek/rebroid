@@ -14,6 +14,7 @@ import type {
   AutomationCommandOutcome,
   AutomationCommandOutputMetadata,
 } from '@rebroid/core/automation/command-registry';
+import type { PermissionId } from '@rebroid/core/access/permissions';
 
 export interface AutomationCommandContext {
   app: AndroidAutomationApplication;
@@ -64,7 +65,7 @@ export interface AutomationCommandDefinition<
   uses: string;
   label: string;
   description: string;
-  requiredPermissions: string[];
+  requiredPermissions: PermissionId[];
   schema: Input;
   outputs?: AutomationCommandOutputMetadata[];
   editor?: AutomationCommandEditorMetadataOverride;

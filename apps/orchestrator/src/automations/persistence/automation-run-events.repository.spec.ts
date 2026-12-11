@@ -26,6 +26,17 @@ it('returns each owned run’s latest 80 events and newest summary of each type 
     migrationsRun: true,
   }).initialize();
   try {
+    for (const [id, owner] of [
+      ['run', 'owner'],
+      ['second', 'owner'],
+      ['other', 'different'],
+    ]) {
+      await database.query(
+        `INSERT INTO automation_runs (id, automationId, ownerUserId, targetDeviceId, trigger, status)
+         VALUES (?, 'workflow', ?, ?, 'manual', 'success')`,
+        [id, owner, id],
+      );
+    }
     const events = database.getRepository(AutomationRunEvent);
     const base = {
       runId: 'run',
@@ -64,6 +75,7 @@ it('returns each owned run’s latest 80 events and newest summary of each type 
       database,
       {} as never,
       { readOwnedAttachmentId: async () => null },
+      new SerialQueue(),
     );
     const history = await repository.listConversationEvents('owner', [
       'run',

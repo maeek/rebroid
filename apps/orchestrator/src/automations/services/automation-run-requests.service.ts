@@ -14,6 +14,7 @@ import { toAutomationRunStartPolicy } from '../runner/automation-runner-policy';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
+import { errorBody } from '../../common/errors/error-body';
 
 /** Admits manual and API runs of a stored workflow against the verified target. */
 @Injectable()
@@ -69,11 +70,12 @@ export class AutomationRunRequestsService {
       (dto.inputRevision !== undefined &&
         dto.inputRevision !== automation.inputRevision)
     ) {
-      throw new ConflictException({
-        code: 'workflow_inputs_changed',
-        message:
+      throw new ConflictException(
+        errorBody(
+          'workflow_inputs_changed',
           'Workflow inputs changed. Review the current fields and enter the values again.',
-      });
+        ),
+      );
     }
     const device = await this.targetApplications.assertOwnerAccess(
       ownerUserId,

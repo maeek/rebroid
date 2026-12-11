@@ -1,5 +1,5 @@
 import { asRecord } from '../../../common/object-record';
-import type { ChatToolCall } from '../../../common/ai-provider-request';
+import type { ChatToolCall } from '../../../ai-provider/ai-provider-request';
 
 export const DEVICE_DECISION_TOOL_NAME = 'submit_device_decision';
 

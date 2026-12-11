@@ -122,14 +122,4 @@ export class AutomationTriggersRepository {
       triggerType: AutomationTriggerType.Schedule,
     });
   }
-
-  deleteByAutomation(ownerUserId: string, automationId: string) {
-    return this.triggers.manager.transaction(async (manager) => {
-      const repository = manager.getRepository(AutomationTrigger);
-      const where = { ownerUserId, automationId };
-      const triggers = await repository.find({ where, select: { id: true } });
-      await repository.delete(where);
-      return triggers.map(({ id }) => id);
-    });
-  }
 }

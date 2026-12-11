@@ -1,4 +1,5 @@
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
+import { getErrorMessage } from '../../common/error-message';
 import { setTimeout } from 'node:timers/promises';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
@@ -17,6 +18,7 @@ import {
   type AdmitAutomationTargetWork,
   type AutomationRunTargetOptions,
 } from './automation-runner-options';
+import { errorBody } from '../../common/errors/error-body';
 
 type TargetProfile = {
   profileMode: ApplicationProfileMode;
@@ -47,6 +49,8 @@ export type PreparedAutomationTarget = {
 };
 
 type PrepareTargetInput = {
+  /** The run being prepared, for logs. */
+  runId?: string;
   ownerUserId: string;
   targetDeviceId: string;
   definition: AutomationDefinition;
@@ -61,6 +65,8 @@ type PrepareTargetInput = {
 
 @Injectable()
 export class AutomationRunnerTargetService {
+  private readonly logger = new Logger(AutomationRunnerTargetService.name);
+
   constructor(
     @Inject(ANDROID_APPS_AUTOMATION)
     private readonly apps: AndroidAppsAutomationPort,
@@ -68,6 +74,7 @@ export class AutomationRunnerTargetService {
   ) {}
 
   async prepareTarget({
+    runId,
     ownerUserId,
     targetDeviceId,
     definition,
@@ -85,6 +92,7 @@ export class AutomationRunnerTargetService {
     if (initial.kind === 'external' || options.targetKind === 'external') {
       let attachmentId = options.targetAttachmentId;
       let release: (() => Promise<void>) | undefined;
+      let reread = false;
       const issue = externalDefinitionIssue(definition);
       if (
         initial.kind === 'external' &&
@@ -108,9 +116,12 @@ export class AutomationRunnerTargetService {
           release = () =>
             this.apps.releaseExternalUnattended!(targetDeviceId, connected);
         }
-        initial = await this.apps.getAutomationDevice!(targetDeviceId);
+        reread = true;
       }
       try {
+        // Re-read inside the try so a failed read still releases the new attachment.
+        if (reread)
+          initial = await this.apps.getAutomationDevice!(targetDeviceId);
         return await this.prepareExternal({
           initial,
           ownerUserId,
@@ -123,7 +134,11 @@ export class AutomationRunnerTargetService {
           release,
         });
       } catch (error) {
-        await release?.().catch(() => undefined);
+        await release?.().catch((releaseError: unknown) => {
+          this.logger.warn(
+            `Could not release external device ${targetDeviceId} after preparing automation run ${runId ?? 'unknown'} failed: ${getErrorMessage(releaseError)}`,
+          );
+        });
         throw error;
       }
     }
@@ -208,11 +223,12 @@ export class AutomationRunnerTargetService {
       !attachmentId ||
       initial.attachmentId !== attachmentId
     ) {
-      throw new ConflictException({
-        code: 'external_adb_attachment_changed',
-        message:
+      throw new ConflictException(
+        errorBody(
+          'external_adb_attachment_changed',
           'The external device was offline at enqueue or its verified attachment changed.',
-      });
+        ),
+      );
     }
     if (issue) throw new ConflictException(issue);
     const authorize = (signal?: AbortSignal, command?: string) =>

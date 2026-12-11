@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { AutomationAiRunInput } from '../../settings/contracts/ai-provider';
+import type { AutomationAiRunInput } from '../ai/automation-ai.types';
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
 import { emitAutomationAiEvent } from '../ai/automation-ai-events';
 import { AutomationAiProviderService } from '../ai/automation-ai-provider.service';

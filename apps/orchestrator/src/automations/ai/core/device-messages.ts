@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../../../common/ai-provider-request';
+import type { ChatMessage } from '../../../ai-provider/ai-provider-request';
 
 const DEVICE_CONTROLLER_SYSTEM_PROMPT = [
   'You control one live Android device from the latest grounded snapshot.',

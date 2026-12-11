@@ -1,7 +1,7 @@
 import type {
   AutomationAiProvider,
   AutomationAiProviderModel,
-} from '../../settings/contracts/ai-provider';
+} from '../../ai-provider/contracts/ai-provider';
 import { AndroidAutomationCommandsService } from '../commands/android-automation-commands.service';
 import { AiAutomationCommandsService } from '../commands/ai-automation-commands.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';

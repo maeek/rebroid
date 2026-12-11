@@ -3,7 +3,7 @@ import {
   modelSupportsStructuredOutput,
   modelSupportsTools,
   providerProtocol,
-} from '../../common/ai-provider-request';
+} from '../../ai-provider/ai-provider-request';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import {
   buildDeviceControllerMessages,
@@ -18,8 +18,8 @@ import { parseDeviceAgentDecision } from './core/device-decision';
 import type {
   AutomationAiProvider,
   AutomationAiProviderModel,
-  AutomationAiRunInput,
-} from '../../settings/contracts/ai-provider';
+} from '../../ai-provider/contracts/ai-provider';
+import type { AutomationAiRunInput } from './automation-ai.types';
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
 import { permittedActionPrompt } from './automation-ai-action-policy';
 import {

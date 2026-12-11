@@ -1,7 +1,7 @@
 import type {
   AutomationAiProvider,
   AutomationAiProviderModel,
-} from '../../settings/contracts/ai-provider';
+} from '../../ai-provider/contracts/ai-provider';
 import { AutomationAiSuggestionsService } from './automation-ai-suggestions.service';
 
 const provider: AutomationAiProvider = {

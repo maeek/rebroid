@@ -4,7 +4,7 @@ import { matchesVisionLocateBounds } from './vision-geometry';
 import type {
   AutomationAiProvider,
   AutomationAiProviderModel,
-} from '../../settings/contracts/ai-provider';
+} from '../../ai-provider/contracts/ai-provider';
 import type { AutomationCommandContext } from '../commands/automation-command.types';
 import { AutomationVisionCaptureService } from './automation-vision-capture.service';
 import { AutomationVisionFusionService } from './automation-vision-fusion.service';

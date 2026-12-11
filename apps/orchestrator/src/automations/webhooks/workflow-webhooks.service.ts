@@ -3,6 +3,7 @@ import {
   ConflictException,
   HttpException,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -30,11 +31,13 @@ import {
   AutomationRunTargetConflictError,
 } from '../persistence/automation-run-events.repository';
 import { AutomationsRepository } from '../persistence/automations.repository';
+import { WorkflowWebhooksRepository } from '../persistence/workflow-webhooks.repository';
+import type { WebhookEndpointRow } from '../persistence/workflow-webhook-records';
 import {
-  WorkflowWebhooksRepository,
-  type WebhookEndpointRow,
-} from '../persistence/workflow-webhooks.repository';
-import { AutomationRunAuthorizationService } from '../runner/automation-run-authorization.service';
+  AutomationAuthorizationError,
+  AutomationRunAuthorizationService,
+} from '../runner/automation-run-authorization.service';
+import { getErrorMessage } from '../../common/error-message';
 import {
   AutomationRunStartPolicy,
   type AutomationRunTargetOptions,
@@ -99,6 +102,7 @@ const webhookOperation = (
 
 @Injectable()
 export class WorkflowWebhooksService {
+  private readonly logger = new Logger(WorkflowWebhooksService.name);
   private readonly pendingByOwner = new Map<string, number>();
   constructor(
     private readonly repo: WorkflowWebhooksRepository,
@@ -269,7 +273,17 @@ export class WorkflowWebhooksService {
     let target: Awaited<ReturnType<WorkflowWebhooksService['authorize']>>;
     try {
       target = await this.authorize(owner, definition, listener);
-    } catch {
+    } catch (error) {
+      // Authorization and availability refusals are expected; anything else is a bug.
+      if (
+        !(error instanceof HttpException) &&
+        !(error instanceof AutomationAuthorizationError)
+      ) {
+        this.logger.error(
+          `Could not authorize webhook listener ${listener.id}: ${getErrorMessage(error)}`,
+          error instanceof Error ? error.stack : undefined,
+        );
+      }
       return { outcome: { ...identity, status: 'unavailable' } };
     }
     let inputs: Record<string, string>;

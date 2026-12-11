@@ -1,12 +1,16 @@
+import { Inject, Injectable } from '@nestjs/common';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import { Injectable } from '@nestjs/common';
-import { SettingsService } from '../../settings/settings.service';
-import type { AutomationAiProviderModelRole } from '../../settings/contracts/ai-provider';
+import type { AutomationAiProviderModelRole } from '../../ai-provider/contracts/ai-provider';
+import {
+  AI_PROVIDER_RESOLVER,
+  type AiProviderResolver,
+} from '../../ai-provider/contracts/ai-provider-resolver.port';
 
 @Injectable()
 export class AutomationAiProviderService {
   constructor(
-    private readonly settings: SettingsService,
+    @Inject(AI_PROVIDER_RESOLVER)
+    private readonly providers: AiProviderResolver,
     private readonly features: FeatureFlagsService,
   ) {}
 
@@ -16,6 +20,6 @@ export class AutomationAiProviderService {
     role: AutomationAiProviderModelRole = 'controller',
   ) {
     this.features.assertEnabled('feature.ai');
-    return this.settings.getAiProviderForExecution(providerId, modelId, role);
+    return this.providers.getProviderForExecution(providerId, modelId, role);
   }
 }

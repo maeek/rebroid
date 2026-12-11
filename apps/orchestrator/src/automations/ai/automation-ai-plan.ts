@@ -1,4 +1,4 @@
-import type { AutomationAiRunInput } from '../../settings/contracts/ai-provider';
+import type { AutomationAiRunInput } from './automation-ai.types';
 import type { DeviceAgentSubgoal } from './automation-device-agent-run-state';
 
 export const shouldPlanInitially = (

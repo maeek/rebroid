@@ -10,21 +10,21 @@ import {
   providerProtocol,
   type ChatResponseFormat,
   type ChatMessage,
-} from '../../common/ai-provider-request';
+} from '../../ai-provider/ai-provider-request';
 import {
   consumeChatCompletionStream,
   providerStreamFormat,
   type ChatCompletionStreamResult,
-} from '../../common/ai-provider-stream';
+} from '../../ai-provider/ai-provider-stream';
 import {
   consumeOpenAiResponsesStream,
   withOpenAiResponsesStream,
   type OpenAiResponsesHistory,
-} from '../../common/openai-responses';
+} from '../../ai-provider/openai-responses';
 import type {
   AutomationAiProvider,
   AutomationAiProviderModel,
-} from '../../settings/contracts/ai-provider';
+} from '../../ai-provider/contracts/ai-provider';
 import {
   providerErrorDetailFromText,
   sanitizeAiText,
@@ -33,7 +33,7 @@ import { MetricsService } from '../../metrics/metrics.service';
 import {
   ProviderRequestAbort,
   readBoundedProviderText,
-} from '../../common/ai-provider-http';
+} from '../../ai-provider/ai-provider-http';
 
 @Injectable()
 export class AutomationAiChatClientService {
@@ -72,10 +72,10 @@ export class AutomationAiChatClientService {
         if (!response.ok) {
           const detail = await this.readProviderError(response);
           this.logger.warn(
-            `AI provider request failed for provider=${provider.id} model=${model.id}: ${response.status} ${response.statusText}`,
+            `AI provider request failed for provider=${provider.id} model=${model.id}: ${response.status} ${response.statusText}${detail ? ` - ${detail}` : ''}`,
           );
           throw new BadRequestException(
-            `AI provider request failed: ${response.status} ${response.statusText}${detail ? ` - ${detail}` : ''}`,
+            `AI provider request failed: ${response.status} ${response.statusText}`,
           );
         }
         if (!response.body) {

@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { SerialQueue } from '../../common/serial-queue';
 import { DataSource } from 'typeorm';
 import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
 import {
@@ -34,7 +35,7 @@ it('pages and clears the selected attachment across interleaved conversation his
         AutomationsDtoMapper,
         {
           provide: AutomationRunsRepository,
-          useValue: new AutomationRunsRepository(table),
+          useValue: new AutomationRunsRepository(table, new SerialQueue()),
         },
         {
           provide: AutomationRunEventBus,

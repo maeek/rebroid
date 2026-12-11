@@ -1,4 +1,4 @@
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
 import {
   ANDROID_APPS_AUTOMATION,
@@ -27,6 +27,7 @@ import {
   createStepCommandDispatch,
 } from './automation-step-command-dispatch';
 import { AutomationRunnerRecorderService } from './automation-runner-recorder.service';
+import { automationPublicFailure } from './automation-public-failure';
 import {
   AutomationExecutionState,
   AutomationStepExecutionOptions,
@@ -62,6 +63,8 @@ const stepOccurrence = (
 
 @Injectable()
 export class AutomationStepExecutorService {
+  private readonly logger = new Logger(AutomationStepExecutorService.name);
+
   constructor(
     private readonly registry: AutomationCommandRegistryService,
     private readonly aiHarness: AutomationAiHarnessService,
@@ -281,12 +284,17 @@ export class AutomationStepExecutorService {
   ): Promise<AutomationStepExecutionResult> {
     if ('error' in outcome) {
       const { error } = outcome;
-      const message = getErrorMessage(error);
+      const failure = automationPublicFailure(error);
+      if (failure.redacted) {
+        this.logger.warn(
+          `Step ${occurrence.stepId} of automation run ${run.id} failed: ${getErrorMessage(error)}`,
+        );
+      }
       const saved = await this.recorder.recordStepFailed(
         run,
         state,
         occurrence,
-        message,
+        failure.message,
         error instanceof AutomationCommandFailure ? error.outcome : undefined,
       );
       return saved ? { failed: true, stopped: false } : stoppedExecution;
