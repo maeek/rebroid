@@ -37,10 +37,10 @@
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
-    "dependency-cruiser": "^18.9.0",
-    "knip": "^6.50.0",
+    "dependency-cruiser": "^18.9.1",
+    "knip": "^6.54.0",
     "openapi-typescript": "^7.13.0",
-    "turbo": "^2.11.13",
+    "turbo": "^2.11.14",
     "typescript": "catalog:",
     "yaml": "catalog:"
   },
