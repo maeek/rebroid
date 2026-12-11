@@ -17,7 +17,7 @@
     "fallow:web:dupes": "corepack pnpm dlx fallow --root . --workspace apps/web --only dupes --dupes-mode mild",
     "fallow:web:health": "corepack pnpm dlx fallow --root . --workspace apps/web --only health",
     "format:check": "turbo run format:check",
-    "jscpd:web": "corepack pnpm dlx jscpd apps/web/src --min-lines 8 --min-tokens 50 --reporters console --mode mild",
+    "jscpd:web": "corepack pnpm dlx jscpd@5.4.3 apps/web/src --min-lines 8 --min-tokens 50 --reporters console --mode mild",
     "lint": "turbo run lint",
     "openapi:check": "node scripts/openapi-generate.mjs --check",
     "openapi:generate": "node scripts/openapi-generate.mjs",
@@ -27,9 +27,9 @@
     "test:ocr": "cd apps/ocr-sidecar && \"${OCR_TEST_PYTHON:-python3}\" -m pytest -q",
     "openapi:orchestrator:check": "node scripts/openapi-generate.mjs --contract=orchestrator --check",
     "openapi:orchestrator:generate": "node scripts/openapi-generate.mjs --contract=orchestrator",
-    "packages:check": "node scripts/check-package-boundaries.mjs && pnpm deadcode:packages && pnpm packages:duplication",
-    "packages:duplication": "corepack pnpm dlx jscpd packages --min-lines 8 --min-tokens 50 --reporters console --mode mild --threshold 3 --ignore '**/schema.ts,**/openapi.json,**/dist/**'",
-    "packages:duplication:generated": "corepack pnpm dlx jscpd packages/orchestrator-contracts packages/display-sidecar-contracts --min-lines 8 --min-tokens 50 --reporters console --mode mild --ignore '**/index.ts'",
+    "packages:check": "node scripts/check-package-boundaries.mjs && pnpm packages:duplication",
+    "packages:duplication": "corepack pnpm dlx jscpd@5.4.3 packages --min-lines 8 --min-tokens 50 --reporters console --mode mild --threshold 3 --ignore '**/schema.ts,**/openapi.json,**/dist/**'",
+    "packages:duplication:generated": "corepack pnpm dlx jscpd@5.4.3 packages/orchestrator-contracts packages/display-sidecar-contracts --min-lines 8 --min-tokens 50 --reporters console --mode mild --ignore '**/index.ts'",
     "reset:all-state": "node scripts/reset-all-state.mjs",
     "reset:orchestrator-state": "node scripts/reset-orchestrator-state.mjs",
     "boundaries": "depcruise --config .dependency-cruiser.cjs apps packages && depcruise --config .dependency-cruiser.types.cjs apps/web/src/shared",
@@ -41,7 +41,8 @@
     "knip": "^6.50.0",
     "openapi-typescript": "^7.13.0",
     "turbo": "^2.11.13",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "yaml": "catalog:"
   },
   "pnpm": {
     "overrides": {

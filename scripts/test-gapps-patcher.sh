@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-engine="${CONTAINER_ENGINE:-docker}"
+engine="${CONTAINER_ENGINE:-${CONTAINER_ENGINE_BIN:-${PODMAN_BIN:-docker}}}"
 image="rebroid/gapps-patcher:fixture"
 temporary="$(mktemp -d)"
 trap 'rm -rf "${temporary}"' EXIT

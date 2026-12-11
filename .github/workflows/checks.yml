@@ -5,7 +5,7 @@ on:
   push:
     branches:
       - main
-  # The publish workflow runs the same gate before it pushes release images.
+  # The publish workflow runs every job here before it pushes release images.
   workflow_call:
 
 permissions:
@@ -56,5 +56,57 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Turbo replays unchanged tasks from the most recent cache for this lockfile.
+      - name: Cache Turbo task results
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            turbo-${{ runner.os }}-
+
       - name: Run the full check
         run: pnpm check
+
+  # OCR tests, Compose wiring and the Google Play worker fixture. Needs no
+  # secrets; the runner's Docker Engine and Compose v2 build the fixture image.
+  backend-services:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      CONTAINER_ENGINE: docker
+    concurrency:
+      group: checks-backend-services-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Enable pnpm through Corepack
+        run: corepack enable
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            apps/ocr-sidecar/requirements.txt
+            apps/ocr-sidecar/requirements-test.txt
+
+      - name: Install the OCR test dependencies
+        run: python -m pip install -r apps/ocr-sidecar/requirements-test.txt
+
+      - name: Run the backend service checks
+        env:
+          OCR_TEST_PYTHON: python
+        run: pnpm test:backend-services

@@ -98,7 +98,9 @@ export class FirewallPolicyStore {
     } catch (error) {
       try {
         unlinkSync(temporaryPath);
-      } catch {}
+      } catch {
+        // The temporary file may not exist; the original error is the one to report.
+      }
       throw error;
     }
     this.state = committed;

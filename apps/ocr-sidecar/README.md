@@ -13,7 +13,7 @@ python3 -m pytest -q
 For model integration in a clean Python environment, install the runtime and start the API from the same directory:
 
 ```bash
-python3 -m pip install wheel==0.46.3
+python3 -m pip install wheel==0.48.0
 python3 install_runtime.py
 python3 -m pip check
 python3 -m uvicorn main:app --host 127.0.0.1 --port 8100

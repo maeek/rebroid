@@ -30,6 +30,8 @@ catalog:
   prettier: 3.10.1
   qrcode.react: 4.2.0
   reflect-metadata: ^0.2.2
+  # Keep in step with the version Vite resolves so the lockfile has one copy.
+  rolldown: 1.3.4
   rxjs: ^7.8.2
   swagger-ui-react: 5.34.1
   ts-node: ^10.9.2

@@ -1,4 +1,4 @@
-FROM node:24-alpine AS builder
+FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS builder
 WORKDIR /workspace
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
@@ -13,7 +13,7 @@ COPY apps/firewall-agent/src /workspace/apps/firewall-agent/src
 WORKDIR /workspace/apps/firewall-agent
 RUN pnpm build
 
-FROM node:24-alpine
+FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
 RUN apk add --no-cache iptables ip6tables nftables curl
 WORKDIR /app
 COPY --from=builder /out/node_modules ./node_modules

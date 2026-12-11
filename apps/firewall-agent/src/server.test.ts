@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { createFirewallAgentConfig } from "./config";
+import { firewallAgentSecretHeader } from "@rebroid/core/access/headers";
 import type { FirewallPolicy } from "@rebroid/core/firewall/policy";
 import type { FirewallAdapter } from "./firewall";
 import {
@@ -77,7 +78,7 @@ function requestAgent(
     const request = Object.assign(new PassThrough(), {
       method,
       url,
-      headers: { "x-firewall-agent-secret": "secret" },
+      headers: { [firewallAgentSecretHeader]: "secret" },
     });
     let status = 0;
     const response = {
@@ -975,7 +976,7 @@ test("server rejects unauthorized and oversized policy requests", async () => {
 
     const oversized = await fetch(`http://127.0.0.1:${port}/v1/reconcile`, {
       method: "PUT",
-      headers: { "x-firewall-agent-secret": "secret" },
+      headers: { [firewallAgentSecretHeader]: "secret" },
       body: JSON.stringify({ padding: "x".repeat(129 * 1024) }),
     });
     assert.equal(oversized.status, 413);
@@ -1006,7 +1007,7 @@ test("server reports invalid bodies and adapter failures distinctly", async () =
     const { port } = server.address() as AddressInfo;
     const invalid = await fetch(`http://127.0.0.1:${port}/v1/reconcile`, {
       method: "PUT",
-      headers: { "x-firewall-agent-secret": "secret" },
+      headers: { [firewallAgentSecretHeader]: "secret" },
       body: "not-json",
     });
     assert.equal(invalid.status, 400);
@@ -1015,7 +1016,7 @@ test("server reports invalid bodies and adapter failures distinctly", async () =
       method: "PUT",
       headers: {
         "content-type": "application/json",
-        "x-firewall-agent-secret": "secret",
+        [firewallAgentSecretHeader]: "secret",
       },
       body: JSON.stringify({
         applicationId: "app-1",
@@ -1065,7 +1066,7 @@ test("removing a stale runtime policy preserves the replacement policy", async (
       if (generation !== undefined) query.set("generation", String(generation));
       return fetch(`http://127.0.0.1:${port}/v1/policies/app-1?${query}`, {
         method: "DELETE",
-        headers: { "x-firewall-agent-secret": "secret" },
+        headers: { [firewallAgentSecretHeader]: "secret" },
       });
     };
 
@@ -1120,7 +1121,7 @@ test("reconciliation preserves an in-flight startup guard and a policy newer tha
     const reconcile = (startedAt: number) =>
       fetch(`http://127.0.0.1:${port}/v1/reconcile`, {
         method: "PUT",
-        headers: { "x-firewall-agent-secret": "secret" },
+        headers: { [firewallAgentSecretHeader]: "secret" },
         body: JSON.stringify({ policies: [], startedAt }),
       });
 
@@ -1143,4 +1144,54 @@ test("reconciliation preserves an in-flight startup guard and a policy newer tha
     );
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("routing keeps not-found, method and authorization responses", async (context) => {
+  const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
+  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  const server = startTestServer(
+    new FirewallPolicyStore(join(directory, "policies.json")),
+  );
+  const notFound = { status: 404, body: { message: "Not found." } };
+  const notAllowed = { status: 405, body: { message: "Method not allowed." } };
+
+  assert.deepEqual(
+    await requestAgent(server, "GET", "/v1/reconcile"),
+    notFound,
+  );
+  assert.deepEqual(await requestAgent(server, "PUT", "/v1/unknown"), notFound);
+  assert.deepEqual(
+    await requestAgent(server, "PUT", "/v1/reconcile?startedAt=1"),
+    notFound,
+  );
+  assert.deepEqual(await requestAgent(server, "POST", "/v1/health"), notFound);
+  assert.deepEqual(
+    await requestAgent(server, "GET", "/v1/policies/app-1"),
+    notAllowed,
+  );
+  assert.deepEqual(
+    await requestAgent(server, "POST", "/v1/policies/app-1/refresh"),
+    notAllowed,
+  );
+  assert.deepEqual(await requestAgent(server, "PUT", "/v1/policies/%E0%A4%A"), {
+    status: 400,
+    body: { message: "Invalid application id." },
+  });
+
+  const anonymous = createFirewallAgentServer({
+    getSecret: () => "other",
+    recovery: { adapterName: "test", error: new Error("down") },
+  });
+  assert.deepEqual(await requestAgent(anonymous, "GET", "/v1/unknown"), {
+    status: 401,
+    body: { message: "Unauthorized." },
+  });
+  const unavailable = createFirewallAgentServer({
+    getSecret: () => "secret",
+    recovery: { adapterName: "test", error: new Error("down") },
+  });
+  assert.deepEqual(await requestAgent(unavailable, "GET", "/v1/unknown"), {
+    status: 503,
+    body: { message: "Firewall backend is unavailable: down" },
+  });
 });

@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path";
 import {
   composeVolumeMatches,
   dockerIds,
+  engine,
   execute,
   managedIds,
   removeLocalState,
@@ -49,7 +50,7 @@ const resetComposeVolumes = (volumeNames) => {
   );
   if (execute) {
     execFileSync(
-      "docker",
+      engine,
       [
         "run",
         "--rm",

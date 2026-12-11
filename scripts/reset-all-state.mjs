@@ -23,6 +23,7 @@ const composeVolumeNames = [
   "web-data",
   "shared-secrets",
   "firewall-agent-run",
+  "firewall-agent-secrets",
   "external-adb-keys",
   "external-adb-no-usb",
 ];

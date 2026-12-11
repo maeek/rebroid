@@ -29,7 +29,9 @@ export const keepRestoringPolicies = (
   {
     initialDelayMs = 1_000,
     maxDelayMs = 60_000,
-    onFailure = (_error: unknown, _retryInMs: number) => {},
+    onFailure = (_error: unknown, _retryInMs: number) => {
+      // Callers that report failures pass their own handler.
+    },
     schedule = (retry: () => void, delayMs: number) => {
       setTimeout(retry, delayMs);
     },
@@ -258,6 +260,7 @@ export class FirewallPolicyCommands {
           throw new AggregateError(
             [error, rollbackError],
             "Could not persist the firewall update or restore the previous rules.",
+            { cause: rollbackError },
           );
         }
       }

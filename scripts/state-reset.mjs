@@ -2,9 +2,11 @@ import { execFileSync } from "node:child_process";
 import { lstatSync, realpathSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, resolve, sep } from "node:path";
+import { resolveContainerEngine } from "./container-engine.mjs";
 
 export const execute = process.argv.includes("--execute");
 export const root = resolve(import.meta.dirname, "..");
+export const engine = resolveContainerEngine();
 
 const contains = (parent, path) =>
   parent === path ||
@@ -52,12 +54,12 @@ export const removeLocalState = (
 
 export const dockerIds = (args) => {
   try {
-    return execFileSync("docker", args, { encoding: "utf8" })
+    return execFileSync(engine, args, { encoding: "utf8" })
       .split(/\s+/)
       .filter(Boolean);
   } catch (error) {
     if (!execute) return [];
-    throw new Error(`Docker resource discovery failed: ${error.message}`);
+    throw new Error(`${engine} resource discovery failed: ${error.message}`);
   }
 };
 
@@ -77,10 +79,10 @@ export const composeVolumeMatches = (name, volume) =>
 export const removeResources = (noun, ids, flags = []) => {
   if (!ids.length) return;
   console.log(
-    `${execute ? "Removing" : "Would remove"} Docker ${noun}: ${ids.join(", ")}`,
+    `${execute ? "Removing" : "Would remove"} ${engine} ${noun}: ${ids.join(", ")}`,
   );
   if (execute)
-    execFileSync("docker", [noun, "rm", ...flags, ...ids], {
+    execFileSync(engine, [noun, "rm", ...flags, ...ids], {
       stdio: "inherit",
     });
 };

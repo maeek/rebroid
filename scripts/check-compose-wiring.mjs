@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { resolveContainerEngine } from "./container-engine.mjs";
 
-const engine = process.env.CONTAINER_ENGINE || "docker";
+const engine = resolveContainerEngine();
 const defaultEnvironment = { ...process.env };
 for (const name of [
   "REBROID_HTTPS_PORT",
@@ -124,7 +125,7 @@ function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
     { name: "orchestrator", source: engineSocket, type: "bind" },
   ]);
 
-  const secretServices = [orchestrator, web, display, firewall];
+  const secretServices = [orchestrator, web, display];
   const secretMounts = secretServices.map((service) =>
     service.volumes?.find((mount) => mount.target === "/app/secrets"),
   );
@@ -135,8 +136,32 @@ function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
   );
   assert(!firstMount.read_only);
   assert(secretMounts.slice(1).every((mount) => mount.read_only));
+  // The firewall agent gets a published copy of the shared secret only.
+  const firewallSecrets = firewall.volumes.find(
+    (mount) => mount.target === "/app/secrets",
+  );
+  const publishedFirewallSecrets = orchestrator.volumes.find(
+    (mount) => mount.target === "/app/firewall-agent-secrets",
+  );
+  assert(firewallSecrets?.read_only);
+  assert.equal(firewallSecrets.type, "volume");
+  assert.equal(firewallSecrets.volume?.subpath, undefined);
+  assert.equal(firewallSecrets.source, publishedFirewallSecrets?.source);
+  assert(!publishedFirewallSecrets.read_only);
+  assert.notEqual(firewallSecrets.source, firstMount.source);
   assert(
-    secretServices.every((service) =>
+    !firewall.volumes.some((mount) => mount.source === firstMount.source),
+    "The firewall agent must not mount the broker secret",
+  );
+  for (const service of [web, display, services["external-adb"]]) {
+    assert(
+      !service.volumes?.some(
+        (mount) => mount.source === firewallSecrets.source,
+      ),
+    );
+  }
+  assert(
+    [...secretServices, firewall].every((service) =>
       Object.keys(service.environment ?? {}).every(
         (name) =>
           !/^(ORCHESTRATOR|DISPLAY_SIDECAR|FIREWALL_AGENT)_SHARED_SECRET/.test(
@@ -206,6 +231,34 @@ for (const [serviceName, service] of Object.entries(release.services)) {
 assert.equal(
   release.services.orchestrator.environment.GAPPS_PATCHER_IMAGE,
   `${releasePrefix}/gapps-patcher:${releaseTag}`,
+);
+// docker-bake.hcl holds the one image list for releases and offline archives.
+const bakeImages = readFileSync(
+  new URL("../deploy/docker-bake.hcl", import.meta.url),
+  "utf8",
+)
+  .match(/^\s*image\s*=\s*\[([^\]]*)\]/m)?.[1]
+  .match(/"[^"]+"/g)
+  ?.map((name) => JSON.parse(name));
+assert(bakeImages?.length, "docker-bake.hcl needs an image matrix");
+const localImages = Object.values(production.services).map(({ image }) => {
+  const name = /^localhost\/rebroid\/([a-z-]+):local$/.exec(image)?.[1];
+  assert(name, `${image} needs a localhost/rebroid/<name>:local tag`);
+  return name;
+});
+assert.deepEqual(
+  [...new Set([...localImages, "gapps-patcher"])].sort(),
+  [...bakeImages].sort(),
+);
+assert.match(
+  readFileSync(
+    new URL(
+      "../apps/orchestrator/src/config/app-config-sections.ts",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+  /'localhost\/rebroid\/gapps-patcher:local'/,
 );
 assert.equal(production.networks.platform.name, "rebroid-platform");
 assert.equal(test.networks.platform.name, "rebroid-test-platform");
@@ -391,8 +444,25 @@ const orchestratorEntrypoint = readFileSync(
 );
 assert.match(
   orchestratorEntrypoint,
-  /publish_group_readable_copy "\$secret_file" "\$\(dirname "\$secret_file"\)\/display-sidecar-secret" 1000/,
+  /display_secret_copy=\/app\/secrets\/display-sidecar-secret\n/,
 );
+assert.match(
+  orchestratorEntrypoint,
+  /publish_group_readable_copy "\$secret_file" "\$display_secret_copy" 1000/,
+);
+assert.match(
+  orchestratorEntrypoint,
+  /firewall_secret_dir="\$\{FIREWALL_AGENT_SECRET_DIR:-\/app\/firewall-agent-secrets\}"/,
+);
+assert.match(
+  orchestratorEntrypoint,
+  /publish_group_readable_copy "\$secret_file" "\$firewall_secret_dir\/rebroid-shared-secret" 0/,
+);
+const firewallConfig = readFileSync(
+  new URL("../apps/firewall-agent/src/config.ts", import.meta.url),
+  "utf8",
+);
+assert.match(firewallConfig, /"\/app\/secrets\/rebroid-shared-secret"/);
 assert.match(
   edgeFile("Dockerfile"),
   /COPY external-display\.conf \/opt\/rebroid-edge\/external-display\.conf/,
