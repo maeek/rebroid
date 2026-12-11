@@ -5,16 +5,29 @@ import { Input } from '@/components/ui/input'
 import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { runtimeSettingsLimits } from '@/shared/contracts/ui-settings'
+import {
+  defaultOrchestratorUiSettings,
+  type OrchestratorUiSettings
+} from '@/shared/model/settings/orchestrator-ui-settings'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { RuntimeImagePicker } from '@/shared/ui/runtime-image/runtime-image-picker'
 import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { AndroidRenderingSection } from './android-rendering-section'
 import type { PlatformImage } from '@/shared/contracts/platform'
-import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import type { AndroidRenderingSettings } from '@rebroid/android-application-core/redroid-runtime'
 
 const numberValue = (value: number, fallback: number) => (Number.isFinite(value) ? value : fallback)
 const secondsPerMinute = 60
+/** The runtime contract's "keep running until someone stops it" timeout. */
+const keepRunningTimeoutSeconds = runtimeSettingsLimits.defaultInactivityTimeoutSeconds.min
+const keepRunning = (settings: OrchestratorUiSettings) =>
+  settings.defaultInactivityTimeoutSeconds === keepRunningTimeoutSeconds
+/** The timeout to offer when keep-running is turned off: the saved one, or the platform default. */
+const timeoutAfterKeepRunning = (savedSettings: OrchestratorUiSettings) =>
+  savedSettings.defaultInactivityTimeoutSeconds > 0
+    ? savedSettings.defaultInactivityTimeoutSeconds
+    : defaultOrchestratorUiSettings.defaultInactivityTimeoutSeconds
 
 export const PlatformRuntimeFieldsSection = ({
   images,
@@ -110,12 +123,38 @@ export const PlatformRuntimeFieldsSection = ({
         description='When idle apps stop and what stopping removes.'
       >
         <SettingsField
+          label='Keep devices running'
+          modified={!loading && keepRunning(settings) !== keepRunning(savedSettings)}
+          controlId='runtime-keep-running'
+          description='Idle apps keep running until someone stops them. Apps can override this.'
+        >
+          {loading ? (
+            <Skeleton className='h-5 w-9 rounded-full' />
+          ) : (
+            <Switch
+              checked={keepRunning(settings)}
+              disabled={disabled}
+              onCheckedChange={checked =>
+                onSettingsChange({
+                  defaultInactivityTimeoutSeconds: checked
+                    ? keepRunningTimeoutSeconds
+                    : timeoutAfterKeepRunning(savedSettings)
+                })
+              }
+            />
+          )}
+        </SettingsField>
+        <SettingsField
           label='Stop inactive apps after'
           modified={
-            !loading && settings.defaultInactivityTimeoutSeconds !== savedSettings.defaultInactivityTimeoutSeconds
+            !loading &&
+            !keepRunning(settings) &&
+            settings.defaultInactivityTimeoutSeconds !== savedSettings.defaultInactivityTimeoutSeconds
           }
           controlId='runtime-inactivity-timeout'
-          description='Apps can override this.'
+          description={
+            keepRunning(settings) ? 'Turn off Keep devices running to set a timeout.' : 'Apps can override this.'
+          }
         >
           {loading ? (
             <Skeleton className='touch-control h-9 w-28' />
@@ -123,8 +162,12 @@ export const PlatformRuntimeFieldsSection = ({
             <NumericUnitInput
               className='w-28'
               unit='minutes'
-              value={settings.defaultInactivityTimeoutSeconds / secondsPerMinute}
-              disabled={disabled}
+              value={
+                keepRunning(settings)
+                  ? timeoutAfterKeepRunning(savedSettings) / secondsPerMinute
+                  : settings.defaultInactivityTimeoutSeconds / secondsPerMinute
+              }
+              disabled={disabled || keepRunning(settings)}
               min={1}
               max={1440}
               type='number'
@@ -175,7 +218,7 @@ export const PlatformRuntimeFieldsSection = ({
               value={settings.maxApkUploadSizeMb}
               disabled={disabled}
               min={1}
-              max={4096}
+              max={runtimeSettingsLimits.maxApkUploadSizeMb.max}
               type='number'
               onChange={event =>
                 onSettingsChange({

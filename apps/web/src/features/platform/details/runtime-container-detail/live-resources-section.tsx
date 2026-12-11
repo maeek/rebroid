@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { IconPlayerPauseFilled, IconPlayerPlayFilled, IconTrash } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Visible } from '@/components/ui/visible'
 import { usePollingQuery } from '@/hooks/use-polling-query'
@@ -135,12 +136,10 @@ export const LiveResourcesSection = () => {
       contentClassName='gap-3'
     >
       <Visible when={statsError}>
-        <div
-          role='alert'
-          className='rounded-panel border border-danger/(--feedback-border-opacity) bg-danger/10 p-3 text-sm text-danger'
-        >
-          {statsError}
-        </div>
+        <Notice
+          tone='danger'
+          title={statsError}
+        />
       </Visible>
       <div className='grid min-w-0 gap-3 md:grid-cols-3'>
         <LiveResourceCard

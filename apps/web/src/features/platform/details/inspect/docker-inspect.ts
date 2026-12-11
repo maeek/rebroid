@@ -26,7 +26,7 @@ const timestamp = (value: unknown) => {
   return Number.isNaN(Date.parse(raw)) ? null : raw
 }
 
-export type InspectEnvironmentVariable = { name: string; value: string }
+type InspectEnvironmentVariable = { name: string; value: string }
 
 const environment = (value: unknown): InspectEnvironmentVariable[] =>
   strings(value).map(entry => {
@@ -41,14 +41,14 @@ const labels = (value: unknown) =>
     Object.entries(record(value)).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
   )
 
-export type ContainerInspectMount = {
+type ContainerInspectMount = {
   type: string
   source: string | null
   destination: string
   writable: boolean
 }
 
-export type ContainerInspectEndpoint = {
+type ContainerInspectEndpoint = {
   network: string
   ipAddress: string | null
   gateway: string | null
@@ -184,7 +184,7 @@ export const readImageInspect = (inspect: unknown): ImageInspect => {
   }
 }
 
-export type NetworkInspectEndpoint = {
+type NetworkInspectEndpoint = {
   id: string
   name: string | null
   ipv4Address: string | null

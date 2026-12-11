@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
+import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { Visible } from '@/components/ui/visible'
@@ -93,20 +94,20 @@ export const RuntimeContainersSection = ({
         contentClassName='gap-4'
       >
         <Visible when={containersGrid.orphanedCount > 0}>
-          <div className='flex flex-wrap items-center justify-between gap-3 rounded-control border border-danger/(--feedback-border-opacity) bg-danger/10 p-3 text-sm'>
-            <span className='text-danger'>
-              {containersGrid.orphanedCount} managed Rebroid container
-              {containersGrid.orphanedCount === 1 ? '' : 's'} no longer have an app record.
-            </span>
-            <Button
-              type='button'
-              variant='danger'
-              disabled={busyId === 'bulk'}
-              onClick={selectVisibleOrphaned}
-            >
-              Select visible orphaned
-            </Button>
-          </div>
+          <Notice
+            tone='danger'
+            title={`${containersGrid.orphanedCount} managed Rebroid container${containersGrid.orphanedCount === 1 ? '' : 's'} no longer have an app record.`}
+            actions={
+              <Button
+                type='button'
+                variant='danger'
+                disabled={busyId === 'bulk'}
+                onClick={selectVisibleOrphaned}
+              >
+                Select visible orphaned
+              </Button>
+            }
+          />
         </Visible>
 
         <DataGridWorkspace

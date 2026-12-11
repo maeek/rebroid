@@ -9,6 +9,7 @@ import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from '@/components/
 import { RowActionButton } from '@/components/ui/row-actions'
 import { WorkspaceSearchContent } from '@/features/shell/search/workspace-search-dialog'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
+import { useValueChange } from '@/hooks/use-value-change'
 import { cn } from '@/lib/utils'
 import { parseSidebarCollapsed, shortcutsCollapsedCookie } from '@/shared/model/settings/sidebar-preference'
 import { destinationClassName, MobileNavigationLabel } from '@/shared/ui/page/mobile-navigation-label'
@@ -46,9 +47,11 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
   // The mobile drawer and desktop rail have different parents in the shell.
   useEffect(() => {
     const preference = document.cookie.split('; ').find(cookie => cookie.startsWith(shortcutsCollapsedCookie + '='))
+    // The cookie is read after hydration so the streamed server markup and first client render agree.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (preference) setCollapsed(parseSidebarCollapsed(preference.split('=')[1]))
   }, [])
-  useEffect(() => setOpen(false), [pathname])
+  useValueChange([pathname], () => setOpen(false))
   if (isDesktop === false) {
     return (
       <Drawer

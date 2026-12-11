@@ -446,9 +446,11 @@ export function AutomationStepsList({
             </div>
           </div>
           {hasInvalidSteps ? (
-            <div className='rounded-control border border-danger/(--feedback-border-opacity) bg-danger/10 px-3 py-2 text-sm text-danger'>
-              Some invalid steps were hidden to keep the visual editor stable. Fix the YAML before saving.
-            </div>
+            <Notice
+              tone='danger'
+              title='Some invalid steps were hidden to keep the visual editor stable.'
+              description='Fix the YAML before saving.'
+            />
           ) : null}
           <DragOverlay
             className='pointer-events-none'

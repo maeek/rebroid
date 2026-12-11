@@ -1,21 +1,20 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
-import { toast } from '@/hooks/use-toast'
 import { deleteUserGroupAction } from '@/server/users/actions/delete-user-group-action'
-import { successfulBulkIds, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
-import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import { isBuiltInGroup } from '@/shared/permissions/effective-access'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
@@ -33,7 +32,7 @@ export const GroupsSection = ({
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(groups)
   const [pendingDeleteGroups, setPendingDeleteGroups] = useState<UserGroup[]>([])
   const { rows: visibleGroups, searchItems } = useLocalGridSearch(groups, search, group => ({
     key: group.id,
@@ -51,10 +50,6 @@ export const GroupsSection = ({
     return left.id.localeCompare(right.id)
   })
   const selectedGroups = sortedGroups.filter(group => selectedIds.has(group.id))
-
-  useEffect(() => {
-    setSelectedIds(current => retainVisibleSelectedIds(groups, current))
-  }, [groups])
 
   const columns: ColumnDef<UserGroup>[] = [
     {
@@ -77,15 +72,13 @@ export const GroupsSection = ({
     if (targets.length === 0) return
     setIsSaving(true)
     try {
-      const results = await Promise.allSettled(targets.map(group => deleteUserGroupAction(group.id)))
-      const deletedIds = successfulBulkIds(targets, results)
-      onGroupsDeleted(deletedIds)
-      setSelectedIds(current => new Set([...current].filter(id => !deletedIds.has(id))))
-      setPendingDeleteGroups([])
-      toast({
-        variant: 'success',
-        ...summarizeBulkResults(results, 'Selected groups deleted', 'Some groups could not be deleted')
+      const { succeededIds: deletedIds } = await runBulkAction(targets, group => deleteUserGroupAction(group.id), {
+        successTitle: 'Selected groups deleted',
+        failureTitle: 'Some groups could not be deleted'
       })
+      onGroupsDeleted(deletedIds)
+      deselect(deletedIds)
+      setPendingDeleteGroups([])
     } finally {
       setIsSaving(false)
     }

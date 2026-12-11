@@ -15,7 +15,10 @@ import type { PlatformContainerSummary } from '@/shared/contracts/platform'
 
 type Container = PlatformContainerSummary['container']
 
-/** Rendered after mount so the server and the first client paint agree; then ticks once a minute. */
+/**
+ * Rendered after mount so the server and the first client paint agree; then ticks once a minute.
+ * Not the shared minute clock: that one is floored to the minute, and uptime shows seconds.
+ */
 const useUptime = (startedAt: string | null, running: boolean) => {
   const [now, setNow] = useState<number | null>(null)
   useEffect(() => {

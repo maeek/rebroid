@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { IconPlus } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { FormField } from '@/components/ui/form-field'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
+import { useValueChange } from '@/hooks/use-value-change'
 import { failureToastFields, getDisplayErrorMessage } from '@/lib/error-utils'
 import {
   checkAutomationAiProviderCandidateHealthAction,
@@ -16,9 +17,10 @@ import {
   deleteAutomationAiProviderAction,
   updateAutomationAiProviderAction
 } from '@/server/orchestrator/settings/actions'
-import { successfulBulkIds, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
 import { saveAiUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { AiProvidersPageLayout } from './ai-providers-page-layout'
 import { ProviderDialog } from './provider-dialog'
 import { createProviderDraft, normalizeProviderForm, type ProviderFormState } from './provider-form-model'
@@ -36,6 +38,11 @@ export const OrchestratorAiProvidersPageClient = ({
 }) => {
   const router = useRouter()
   const [providers, setProviders] = useState(initialProviders)
+  const {
+    selectedIds: selectedProviderIds,
+    setSelectedIds: setSelectedProviderIds,
+    deselect: deselectProviders
+  } = useRowSelection(providers)
   const [settings, setSettings] = useState(initialSettings)
   const [editingProvider, setEditingProvider] = useState<ProviderFormState | null>(null)
   const [creationError, setCreationError] = useState<string | null>(null)
@@ -43,17 +50,11 @@ export const OrchestratorAiProvidersPageClient = ({
   const suggestionsFeedback = useImmediateSave()
   const [isRefreshing, startRefreshTransition] = useTransition()
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [selectedProviderIds, setSelectedProviderIds] = useState<Set<string>>(() => new Set())
   const [pendingDeleteProviders, setPendingDeleteProviders] = useState<AutomationAiProvider[]>([])
   const { issues: billingIssues } = useAiProviderBillingIssues(providers.some(provider => provider.kind === 'openai'))
 
-  useEffect(() => {
-    setProviders(initialProviders)
-  }, [initialProviders])
-
-  useEffect(() => {
-    setSettings(initialSettings)
-  }, [initialSettings])
+  useValueChange([initialProviders], () => setProviders(initialProviders))
+  useValueChange([initialSettings], () => setSettings(initialSettings))
 
   const refresh = () => {
     startRefreshTransition(() => router.refresh())
@@ -111,21 +112,19 @@ export const OrchestratorAiProvidersPageClient = ({
 
     setBusyId('bulk')
     try {
-      const results = await Promise.allSettled(
-        selected.map(provider => updateAutomationAiProviderAction(provider.id, { enabled }))
+      const { results, succeededIds } = await runBulkAction(
+        selected,
+        provider => updateAutomationAiProviderAction(provider.id, { enabled }),
+        {
+          successTitle: enabled ? 'Providers enabled' : 'Providers disabled',
+          failureTitle: 'Could not update all providers'
+        }
       )
       const updated = new Map(
         results.flatMap(result => (result.status === 'fulfilled' ? [[result.value.id, result.value] as const] : []))
       )
       setProviders(current => current.map(provider => updated.get(provider.id) ?? provider))
-      setSelectedProviderIds(current => new Set([...current].filter(id => !updated.has(id))))
-      toast(
-        summarizeBulkResults(
-          results,
-          enabled ? 'Providers enabled' : 'Providers disabled',
-          'Could not update all providers'
-        )
-      )
+      deselectProviders(succeededIds)
     } finally {
       setBusyId(null)
     }
@@ -135,19 +134,17 @@ export const OrchestratorAiProvidersPageClient = ({
     if (pendingDeleteProviders.length === 0) return
     setBusyId(pendingDeleteProviders.length === 1 ? pendingDeleteProviders[0].id : 'bulk')
     try {
-      const results = await Promise.allSettled(
-        pendingDeleteProviders.map(provider => deleteAutomationAiProviderAction(provider.id))
+      const single = pendingDeleteProviders.length === 1
+      const { succeededIds: deletedIds } = await runBulkAction(
+        pendingDeleteProviders,
+        provider => deleteAutomationAiProviderAction(provider.id),
+        {
+          successTitle: single ? 'AI provider deleted' : 'AI providers deleted',
+          failureTitle: single ? 'Could not delete AI provider' : 'Could not delete all AI providers'
+        }
       )
-      const deletedIds = successfulBulkIds(pendingDeleteProviders, results)
       setProviders(current => current.filter(provider => !deletedIds.has(provider.id)))
-      setSelectedProviderIds(current => new Set([...current].filter(id => !deletedIds.has(id))))
-      toast(
-        summarizeBulkResults(
-          results,
-          pendingDeleteProviders.length === 1 ? 'AI provider deleted' : 'AI providers deleted',
-          pendingDeleteProviders.length === 1 ? 'Could not delete AI provider' : 'Could not delete all AI providers'
-        )
-      )
+      deselectProviders(deletedIds)
       if (pendingDeleteProviders.length > 1 || deletedIds.size) setPendingDeleteProviders([])
     } finally {
       setBusyId(null)

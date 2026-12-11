@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useValueChange } from '@/hooks/use-value-change'
 import { collectSelectionKeys, firstStepKey } from '../steps/shared/automation-step-selection'
 import type { AutomationStepForm } from './builder-utils'
 
@@ -33,9 +34,7 @@ export const useAutomationEditorSelection = (initialSteps: AutomationStepForm[])
     setOpenBlockKeys(current => (current.includes(clientKey) ? current : [...current, clientKey]))
   }
 
-  useEffect(() => {
-    pruneSelectionForSteps(initialSteps)
-  }, [initialSteps])
+  useValueChange([initialSteps], () => pruneSelectionForSteps(initialSteps))
 
   return {
     openBlock,

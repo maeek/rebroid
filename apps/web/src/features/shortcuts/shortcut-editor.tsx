@@ -18,6 +18,7 @@ import { Notice } from '@/components/ui/notice'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { Switch } from '@/components/ui/switch'
+import { useValueChange } from '@/hooks/use-value-change'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { deleteShortcutAction, saveShortcutAction } from '@/server/shortcuts/actions'
@@ -44,6 +45,8 @@ type Props = {
   onSave: (shortcut: WorkflowShortcut) => void
   onRemove?: (id: string) => void
 }
+
+const targetLabels: Record<ShortcutScope, string> = { all: 'App or device', managed: 'App', external: 'Device' }
 
 function secretHint(configured: boolean, required: boolean) {
   if (configured) return 'Uses the workflow’s saved secret unless you enter a value at launch.'
@@ -88,9 +91,9 @@ export function ShortcutEditor({
   const [confirm, setConfirm] = useState<'discard' | 'remove' | null>(null)
   const dirty = useRef(false)
   const pending = useRef(false)
+  useValueChange([scope, attempt], () => setOptionsError(''))
   useEffect(() => {
     const controller = new AbortController()
-    setOptionsError('')
     void getBff<ShortcutOptions>(`/api/bff/shortcuts/options?${new URLSearchParams({ scope })}`, controller.signal)
       .then(result => {
         if (!controller.signal.aborted) setOptions(result)
@@ -108,7 +111,7 @@ export function ShortcutEditor({
   const currentSettings = settings?.revision === revision ? settings : undefined
   const textValues = currentSettings?.textValues ?? {}
   const missing = selectedWorkflow ? missingShortcutInputs(selectedWorkflow, textValues) : []
-  const targetLabel = scope === 'all' ? 'App or device' : scope === 'managed' ? 'App' : 'Device'
+  const targetLabel = targetLabels[scope]
   const change = <T,>(setValue: (value: T) => void, value: T) => {
     dirty.current = true
     setValue(value)

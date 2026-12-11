@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { IconTrash } from '@tabler/icons-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -150,10 +149,6 @@ export const UsersGrid = ({
   const names = useMemo(() => new Map(groups.map(group => [group.id, group.name])), [groups])
   const sortedUsers = useMemo(() => sortUsers(filteredUsers, names, sorting), [filteredUsers, names, sorting])
   const selectedUsers = sortedUsers.filter(user => selectedIds.has(user.id))
-
-  useEffect(() => {
-    setSelectedIds(current => retainVisibleSelectedIds(users, current))
-  }, [users, setSelectedIds])
 
   const columns = useMemo<ColumnDef<UserListEntry>[]>(
     () => [

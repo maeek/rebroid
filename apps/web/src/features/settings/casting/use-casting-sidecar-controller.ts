@@ -8,9 +8,9 @@ import {
   repairDisplaySidecarAction,
   releaseDisplaySidecarSessionAction
 } from '@/server/orchestrator/diagnostics/actions'
-import { successfulBulkIds, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
-import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import {
   activeStatuses,
   castingErrorMessage,
@@ -50,7 +50,6 @@ export const useCastingSidecarController = ({
   const [applicationFilter, setApplicationFilter] = useState('all')
   const [ownerFilter, setOwnerFilter] = useState('all')
   const [sorting, setSorting] = useState<SortingState>([{ id: 'lastActivityAt', desc: true }])
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [pendingEndSessions, setPendingEndSessions] = useState<DisplaySidecarSession[]>([])
   const appsById = useMemo(() => new Map(applications.map(app => [app.id, app])), [applications])
   const candidates = useMemo(
@@ -85,11 +84,8 @@ export const useCastingSidecarController = ({
     }
   )
   const sortedSessions = useMemo(() => sortSessions(filteredSessions, sorting), [filteredSessions, sorting])
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(sortedSessions)
   const selectedSessions = sortedSessions.filter(session => selectedIds.has(session.id))
-
-  useEffect(() => {
-    setSelectedIds(current => retainVisibleSelectedIds(sortedSessions, current))
-  }, [sortedSessions])
 
   const updateDisplayState = useCallback(
     async (nextHealth: ServiceHealth) => {
@@ -180,27 +176,25 @@ export const useCastingSidecarController = ({
     if (targets.length === 0) return
     setBusy(targets.length === 1 ? targets[0].id : 'bulk')
     try {
-      const results = await Promise.allSettled(
-        targets.map(async session => {
+      const { results, succeededIds: endedIds } = await runBulkAction(
+        targets,
+        async session => {
           if (!activeStatuses.has(session.status)) return session
           if (session.provider !== 'external') return releaseDisplaySidecarSessionAction(session.id)
           const released = await releaseDisplaySidecarSessionAction(session.id, true)
           return { ...session, status: released.status, lastActivityAt: released.lastActivityAt }
-        })
+        },
+        {
+          successTitle: targets.length === 1 ? 'Display session ended' : 'Selected display sessions ended',
+          failureTitle: targets.length === 1 ? 'Could not end display session' : 'Could not end all display sessions'
+        }
       )
       const endedById = new Map(
         results.flatMap(result => (result.status === 'fulfilled' ? [[result.value.id, result.value] as const] : []))
       )
-      const endedIds = successfulBulkIds(targets, results)
       setSessions(current => current.map(session => endedById.get(session.id) ?? session))
-      setSelectedIds(current => new Set([...current].filter(id => !endedIds.has(id))))
+      deselect(endedIds)
       if (targets.length > 1 || endedIds.size) setPendingEndSessions([])
-      const feedback = summarizeBulkResults(
-        results,
-        targets.length === 1 ? 'Display session ended' : 'Selected display sessions ended',
-        targets.length === 1 ? 'Could not end display session' : 'Could not end all display sessions'
-      )
-      toast({ variant: 'success', ...feedback })
     } finally {
       setBusy(null)
     }

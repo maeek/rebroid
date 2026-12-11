@@ -9,6 +9,7 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { fieldValuesEqual } from '@/components/ui/field-changes'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
+import { useValueChange } from '@/hooks/use-value-change'
 import { failureToastFields } from '@/lib/error-utils'
 import {
   createAutomationTriggerAction,
@@ -17,8 +18,8 @@ import {
   updateAutomationTriggerAction
 } from '@/server/orchestrator/automations/automation-trigger-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { successfulBulkIds, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -51,7 +52,7 @@ function scheduleDraftValues(form: TriggerFormState) {
   }
 }
 
-export type InlineScheduleActions = {
+type InlineScheduleActions = {
   create: () => void
   edit: (schedule: AutomationTrigger) => void
   toggle: (schedule: AutomationTrigger, enabled: boolean) => Promise<void>
@@ -107,7 +108,7 @@ export function AutomationTriggersPage({
   const { selectedIds, selectedItems: selectedTriggers } = grid
   const [pendingDelete, setPendingDelete] = useState<AutomationTrigger | null>(null)
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
-  useEffect(() => {
+  useValueChange([triggersPage.items], () => {
     setTriggerRuns(current => {
       const observed = triggersPage.items.filter(trigger => {
         const receipt = current.get(trigger.id)
@@ -118,7 +119,7 @@ export function AutomationTriggersPage({
       for (const trigger of observed) next.delete(trigger.id)
       return next
     })
-  }, [triggersPage.items])
+  })
 
   const automationById = useMemo(
     () => new Map(initialAutomations.map(automation => [automation.id, automation])),
@@ -172,6 +173,8 @@ export function AutomationTriggersPage({
   })
 
   useEffect(() => {
+    // A ?create link opens the form once the page can take it, then tidies the address bar.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (createRequested && !loading && !saving && !formOpen) openFromShortcut()
   }, [createRequested, loading, saving, formOpen])
 
@@ -312,20 +315,16 @@ export function AutomationTriggersPage({
     mutationPending.current = true
     setBulkPending(enabled ? 'enable' : 'disable')
     try {
-      const results = await Promise.allSettled(
-        selectedTriggers.map(trigger => updateAutomationTriggerAction(trigger.id, { enabled }))
+      const { succeededIds } = await runBulkAction(
+        selectedTriggers,
+        trigger => updateAutomationTriggerAction(trigger.id, { enabled }),
+        {
+          successTitle: enabled ? 'Selected schedules enabled' : 'Selected schedules disabled',
+          failureTitle: 'Some schedules could not be updated'
+        }
       )
-      const updated = successfulBulkIds(selectedTriggers, results)
-      grid.deselectItems(updated)
+      grid.deselectItems(succeededIds)
       router.refresh()
-      toast({
-        variant: 'success',
-        ...summarizeBulkResults(
-          results,
-          enabled ? 'Selected schedules enabled' : 'Selected schedules disabled',
-          'Some schedules could not be updated'
-        )
-      })
     } finally {
       mutationPending.current = false
       setBulkPending(null)
@@ -337,16 +336,14 @@ export function AutomationTriggersPage({
     mutationPending.current = true
     setBulkPending('delete')
     try {
-      const items = selectedTriggers
-      const results = await Promise.allSettled(items.map(trigger => deleteAutomationTriggerAction(trigger.id)))
-      const deletedIds = successfulBulkIds(items, results)
+      const { succeededIds: deletedIds } = await runBulkAction(
+        selectedTriggers,
+        trigger => deleteAutomationTriggerAction(trigger.id),
+        { successTitle: 'Selected schedules deleted', failureTitle: 'Some schedules could not be deleted' }
+      )
       grid.deselectItems(deletedIds)
       setBulkDeleteOpen(false)
       router.refresh()
-      toast({
-        variant: 'success',
-        ...summarizeBulkResults(results, 'Selected schedules deleted', 'Some schedules could not be deleted')
-      })
     } finally {
       mutationPending.current = false
       setBulkPending(null)

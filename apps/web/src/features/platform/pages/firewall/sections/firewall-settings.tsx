@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { useMemo, useRef, useState, useTransition } from 'react'
 import { IconShieldCheck } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { FormField } from '@/components/ui/form-field'
@@ -15,11 +15,11 @@ import {
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { approvedDestinationsLabel, unrestrictedAccessLabel } from '@/shared/model/network/outbound-policy'
-import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import {
   firewallSearchText,
   firewallPolicyEnforcement,
@@ -56,7 +56,6 @@ export const FirewallSettings = ({
   const [runtimeFilter, setRuntimeFilter] = useState('all')
   const [enforcementFilter, setEnforcementFilter] = useState('all')
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   if (snapshot !== initialApplications) {
     setSnapshot(initialApplications)
     setApplications(initialApplications)
@@ -84,11 +83,8 @@ export const FirewallSettings = ({
     () => sortFirewallApplications(filteredApplications, sorting),
     [filteredApplications, sorting]
   )
+  const { selectedIds, setSelectedIds } = useRowSelection(sortedApplications)
   const selectedApplications = selectedFirewallApplicationsFromIds(sortedApplications, selectedIds)
-
-  useEffect(() => {
-    setSelectedIds(current => retainVisibleSelectedIds(sortedApplications, current))
-  }, [sortedApplications])
 
   const syncRules = async (targets: 'all' | FirewallPolicyApplication[]) => {
     if (mutationPending.current || refreshing) return

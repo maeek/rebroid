@@ -1,10 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { Notice } from '@/components/ui/notice'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
+import { useValueChange } from '@/hooks/use-value-change'
 import { failureToastFields } from '@/lib/error-utils'
 import { updateFeatureFlagsAction } from '@/server/orchestrator/settings/actions'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
@@ -48,9 +49,9 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
   const [manifest, setManifest] = useState(initialManifest)
   const { pendingId: pendingKey, savedId, save } = useImmediateSave()
   const changing = useRef(false)
-  useEffect(() => {
+  useValueChange([initialManifest], () =>
     setManifest(current => (initialManifest.revision >= current.revision ? initialManifest : current))
-  }, [initialManifest])
+  )
   const updateFeature = useCallback(
     async (key: FeatureFlagKey, enabled: boolean) => {
       if (changing.current) return

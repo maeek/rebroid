@@ -23,7 +23,7 @@ vi.mock('@/server/orchestrator/settings/client', () => ({ orchestratorSettingsCl
 
 const firewall = { ok: false, status: 'offline', message: 'Firewall agent is offline.' } as const
 const health = { services: { firewall } } as OrchestratorHealth
-const feature = { key: 'feature.firewall', supported: true, enabled: true } as FeatureFlagState
+const feature = { key: 'feature.firewall', supported: true, enabled: true, effective: true } as FeatureFlagState
 
 describe('Firewall page data', () => {
   beforeEach(() => vi.resetAllMocks())
@@ -54,7 +54,7 @@ describe('Firewall page data', () => {
   it('skips the policy inventory when the feature is disabled', async () => {
     vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValue({
       revision: 1,
-      features: [{ ...feature, enabled: false }]
+      features: [{ ...feature, enabled: false, effective: false }]
     })
     vi.mocked(getRequiredServerOrchestratorUiSettings).mockResolvedValue(defaultOrchestratorUiSettings)
 

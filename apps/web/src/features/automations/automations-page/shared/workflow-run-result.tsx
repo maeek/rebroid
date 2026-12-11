@@ -35,6 +35,11 @@ export const WorkflowRunStatus = ({ status }: { status: AutomationLastStatus }) 
     <Badge variant={statusVariant(status)}>{statusLabel(status)}</Badge>
   )
 
+const runLinkLabel = (failed: boolean, hasRun: boolean) => {
+  if (!hasRun) return 'Open run history'
+  return failed ? 'View failure' : 'Open run'
+}
+
 export const WorkflowRunDetailsLink = ({
   status,
   error,
@@ -50,7 +55,7 @@ export const WorkflowRunDetailsLink = ({
       href={workflowTraceHref(workflowId, runId)}
       className='text-sm'
     >
-      {failed && runId ? 'View failure' : runId ? 'Open run' : 'Open run history'}
+      {runLinkLabel(failed, Boolean(runId))}
     </ResourceLink>
   )
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
@@ -110,12 +111,10 @@ export function DeliverySettings({ endpoint, disabled = false }: { endpoint?: We
           )}
         </fieldset>
         {error && (
-          <p
-            role='alert'
-            className='text-sm text-danger'
-          >
-            {error}
-          </p>
+          <Notice
+            tone='danger'
+            title={error}
+          />
         )}
       </Section>
     </form>

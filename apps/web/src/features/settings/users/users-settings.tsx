@@ -7,7 +7,8 @@ import { failureToastFields } from '@/lib/error-utils'
 import { deleteUserAction } from '@/server/users/actions/delete-user-action'
 import { setUserDisabledAction } from '@/server/users/actions/set-user-disabled-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { successfulBulkIds, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { StandardPage } from '@/shared/ui/page/page-layout'
 import { CreateUserDialog } from './components/create-user-dialog'
@@ -27,7 +28,7 @@ export const UsersSettings = ({
   initialPasswordMinimumLength: number
 }) => {
   const [users, setUsers] = useState(initialUsers)
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(users)
   const [passwordMinimumLength, setPasswordMinimumLength] = useState(initialPasswordMinimumLength)
   const [busyUserId, setBusyUserId] = useState<string | null>(null)
   const [pendingDisableUsers, setPendingDisableUsers] = useState<UserListEntry[]>([])
@@ -72,7 +73,13 @@ export const UsersSettings = ({
     if (changedUsers.length === 0) return
     setBusyUserId(changedUsers.length === 1 ? changedUsers[0].id : 'bulk')
     try {
-      const results = await Promise.allSettled(changedUsers.map(user => setUserDisabledAction(user.id, disabled)))
+      let successTitle = disabled ? 'Selected users disabled' : 'Selected users enabled'
+      if (changedUsers.length === 1) successTitle = disabled ? 'User disabled' : 'User enabled'
+      const { results, succeededIds } = await runBulkAction(
+        changedUsers,
+        user => setUserDisabledAction(user.id, disabled),
+        { successTitle, failureTitle: 'Some users could not be updated' }
+      )
       const updatedUsers = new Map(
         results.flatMap(result => {
           if (result.status !== 'fulfilled' || !result.value.ok) return []
@@ -81,13 +88,10 @@ export const UsersSettings = ({
         })
       )
       setUsers(current => current.map(user => updatedUsers.get(user.id) ?? user))
-      setSelectedIds(current => new Set([...current].filter(id => !updatedUsers.has(id))))
+      deselect(succeededIds)
       if (disabled) {
-        setPendingDisableUsers(changedUsers.filter(user => !updatedUsers.has(user.id)))
+        setPendingDisableUsers(changedUsers.filter(user => !succeededIds.has(user.id)))
       }
-      let successTitle = disabled ? 'Selected users disabled' : 'Selected users enabled'
-      if (changedUsers.length === 1) successTitle = disabled ? 'User disabled' : 'User enabled'
-      toast({ variant: 'success', ...summarizeBulkResults(results, successTitle, 'Some users could not be updated') })
     } finally {
       setBusyUserId(null)
     }
@@ -97,15 +101,13 @@ export const UsersSettings = ({
     if (targets.length === 0) return
     setBusyUserId('bulk')
     try {
-      const results = await Promise.allSettled(targets.map(user => deleteUserAction(user.id)))
-      const deletedIds = successfulBulkIds(targets, results)
-      setUsers(current => current.filter(user => !deletedIds.has(user.id)))
-      setSelectedIds(current => new Set([...current].filter(id => !deletedIds.has(id))))
-      setPendingDeleteUsers([])
-      toast({
-        variant: 'success',
-        ...summarizeBulkResults(results, 'Selected users deleted', 'Some users could not be deleted')
+      const { succeededIds: deletedIds } = await runBulkAction(targets, user => deleteUserAction(user.id), {
+        successTitle: 'Selected users deleted',
+        failureTitle: 'Some users could not be deleted'
       })
+      setUsers(current => current.filter(user => !deletedIds.has(user.id)))
+      deselect(deletedIds)
+      setPendingDeleteUsers([])
     } finally {
       setBusyUserId(null)
     }

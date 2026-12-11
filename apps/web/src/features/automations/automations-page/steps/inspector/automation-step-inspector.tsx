@@ -108,6 +108,12 @@ export function AutomationStepInspector({
   )
 }
 
+const emptyBranchMessage = (kind: string) => {
+  if (kind === 'condition') return 'The Then branch needs at least one step.'
+  if (kind === 'repeat') return 'The repeat body needs at least one step.'
+  return 'Each case needs at least one step.'
+}
+
 function AutomationStepInspectorContent({
   step,
   referenceIssues,
@@ -175,11 +181,7 @@ function AutomationStepInspectorContent({
               className='mb-4'
               title='Add a step to this block'
             >
-              {step.kind === 'condition'
-                ? 'The Then branch needs at least one step.'
-                : step.kind === 'repeat'
-                  ? 'The repeat body needs at least one step.'
-                  : 'Each case needs at least one step.'}
+              {emptyBranchMessage(step.kind)}
             </Notice>
           ) : null}
           {referenceIssues ? (
@@ -197,22 +199,22 @@ function AutomationStepInspectorContent({
               </ul>
             </Notice>
           ) : null}
-          {step.kind === 'action' ? (
-            yamlMode ? (
-              <AutomationStepYamlEditor
-                step={step}
-                command={command}
-                onChange={onChange}
-              />
-            ) : (
-              <AutomationStepEditor
-                step={step}
-                commands={commands}
-                stepOptions={stepOptions}
-                onChange={onChange}
-              />
-            )
-          ) : (
+          {step.kind === 'action' && yamlMode ? (
+            <AutomationStepYamlEditor
+              step={step}
+              command={command}
+              onChange={onChange}
+            />
+          ) : null}
+          {step.kind === 'action' && !yamlMode ? (
+            <AutomationStepEditor
+              step={step}
+              commands={commands}
+              stepOptions={stepOptions}
+              onChange={onChange}
+            />
+          ) : null}
+          {step.kind === 'action' ? null : (
             <AutomationStepBlockSettingsEditor
               step={step}
               stepOptions={stepOptions}

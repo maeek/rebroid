@@ -90,6 +90,8 @@ const useProviderHealth = (provider: AutomationAiProvider, selectedModelId?: str
   )
 
   useEffect(() => {
+    // Mirrors the module-level health cache for a new key, then starts the automatic check.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHealth(healthCache.get(cacheKey) ?? null)
     if (autoCheck && !healthCache.has(cacheKey)) void checkHealth('auto')
   }, [autoCheck, cacheKey, checkHealth])

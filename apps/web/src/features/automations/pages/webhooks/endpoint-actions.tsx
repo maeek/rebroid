@@ -17,6 +17,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { createWebhookAction, removeWebhookListenerAction } from '@/server/orchestrator/automations/webhook-actions'
@@ -117,12 +118,10 @@ export function CreateWebhookDialog({
               onChange={setExpiresAt}
             />
             {error && (
-              <p
-                role='alert'
-                className='text-sm text-danger'
-              >
-                {error}
-              </p>
+              <Notice
+                tone='danger'
+                title={error}
+              />
             )}
             <DialogFooter>
               <Button

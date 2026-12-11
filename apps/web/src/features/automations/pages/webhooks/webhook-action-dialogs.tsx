@@ -16,6 +16,7 @@ import {
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { Notice } from '@/components/ui/notice'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { renameWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -186,12 +187,10 @@ export function RenameWebhookDialog({
             />
           </FormField>
           {error && (
-            <p
-              className='text-sm text-danger'
-              role='alert'
-            >
-              {error}
-            </p>
+            <Notice
+              tone='danger'
+              title={error}
+            />
           )}
           <DialogFooter>
             <Button

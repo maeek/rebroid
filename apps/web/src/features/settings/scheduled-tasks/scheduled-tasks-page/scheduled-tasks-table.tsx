@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { IconEdit, IconPlayerPlayFilled, IconTrash } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -10,13 +10,12 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useScheduledTasksControllerContext } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-context'
 import { sortTasks } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-table-utils'
-import { toast } from '@/hooks/use-toast'
-import { successfulBulkIds, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
-import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { reportBulkResults } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import {
   groupScheduledTasks,
   runConfirmationDescription,
@@ -36,7 +35,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
   const [kindFilter, setKindFilter] = useState('all')
   const [enabledFilter, setEnabledFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(tasks)
   const bulkInFlight = useRef(false)
   const [bulkRunProgress, setBulkRunProgress] = useState<{ settled: number; total: number } | null>(null)
   const [bulkPending, setBulkPending] = useState(false)
@@ -80,10 +79,6 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
   const selectedTasks = sortedTasks.filter(task => selectedIds.has(task.id))
   const selectedTasksAreCustom = selectedTasks.every(task => task.kind === 'custom')
 
-  useEffect(() => {
-    setSelectedIds(current => retainVisibleSelectedIds(tasks, current))
-  }, [tasks])
-
   const runBatch = async (
     targets: ScheduledTask[],
     perform: (task: ScheduledTask) => Promise<void>,
@@ -106,9 +101,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
         }
         onSettled?.(results.length)
       }
-      const completed = successfulBulkIds(targets, results)
-      setSelectedIds(current => new Set([...current].filter(id => !completed.has(id))))
-      toast({ variant: 'success', ...summarizeBulkResults(results, successTitle, failureTitle) })
+      deselect(reportBulkResults(targets, results, { successTitle, failureTitle }))
     } finally {
       bulkInFlight.current = false
       setBulkPending(false)

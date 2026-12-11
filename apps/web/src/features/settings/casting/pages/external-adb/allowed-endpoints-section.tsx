@@ -118,9 +118,8 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
             <Skeleton className='h-9 w-36 rounded-full' />
           </div>
         )}
-        {!policy ? (
-          <Skeleton className='h-12 w-full rounded-control' />
-        ) : policy.endpoints.length ? (
+        {policy ? null : <Skeleton className='h-12 w-full rounded-control' />}
+        {policy?.endpoints.length ? (
           <IpRangeList label='TCP allowlist'>
             {policy.endpoints.map(endpoint => (
               <IpRangeListItem
@@ -135,14 +134,15 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
               />
             ))}
           </IpRangeList>
-        ) : (
+        ) : null}
+        {policy && !policy.endpoints.length ? (
           <div className='grid gap-1 rounded-control border border-dashed border-surface-border/70 px-4 py-5 text-center'>
             <p className='text-sm font-medium'>No addresses are allowed yet.</p>
             <p className='text-xs text-foreground-muted touch:text-sm'>
               Allow a network so devices on it can connect over TCP ADB.
             </p>
           </div>
-        )}
+        ) : null}
         <p
           role='status'
           className='sr-only'

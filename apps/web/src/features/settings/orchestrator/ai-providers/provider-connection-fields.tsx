@@ -4,6 +4,12 @@ import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { providerConnectionDefaults, type ProviderFormState } from './provider-form-model'
 
+const apiKeyDescription = (hasSavedKey: boolean, openAi: boolean) => {
+  if (hasSavedKey) return 'Replace the masked value to change your saved key.'
+  if (openAi) return 'Use an OpenAI API key from the project that will run your workflows.'
+  return 'Optional. Enter a key if your server requires one.'
+}
+
 export const ProviderConnectionFields = ({
   provider,
   mode,
@@ -61,13 +67,7 @@ export const ProviderConnectionFields = ({
         controlId={`${idPrefix}-api-key`}
         label='API key'
         field='apiKey'
-        description={
-          mode === 'edit' && provider.apiKey
-            ? 'Replace the masked value to change your saved key.'
-            : openAi
-              ? 'Use an OpenAI API key from the project that will run your workflows.'
-              : 'Optional. Enter a key if your server requires one.'
-        }
+        description={apiKeyDescription(mode === 'edit' && Boolean(provider.apiKey), openAi)}
         layout='vertical'
       >
         <Input

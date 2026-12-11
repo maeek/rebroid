@@ -162,6 +162,8 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
   useEffect(() => {
     if (initialProvider.kind !== 'ollama') return
     const lookup = new AbortController()
+    // Marks the download lookup as loading while its request is in flight.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDownloadLookup('loading')
     void getBff<AutomationAiProviderModelDownload[]>(
       `/api/bff/platform/ai-providers/${encodeURIComponent(initialProvider.id)}/model-downloads`,

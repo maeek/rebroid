@@ -19,6 +19,7 @@ import {
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
@@ -181,12 +182,10 @@ function GenerateTokenDialog({ scopes, onGenerated }: { scopes: ApiTokenScope[];
               </Select>
             </FormField>
             {error && (
-              <p
-                role='alert'
-                className='text-sm text-danger'
-              >
-                {error}
-              </p>
+              <Notice
+                tone='danger'
+                title={error}
+              />
             )}
             <DialogFooter>
               <Button

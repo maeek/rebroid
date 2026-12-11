@@ -4,6 +4,7 @@ import { useId, type ReactNode } from 'react'
 import { IconArrowRight, IconBox } from '@tabler/icons-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Surface } from '@/components/ui/surface'
+import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { SystemResources } from '@/shared/contracts/system-resources'
@@ -25,16 +26,8 @@ function formatUptime(seconds: number) {
   return `up ${Math.max(1, Math.floor(seconds / 60))} min`
 }
 
-const byteUnits = ['B', 'KB', 'MB', 'GB', 'TB']
-
 /** "18 GB", "6.4 GB": one decimal below 10, whole numbers above. */
-export function formatBytes(bytes: number) {
-  if (bytes <= 0) return '0 B'
-  const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), byteUnits.length - 1)
-  const value = bytes / 1024 ** index
-  const rounded = value < 10 ? Math.round(value * 10) / 10 : Math.round(value)
-  return `${rounded} ${byteUnits[index]}`
-}
+const compactBytes = (bytes: number) => formatBytes(bytes, { precision: 'compact' })
 
 const percent = (value: number) => `${Math.round(value)}%`
 
@@ -225,7 +218,7 @@ export function SystemVitals({
   const freeStorage = resources?.dockerRootAvailableBytes ?? null
   const storageTone: Tone = freeStorage !== null && freeStorage < storageWarningBytes ? 'warning' : 'normal'
   const containerCpu = sampled && resources ? percent(resources.managedContainersCpuUsagePercent) : null
-  const containerMemory = sampled && resources ? formatBytes(resources.managedContainersMemoryUsageBytes) : null
+  const containerMemory = sampled && resources ? compactBytes(resources.managedContainersMemoryUsageBytes) : null
 
   let storageStatus: string | undefined = freeStorage === null ? undefined : 'free'
   if (storageTone === 'warning') storageStatus = 'Low'
@@ -258,7 +251,7 @@ export function SystemVitals({
         value={percent(memoryPercent)}
         detail={
           <>
-            {formatBytes(usedBytes)} of {formatBytes(stats?.totalMemoryBytes ?? 0)} in use
+            {compactBytes(usedBytes)} of {compactBytes(stats?.totalMemoryBytes ?? 0)} in use
             {containerMemory ? ` · devices ${containerMemory}` : ''}
           </>
         }
@@ -275,7 +268,7 @@ export function SystemVitals({
       <VitalCard
         label='Docker storage'
         status={storageStatus}
-        value={freeStorage === null ? '—' : formatBytes(freeStorage)}
+        value={freeStorage === null ? '—' : compactBytes(freeStorage)}
         detail={storageDetail}
         tone={storageTone}
         loading={resourcesLoading}
@@ -290,7 +283,7 @@ export function ContainersSummary({ resources, loading }: { resources?: SystemRe
   let usage = 'No device is running, so there are no container stats.'
   if (running > 0 && sampled === 0) usage = 'Container stats were not collected this time.'
   else if (running > 0 && resources)
-    usage = `Devices use ${percent(resources.managedContainersCpuUsagePercent)} CPU and ${formatBytes(resources.managedContainersMemoryUsageBytes)} memory${sampled < running ? ` (${sampled} of ${running} sampled)` : ''}.`
+    usage = `Devices use ${percent(resources.managedContainersCpuUsagePercent)} CPU and ${compactBytes(resources.managedContainersMemoryUsageBytes)} memory${sampled < running ? ` (${sampled} of ${running} sampled)` : ''}.`
   return (
     <Surface
       level='panel'

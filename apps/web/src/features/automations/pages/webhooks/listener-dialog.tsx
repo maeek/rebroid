@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import {
@@ -201,12 +202,10 @@ export const WebhookListenerDialog = ({
             </p>
           )}
           {error && (
-            <p
-              role='alert'
-              className='text-sm text-danger'
-            >
-              {error}
-            </p>
+            <Notice
+              tone='danger'
+              title={error}
+            />
           )}
           <DialogFooter>
             <Button

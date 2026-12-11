@@ -7,6 +7,7 @@ import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
 import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { AutomationPageUnavailable } from '../../automations-page/shared/automation-page-unavailable'
 import {
@@ -47,7 +48,7 @@ export async function WebhooksPageEntry({ searchParams }: { searchParams: Promis
 
 async function workflowsEnabled() {
   const manifest = await loadFeatureFlags()
-  return manifest?.features.some(f => f.key === 'feature.workflows' && f.effective) ?? false
+  return isFeatureEffective(manifest, 'feature.workflows')
 }
 
 export async function WebhookEditorPageEntry({ params }: { params: Promise<{ id: string }> }) {

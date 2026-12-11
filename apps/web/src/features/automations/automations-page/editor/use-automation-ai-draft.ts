@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { isActionFailure } from '@/shared/actions/action-result'
 import { readAutomationDraftStream } from '@/shared/model/automation-draft/read-automation-draft-stream'
 import { definitionToForm } from './builder-utils'
 import { useAiDraftModelSelection } from './use-ai-draft-model-selection'
@@ -22,8 +23,8 @@ const eventId = () =>
     : `${Date.now()}-${Math.random().toString(16).slice(2)}`
 
 const responseErrorMessage = async (response: Response) => {
-  const error = (await response.json().catch(() => null)) as { message?: unknown } | null
-  return typeof error?.message === 'string' ? error.message : response.statusText || 'Draft request failed.'
+  const body: unknown = await response.json().catch(() => null)
+  return isActionFailure(body) ? body.error.message : response.statusText || 'Draft request failed.'
 }
 
 export const useAutomationAiDraft = ({

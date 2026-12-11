@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useValueChange } from '@/hooks/use-value-change'
 import { getBff } from '@/lib/http/bff'
 import { searchWorkspaceCandidates } from '@/shared/model/workspace-search'
 import type { WorkspaceCatalogArea, WorkspaceSearchResponse } from '@/shared/contracts/workspace-search'
@@ -23,11 +24,14 @@ export function useWorkspaceResults(term: string, context: string, exclude?: Wor
     }
   }, [batch, context, query])
 
+  useValueChange([query], () => {
+    if (!query) setBatch(undefined)
+  })
+
   useEffect(() => {
     if (result || !query) {
       pending.current?.controller.abort()
       pending.current = undefined
-      if (!query) setBatch(undefined)
       return
     }
     const current = pending.current

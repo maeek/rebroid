@@ -9,15 +9,14 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Dialog } from '@/components/ui/dialog'
 import { RowActionButton } from '@/components/ui/row-actions'
-import { toast } from '@/hooks/use-toast'
 import { deleteAutomationAction } from '@/server/orchestrator/automations/automation-management-actions'
-import { successfulBulkIds, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { AutomationTagBadge } from '../shared/automation-tag-badge'
@@ -102,22 +101,16 @@ export function AutomationsTable({
     if (deleting.current) return
     deleting.current = true
     setBusy(true)
-    const results = await Promise.allSettled(items.map(item => deleteAutomationAction(item.id)))
-    const deletedIds = successfulBulkIds(items, results)
+    const { succeededIds: deletedIds } = await runBulkAction(items, item => deleteAutomationAction(item.id), {
+      successTitle: items.length === 1 ? 'Workflow deleted' : 'Selected workflows deleted',
+      failureTitle: 'Some workflows could not be deleted'
+    })
     grid.deselectItems(deletedIds)
     setPendingDelete(null)
     setBulkDeleteOpen(false)
     deleting.current = false
     setBusy(false)
     router.refresh()
-    toast({
-      variant: 'success',
-      ...summarizeBulkResults(
-        results,
-        items.length === 1 ? 'Workflow deleted' : 'Selected workflows deleted',
-        'Some workflows could not be deleted'
-      )
-    })
   }
 
   const columns = useMemo<ColumnDef<AutomationGridRow>[]>(

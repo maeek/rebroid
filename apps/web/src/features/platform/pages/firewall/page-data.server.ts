@@ -4,14 +4,13 @@ import { getRequiredServerOrchestratorUiSettings } from '@/server/orchestrator/g
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { loadServiceContainers } from '@/server/orchestrator/platform/service-containers'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 
 const loadFirewallPolicies = async (): Promise<FirewallPolicyApplication[] | undefined> => {
   const manifest = await orchestratorSettingsClient.getFeatures()
-  const enabled = manifest.features.some(
-    feature => feature.key === 'feature.firewall' && feature.enabled && feature.supported
-  )
+  const enabled = isFeatureEffective(manifest, 'feature.firewall')
   if (!enabled) return undefined
 
   const [applications, usernames] = await Promise.all([listVisibleApplications(), listUsernamesById()])

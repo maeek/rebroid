@@ -24,6 +24,7 @@ const readStoredWidth = () => {
 export function useWorkflowPaneWidth() {
   const [width, setWidth] = useState(defaultWidth)
   // Apply the saved width before the first paint so the panes never jump after hydration.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- storage is browser-only, so it is read after hydration.
   useLayoutEffect(() => setWidth(readStoredWidth()), [])
   const update = useCallback((next: number, persist = true) => {
     const value = clamp(Math.round(next * 10) / 10)

@@ -17,6 +17,7 @@ import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/u
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { Notice } from '@/components/ui/notice'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { focusRingClassName } from '@/components/ui/surface'
@@ -309,12 +310,10 @@ export function AddTriggerDialog({
                 onChange={setBindings}
               />
               {error && (
-                <p
-                  role='alert'
-                  className='text-sm text-danger'
-                >
-                  {error}
-                </p>
+                <Notice
+                  tone='danger'
+                  title={error}
+                />
               )}
               <DialogFooter>
                 {canWebhook && !created && (

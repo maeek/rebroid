@@ -3,16 +3,17 @@
 import { useEffect, useState } from 'react'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
+import { useValueChange } from '@/hooks/use-value-change'
 import type { ServiceContainers } from '@/shared/contracts/diagnostics'
 
 export const useServiceContainerLinks = (pending?: Promise<ServiceContainers | null>) => {
   const [containers, setContainers] = useState<ServiceContainers>()
   const [settled, setSettled] = useState<{ request: Promise<ServiceContainers | null>; failed: boolean }>()
+  useValueChange([pending], () => {
+    if (!pending) setContainers(undefined)
+  })
   useEffect(() => {
-    if (!pending) {
-      setContainers(undefined)
-      return
-    }
+    if (!pending) return
 
     let active = true
     const complete = (result: ServiceContainers | null) => {

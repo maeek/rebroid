@@ -12,6 +12,7 @@ import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { deleteShortcutsAction } from '@/server/shortcuts/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { DeviceShortcutRow } from './device-shortcut-row'
 import { ShortcutRow } from './shortcut-row'
 import { ShortcutHeaderAction } from './shortcut-sidebar'
@@ -50,6 +51,7 @@ export function ShortcutList({
   canPinProfile: boolean
 }) {
   const [items, setItems] = useState(initial.ok ? initial.data : [])
+  const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(items)
   const [error, setError] = useState(initial.ok ? '' : getDisplayErrorMessage(new ActionResultError(initial.error)))
   const [denied, setDenied] = useState(!initial.ok && deniedCodes.includes(initial.error.code))
   const [loading, setLoading] = useState(false)
@@ -61,7 +63,6 @@ export function ShortcutList({
       })
     | null
   >(null)
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [removal, setRemoval] = useState<SavedShortcut[] | null>(null)
   const [removing, setRemoving] = useState(false)
   const [removeError, setRemoveError] = useState('')
@@ -75,11 +76,13 @@ export function ShortcutList({
   useEffect(() => {
     if (previous.current === initial) return
     previous.current = initial
-    setSelectedIds([])
+    clearSelection()
     request.current?.abort()
     setLoading(false)
     setDenied(!initial.ok && deniedCodes.includes(initial.error.code))
     if (!initial.ok) {
+      // Fresh server data cancels any reload still in flight before it replaces the list, so the two cannot interleave.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setError(getDisplayErrorMessage(new ActionResultError(initial.error)))
       return
     }
@@ -87,7 +90,7 @@ export function ShortcutList({
     setItems(initial.data)
     setFullyLoaded(initial.data.length <= limit)
     setExpanded(false)
-  }, [initial, limit])
+  }, [clearSelection, initial, limit])
   async function reload(expand = false) {
     request.current?.abort()
     const controller = new AbortController()
@@ -113,10 +116,14 @@ export function ShortcutList({
   if (denied) return null
   const hint = !items.length && !error ? emptyDescription[scope] : undefined
   const visible = expanded ? items : items.slice(0, limit)
-  const selected = visible.filter(item => selectedIds.includes(item.id))
+  const selected = visible.filter(item => selectedIds.has(item.id))
   const selecting = selected.length > 0
   function toggle(id: string) {
-    setSelectedIds(current => (current.includes(id) ? current.filter(value => value !== id) : [...current, id]))
+    setSelectedIds(current => {
+      const next = new Set(current)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
   }
   function confirmRemoval(targets: SavedShortcut[], trigger: HTMLElement) {
     removeTrigger.current = trigger
@@ -151,7 +158,7 @@ export function ShortcutList({
       }
       const removed = new Set(removal.map(item => item.id))
       setItems(current => current.filter(item => !removed.has(item.id)))
-      setSelectedIds([])
+      clearSelection()
       setRemoval(null)
     } catch (cause) {
       setRemoveError(getDisplayErrorMessage(cause, 'Could not remove shortcuts. Try again.'))
@@ -228,7 +235,7 @@ export function ShortcutList({
               size='icon-header'
               label='Clear selection'
               onClick={() => {
-                setSelectedIds([])
+                clearSelection()
                 requestAnimationFrame(() => addButton.current?.focus())
               }}
             >
@@ -260,7 +267,7 @@ export function ShortcutList({
         <ul>
           {visible.map(shortcut => {
             const rowActions = {
-              selected: selectedIds.includes(shortcut.id),
+              selected: selectedIds.has(shortcut.id),
               selecting,
               onToggle: () => toggle(shortcut.id),
               onRemove: (trigger: HTMLElement) => confirmRemoval([shortcut], trigger),
@@ -293,7 +300,7 @@ export function ShortcutList({
           disabled={loading}
           onClick={() => {
             if (fullyLoaded) {
-              if (expanded) setSelectedIds([])
+              if (expanded) clearSelection()
               setExpanded(!expanded)
             } else void reload(true)
           }}

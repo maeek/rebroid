@@ -19,6 +19,7 @@ import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { StateTransition } from '@/components/ui/state-transition'
+import { useValueChange } from '@/hooks/use-value-change'
 import { ProviderModelPurposes } from './provider-model-purposes'
 import type { AutomationAiProviderModelRole } from './provider-form-model'
 import type { AutomationAiProviderModelDownload, AutomationAiProviderRemoteModel } from '@/shared/contracts/ai-provider'
@@ -64,13 +65,15 @@ export const ProviderModelAddDialog = ({
   const duplicate = configuredModelIds.includes(modelId.trim())
   const openAi = providerKind === 'openai'
 
-  useEffect(() => {
+  useValueChange([open, onLoadRemoteModels], () => {
     if (!open) return
     setSource('available')
     setModelId('')
     setLabel('')
     setRoles(['controller', 'planner'])
-    void onLoadRemoteModels()
+  })
+  useEffect(() => {
+    if (open) void onLoadRemoteModels()
   }, [open, onLoadRemoteModels])
 
   const submit = async () => {
@@ -230,7 +233,8 @@ export const ProviderModelAddDialog = ({
               </FormField>
               <Notice description='Ollama adds this model for planning and device control. Download progress appears in the model list.' />
             </>
-          ) : openAi ? (
+          ) : null}
+          {source !== 'download' && openAi ? (
             <Section
               surface='plain'
               title='Model options'
@@ -240,9 +244,8 @@ export const ProviderModelAddDialog = ({
             >
               {modelDetails}
             </Section>
-          ) : (
-            modelDetails
-          )}
+          ) : null}
+          {source !== 'download' && !openAi ? modelDetails : null}
         </fieldset>
         <DialogFooter>
           <Button

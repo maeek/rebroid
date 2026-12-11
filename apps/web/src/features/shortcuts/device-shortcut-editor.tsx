@@ -13,7 +13,9 @@ import {
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
+import { useValueChange } from '@/hooks/use-value-change'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { saveDeviceShortcutAction } from '@/server/shortcuts/actions'
@@ -39,9 +41,9 @@ export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onS
   const [retry, setRetry] = useState(0)
   const [saving, setSaving] = useState(false)
   const [stale, setStale] = useState(false)
+  useValueChange([scope, retry], () => setError(''))
   useEffect(() => {
     const controller = new AbortController()
-    setError('')
     getBff<ShortcutDeviceOption[]>(
       '/api/bff/shortcuts/options?' + new URLSearchParams({ kind: 'device', scope }).toString(),
       controller.signal
@@ -137,21 +139,21 @@ export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onS
             />
           </FormField>
           {error && (
-            <div
-              role='alert'
-              className='flex items-center gap-2 text-sm text-danger'
-            >
-              {error}
-              {!options && (
-                <Button
-                  type='button'
-                  variant='outline'
-                  onClick={() => setRetry(current => current + 1)}
-                >
-                  Retry
-                </Button>
-              )}
-            </div>
+            <Notice
+              tone='danger'
+              title={error}
+              actions={
+                options ? null : (
+                  <Button
+                    type='button'
+                    variant='outline'
+                    onClick={() => setRetry(current => current + 1)}
+                  >
+                    Retry
+                  </Button>
+                )
+              }
+            />
           )}
           <DialogFooter>
             <Button

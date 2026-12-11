@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { IconAlertTriangle } from '@tabler/icons-react'
 import { parse, stringify } from 'yaml'
+import { Notice } from '@/components/ui/notice'
 import { getActionUiStateFromInput, normalizeActionInput } from '../../actions/action-registry'
 import { AutomationMonacoYamlEditor } from '../../editor/monaco-yaml/automation-monaco-yaml-editor'
 import { buildAutomationActionInputYamlSchema } from '../../editor/monaco-yaml/schema/automation-yaml-schema'
@@ -71,10 +71,10 @@ export function AutomationStepYamlEditor({
         }}
       />
       {error ? (
-        <div className='flex items-start gap-2 rounded-control border border-danger/(--feedback-border-opacity) bg-danger/10 px-3 py-2 text-xs text-danger'>
-          <IconAlertTriangle className='mt-0.5 size-4 shrink-0' />
-          <span>{error}</span>
-        </div>
+        <Notice
+          tone='danger'
+          title={error}
+        />
       ) : null}
     </div>
   )

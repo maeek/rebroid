@@ -91,14 +91,16 @@ const RecordedData = ({ details }: { details: AuditEvent['details'] }) => {
           />
         ) : null}
       </div>
-      {!fields.length ? (
+      {fields.length ? null : (
         <p className='text-sm text-foreground-muted'>Nothing else was recorded for this event.</p>
-      ) : view === 'json' ? (
+      )}
+      {fields.length && view === 'json' ? (
         <JsonViewer
           title='Event data'
           value={details}
         />
-      ) : (
+      ) : null}
+      {fields.length && view !== 'json' ? (
         <dl className='grid min-w-0 grid-cols-[minmax(0,max-content)_minmax(6rem,1fr)] gap-x-4 gap-y-2 text-sm leading-6'>
           {fields.map(field => (
             <div
@@ -113,7 +115,7 @@ const RecordedData = ({ details }: { details: AuditEvent['details'] }) => {
             </div>
           ))}
         </dl>
-      )}
+      ) : null}
     </section>
   )
 }

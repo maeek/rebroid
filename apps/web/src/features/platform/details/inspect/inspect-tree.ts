@@ -67,9 +67,14 @@ const childNodes = (value: unknown[] | Record<string, unknown>, path: string): I
   )
 }
 
+const containerSize = (value: unknown) => {
+  if (Array.isArray(value)) return value.length
+  return isRecord(value) ? Object.keys(value).length : 0
+}
+
 const node = (path: string, key: string, value: unknown): InspectNode => {
   const container = Array.isArray(value) || isRecord(value)
-  const size = Array.isArray(value) ? value.length : isRecord(value) ? Object.keys(value).length : 0
+  const size = containerSize(value)
   if (!container || size === 0) return valueNode(path, key, value)
   return {
     kind: 'group',

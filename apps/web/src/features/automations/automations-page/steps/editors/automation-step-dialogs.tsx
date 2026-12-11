@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { IconCheck } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { useValueChange } from '@/hooks/use-value-change'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 
 export function AutomationStepSettingsDialog({
@@ -28,13 +29,13 @@ export function AutomationStepSettingsDialog({
   onOpenChange: (open: boolean) => void
   onApply: (stepId: string) => void
 }) {
-  const [stepId, setStepId] = useState('')
+  const [stepId, setStepId] = useState(() => (open ? (step?.id ?? '') : ''))
   const nextId = stepId.trim()
   const error = stepIdError(nextId, step?.id.trim() ?? '', takenIds)
 
-  useEffect(() => {
+  useValueChange([open, step?.id], () => {
     if (open) setStepId(step?.id ?? '')
-  }, [open, step?.id])
+  })
 
   return (
     <Dialog

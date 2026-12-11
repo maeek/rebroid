@@ -5,9 +5,9 @@ import { IconArrowRight } from '@tabler/icons-react'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Surface } from '@/components/ui/surface'
+import { formatBytes } from '@/lib/format-bytes'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { formatBytes } from './system-vitals'
 import type { SystemResources } from '@/shared/contracts/system-resources'
 import type { SystemStats } from '@/shared/contracts/system-stats'
 
@@ -87,7 +87,7 @@ function hostRows(stats: SystemStats): Row[] {
       value: `${platformNames[stats.platform] ?? stats.platform} · kernel ${stats.osRelease} · ${stats.architecture}`
     },
     { label: 'Processor', value: `${stats.cpu} · ${stats.cpuCores} cores` },
-    { label: 'Memory', value: formatBytes(stats.totalMemoryBytes) },
+    { label: 'Memory', value: formatBytes(stats.totalMemoryBytes, { precision: 'compact' }) },
     {
       label: 'Running since',
       value: (
@@ -108,11 +108,15 @@ function engineRows(resources: SystemResources): Row[] {
     { label: 'CPUs', value: resources.hostCpuCores ?? unknown },
     {
       label: 'Memory',
-      value: resources.hostMemoryBytes === null ? unknown : formatBytes(resources.hostMemoryBytes)
+      value:
+        resources.hostMemoryBytes === null ? unknown : formatBytes(resources.hostMemoryBytes, { precision: 'compact' })
     },
     {
       label: 'Free storage',
-      value: resources.dockerRootAvailableBytes === null ? unknown : formatBytes(resources.dockerRootAvailableBytes)
+      value:
+        resources.dockerRootAvailableBytes === null
+          ? unknown
+          : formatBytes(resources.dockerRootAvailableBytes, { precision: 'compact' })
     },
     {
       label: 'Last stats',

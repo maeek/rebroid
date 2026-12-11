@@ -10,6 +10,7 @@ import { floatingSurfaceClassName, Surface } from '@/components/ui/surface'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Visible } from '@/components/ui/visible'
 import { usePollingQuery } from '@/hooks/use-polling-query'
+import { useValueChange } from '@/hooks/use-value-change'
 import { getBff } from '@/lib/http/bff'
 import { cn } from '@/lib/utils'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
@@ -28,13 +29,16 @@ export function DockerMetricsDashboard({
   onRefreshComplete?: (succeeded: boolean) => void
   limits?: ReactNode
 } = {}) {
-  const [history, setHistory] = useState<HistorySample[]>([])
   const lastRefreshKey = useRef(refreshKey)
   const { data, error, isLoading, isValidating, mutate } = usePollingQuery<DockerMetricsSnapshot>(
     'orchestrator:docker-metrics',
     loadDockerMetrics,
     { intervalMs: 5000 }
   )
+  const [history, setHistory] = useState<HistorySample[]>(() => (data ? appendDockerMetricsHistory([], data) : []))
+  useValueChange([data], () => {
+    if (data) setHistory(current => appendDockerMetricsHistory(current, data))
+  })
 
   useEffect(() => {
     if (refreshKey !== lastRefreshKey.current) {
@@ -45,11 +49,6 @@ export function DockerMetricsDashboard({
       )
     }
   }, [mutate, onRefreshComplete, refreshKey])
-
-  useEffect(() => {
-    if (!data) return
-    setHistory(current => appendDockerMetricsHistory(current, data))
-  }, [data])
 
   if (isLoading)
     return (

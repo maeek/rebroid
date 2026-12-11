@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, useState, useTransition, type CSSProperties, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, useTransition, type CSSProperties, type ReactNode } from 'react'
 import { IconArrowLeft, IconBookmarks, IconChevronRight, IconDots, IconLoader2, IconX } from '@tabler/icons-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
 import { Surface } from '@/components/ui/surface'
 import { useBackLayer } from '@/hooks/use-back-layer'
+import { useValueChange } from '@/hooks/use-value-change'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { cn } from '@/lib/utils'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
@@ -61,13 +62,10 @@ export const MobileNavigation = ({
     afterClosingBackEntry(() => startNavigation(() => router.push(href)))
   }
 
-  useEffect(() => {
+  useValueChange([isDesktop], () => {
     if (isDesktop) setOpen(false)
-  }, [isDesktop])
-
-  useEffect(() => {
-    setOpen(false)
-  }, [pathname])
+  })
+  useValueChange([pathname], () => setOpen(false))
 
   useLayoutEffect(() => {
     const scrollRegion = drawerScroll.current

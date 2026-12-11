@@ -94,7 +94,8 @@ export const BuildRunPanel = ({
                 </p>
               ) : null}
             </div>
-          ) : job ? (
+          ) : null}
+          {!starting && job ? (
             <>
               <div
                 className='flex flex-wrap items-center gap-3'

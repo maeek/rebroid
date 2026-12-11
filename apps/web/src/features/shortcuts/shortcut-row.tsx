@@ -13,6 +13,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { Notice } from '@/components/ui/notice'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
@@ -35,6 +36,11 @@ import type {
 } from '@/shared/contracts/workflow-shortcut'
 
 type Invocation = { key: string; runId?: string; viewerHref?: string | null }
+
+function runOutcomeLabel(completed: boolean, failed: boolean) {
+  if (completed) return 'Completed'
+  return failed ? 'Run failed' : 'Canceled'
+}
 
 function createInvocationKey() {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
@@ -130,6 +136,8 @@ export function ShortcutRow({
   })
   useEffect(() => {
     const stored = readInvocation(storageKey)
+    // The last invocation lives in browser storage, which is only readable after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setInvocation(stored)
     setRevoked(false)
     setReview(undefined)
@@ -287,12 +295,10 @@ export function ShortcutRow({
                 />
               </fieldset>
               {error ? (
-                <p
-                  role='alert'
-                  className='text-sm text-danger'
-                >
-                  {error}
-                </p>
+                <Notice
+                  tone='danger'
+                  title={error}
+                />
               ) : null}
               <DialogFooter>
                 <Button
@@ -348,9 +354,7 @@ export function ShortcutRow({
                   streamError={feed.streamError}
                 />
               ) : (
-                <span role='status'>
-                  {completed ? 'Completed' : feed.status === 'failed' ? 'Run failed' : 'Canceled'}
-                </span>
+                <span role='status'>{runOutcomeLabel(completed, feed.status === 'failed')}</span>
               )}
               <Button
                 asChild

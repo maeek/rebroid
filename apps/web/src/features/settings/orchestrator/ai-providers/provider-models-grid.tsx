@@ -12,6 +12,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ProviderHealthBadge } from './provider-health-badge'
 import { ProviderModelAddDialog, ProviderModelDownloadStatus } from './provider-model-download'
 import { ProviderModelSettingsDialog } from './provider-model-settings-dialog'
@@ -70,7 +71,8 @@ export const ProviderModelsGrid = ({
   hasUnsavedChanges = false,
   loading = false
 }: ProviderModelsGridProps) => {
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const selectableRows = useMemo(() => modelRows.map(row => ({ id: row.rowId })), [modelRows])
+  const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(selectableRows)
   const [settingsRowId, setSettingsRowId] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const [searchDraft, setSearchDraft] = useState('')
@@ -254,7 +256,7 @@ export const ProviderModelsGrid = ({
               disabled={disabled}
               onClick={() => {
                 onBulkUpdateModels(selectedIndexes, { enabled: true })
-                setSelectedIds(new Set())
+                clearSelection()
               }}
             >
               Enable selected
@@ -265,7 +267,7 @@ export const ProviderModelsGrid = ({
               disabled={disabled}
               onClick={() => {
                 onBulkUpdateModels(selectedIndexes, { enabled: false })
-                setSelectedIds(new Set())
+                clearSelection()
               }}
             >
               Disable selected
@@ -276,7 +278,7 @@ export const ProviderModelsGrid = ({
               disabled={disabled}
               onClick={() => {
                 onBulkRemoveModels(selectedIndexes)
-                setSelectedIds(new Set())
+                clearSelection()
               }}
             >
               Remove selected

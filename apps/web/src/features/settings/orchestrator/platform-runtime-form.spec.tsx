@@ -143,6 +143,46 @@ describe('Runtime defaults workflow', () => {
     )
   })
 
+  it('keeps devices running until someone stops them and saves -1', async () => {
+    vi.mocked(saveOrchestratorUiSettings).mockResolvedValue({
+      ...initialSettings,
+      defaultInactivityTimeoutSeconds: -1
+    })
+    renderForm()
+    const keepRunning = screen.getByRole('switch', { name: 'Keep devices running' })
+    const timeout = screen.getByRole('spinbutton', { name: 'Stop inactive apps after' })
+    expect(keepRunning).not.toBeChecked()
+    fireEvent.click(keepRunning)
+    expect(keepRunning).toBeChecked()
+    expect(timeout).toBeDisabled()
+    expect(timeout).toHaveValue(initialSettings.defaultInactivityTimeoutSeconds / 60)
+    fireEvent.click(saveButton())
+    await waitFor(() =>
+      expect(saveOrchestratorUiSettings).toHaveBeenCalledExactlyOnceWith({ defaultInactivityTimeoutSeconds: -1 })
+    )
+    expect(await screen.findByText('Changes saved')).toBeVisible()
+    expect(keepRunning).toBeChecked()
+    expect(timeout).toBeDisabled()
+  })
+
+  it('turns keep running off with the platform default timeout', () => {
+    render(
+      <PlatformRuntimeForm
+        images={[]}
+        initialSettings={{ ...initialSettings, defaultInactivityTimeoutSeconds: -1 }}
+        appliedRenderingSettings={null}
+      />
+    )
+    const keepRunning = screen.getByRole('switch', { name: 'Keep devices running' })
+    const timeout = screen.getByRole('spinbutton', { name: 'Stop inactive apps after' })
+    expect(keepRunning).toBeChecked()
+    expect(timeout).toBeDisabled()
+    fireEvent.click(keepRunning)
+    expect(timeout).toBeEnabled()
+    expect(timeout).toHaveValue(defaultOrchestratorUiSettings.defaultInactivityTimeoutSeconds / 60)
+    expect(screen.getByRole('region', { name: 'Unsaved changes' })).toHaveTextContent('1 unsaved change')
+  })
+
   it('points Docker cleanup to maintenance tasks instead of running it here', () => {
     renderForm()
     const cleanup = screen.getByRole('region', { name: 'Docker cleanup' })

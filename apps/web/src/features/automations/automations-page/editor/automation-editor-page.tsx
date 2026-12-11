@@ -173,6 +173,8 @@ export function AutomationEditorPage({
     const pendingDraft = readPendingAutomationDraft(draftOwnerUserId)
     if (!pendingDraft) return
 
+    // A draft handed over through browser storage is applied once, before the first paint.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIncomingDraft(pendingDraft)
     commitEditorChange(snapshot => ({ ...snapshot, yamlOpen: true, yamlDraft: pendingDraft.yaml }))
   }, [isNew, draftOwnerUserId, commitEditorChange])
@@ -188,6 +190,8 @@ export function AutomationEditorPage({
       resetSelectionForSteps(nextForm.steps)
     }
     clearPendingAutomationDraft(incomingDraft)
+    // The handed-over draft is consumed once validation, which runs asynchronously, has finished.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIncomingDraft(null)
   }, [draft.validatedDefinition, form.id, changeEditorView, incomingDraft, resetSelectionForSteps, yamlDraft, yamlOpen])
 
