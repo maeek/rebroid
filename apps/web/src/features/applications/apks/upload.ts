@@ -1,4 +1,5 @@
 import { uploadFormDataWithProgress } from '@/lib/http/upload-form-data-with-progress'
+import type { UploadTransfer } from '@/lib/http/upload-transfer'
 import type { UploadedApk } from '@/shared/contracts/application'
 
 // Web Crypto takes an in-memory copy, so larger files go straight to streaming.
@@ -8,6 +9,7 @@ const apkLookupTimeoutMs = 500
 type UploadApkOptions = {
   file: File
   onProgress?: (progress: number) => void
+  onTransfer?: (transfer: UploadTransfer) => void
   signal?: AbortSignal
   destination?: 'library' | 'account'
 }
@@ -39,7 +41,13 @@ const findSavedApk = async (file: File): Promise<UploadedApk | null> => {
   }
 }
 
-export const uploadApkWithProgress = async ({ file, onProgress, signal, destination }: UploadApkOptions) => {
+export const uploadApkWithProgress = async ({
+  file,
+  onProgress,
+  onTransfer,
+  signal,
+  destination
+}: UploadApkOptions) => {
   if (!destination) {
     const saved = await findSavedApk(file)
     if (saved) {
@@ -55,6 +63,7 @@ export const uploadApkWithProgress = async ({ file, onProgress, signal, destinat
     body,
     failureMessage: 'APK upload failed.',
     onProgress,
+    onTransfer,
     signal,
     url: destination === 'library' ? '/api/apks/upload?destination=library' : '/api/apks/upload'
   })

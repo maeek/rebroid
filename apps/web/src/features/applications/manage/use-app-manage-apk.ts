@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { uploadApkWithFeedback } from '@/features/applications/apks/upload-apk-with-feedback'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
+import type { UploadTransfer } from '@/lib/http/upload-transfer'
 import type { UploadedApk } from '@/shared/contracts/application'
 
 /** The APK a device will switch to when the configuration is saved, with its upload in progress. */
@@ -16,6 +17,7 @@ export const useAppManageApk = ({
   const [selected, setSelected] = useState<UploadedApk | null>(null)
   const [pendingName, setPendingName] = useState<string | null>(null)
   const [progress, setProgress] = useState<number | null>(null)
+  const [transfer, setTransfer] = useState<UploadTransfer | null>(null)
   const [error, setError] = useState<string>()
 
   const choose = (apk: UploadedApk) => {
@@ -34,6 +36,7 @@ export const useAppManageApk = ({
         file,
         maxApkUploadSizeMb,
         onProgress: setProgress,
+        onTransfer: setTransfer,
         onError: setError
       })
       if (uploaded) setSelected(uploaded)
@@ -42,6 +45,7 @@ export const useAppManageApk = ({
     } finally {
       setPendingName(null)
       setProgress(null)
+      setTransfer(null)
     }
   }
 
@@ -49,6 +53,7 @@ export const useAppManageApk = ({
     selected,
     pendingName,
     progress,
+    transfer,
     error,
     uploading: pendingName !== null,
     choose,

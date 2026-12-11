@@ -8,11 +8,13 @@ import { Surface } from '@/components/ui/surface'
 import { uploadApkWithProgress } from '@/features/applications/apks/upload'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatBytes } from '@/lib/format-bytes'
+import { uploadTransferDetails, type UploadTransfer } from '@/lib/http/upload-transfer'
 
 type UploadItem = {
   file: File
   status: 'queued' | 'uploading' | 'saved' | 'failed' | 'skipped'
   progress: number
+  transfer?: UploadTransfer
   error?: string
 }
 
@@ -53,13 +55,15 @@ export const useLibraryUploads = (refresh: () => Promise<void>) => {
             file: item.file,
             destination: publish ? 'library' : 'account',
             signal: controller.signal,
-            onProgress: progress => update(index, { progress })
+            onProgress: progress => update(index, { progress }),
+            onTransfer: transfer => update(index, { transfer })
           })
           saved += 1
-          update(index, { status: 'saved', progress: 100 })
+          update(index, { status: 'saved', progress: 100, transfer: undefined })
         } catch (error) {
           update(index, {
             status: 'failed',
+            transfer: undefined,
             error: getDisplayErrorMessage(error, 'APK upload failed.')
           })
         }
@@ -154,10 +158,13 @@ export const ApkLibraryUploadQueue = ({
         aria-label='Upload results'
         className='scrollbar-thin max-h-44 min-w-0 divide-y divide-surface-border/50 overflow-y-auto overscroll-contain'
       >
-        {items.map(({ file, status, progress, error }, index) => {
+        {items.map(({ file, status, progress, transfer, error }, index) => {
           const uploading = status === 'uploading'
           let label = shared && status === 'saved' ? 'Shared' : statusLabels[status]
-          if (uploading) label = progress === 100 ? 'Inspecting…' : `Uploading ${progress}%`
+          if (uploading && progress === 100) label = 'Inspecting…'
+          else if (uploading) {
+            label = [`Uploading ${progress}%`, ...uploadTransferDetails(transfer, { includeSizes: false })].join(' · ')
+          }
           return (
             <li
               key={index}

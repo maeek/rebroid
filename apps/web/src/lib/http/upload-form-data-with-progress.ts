@@ -1,9 +1,15 @@
 import { ActionResultError, isActionFailure } from '@/shared/actions/action-result'
+import { createUploadRateMeter, type UploadTransfer } from './upload-transfer'
+
+// Rate text that changes faster than this is hard to read.
+const transferUpdateIntervalMs = 500
 
 interface UploadFormDataWithProgressOptions {
   body: FormData
   failureMessage: string
   onProgress?: (progress: number) => void
+  /** Bytes sent and the recent send rate, at most twice a second. */
+  onTransfer?: (transfer: UploadTransfer) => void
   signal?: AbortSignal
   timeoutMessage?: string
   timeoutMs?: number
@@ -34,6 +40,7 @@ export const uploadFormDataWithProgress = <Response>({
   body,
   failureMessage,
   onProgress,
+  onTransfer,
   signal,
   timeoutMessage,
   timeoutMs,
@@ -52,10 +59,17 @@ export const uploadFormDataWithProgress = <Response>({
     if (timeoutMs) {
       request.timeout = timeoutMs
     }
+    const measureRate = createUploadRateMeter()
+    let lastTransferAt = Number.NEGATIVE_INFINITY
     request.upload.onprogress = event => {
-      if (event.lengthComputable && event.total > 0) {
-        onProgress?.(Math.floor((event.loaded / event.total) * 100))
-      }
+      if (!event.lengthComputable || event.total <= 0) return
+      onProgress?.(Math.floor((event.loaded / event.total) * 100))
+      if (!onTransfer) return
+      const now = performance.now()
+      const bytesPerSecond = measureRate(event.loaded, now)
+      if (now - lastTransferAt < transferUpdateIntervalMs && event.loaded < event.total) return
+      lastTransferAt = now
+      onTransfer({ loadedBytes: event.loaded, totalBytes: event.total, bytesPerSecond })
     }
     request.onload = () => {
       if (request.status >= 200 && request.status < 300) {

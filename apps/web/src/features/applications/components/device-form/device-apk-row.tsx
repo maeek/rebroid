@@ -8,6 +8,7 @@ import { ModifiedIndicator } from '@/components/ui/modified-indicator'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { SavedApkPicker } from '@/features/applications/apks/saved-apk-picker'
 import { formatBytes } from '@/lib/format-bytes'
+import { uploadTransferDetails, type UploadTransfer } from '@/lib/http/upload-transfer'
 import { cn } from '@/lib/utils'
 import { SettingsBlock } from '@/shared/ui/settings/settings-layout'
 import { tertiaryButtonClassName } from './button-tiers'
@@ -28,6 +29,8 @@ type DeviceApkRowProps = {
   pendingApkName: string | null
   isUploadingApk: boolean
   apkUploadProgress: number | null
+  /** Bytes sent and the send rate, shown beside the percentage. */
+  apkUploadTransfer?: UploadTransfer | null
   onApkSelect: (file: File | null) => void
   onSavedApkSelect: (apk: UploadedApk) => void
   onClearApk?: () => void
@@ -64,6 +67,7 @@ export const DeviceApkRow = ({
   pendingApkName,
   isUploadingApk,
   apkUploadProgress,
+  apkUploadTransfer,
   onApkSelect,
   onSavedApkSelect,
   onClearApk,
@@ -82,6 +86,7 @@ export const DeviceApkRow = ({
     : (currentFile ?? null)
   const pickFile = () => fileInput.current?.click()
   const analyzing = apkUploadProgress === 100
+  const uploadStatus = [`Uploading ${apkUploadProgress ?? 0}%`, ...uploadTransferDetails(apkUploadTransfer)].join(' · ')
   let content: ReactNode
 
   if (isUploadingApk) {
@@ -92,7 +97,7 @@ export const DeviceApkRow = ({
           <p className='flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm'>
             <span className='truncate font-medium'>{pendingApkName}</span>
             <span className='text-xs text-foreground-muted tabular-nums'>
-              {analyzing ? 'Analyzing…' : `Uploading ${apkUploadProgress ?? 0}%`}
+              {analyzing ? 'Analyzing…' : uploadStatus}
             </span>
           </p>
           <OperationProgress

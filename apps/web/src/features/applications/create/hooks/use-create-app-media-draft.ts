@@ -3,6 +3,7 @@ import { uploadApkWithFeedback } from '@/features/applications/apks/upload-apk-w
 import { toast } from '@/hooks/use-toast'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { optimizeIconFile } from '@/shared/model/media/icon-metadata'
+import type { UploadTransfer } from '@/lib/http/upload-transfer'
 import type { UploadedApk } from '@/shared/contracts/application'
 
 export function useCreateAppMediaDraft({
@@ -25,6 +26,7 @@ export function useCreateAppMediaDraft({
   const [uploadedApk, setUploadedApk] = useState<UploadedApk | null>(initialUploadedApk ?? null)
   const [pendingApkName, setPendingApkName] = useState<string | null>(null)
   const [apkUploadProgress, setApkUploadProgress] = useState<number | null>(null)
+  const [apkUploadTransfer, setApkUploadTransfer] = useState<UploadTransfer | null>(null)
   const [apkError, setApkError] = useState<string | undefined>(
     apkSelectionUnavailable ? 'The selected APK is unavailable. Choose another APK or continue without one.' : undefined
   )
@@ -55,6 +57,7 @@ export function useCreateAppMediaDraft({
         file,
         maxApkUploadSizeMb,
         onProgress: setApkUploadProgress,
+        onTransfer: setApkUploadTransfer,
         onError: setApkError
       })
       if (!uploaded) return
@@ -70,6 +73,7 @@ export function useCreateAppMediaDraft({
     } finally {
       setPendingApkName(null)
       setApkUploadProgress(null)
+      setApkUploadTransfer(null)
     }
   }
 
@@ -105,6 +109,7 @@ export function useCreateAppMediaDraft({
       pendingApkName,
       isUploadingApk,
       apkUploadProgress,
+      apkUploadTransfer,
       apkError,
       onApkSelect: (file: File | null) => void uploadApk(file),
       onSavedApkSelect: applyApk,

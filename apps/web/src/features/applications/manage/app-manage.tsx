@@ -414,6 +414,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
                   pendingApkName={apk.pendingName}
                   isUploadingApk={apk.uploading}
                   apkUploadProgress={apk.progress}
+                  apkUploadTransfer={apk.transfer}
                   onApkSelect={file => void apk.upload(file)}
                   onSavedApkSelect={apk.choose}
                   onClearApk={apk.selected ? apk.clear : undefined}
