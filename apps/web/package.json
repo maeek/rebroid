@@ -24,7 +24,7 @@
     "@rebroid/orchestrator-contracts": "workspace:*",
     "@tabler/icons-react": "^3.55.0",
     "@tanstack/react-query": "^5.108.4",
-    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-table": "^9.3.1",
     "@tanstack/react-virtual": "catalog:",
     "@types/bcrypt": "^6.0.0",
     "@xterm/addon-fit": "0.11.0",
