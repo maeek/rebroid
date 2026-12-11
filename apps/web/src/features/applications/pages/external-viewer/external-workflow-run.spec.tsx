@@ -1,11 +1,16 @@
 import type { ReactElement } from 'react'
 import { fireEvent, render as renderTree, screen, waitFor, within } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { beforeAll, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { ExternalWorkflowRun } from './external-workflow-run'
 import type { RunnableAutomationOption } from '@/shared/contracts/automation'
+
+// The editor loads lazily; preload it so the first open does not race a cold import.
+beforeAll(async () => {
+  await import('@/features/shortcuts/shortcut-editor')
+})
 
 const render = (ui: ReactElement) => renderTree(ui, { wrapper: QueryClientWrapper })
 

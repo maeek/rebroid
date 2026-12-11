@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { previewApp } from '@/features/applications/detail/app-resource-preview-data'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
@@ -7,6 +7,11 @@ import { fullPermissions } from '@/shared/permissions/permissions'
 import { previewWorkflow } from '@/shared/testing/automation-preview'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { AppAutomationRunAction } from './app-automation-run-action'
+
+// The editor loads lazily; preload it so the first open does not race a cold import.
+beforeAll(async () => {
+  await import('@/features/shortcuts/shortcut-editor')
+})
 
 let permissions = fullPermissions
 

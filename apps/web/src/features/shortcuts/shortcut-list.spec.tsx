@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render as renderTree, screen, waitFor, within } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { InventoryPreview } from '@/features/applications/pages/devices/inventory-preview'
 import { getBff } from '@/lib/http/bff'
@@ -18,6 +18,12 @@ import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { ShortcutEditor } from './shortcut-editor'
 import { ShortcutList } from './shortcut-list'
 import type { WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
+
+// The editor loads lazily; preload it so the first open does not race a cold import.
+beforeAll(async () => {
+  await import('./shortcut-editor')
+  await import('./device-shortcut-editor')
+})
 
 const navigation = vi.hoisted(() => ({ params: new URLSearchParams() }))
 vi.mock('next/navigation', async importOriginal => ({

@@ -15,6 +15,8 @@ git -C "${temporary}/repository" config user.name Rebroid
 git -C "${temporary}/repository" add .
 git -C "${temporary}/repository" commit --quiet -m fixture
 revision="$(git -C "${temporary}/repository" rev-parse HEAD)"
+# The worker runs as its own user, so it must trust the mounted fixture owned by this one.
+printf '[safe]\n\tdirectory = /fixture\n\tdirectory = /fixture/.git\n' >"${temporary}/gitconfig"
 
 "${engine}" build -q -t "${image}" "${repo_root}/apps/gapps-patcher"
 test "$("${engine}" image inspect --format '{{ index .Config.Labels "com.rebroid.gapps-patcher.version" }}' "${image}")" = 2
@@ -25,7 +27,9 @@ worker_user="$("${engine}" image inspect --format '{{ .Config.User }}' "${image}
   --env GAPPS_ANDROID_VERSION=13 \
   --env SOURCE_REPOSITORY=file:///fixture \
   --env SOURCE_REVISION="${revision}" \
+  --env GIT_CONFIG_GLOBAL=/fixture-gitconfig \
   --volume "${temporary}/repository:/fixture:ro" \
+  --volume "${temporary}/gitconfig:/fixture-gitconfig:ro" \
   --volume "${temporary}/output:/output" \
   "${image}"
 
