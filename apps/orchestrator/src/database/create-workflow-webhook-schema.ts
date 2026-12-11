@@ -1,4 +1,4 @@
-import type { DataSource, QueryRunner } from 'typeorm';
+import type { QueryRunner } from 'typeorm';
 
 export async function createWorkflowWebhookSchema(db: QueryRunner) {
   await db.query(`CREATE TABLE workflow_webhooks (
@@ -33,34 +33,4 @@ export async function createWorkflowWebhookSchema(db: QueryRunner) {
   await db.query(
     'CREATE INDEX workflow_webhook_deliveries_owner ON workflow_webhook_deliveries(ownerUserId, createdAt)',
   );
-}
-
-// Existing databases from this prerelease already ran the initial webhook schema.
-export async function upgradeWebhookColumns(db: DataSource) {
-  await db.transaction(async (manager) => {
-    const columns = await manager.query<{ name: string }[]>(
-      'PRAGMA table_info(workflow_webhooks)',
-    );
-    const names = new Set(columns.map((column) => column.name));
-    if (!names.has('expiresAt'))
-      await manager.query(
-        'ALTER TABLE workflow_webhooks ADD COLUMN expiresAt INTEGER',
-      );
-    if (!names.has('sealedCapability'))
-      await manager.query(
-        'ALTER TABLE workflow_webhooks ADD COLUMN sealedCapability TEXT',
-      );
-    if (!names.has('allowedMethodsJson'))
-      await manager.query(
-        `ALTER TABLE workflow_webhooks ADD COLUMN allowedMethodsJson TEXT NOT NULL DEFAULT '["POST"]'`,
-      );
-    if (!names.has('lastTriggeredAt')) {
-      await manager.query(
-        'ALTER TABLE workflow_webhooks ADD COLUMN lastTriggeredAt INTEGER',
-      );
-      await manager.query(`UPDATE workflow_webhooks SET lastTriggeredAt=(
-        SELECT MAX(createdAt) FROM workflow_webhook_deliveries WHERE endpointId=workflow_webhooks.id
-      )`);
-    }
-  });
 }

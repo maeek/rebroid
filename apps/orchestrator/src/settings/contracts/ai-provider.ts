@@ -1,5 +1,4 @@
-export type AutomationAiProviderKind =
-  'openai' | 'openai-compatible' | 'ollama';
+type AutomationAiProviderKind = 'openai' | 'openai-compatible' | 'ollama';
 
 export type AutomationAiProviderProtocol =
   'openai-chat-completions' | 'ollama-native-chat';
@@ -43,6 +42,7 @@ export interface AutomationAiProviderModelCapabilities {
 export type AutomationAiThinkingMode =
   'disabled' | 'bounded' | 'provider-default';
 
+/** @public Named in the emitted declaration of normalizeDefaultModel. */
 export interface AutomationAiProviderModelSettings {
   systemPrompt?: string | null;
   temperature?: number | null;
@@ -65,8 +65,8 @@ export interface AutomationAiProviderRemoteModel {
   capabilities?: AutomationAiProviderModelCapabilities;
 }
 
-export type AutomationAiAgentMode = 'adaptive' | 'controller' | 'planned';
-export type AutomationAiRawShellPolicy = 'deny' | 'allowlisted';
+type AutomationAiAgentMode = 'adaptive' | 'controller' | 'planned';
+type AutomationAiRawShellPolicy = 'deny' | 'allowlisted';
 
 export interface AutomationAiRunInput {
   prompt: string;
@@ -83,7 +83,7 @@ export interface AutomationAiRunInput {
   rawShellPolicy?: AutomationAiRawShellPolicy;
 }
 
-export interface AutomationAiConversationMessage {
+interface AutomationAiConversationMessage {
   role: 'user' | 'assistant';
   content: string;
 }

@@ -12,6 +12,7 @@ import {
   type ExternalAdbTcpPolicy,
   type ExternalDeviceTrustPolicy,
 } from '@rebroid/android-application-core/android-device';
+import { isMissingFileError } from '../common/errno';
 import { writePrivateFile } from '../common/write-private-file';
 import { SerialQueue } from '../common/serial-queue';
 import { SettingsSubscribers } from './settings-subscribers';
@@ -64,7 +65,7 @@ export class OrchestratorSettingsStore {
       const content = await readFile(this.settingsPath(), 'utf-8');
       stored = JSON.parse(content) as Partial<StoredOrchestratorSettings>;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      if (!isMissingFileError(error)) throw error;
     }
     return this.normalizeSettings(stored);
   }

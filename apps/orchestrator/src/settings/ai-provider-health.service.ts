@@ -1,3 +1,4 @@
+import { asRecord } from '../common/object-record';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   withProviderChatResponse,
@@ -349,9 +350,7 @@ export class AiProviderHealthService {
             return null;
           }
           const body = await readProviderJson(response);
-          return body && typeof body === 'object' && !Array.isArray(body)
-            ? (body as Record<string, unknown>)
-            : null;
+          return asRecord(body);
         },
       );
     } catch {

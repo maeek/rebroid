@@ -23,7 +23,7 @@ export const statusErrorCodes = [
 ] as const;
 
 /** Managed devices: lifecycle, configuration and runtime state. */
-export const applicationErrorCodes = [
+const applicationErrorCodes = [
   'application_busy',
   'application_removing',
   'application_not_running',
@@ -44,14 +44,14 @@ export const applicationErrorCodes = [
 ] as const;
 
 /** Container engine and platform services. */
-export const platformErrorCodes = [
+const platformErrorCodes = [
   'container_engine_unavailable',
   'display_sidecar_unavailable',
   'display_sidecar_invalid_response',
 ] as const;
 
 /** External ADB devices. */
-export const externalDeviceErrorCodes = [
+const externalDeviceErrorCodes = [
   'external_adb_already_registered',
   'external_adb_attachment_changed',
   'external_adb_attempt_conflict',
@@ -63,7 +63,7 @@ export const externalDeviceErrorCodes = [
 ] as const;
 
 /** Feature flags. */
-export const featureErrorCodes = [
+const featureErrorCodes = [
   'feature_disabled',
   'feature_unsupported',
   'feature_read_only',
@@ -73,7 +73,7 @@ export const featureErrorCodes = [
 ] as const;
 
 /** Workflows, webhooks and their keys. */
-export const workflowErrorCodes = [
+const workflowErrorCodes = [
   'workflow_inputs_changed',
   'webhook_workflow_changed',
   'webhook_method_not_allowed',

@@ -159,7 +159,7 @@ export interface ServiceHealth {
   details?: Record<string, string | number | boolean | null>;
 }
 
-export type ViewerTargetErrorCode =
+type ViewerTargetErrorCode =
   'sidecar_unavailable' | 'adb_missing' | 'adb_unreachable' | 'unknown';
 
 export interface ViewerTargetError {

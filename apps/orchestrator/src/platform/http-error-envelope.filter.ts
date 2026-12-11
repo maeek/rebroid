@@ -9,7 +9,7 @@ import {
 import type { FastifyReply } from 'fastify';
 import { statusErrorCode } from '../common/errors/error-codes';
 
-export type ErrorEnvelope = {
+type ErrorEnvelope = {
   statusCode: number;
   code: string;
   message: string;
@@ -34,7 +34,7 @@ const messageFrom = (value: unknown, fallback: string) => {
  * carries a status, a code and one message string. Extra keys such as
  * `fields` or `feature` pass through unchanged.
  */
-export const toErrorEnvelope = (
+const toErrorEnvelope = (
   status: number,
   response: string | object,
 ): ErrorEnvelope => {

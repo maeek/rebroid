@@ -5,6 +5,7 @@ import { createReadStream } from 'node:fs';
 import { lstat, mkdir, readdir, rename, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
+import { isMissingFileError } from '../../common/errno';
 import { writeHashedUpload } from '../../common/write-hashed-upload';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
 import { UploadedApksRepository } from '../persistence/uploaded-apks.repository';
@@ -61,12 +62,10 @@ export class ApkStorageService {
     sizeBytes: number;
     sha256: string;
   }) {
-    const metadata = await lstat(upload.filePath).catch(
-      (error: NodeJS.ErrnoException) => {
-        if (error.code !== 'ENOENT') throw error;
-        return null;
-      },
-    );
+    const metadata = await lstat(upload.filePath).catch((error: unknown) => {
+      if (!isMissingFileError(error)) throw error;
+      return null;
+    });
     if (!metadata?.isFile() || metadata.size !== upload.sizeBytes) {
       return false;
     }
@@ -125,12 +124,10 @@ export class ApkStorageService {
       const path = join(apkDir, name);
       const deleteIfOrphaned = async () => {
         if (this.activeUploads.has(path)) return false;
-        const metadata = await lstat(path).catch(
-          (error: NodeJS.ErrnoException) => {
-            if (error.code !== 'ENOENT') throw error;
-            return null;
-          },
-        );
+        const metadata = await lstat(path).catch((error: unknown) => {
+          if (!isMissingFileError(error)) throw error;
+          return null;
+        });
         if (!metadata?.isFile() || metadata.mtimeMs > cutoff) return false;
         if (sha256 !== null && (await this.uploadedApks.countBySha256(sha256)))
           return false;
@@ -150,7 +147,7 @@ export class ApkStorageService {
       await unlink(path);
       return true;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      if (!isMissingFileError(error)) {
         this.logger.warn(
           `Could not remove an unreferenced APK file: ${String(error)}`,
         );

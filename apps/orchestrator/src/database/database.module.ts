@@ -10,7 +10,6 @@ import {
   WorkflowKeyringUnavailable,
   loadWorkflowKeyring,
 } from './workflow-keyring';
-import { upgradeWebhookColumns } from './create-workflow-webhook-schema';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { InitializeSqliteSchema1800000009000 } from './migrations/1800000009000-initialize-sqlite-schema';
@@ -52,7 +51,6 @@ export class DatabaseModule implements OnModuleInit {
   constructor(@InjectDataSource() private readonly db: DataSource) {}
 
   async onModuleInit() {
-    await upgradeWebhookColumns(this.db);
     try {
       await loadWorkflowKeyring(this.db.manager);
     } catch (error) {

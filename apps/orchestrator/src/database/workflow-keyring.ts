@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { link, mkdir, open, readFile, unlink } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { EntityManager } from 'typeorm';
+import { hasErrnoCode, isMissingFileError } from '../common/errno';
 
 export class WorkflowKeyringUnavailable extends Error {
   constructor() {
@@ -9,13 +10,25 @@ export class WorkflowKeyringUnavailable extends Error {
   }
 }
 
-function hasFileError(error: unknown, code: string) {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    error.code === code
-  );
+const workflowKeyPattern = /^[a-fA-F0-9]{64}$/;
+
+/** Splits a comma-separated keyring, or returns null unless every key is 64 hex characters. */
+function parseWorkflowKeyring(value: string) {
+  const keys = value.split(',').map((key) => key.trim());
+  return keys.every((key) => workflowKeyPattern.test(key)) ? keys : null;
+}
+
+/** Keys read from the keyring file by the last successful load. */
+let fileKeyring: readonly string[] | null = null;
+
+/**
+ * The workflow encryption keys as hex strings, first key sealing new values:
+ * `WORKFLOW_INPUT_ENCRYPTION_KEYS` when set, otherwise the loaded keyring file.
+ * Returns null when no valid keyring is available.
+ */
+export function workflowEncryptionKeys(): readonly string[] | null {
+  const configured = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+  return configured ? parseWorkflowKeyring(configured) : fileKeyring;
 }
 
 async function provisionFile(file: string, manager: EntityManager) {
@@ -36,14 +49,12 @@ async function provisionFile(file: string, manager: EntityManager) {
     // All launchers read the winner. Linking never replaces an existing keyring.
     await link(temporary, file);
   } catch (error) {
-    if (!hasFileError(error, 'EEXIST')) throw error;
+    if (!hasErrnoCode(error, 'EEXIST')) throw error;
   } finally {
     await handle.close();
     await unlink(temporary);
   }
 }
-
-const validWorkflowKey = (value: string) => /^[a-fA-F0-9]{64}$/.test(value);
 
 export async function loadWorkflowKeyring(manager: EntityManager) {
   if (process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS) return;
@@ -58,13 +69,13 @@ export async function loadWorkflowKeyring(manager: EntityManager) {
     try {
       keys = await readFile(file, 'utf8');
     } catch (error) {
-      if (!hasFileError(error, 'ENOENT')) throw error;
+      if (!isMissingFileError(error)) throw error;
       await provisionFile(file, manager);
       keys = await readFile(file, 'utf8');
     }
-    if (!keys.split(',').every((key) => validWorkflowKey(key.trim())))
-      throw new WorkflowKeyringUnavailable();
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = keys.trim();
+    const parsed = parseWorkflowKeyring(keys);
+    if (!parsed) throw new WorkflowKeyringUnavailable();
+    fileKeyring = parsed;
   } catch {
     throw new WorkflowKeyringUnavailable();
   }
