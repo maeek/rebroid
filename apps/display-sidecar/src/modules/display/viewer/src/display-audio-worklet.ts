@@ -19,6 +19,9 @@ type PcmMessage = {
 
 const targetFrames = Math.round(48_000 * 0.03);
 const maximumFrames = Math.round(48_000 * 0.06);
+// The sidecar skips digital silence, which arrives as a timestamp gap of at
+// least one 20 ms frame. Smaller differences are timestamp rounding.
+const minimumGapFrames = Math.round(48_000 * 0.01);
 
 class RebroidAudioProcessor extends AudioWorkletProcessor {
   private inputPort: MessagePort | null = null;
@@ -95,6 +98,8 @@ class RebroidAudioProcessor extends AudioWorkletProcessor {
     if (message.discontinuity || this.ptsOriginUs === null) {
       this.reset();
       this.ptsOriginUs = message.timestampUs;
+    } else {
+      this.bridgeGap(message.timestampUs, this.ptsOriginUs);
     }
     const left = new Float32Array(message.planes[0] ?? new ArrayBuffer(0));
     const right = new Float32Array(
@@ -129,6 +134,31 @@ class RebroidAudioProcessor extends AudioWorkletProcessor {
       this.writeOffset = (this.writeOffset + 1) % maximumFrames;
       this.queuedFrames += 1;
     }
+  }
+
+  // A gap played out in real time while nothing arrived. Fill only what keeps
+  // the queue at its target with zeros, so latency does not grow, and move
+  // the timeline past the rest, so the playhead reports the sample playing.
+  private bridgeGap(timestampUs: number, ptsOriginUs: number): void {
+    const expectedUs =
+      ptsOriginUs +
+      ((this.consumedFrames + this.queuedFrames) * 1_000_000) / sampleRate;
+    const gapFrames = Math.round(
+      ((timestampUs - expectedUs) * sampleRate) / 1_000_000,
+    );
+    if (gapFrames < minimumGapFrames) return;
+    const silentFrames = Math.min(
+      gapFrames,
+      Math.max(0, targetFrames - this.queuedFrames),
+    );
+    for (let index = 0; index < silentFrames; index += 1) {
+      this.left[this.writeOffset] = 0;
+      this.right[this.writeOffset] = 0;
+      this.writeOffset = (this.writeOffset + 1) % maximumFrames;
+    }
+    this.queuedFrames += silentFrames;
+    this.ptsOriginUs =
+      ptsOriginUs + ((gapFrames - silentFrames) * 1_000_000) / sampleRate;
   }
 
   private readInto(

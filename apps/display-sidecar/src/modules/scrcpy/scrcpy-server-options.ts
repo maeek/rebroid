@@ -11,6 +11,7 @@ type ScrcpyServerSettings = {
 type ScrcpyServerStreamOptions = Pick<
   ScrcpyStreamOptions,
   | "audio"
+  | "audioCodec"
   | "bitrate"
   | "codec"
   | "constrainedBaseline"
@@ -39,7 +40,7 @@ export function buildScrcpyServerOptions(
     `log_level=${logLevel}`,
     "video=true",
     `audio=${options.audio ? "true" : "false"}`,
-    "audio_codec=opus",
+    `audio_codec=${options.audioCodec ?? "opus"}`,
     `control=${controlEnabled ? "true" : "false"}`,
     // GET_CLIPBOARD only returns the current text when autosync is disabled.
     "clipboard_autosync=false",

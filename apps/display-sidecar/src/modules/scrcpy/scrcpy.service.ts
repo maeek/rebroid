@@ -16,6 +16,11 @@ import {
   ScrcpyControlCodec,
 } from "./scrcpy-control-codec";
 import { ScrcpyLivePointers } from "./scrcpy-live-pointers";
+import {
+  isAudioEncoderInstalled,
+  startScrcpyAudioEncoder,
+  type ScrcpyAudioEncoder,
+} from "./scrcpy-audio-encoder";
 import { ScrcpyControlDispatchError } from "./scrcpy-control-dispatch-error";
 import {
   confirmScrcpyControlWrite,
@@ -23,10 +28,12 @@ import {
   ScrcpyControlQueue,
 } from "./scrcpy-control-queue";
 import {
+  audioConfigurationFailureReason,
   compatibilityModeMessage,
   compatibilityProbeServices,
   compatibilityProbeSummary,
   displayDiagnosticPattern,
+  initialScrcpyAudioCodec,
   latestCompatibilityDiagnostic,
   parseCompatibilityProbe,
   planScrcpyInitialRetry,
@@ -137,6 +144,8 @@ export class ScrcpyService implements OnModuleDestroy {
   private readonly lastLogcatDiagnosticsAt = new Map<string, number>();
   private readonly streamSessions = new ScrcpyStreamSessionRegistry();
   private readonly sources = new Map<string, ActiveScrcpySource>();
+
+  private audioEncoderInstalled: boolean | undefined;
 
   constructor(
     private readonly adb: AdbService,
@@ -261,6 +270,15 @@ export class ScrcpyService implements OnModuleDestroy {
     });
     const compatibilityProbe = await source.compatibility;
     if (!source.stream.isOpen()) return;
+    if (effectiveOptions.audio && effectiveOptions.audioCodec === undefined) {
+      effectiveOptions = {
+        ...effectiveOptions,
+        audioCodec: initialScrcpyAudioCodec(
+          compatibilityProbe,
+          this.rawAudioAvailable(),
+        ),
+      };
+    }
     if (source.stream.consumerCount() === 0) {
       this.closeSource(
         options.sessionId,
@@ -318,8 +336,14 @@ export class ScrcpyService implements OnModuleDestroy {
           effectiveOptions,
           result,
           this.streamSessions.isAudioDisabled(effectiveOptions.sessionId),
+          this.streamSessions.usesRawAudio(effectiveOptions.sessionId),
         );
         effectiveOptions = restart.options;
+        if (restart.switchesToRawAudio) {
+          this.logger.debug(
+            `${logPrefix} retrying with raw audio encoded by the sidecar`,
+          );
+        }
         if (restart.disablesAudio) {
           this.streamSessions.markAudioDisabled(effectiveOptions.sessionId);
           this.sendCompatibilityStatus(options.sink, effectiveOptions);
@@ -350,6 +374,7 @@ export class ScrcpyService implements OnModuleDestroy {
           effectiveOptions,
           this.errorMessage(error),
           diagnostics,
+          this.rawAudioAvailable(),
         );
         if (!retry) throw error;
 
@@ -442,6 +467,18 @@ export class ScrcpyService implements OnModuleDestroy {
     return this.config.scrcpyVersion;
   }
 
+  private rawAudioAvailable(): boolean {
+    this.audioEncoderInstalled ??= isAudioEncoderInstalled(
+      this.config.audioEncoderPath,
+    );
+    return this.audioEncoderInstalled;
+  }
+
+  private audioStreamLabel(options: ScrcpyStreamOptions) {
+    if (!options.audio) return "";
+    return options.audioCodec === "raw" ? " + raw audio (sidecar Opus)" : " + opus";
+  }
+
   private async streamRawVideoAttempt(
     options: ScrcpyStreamOptions,
     registerStop: (stop: () => Promise<void>) => void,
@@ -495,6 +532,7 @@ export class ScrcpyService implements OnModuleDestroy {
     let serverLaunch: ScrcpyServerLaunch | null = null;
     let streamSocket: ScrcpySocket | null = null;
     let audioSocket: ScrcpySocket | null = null;
+    let audioEncoder: ScrcpyAudioEncoder | null = null;
     let controlSocket: ScrcpySocket | null = null;
     let liveness: ScrcpyStreamLiveness | null = null;
     let heartbeatTimer: NodeJS.Timeout | null = null;
@@ -563,6 +601,8 @@ export class ScrcpyService implements OnModuleDestroy {
 
       streamSocket?.destroy();
       audioSocket?.destroy();
+      audioEncoder?.close();
+      audioEncoder = null;
       controlSocket?.destroy();
       if (heartbeatTimer) clearInterval(heartbeatTimer);
       heartbeatTimer = null;
@@ -838,6 +878,27 @@ export class ScrcpyService implements OnModuleDestroy {
         this.sendJson(sink, { type: "audio-disabled", message: reason });
         audioSocket.destroy();
         audioSocket = null;
+        audioEncoder?.close();
+        audioEncoder = null;
+      };
+      const rejectAudio = (error: unknown) => {
+        const reason = `invalid audio stream: ${this.errorMessage(error)}`;
+        if (
+          reason === audioConfigurationFailureReason &&
+          options.audioCodec !== "raw" &&
+          this.rawAudioAvailable()
+        ) {
+          // scrcpy ends the whole server when its audio encoder fails, so the
+          // fallback is a restart. Record it first: a racing socket close may
+          // win the cleanup reason.
+          this.streamSessions.useRawAudio(sessionId);
+          this.logger.log(
+            `[${logPrefix}] Android rejected Opus audio; restarting with raw audio encoded by the sidecar`,
+          );
+          background(cleanup(reason), "audio codec fallback cleanup");
+          return;
+        }
+        disableAudio(reason);
       };
       const forwardAudioPayload = (packet: ScrcpyAudioPacket) => {
         options.onActivity?.();
@@ -849,7 +910,7 @@ export class ScrcpyService implements OnModuleDestroy {
       };
 
       this.logger.log(
-        `[${logPrefix}] streaming ${options.codec}${options.audio ? " + opus" : ""} via ${tunnelMode} tunnel at maxSize=${options.maxSize}, maxFps=${options.maxFps}, bitrate=${options.bitrate}`,
+        `[${logPrefix}] streaming ${options.codec}${this.audioStreamLabel(options)} via ${tunnelMode} tunnel at maxSize=${options.maxSize}, maxFps=${options.maxFps}, bitrate=${options.bitrate}`,
       );
 
       return await new Promise<ScrcpyAttemptResult>((resolve) => {
@@ -883,13 +944,29 @@ export class ScrcpyService implements OnModuleDestroy {
             onPacket: forwardAudioPayload,
             onDisabled: () => disableAudio("Android audio capture is unavailable"),
           });
-          audioSocket.on("data", (chunk: Buffer) => {
+          const parseOpus = (chunk: Buffer) => {
             try {
               audioParser.push(chunk);
             } catch (error) {
-              disableAudio(`invalid audio stream: ${this.errorMessage(error)}`);
+              rejectAudio(error);
             }
-          });
+          };
+          if (options.audioCodec === "raw") {
+            // One encoder per source: every viewer shares its Opus output.
+            const encoder = startScrcpyAudioEncoder({
+              path: this.config.audioEncoderPath,
+              onData: parseOpus,
+              onFailure: (reason) => {
+                if (audioEncoder !== encoder) return;
+                audioEncoder = null;
+                disableAudio(reason);
+              },
+            });
+            audioEncoder = encoder;
+            audioSocket.on("data", (chunk: Buffer) => encoder.write(chunk));
+          } else {
+            audioSocket.on("data", parseOpus);
+          }
           audioSocket.resume();
         }
         videoSocket.resume();

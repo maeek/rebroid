@@ -47,8 +47,12 @@ export function canReplayVideoGop(packets: readonly ScrcpyPacket[]): boolean {
   );
 }
 const defaultKeyFrameRecoveryTimeoutMs = 1_500;
-const maxAudioSpanUs = 100_000n;
-const maxAudioFrames = 8;
+// Audio queues per consumer only while a write is pending, so the bound never
+// adds steady latency. It must outlast a short event-loop or pipe stall: a
+// dropped 20 ms frame is an audible click, while a late one is absorbed by the
+// receiver's jitter buffer.
+const maxAudioSpanUs = 300_000n;
+const maxAudioFrames = 16;
 
 interface GopAwareVideoQueueOptions {
   allowShortVideoBursts?: boolean;

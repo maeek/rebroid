@@ -1,6 +1,10 @@
-import type { ScrcpyAttemptResult, ScrcpyStreamOptions } from "./scrcpy.types";
+import type {
+  ScrcpyAttemptResult,
+  ScrcpyAudioCodec,
+  ScrcpyStreamOptions,
+} from "./scrcpy.types";
 
-const audioConfigurationFailureReason =
+export const audioConfigurationFailureReason =
   "invalid audio stream: scrcpy stream configuration failed on the device";
 const streamRestartBackoffMs = 500;
 const stableStreamDurationMs = 30_000;
@@ -92,6 +96,27 @@ export const parseCompatibilityProbe = (
   };
 };
 
+const isRedroidProbe = (probe: ScrcpyCompatibilityProbe) =>
+  Boolean(probe.redroidVersion) ||
+  /redroid/i.test(`${probe.productBrand} ${probe.productModel}`);
+
+/**
+ * ReDroid ships no Opus encoder, and its encoders run on the host CPU anyway,
+ * so it sends raw PCM for the sidecar to encode once per source. Other devices
+ * encode Opus themselves at no host cost and fall back to raw if that fails.
+ */
+export function initialScrcpyAudioCodec(
+  probe: ScrcpyCompatibilityProbe | null,
+  rawAudioAvailable: boolean,
+): ScrcpyAudioCodec {
+  return rawAudioAvailable && probe && isRedroidProbe(probe) ? "raw" : "opus";
+}
+
+const canFallBackToRawAudio = (
+  options: ScrcpyStreamOptions,
+  rawAudioAvailable: boolean,
+) => options.audio && rawAudioAvailable && options.audioCodec !== "raw";
+
 export const shouldRetryWithoutStreamControl = (
   errorMessage: string,
   probe: ScrcpyCompatibilityProbe | null,
@@ -125,6 +150,7 @@ export function planScrcpyInitialRetry(
   options: ScrcpyStreamOptions,
   errorMessage: string,
   probe: ScrcpyCompatibilityProbe | null,
+  rawAudioAvailable = false,
 ): ScrcpyInitialRetry | null {
   if (
     options.constrainedBaseline &&
@@ -137,6 +163,17 @@ export function planScrcpyInitialRetry(
       description: "the device encoder's default H.264 profile",
       reconnectMessage:
         "Retrying with the device encoder's default H.264 profile.",
+    };
+  }
+  if (
+    errorMessage === audioConfigurationFailureReason &&
+    canFallBackToRawAudio(options, rawAudioAvailable)
+  ) {
+    return {
+      options: { ...options, audioCodec: "raw" },
+      disablesAudio: false,
+      description: "raw audio encoded by the sidecar",
+      reconnectMessage: "Retrying live display with sidecar audio encoding...",
     };
   }
   if (options.audio && errorMessage === audioConfigurationFailureReason) {
@@ -177,13 +214,29 @@ export function planScrcpyRestart(
   options: ScrcpyStreamOptions,
   result: ScrcpyAttemptResult,
   audioAlreadyDisabled: boolean,
+  rawAudioRequested = false,
 ) {
+  // The session asks for raw audio when the device rejected Opus and the
+  // sidecar encoder is installed; a rejected raw stream disables audio.
+  const switchesToRawAudio =
+    options.audio &&
+    rawAudioRequested &&
+    !audioAlreadyDisabled &&
+    options.audioCodec !== "raw";
   const disablesAudio =
     options.audio &&
+    !switchesToRawAudio &&
     (result.reason === audioConfigurationFailureReason || audioAlreadyDisabled);
-  const nextOptions: ScrcpyStreamOptions = disablesAudio
-    ? { ...options, audio: false, compatibilityMode: "audio-disabled" }
-    : options;
+  let nextOptions = options;
+  if (disablesAudio) {
+    nextOptions = {
+      ...options,
+      audio: false,
+      compatibilityMode: "audio-disabled",
+    };
+  } else if (switchesToRawAudio) {
+    nextOptions = { ...options, audioCodec: "raw" };
+  }
   if (
     options.constrainedBaseline &&
     result.bytesForwarded === 0 &&
@@ -194,9 +247,10 @@ export function planScrcpyRestart(
     return {
       options: { ...nextOptions, constrainedBaseline: false },
       disablesAudio,
+      switchesToRawAudio,
     };
   }
-  return { options: nextOptions, disablesAudio };
+  return { options: nextOptions, disablesAudio, switchesToRawAudio };
 }
 
 export function planScrcpyRestartBackoff(

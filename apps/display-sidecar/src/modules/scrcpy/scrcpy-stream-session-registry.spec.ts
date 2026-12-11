@@ -98,3 +98,22 @@ test("closing a session clears audio-disabled state", () => {
 
   assert.equal(registry.isAudioDisabled("session-1"), false);
 });
+
+test("a raw-audio fallback applies to the session's later streams until it closes", () => {
+  const registry = new ScrcpyStreamSessionRegistry();
+  const client = fakeSink();
+
+  registry.useRawAudio("session-1");
+  assert.equal(
+    registry.beginStream(streamOptions(client.sink)).audioCodec,
+    "raw",
+  );
+
+  registry.closeSession("session-1");
+  assert.equal(registry.usesRawAudio("session-1"), false);
+  assert.equal(
+    registry.beginStream(streamOptions(client.sink, { audioCodec: "opus" }))
+      .audioCodec,
+    "opus",
+  );
+});

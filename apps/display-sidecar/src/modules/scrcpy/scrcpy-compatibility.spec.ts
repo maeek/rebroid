@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  audioConfigurationFailureReason,
+  initialScrcpyAudioCodec,
   parseCompatibilityProbe,
   planScrcpyInitialRetry,
   planScrcpyRestart,
@@ -211,10 +213,78 @@ test("restart disables audio only after the scrcpy audio configuration marker", 
       compatibilityMode: "audio-disabled",
     },
     disablesAudio: true,
+    switchesToRawAudio: false,
   });
   assert.deepEqual(
     planScrcpyRestart(streamOptions, completed, true),
     audioFailure,
+  );
+});
+
+test("ReDroid captures raw audio for the sidecar encoder when it is installed", () => {
+  const redroid = parseCompatibilityProbe(
+    "== props ==\nro.build.version.sdk=36\nro.redroid.version=16.0",
+    "",
+  );
+  const phone = parseCompatibilityProbe(
+    "== props ==\nro.build.version.sdk=36\nro.product.brand=google",
+    "",
+  );
+
+  assert.equal(initialScrcpyAudioCodec(redroid, true), "raw");
+  assert.equal(initialScrcpyAudioCodec(redroid, false), "opus");
+  assert.equal(initialScrcpyAudioCodec(phone, true), "opus");
+  assert.equal(initialScrcpyAudioCodec(null, true), "opus");
+});
+
+test("a rejected Opus encoder falls back to raw audio before video only", () => {
+  const retry = planScrcpyInitialRetry(
+    streamOptions,
+    audioConfigurationFailureReason,
+    null,
+    true,
+  );
+  assert.deepEqual(retry, {
+    options: { ...streamOptions, audioCodec: "raw" },
+    disablesAudio: false,
+    description: "raw audio encoded by the sidecar",
+    reconnectMessage: "Retrying live display with sidecar audio encoding...",
+  });
+
+  const rawRejected = planScrcpyInitialRetry(
+    retry!.options,
+    audioConfigurationFailureReason,
+    null,
+    true,
+  );
+  assert.equal(rawRejected?.disablesAudio, true);
+  assert.equal(rawRejected?.options.audio, false);
+});
+
+test("restart switches to raw audio once the session asks for it", () => {
+  const rejected = {
+    reason: audioConfigurationFailureReason,
+    durationMs: 1_000,
+    bytesForwarded: 1,
+  };
+  // The server's socket close can win the cleanup race; the session flag decides.
+  const socketClosed = { ...rejected, reason: "display stream socket closed" };
+
+  for (const result of [rejected, socketClosed]) {
+    assert.deepEqual(planScrcpyRestart(streamOptions, result, false, true), {
+      options: { ...streamOptions, audioCodec: "raw" },
+      disablesAudio: false,
+      switchesToRawAudio: true,
+    });
+  }
+
+  const rawOptions = { ...streamOptions, audioCodec: "raw" as const };
+  const rawRejected = planScrcpyRestart(rawOptions, rejected, false, true);
+  assert.equal(rawRejected.disablesAudio, true);
+  assert.equal(rawRejected.switchesToRawAudio, false);
+  assert.equal(
+    planScrcpyRestart(streamOptions, socketClosed, true, true).disablesAudio,
+    true,
   );
 });
 
