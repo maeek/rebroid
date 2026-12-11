@@ -3,9 +3,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Readable } from 'node:stream';
 import type { MultipartUploadRequest } from '../../../common/http-upload';
 import {
-  DOCKER_CONTAINER_ARCHIVE,
-  type DockerContainerArchivePort,
-} from '../../../docker/contracts/docker-container-archive.port';
+  DEVICE_GUEST_FILES,
+  type DeviceGuestFilesPort,
+} from '../../../device-runtime/contracts/device-guest-files.port';
 import {
   DEVICE_GUEST_SHELL,
   type DeviceGuestShellPort,
@@ -30,8 +30,8 @@ import { RuntimeUploadStreamService } from './runtime-upload-stream.service';
 @Injectable()
 export class RuntimeDownloadFilesService {
   constructor(
-    @Inject(DOCKER_CONTAINER_ARCHIVE)
-    private readonly archive: DockerContainerArchivePort,
+    @Inject(DEVICE_GUEST_FILES)
+    private readonly guestFiles: DeviceGuestFilesPort,
     @Inject(DEVICE_GUEST_SHELL)
     private readonly guest: DeviceGuestShellPort,
     private readonly logs: AndroidAppsLogService,
@@ -78,7 +78,7 @@ export class RuntimeDownloadFilesService {
       target.kind === 'volume'
         ? await this.volumes.readFile(app, safeFileName, target.profileName)
         : await readRuntimeDownload(
-            this.archive,
+            this.guestFiles,
             target.containerId,
             `${downloadDirectory}/${safeFileName}`,
           );
@@ -148,7 +148,7 @@ export class RuntimeDownloadFilesService {
     const sizeBytes = await this.uploads.withStagedFile(
       stream,
       async (tempPath) => {
-        await this.archive.copyFileToContainer(
+        await this.guestFiles.copyFileIntoGuest(
           containerId,
           tempPath,
           downloadDirectory,

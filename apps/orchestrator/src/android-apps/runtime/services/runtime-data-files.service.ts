@@ -10,9 +10,9 @@ import { posix } from 'node:path';
 import { Readable } from 'node:stream';
 import { type MultipartUploadRequest } from '../../../common/http-upload';
 import {
-  DOCKER_CONTAINER_ARCHIVE,
-  type DockerContainerArchivePort,
-} from '../../../docker/contracts/docker-container-archive.port';
+  DEVICE_GUEST_FILES,
+  type DeviceGuestFilesPort,
+} from '../../../device-runtime/contracts/device-guest-files.port';
 import {
   DEVICE_GUEST_SHELL,
   type DeviceGuestShellPort,
@@ -75,8 +75,8 @@ const previewRuntimeKey = (app: AndroidApplication) =>
 @Injectable()
 export class RuntimeDataFilesService {
   constructor(
-    @Inject(DOCKER_CONTAINER_ARCHIVE)
-    private readonly archive: DockerContainerArchivePort,
+    @Inject(DEVICE_GUEST_FILES)
+    private readonly guestFiles: DeviceGuestFilesPort,
     @Inject(DEVICE_GUEST_SHELL)
     private readonly guest: DeviceGuestShellPort,
     private readonly reconciler: AndroidAppsRuntimeStateReconciler,
@@ -302,7 +302,7 @@ export class RuntimeDataFilesService {
       ])
     ).trim();
     const content = await readRuntimeDownload(
-      this.archive,
+      this.guestFiles,
       app.containerId,
       resolvedPath,
     );
@@ -342,7 +342,7 @@ export class RuntimeDataFilesService {
           staging,
         );
         try {
-          await this.archive.copyFileToContainer(
+          await this.guestFiles.copyFileIntoGuest(
             app.containerId,
             tempPath,
             stagingDirectory,

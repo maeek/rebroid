@@ -15,6 +15,7 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { FastifyRequest } from 'fastify';
 import { errorBody } from '../common/errors/error-body';
+import { RequestRejectedError } from '../common/errors/request-rejected.error';
 import { CreateAndroidApplicationDto } from '../android-apps/common/dto/create-android-application.dto';
 import { MetricsController } from '../metrics/metrics.controller';
 import { MetricsService } from '../metrics/metrics.service';
@@ -59,6 +60,23 @@ class SmokeController {
   @Get('missing')
   missing() {
     throw new NotFoundException('Application not found.');
+  }
+
+  @Get('rejected')
+  rejected() {
+    throw new RequestRejectedError(
+      'conflict',
+      'Docker image "x" is not available locally.',
+    );
+  }
+
+  @Get('rejected-coded')
+  rejectedCoded() {
+    throw new RequestRejectedError(
+      'too_large',
+      'The container log tail exceeds the read limit.',
+      'application_busy',
+    );
   }
 
   @Get('explode')
@@ -292,6 +310,33 @@ describe('Fastify HTTP platform', () => {
     expect(unauthenticated.json()).toMatchObject({
       statusCode: 401,
       code: 'unauthenticated',
+    });
+  });
+
+  it('answers domain rejections from any controller like the matching HTTP error', async () => {
+    const headers = { 'x-orchestrator-secret': 'test-secret' };
+    const plain = await app.inject({
+      method: 'GET',
+      url: '/api/v1/rejected',
+      headers,
+    });
+    expect(plain.statusCode).toBe(409);
+    expect(plain.json()).toEqual({
+      statusCode: 409,
+      code: 'conflict',
+      message: 'Docker image "x" is not available locally.',
+    });
+
+    const coded = await app.inject({
+      method: 'GET',
+      url: '/api/v1/rejected-coded',
+      headers,
+    });
+    expect(coded.statusCode).toBe(413);
+    expect(coded.json()).toEqual({
+      statusCode: 413,
+      code: 'application_busy',
+      message: 'The container log tail exceeds the read limit.',
     });
   });
 

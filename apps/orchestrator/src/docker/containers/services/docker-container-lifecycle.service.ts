@@ -1,4 +1,4 @@
-import { Injectable, PayloadTooLargeException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { addAbortSignal, Readable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
@@ -10,6 +10,7 @@ import type { DockerContainerLifecyclePort } from '../../contracts/docker-contai
 import type { DeviceRuntimeLifecyclePort } from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
+import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 
 @Injectable()
 export class DockerContainerLifecycleService
@@ -142,7 +143,8 @@ export class DockerContainerLifecycleService
         for await (const chunk of stream as AsyncIterable<Buffer>) {
           size += chunk.length;
           if (size > maxBytes) {
-            throw new PayloadTooLargeException(
+            throw new RequestRejectedError(
+              'too_large',
               'The container log tail exceeds the read limit.',
             );
           }

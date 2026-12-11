@@ -1,10 +1,4 @@
-import {
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { resolveContainerImage } from '../../common/container-image-reference';
 import {
@@ -16,6 +10,7 @@ import {
   type ContainerImageRegistrySettings,
 } from '../../settings/contracts/settings-ports';
 import type { ContainerImagePullJobDto } from '../dto/container-image-pull-job.dto';
+import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 
 const maxActivePulls = 32;
 const maxFinishedPulls = 128;
@@ -54,7 +49,10 @@ export class ContainerImagePullService {
     );
     if (existing) return existing;
     if (this.active.size >= maxActivePulls) {
-      throw new ServiceUnavailableException('Too many image pulls are active.');
+      throw new RequestRejectedError(
+        'unavailable',
+        'Too many image pulls are active.',
+      );
     }
 
     const job: ContainerImagePullJobDto = {
@@ -71,7 +69,11 @@ export class ContainerImagePullService {
 
   get(id: string) {
     const job = this.active.get(id)?.job ?? this.finished.get(id);
-    if (!job) throw new NotFoundException('Image pull job was not found.');
+    if (!job)
+      throw new RequestRejectedError(
+        'not_found',
+        'Image pull job was not found.',
+      );
     return { ...job };
   }
 

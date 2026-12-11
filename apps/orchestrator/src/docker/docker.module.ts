@@ -8,7 +8,7 @@ import { DockerPruneModule } from './prune/docker-prune.module';
 import { DockerResourcesModule } from './resources/docker-resources.module';
 import { DockerSidecarModule } from './sidecar/docker-sidecar.module';
 import { DOCKER_HEALTH } from './contracts/docker-health.port';
-import { DOCKER_RUNTIME_CAPABILITIES } from './contracts/docker-runtime-capabilities.port';
+import { RUNTIME_HOST_CAPABILITIES } from '../device-runtime/contracts/runtime-host-capabilities.port';
 
 @Module({
   imports: [
@@ -23,7 +23,7 @@ import { DOCKER_RUNTIME_CAPABILITIES } from './contracts/docker-runtime-capabili
   providers: [
     DockerHealthService,
     { provide: DOCKER_HEALTH, useExisting: DockerHealthService },
-    { provide: DOCKER_RUNTIME_CAPABILITIES, useExisting: DockerHealthService },
+    { provide: RUNTIME_HOST_CAPABILITIES, useExisting: DockerHealthService },
   ],
   exports: [
     DockerEngineModule,
@@ -35,7 +35,7 @@ import { DOCKER_RUNTIME_CAPABILITIES } from './contracts/docker-runtime-capabili
     DockerSidecarModule,
     DockerHealthService,
     DOCKER_HEALTH,
-    DOCKER_RUNTIME_CAPABILITIES,
+    RUNTIME_HOST_CAPABILITIES,
   ],
 })
 export class DockerModule {}

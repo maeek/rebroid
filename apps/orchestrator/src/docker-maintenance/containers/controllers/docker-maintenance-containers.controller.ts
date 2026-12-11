@@ -6,7 +6,6 @@ import {
   Param,
   Post,
   Query,
-  UseInterceptors,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
@@ -23,7 +22,6 @@ import {
   DockerPlatformStartResponseDto,
   DockerPlatformStopResponseDto,
 } from '../../dto/docker-maintenance-response.dto';
-import { RequestRejectedInterceptor } from '../../../common/errors/request-rejected.interceptor';
 import {
   parsePlatformLogTail,
   parsePlatformLogWindow,
@@ -33,7 +31,6 @@ import { DockerMaintenanceContainerCommandService } from '../services/docker-mai
 
 @ApiTags('platform-docker')
 @Controller('platform/docker/containers')
-@UseInterceptors(RequestRejectedInterceptor)
 export class DockerMaintenanceContainersController {
   constructor(
     @Inject(DOCKER_PLATFORM_CONTAINERS)

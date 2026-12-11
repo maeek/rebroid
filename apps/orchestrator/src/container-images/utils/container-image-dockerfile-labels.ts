@@ -1,8 +1,8 @@
-import { ConflictException } from '@nestjs/common';
 import {
   runtimeImageLabelKeys,
   type RuntimeImageMetadata,
 } from '@rebroid/core/android/redroid-runtime';
+import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 
 export const requiredRuntimeImageLabels = (
   metadata: RuntimeImageMetadata,
@@ -40,7 +40,8 @@ const rejectContradictoryLabels = (
   for (const [key, value] of readDockerfileLabels(dockerfile)) {
     const required = requiredLabels[key];
     if (required !== undefined && required !== value) {
-      throw new ConflictException(
+      throw new RequestRejectedError(
+        'conflict',
         `Dockerfile label ${key} must be ${JSON.stringify(required)}.`,
       );
     }

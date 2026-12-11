@@ -1,13 +1,17 @@
-import { ConflictException } from '@nestjs/common';
 import { posix } from 'node:path';
+import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 
 export const sanitizeBuildContextPath = (value: string) => {
   const raw = value.trim();
   if (!raw) {
-    throw new ConflictException('Build context path is required.');
+    throw new RequestRejectedError(
+      'conflict',
+      'Build context path is required.',
+    );
   }
   if (raw.includes('\0') || raw.includes('\\') || raw.startsWith('/')) {
-    throw new ConflictException(
+    throw new RequestRejectedError(
+      'conflict',
       'Build context path must be a relative POSIX path.',
     );
   }
@@ -19,7 +23,8 @@ export const sanitizeBuildContextPath = (value: string) => {
     normalized.startsWith('../') ||
     parts.some((part) => part === '..' || part === '')
   ) {
-    throw new ConflictException(
+    throw new RequestRejectedError(
+      'conflict',
       'Build context path cannot traverse directories.',
     );
   }

@@ -4,11 +4,11 @@ import { DockerSidecarService } from '../../sidecar/services/docker-sidecar.serv
 import { ServiceHealth } from '../../docker.types';
 import { assessRuntimeSuitability } from '../utils/runtime-suitability';
 import type { DockerHealthPort } from '../../contracts/docker-health.port';
-import type { DockerRuntimeCapabilitiesPort } from '../../contracts/docker-runtime-capabilities.port';
+import type { RuntimeHostCapabilitiesPort } from '../../../device-runtime/contracts/runtime-host-capabilities.port';
 
 @Injectable()
 export class DockerHealthService
-  implements DockerHealthPort, DockerRuntimeCapabilitiesPort
+  implements DockerHealthPort, RuntimeHostCapabilitiesPort
 {
   /** The latest privileged device's report; unknown until one starts. */
   private adbAppRule: boolean | null = null;

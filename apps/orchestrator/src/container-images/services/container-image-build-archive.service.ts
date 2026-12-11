@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { createReadStream } from 'node:fs';
 import { lstat, readdir, readlink, stat } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -8,6 +8,7 @@ import tar from 'tar-stream';
 import { getErrorMessage } from '../../common/error-message';
 import { ContainerImageBuildContextFile } from '../entities/container-image-build-context-file.entity';
 import { sanitizeBuildContextPath } from '../utils/container-image-build-paths';
+import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 
 @Injectable()
 export class ContainerImageBuildArchiveService {
@@ -60,14 +61,16 @@ export class ContainerImageBuildArchiveService {
     for (const file of contextFiles) {
       const contextPath = sanitizeBuildContextPath(file.contextPath);
       if (usedPaths.has(contextPath)) {
-        throw new ConflictException(
+        throw new RequestRejectedError(
+          'conflict',
           `Build context path is duplicated: ${contextPath}`,
         );
       }
 
       const fileStat = await stat(file.storedPath);
       if (!fileStat.isFile()) {
-        throw new ConflictException(
+        throw new RequestRejectedError(
+          'conflict',
           `Build context entry is not a regular file: ${contextPath}`,
         );
       }
@@ -126,7 +129,8 @@ export class ContainerImageBuildArchiveService {
         continue;
       }
       if (!fileStat.isFile()) {
-        throw new ConflictException(
+        throw new RequestRejectedError(
+          'conflict',
           `Build context contains an unsupported entry: ${relativePath}`,
         );
       }

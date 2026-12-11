@@ -1,4 +1,4 @@
-import { Inject, Injectable, PayloadTooLargeException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   DEVICE_RUNTIME_LIFECYCLE,
   type DeviceRuntimeLifecyclePort,
@@ -16,6 +16,7 @@ import { AndroidApplicationStatus } from '../../contracts/android-application-st
 import { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
 import { AndroidAppsRuntimeStateReconciler } from '../../common/services/android-apps-runtime-state-reconciler.service';
 import { AndroidAppsSidecarAdbService } from '../../viewer/services/android-apps-sidecar-adb.service';
+import { isRequestRejection } from '../../../common/errors/request-rejected.error';
 
 @Injectable()
 export class AndroidAppsRuntimeDiagnosticsService {
@@ -44,7 +45,7 @@ export class AndroidAppsRuntimeDiagnosticsService {
         this.lifecycle.getBoundedContainerLogs(containerId, limit, maxBytes);
       try {
         output = await read(lines).catch(async (error: unknown) => {
-          if (error instanceof PayloadTooLargeException && lines > 50) {
+          if (isRequestRejection(error, 'too_large') && lines > 50) {
             const notice = '[Showing up to 50 lines due to the byte limit.]';
             const logs = await read(
               50,
@@ -56,7 +57,7 @@ export class AndroidAppsRuntimeDiagnosticsService {
         });
       } catch (error) {
         if (this.runtimeErrors.isNotFound(error)) output = unavailable;
-        else if (error instanceof PayloadTooLargeException)
+        else if (isRequestRejection(error, 'too_large'))
           output =
             'The container log tail exceeds the byte limit. Request fewer lines.';
         else throw error;

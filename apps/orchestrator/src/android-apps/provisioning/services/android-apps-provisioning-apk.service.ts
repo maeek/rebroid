@@ -16,9 +16,9 @@ import {
 } from '../../../apk/contracts/apk-catalog.port';
 import { getErrorMessage } from '../../../common/error-message';
 import {
-  DOCKER_CONTAINER_ARCHIVE,
-  type DockerContainerArchivePort,
-} from '../../../docker/contracts/docker-container-archive.port';
+  DEVICE_GUEST_FILES,
+  type DeviceGuestFilesPort,
+} from '../../../device-runtime/contracts/device-guest-files.port';
 import {
   DEVICE_GUEST_SHELL,
   type DeviceGuestShellPort,
@@ -36,8 +36,8 @@ import {
 @Injectable()
 export class AndroidAppsProvisioningApkService {
   constructor(
-    @Inject(DOCKER_CONTAINER_ARCHIVE)
-    private readonly archive: DockerContainerArchivePort,
+    @Inject(DEVICE_GUEST_FILES)
+    private readonly guestFiles: DeviceGuestFilesPort,
     @Inject(DEVICE_GUEST_SHELL)
     private readonly guest: DeviceGuestShellPort,
     private readonly logs: AndroidAppsLogService,
@@ -86,7 +86,7 @@ export class AndroidAppsProvisioningApkService {
       source: app.apkFilePath,
       target: targetPath,
     });
-    await this.archive.copyFileToContainer(
+    await this.guestFiles.copyFileIntoGuest(
       app.containerId,
       app.apkFilePath,
       targetDir,

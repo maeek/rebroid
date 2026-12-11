@@ -1,16 +1,18 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import tar from 'tar-stream';
 import { shouldIgnoreBuildContextEntry } from '../utils/docker-sidecar.utils';
+import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 
 @Injectable()
 export class DockerSidecarBuildContextService {
   async createTar(directory: string) {
     const directoryStat = await stat(directory);
     if (!directoryStat.isDirectory()) {
-      throw new ConflictException(
+      throw new RequestRejectedError(
+        'conflict',
         `Display sidecar build context is not a directory: ${directory}`,
       );
     }

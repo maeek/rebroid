@@ -6,6 +6,10 @@ import {
 import { ResponseBodyLimitError } from '../bounded-response-body';
 import { OperationDeadlineExceededError } from '../operation-deadline';
 import { isOrchestratorErrorCode } from './error-codes';
+import {
+  RequestRejectedError,
+  requestRejectionToHttpException,
+} from './request-rejected.error';
 
 /** An Error subclass whose messages are written by orchestrator code. */
 export type PublicErrorClass = abstract new (...args: never[]) => Error;
@@ -89,6 +93,9 @@ export const publicFailure = (
 ): PublicFailure => {
   if (error instanceof HttpException) {
     return httpExceptionFailure(error);
+  }
+  if (error instanceof RequestRejectedError) {
+    return httpExceptionFailure(requestRejectionToHttpException(error));
   }
   const aborted = abortMessage(error);
   if (aborted) return { message: aborted, redacted: false };

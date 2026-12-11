@@ -9,10 +9,10 @@ import {
 import pLimit from 'p-limit';
 import sharp from 'sharp';
 import {
-  DOCKER_CONTAINER_ARCHIVE,
-  DockerContainerArchiveReadLimitError,
-  type DockerContainerArchivePort,
-} from '../../../docker/contracts/docker-container-archive.port';
+  DEVICE_GUEST_FILES,
+  GuestFileReadLimitError,
+  type DeviceGuestFilesPort,
+} from '../../../device-runtime/contracts/device-guest-files.port';
 
 const maximumSourceBytes = 25 * 1024 * 1024;
 const maximumCacheBytes = 8 * 1024 * 1024;
@@ -38,8 +38,8 @@ export class RuntimeFilePreviewService {
   private cacheBytes = 0;
 
   constructor(
-    @Inject(DOCKER_CONTAINER_ARCHIVE)
-    private readonly archive: DockerContainerArchivePort,
+    @Inject(DEVICE_GUEST_FILES)
+    private readonly guestFiles: DeviceGuestFilesPort,
   ) {}
 
   read(
@@ -138,11 +138,11 @@ export class RuntimeFilePreviewService {
 
   private async readSource(containerId: string, path: string) {
     try {
-      return await this.archive.readFileFromContainer(containerId, path, {
+      return await this.guestFiles.readGuestFile(containerId, path, {
         maximumBytes: maximumSourceBytes,
       });
     } catch (error) {
-      if (error instanceof DockerContainerArchiveReadLimitError) {
+      if (error instanceof GuestFileReadLimitError) {
         throw new PayloadTooLargeException(
           'Image previews are limited to 25 MiB source files.',
         );

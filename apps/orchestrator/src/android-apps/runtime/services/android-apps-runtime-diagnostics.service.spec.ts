@@ -1,4 +1,4 @@
-import { PayloadTooLargeException } from '@nestjs/common';
+import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import type { DeviceRuntimeLifecyclePort } from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
 import type { RuntimeErrorClassifierPort } from '../../../device-runtime/contracts/runtime-error-classifier.port';
 import type { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
@@ -62,7 +62,12 @@ describe('application log reads', () => {
   it('uses the stored container reference and retries a smaller tail after a byte limit', async () => {
     const { service, getBoundedContainerLogs, reconcileById } = setup();
     getBoundedContainerLogs
-      .mockRejectedValueOnce(new PayloadTooLargeException())
+      .mockRejectedValueOnce(
+        new RequestRejectedError(
+          'too_large',
+          'The container log tail exceeds the read limit.',
+        ),
+      )
       .mockResolvedValue('latest');
     const notice = '[Showing up to 50 lines due to the byte limit.]';
     await expect(service.containerLogs('app', 9000)).resolves.toMatchObject({

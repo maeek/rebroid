@@ -11,9 +11,9 @@ import {
   type RuntimeErrorClassifierPort,
 } from '../../../device-runtime/contracts/runtime-error-classifier.port';
 import {
-  DOCKER_RUNTIME_CAPABILITIES,
-  type DockerRuntimeCapabilitiesPort,
-} from '../../../docker/contracts/docker-runtime-capabilities.port';
+  RUNTIME_HOST_CAPABILITIES,
+  type RuntimeHostCapabilitiesPort,
+} from '../../../device-runtime/contracts/runtime-host-capabilities.port';
 import { RedroidRuntimeConfigService } from '../../../config/redroid-runtime-config.service';
 import {
   adbGuestGuardPartial,
@@ -34,8 +34,8 @@ export class AndroidAppsTcpAdbService {
     @Inject(RUNTIME_ERROR_CLASSIFIER)
     private readonly runtimeErrors: RuntimeErrorClassifierPort,
     private readonly redroid: RedroidRuntimeConfigService,
-    @Inject(DOCKER_RUNTIME_CAPABILITIES)
-    private readonly capabilities: DockerRuntimeCapabilitiesPort,
+    @Inject(RUNTIME_HOST_CAPABILITIES)
+    private readonly capabilities: RuntimeHostCapabilitiesPort,
   ) {}
 
   async prepare(

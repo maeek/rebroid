@@ -8,7 +8,7 @@ import { Readable } from 'node:stream';
 import sharp from 'sharp';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { GuestCommandFailedException } from '../../../device-runtime/contracts/device-guest-shell.port';
-import { DockerContainerArchiveReadLimitError } from '../../../docker/contracts/docker-container-archive.port';
+import { GuestFileReadLimitError } from '../../../device-runtime/contracts/device-guest-files.port';
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
 import { RuntimeDataFilesService } from './runtime-data-files.service';
 import { RuntimeFilePreviewService } from './runtime-file-preview.service';
@@ -16,8 +16,8 @@ import { RuntimeUploadStreamService } from './runtime-upload-stream.service';
 
 describe('RuntimeDataFilesService', () => {
   let archive: {
-    copyFileToContainer: jest.Mock;
-    readFileFromContainer: jest.Mock;
+    copyFileIntoGuest: jest.Mock;
+    readGuestFile: jest.Mock;
   };
   let exec: { runWithOutput: jest.Mock };
   let service: RuntimeDataFilesService;
@@ -27,8 +27,8 @@ describe('RuntimeDataFilesService', () => {
   beforeEach(() => {
     redroid = { privileged: true };
     archive = {
-      copyFileToContainer: jest.fn(),
-      readFileFromContainer: jest.fn(),
+      copyFileIntoGuest: jest.fn(),
+      readGuestFile: jest.fn(),
     };
     exec = {
       runWithOutput: jest.fn().mockResolvedValue({
@@ -62,7 +62,7 @@ describe('RuntimeDataFilesService', () => {
         'An Android runtime change is in progress.',
       );
     });
-    expect(archive.copyFileToContainer).not.toHaveBeenCalled();
+    expect(archive.copyFileIntoGuest).not.toHaveBeenCalled();
   });
 
   const command = () =>
@@ -227,7 +227,7 @@ describe('RuntimeDataFilesService', () => {
       { overwrite: false, root: '/data' },
     );
 
-    expect(archive.copyFileToContainer).toHaveBeenCalledWith(
+    expect(archive.copyFileIntoGuest).toHaveBeenCalledWith(
       'container-1',
       expect.any(String),
       expect.stringMatching(/^\/data\/Documents\/\.rebroid-upload-[0-9a-f-]+$/),
@@ -287,7 +287,7 @@ describe('RuntimeDataFilesService', () => {
       response: { code: 'runtime_file_exists' },
     });
 
-    expect(archive.copyFileToContainer).toHaveBeenCalledTimes(1);
+    expect(archive.copyFileIntoGuest).toHaveBeenCalledTimes(1);
     const cleanupCommand = (
       exec.runWithOutput.mock.calls.at(-1)?.[1] as string[]
     )[2];
@@ -311,7 +311,7 @@ describe('RuntimeDataFilesService', () => {
       stderr: '',
       exitCode: 0,
     });
-    archive.readFileFromContainer.mockResolvedValue(source);
+    archive.readGuestFile.mockResolvedValue(source);
 
     const preview = () =>
       service.previewFile('app-1', '/data/Pictures/photo.png');
@@ -326,8 +326,8 @@ describe('RuntimeDataFilesService', () => {
     });
     expect(second.content).toBe(first.content);
     expect(third.content).toBe(first.content);
-    expect(archive.readFileFromContainer).toHaveBeenCalledTimes(1);
-    expect(archive.readFileFromContainer).toHaveBeenCalledWith(
+    expect(archive.readGuestFile).toHaveBeenCalledTimes(1);
+    expect(archive.readGuestFile).toHaveBeenCalledWith(
       'container-1',
       '/data/Pictures/photo.png',
       { maximumBytes: 25 * 1024 * 1024 },
@@ -337,7 +337,7 @@ describe('RuntimeDataFilesService', () => {
         '/data/Pictures/photo.png\t5|7|13|2026-11-12 10:00:00.012345678 +0000|2026-11-12 10:00:00.012345680 +0000',
     });
     await preview();
-    expect(archive.readFileFromContainer).toHaveBeenCalledTimes(2);
+    expect(archive.readGuestFile).toHaveBeenCalledTimes(2);
   });
 
   it('rejects unsupported preview media', async () => {
@@ -346,9 +346,7 @@ describe('RuntimeDataFilesService', () => {
       stderr: '',
       exitCode: 0,
     });
-    archive.readFileFromContainer.mockResolvedValue(
-      Buffer.from('not an image'),
-    );
+    archive.readGuestFile.mockResolvedValue(Buffer.from('not an image'));
 
     await expect(
       service.previewFile('app-1', '/data/document.txt'),
@@ -367,7 +365,7 @@ describe('RuntimeDataFilesService', () => {
       startRead = resolve;
     });
     let finishRead!: (content: Buffer) => void;
-    archive.readFileFromContainer.mockImplementation(() => {
+    archive.readGuestFile.mockImplementation(() => {
       startRead();
       return new Promise<Buffer>((resolve) => {
         finishRead = resolve;
@@ -388,8 +386,8 @@ describe('RuntimeDataFilesService', () => {
       stderr: '',
       exitCode: 0,
     });
-    archive.readFileFromContainer.mockRejectedValue(
-      new DockerContainerArchiveReadLimitError(25 * 1024 * 1024),
+    archive.readGuestFile.mockRejectedValue(
+      new GuestFileReadLimitError(25 * 1024 * 1024),
     );
 
     await expect(
@@ -405,16 +403,14 @@ describe('RuntimeDataFilesService', () => {
       stderr: '',
       exitCode: 0,
     });
-    archive.readFileFromContainer.mockRejectedValue(
-      new DockerContainerArchiveReadLimitError(maximumBytes),
+    archive.readGuestFile.mockRejectedValue(
+      new GuestFileReadLimitError(maximumBytes),
     );
     await expect(
       service.downloadRuntimeFile('app-1', path),
     ).rejects.toBeInstanceOf(PayloadTooLargeException);
-    expect(archive.readFileFromContainer).toHaveBeenCalledWith(
-      'container-1',
-      path,
-      { maximumBytes },
-    );
+    expect(archive.readGuestFile).toHaveBeenCalledWith('container-1', path, {
+      maximumBytes,
+    });
   });
 });

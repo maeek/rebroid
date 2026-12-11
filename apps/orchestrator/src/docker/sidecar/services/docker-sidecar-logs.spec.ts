@@ -220,7 +220,7 @@ describe('display sidecar log boundaries', () => {
 
     await expect(
       lifecycle.getBoundedContainerLogs('sidecar', 20, 20),
-    ).rejects.toMatchObject({ status: 413 });
+    ).rejects.toMatchObject({ rejection: 'too_large' });
     expect(stream.destroyed).toBe(true);
   });
 

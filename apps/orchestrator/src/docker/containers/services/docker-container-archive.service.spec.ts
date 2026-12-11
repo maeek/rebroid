@@ -31,7 +31,7 @@ it('aborts and joins the Docker upload when the file stream fails', async () => 
       ),
   } as never);
 
-  const transfer = service.copyStreamToContainer(
+  const transfer = service.copyStreamIntoGuest(
     'container',
     source,
     '/sdcard',

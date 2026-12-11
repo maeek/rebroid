@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { Readable } from 'node:stream';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { managedImageTag } from '../../docker.utils';
@@ -8,6 +8,7 @@ import type {
   DockerImagePullPhase,
 } from '../../contracts/docker-image-runtime.port';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
+import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 
 type DockerImageProgress = {
   stream?: string;
@@ -49,7 +50,8 @@ export class DockerImageRuntimeService implements DockerImageRuntimePort {
       return;
     }
 
-    throw new ConflictException(
+    throw new RequestRejectedError(
+      'conflict',
       `Docker image "${image}" is not available locally. Pull it before provisioning.`,
     );
   }

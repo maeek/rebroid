@@ -1,5 +1,5 @@
 import { text } from 'node:stream/consumers';
-import type { DockerContainerArchivePort } from '../../../docker/contracts/docker-container-archive.port';
+import type { DeviceGuestFilesPort } from '../../../device-runtime/contracts/device-guest-files.port';
 import { AndroidKeyboardLayoutService } from './android-keyboard-layout.service';
 
 const system = [
@@ -13,16 +13,16 @@ const system = [
 function fixture(initialVendor?: string) {
   let vendor = initialVendor;
   const missing = new Error('No such file');
-  const readFileFromContainer = jest.fn(async (_id: string, path: string) => {
+  const readGuestFile = jest.fn(async (_id: string, path: string) => {
     if (path === '/system/usr/keychars/Virtual.kcm') return Buffer.from(system);
     if (path !== '/vendor/usr/keychars/Virtual.kcm')
       throw new Error('Unexpected layout path');
     if (vendor === undefined) throw missing;
     return Buffer.from(vendor);
   });
-  const copyStreamToContainer = jest.fn<
+  const copyStreamIntoGuest = jest.fn<
     Promise<void>,
-    Parameters<DockerContainerArchivePort['copyStreamToContainer']>
+    Parameters<DeviceGuestFilesPort['copyStreamIntoGuest']>
   >(async (id, stream, directory, name, size) => {
     expect(id).toBe('container');
     expect(`${directory}/${name}`).toBe('/vendor/usr/keychars/Virtual.kcm');
@@ -31,12 +31,12 @@ function fixture(initialVendor?: string) {
   });
   const service = new AndroidKeyboardLayoutService(
     {
-      readFileFromContainer,
-      copyStreamToContainer,
-    } as unknown as DockerContainerArchivePort,
+      readGuestFile,
+      copyStreamIntoGuest,
+    } as unknown as DeviceGuestFilesPort,
     { isNotFound: (error: unknown) => error === missing } as never,
   );
-  return { service, vendor: () => vendor, copyStreamToContainer };
+  return { service, vendor: () => vendor, copyStreamIntoGuest };
 }
 
 it('extends the stock map once and can repair an interrupted overlay before the next start', async () => {
@@ -50,7 +50,7 @@ it('extends the stock map once and can repair an interrupted overlay before the 
   }
   expect(layout).toContain("key GRAVE {\n    shift: '~'\n}");
   await clean.service.prepare('container');
-  expect(clean.copyStreamToContainer).toHaveBeenCalledTimes(1);
+  expect(clean.copyStreamIntoGuest).toHaveBeenCalledTimes(1);
 
   const interrupted = fixture(layout.slice(0, 100));
   await interrupted.service.prepare('container');
@@ -60,5 +60,5 @@ it('extends the stock map once and can repair an interrupted overlay before the 
 it('preserves an existing device-specific vendor keyboard', async () => {
   const custom = fixture('# Custom keyboard\ntype FULL');
   await custom.service.prepare('container');
-  expect(custom.copyStreamToContainer).not.toHaveBeenCalled();
+  expect(custom.copyStreamIntoGuest).not.toHaveBeenCalled();
 });

@@ -7,22 +7,22 @@ import { finished, pipeline } from 'node:stream/promises';
 import tar from 'tar-stream';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import {
-  DockerContainerArchiveReadLimitError,
-  type DockerContainerArchivePort,
-} from '../../contracts/docker-container-archive.port';
+  GuestFileReadLimitError,
+  type DeviceGuestFilesPort,
+} from '../../../device-runtime/contracts/device-guest-files.port';
 
 @Injectable()
-export class DockerContainerArchiveService implements DockerContainerArchivePort {
+export class DockerContainerArchiveService implements DeviceGuestFilesPort {
   constructor(private readonly engine: DockerEngineService) {}
 
-  async copyFileToContainer(
+  async copyFileIntoGuest(
     containerId: string,
     sourcePath: string,
     targetDirectory: string,
     targetFileName?: string,
   ) {
     const { size } = await stat(sourcePath);
-    await this.copyStreamToContainer(
+    await this.copyStreamIntoGuest(
       containerId,
       Readable.from(
         (async function* () {
@@ -35,7 +35,7 @@ export class DockerContainerArchiveService implements DockerContainerArchivePort
     );
   }
 
-  copyStreamToContainer(
+  copyStreamIntoGuest(
     containerId: string,
     content: Readable,
     targetDirectory: string,
@@ -86,7 +86,7 @@ export class DockerContainerArchiveService implements DockerContainerArchivePort
     );
   }
 
-  async readFileFromContainer(
+  async readGuestFile(
     containerId: string,
     containerPath: string,
     options: { maximumBytes?: number } = {},
@@ -131,7 +131,7 @@ export class DockerContainerArchiveService implements DockerContainerArchivePort
                   options.maximumBytes !== undefined &&
                   totalBytes > options.maximumBytes
                 ) {
-                  const error = new DockerContainerArchiveReadLimitError(
+                  const error = new GuestFileReadLimitError(
                     options.maximumBytes,
                   );
                   stream.destroy(error);

@@ -9,7 +9,6 @@ import {
   ParseBoolPipe,
   Post,
   Query,
-  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiOkResponse,
@@ -18,7 +17,6 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { RequestRejectedInterceptor } from '../../../common/errors/request-rejected.interceptor';
 import { ServiceHealthDto } from '../../../health/dto/health-response.dto';
 import {
   DockerSidecarAdminSessionDto,
@@ -32,7 +30,6 @@ import { DockerSidecarService } from '../services/docker-sidecar.service';
 
 @ApiTags('platform-display-sidecar')
 @Controller('platform/display-sidecar')
-@UseInterceptors(RequestRejectedInterceptor)
 export class DockerSidecarController {
   constructor(private readonly sidecar: DockerSidecarService) {}
 

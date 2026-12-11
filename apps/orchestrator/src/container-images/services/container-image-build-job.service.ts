@@ -1,10 +1,11 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { getErrorMessage } from '../../common/error-message';
 import { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
 import type { ContainerImageBuildStatus } from '../entities/container-image-build-status';
 import type { ContainerImageBuildKind } from '../entities/container-image-gapps-build';
+import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 
 type QueuedImageBuildJobInput = Pick<
   ContainerImageBuildJob,
@@ -115,7 +116,10 @@ export class ContainerImageBuildJobService {
   async getJob(id: string) {
     const job = await this.jobs.findOneBy({ id });
     if (!job) {
-      throw new NotFoundException('Container image build job not found.');
+      throw new RequestRejectedError(
+        'not_found',
+        'Container image build job not found.',
+      );
     }
     return job;
   }

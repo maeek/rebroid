@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
@@ -16,6 +16,7 @@ import {
   type SupportedGappsAndroidVersion,
 } from '@rebroid/core/android/redroid-runtime';
 import { gappsTemporaryPackageDirectory } from '../utils/gapps-staging-paths';
+import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 
 @Injectable()
 export class ContainerImageGappsCacheService {
@@ -99,7 +100,8 @@ export class ContainerImageGappsCacheService {
         (version) => version === androidVersion,
       )
     ) {
-      throw new ConflictException(
+      throw new RequestRejectedError(
+        'conflict',
         `Unsupported GApps Android version. Supported versions: ${supportedGappsAndroidVersions.join(', ')}.`,
       );
     }

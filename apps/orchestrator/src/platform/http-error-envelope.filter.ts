@@ -8,6 +8,10 @@ import {
 } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
 import { statusErrorCode } from '../common/errors/error-codes';
+import {
+  RequestRejectedError,
+  requestRejectionToHttpException,
+} from '../common/errors/request-rejected.error';
 
 type ErrorEnvelope = {
   statusCode: number;
@@ -67,8 +71,12 @@ const toErrorEnvelope = (
 export class HttpErrorEnvelopeFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpErrorEnvelopeFilter.name);
 
-  catch(exception: unknown, host: ArgumentsHost) {
-    if (host.getType() !== 'http') throw exception;
+  catch(caught: unknown, host: ArgumentsHost) {
+    if (host.getType() !== 'http') throw caught;
+    const exception =
+      caught instanceof RequestRejectedError
+        ? requestRejectionToHttpException(caught)
+        : caught;
     const reply = host.switchToHttp().getResponse<FastifyReply>();
 
     let envelope: ErrorEnvelope;

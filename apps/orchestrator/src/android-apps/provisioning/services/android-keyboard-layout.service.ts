@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Readable } from 'node:stream';
 import {
-  DOCKER_CONTAINER_ARCHIVE,
-  type DockerContainerArchivePort,
-} from '../../../docker/contracts/docker-container-archive.port';
+  DEVICE_GUEST_FILES,
+  type DeviceGuestFilesPort,
+} from '../../../device-runtime/contracts/device-guest-files.port';
 import {
   RUNTIME_ERROR_CLASSIFIER,
   type RuntimeErrorClassifierPort,
@@ -44,8 +44,8 @@ function extendVirtualKeyboard(source: string) {
 @Injectable()
 export class AndroidKeyboardLayoutService {
   constructor(
-    @Inject(DOCKER_CONTAINER_ARCHIVE)
-    private readonly archive: DockerContainerArchivePort,
+    @Inject(DEVICE_GUEST_FILES)
+    private readonly guestFiles: DeviceGuestFilesPort,
     @Inject(RUNTIME_ERROR_CLASSIFIER)
     private readonly runtimeErrors: RuntimeErrorClassifierPort,
   ) {}
@@ -63,7 +63,7 @@ export class AndroidKeyboardLayoutService {
     const contents = marker + extended;
     if (vendor === contents) return;
     const bytes = Buffer.from(contents);
-    await this.archive.copyStreamToContainer(
+    await this.guestFiles.copyStreamIntoGuest(
       containerId,
       Readable.from([bytes]),
       '/vendor',
@@ -74,7 +74,7 @@ export class AndroidKeyboardLayoutService {
 
   private async readLayout(containerId: string, partition: string) {
     try {
-      const file = await this.archive.readFileFromContainer(
+      const file = await this.guestFiles.readGuestFile(
         containerId,
         `/${partition}/${layoutPath}`,
         { maximumBytes: 128 * 1024 },

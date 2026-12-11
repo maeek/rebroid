@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { ApplicationContainerSpec } from '../../docker.types';
 import { parseCommandLine } from '@rebroid/core/android/redroid-runtime';
@@ -13,6 +13,7 @@ import {
   type DockerDeviceMapping,
 } from '../../contracts/docker-device-mapping';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
+import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 
 @Injectable()
 export class DockerContainerProvisioningService implements DockerContainerProvisioningPort {
@@ -173,7 +174,8 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
           parseDockerDeviceMappings(spec.optionalDevices),
         )
       ) {
-        throw new ConflictException(
+        throw new RequestRejectedError(
+          'conflict',
           'An existing runtime container has a different configuration. Recreate the stopped application runtime and try again.',
         );
       }

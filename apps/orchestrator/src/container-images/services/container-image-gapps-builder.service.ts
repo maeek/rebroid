@@ -1,5 +1,4 @@
 import {
-  ConflictException,
   Inject,
   Injectable,
   Logger,
@@ -34,6 +33,7 @@ import { ContainerImageGappsPackageService } from './container-image-gapps-packa
 import { ContainerImageGappsPresetService } from './container-image-gapps-preset.service';
 import { ContainerImageGappsSourceService } from './container-image-gapps-source.service';
 import { ContainerImageGappsWorkerService } from './container-image-gapps-worker.service';
+import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 
 type GappsImageStartup = { entrypoint: string[]; cmd: string[] };
 type GappsStaging = {
@@ -100,7 +100,10 @@ export class ContainerImageGappsBuilderService
     this.features.assertEnabled('feature.image-builder');
     const resources = await this.presets.list();
     if (!resources.resources.canBuild) {
-      throw new ConflictException(resources.resources.messages.join(' '));
+      throw new RequestRejectedError(
+        'conflict',
+        resources.resources.messages.join(' '),
+      );
     }
     const preset = this.presets.getPreset(dto.androidVersion);
     const targetImage = validateContainerImageBuildReference(
@@ -123,7 +126,8 @@ export class ContainerImageGappsBuilderService
 
   async clearCache(androidVersion: string) {
     if (this.lifecycle.hasActiveGappsBuild(androidVersion)) {
-      throw new ConflictException(
+      throw new RequestRejectedError(
+        'conflict',
         `Cannot clear Android ${androidVersion} cache during an active build.`,
       );
     }

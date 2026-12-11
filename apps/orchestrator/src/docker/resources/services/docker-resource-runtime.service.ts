@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { waitForOperation } from '../../../common/wait-for-operation';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import {
@@ -14,6 +14,7 @@ import {
 } from '../../utils/docker-runtime.utils';
 import type { DockerResourceRuntimePort } from '../../contracts/docker-resource-runtime.port';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
+import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 
 const STATS_FRESHNESS_MS = 5_000;
 const MAX_CACHED_STATS = 256;
@@ -291,7 +292,8 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
       volume.Labels?.['com.rebroid.managed'] !== 'true' ||
       owner !== applicationId
     ) {
-      throw new ConflictException(
+      throw new RequestRejectedError(
+        'conflict',
         `Docker volume ${name} is not managed by this application. Remove or rename it before using this profile.`,
       );
     }

@@ -5,7 +5,7 @@ import { AndroidAppsProvisioningApkService } from './android-apps-provisioning-a
 const listPackages = "pm list packages -3 2>/dev/null | sed 's/^package://'";
 
 describe('AndroidAppsProvisioningApkService', () => {
-  const archive = { copyFileToContainer: jest.fn() };
+  const archive = { copyFileIntoGuest: jest.fn() };
   const guest = { run: jest.fn(), runWithOutput: jest.fn() };
   const logs = { append: jest.fn() };
   const writer = { setApkPackageName: jest.fn() };
@@ -78,7 +78,7 @@ describe('AndroidAppsProvisioningApkService', () => {
       await expect(service.installApk(app())).rejects.toMatchObject({
         status: 409,
       });
-      expect(archive.copyFileToContainer).not.toHaveBeenCalled();
+      expect(archive.copyFileIntoGuest).not.toHaveBeenCalled();
     });
 
     it('copies, installs and records the newly installed package', async () => {
@@ -86,7 +86,7 @@ describe('AndroidAppsProvisioningApkService', () => {
 
       await service.installApk(target);
 
-      expect(archive.copyFileToContainer).toHaveBeenCalledWith(
+      expect(archive.copyFileIntoGuest).toHaveBeenCalledWith(
         'container-1',
         '/data/apks/one.apk',
         '/data/local/tmp',

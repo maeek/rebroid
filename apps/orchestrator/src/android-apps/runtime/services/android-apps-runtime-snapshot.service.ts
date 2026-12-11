@@ -27,6 +27,7 @@ import {
   encodeRuntimeSnapshot,
   maximumSnapshotResponseBytes,
 } from '../utils/encode-runtime-snapshot';
+import { isRequestRejection } from '../../../common/errors/request-rejected.error';
 
 const captureTimeoutMs = 12_000;
 const captureConcurrency = 4;
@@ -269,7 +270,8 @@ export class AndroidAppsRuntimeSnapshotService {
       }
       if (
         error instanceof ConflictException ||
-        error instanceof NotFoundException
+        error instanceof NotFoundException ||
+        isRequestRejection(error, 'conflict')
       ) {
         return;
       }
@@ -312,7 +314,9 @@ export class AndroidAppsRuntimeSnapshotService {
 
   private isUnavailableRuntime(error: unknown) {
     return (
-      error instanceof ConflictException || error instanceof NotFoundException
+      error instanceof ConflictException ||
+      error instanceof NotFoundException ||
+      isRequestRejection(error, 'conflict')
     );
   }
 

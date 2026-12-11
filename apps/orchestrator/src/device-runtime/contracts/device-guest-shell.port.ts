@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 import type { OperationDeadline } from '../../common/operation-deadline';
 
 export const DEVICE_GUEST_SHELL = Symbol('DEVICE_GUEST_SHELL');
@@ -17,10 +17,11 @@ export interface GuestCommandFailure {
   stderr: string | null;
 }
 
-/** A guest command that exited non-zero. */
-export class GuestCommandFailedException extends ConflictException {
+/** A guest command that exited non-zero; answered as a conflict over HTTP. */
+export class GuestCommandFailedException extends RequestRejectedError {
   constructor(readonly details: GuestCommandFailure) {
-    super(details.message);
+    super('conflict', details.message);
+    this.name = 'GuestCommandFailedException';
   }
 }
 

@@ -1,5 +1,8 @@
-import { Injectable, PayloadTooLargeException } from '@nestjs/common';
-import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
+import { Injectable } from '@nestjs/common';
+import {
+  RequestRejectedError,
+  isRequestRejection,
+} from '../../../common/errors/request-rejected.error';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import {
   PlatformContainer,
@@ -127,7 +130,7 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
     const lineLimit = Math.min(tail, maxPlatformLogLines);
     const entries = await read(lineLimit).catch((error: unknown) => {
       if (
-        !(error instanceof PayloadTooLargeException) ||
+        !isRequestRejection(error, 'too_large') ||
         lineLimit <= fallbackPlatformLogLines
       )
         throw error;

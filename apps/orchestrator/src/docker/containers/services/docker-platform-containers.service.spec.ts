@@ -1,4 +1,4 @@
-import { PayloadTooLargeException } from '@nestjs/common';
+import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { DockerPlatformContainersService } from './docker-platform-containers.service';
 
 const entries = [{ stream: 'stdout', timestamp: null, text: 'output' }];
@@ -44,7 +44,12 @@ it('limits a log read to a recent window on the host clock', async () => {
 it('reads a shorter tail when the requested tail exceeds the byte limit', async () => {
   const getBoundedContainerLogEntries = jest
     .fn()
-    .mockRejectedValueOnce(new PayloadTooLargeException())
+    .mockRejectedValueOnce(
+      new RequestRejectedError(
+        'too_large',
+        'The container log tail exceeds the read limit.',
+      ),
+    )
     .mockResolvedValueOnce(entries);
   const docker = new DockerPlatformContainersService(
     {} as never,

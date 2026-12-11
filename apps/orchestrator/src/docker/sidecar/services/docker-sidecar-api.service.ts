@@ -1,5 +1,4 @@
 import {
-  ConflictException,
   Injectable,
   OnApplicationBootstrap,
   OnModuleDestroy,
@@ -15,7 +14,10 @@ import {
 } from '../../../common/display-sidecar-request';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { OperationDeadline } from '../../../common/operation-deadline';
-import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
+import {
+  isRequestRejection,
+  RequestRejectedError,
+} from '../../../common/errors/request-rejected.error';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import {
@@ -104,7 +106,7 @@ export class DockerSidecarApiService
   async listDisplaySessions() {
     const response = await this.request<unknown>('/sessions/inventory').catch(
       (error: unknown) => {
-        if (!(error instanceof ConflictException)) throw error;
+        if (!isRequestRejection(error, 'conflict')) throw error;
         throw new RequestRejectedError(
           'upstream_invalid',
           error.message,
@@ -200,7 +202,8 @@ export class DockerSidecarApiService
 
     options?.signal?.throwIfAborted();
     options?.deadline?.throwIfExpired();
-    throw new ConflictException(
+    throw new RequestRejectedError(
+      'conflict',
       `Display sidecar API did not become ready: ${lastError}`,
     );
   }
@@ -264,14 +267,16 @@ export class DockerSidecarApiService
       headers,
       signal: this.requestSignal(10_000, options),
     }).catch((error) => {
-      throw new ConflictException(
+      throw new RequestRejectedError(
+        'conflict',
         `Display sidecar API is not reachable: ${this.engine.errorMessage(error)}`,
       );
     });
 
     if (!response.ok) {
       void response.body?.cancel().catch(() => undefined);
-      throw new ConflictException(
+      throw new RequestRejectedError(
+        'conflict',
         `Display sidecar API returned ${response.status}.`,
       );
     }
@@ -279,7 +284,10 @@ export class DockerSidecarApiService
     return readBoundedJsonResponse(response, {
       maxBytes: DISPLAY_SIDECAR_MAX_RESPONSE_BYTES,
     }).catch((error: unknown) => {
-      throw new ConflictException(this.describeBodyFailure(error));
+      throw new RequestRejectedError(
+        'conflict',
+        this.describeBodyFailure(error),
+      );
     }) as Promise<T>;
   }
 

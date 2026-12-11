@@ -56,6 +56,7 @@ import {
   type NewListener,
   type WebhookOutcome,
 } from './workflow-webhook';
+import { isRequestRejection } from '../../common/errors/request-rejected.error';
 
 interface Admission {
   workflow: Automation;
@@ -513,7 +514,8 @@ export class WorkflowWebhooksService {
         outcome.status = 'target_busy';
       else if (
         error instanceof ConflictException ||
-        error instanceof NotFoundException
+        error instanceof NotFoundException ||
+        isRequestRejection(error, 'conflict')
       )
         outcome.status = 'unavailable';
       else throw error;

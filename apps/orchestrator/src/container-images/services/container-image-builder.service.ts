@@ -1,4 +1,4 @@
-import { Inject, ConflictException, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
 import {
   DOCKER_IMAGE_RUNTIME_METADATA,
@@ -23,6 +23,7 @@ import { validateContainerImageBuildReference } from '../utils/container-image-r
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 
 import { buildRuntimeMetadata } from '../utils/container-image-build-metadata';
+import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 
 @Injectable()
 export class ContainerImageBuilderService {
@@ -98,7 +99,8 @@ export class ContainerImageBuilderService {
       (fileId) => !foundContextFileIds.has(fileId),
     );
     if (missingContextFileIds.length > 0) {
-      throw new ConflictException(
+      throw new RequestRejectedError(
+        'conflict',
         `Build context files are missing: ${missingContextFileIds.join(', ')}`,
       );
     }

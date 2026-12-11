@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
@@ -13,6 +13,7 @@ import {
 } from '../../common/http-upload';
 import { ContainerImageBuildContextFile } from '../entities/container-image-build-context-file.entity';
 import { sanitizeBuildContextPath } from '../utils/container-image-build-paths';
+import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 
 @Injectable()
 export class ContainerImageBuildContextService {
@@ -52,10 +53,16 @@ export class ContainerImageBuildContextService {
       fieldName: 'file',
       maxBytes: this.maxUploadBytes,
       missingError: () =>
-        new ConflictException('A build context file is required.'),
+        new RequestRejectedError(
+          'conflict',
+          'A build context file is required.',
+        ),
       limitError: () => this.limitError(),
       canceledError: () =>
-        new ConflictException('Build context upload was cancelled.'),
+        new RequestRejectedError(
+          'conflict',
+          'Build context upload was cancelled.',
+        ),
       consume: (stream, originalName, limitExceeded) =>
         this.persistUpload(
           stream,
@@ -98,7 +105,8 @@ export class ContainerImageBuildContextService {
   }
 
   private limitError() {
-    return new ConflictException(
+    return new RequestRejectedError(
+      'conflict',
       `Build context file exceeds the ${this.maxUploadBytes / 1024 / 1024} MB limit.`,
     );
   }
