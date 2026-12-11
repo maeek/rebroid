@@ -1397,7 +1397,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
+        post: operations["ExternalAndroidDevicesController_remember"];
         delete: operations["ExternalAndroidDevicesController_forgetTrust"];
         options?: never;
         head?: never;
@@ -4090,8 +4090,15 @@ export interface components {
             /** @enum {string} */
             proof: "physical" | "challenge" | "android_prompt" | "phone_code";
             code?: string;
-            /** @description Skip verification on later connections to this device. */
-            remember?: boolean;
+        };
+        RememberExternalAndroidDeviceDto: {
+            /**
+             * Format: uuid
+             * @description The verified attachment whose device is remembered.
+             */
+            attachmentId: string;
+            /** @description Also let workflows connect this device without a person present. Owner only. */
+            unattendedConnect?: boolean;
         };
         ForgottenExternalDeviceDto: {
             /** Format: uuid */
@@ -7802,6 +7809,36 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VerifyExternalAndroidDeviceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalAndroidDeviceDto"];
+                };
+            };
+        };
+    };
+    ExternalAndroidDevicesController_remember: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-rebroid-device-use"?: string;
+                "x-rebroid-device-enroll"?: string;
+                "x-rebroid-device-admin"?: string;
+                "x-rebroid-device-user": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RememberExternalAndroidDeviceDto"];
             };
         };
         responses: {

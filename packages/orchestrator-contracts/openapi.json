@@ -4584,6 +4584,76 @@
       }
     },
     "/api/v1/devices/external/{id}/trust": {
+      "post": {
+        "operationId": "ExternalAndroidDevicesController_remember",
+        "parameters": [
+          {
+            "name": "x-rebroid-device-use",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-enroll",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-admin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-user",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RememberExternalAndroidDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalAndroidDeviceDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "external-devices"
+        ]
+      },
       "delete": {
         "operationId": "ExternalAndroidDevicesController_forgetTrust",
         "parameters": [
@@ -15297,15 +15367,28 @@
             "type": "string",
             "writeOnly": true,
             "pattern": "^[0-9]{6}$"
-          },
-          "remember": {
-            "type": "boolean",
-            "description": "Skip verification on later connections to this device."
           }
         },
         "required": [
           "attemptId",
           "proof"
+        ]
+      },
+      "RememberExternalAndroidDeviceDto": {
+        "type": "object",
+        "properties": {
+          "attachmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The verified attachment whose device is remembered."
+          },
+          "unattendedConnect": {
+            "type": "boolean",
+            "description": "Also let workflows connect this device without a person present. Owner only."
+          }
+        },
+        "required": [
+          "attachmentId"
         ]
       },
       "ForgottenExternalDeviceDto": {
