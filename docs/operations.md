@@ -53,6 +53,10 @@ Slow or failing engine requests usually come from a full disk, an engine restart
 
 Check **Max APK size** in platform settings and the request body limit on any reverse proxy (at least 513 MiB for 512 MB APKs). The error shown in the console includes a request ID you can search for in the `web` and `orchestrator` logs.
 
+### APK uploads are slow
+
+The upload shows its speed while it runs. If it stays far below your upload bandwidth and the proxy is nginx or Nginx Proxy Manager with HTTP/2, raise `client_body_buffer_size` on the proxy. See [Reverse proxy](deployment.md#reverse-proxy).
+
 ## Backups
 
 Rebroid's state lives in Docker volumes. To back up, stop the stack and copy these volumes (their names are prefixed with the Compose project name, `deploy_` by default):
