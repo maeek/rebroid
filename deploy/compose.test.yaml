@@ -10,13 +10,14 @@ services:
       - orchestrator-test-keys:/app/workflow-secrets
       - orchestrator-test-uploads:/app/uploads
       - shared-test-secrets:/app/secrets
+      - firewall-agent-test-secrets:/app/firewall-agent-secrets
       - firewall-agent-test-run:/run/rebroid-firewall
 
   firewall-agent:
     image: rebroid/firewall-agent:test
     volumes:
       - firewall-agent-test-run:/run/rebroid-firewall
-      - shared-test-secrets:/app/secrets:ro
+      - firewall-agent-test-secrets:/app/secrets:ro
 
   web:
     image: rebroid/web:test
@@ -73,6 +74,7 @@ volumes:
   orchestrator-test-keys:
   orchestrator-test-uploads:
   firewall-agent-test-run:
+  firewall-agent-test-secrets:
   shared-test-secrets:
   web-test-data:
   external-adb-test-keys:

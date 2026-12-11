@@ -5,12 +5,23 @@ set -euo pipefail
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 input_dir="${1:-${script_dir}/docker-images}"
 
-container_engine="${CONTAINER_ENGINE_BIN:-${PODMAN_BIN:-}}"
+# CONTAINER_ENGINE_BIN and PODMAN_BIN are deprecated spellings.
+container_engine="${CONTAINER_ENGINE:-${CONTAINER_ENGINE_BIN:-${PODMAN_BIN:-}}}"
 if [[ -z "${container_engine}" ]]; then
   container_engine="$(command -v docker || command -v podman)" || {
     echo "Docker or Podman is required." >&2
     exit 1
   }
+fi
+
+image_exists() {
+  "${container_engine}" image inspect "$1" >/dev/null 2>&1
+}
+
+manifest="${input_dir}/images.txt"
+if [[ ! -f "${manifest}" ]]; then
+  echo "Missing ${manifest}. Export the images again with save-docker-images.sh." >&2
+  exit 1
 fi
 
 while read -r archive_name image_name; do
@@ -25,24 +36,15 @@ while read -r archive_name image_name; do
   echo "Loading ${archive_path}"
   "${container_engine}" image load --input "${archive_path}"
 
-  if [[ "${image_name}" == localhost/rebroid/gapps-patcher:latest ]] \
-    && ! "${container_engine}" image inspect "${image_name}" >/dev/null 2>&1 \
-    && "${container_engine}" image inspect rebroid/gapps-patcher:latest >/dev/null 2>&1; then
-    "${container_engine}" image tag rebroid/gapps-patcher:latest "${image_name}"
+  # Podman may drop the localhost/ registry prefix on load.
+  if ! image_exists "${image_name}" && image_exists "${image_name#localhost/}"; then
+    "${container_engine}" image tag "${image_name#localhost/}" "${image_name}"
   fi
 
-  if ! "${container_engine}" image inspect "${image_name}" >/dev/null 2>&1; then
+  if ! image_exists "${image_name}"; then
     echo "Loaded archive does not contain expected image: ${image_name}" >&2
     exit 1
   fi
-done <<'EOF'
-rebroid-orchestrator-local.tar localhost/rebroid/orchestrator:local
-rebroid-web-local.tar localhost/rebroid/web:local
-rebroid-edge-local.tar localhost/rebroid/edge:local
-rebroid-display-sidecar-local.tar localhost/rebroid/display-sidecar:local
-rebroid-ocr-sidecar-local.tar localhost/rebroid/ocr-sidecar:local
-rebroid-firewall-agent-local.tar localhost/rebroid/firewall-agent:local
-rebroid-gapps-patcher-latest.tar localhost/rebroid/gapps-patcher:latest
-EOF
+done < "${manifest}"
 
 echo "Loaded and verified Rebroid images from ${input_dir}"

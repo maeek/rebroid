@@ -18,6 +18,7 @@ services:
       - orchestrator-keys:/app/workflow-secrets
       - orchestrator-uploads:/app/uploads
       - shared-secrets:/app/secrets
+      - firewall-agent-secrets:/app/firewall-agent-secrets
       - firewall-agent-run:/run/rebroid-firewall
     networks: [platform, external-adb]
 
@@ -30,9 +31,11 @@ services:
     restart: unless-stopped
     cap_add:
       - NET_ADMIN
+    # Reads only the orchestrator's copy of the shared service secret, not the
+    # broker or display secrets in shared-secrets.
     volumes:
       - firewall-agent-run:/run/rebroid-firewall
-      - shared-secrets:/app/secrets:ro
+      - firewall-agent-secrets:/app/secrets:ro
 
   web:
     platform: linux/amd64
@@ -148,6 +151,7 @@ volumes:
   orchestrator-data:
   orchestrator-keys:
   firewall-agent-run:
+  firewall-agent-secrets:
   orchestrator-uploads:
   shared-secrets:
   web-data:

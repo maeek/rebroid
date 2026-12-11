@@ -42,6 +42,12 @@ USB overlay (`compose.usb.yaml`):
 | `EXTERNAL_ADB_USB_GID`    | `1000`         | Group that can read and write the Android USB device nodes.                |
 | `EXTERNAL_ADB_USB_SOURCE` | `/dev/bus/usb` | Host USB device directory.                                                 |
 
+Host scripts (image archives, state reset, tests):
+
+| Variable           | Default                 | Purpose                                                                                               |
+| ------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| `CONTAINER_ENGINE` | `docker`, else `podman` | Engine binary the scripts run. `CONTAINER_ENGINE_BIN` and `PODMAN_BIN` still work but are deprecated. |
+
 ## Service variables
 
 Anything else is set on a single service through a Compose override file. Create, for example, `deploy/compose.local.yaml`:

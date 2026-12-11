@@ -105,7 +105,17 @@ pnpm check
 
 `pnpm check` runs formatting, lint, type checks, tests, API contract drift, dependency boundaries, package rules, dead code detection and production builds.
 
-`pnpm test:backend-services` runs the OCR tests, Compose wiring checks and the Google Play worker fixture. It needs the [OCR test dependencies](apps/ocr-sidecar/README.md#development) and a Compose version that supports `volume.subpath` and `!override`. `CONTAINER_ENGINE` selects the engine binary and `OCR_TEST_PYTHON` the Python interpreter.
+`pnpm test:backend-services` runs the OCR tests, Compose wiring checks and the Google Play worker fixture; CI runs it as a separate job. It needs the [OCR test dependencies](apps/ocr-sidecar/README.md#development) and a Compose version that supports `volume.subpath` and `!override`. `CONTAINER_ENGINE` selects the engine binary for these and the reset scripts, and `OCR_TEST_PYTHON` the Python interpreter.
+
+The web end-to-end suite runs Playwright against a production server on port 3001. The skeleton contract route it tests is compiled only into builds made with `ENABLE_SKELETON_CONTRACT_ROUTE=1`, so build that way first, and do not reuse the build for a release:
+
+```bash
+ENABLE_SKELETON_CONTRACT_ROUTE=1 pnpm --filter rebroid-web build
+pnpm --filter rebroid-web exec playwright install chromium   # once
+pnpm --filter rebroid-web test:e2e
+```
+
+Playwright starts `next start` itself, or reuses a server already listening on port 3001 outside CI.
 
 Changes to ADB or scrcpy startup and cleanup ordering need a [manual ReDroid run](apps/display-sidecar/README.md#protected-scrcpy-lifecycle). Changes to the Google Play builder need `pnpm test:gapps-patcher` and a manual build of each affected Android version.
 
@@ -140,7 +150,7 @@ git tag -a v0.1.0 -m 'Rebroid v0.1.0'
 git push origin refs/tags/v0.1.0
 ```
 
-The [publish workflow](.github/workflows/publish-images.yml) builds the seven `linux/amd64` images with [Bake](deploy/docker-bake.hcl) and pushes them to `ghcr.io/maeek/rebroid/` with the tag. Prerelease tags such as `v0.1.0-rc.1` work too. After the first publish, make each package public in its GitHub settings.
+The [publish workflow](.github/workflows/publish-images.yml) builds the seven `linux/amd64` images with [Bake](deploy/docker-bake.hcl) and pushes them to `ghcr.io/maeek/rebroid/` with the tag. Prerelease tags such as `v0.1.0-rc.1` work too. The Bake matrix is the one image list: `deploy/save-docker-images.sh` builds the same images with local tags through `deploy/image-builds.mjs`, which reads each build from Compose, so it works with Docker or Podman, and `pnpm test:compose` checks it against Compose. After the first publish, make each package public in its GitHub settings.
 
 ## Pull requests and issues
 

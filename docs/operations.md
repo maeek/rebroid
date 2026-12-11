@@ -61,14 +61,15 @@ The upload shows its speed while it runs. If it stays far below your upload band
 
 Rebroid's state lives in Docker volumes. To back up, stop the stack and copy these volumes (their names are prefixed with the Compose project name, `deploy_` by default):
 
-| Volume                 | Contents                                                     |
-| ---------------------- | ------------------------------------------------------------ |
-| `web-data`             | Accounts, sessions, MFA key, device icons, TLS certificate.  |
-| `orchestrator-data`    | Devices, workflows, run history, settings.                   |
-| `orchestrator-keys`    | Keyring for workflow secrets and webhook URLs.               |
-| `orchestrator-uploads` | Uploaded APKs.                                               |
-| `shared-secrets`       | Internal service secrets.                                    |
-| `external-adb-keys`    | The broker's ADB identity, trusted by your external devices. |
+| Volume                   | Contents                                                     |
+| ------------------------ | ------------------------------------------------------------ |
+| `web-data`               | Accounts, sessions, MFA key, device icons, TLS certificate.  |
+| `orchestrator-data`      | Devices, workflows, run history, settings.                   |
+| `orchestrator-keys`      | Keyring for workflow secrets and webhook URLs.               |
+| `orchestrator-uploads`   | Uploaded APKs.                                               |
+| `shared-secrets`         | Internal service secrets.                                    |
+| `firewall-agent-secrets` | The firewall agent's copy of its service secret.             |
+| `external-adb-keys`      | The broker's ADB identity, trusted by your external devices. |
 
 Android profile data is stored in separate volumes created per device and profile, named `rebroid-data-<short ID>-<profile>`, where the short ID is the first 12 characters of the device ID. Renaming a device keeps its volumes. To list a device's volumes, filter by its full ID: `docker volume ls --filter label=com.rebroid.application-id=<device ID>`. Back up `web-data`, `orchestrator-data` and `orchestrator-keys` together; they reference each other.
 
@@ -76,7 +77,7 @@ Android profile data is stored in separate volumes created per device and profil
 
 While Rebroid is in pre-release, databases are created with the current schema on first start and are **not migrated** between versions. If a new version refuses to start with an unsupported schema error, back up and reset the affected state.
 
-The reset scripts need Node.js on the host. They run as a dry run first; review the list, then repeat with `--execute`. They find Compose volumes by name and Rebroid-managed resources by label, so check the dry run carefully on a host with more than one deployment. If you run release images, set `RESET_HELPER_IMAGE` to your orchestrator image, for example `ghcr.io/maeek/rebroid/orchestrator:v0.1.0`.
+The reset scripts need Node.js on the host and use `docker`, or `podman` when Docker is missing; set `CONTAINER_ENGINE` to choose. They run as a dry run first; review the list, then repeat with `--execute`. They find Compose volumes by name and Rebroid-managed resources by label, so check the dry run carefully on a host with more than one deployment. If you run release images, set `RESET_HELPER_IMAGE` to your orchestrator image, for example `ghcr.io/maeek/rebroid/orchestrator:v0.1.0`.
 
 ### Orchestrator reset
 

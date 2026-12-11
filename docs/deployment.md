@@ -238,7 +238,7 @@ While Rebroid is in pre-release, a release can change the database schema withou
 
 ### Offline hosts
 
-[deploy/save-docker-images.sh](../deploy/save-docker-images.sh) builds and exports the Rebroid images to archives, and [deploy/load-docker-images.sh](../deploy/load-docker-images.sh) loads them on the target host. Both accept an optional archive directory and honour `CONTAINER_ENGINE_BIN`. Then start without building:
+[deploy/save-docker-images.sh](../deploy/save-docker-images.sh) builds the Rebroid images with Docker or Podman and exports them to archives with an `images.txt` list. [deploy/load-docker-images.sh](../deploy/load-docker-images.sh) loads that list on the target host with Docker or Podman. Both accept an optional archive directory and honour `CONTAINER_ENGINE`. Export archives made by older versions again. Then start without building:
 
 ```bash
 docker compose -f deploy/compose.yaml up -d --no-build --pull never
