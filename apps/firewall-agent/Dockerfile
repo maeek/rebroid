@@ -1,6 +1,7 @@
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS builder
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS builder
 WORKDIR /workspace
-RUN corepack enable
+# Node.js 25 and later no longer bundle Corepack.
+RUN npm install --global corepack@0.37.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/firewall-agent/package.json apps/firewall-agent/package.json
 COPY packages/core/package.json packages/core/package.json
@@ -13,7 +14,7 @@ COPY apps/firewall-agent/src /workspace/apps/firewall-agent/src
 WORKDIR /workspace/apps/firewall-agent
 RUN pnpm build
 
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 RUN apk add --no-cache iptables ip6tables nftables curl
 WORKDIR /app
 COPY --from=builder /out/node_modules ./node_modules
