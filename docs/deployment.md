@@ -9,7 +9,7 @@ Rebroid ships as a Docker Compose stack for a single Linux host. For settings no
 - Docker Compose 2.24.4 or later.
 - Android binder support and the iptables filter modules in the kernel. See [ReDroid host checks](#redroid-host-checks).
 - A host firewall Rebroid can manage: Docker's `DOCKER-USER` chain (iptables), nftables, or Podman with Netavark.
-- Internet access for image pulls or builds, Android images and OCR models.
+- Internet access for image pulls or builds, Android images and OCR models. OCR models (about 40 MB) download from Hugging Face on first start, with Baidu AI Studio, ModelScope and Baidu BOS as fallbacks.
 - For Google Play images: at least 10 GB free disk and 3 GB (4 GB recommended) of memory available to Docker.
 
 Rebroid starts privileged Android containers and controls the container engine through its socket. Treat administrator access to Rebroid as root access to the host.

@@ -38,9 +38,10 @@ UI work in `apps/web` follows [`apps/web/DESIGN.md`](apps/web/DESIGN.md) for tok
 
 ## Local development
 
-You need Node.js 24 (24.9 or later) with pnpm through Corepack. The display sidecar's WebRTC bridge needs Go, and running real Android containers needs a native Linux host with a rootful engine and binder support. UI and API work runs on macOS too.
+You need Node.js 26 (26.15 or later) with pnpm through Corepack, which Node.js no longer bundles. The display sidecar's WebRTC bridge needs Go, and running real Android containers needs a native Linux host with a rootful engine and binder support. UI and API work runs on macOS too.
 
 ```bash
+npm install --global corepack
 corepack enable
 pnpm install
 ```
@@ -103,7 +104,7 @@ pnpm turbo run test --filter=@rebroid/core
 pnpm check
 ```
 
-`pnpm check` runs formatting, lint, type checks, tests, API contract drift, dependency boundaries, package rules, dead code detection and production builds.
+`pnpm check` runs formatting, lint, type checks, tests, API contract drift, dependency boundaries, package rules, dead code detection and production builds. `pnpm check:static` runs everything except the tests and builds. CI runs the same steps as parallel jobs: the static checks, the web tests, the other workspace tests and the builds, with a `check` job that passes only when all of them do.
 
 `pnpm test:backend-services` runs the OCR tests, Compose wiring checks and the Google Play worker fixture; CI runs it as a separate job. It needs the [OCR test dependencies](apps/ocr-sidecar/README.md#development) and a Compose version that supports `volume.subpath` and `!override`. `CONTAINER_ENGINE` selects the engine binary for these and the reset scripts, and `OCR_TEST_PYTHON` the Python interpreter.
 
@@ -136,10 +137,12 @@ Manage dependencies from the root workspace with the shared catalog in `pnpm-wor
 
 | Area       | Coordination required                                                  |
 | ---------- | ---------------------------------------------------------------------- |
-| Node types | Keep `@types/node` on 24.x until the runtime and images move together. |
+| Node types | Keep `@types/node` on 26.x until the runtime and images move together. |
 | TypeScript | Upgrade the compiler and all consumers together.                       |
 | Web ESLint | Confirm plugin and config compatibility first.                         |
 | NestJS     | Align runtime, testing and adapter packages and the root overrides.    |
+
+Dependabot does not track scrcpy. The [scrcpy update workflow](.github/workflows/scrcpy-update.yml) looks for a new stable release every week, or on demand for a given version. It builds the display sidecar with that release, runs [`scrcpy-smoke.mjs`](apps/display-sidecar/scripts/scrcpy-smoke.mjs) against ReDroid 13 and 16, and opens a `deps/scrcpy-v<version>` pull request only if both pass. The pull request lists upstream protocol changes and still needs the [manual ReDroid verification](apps/display-sidecar/README.md#manual-verification) before merging. Opening it requires **Allow GitHub Actions to create and approve pull requests** in the repository's Actions settings. To update by hand, run `node apps/display-sidecar/scripts/scrcpy-release.mjs apply <version> <sha256>`.
 
 ## Releases
 
