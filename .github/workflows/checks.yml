@@ -204,3 +204,30 @@ jobs:
         env:
           OCR_TEST_PYTHON: python
         run: pnpm test:backend-services
+
+  # Builds the three release images (app, display-sidecar, ocr-sidecar) from
+  # the same bake group the publish workflow pushes, without pushing them, so a
+  # broken image fails here before a release tag publishes anything.
+  release-images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    concurrency:
+      group: checks-release-images-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The runner is discarded after the job, so skip removing the builder.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
+
+      - name: Build the release images
+        env:
+          BUILDX_BAKE_FILE_RELATIVE_PATHS: "1"
+          REBROID_IMAGE_TAG: v0.0.0-check
+        run: docker buildx bake --file deploy/compose.yaml --file deploy/docker-bake.hcl --set '*.output=type=cacheonly' release

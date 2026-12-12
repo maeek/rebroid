@@ -162,7 +162,7 @@ git tag -a v0.1.0 -m 'Rebroid v0.1.0'
 git push origin refs/tags/v0.1.0
 ```
 
-The [publish workflow](.github/workflows/publish-images.yml) builds the three `linux/amd64` images (`app`, `display-sidecar`, `ocr-sidecar`) with [Bake](deploy/docker-bake.hcl) and pushes them to `ghcr.io/maeek/rebroid/` with the tag. Prerelease tags such as `v0.1.0-rc.1` work too. The Bake matrix is the one image list: `deploy/save-docker-images.sh` builds the same images with local tags through `deploy/image-builds.mjs`, which reads each build from Compose, so it works with Docker or Podman, and `pnpm test:compose` checks it against Compose. After the first publish, make each package public in its GitHub settings. Releases before v0.6.0 published seven images; their packages and tags were deleted with v0.6.0.
+The [publish workflow](.github/workflows/publish-images.yml) builds the three `linux/amd64` images (`app`, `display-sidecar`, `ocr-sidecar`) with [Bake](deploy/docker-bake.hcl) and pushes them to `ghcr.io/maeek/rebroid/` with the tag. Prerelease tags such as `v0.1.0-rc.1` work too. Checks builds the same three images without pushing them on every pull request, push to `main` and release tag, and the publish job waits for it. The Bake matrix is the one image list: `deploy/save-docker-images.sh` builds the same images with local tags through `deploy/image-builds.mjs`, which reads each build from Compose, so it works with Docker or Podman, and `pnpm test:compose` checks it against Compose. After the first publish, make each package public in its GitHub settings. Releases before v0.6.0 published seven images; their packages and tags were deleted with v0.6.0.
 
 ## Pull requests and issues
 
