@@ -1,9 +1,15 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS builder
+# The scrcpy release supplies the Android server and adb. The sidecar passes
+# this version to the server, which refuses any other. Update the version and
+# the archive checksum below with scripts/scrcpy-release.mjs.
+ARG SCRCPY_VERSION=5.0.1
+
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS builder
 
 WORKDIR /workspace
-RUN corepack enable
+# Node.js 25 and later no longer bundle Corepack.
+RUN npm install --global corepack@0.37.0 && corepack enable
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/display-sidecar/package.json apps/display-sidecar/package.json
@@ -19,7 +25,7 @@ COPY apps/display-sidecar/scripts ./scripts
 COPY apps/display-sidecar/src ./src
 RUN pnpm build
 
-FROM golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS webrtc-bridge
+FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS webrtc-bridge
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends libopus-dev \
@@ -40,7 +46,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     -o /out/rebroid-opus-encoder ./cmd/opus-encoder \
   && /out/rebroid-opus-encoder < /dev/null
 
-FROM docker.io/library/eclipse-temurin:21-jdk-jammy@sha256:d8f38a1b0dd10ea48bfdd161614157d29ef6154ca86371446dcd54cadcda8faf AS android-input
+FROM docker.io/library/eclipse-temurin:25-jdk-jammy@sha256:43d6f1775a0660b561c1c42edfdf8538a89672a040961acb3730c3ccc53c53de AS android-input
 
 ENV ANDROID_HOME=/opt/android-sdk
 ADD --checksum=sha256:0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0 https://dl.google.com/android/repository/platform-35_r02.zip /tmp/platform.zip
@@ -53,18 +59,18 @@ WORKDIR /src/android-input
 COPY apps/display-sidecar/android-input/FocusedTextInput.java apps/display-sidecar/android-input/build.sh ./
 RUN sh build.sh
 
-FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS scrcpy-server
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS scrcpy-server
 
-# Keep the version in step with SCRCPY_VERSION in the runtime stage.
+ARG SCRCPY_VERSION
 ADD --checksum=sha256:9f969d30cc574816077edecda65719c1c70b0aee1df1ba5fa00779ac07b8fd6e \
-  https://github.com/Genymobile/scrcpy/releases/download/v5.0.1/scrcpy-linux-x86_64-v5.0.1.tar.gz /tmp/scrcpy.tar.gz
+  https://github.com/Genymobile/scrcpy/releases/download/v${SCRCPY_VERSION}/scrcpy-linux-x86_64-v${SCRCPY_VERSION}.tar.gz /tmp/scrcpy.tar.gz
 RUN mkdir -p /tmp/scrcpy \
   && tar -xzf /tmp/scrcpy.tar.gz -C /tmp/scrcpy --strip-components=1 \
   && test -f /tmp/scrcpy/scrcpy-server
 
-FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS runtime
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS runtime
 
-ARG SCRCPY_VERSION=5.0.1
+ARG SCRCPY_VERSION
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \

@@ -39,7 +39,8 @@ export function requestAdb(
       else finish(new Error("ADB server closed the request."));
     });
     socket.on("data", (part) => {
-      buffer = Buffer.concat([buffer, part]);
+      // No encoding is set, so chunks arrive as buffers.
+      buffer = Buffer.concat([buffer, Buffer.from(part)]);
       if (buffer.length > 65_536)
         return finish(new Error("ADB response exceeded its limit."));
       if (!reading) {

@@ -54,7 +54,7 @@ test(
       server.on("connection", (socket) => {
         let input = Buffer.alloc(0);
         socket.on("data", (chunk) => {
-          input = Buffer.concat([input, chunk]);
+          input = Buffer.concat([input, Buffer.from(chunk)]);
           if (input[16] === 1 && input.length >= expected.length + 17) {
             resolve(input.subarray(17));
           }
