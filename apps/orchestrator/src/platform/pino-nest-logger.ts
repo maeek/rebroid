@@ -25,10 +25,21 @@ export class PinoNestLogger extends ConsoleLogger {
       context,
       logLevel,
       errorStack,
-    }: { context: string; logLevel: LogLevel; errorStack?: unknown },
+      params,
+    }: {
+      context: string;
+      logLevel: LogLevel;
+      errorStack?: unknown;
+      params?: Record<string, unknown>;
+    },
   ) {
     const write = this.logger[pinoLevels[logLevel]].bind(this.logger);
-    const metadata = { context: context || undefined, stack: errorStack };
+    // Nest 12 passes plain objects after the message as structured params.
+    const metadata = {
+      ...params,
+      context: context || undefined,
+      stack: errorStack,
+    };
     if (typeof message === 'string') {
       write(metadata, message);
     } else if (message instanceof Error) {

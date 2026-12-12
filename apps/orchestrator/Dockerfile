@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS base
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS base
 WORKDIR /workspace
-RUN corepack enable
+# Node.js 25 and later no longer bundle Corepack.
+RUN npm install --global corepack@0.37.0 && corepack enable
 
 FROM base AS deps
 RUN apk add --no-cache --virtual .build-deps python3 make g++
@@ -21,7 +22,7 @@ COPY apps/orchestrator /workspace/apps/orchestrator
 WORKDIR /workspace/apps/orchestrator
 RUN pnpm build
 
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS runner
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /out/node_modules ./node_modules
