@@ -44,16 +44,29 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
 
-      - name: Build and push the release images
-        env:
-          BUILDX_BAKE_FILE_RELATIVE_PATHS: "1"
+      - name: Name the release images
         run: |
           if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ || ${#GITHUB_REF_NAME} -gt 128 ]]; then
             echo '::error::Use a release tag like v1.2.3 or v1.2.3-rc.1, up to 128 characters.'
             exit 1
           fi
           repository=$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
-          export REBROID_IMAGE_PREFIX="ghcr.io/$repository"
-          export REBROID_IMAGE_TAG="$GITHUB_REF_NAME"
-          export REBROID_SOURCE_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
-          docker buildx bake --file deploy/compose.yaml --file deploy/docker-bake.hcl --push release
+          {
+            echo "REBROID_IMAGE_PREFIX=ghcr.io/$repository"
+            echo "REBROID_IMAGE_TAG=$GITHUB_REF_NAME"
+            echo "REBROID_SOURCE_URL=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          } >> "$GITHUB_ENV"
+
+      # Checks built every layer for this tag and saved it to the cache.
+      - name: Build and push the release images
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        env:
+          BUILDX_BAKE_FILE_RELATIVE_PATHS: "1"
+          REBROID_BUILD_CACHE: read
+        with:
+          source: .
+          files: |
+            deploy/compose.yaml
+            deploy/docker-bake.hcl
+          targets: release
+          push: true

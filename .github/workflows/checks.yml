@@ -202,14 +202,19 @@ jobs:
         run: pnpm test:backend-services
 
   # Builds the three release images (app, display-sidecar, ocr-sidecar) from
-  # the same bake group the publish workflow pushes, without pushing them, so a
-  # broken image fails here before a release tag publishes anything.
+  # the same bake group the publish workflow pushes, then starts the stack from
+  # them, so a broken image fails here before a release tag publishes anything.
+  # Layers come from the GitHub Actions cache; pull requests only read it, and
+  # the publish job reads what this job saved for the tag.
   release-images:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     concurrency:
       group: checks-release-images-${{ github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+    env:
+      BUILDX_BAKE_FILE_RELATIVE_PATHS: "1"
+      REBROID_BUILD_CACHE: ${{ github.event_name == 'pull_request' && 'read' || 'write' }}
     steps:
       - name: Check out the commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -222,8 +227,64 @@ jobs:
         with:
           cleanup: false
 
+      # Keyed by the web build's inputs: an exact hit means the web layers are
+      # cached too, so nothing new is saved.
+      - name: Key the web build cache
+        id: web-cache
+        run: echo "key=web-next-cache-${{ hashFiles('apps/web/**', 'packages/core/**', 'packages/orchestrator-contracts/**', 'pnpm-lock.yaml') }}" >> "$GITHUB_OUTPUT"
+
+      # webpack's persistent cache for `next build`, which layer caching cannot
+      # keep. Saved after the job from what the build left in its cache mount.
+      - name: Restore the web build cache
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: web-next-cache
+          key: ${{ steps.web-cache.outputs.key }}
+          restore-keys: web-next-cache-
+
+      - name: Restore and save the web build cache
+        if: ${{ github.event_name != 'pull_request' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: web-next-cache
+          key: ${{ steps.web-cache.outputs.key }}
+          restore-keys: web-next-cache-
+
+      - name: Move the web build cache into BuildKit
+        uses: reproducible-containers/buildkit-cache-dance@5422eac04292c961a382e0f584ea0f03ad9da723 # v3.4.0
+        with:
+          cache-map: |
+            { "web-next-cache": "/workspace/apps/web/.next/cache" }
+          skip-extraction: ${{ github.event_name == 'pull_request' }}
+
+      # Untagged release names are latest, which compose.yaml runs. The app and
+      # display images are loaded for the stack test; ocr-sidecar is only built.
       - name: Build the release images
-        env:
-          BUILDX_BAKE_FILE_RELATIVE_PATHS: "1"
-          REBROID_IMAGE_TAG: v0.0.0-check
-        run: docker buildx bake --file deploy/compose.yaml --file deploy/docker-bake.hcl --set '*.output=type=cacheonly' release
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: |
+            deploy/compose.yaml
+            deploy/docker-bake.hcl
+          targets: release
+          set: |
+            image-ocr-sidecar.output=type=cacheonly
+            image-app.output=type=docker
+            image-display-sidecar.output=type=docker
+
+      # Everything but OCR and Android devices, which the runner cannot host.
+      - name: Start the stack from the built images
+        working-directory: deploy
+        run: |
+          docker compose up --detach --no-build --pull never --wait --wait-timeout 300 \
+            rebroid display-sidecar firewall-agent external-adb
+          curl --fail --silent --show-error --insecure --output /dev/null https://localhost:3443/edge-health
+          curl --fail --silent --show-error --insecure --output /dev/null https://localhost:3443/login
+
+      - name: Show the stack's state and logs
+        if: ${{ failure() }}
+        working-directory: deploy
+        run: |
+          docker compose ps --all
+          docker compose logs --no-color --tail 200

@@ -23,6 +23,12 @@ variable "REBROID_PLATFORM" {
   default = "linux/amd64"
 }
 
+# The GitHub Actions layer cache, set by CI: "read" restores layers from it,
+# "write" also saves every stage's layers. Empty builds without it.
+variable "REBROID_BUILD_CACHE" {
+  default = ""
+}
+
 group "release" {
   targets = ["images"]
 }
@@ -47,4 +53,6 @@ target "images" {
   labels = {
     "org.opencontainers.image.source" = REBROID_SOURCE_URL
   }
+  cache-from = notequal("", REBROID_BUILD_CACHE) ? ["type=gha,scope=image-${image}"] : []
+  cache-to   = equal("write", REBROID_BUILD_CACHE) ? ["type=gha,scope=image-${image},mode=max,ignore-error=true"] : []
 }
