@@ -3,11 +3,12 @@
   "private": true,
   "packageManager": "pnpm@10.34.9",
   "engines": {
-    "node": ">=24.9 <25"
+    "node": ">=26.15 <27"
   },
   "scripts": {
     "build": "turbo run build",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm openapi:check && pnpm boundaries && pnpm packages:check && pnpm deadcode && pnpm build",
+    "check": "pnpm check:static && pnpm test && pnpm build",
+    "check:static": "turbo run format:check lint typecheck && pnpm openapi:check && pnpm boundaries && pnpm packages:check && pnpm deadcode",
     "deadcode": "knip",
     "deadcode:packages": "knip --workspace 'packages/*'",
     "dev": "turbo run dev --parallel",
@@ -37,10 +38,10 @@
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
-    "dependency-cruiser": "^18.9.0",
-    "knip": "^6.50.0",
+    "dependency-cruiser": "^18.9.1",
+    "knip": "^6.55.0",
     "openapi-typescript": "^7.13.0",
-    "turbo": "^2.11.13",
+    "turbo": "^2.11.14",
     "typescript": "catalog:",
     "yaml": "catalog:"
   },
@@ -52,7 +53,7 @@
       "@nestjs/schedule>cron": "4.4.2",
       "js-yaml@4": "4.3.2",
       "dockerode>protobufjs": "^7.6.3",
-      "monaco-editor>dompurify": "^3.4.17",
+      "monaco-editor>dompurify": "^3.5.1",
       "next-auth>uuid": "^11.1.1",
       "next>postcss": "^8.5.23",
       "fastify": "catalog:",
@@ -72,7 +73,7 @@
       "brace-expansion@2": "2.1.8",
       "cross-spawn@7": "7.1.2",
       "terser@5": "5.51.4",
-      "vite@8": "8.4.1"
+      "vite@8": "8.4.2"
     }
   }
 }

@@ -2,7 +2,7 @@
 
 ## Development and verification
 
-- Prefix shell commands with `rtk` when it is installed. Use Node.js 24 and pnpm through Corepack.
+- Prefix shell commands with `rtk` when it is installed. Use Node.js 26 and pnpm through Corepack.
 - Run the owning workspace's check for a local change. Use `pnpm check` from the root for cross-app changes. Report any relevant checks you could not run.
 - Follow [Contributing](CONTRIBUTING.md) for architecture, local setup, API contract generation and dependency updates. Use the root workspace and shared catalog for dependency changes.
 - During prerelease, edit the initial SQLite schemas directly instead of adding migrations.

@@ -1,0 +1,70 @@
+name: Set up the pnpm workspace
+description: >-
+  Installs Node.js 26 and pnpm, installs the workspace from the cached pnpm
+  store and restores this job's Turbo task results. Pair it with
+  save-turbo-cache at the end of the job.
+
+inputs:
+  turbo-scope:
+    description: Name of this job's Turbo cache. Each job needs its own.
+    required: true
+  save-pnpm-store:
+    description: Save the pnpm store when it was not restored exactly. Enable it in one job only.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 26
+
+    - name: Enable pnpm through Corepack
+      id: pnpm
+      shell: bash
+      env:
+        COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      run: |
+        npm install --global corepack@0.37.0
+        corepack enable
+        echo "store=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the pnpm store
+      id: store
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.pnpm.outputs.store }}
+        key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: |
+          pnpm-store-${{ runner.os }}-
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Drop unused packages from the pnpm store
+      if: ${{ inputs.save-pnpm-store == 'true' && steps.store.outputs.cache-hit != 'true' }}
+      shell: bash
+      run: pnpm store prune
+
+    - name: Save the pnpm store
+      if: ${{ inputs.save-pnpm-store == 'true' && steps.store.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.pnpm.outputs.store }}
+        key: ${{ steps.store.outputs.cache-primary-key }}
+
+    # Turbo replays unchanged tasks from this job's most recent results. The
+    # run summaries let save-turbo-cache keep only the results this run used.
+    - name: Restore Turbo task results
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .turbo/cache
+        key: turbo-${{ runner.os }}-${{ inputs.turbo-scope }}-${{ github.sha }}
+        restore-keys: |
+          turbo-${{ runner.os }}-${{ inputs.turbo-scope }}-
+
+    - name: Record Turbo run summaries
+      shell: bash
+      run: echo "TURBO_RUN_SUMMARY=true" >> "$GITHUB_ENV"

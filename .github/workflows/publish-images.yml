@@ -20,6 +20,7 @@ jobs:
     needs: checks
     if: ${{ !github.event.deleted }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write
@@ -31,8 +32,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # The runner is discarded after the job, so skip removing the builder
+      # (about 40 seconds).
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
 
       - name: Log in to GHCR
         env:

@@ -28,9 +28,9 @@ updates:
         patterns:
           - "*"
     ignore:
-      # Keep declarations aligned with the Node 24 deployment runtime.
+      # Keep declarations aligned with the Node 26 deployment runtime.
       - dependency-name: "@types/node"
-        versions: [">=25"]
+        versions: [">=27"]
       # Upgrade the shared compiler and its consumers together.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
@@ -42,7 +42,10 @@ updates:
         update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     # Actions are pinned by commit SHA; Dependabot updates the SHA and comment.
-    directory: /
+    # The workflows and the local composite actions they use.
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -73,9 +76,9 @@ updates:
         patterns:
           - "*"
     ignore:
-      # Keep the Node images on the Node 24 deployment runtime.
+      # Keep the Node images on the Node 26 deployment runtime.
       - dependency-name: node
-        versions: [">=25"]
+        versions: [">=27"]
   - package-ecosystem: gomod
     # The display sidecar's WebRTC bridge and audio encoder.
     directory: /apps/display-sidecar/webrtc-bridge
@@ -106,3 +109,12 @@ updates:
         applies-to: security-updates
         patterns:
           - "*"
+    ignore:
+      # PP-OCR detection fails on CPU with oneDNN in Paddle 3.3 (PaddlePaddle/Paddle#77340).
+      - dependency-name: paddlepaddle
+        versions: [">=3.3"]
+      # PaddleX 3.8 pins OpenCV 4.10.0.84 and requires numpy below 2.4. Move them with PaddleOCR.
+      - dependency-name: opencv-contrib-python-headless
+        versions: [">=4.10.1"]
+      - dependency-name: numpy
+        versions: [">=2.4"]

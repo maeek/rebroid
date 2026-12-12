@@ -1,0 +1,427 @@
+name: scrcpy update
+
+# Finds a new stable scrcpy release, runs the display sidecar with it against
+# real ReDroid devices, and only then opens a pull request that bumps it. The
+# pull request still needs the manual ReDroid verification before merging.
+
+on:
+  schedule:
+    # Tuesdays at 03:23 UTC, outside peak runner hours.
+    - cron: "23 3 * * 2"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable scrcpy version to test, such as 5.1. Empty means the latest release.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scrcpy-update
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  SCRCPY_REPOSITORY: Genymobile/scrcpy
+  RELEASE_SCRIPT: apps/display-sidecar/scripts/scrcpy-release.mjs
+
+jobs:
+  detect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      update: ${{ steps.decide.outputs.update }}
+      current: ${{ steps.decide.outputs.current }}
+      version: ${{ steps.decide.outputs.version }}
+      sha256: ${{ steps.decide.outputs.sha256 }}
+      sources: ${{ steps.decide.outputs.sources }}
+      release_url: ${{ steps.decide.outputs.release_url }}
+      branch: ${{ steps.decide.outputs.branch }}
+      major: ${{ steps.decide.outputs.major }}
+      protocol_changed: ${{ steps.protocol.outputs.changed }}
+      protocol_report: ${{ steps.protocol.outputs.report }}
+    steps:
+      - name: Check out the bundled scrcpy version
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/display-sidecar/Dockerfile
+            apps/display-sidecar/scripts/scrcpy-release.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Find the release to test
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          current=$(node "$RELEASE_SCRIPT" current | jq -r .version)
+          if [[ -n "$REQUESTED_VERSION" ]]; then
+            if [[ ! "$REQUESTED_VERSION" =~ ^v?[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+              echo "::error::Use a stable scrcpy version such as 5.1."
+              exit 1
+            fi
+            gh api "repos/$SCRCPY_REPOSITORY/releases/tags/v${REQUESTED_VERSION#v}" > "$RUNNER_TEMP/release.json"
+          else
+            # The latest release is never a draft or prerelease.
+            gh api "repos/$SCRCPY_REPOSITORY/releases/latest" > "$RUNNER_TEMP/release.json"
+          fi
+          tag=$(jq -r .tag_name "$RUNNER_TEMP/release.json")
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "::error::Unexpected scrcpy release tag."
+            exit 1
+          fi
+
+          # The resolver needs two matching checksums: GitHub's asset digest
+          # and the release's SHA256SUMS.txt (or the release notes).
+          sums=()
+          if gh release download "$tag" --repo "$SCRCPY_REPOSITORY" --pattern SHA256SUMS.txt --dir "$RUNNER_TEMP" --clobber; then
+            sums=("$RUNNER_TEMP/SHA256SUMS.txt")
+          fi
+          node "$RELEASE_SCRIPT" resolve "$RUNNER_TEMP/release.json" "${sums[@]}" > "$RUNNER_TEMP/resolved.json"
+
+          version=$(jq -r .version "$RUNNER_TEMP/resolved.json")
+          branch="deps/scrcpy-v$version"
+          # A scheduled run also skips versions whose pull request was closed.
+          pr_state=$([[ "$EVENT_NAME" == schedule ]] && echo all || echo open)
+          update=false
+          if [[ $(node "$RELEASE_SCRIPT" is-newer "$version" "$current" | jq -r .newer) != true ]]; then
+            reason="scrcpy $version is not newer than the bundled $current."
+          elif gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --silent 2>/dev/null; then
+            reason="Branch $branch already exists."
+          elif [[ -n $(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state "$pr_state" --json number --jq '.[].number') ]]; then
+            reason="A pull request for $branch already exists."
+          else
+            update=true
+            reason="scrcpy $version is newer than the bundled $current."
+          fi
+          echo "$reason" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          {
+            echo "update=$update"
+            echo "current=$current"
+            echo "version=$version"
+            echo "branch=$branch"
+            echo "major=$([[ "${version%%.*}" != "${current%%.*}" ]] && echo true || echo false)"
+            jq -r '"sha256=\(.sha256)", "sources=\(.sources | map({assetDigest: "the GitHub asset digest", sha256sums: "SHA256SUMS.txt", releaseNotes: "the release notes"}[.]) | join(" and "))", "release_url=\(.releaseUrl)"' "$RUNNER_TEMP/resolved.json"
+          } >> "$GITHUB_OUTPUT"
+
+      # Lists changes to the upstream files that define the server options,
+      # socket and stream headers, and control and device messages.
+      - name: Compare scrcpy protocol sources
+        id: protocol
+        if: steps.decide.outputs.update == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT: ${{ steps.decide.outputs.current }}
+          VERSION: ${{ steps.decide.outputs.version }}
+        run: |
+          compare="v$CURRENT...v$VERSION"
+          gh api "repos/$SCRCPY_REPOSITORY/compare/$compare" > "$RUNNER_TEMP/compare.json"
+          node "$RELEASE_SCRIPT" protocol-diff "$RUNNER_TEMP/compare.json" > "$RUNNER_TEMP/protocol.json"
+          changed=$(jq -r .changed "$RUNNER_TEMP/protocol.json")
+          link="[v$CURRENT...v$VERSION]($GITHUB_SERVER_URL/$SCRCPY_REPOSITORY/compare/$compare)"
+          {
+            if [[ "$changed" == true ]]; then
+              echo "Protocol sources changed in $link. Check them against the server options and the wire fixtures in \`scrcpy-control-codec.wire.spec.ts\`:"
+              echo
+              jq -r '.files[] | "- `\(.filename)` (\(.status), +\(.additions) -\(.deletions))"' "$RUNNER_TEMP/protocol.json"
+              if [[ $(jq -r .truncated "$RUNNER_TEMP/protocol.json") == true ]]; then
+                echo "- The comparison lists only the first 300 files; review the full diff."
+              fi
+            else
+              echo "No protocol sources changed in $link."
+            fi
+          } > "$RUNNER_TEMP/protocol.md"
+          cat "$RUNNER_TEMP/protocol.md" >> "$GITHUB_STEP_SUMMARY"
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "changed=$changed"
+            echo "report<<$delimiter"
+            cat "$RUNNER_TEMP/protocol.md"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+  smoke:
+    needs: detect
+    if: needs.detect.outputs.update == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.detect.outputs.version }}
+      SHA256: ${{ needs.detect.outputs.sha256 }}
+      IMAGE: localhost/rebroid/display-sidecar:scrcpy-smoke
+      SMOKE_NETWORK: rebroid-scrcpy-smoke
+      # The oldest and newest Android versions the sidecar supports, run one
+      # after the other so the sidecar image is built once.
+      REDROID_IMAGES: >-
+        redroid/redroid:13.0.0_64only-240527@sha256:5a42a569ee1d7c71796c0385e906cbaa4c3e0a162a56d9f26b29bdb1befac13b
+        redroid/redroid:16.0.0_64only-250627@sha256:7b1e389bd15f37af3bcd06138f5b2ffa7cfba4332bd5ef54c53e99c2f160a15b
+    outputs:
+      report: ${{ steps.report.outputs.report }}
+    steps:
+      # Fail before the image build if this runner cannot host ReDroid.
+      - name: Load the binder kernel module
+        run: |
+          load() { sudo modprobe binder_linux devices="binder,hwbinder,vndbinder"; }
+          if ! load 2> /dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends "linux-modules-extra-$(uname -r)" || true
+            load || true
+          fi
+          if ! grep -qw binder /proc/filesystems && [[ ! -e /dev/binder ]]; then
+            echo "::error::Binder is unavailable on kernel $(uname -r): binder_linux could not be loaded, so ReDroid cannot run on this runner."
+            exit 1
+          fi
+
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Bundle the new scrcpy release
+        run: |
+          node "$RELEASE_SCRIPT" apply "$VERSION" "$SHA256"
+          git diff --stat
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Only the display sidecar. mode=min caches the final image layers, so a
+      # re-run of the same commit is nearly free without crowding out the
+      # pnpm and Turbo caches; GitHub evicts week-old entries anyway.
+      - name: Build the display sidecar image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+        with:
+          context: .
+          file: apps/display-sidecar/Dockerfile
+          platforms: linux/amd64
+          tags: ${{ env.IMAGE }}
+          load: true
+          push: false
+          provenance: false
+          cache-from: type=gha,scope=scrcpy-update-display-sidecar
+          cache-to: type=gha,scope=scrcpy-update-display-sidecar,mode=min
+
+      - name: Check the bundled version
+        run: |
+          bundled=$(docker run --rm --pull=never --entrypoint printenv "$IMAGE" SCRCPY_VERSION)
+          if [[ "$bundled" != "$VERSION" ]]; then
+            echo "::error::The image reports scrcpy $bundled, expected $VERSION."
+            exit 1
+          fi
+
+      - name: Run the smoke test on each ReDroid image
+        run: |
+          out="$RUNNER_TEMP/scrcpy-smoke"
+          mkdir -p "$out"
+          docker network create "$SMOKE_NETWORK" > /dev/null
+          failed=0
+          index=0
+          for image in $REDROID_IMAGES; do
+            index=$((index + 1))
+            label=$(sed -E 's#^redroid/redroid:([^@]+).*#\1#' <<< "$image")
+            device="redroid-smoke-$index"
+            dir="$out/$label"
+            mkdir -p "$dir"
+            # The sidecar image runs as an unprivileged user.
+            chmod 0777 "$dir"
+
+            echo "::group::$label"
+            docker pull --quiet "$image"
+            docker run -d --name "$device" --privileged --network "$SMOKE_NETWORK" "$image" \
+              androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest \
+              androidboot.redroid_width=720 androidboot.redroid_height=1280 \
+              androidboot.redroid_dpi=320 androidboot.redroid_fps=30 > /dev/null
+            if docker run --rm --init --pull=never --network "$SMOKE_NETWORK" \
+              -e SMOKE_DEVICE="$device:5555" -e SMOKE_LABEL="$label" -e SMOKE_OUTPUT=/out \
+              -v "$GITHUB_WORKSPACE/apps/display-sidecar/scripts:/smoke:ro" -v "$dir:/out" \
+              --entrypoint node "$IMAGE" /smoke/scrcpy-smoke.mjs \
+              > "$dir/stdout.json" 2> "$dir/sidecar.log"; then
+              echo "scrcpy $VERSION passed on $label."
+            else
+              failed=1
+              reason=$(jq -r '.failure // empty' "$dir/stdout.json" 2> /dev/null | tr '\n' ' ' | cut -c1-300 || true)
+              echo "::error::scrcpy $VERSION failed on $label: ${reason:-see sidecar.log in the artifact}"
+              tail -n 40 "$dir/sidecar.log" || true
+            fi
+            if [[ ! -s "$dir/logcat.txt" ]]; then
+              docker exec "$device" /system/bin/logcat -d -v threadtime > "$dir/logcat.txt" 2>&1 || true
+            fi
+            docker rm -f "$device" > /dev/null
+            # Free the disk for the next image.
+            docker rmi "$image" > /dev/null || true
+            echo "::endgroup::"
+          done
+          exit "$failed"
+
+      - name: Summarize the smoke test
+        id: report
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/scrcpy-smoke"
+          mkdir -p "$out"
+          shopt -s nullglob
+          summaries=("$out"/*/summary.json)
+          {
+            echo "| Image | Android | Result | Tunnel | First key frame | Audio packets | Clipboard | Encoder reset | Cleanup |"
+            echo "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+            for summary in "${summaries[@]}"; do
+              jq -r '
+                def check($step): if $step.ok then "ok" elif $step then "fail" else "-" end;
+                "| \(.label) | \(.android.release // "-") | \(if .ok then "pass" else "**fail**: \(.failure // "" | gsub("[|\n]"; " ") | .[0:200])" end) | \(.steps.start.tunnel // "-") | \(.steps.start.firstKeyFrameMs | if . then "\(.) ms" else "-" end) | \(.steps.audio.packets // "-") | \(check(.steps.clipboard)) | \(check(.steps.videoReset)) | \(check(.steps.stop)) |"
+              ' "$summary"
+            done
+            warnings=""
+            if (( ${#summaries[@]} )); then
+              warnings=$(jq -r '.label as $label | .warnings[] | "- \($label): \(gsub("\n"; " "))"' "${summaries[@]}")
+            fi
+            if [[ -n "$warnings" ]]; then
+              echo
+              echo "$warnings"
+            fi
+            options=""
+            if (( ${#summaries[@]} )); then
+              options=$(jq -rs 'map(.steps.start.serverOptions // empty) | first // [] | join(" ")' "${summaries[@]}")
+            fi
+            if [[ -n "$options" ]]; then
+              echo
+              echo "Server arguments: \`$options\`"
+            fi
+          } > "$out/report.md"
+          cat "$out/report.md" >> "$GITHUB_STEP_SUMMARY"
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "report<<$delimiter"
+            cat "$out/report.md"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload the device and sidecar logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scrcpy-smoke-${{ env.VERSION }}
+          path: ${{ runner.temp }}/scrcpy-smoke/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Remove the test containers
+        if: always()
+        run: |
+          docker ps -aq --filter "name=redroid-smoke-" | xargs -r docker rm -f > /dev/null
+          docker network rm "$SMOKE_NETWORK" > /dev/null 2>&1 || true
+
+  open-pr:
+    needs: [detect, smoke]
+    # Branch only from the default branch; other refs just run the smoke test.
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      CURRENT: ${{ needs.detect.outputs.current }}
+      VERSION: ${{ needs.detect.outputs.version }}
+      SHA256: ${{ needs.detect.outputs.sha256 }}
+      SOURCES: ${{ needs.detect.outputs.sources }}
+      RELEASE_URL: ${{ needs.detect.outputs.release_url }}
+      BRANCH: ${{ needs.detect.outputs.branch }}
+      MAJOR: ${{ needs.detect.outputs.major }}
+      PROTOCOL_CHANGED: ${{ needs.detect.outputs.protocol_changed }}
+      PROTOCOL_REPORT: ${{ needs.detect.outputs.protocol_report }}
+      SMOKE_REPORT: ${{ needs.smoke.outputs.report }}
+    steps:
+      # Branch from the commit the smoke test built. The job token pushes the
+      # branch; nothing else runs with it.
+      - name: Check out the tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Push the update branch
+        run: |
+          node "$RELEASE_SCRIPT" apply "$VERSION" "$SHA256"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$BRANCH"
+          git commit --all --message "chore(deps): update scrcpy to $VERSION"
+          # Without --force, an existing branch makes this fail.
+          git push origin "HEAD:refs/heads/$BRANCH"
+
+      - name: Open the pull request
+        run: |
+          title="chore(deps): update scrcpy to $VERSION"
+          readme="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$DEFAULT_BRANCH/apps/display-sidecar/README.md"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          {
+            if [[ "$MAJOR" == true ]]; then
+              title="$title (major version)"
+              echo "> [!CAUTION]"
+              echo "> scrcpy $VERSION is a new major version. Expect protocol or option changes and review the release notes in full."
+              echo
+            fi
+            echo "Updates the bundled scrcpy server and adb from $CURRENT to $VERSION ([release notes]($RELEASE_URL))."
+            echo
+            echo "The archive checksum \`$SHA256\` matches $SOURCES, and the image build verifies it."
+            echo
+            echo "## Smoke test"
+            echo
+            echo "The [update run]($run_url) built the display sidecar with $VERSION and streamed from ReDroid through the sidecar's scrcpy code: server start with our options, first key frame, audio, a clipboard round trip, an encoder reset and cleanup."
+            echo
+            echo "$SMOKE_REPORT"
+            echo
+            echo "## Protocol sources"
+            echo
+            echo "$PROTOCOL_REPORT"
+            echo
+            echo "## Before merging"
+            echo
+            echo "- [ ] Run the [manual verification]($readme#manual-verification). The smoke test does not cover physical devices, WebRTC or WebSocket viewers, browsers, or touch and keyboard input."
+            if [[ "$PROTOCOL_CHANGED" == true ]]; then
+              echo "- [ ] Review the protocol changes above and update the server options and wire fixtures if needed."
+            fi
+            echo
+            echo "Opened by the scrcpy update workflow. It never merges automatically."
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base "$DEFAULT_BRANCH" --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+
+      # Pull requests opened with the job token do not trigger pull_request
+      # workflows, so start the checks on the branch directly.
+      - name: Run the checks on the update branch
+        run: |
+          if ! gh workflow run checks.yml --ref "$BRANCH"; then
+            echo "::error::Could not start checks.yml on $BRANCH. Run it from the Actions tab."
+            exit 1
+          fi

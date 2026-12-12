@@ -5,46 +5,88 @@ on:
   push:
     branches:
       - main
+  # Runs the checks on a branch whose pull request was opened with
+  # GITHUB_TOKEN, which does not trigger pull_request workflows.
+  workflow_dispatch:
   # The publish workflow runs every job here before it pushes release images.
   workflow_call:
 
 permissions:
   contents: read
 
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+
+# `pnpm check` split into jobs that run in parallel. Only runs on main save the
+# pnpm store and Turbo results, so pull requests, dispatched branches and
+# release tags reuse main's entries without adding their own. Pull requests and
+# dispatched branches cancel superseded runs; main and tags do not.
 jobs:
-  check:
+  static-checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    timeout-minutes: 15
     concurrency:
-      group: checks-${{ github.ref }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+      group: checks-static-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
     steps:
       - name: Check out the commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
         with:
-          node-version: 24
+          turbo-scope: static-checks
+          save-pnpm-store: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Enable pnpm through Corepack
-        id: pnpm
-        run: |
-          corepack enable
-          pnpm --version
-          echo "store=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - name: Run formatting, lint, type and repository checks
+        run: pnpm check:static
 
-      - name: Cache the pnpm store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Save Turbo task results
+        if: ${{ github.ref == 'refs/heads/main' }}
+        uses: ./.github/actions/save-turbo-cache
         with:
-          path: ${{ steps.pnpm.outputs.store }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            pnpm-store-${{ runner.os }}-
+          turbo-scope: static-checks
+
+  # The web tests are the longest task, so they get a runner of their own.
+  web-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: checks-web-tests-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          turbo-scope: web-tests
+
+      - name: Run the web tests with coverage
+        run: pnpm turbo run test --filter=rebroid-web
+
+      - name: Save Turbo task results
+        if: ${{ github.ref == 'refs/heads/main' }}
+        uses: ./.github/actions/save-turbo-cache
+        with:
+          turbo-scope: web-tests
+
+  workspace-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: checks-workspace-tests-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The display sidecar's tests include the WebRTC bridge's Go tests.
       - name: Set up Go
@@ -53,33 +95,73 @@ jobs:
           go-version-file: apps/display-sidecar/webrtc-bridge/go.mod
           cache-dependency-path: apps/display-sidecar/webrtc-bridge/go.sum
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # Turbo replays unchanged tasks from the most recent cache for this lockfile.
-      - name: Cache Turbo task results
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
         with:
-          path: .turbo/cache
-          key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          restore-keys: |
-            turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-            turbo-${{ runner.os }}-
+          turbo-scope: workspace-tests
 
-      - name: Run the full check
-        run: pnpm check
+      - name: Run the other workspace tests
+        run: pnpm turbo run test --filter='!rebroid-web'
+
+      - name: Save Turbo task results
+        if: ${{ github.ref == 'refs/heads/main' }}
+        uses: ./.github/actions/save-turbo-cache
+        with:
+          turbo-scope: workspace-tests
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: checks-build-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          turbo-scope: build
+
+      - name: Build every workspace
+        run: pnpm build
+
+      - name: Save Turbo task results
+        if: ${{ github.ref == 'refs/heads/main' }}
+        uses: ./.github/actions/save-turbo-cache
+        with:
+          turbo-scope: build
+
+  # Together the four jobs above run everything in `pnpm check`. This job keeps
+  # one `check` status to require, and fails unless all of them passed.
+  check:
+    needs: [static-checks, web-tests, workspace-tests, build]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every check job to pass
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Check job results: $RESULTS"
+          for result in $RESULTS; do
+            [[ "$result" == success ]] || exit 1
+          done
 
   # OCR tests, Compose wiring and the Google Play worker fixture. Needs no
   # secrets; the runner's Docker Engine and Compose v2 build the fixture image.
   backend-services:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     env:
-      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
       CONTAINER_ENGINE: docker
     concurrency:
       group: checks-backend-services-${{ github.ref }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
     steps:
       - name: Check out the commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,10 +171,12 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
 
       - name: Enable pnpm through Corepack
-        run: corepack enable
+        run: |
+          npm install --global corepack@0.37.0
+          corepack enable
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

@@ -1,0 +1,39 @@
+name: Save Turbo task results
+description: >-
+  Saves the Turbo results this job's runs used, under the scope given to
+  setup-workspace, when at least one task ran instead of replaying.
+
+inputs:
+  turbo-scope:
+    description: The turbo-scope given to setup-workspace.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # The restored cache can hold results from earlier commits. Keeping only
+    # the hashes in this run's summaries stops it from growing on every save.
+    - name: Keep only the results this run used
+      id: prune
+      shell: bash
+      run: |
+        shopt -s nullglob
+        summaries=(.turbo/runs/*.json)
+        if ((${#summaries[@]} == 0)) || ! jq -es 'any(.[].tasks[]; .cache.status == "MISS")' "${summaries[@]}" >/dev/null; then
+          echo "Every task replayed from the restored results; nothing new to save."
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        jq -r '.tasks[].hash' "${summaries[@]}" | sort -u > "$RUNNER_TEMP/turbo-hashes"
+        for file in .turbo/cache/*; do
+          name="${file##*/}"
+          grep -qxF "${name%%[-.]*}" "$RUNNER_TEMP/turbo-hashes" || rm -f -- "$file"
+        done
+        echo "changed=true" >> "$GITHUB_OUTPUT"
+
+    - name: Save Turbo task results
+      if: ${{ steps.prune.outputs.changed == 'true' }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .turbo/cache
+        key: turbo-${{ runner.os }}-${{ inputs.turbo-scope }}-${{ github.sha }}
