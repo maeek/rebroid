@@ -50,9 +50,9 @@ describe('platform destination loading states', () => {
     [
       'casting',
       CastingPageLoading,
-      'Managed display service',
+      'Display service',
       'Managed display connection',
-      'AdministrationManaged display service'
+      'AdministrationDisplay service'
     ],
     ['ocr', OcrPageLoading, 'OCR perception', 'Settings', 'AdministrationOCR perception']
   ] as const)('renders the %s page chrome instead of overview content', (_, Component, title, content, breadcrumb) => {

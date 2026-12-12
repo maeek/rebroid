@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { IconCalendarTime, IconHistory, IconLayoutDashboard, IconRobot } from '@tabler/icons-react'
+import { IconCalendarTime, IconHistory, IconLayoutDashboard, IconSchema } from '@tabler/icons-react'
 import { usePathname } from 'next/navigation'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
@@ -121,7 +121,7 @@ export function ProtectedNavigation({
                 {link({ name: 'Run history', href: '/automations/runs', Icon: IconHistory }, allRuns)}
               </>
             ) : (
-              link({ name: 'Active runs', href: workflow.href, Icon: IconRobot }, allRuns)
+              link({ name: 'Active runs', href: workflow.href, Icon: IconSchema }, allRuns)
             )}
           </ul>
         </>

@@ -216,14 +216,30 @@ export const NestedNavigationMenu = ({
           )}
         </div>
       ) : (
-        <button
-          {...toggleProps}
-          className={cn(styles.item, 'w-full min-w-0 pe-0 text-left', toggleActive)}
+        <NavigationHealthHint
+          label={label}
+          status={status}
+          variant={variant}
         >
-          {labelContent}
-          <span className={styles.toggleSlot}>{chevron}</span>
-        </button>
+          <button
+            {...toggleProps}
+            className={cn(styles.item, 'w-full min-w-0 pe-0 text-left', toggleActive)}
+            aria-describedby={status ? `${listId}-status` : undefined}
+          >
+            {labelContent}
+            <NavigationHealth status={status} />
+            <span className={styles.toggleSlot}>{chevron}</span>
+          </button>
+        </NavigationHealthHint>
       )}
+      {!href && status ? (
+        <span
+          hidden
+          id={`${listId}-status`}
+        >
+          {status.label}
+        </span>
+      ) : null}
       <Visible when={isOpen && items.length > 0}>
         <ul
           id={listId}

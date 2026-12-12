@@ -9,7 +9,7 @@ describe('administration navigation group', () => {
     render(
       <ul>
         <NestedNavigationMenu
-          label='Platform settings'
+          label='Device settings'
           variant='sidebar'
           Icon={IconSettings}
           items={[{ name: 'Runtime defaults', href: '/platform/runtime', Icon: IconSettings }]}
@@ -19,10 +19,10 @@ describe('administration navigation group', () => {
         />
       </ul>
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse Platform settings menu' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse Device settings menu' }))
     expect(onToggle).toHaveBeenCalledOnce()
     expect(screen.getByRole('link', { name: 'Runtime defaults' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.queryByRole('link', { name: 'Platform settings' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Device settings' })).toBeNull()
   })
 
   it('links Docker to its overview and exposes a separate disclosure', () => {

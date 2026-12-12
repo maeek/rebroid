@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState } from 'react'
 import type { MouseEvent } from 'react'
-import { IconDatabase, IconDatabasePlus, IconSparkles, IconTrash } from '@tabler/icons-react'
+import { IconDatabase, IconDatabasePlus, IconClock, IconTrash } from '@tabler/icons-react'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -140,7 +140,7 @@ export const ApplicationProfileSelect = ({
             >
               <span className='flex w-full min-w-0 items-center gap-3'>
                 <span className='grid size-7 shrink-0 place-items-center rounded-control bg-surface-band text-foreground-muted'>
-                  <IconSparkles className='size-4' />
+                  <IconClock className='size-4' />
                 </span>
                 <span className='min-w-0 flex-1'>
                   <span className='block truncate font-medium'>Temporary</span>

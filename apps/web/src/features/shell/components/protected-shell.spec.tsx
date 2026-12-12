@@ -39,7 +39,7 @@ describe('protected shell service health', () => {
     expect(vi.mocked(usePollingQuery).mock.calls.map(([key]) => key)).not.toContain('orchestrator:health')
   })
 
-  it('keeps System health reachable from the collapsed rail', () => {
+  it('keeps System health in the Server group of the sidebar and the collapsed rail', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     render(
       <TooltipProvider>
@@ -49,9 +49,10 @@ describe('protected shell service health', () => {
       </TooltipProvider>
     )
     const sidebar = within(screen.getByRole('complementary', { name: 'Primary navigation' }))
+    fireEvent.click(sidebar.getByRole('button', { name: 'Expand Server menu' }))
     expect(sidebar.getByRole('link', { name: 'System health' })).toHaveAttribute('href', '/platform/services')
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
-    expect(sidebar.getByRole('link', { name: 'System health' })).toHaveAttribute('href', '/platform/services')
+    expect(sidebar.getByRole('button', { name: 'Server' })).toBeInTheDocument()
   })
 
   it('opens the same inventory from the mobile dock and the drawer', () => {

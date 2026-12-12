@@ -39,7 +39,7 @@ describe('workspace destinations', () => {
   })
   it('keeps health first, hides disabled features and resolves nested links', () => {
     const sections = administrationSections({ ...operator, isPlatformAdmin: true }, () => false)
-    expect(sections[0].label).toBe('System health')
+    expect(sections[0].label).toBe('Server')
     expect(sections.flatMap(group => group.items.map(item => item.href))).not.toContain('/security/firewall')
     expect(workspaceDestinationActive('/devices/external/phone', '/devices')).toBe(true)
     expect(workspaceDestinationActive('/platform/services', '/admin')).toBe(true)

@@ -29,15 +29,18 @@ export const GradientSparklesIcon = ({ className }: { className?: string }) => {
         >
           <stop
             offset='0%'
-            stopColor='#22d3ee'
+            stopColor='#087e9d'
+            className='dark:[stop-color:#22d3ee] oled:[stop-color:#22d3ee]'
           />
           <stop
             offset='42%'
-            stopColor='#38bdf8'
+            stopColor='#126bc3'
+            className='dark:[stop-color:#38bdf8] oled:[stop-color:#38bdf8]'
           />
           <stop
             offset='100%'
-            stopColor='#a78bfa'
+            stopColor='#7852cc'
+            className='dark:[stop-color:#a78bfa] oled:[stop-color:#a78bfa]'
           />
         </linearGradient>
       </defs>
