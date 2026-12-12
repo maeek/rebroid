@@ -1,8 +1,8 @@
-# Apply after the base and any release overlay when a reverse proxy fronts Rebroid.
+# Behind a reverse proxy on this host: publishes HTTPS and the WebRTC ports on
+# loopback only. Add it to COMPOSE_FILE in .env. Not needed when the proxy
+# joins Rebroid's network instead (docs/deployment.md#reverse-proxy).
 services:
-  edge:
-    environment:
-      REBROID_PUBLIC_HOSTS: ${REBROID_PUBLIC_HOSTS:?Set REBROID_PUBLIC_HOSTS to the public browser hostname}
+  rebroid:
     ports: !override
       - "${REBROID_PROXY_BIND_ADDRESS:-127.0.0.1}:${REBROID_HTTPS_PORT:-3443}:3443"
 

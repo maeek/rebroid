@@ -44,7 +44,7 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
 
-      - name: Build and push all seven images
+      - name: Build and push the release images
         env:
           BUILDX_BAKE_FILE_RELATIVE_PATHS: "1"
         run: |

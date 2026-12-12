@@ -44,7 +44,7 @@ const resetComposeVolumes = (volumeNames) => {
     .filter(Boolean)
     .join("; ");
   const helperImage =
-    process.env.RESET_HELPER_IMAGE || "localhost/rebroid/orchestrator:local";
+    process.env.RESET_HELPER_IMAGE || "ghcr.io/maeek/rebroid/app:latest";
   console.log(
     `${execute ? "Resetting" : "Would reset"} Compose volumes: ${[stateVolume, uploadsVolume].filter(Boolean).join(", ")}`,
   );

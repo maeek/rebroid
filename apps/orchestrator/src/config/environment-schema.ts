@@ -12,6 +12,7 @@ export const orchestratorEnvironmentSchema = z.object({
   EXTERNAL_ADB_BROKER_SECRET: z.string().trim().min(32).optional(),
   EXTERNAL_ADB_TCP_ENDPOINTS: z.string().optional(),
   PORT: optionalInteger(1, 65_535),
+  ORCHESTRATOR_BIND_HOST: z.union([z.ipv4(), z.ipv6()]).optional(),
   DOCKER_STOPPING_STALE_TIMEOUT_SECONDS: optionalInteger(1, 86_400),
   DOCKER_REQUEST_TIMEOUT_MS: optionalInteger(1, 300_000),
   DOCKER_SLOW_REQUEST_WARNING_MS: optionalInteger(1, 300_000),

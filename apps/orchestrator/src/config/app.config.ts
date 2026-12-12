@@ -18,6 +18,8 @@ export default registerAs('app', () => {
       (process.env.NODE_ENV ?? 'development') !== 'production' ||
       process.env.ENABLE_API_DOCS === 'true',
     port: environmentNumber(process.env.PORT, 4100),
+    // The app image binds loopback: only web and nginx in its container call it.
+    bindHost: process.env.ORCHESTRATOR_BIND_HOST?.trim() || '0.0.0.0',
     sharedSecret: sharedSecret || undefined,
     webInternalUrl: process.env.WEB_INTERNAL_URL ?? 'http://localhost:3101',
     externalAdb: {

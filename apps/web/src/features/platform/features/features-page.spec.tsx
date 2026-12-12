@@ -237,7 +237,7 @@ describe('FeaturesPage', () => {
     expect(updateFeatureFlagsAction).not.toHaveBeenCalled()
     const automation = within(screen.getByRole('region', { name: 'Automation' }))
     expect(automation.getByText('Unavailable', { exact: true })).toBeVisible()
-    expect(automation.getByText('Not supported by this deployment.')).toBeVisible()
+    expect(automation.getByText('Its service is not installed in this deployment.')).toBeVisible()
     expect(automation.queryByRole('link')).toBeNull()
     expect(screen.getByRole('link', { name: 'View sessions' })).toBeVisible()
   })

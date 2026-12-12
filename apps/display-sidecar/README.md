@@ -63,7 +63,7 @@ To exercise the ADB transport fixture with the built image:
 
 ```bash
 docker run --rm --pull=never --platform linux/amd64 --network none -i \
-  --entrypoint node localhost/rebroid/display-sidecar:local --input-type=module \
+  --entrypoint node ghcr.io/maeek/rebroid/display-sidecar:latest --input-type=module \
   < apps/display-sidecar/scripts/adb-transport-spike.mjs
 ```
 
@@ -72,7 +72,7 @@ To smoke-test the bundled scrcpy server against a ReDroid container on the Docke
 ```bash
 docker run --rm --init --pull=never --network <network> -e SMOKE_DEVICE=<container>:5555 \
   -v "$PWD/apps/display-sidecar/scripts:/smoke:ro" \
-  --entrypoint node localhost/rebroid/display-sidecar:local /smoke/scrcpy-smoke.mjs
+  --entrypoint node ghcr.io/maeek/rebroid/display-sidecar:latest /smoke/scrcpy-smoke.mjs
 ```
 
 It runs the sidecar's scrcpy code through start-up, the first key frame, audio, a clipboard round trip, an encoder reset and cleanup, and prints a JSON summary. The scrcpy update workflow runs it before opening an update pull request. It does not replace the manual verification above.

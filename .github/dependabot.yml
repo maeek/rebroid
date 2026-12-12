@@ -54,15 +54,12 @@ updates:
         patterns:
           - "*"
   - package-ecosystem: docker
-    # Base images for each service image and the edge proxy.
+    # Base images for each image, including the patch worker the orchestrator builds.
     directories:
       - /apps/display-sidecar
-      - /apps/firewall-agent
       - /apps/gapps-patcher
       - /apps/ocr-sidecar
-      - /apps/orchestrator
-      - /apps/web
-      - /deploy/edge
+      - /deploy/app
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

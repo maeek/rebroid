@@ -1,7 +1,7 @@
+# USB phones for external-adb. Add it to COMPOSE_FILE in .env.
 services:
   external-adb:
-    environment:
-      EXTERNAL_ADB_USB_PORTS:
+    # Set EXTERNAL_ADB_USB_PORTS and EXTERNAL_ADB_USB_GID in .env.
     group_add:
       - "${EXTERNAL_ADB_USB_GID:-1000}"
     device_cgroup_rules:

@@ -41,7 +41,7 @@ staging_dir="$(mktemp -d "${output_dir}/.rebroid-export.XXXXXX")"
 trap 'rm -f -- "${staging_dir}/image.tar" "${staging_dir}/images.txt"; rmdir -- "${staging_dir}"' EXIT
 
 for image_name in "${images[@]}"; do
-  tag="${image_name#localhost/rebroid/}"
+  tag="${image_name##*/}"
   archive_name="rebroid-${tag/:/-}.tar"
   echo "Saving ${image_name} -> ${output_dir}/${archive_name}"
   "${container_engine}" image save --output "${staging_dir}/image.tar" "${image_name}"
@@ -50,5 +50,14 @@ for image_name in "${images[@]}"; do
 done
 # load-docker-images.sh reads this list.
 mv -f -- "${staging_dir}/images.txt" "${output_dir}/images.txt"
+
+# Archives from older exports, such as the per-service images before the app
+# image, are no longer listed or loaded. Leave them for the user to delete.
+for archive_path in "${output_dir}"/rebroid-*.tar; do
+  [[ -e "${archive_path}" ]] || continue
+  if ! grep -q "^$(basename -- "${archive_path}") " "${output_dir}/images.txt"; then
+    echo "Not part of this export, safe to delete: ${archive_path}"
+  fi
+done
 
 echo "Saved Rebroid images to ${output_dir}"

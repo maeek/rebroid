@@ -1,47 +1,30 @@
 # Usage: docker compose -f deploy/compose.yaml -f deploy/compose.test.yaml up -d --build
 services:
-  orchestrator:
-    image: rebroid/orchestrator:test
+  rebroid:
+    image: ghcr.io/maeek/rebroid/app:test
     environment:
       DISPLAY_SIDECAR_CONTAINER_NAME: rebroid-display-sidecar-test
+      DISPLAY_SIDECAR_INTERNAL_BASE_URL: http://rebroid-display-sidecar-test:8000
       MAX_APK_UPLOAD_SIZE_MB: ${MAX_APK_UPLOAD_SIZE_MB:-512}
+    ports: !override
+      - "${REBROID_PORT:-3001}:3443"
     volumes:
       - orchestrator-test-data:/app/data
       - orchestrator-test-keys:/app/workflow-secrets
       - orchestrator-test-uploads:/app/uploads
+      - web-test-data:/app/web-data
       - shared-test-secrets:/app/secrets
       - firewall-agent-test-secrets:/app/firewall-agent-secrets
       - firewall-agent-test-run:/run/rebroid-firewall
 
   firewall-agent:
-    image: rebroid/firewall-agent:test
+    image: ghcr.io/maeek/rebroid/app:test
     volumes:
       - firewall-agent-test-run:/run/rebroid-firewall
       - firewall-agent-test-secrets:/app/secrets:ro
 
-  web:
-    image: rebroid/web:test
-    environment:
-      DISPLAY_SIDECAR_INTERNAL_BASE_URL: http://rebroid-display-sidecar-test:8000
-    volumes:
-      - web-test-data:/app/data
-      - shared-test-secrets:/app/secrets:ro
-
-  edge:
-    image: rebroid/edge:test
-    ports: !override
-      - "${REBROID_PORT:-3001}:3443"
-    volumes:
-      - type: volume
-        source: web-test-data
-        target: /app/data/certificates
-        read_only: true
-        volume:
-          subpath: certificates
-          nocopy: true
-
   display-sidecar:
-    image: rebroid/display-sidecar:test
+    image: ghcr.io/maeek/rebroid/display-sidecar:test
     container_name: rebroid-display-sidecar-test
     environment:
       DISPLAY_WEBRTC_UDP_PORT: ${TEST_DISPLAY_WEBRTC_UDP_PORT:-40101}
@@ -51,10 +34,10 @@ services:
       - shared-test-secrets:/app/secrets:ro
 
   ocr-sidecar:
-    image: rebroid/ocr-sidecar:test
+    image: ghcr.io/maeek/rebroid/ocr-sidecar:test
 
   external-adb:
-    image: rebroid/display-sidecar:test
+    image: ghcr.io/maeek/rebroid/display-sidecar:test
     environment:
       DISPLAY_WEBRTC_UDP_PORT: ${TEST_EXTERNAL_DISPLAY_WEBRTC_UDP_PORT:-40102}
     ports: !override

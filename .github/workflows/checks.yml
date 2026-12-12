@@ -198,7 +198,7 @@ jobs:
           REBROID_IMAGE_TAG: v0.0.0-check
         run: |
           docker buildx bake --file deploy/compose.yaml --file deploy/docker-bake.hcl --print release > "$RUNNER_TEMP/bake.json"
-          jq -e '[.target[] | .tags[]] | length == 7 and all(startswith("ghcr.io/maeek/rebroid/") and endswith(":v0.0.0-check"))' "$RUNNER_TEMP/bake.json"
+          jq -e '[.target[] | .tags[]] | length == 3 and all(startswith("ghcr.io/maeek/rebroid/") and endswith(":v0.0.0-check"))' "$RUNNER_TEMP/bake.json"
 
       - name: Run the backend service checks
         env:

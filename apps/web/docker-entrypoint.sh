@@ -1,32 +1,40 @@
 #!/bin/sh
 set -eu
 
+# Runs in the app image's `all` role, next to the orchestrator: it starts as
+# root to read the service secrets, then runs as the rebroid user, which owns
+# only web's data.
+web_user=rebroid
+data_dir=/app/web-data
+
 ensure_runtime_permissions() {
   if [ "$(id -u)" != "0" ]; then
     return
   fi
 
-  mkdir -p /app/data
-  chown -R node:node /app/data 2>/dev/null || true
+  mkdir -p "$data_dir"
+  chown -R "$web_user:$web_user" "$data_dir" 2>/dev/null || true
 }
 
-run_as_node() {
+run_as_web_user() {
   if [ "$(id -u)" = "0" ]; then
-    exec su-exec node "$@"
+    exec su-exec "$web_user" "$@"
   fi
 
   exec "$@"
 }
 
+# The configured names first (the first is the certificate's common name),
+# then localhost and 127.0.0.1, which a local reverse proxy can verify.
 normalize_tls_hosts() {
-  printf '%s' "${REBROID_TLS_HOSTS:-localhost,127.0.0.1}" \
+  printf '%s,localhost,127.0.0.1' "${REBROID_TLS_HOSTS:-}" \
     | tr ',' '\n' \
     | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' \
-    | awk 'NF'
+    | awk 'NF && !seen[$0]++'
 }
 
 ensure_tls_certificate() {
-  cert_dir="${REBROID_TLS_CERT_DIR:-/app/data/certificates}"
+  cert_dir="${REBROID_TLS_CERT_DIR:-$data_dir/certificates}"
   cert_file="${REBROID_TLS_CERT_FILE:-$cert_dir/rebroid-web.crt}"
   key_file="${REBROID_TLS_KEY_FILE:-$cert_dir/rebroid-web.key}"
   hosts_file="$cert_dir/hosts.txt"
@@ -150,9 +158,9 @@ read_shared_secret() {
   cat "$secret_file"
 }
 
-export ORCHESTRATOR_API_URL="${ORCHESTRATOR_API_URL:-http://orchestrator:4100}"
-export WEB_DATABASE_PATH="${WEB_DATABASE_PATH:-/app/data/web.sqlite}"
-export WEB_DEVICE_ICONS_PATH="${WEB_DEVICE_ICONS_PATH:-/app/data/device-icons}"
+export ORCHESTRATOR_API_URL="${ORCHESTRATOR_API_URL:-http://127.0.0.1:4100}"
+export WEB_DATABASE_PATH="${WEB_DATABASE_PATH:-$data_dir/web.sqlite}"
+export WEB_DEVICE_ICONS_PATH="${WEB_DEVICE_ICONS_PATH:-$data_dir/device-icons}"
 
 ensure_runtime_permissions
 ensure_tls_certificate
@@ -160,19 +168,22 @@ if [ -z "${ORCHESTRATOR_SHARED_SECRET:-}" ]; then
   ORCHESTRATOR_SHARED_SECRET="$(read_shared_secret "${ORCHESTRATOR_SHARED_SECRET_FILE:-/app/secrets/rebroid-shared-secret}")"
   export ORCHESTRATOR_SHARED_SECRET
 fi
-if [ -z "${EXTERNAL_ADB_BROKER_SECRET:-}" ]; then
-  EXTERNAL_ADB_BROKER_SECRET="$(read_shared_secret "${EXTERNAL_ADB_BROKER_SECRET_FILE:-/app/secrets/external-adb/broker-secret}")"
+# The orchestrator writes the broker secret before the shared secret, and only
+# when the optional external-adb service is installed.
+broker_secret_file="${EXTERNAL_ADB_BROKER_SECRET_FILE:-/app/secrets/external-adb/broker-secret}"
+if [ -z "${EXTERNAL_ADB_BROKER_SECRET:-}" ] && [ -s "$broker_secret_file" ]; then
+  EXTERNAL_ADB_BROKER_SECRET="$(cat "$broker_secret_file")"
   export EXTERNAL_ADB_BROKER_SECRET
 fi
-read_or_create_secret NEXTAUTH_SECRET "${NEXTAUTH_SECRET_FILE:-/app/data/nextauth-secret}"
-read_or_create_secret MFA_ENCRYPTION_KEY "${MFA_ENCRYPTION_KEY_FILE:-/app/data/mfa-encryption-key}"
+read_or_create_secret NEXTAUTH_SECRET "${NEXTAUTH_SECRET_FILE:-$data_dir/nextauth-secret}"
+read_or_create_secret MFA_ENCRYPTION_KEY "${MFA_ENCRYPTION_KEY_FILE:-$data_dir/mfa-encryption-key}"
 
 if [ -z "${INITIAL_ADMIN_PASSWORD:-}" ] && [ ! -s "$WEB_DATABASE_PATH" ]; then
-  initial_password_file="${INITIAL_ADMIN_PASSWORD_FILE:-/app/data/initial-admin-password}"
+  initial_password_file="${INITIAL_ADMIN_PASSWORD_FILE:-$data_dir/initial-admin-password}"
   ensure_secret_file "$initial_password_file"
   export INITIAL_ADMIN_PASSWORD="$(cat "$initial_password_file")"
   echo "Initial Rebroid admin password written to $initial_password_file (mode 0600)." >&2
 fi
 
 ensure_runtime_permissions
-run_as_node "$@"
+run_as_web_user "$@"

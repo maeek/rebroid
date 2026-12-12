@@ -18,7 +18,8 @@ export const buildAppConfigSections = (
     maxConcurrentJobs: environmentNumber(env.MAX_CONCURRENT_LIFECYCLE_JOBS, 4),
   },
   firewallAgent: {
-    socketPath: env.FIREWALL_AGENT_SOCKET ?? '/run/rebroid-firewall/agent.sock',
+    // No default: compose.yaml names the socket only when the agent is installed.
+    socketPath: env.FIREWALL_AGENT_SOCKET?.trim() || '',
     sharedSecret: env.FIREWALL_AGENT_SHARED_SECRET || sharedSecret || '',
   },
   networkPolicy: networkPolicySection(env),

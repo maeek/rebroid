@@ -128,16 +128,16 @@ Optional AI can draft a workflow from a description, or operate a device from a 
 
 ```bash
 git clone https://github.com/maeek/rebroid.git
-cd rebroid
-docker compose -f deploy/compose.yaml up -d --build
+cd rebroid/deploy
+docker compose up -d --build
 ```
 
-The first build takes a while. Passwords and an HTTPS certificate are generated automatically. Prefer ready-made images? See [Run a tagged release](docs/deployment.md#run-a-tagged-release).
+The first build takes a while. Passwords and an HTTPS certificate are generated automatically, so there is nothing to configure. Run later `docker compose` commands from the `deploy` directory too. Prefer ready-made images? See [Run a tagged release](docs/deployment.md#run-a-tagged-release).
 
 **2. Get your admin password**
 
 ```bash
-docker compose -f deploy/compose.yaml exec web cat /app/data/initial-admin-password
+docker compose exec rebroid cat /app/web-data/initial-admin-password
 ```
 
 **3. Sign in**
@@ -173,7 +173,7 @@ Not as the host. Android containers need a Linux kernel with binder support, so 
 <details>
 <summary><b>Why does it need root and privileged containers?</b></summary>
 
-Android runs in [ReDroid](https://github.com/remote-android/redroid-doc) containers, which need privileged access to the host. Rebroid also manages host firewall rules for each device. Treat a Rebroid administrator account like root on that machine, and only run Rebroid on a host you control.
+Android runs in [ReDroid](https://github.com/remote-android/redroid-doc) containers, which need privileged access to the host. By default Rebroid also manages host firewall rules for each device; that part is [optional](docs/deployment.md#components). Treat a Rebroid administrator account like root on that machine, and only run Rebroid on a host you control.
 
 </details>
 

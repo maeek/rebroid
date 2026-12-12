@@ -113,7 +113,9 @@ export class FirewallAgentClientService {
         return Promise.resolve({
           ok: true,
           status: 'disabled',
-          message: 'Firewall agent integration is disabled.',
+          message: this.features.isInstalled('feature.firewall')
+            ? 'Firewall agent integration is disabled.'
+            : 'Firewall agent is not installed.',
         });
       }
       this.features.assertEnabled('feature.firewall');

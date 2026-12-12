@@ -14,6 +14,7 @@ playwright-report/
 data/
 uploads/
 deploy/docker-images/
+deploy/compose.override.yaml
 production/
 graphify-out/
 /docs/research/

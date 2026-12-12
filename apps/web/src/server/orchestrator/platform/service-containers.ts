@@ -28,6 +28,9 @@ const endpointHost = (endpoint?: string | null) => {
   return /^[a-z0-9][a-z0-9_-]*$/i.test(url.hostname) ? url.hostname : undefined
 }
 
+const isLoopbackEndpoint = (endpoint: string) =>
+  ['localhost', '127.0.0.1', '[::1]'].includes(URL.parse(endpoint)?.hostname ?? '')
+
 const containerReference = (container?: PlatformContainer): ServiceContainer | undefined =>
   container && { id: container.id, name: container.names[0] ?? container.shortId }
 
@@ -51,7 +54,7 @@ export const resolveServiceContainers = (
   const identified = (id: string) =>
     findUnique(containers, container => container.id === id || container.shortId === id)
   const web = identified(webHostname) ?? named(webHostname)
-  const webProject = web?.labels[composeServiceLabel] === 'web' ? web.labels[composeProjectLabel] : undefined
+  const webProject = web?.labels[composeProjectLabel]
   const composeContainer = (project: string | undefined, service: string) =>
     project
       ? findUnique(
@@ -67,7 +70,10 @@ export const resolveServiceContainers = (
     return named(host)
   }
 
-  const orchestrator = endpointContainer(orchestratorEndpoint, webProject, 'orchestrator')
+  // The app image runs the orchestrator in web's own container, reached over loopback.
+  const orchestrator = isLoopbackEndpoint(orchestratorEndpoint)
+    ? web
+    : endpointContainer(orchestratorEndpoint, webProject, 'orchestrator')
   const project = orchestrator?.labels[composeProjectLabel]
   const displayDetails = displayHealth?.details
   let display = endpointContainer(displayEndpoint, project, 'display-sidecar')

@@ -106,7 +106,10 @@ export const readSharedSecretFile = (
 export class SidecarConfigService {
   readonly port = environment.PORT ?? 8000;
   readonly bindHost = environment.DISPLAY_SIDECAR_BIND_HOST ?? "0.0.0.0";
-  readonly webInternalUrl = environment.WEB_INTERNAL_URL ?? "http://web:3101";
+  // nginx's internal listener in the rebroid container, which forwards only
+  // viewer authorization to web.
+  readonly webInternalUrl =
+    environment.WEB_INTERNAL_URL ?? "http://rebroid:3102";
   readonly sessionTtlSeconds = environment.DISPLAY_SESSION_TTL_SECONDS ?? 900;
   readonly sessionMaxLifetimeSeconds =
     environment.DISPLAY_SESSION_MAX_LIFETIME_SECONDS ?? 3600;

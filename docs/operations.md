@@ -1,6 +1,6 @@
 # Operations
 
-Commands below use the base Compose file. Add any overlays you deployed with, such as `-f deploy/compose.release.yaml`.
+Run `docker compose` commands from the `deploy` directory, where `.env` selects your Compose files. If you run releases, use `--no-build` instead of `--build`.
 
 ## Health and logs
 
@@ -9,11 +9,11 @@ Commands below use the base Compose file. Add any overlays you deployed with, su
 From the host:
 
 ```bash
-docker compose -f deploy/compose.yaml ps
-docker compose -f deploy/compose.yaml logs --tail 200 orchestrator
+docker compose ps
+docker compose logs --tail 200 rebroid
 ```
 
-Service names are `edge`, `web`, `orchestrator`, `display-sidecar`, `external-adb`, `ocr-sidecar` and `firewall-agent`. The only health endpoint exposed on the host is `https://<host>:3443/edge-health`. The OCR service becomes healthy only after its models have loaded, which can take a few minutes on first start.
+Service names are `rebroid` (the orchestrator, web console and nginx), `display-sidecar`, and the optional `external-adb`, `ocr-sidecar` and `firewall-agent` (see [Components](deployment.md#components)). The only health endpoint exposed on the host is `https://<host>:3443/edge-health`. The OCR service becomes healthy only after its models have loaded, which can take a few minutes on first start.
 
 ## Troubleshooting
 
@@ -51,7 +51,7 @@ Slow or failing engine requests usually come from a full disk, an engine restart
 
 ### APK uploads fail
 
-Check **Max APK size** in platform settings and the request body limit on any reverse proxy (at least 513 MiB for 512 MB APKs). The error shown in the console includes a request ID you can search for in the `web` and `orchestrator` logs.
+Check **Max APK size** in platform settings and the request body limit on any reverse proxy (at least 513 MiB for 512 MB APKs). The error shown in the console includes a request ID you can search for in the `rebroid` logs.
 
 ### APK uploads are slow
 
@@ -77,17 +77,17 @@ Android profile data is stored in separate volumes created per device and profil
 
 While Rebroid is in pre-release, databases are created with the current schema on first start and are **not migrated** between versions. If a new version refuses to start with an unsupported schema error, back up and reset the affected state.
 
-The reset scripts need Node.js on the host and use `docker`, or `podman` when Docker is missing; set `CONTAINER_ENGINE` to choose. They run as a dry run first; review the list, then repeat with `--execute`. They find Compose volumes by name and Rebroid-managed resources by label, so check the dry run carefully on a host with more than one deployment. If you run release images, set `RESET_HELPER_IMAGE` to your orchestrator image, for example `ghcr.io/maeek/rebroid/orchestrator:v0.1.0`.
+The reset scripts need Node.js on the host and use `docker`, or `podman` when Docker is missing; set `CONTAINER_ENGINE` to choose. They run as a dry run first; review the list, then repeat with `--execute`. They find Compose volumes by name and Rebroid-managed resources by label, so check the dry run carefully on a host with more than one deployment. They use the `app` image Compose runs; set `RESET_HELPER_IMAGE` to use another image.
 
 ### Orchestrator reset
 
 Removes the orchestrator database, uploaded APKs and all Rebroid-managed containers, networks, profile volumes and images. Keeps accounts, secrets, settings and the broker's ADB keys. External devices must be enrolled again.
 
 ```bash
-docker compose -f deploy/compose.yaml stop orchestrator
-node scripts/reset-orchestrator-state.mjs
-node scripts/reset-orchestrator-state.mjs --execute
-docker compose -f deploy/compose.yaml up -d orchestrator
+docker compose stop rebroid
+node ../scripts/reset-orchestrator-state.mjs
+node ../scripts/reset-orchestrator-state.mjs --execute
+docker compose up -d rebroid
 ```
 
 ### Full reset
@@ -95,10 +95,10 @@ docker compose -f deploy/compose.yaml up -d orchestrator
 Also removes accounts, generated secrets and the broker's ADB keys. You get a new initial administrator password, and external devices must approve the new ADB key.
 
 ```bash
-docker compose -f deploy/compose.yaml down
-node scripts/reset-all-state.mjs
-node scripts/reset-all-state.mjs --execute
-docker compose -f deploy/compose.yaml up -d
+docker compose down
+node ../scripts/reset-all-state.mjs
+node ../scripts/reset-all-state.mjs --execute
+docker compose up -d
 ```
 
 ## Workflow secret keys
@@ -112,11 +112,11 @@ To rotate, add a new random 32-byte key (64 hex digits) at the start of the comm
 **Broker ADB key** (trusted by your phones and VMs):
 
 1. Turn off **External devices** under **Administration → Platform settings → Feature management**.
-2. Back up and then delete the `external-adb-keys` volume, and recreate the broker with `docker compose -f deploy/compose.yaml up -d external-adb`.
+2. Back up and then delete the `external-adb-keys` volume, and recreate the broker with `docker compose up -d external-adb`.
 3. On each device, revoke USB debugging authorizations and approve the new key.
 4. Turn **External devices** back on and verify each device. Remembered devices verify automatically again once they accept the new key.
 
-**Broker service secret:** stop `external-adb`, `orchestrator` and `web`, delete `external-adb/broker-secret` from the `shared-secrets` volume, then start them again. The orchestrator generates a new one.
+**Broker service secret:** stop `external-adb` and `rebroid`, delete `external-adb/broker-secret` from the `shared-secrets` volume, then start them again. The orchestrator generates a new one.
 
 ## Google Play images
 

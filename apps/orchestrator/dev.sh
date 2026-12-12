@@ -51,7 +51,8 @@ export NODE_USE_SYSTEM_CA="${NODE_USE_SYSTEM_CA:-1}"
 export ORCHESTRATOR_SHARED_SECRET="${ORCHESTRATOR_SHARED_SECRET:-change-me}"
 export DISPLAY_SIDECAR_INTERNAL_BASE_URL="${DISPLAY_SIDECAR_INTERNAL_BASE_URL:-http://localhost:8000}"
 export DISPLAY_SIDECAR_AUTO_START="${DISPLAY_SIDECAR_AUTO_START:-false}"
-export FIREWALL_AGENT_SOCKET="${FIREWALL_AGENT_SOCKET:-/tmp/rebroid-firewall/agent.sock}"
+# The firewall agent is optional: set FIREWALL_AGENT_SOCKET in .env when you run
+# ./apps/firewall-agent/dev.sh. Without it the firewall feature is unavailable.
 export FIREWALL_AGENT_SHARED_SECRET="${FIREWALL_AGENT_SHARED_SECRET:-$ORCHESTRATOR_SHARED_SECRET}"
 export FIREWALL_POLICY_BOOTSTRAP="${FIREWALL_POLICY_BOOTSTRAP:-false}"
 

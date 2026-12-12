@@ -32,10 +32,9 @@ const container = (id: string, name: string, service: string, project = 'rebroid
 describe('service connection containers', () => {
   it('resolves Compose aliases and the managed firewall socket within the current deployment', () => {
     const containers = [
-      container('web-container-id', 'rebroid-web', 'web'),
-      container('other-orchestrator', 'other-orchestrator', 'orchestrator', 'other'),
+      container('app-container-id', 'rebroid-rebroid-1', 'rebroid'),
+      container('other-app', 'other-rebroid-1', 'rebroid', 'other'),
       container('other-firewall', 'other-firewall', 'firewall-agent', 'other'),
-      container('orchestrator-id', 'rebroid-orchestrator', 'orchestrator'),
       container('other-broker', 'other-external-adb-1', 'external-adb', 'other'),
       container('broker-id', 'rebroid-external-adb-1', 'external-adb'),
       container('firewall-id', 'rebroid-firewall-agent', 'firewall-agent'),
@@ -45,7 +44,7 @@ describe('service connection containers', () => {
     expect(
       resolveServiceContainers(containers, {
         webHostname: containers[0].shortId,
-        orchestratorEndpoint: 'http://orchestrator:4100',
+        orchestratorEndpoint: 'http://127.0.0.1:4100',
         displayEndpoint: 'http://rebroid-display-sidecar:8000',
         settings: {
           firewall: { endpoint: '/run/rebroid-firewall/agent.sock', timeoutMs: 5000 },
@@ -59,12 +58,26 @@ describe('service connection containers', () => {
         }
       })
     ).toEqual({
-      orchestrator: { id: 'orchestrator-id', name: 'rebroid-orchestrator' },
+      orchestrator: { id: 'app-container-id', name: 'rebroid-rebroid-1' },
       externalAdb: { id: 'broker-id', name: 'rebroid-external-adb-1' },
       firewall: { id: 'firewall-id', name: 'rebroid-firewall-agent' },
       ocr: { id: 'ocr-id', name: 'rebroid-ocr-sidecar' },
       display: { id: 'display-id', name: 'rebroid-display-sidecar' }
     })
+  })
+
+  it('finds a separately run orchestrator by its endpoint', () => {
+    const containers = [
+      container('web-container-id', 'rebroid-web', 'web'),
+      container('orchestrator-id', 'rebroid-orchestrator', 'orchestrator'),
+      container('other-orchestrator', 'other-orchestrator', 'orchestrator', 'other')
+    ]
+    expect(
+      resolveServiceContainers(containers, {
+        webHostname: containers[0].shortId,
+        orchestratorEndpoint: 'http://orchestrator:4100'
+      }).orchestrator
+    ).toEqual({ id: 'orchestrator-id', name: 'rebroid-orchestrator' })
   })
 
   it('prefers the reported display container ID and omits unassociated connections', () => {

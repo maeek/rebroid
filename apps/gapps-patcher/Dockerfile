@@ -25,7 +25,10 @@ RUN apt-get update \
     && mkdir -p /work /output \
     && chown -R 10001:10001 /work /output
 
-COPY --chmod=755 run.sh /usr/local/bin/build-gapps
+# Plain COPY and chmod: the orchestrator builds this through the engine API,
+# which can use Docker's classic builder, where COPY --chmod fails.
+COPY run.sh /usr/local/bin/build-gapps
+RUN chmod 755 /usr/local/bin/build-gapps
 
 USER 10001:10001
 WORKDIR /work

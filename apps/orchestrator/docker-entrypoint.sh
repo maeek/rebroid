@@ -39,14 +39,42 @@ publish_group_readable_copy() {
   return 1
 }
 
+# Web and nginx run as an unprivileged user in the same container. Keep the
+# orchestrator's state, uploads and keys root-only, also on volumes created by
+# earlier versions.
+if [ "$(id -u)" = "0" ]; then
+  for state_dir in /app/data /app/uploads /app/workflow-secrets; do
+    mkdir -p "$state_dir"
+    chown root:root "$state_dir"
+    chmod 700 "$state_dir"
+  done
+fi
+
 export DATABASE_PATH="${DATABASE_PATH:-/app/data/orchestrator.sqlite}"
 export SETTINGS_PATH="${SETTINGS_PATH:-/app/data/orchestrator-settings.json}"
 export UPLOADS_DIR="${UPLOADS_DIR:-/app/uploads}"
+export RUNTIME_LOGS_DIR="${RUNTIME_LOGS_DIR:-/app/data/runtime-logs}"
 export DOCKER_SOCKET_PATH="${DOCKER_SOCKET_PATH:-/var/run/docker.sock}"
 
 if [ -z "${DOCKER_HOST:-}" ] && [ ! -S "$DOCKER_SOCKET_PATH" ]; then
   echo "No external Docker-compatible engine socket found at $DOCKER_SOCKET_PATH" >&2
   exit 1
+fi
+
+# external-adb is optional: compose.yaml sets its URL only when it is installed.
+# Web starts only after the orchestrator is healthy, so it finds this secret.
+# Without the broker, remove the old copy so web stops accepting a secret no
+# service holds.
+broker_secret_file="${EXTERNAL_ADB_BROKER_SECRET_FILE:-/app/secrets/external-adb/broker-secret}"
+if [ -n "${EXTERNAL_ADB_BROKER_URL:-}" ]; then
+  # The broker mounts only this subdirectory and runs with GID 1000.
+  ensure_secret_file "$broker_secret_file" 1000
+  if [ -z "${EXTERNAL_ADB_BROKER_SECRET:-}" ]; then
+    EXTERNAL_ADB_BROKER_SECRET="$(cat "$broker_secret_file")"
+    export EXTERNAL_ADB_BROKER_SECRET
+  fi
+else
+  rm -f "$broker_secret_file"
 fi
 
 if [ -z "${ORCHESTRATOR_SHARED_SECRET:-}" ]; then
@@ -60,9 +88,10 @@ if [ -z "${ORCHESTRATOR_SHARED_SECRET:-}" ]; then
     echo "Warning: could not publish the display sidecar secret to $display_secret_copy" >&2
   fi
   # The firewall agent mounts only this directory, so it cannot read the
-  # broker or display secrets.
+  # broker or display secrets. It is optional: compose.yaml names its socket
+  # only when it is installed.
   firewall_secret_dir="${FIREWALL_AGENT_SECRET_DIR:-/app/firewall-agent-secrets}"
-  if [ -d "$firewall_secret_dir" ] \
+  if [ -n "${FIREWALL_AGENT_SOCKET:-}" ] && [ -d "$firewall_secret_dir" ] \
     && ! publish_group_readable_copy "$secret_file" "$firewall_secret_dir/rebroid-shared-secret" 0; then
     echo "Could not publish the firewall agent secret to $firewall_secret_dir" >&2
     exit 1
@@ -73,13 +102,5 @@ export FIREWALL_AGENT_SHARED_SECRET="${FIREWALL_AGENT_SHARED_SECRET:-$ORCHESTRAT
 
 export WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE="${WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE:-/app/workflow-secrets/input-keys}"
 
-export EXTERNAL_ADB_BROKER_URL="${EXTERNAL_ADB_BROKER_URL:-http://external-adb:8000}"
-# The broker mounts only this subdirectory and runs with GID 1000.
-broker_secret_file="${EXTERNAL_ADB_BROKER_SECRET_FILE:-/app/secrets/external-adb/broker-secret}"
-ensure_secret_file "$broker_secret_file" 1000
-if [ -z "${EXTERNAL_ADB_BROKER_SECRET:-}" ]; then
-  EXTERNAL_ADB_BROKER_SECRET="$(cat "$broker_secret_file")"
-  export EXTERNAL_ADB_BROKER_SECRET
-fi
 
 exec "$@"

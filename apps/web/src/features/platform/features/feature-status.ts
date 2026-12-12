@@ -9,13 +9,22 @@ type EffectiveFeatureStatus = {
   description: string
 }
 
+// Features backed by a service the deployment can leave out of compose.yaml.
+const optionalServiceFeatures = new Set<FeatureFlagState['key']>([
+  'feature.ocr',
+  'feature.firewall',
+  'feature.external-devices'
+])
+
 export const getEffectiveFeatureStatus = (feature: FeatureFlagState): EffectiveFeatureStatus => {
   if (!feature.supported) {
     return {
       kind: 'unavailable',
       label: 'Unavailable',
       tone: 'neutral',
-      description: 'Not supported by this deployment.'
+      description: optionalServiceFeatures.has(feature.key)
+        ? 'Its service is not installed in this deployment.'
+        : 'Not supported by this deployment.'
     }
   }
   if (feature.syncStatus === 'failed') {

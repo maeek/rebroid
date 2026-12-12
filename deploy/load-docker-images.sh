@@ -23,6 +23,12 @@ if [[ ! -f "${manifest}" ]]; then
   echo "Missing ${manifest}. Export the images again with save-docker-images.sh." >&2
   exit 1
 fi
+# Exports made before the orchestrator, web, edge and firewall agent shared the
+# app image do not match deploy/compose.yaml.
+if ! grep -q ' ghcr\.io/maeek/rebroid/app:latest$' "${manifest}"; then
+  echo "${manifest} is from an older Rebroid version without the app image. Export the images again with save-docker-images.sh." >&2
+  exit 1
+fi
 
 while read -r archive_name image_name; do
   [[ -n "${archive_name}" ]] || continue

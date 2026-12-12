@@ -29,7 +29,7 @@ selected preprocessing pass, and detections. Unit tests do not replace this mode
 Build the production image from the repository root using the sidecar directory as the context:
 
 ```bash
-docker build -t localhost/rebroid/ocr-sidecar:local apps/ocr-sidecar
+docker build -t ghcr.io/maeek/rebroid/ocr-sidecar:latest apps/ocr-sidecar
 ```
 
 When updating Paddle or its dependencies, run the model integration check above and review model provenance before distributing the image. [Third-party notices](../../THIRD_PARTY_NOTICES.md)

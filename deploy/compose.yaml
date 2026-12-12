@@ -1,34 +1,59 @@
+# Rebroid. Every service below runs by default.
+#
+# Services marked OPTIONAL can be removed: delete the service and the
+# environment line named in its comment. Its feature then shows as
+# unavailable. See docs/deployment.md#components.
+#
+# Run `docker compose` in this directory. Settings go in .env next to this
+# file (see .env.example); every service reads it, so any variable in
+# docs/configuration.md can be set there. Nothing is required.
+#
+# `up --build` builds the images from this checkout; `pull` downloads the
+# latest release.
+
 services:
-  orchestrator:
+  # The orchestrator, the web console and the HTTPS entry point (nginx).
+  # Starts as root for the engine socket; the web console and nginx run as an
+  # unprivileged user inside the container.
+  rebroid:
     platform: linux/amd64
-    build:
-      context: ..
-      dockerfile: apps/orchestrator/Dockerfile
-    image: localhost/rebroid/orchestrator:local
-    # The rootful engine socket may be writable only by root or a host-specific GID.
-    user: "0:0"
+    image: ghcr.io/maeek/rebroid/app:latest
+    build: { context: .., dockerfile: deploy/app/Dockerfile }
     restart: unless-stopped
+    depends_on: [display-sidecar]
+    env_file: [{ path: .env, required: false }]
     environment:
-      DISPLAY_SIDECAR_AUTO_START: "false"
-      WEB_INTERNAL_URL: http://web:3101
+      # OPTIONAL services: delete a line together with its service.
       OCR_SIDECAR_BASE_URL: http://ocr-sidecar:8100
+      FIREWALL_AGENT_SOCKET: /run/rebroid-firewall/agent.sock
+      EXTERNAL_ADB_BROKER_URL: http://external-adb:8000
+    ports:
+      - "${REBROID_HTTPS_PORT:-3443}:3443"
     volumes:
       - ${CONTAINER_ENGINE_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
       - orchestrator-data:/app/data
       - orchestrator-keys:/app/workflow-secrets
       - orchestrator-uploads:/app/uploads
+      - web-data:/app/web-data
       - shared-secrets:/app/secrets
+      # Shared with the firewall agent. Unused without it.
       - firewall-agent-secrets:/app/firewall-agent-secrets
       - firewall-agent-run:/run/rebroid-firewall
     networks: [platform, external-adb]
 
+  # OPTIONAL: per-device outbound firewall. Runs as root in the host network
+  # with NET_ADMIN, because device traffic is filtered where the host routes it.
+  # It has no engine socket and listens only on a Unix socket.
+  # Without it, devices can reach the internet and your LAN freely.
+  # To remove: delete this service and FIREWALL_AGENT_SOCKET above.
   firewall-agent:
-    build:
-      context: ..
-      dockerfile: apps/firewall-agent/Dockerfile
-    image: localhost/rebroid/firewall-agent:local
-    network_mode: host
+    platform: linux/amd64
+    image: ghcr.io/maeek/rebroid/app:latest
+    build: { context: .., dockerfile: deploy/app/Dockerfile }
+    command: [firewall-agent]
     restart: unless-stopped
+    env_file: [{ path: .env, required: false }]
+    network_mode: host
     cap_add:
       - NET_ADMIN
     # Reads only the orchestrator's copy of the shared service secret, not the
@@ -37,105 +62,62 @@ services:
       - firewall-agent-run:/run/rebroid-firewall
       - firewall-agent-secrets:/app/secrets:ro
 
-  web:
-    platform: linux/amd64
-    build:
-      context: ..
-      dockerfile: apps/web/Dockerfile
-    image: localhost/rebroid/web:local
-    restart: unless-stopped
-    depends_on: [orchestrator]
-    environment:
-      REBROID_TLS_HOSTS:
-    volumes:
-      - web-data:/app/data
-      - shared-secrets:/app/secrets:ro
-    networks: [platform, external-adb]
-
-  edge:
-    build:
-      context: ./edge
-    image: localhost/rebroid/edge:local
-    restart: unless-stopped
-    depends_on:
-      web:
-        condition: service_healthy
-        restart: true
-      display-sidecar:
-        condition: service_started
-      external-adb:
-        condition: service_started
-        restart: true
-    environment:
-      REBROID_PUBLIC_HOSTS:
-      REBROID_TRUSTED_PROXIES:
-    ports:
-      - "${REBROID_HTTPS_PORT:-3443}:3443"
-    volumes:
-      - type: volume
-        source: web-data
-        target: /app/data/certificates
-        read_only: true
-        volume:
-          subpath: certificates
-          nocopy: true
-    networks: [platform, external-adb]
-
+  # Streams the screens of virtual devices to browsers. The orchestrator joins
+  # it to each device's network, so it runs unprivileged and reads only its own
+  # copy of the service secret, which the orchestrator writes when it starts.
   display-sidecar:
     platform: linux/amd64
-    build: &display-sidecar-build
-      context: ..
-      dockerfile: apps/display-sidecar/Dockerfile
-    image: localhost/rebroid/display-sidecar:local
+    image: ghcr.io/maeek/rebroid/display-sidecar:latest
+    build: { context: .., dockerfile: apps/display-sidecar/Dockerfile }
     container_name: rebroid-display-sidecar
     restart: unless-stopped
+    # adb daemonizes its server; an init process reaps it.
     init: true
-    # Reads the group-readable display-sidecar-secret copy, which the
-    # orchestrator refreshes before it reports healthy.
     user: "1000:1000"
-    depends_on:
-      orchestrator:
-        condition: service_healthy
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
+    env_file: [{ path: .env, required: false }]
     environment:
+      # The container listens on the port it publishes.
       DISPLAY_WEBRTC_UDP_PORT: ${DISPLAY_WEBRTC_UDP_PORT:-40000}
-      DISPLAY_WEBRTC_ICE_HOST:
     ports:
       - "${DISPLAY_WEBRTC_UDP_PORT:-40000}:${DISPLAY_WEBRTC_UDP_PORT:-40000}/udp"
     volumes:
       - shared-secrets:/app/secrets:ro
     networks: [platform]
 
+  # OPTIONAL: reads text on device screens for workflows (about 1.1 GB).
+  # To remove: delete this service and OCR_SIDECAR_BASE_URL above.
   ocr-sidecar:
     platform: linux/amd64
-    build:
-      context: ../apps/ocr-sidecar
-    image: localhost/rebroid/ocr-sidecar:local
+    image: ghcr.io/maeek/rebroid/ocr-sidecar:latest
+    build: ../apps/ocr-sidecar
     restart: unless-stopped
+    env_file: [{ path: .env, required: false }]
     networks: [platform]
 
+  # OPTIONAL: connects phones and VMs over your LAN, and USB phones with
+  # compose.usb.yaml. Runs unprivileged on its own network, away from the
+  # virtual devices, and holds the ADB keys your phones trust.
+  # To remove: delete this service and EXTERNAL_ADB_BROKER_URL above.
   external-adb:
     platform: linux/amd64
-    build: *display-sidecar-build
-    image: localhost/rebroid/display-sidecar:local
+    image: ghcr.io/maeek/rebroid/display-sidecar:latest
+    build: { context: .., dockerfile: apps/display-sidecar/Dockerfile }
     restart: unless-stopped
     init: true
     user: "1000:1000"
-    depends_on:
-      orchestrator:
-        condition: service_healthy
-    environment:
-      EXTERNAL_ADB_ENABLED: "true"
-      EXTERNAL_ADB_DEVICE_INTERFACE: ${EXTERNAL_ADB_DEVICE_INTERFACE:-}
-      DISPLAY_WEBRTC_UDP_PORT: ${EXTERNAL_DISPLAY_WEBRTC_UDP_PORT:-40002}
-      DISPLAY_WEBRTC_ICE_HOST: ${DISPLAY_WEBRTC_ICE_HOST:-}
-    ports:
-      - "${EXTERNAL_DISPLAY_WEBRTC_UDP_PORT:-40002}:${EXTERNAL_DISPLAY_WEBRTC_UDP_PORT:-40002}/udp"
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
+    env_file: [{ path: .env, required: false }]
+    environment:
+      EXTERNAL_ADB_ENABLED: "true"
+      # Its own UDP port: DISPLAY_WEBRTC_UDP_PORT belongs to display-sidecar.
+      DISPLAY_WEBRTC_UDP_PORT: ${EXTERNAL_DISPLAY_WEBRTC_UDP_PORT:-40002}
+    ports:
+      - "${EXTERNAL_DISPLAY_WEBRTC_UDP_PORT:-40002}:${EXTERNAL_DISPLAY_WEBRTC_UDP_PORT:-40002}/udp"
     volumes:
       - external-adb-keys:/app/adb-keys
       - type: volume
@@ -145,7 +127,10 @@ services:
         volume:
           subpath: external-adb
           nocopy: true
-    networks: [external-adb]
+    networks:
+      external-adb:
+        # The edge's name for it, which your LAN's DNS cannot answer.
+        aliases: [external-adb.rebroid.internal]
 
 volumes:
   orchestrator-data:

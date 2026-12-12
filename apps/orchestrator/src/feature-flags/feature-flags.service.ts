@@ -94,6 +94,11 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
     return this.snapshot.states[key].effective;
   }
 
+  /** False when the deployment does not include the feature's service. */
+  isInstalled(key: FeatureFlagKey) {
+    return this.snapshot.states[key].supported;
+  }
+
   assertEnabled(key: FeatureFlagKey) {
     const state = this.snapshot.states[key];
     if (state.enabled && state.supported) return;

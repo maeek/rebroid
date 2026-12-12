@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { parseDocument } from "yaml";
 import { resolveContainerEngine } from "./container-engine.mjs";
 
 const engine = resolveContainerEngine();
@@ -9,7 +10,6 @@ const defaultEnvironment = { ...process.env };
 for (const name of [
   "REBROID_HTTPS_PORT",
   "REBROID_PORT",
-  "REBROID_PUBLIC_HOSTS",
   "REBROID_PROXY_BIND_ADDRESS",
   "REBROID_TRUSTED_PROXIES",
   "REBROID_WEBRTC_BIND_ADDRESS",
@@ -23,16 +23,17 @@ for (const name of [
   "EXTERNAL_DISPLAY_WEBRTC_UDP_PORT",
   "TEST_EXTERNAL_DISPLAY_WEBRTC_UDP_PORT",
   "CONTAINER_ENGINE_SOCKET",
-  "REBROID_IMAGE_PREFIX",
-  "REBROID_IMAGE_TAG",
 ]) {
   delete defaultEnvironment[name];
 }
 
-function loadCompose(files, overrides = {}) {
+const deployDirectory = fileURLToPath(new URL("../deploy/", import.meta.url));
+
+// A file named "-" is read from input, resolved against the deploy directory.
+function loadCompose(files, overrides = {}, input) {
   const args = files.flatMap((file) => [
     "-f",
-    fileURLToPath(new URL(`../deploy/${file}`, import.meta.url)),
+    file === "-" ? file : fileURLToPath(new URL(`../deploy/${file}`, import.meta.url)),
   ]);
   const result = spawnSync(
     engine,
@@ -40,6 +41,8 @@ function loadCompose(files, overrides = {}) {
       ...(engine.endsWith("docker-compose") ? [] : ["compose"]),
       "--env-file",
       "/dev/null",
+      "--project-directory",
+      deployDirectory,
       ...args,
       "config",
       "--format",
@@ -48,7 +51,8 @@ function loadCompose(files, overrides = {}) {
     {
       env: { ...defaultEnvironment, ...overrides },
       encoding: "utf8",
-      stdio: ["ignore", "pipe", "inherit"],
+      input,
+      stdio: [input === undefined ? "ignore" : "pipe", "pipe", "inherit"],
     },
   );
   if (result.error) {
@@ -71,76 +75,84 @@ function assertUnprivileged(service) {
 }
 
 function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
-  const { orchestrator, web, edge } = services;
+  const { rebroid } = services;
   const display = services["display-sidecar"];
   const firewall = services["firewall-agent"];
   // adb daemonizes its server; an init process reaps it instead of Node as PID 1.
   assert.equal(display.init, true);
   assertUnprivileged(display);
-  assert.equal(display.depends_on.orchestrator.condition, "service_healthy");
-  assert.equal(orchestrator.environment.WEB_INTERNAL_URL, "http://web:3101");
+  // The sidecars read their secret when it appears, so they wait for nothing;
+  // rebroid's nginx resolves the display sidecar at start.
+  assert.equal(display.depends_on, undefined);
+  assert.equal(rebroid.depends_on["display-sidecar"].condition, "service_started");
   assert.equal(
-    orchestrator.environment.OCR_SIDECAR_BASE_URL,
+    rebroid.environment.OCR_SIDECAR_BASE_URL,
     "http://ocr-sidecar:8100",
   );
-  assert.equal(orchestrator.environment.DISPLAY_SIDECAR_AUTO_START, "false");
-  assert.equal(
-    web.environment?.ORCHESTRATOR_API_URL ?? "http://orchestrator:4100",
-    "http://orchestrator:4100",
-  );
-  for (const service of [
-    orchestrator,
-    web,
-    edge,
-    display,
-    services["ocr-sidecar"],
+  // The supervisor sets these for the three processes in the container.
+  for (const name of [
+    "WEB_INTERNAL_URL",
+    "ORCHESTRATOR_API_URL",
+    "DISPLAY_SIDECAR_AUTO_START",
   ]) {
+    assert.equal(rebroid.environment[name], undefined);
+  }
+  for (const service of [rebroid, display, services["ocr-sidecar"]]) {
     assert(
       Object.hasOwn(service.networks ?? {}, "platform"),
       `${service.image} needs the platform network`,
     );
   }
-  assert(
-    !web.ports?.length && !orchestrator.ports?.length,
-    "Only the edge publishes web and API traffic",
-  );
-  assert.equal(edge.ports.length, 1);
-  assert.equal(String(edge.ports[0].published), httpsPort);
-  assert.equal(edge.ports[0].target, 3443);
-  assert.equal(edge.depends_on.web.condition, "service_healthy");
-  assert.equal(edge.depends_on.web.restart, true);
-  assert.equal(edge.depends_on["display-sidecar"].condition, "service_started");
+  assert.equal(rebroid.ports.length, 1, "rebroid publishes only HTTPS");
+  assert.equal(String(rebroid.ports[0].published), httpsPort);
+  assert.equal(rebroid.ports[0].target, 3443);
 
-  assert.equal(orchestrator.user, "0:0");
+  // The image starts as root and runs `all` with its own health check.
+  assert(rebroid.user == null && rebroid.command == null);
+  assert.equal(rebroid.healthcheck, undefined);
   assert(Object.values(services).every((service) => !service.privileged));
+  assert(!rebroid.cap_add?.length);
   assert.equal(firewall.network_mode, "host");
   assert.deepEqual(firewall.cap_add, ["NET_ADMIN"]);
   assert(!firewall.networks);
+  assert.equal(firewall.image, rebroid.image);
+  assert.deepEqual(firewall.build, rebroid.build);
+  assert.deepEqual(firewall.command, ["firewall-agent"]);
+  assert(firewall.user == null);
+  assert.equal(firewall.healthcheck, undefined);
+  const firewallRun = firewall.volumes.find(
+    ({ target }) => target === "/run/rebroid-firewall",
+  );
+  assert.equal(
+    rebroid.volumes.find(({ target }) => target === "/run/rebroid-firewall")
+      ?.source,
+    firewallRun?.source,
+  );
+  assert.equal(
+    rebroid.environment.FIREWALL_AGENT_SOCKET,
+    "/run/rebroid-firewall/agent.sock",
+  );
   const socketMounts = Object.entries(services).flatMap(([name, service]) =>
     (service.volumes ?? [])
       .filter(({ target }) => target === "/var/run/docker.sock")
       .map(({ source, type }) => ({ name, source, type })),
   );
   assert.deepEqual(socketMounts, [
-    { name: "orchestrator", source: engineSocket, type: "bind" },
+    { name: "rebroid", source: engineSocket, type: "bind" },
   ]);
 
-  const secretServices = [orchestrator, web, display];
-  const secretMounts = secretServices.map((service) =>
+  const secretMounts = [rebroid, display].map((service) =>
     service.volumes?.find((mount) => mount.target === "/app/secrets"),
   );
-  const [firstMount] = secretMounts;
-  assert(
-    firstMount?.source &&
-      secretMounts.every((mount) => mount?.source === firstMount.source),
-  );
+  const [firstMount, displaySecrets] = secretMounts;
+  assert(firstMount?.source && displaySecrets?.source === firstMount.source);
   assert(!firstMount.read_only);
-  assert(secretMounts.slice(1).every((mount) => mount.read_only));
+  assert(displaySecrets.read_only);
   // The firewall agent gets a published copy of the shared secret only.
   const firewallSecrets = firewall.volumes.find(
     (mount) => mount.target === "/app/secrets",
   );
-  const publishedFirewallSecrets = orchestrator.volumes.find(
+  const publishedFirewallSecrets = rebroid.volumes.find(
     (mount) => mount.target === "/app/firewall-agent-secrets",
   );
   assert(firewallSecrets?.read_only);
@@ -153,7 +165,7 @@ function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
     !firewall.volumes.some((mount) => mount.source === firstMount.source),
     "The firewall agent must not mount the broker secret",
   );
-  for (const service of [web, display, services["external-adb"]]) {
+  for (const service of [display, services["external-adb"]]) {
     assert(
       !service.volumes?.some(
         (mount) => mount.source === firewallSecrets.source,
@@ -161,7 +173,7 @@ function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
     );
   }
   assert(
-    [...secretServices, firewall].every((service) =>
+    [rebroid, display, firewall].every((service) =>
       Object.keys(service.environment ?? {}).every(
         (name) =>
           !/^(ORCHESTRATOR|DISPLAY_SIDECAR|FIREWALL_AGENT)_SHARED_SECRET/.test(
@@ -170,22 +182,19 @@ function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
       ),
     ),
   );
-  const webData = web.volumes.find((mount) => mount.target === "/app/data");
-  assert.equal(edge.volumes.length, 1);
-  const [edgeData] = edge.volumes;
-  assert.equal(edgeData.source, webData.source);
-  assert.equal(edgeData.target, "/app/data/certificates");
-  assert.equal(edgeData.volume.subpath, "certificates");
-  assert.equal(edgeData.volume.nocopy, true);
-  assert(edgeData.read_only);
+  // The orchestrator and web keep their state on separate volumes and paths.
+  const mountAt = (target) =>
+    rebroid.volumes.find((mount) => mount.target === target)?.source;
+  assert(mountAt("/app/data") && mountAt("/app/web-data"));
+  assert.notEqual(mountAt("/app/data"), mountAt("/app/web-data"));
 
   assert.equal(
     display.container_name,
-    orchestrator.environment.DISPLAY_SIDECAR_CONTAINER_NAME ??
+    rebroid.environment.DISPLAY_SIDECAR_CONTAINER_NAME ??
       "rebroid-display-sidecar",
   );
   assert.equal(display.environment.DISPLAY_WEBRTC_UDP_PORT, mediaPort);
-  assert.equal(orchestrator.environment.DISPLAY_WEBRTC_UDP_PORT, undefined);
+  assert.equal(rebroid.environment.DISPLAY_WEBRTC_UDP_PORT, undefined);
   const udp = display.ports?.filter(({ protocol }) => protocol === "udp") ?? [];
   assert.equal(udp.length, 1);
   assert.equal(String(udp[0].target), mediaPort);
@@ -195,14 +204,9 @@ function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
 
 const productionFiles = ["compose.yaml"];
 const testFiles = ["compose.yaml", "compose.test.yaml"];
-const releaseFiles = ["compose.yaml", "compose.release.yaml"];
 const proxyFiles = [...productionFiles, "compose.proxy.yaml"];
 const production = loadCompose(productionFiles);
 const test = loadCompose(testFiles);
-const releaseTag = "v0.1.0-rc.1";
-const releasePrefix = "ghcr.io/maeek/rebroid";
-const releaseEnvironment = { REBROID_IMAGE_TAG: releaseTag };
-const release = loadCompose(releaseFiles, releaseEnvironment);
 const dockerSocket = "/var/run/docker.sock";
 assert.equal(
   checkStack(production, "3443", "40000", dockerSocket),
@@ -212,25 +216,36 @@ assert.equal(
   checkStack(test, "3001", "40101", dockerSocket),
   "shared-test-secrets",
 );
-assert.equal(
-  checkStack(release, "3443", "40000", dockerSocket),
-  "shared-secrets",
-);
-assert.deepEqual(release.volumes, production.volumes);
-assert.deepEqual(release.networks, production.networks);
+const imageOf = {
+  rebroid: "app",
+  "firewall-agent": "app",
+  "display-sidecar": "display-sidecar",
+  "external-adb": "display-sidecar",
+  "ocr-sidecar": "ocr-sidecar",
+};
 assert.deepEqual(
-  Object.keys(release.services).sort(),
   Object.keys(production.services).sort(),
+  Object.keys(imageOf).sort(),
 );
-for (const [serviceName, service] of Object.entries(release.services)) {
-  const imageName = serviceName === "external-adb" ? "display-sidecar" : serviceName;
-  assert.equal(service.image, `${releasePrefix}/${imageName}:${releaseTag}`);
+// Plain published names: `up --build` builds them, `pull` fetches a release.
+for (const [serviceName, service] of Object.entries(production.services)) {
+  assert.equal(
+    service.image,
+    `ghcr.io/maeek/rebroid/${imageOf[serviceName]}:latest`,
+  );
+  assert(service.build, `${serviceName} needs a build`);
   assert.equal(service.platform, "linux/amd64");
-  assert.equal(service.build, undefined);
 }
+assert(
+  !/^\s*image:.*\$/m.test(
+    readFileSync(new URL("../deploy/compose.yaml", import.meta.url), "utf8"),
+  ),
+  "image names take no variables",
+);
+// The orchestrator builds the patch worker itself; releases do not name it.
 assert.equal(
-  release.services.orchestrator.environment.GAPPS_PATCHER_IMAGE,
-  `${releasePrefix}/gapps-patcher:${releaseTag}`,
+  production.services.rebroid.environment.GAPPS_PATCHER_IMAGE,
+  undefined,
 );
 // docker-bake.hcl holds the one image list for releases and offline archives.
 const bakeImages = readFileSync(
@@ -241,15 +256,26 @@ const bakeImages = readFileSync(
   .match(/"[^"]+"/g)
   ?.map((name) => JSON.parse(name));
 assert(bakeImages?.length, "docker-bake.hcl needs an image matrix");
+// Bake reads the builds from compose.yaml, so each target it inherits must be
+// a service there.
+const bakeSource = readFileSync(
+  new URL("../deploy/docker-bake.hcl", import.meta.url),
+  "utf8",
+);
+for (const [, list] of bakeSource.matchAll(/^\s*inherits\s*=\s*\[([^\]]*)\]/gm)) {
+  for (const name of list.match(/"[^"]+"/g)?.map((value) => JSON.parse(value)) ?? []) {
+    assert(
+      Object.hasOwn(production.services, name) || name === "${image}",
+      `docker-bake.hcl inherits ${name}, which compose.yaml does not define`,
+    );
+  }
+}
 const localImages = Object.values(production.services).map(({ image }) => {
-  const name = /^localhost\/rebroid\/([a-z-]+):local$/.exec(image)?.[1];
-  assert(name, `${image} needs a localhost/rebroid/<name>:local tag`);
+  const name = /^ghcr\.io\/maeek\/rebroid\/([a-z-]+):latest$/.exec(image)?.[1];
+  assert(name, `${image} needs a ghcr.io/maeek/rebroid/<name>:latest name`);
   return name;
 });
-assert.deepEqual(
-  [...new Set([...localImages, "gapps-patcher"])].sort(),
-  [...bakeImages].sort(),
-);
+assert.deepEqual([...new Set(localImages)].sort(), [...bakeImages].sort());
 assert.match(
   readFileSync(
     new URL(
@@ -263,7 +289,7 @@ assert.match(
 assert.equal(production.networks.platform.name, "rebroid-platform");
 assert.equal(test.networks.platform.name, "rebroid-test-platform");
 assert.equal(
-  test.services.web.environment.DISPLAY_SIDECAR_INTERNAL_BASE_URL,
+  test.services.rebroid.environment.DISPLAY_SIDECAR_INTERNAL_BASE_URL,
   `http://${test.services["display-sidecar"].container_name}:8000`,
 );
 for (const volume of Object.keys(test.volumes)) {
@@ -302,19 +328,22 @@ function checkBroker({ services }, port, keyVolume) {
   assert.equal(broker.ports[0].protocol, "udp");
   assert.equal(broker.ports[0].target, port);
   assert.deepEqual(Object.keys(broker.networks), ["external-adb"]);
+  // The edge resolves this alias per request; a single-label name could be
+  // answered by the LAN's DNS while the broker is removed or stopped.
+  assert.deepEqual(broker.networks["external-adb"].aliases, [
+    "external-adb.rebroid.internal",
+  ]);
+  // external-adb is optional; nginx resolves it per request instead.
+  assert.equal(services.rebroid.depends_on["external-adb"], undefined);
+  assert.equal(broker.depends_on, undefined);
+  assert(Object.hasOwn(services.rebroid.networks, "external-adb"));
+  assert.equal(services.rebroid.environment.EXTERNAL_ADB_BROKER_SECRET, undefined);
+  assert.equal(services.rebroid.environment.EXTERNAL_ADB_BROKER_SECRET_FILE, undefined);
   assert.equal(
-    services.edge.depends_on["external-adb"].condition,
-    "service_started",
+    services.rebroid.environment.EXTERNAL_ADB_BROKER_URL,
+    "http://external-adb:8000",
   );
-  for (const service of [services.edge, services.orchestrator, services.web]) {
-    assert(Object.hasOwn(service.networks, "external-adb"));
-  }
-  for (const service of [services.orchestrator, services.web]) {
-    assert.equal(service.environment?.EXTERNAL_ADB_BROKER_SECRET, undefined);
-    assert.equal(service.environment?.EXTERNAL_ADB_BROKER_SECRET_FILE, undefined);
-  }
-  assert.equal(services.orchestrator.environment.EXTERNAL_ADB_BROKER_URL, undefined);
-  assert.equal(services.orchestrator.environment.EXTERNAL_ADB_TCP_ENDPOINTS, undefined);
+  assert.equal(services.rebroid.environment.EXTERNAL_ADB_TCP_ENDPOINTS, undefined);
   assert.equal(broker.environment.EXTERNAL_ADB_TCP_ENDPOINTS, undefined);
   assert.equal(broker.environment.DISPLAY_SIDECAR_SHARED_SECRET, undefined);
   assert.equal(broker.environment.DISPLAY_SIDECAR_SHARED_SECRET_FILE, undefined);
@@ -322,7 +351,7 @@ function checkBroker({ services }, port, keyVolume) {
     broker.volumes.find(({ target }) => target === "/app/adb-keys")?.source,
     keyVolume,
   );
-  const secrets = services.orchestrator.volumes.find(
+  const secrets = services.rebroid.volumes.find(
     ({ target }) => target === "/app/secrets",
   );
   const brokerMount = broker.volumes.find(
@@ -331,7 +360,6 @@ function checkBroker({ services }, port, keyVolume) {
   assert(brokerMount?.read_only);
   assert.equal(brokerMount.volume.subpath, "external-adb");
   assert.equal(brokerMount.volume.nocopy, true);
-  assert.equal(broker.depends_on.orchestrator.condition, "service_healthy");
   assert.equal(brokerMount.target, "/run/rebroid-external-adb");
   assert(
     !services["display-sidecar"].volumes.some(
@@ -341,25 +369,17 @@ function checkBroker({ services }, port, keyVolume) {
 }
 checkBroker(production, 40002, "external-adb-keys");
 checkBroker(test, 40102, "external-adb-test-keys");
-checkBroker(release, 40002, "external-adb-keys");
 
-const proxyEnvironment = { REBROID_PUBLIC_HOSTS: "rebroid.example.com" };
-const behindProxy = loadCompose(proxyFiles, proxyEnvironment);
+// The proxy overlay needs no settings; it only narrows the published ports.
+const behindProxy = loadCompose(proxyFiles);
 checkStack(behindProxy, "3443", "40000", dockerSocket);
 checkBroker(behindProxy, 40002, "external-adb-keys");
-for (const name of ["edge", "display-sidecar", "external-adb"]) {
+for (const name of ["rebroid", "display-sidecar", "external-adb"]) {
   assert.equal(behindProxy.services[name].ports.length, 1);
   assert.equal(behindProxy.services[name].ports[0].host_ip, "127.0.0.1");
 }
-assert.equal(
-  behindProxy.services.edge.environment.REBROID_PUBLIC_HOSTS,
-  proxyEnvironment.REBROID_PUBLIC_HOSTS,
-);
-assert(!behindProxy.services.edge.environment.REBROID_TRUSTED_PROXIES);
 
-const proxiedRelease = loadCompose([...releaseFiles, "compose.proxy.yaml"], {
-  ...releaseEnvironment,
-  ...proxyEnvironment,
+const proxiedRelease = loadCompose(proxyFiles, {
   REBROID_PROXY_BIND_ADDRESS: "192.0.2.10",
   REBROID_HTTPS_PORT: "4443",
   REBROID_TRUSTED_PROXIES: "192.0.2.20,2001:db8:1::/64",
@@ -369,10 +389,11 @@ const proxiedRelease = loadCompose([...releaseFiles, "compose.proxy.yaml"], {
 });
 checkStack(proxiedRelease, "4443", "42000", dockerSocket);
 checkBroker(proxiedRelease, 42002, "external-adb-keys");
-assert.equal(proxiedRelease.services.edge.ports[0].host_ip, "192.0.2.10");
+assert.equal(proxiedRelease.services.rebroid.ports[0].host_ip, "192.0.2.10");
+// Settings reach containers only through .env, not the shell.
 assert.equal(
-  proxiedRelease.services.edge.environment.REBROID_TRUSTED_PROXIES,
-  "192.0.2.20,2001:db8:1::/64",
+  proxiedRelease.services.rebroid.environment.REBROID_TRUSTED_PROXIES,
+  undefined,
 );
 for (const name of ["display-sidecar", "external-adb"]) {
   assert.equal(proxiedRelease.services[name].ports[0].host_ip, "192.0.2.11");
@@ -405,15 +426,6 @@ checkBroker(customMediaPort, 42002, "external-adb-keys");
 
 const usb = loadCompose([...productionFiles, "compose.usb.yaml"], usbSettings);
 checkBroker(usb, 40002, "external-adb-keys");
-const releaseUsb = loadCompose([...releaseFiles, "compose.usb.yaml"], {
-  ...releaseEnvironment,
-  ...usbSettings,
-});
-checkBroker(releaseUsb, 40002, "external-adb-keys");
-assert.deepEqual(
-  releaseUsb.services["external-adb"].volumes,
-  usb.services["external-adb"].volumes,
-);
 const usbMount = usb.services["external-adb"].volumes.find(
   ({ target }) => target === "/dev/bus/usb",
 );
@@ -427,11 +439,81 @@ assert.deepEqual(usb.services["external-adb"].device_cgroup_rules, [
 ]);
 assert.equal(
   usb.services["external-adb"].environment.EXTERNAL_ADB_USB_PORTS,
-  "1-2",
+  undefined,
+);
+
+// Every service reads deploy/.env when it exists, and none needs it.
+const composeDocument = parseDocument(
+  readFileSync(new URL("../deploy/compose.yaml", import.meta.url), "utf8"),
+).toJS();
+for (const [name, service] of Object.entries(composeDocument.services)) {
+  assert.deepEqual(
+    service.env_file,
+    [{ path: ".env", required: false }],
+    `${name} needs the optional .env file`,
+  );
+}
+// Without settings, rebroid needs only the optional services' wiring.
+assert.deepEqual(Object.keys(composeDocument.services.rebroid.environment).sort(), [
+  "EXTERNAL_ADB_BROKER_URL",
+  "FIREWALL_AGENT_SOCKET",
+  "OCR_SIDECAR_BASE_URL",
+]);
+
+// Optional services: deleting each service and the rebroid environment line
+// that names it must leave a stack that resolves, with nothing depending on them.
+const optionalServices = {
+  "firewall-agent": "FIREWALL_AGENT_SOCKET",
+  "ocr-sidecar": "OCR_SIDECAR_BASE_URL",
+  "external-adb": "EXTERNAL_ADB_BROKER_URL",
+};
+const composeSource = readFileSync(
+  new URL("../deploy/compose.yaml", import.meta.url),
+  "utf8",
+);
+for (const [name, line] of Object.entries(optionalServices)) {
+  assert.match(
+    composeSource,
+    new RegExp(`# OPTIONAL:[^\\n]*\\n(?:  #[^\\n]*\\n)*  ${name}:\\n`),
+    `${name} needs an OPTIONAL comment`,
+  );
+  assert.match(
+    composeSource,
+    new RegExp(`delete this service and ${line} above`),
+  );
+}
+const minimalDocument = parseDocument(composeSource);
+for (const [name, line] of Object.entries(optionalServices)) {
+  minimalDocument.deleteIn(["services", name]);
+  minimalDocument.deleteIn(["services", "rebroid", "environment", line]);
+}
+const minimal = loadCompose(["-"], {}, minimalDocument.toString());
+assert.deepEqual(Object.keys(minimal.services).sort(), [
+  "display-sidecar",
+  "rebroid",
+]);
+for (const line of Object.values(optionalServices)) {
+  assert.equal(minimal.services.rebroid.environment?.[line], undefined);
+}
+assert.equal(
+  minimal.services.rebroid.ports[0].published,
+  production.services.rebroid.ports[0].published,
+);
+assert.match(
+  readFileSync(
+    new URL("../apps/orchestrator/src/config/app-config-sections.ts", import.meta.url),
+    "utf8",
+  ),
+  /socketPath: env\.FIREWALL_AGENT_SOCKET\?\.trim\(\) \|\| ''/,
+  "The firewall agent socket has no default, so a removed agent is not installed",
 );
 
 const edgeFile = (name) =>
   readFileSync(new URL(`../deploy/edge/${name}`, import.meta.url), "utf8");
+const appDockerfile = readFileSync(
+  new URL("../deploy/app/Dockerfile", import.meta.url),
+  "utf8",
+);
 const sidecarDockerfile = readFileSync(
   new URL("../apps/display-sidecar/Dockerfile", import.meta.url),
   "utf8",
@@ -464,15 +546,61 @@ const firewallConfig = readFileSync(
 );
 assert.match(firewallConfig, /"\/app\/secrets\/rebroid-shared-secret"/);
 assert.match(
-  edgeFile("Dockerfile"),
-  /COPY external-display\.conf \/opt\/rebroid-edge\/external-display\.conf/,
+  appDockerfile,
+  /^COPY deploy\/edge\/nginx\.conf\.template deploy\/edge\/external-display\.conf .* \/opt\/rebroid-edge\/$/m,
 );
+// Root by default for the orchestrator; the supervisor drops web and nginx.
+assert.doesNotMatch(appDockerfile, /^USER /m);
+assert.match(
+  appDockerfile,
+  /^HEALTHCHECK .*CMD \["rebroid-app", "health"\]$/m,
+);
+assert.match(appDockerfile, /^ENTRYPOINT \["\/sbin\/tini", "--", "rebroid-app"\]$/m);
+assert.match(appDockerfile, /^CMD \["all"\]$/m);
+const supervisor = readFileSync(
+  new URL("../deploy/app/supervisor.mjs", import.meta.url),
+  "utf8",
+);
+assert.match(supervisor, /start\('edge'\);/);
+assert.match(edgeFile("nginx.conf.template"), /^user rebroid rebroid;$/m);
+assert.match(
+  readFileSync(new URL("../apps/web/docker-entrypoint.sh", import.meta.url), "utf8"),
+  /^web_user=rebroid$/m,
+);
+assert.match(
+  orchestratorEntrypoint,
+  /for state_dir in \/app\/data \/app\/uploads \/app\/workflow-secrets; do/,
+);
+assert.match(edgeFile("nginx.conf.template"), /server 127\.0\.0\.1:3101;/);
+// Web and the orchestrator listen on loopback only; other containers reach
+// web through nginx's internal listener, which forwards viewer authorization.
+assert.match(supervisor, /ORCHESTRATOR_BIND_HOST \|\|= '127\.0\.0\.1'/);
+assert.match(
+  readFileSync(new URL("../deploy/app/rebroid-app.sh", import.meta.url), "utf8"),
+  /export NEXT_TELEMETRY_DISABLED=1 HOSTNAME=127\.0\.0\.1 /,
+);
+assert.match(
+  edgeFile("nginx.conf.template"),
+  /server \{\n    listen 3102;\n\n    location = \/api\/internal\/viewer\/authorize \{\n      limit_except GET \{\n        deny all;\n      \}\n      proxy_pass http:\/\/rebroid_web;[\s\S]*?\n    location \/ \{\n      return 404;\n    \}\n  \}/,
+);
+assert.match(
+  readFileSync(
+    new URL(
+      "../apps/display-sidecar/src/modules/shared/sidecar-config.service.ts",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+  /environment\.WEB_INTERNAL_URL \?\? "http:\/\/rebroid:3102"/,
+);
+assert.match(edgeFile("nginx.conf.template"), /server 127\.0\.0\.1:4100;/);
+assert.match(edgeFile("nginx.conf.template"), /resolver \$\{REBROID_NGINX_RESOLVERS\}/);
 assert.match(
   edgeFile("nginx.conf.template"),
   /include \/opt\/rebroid-edge\/external-display\.conf;/,
 );
 assert.match(
   edgeFile("external-display.conf"),
-  /proxy_pass http:\/\/external-adb:8000;/,
+  /set \$rebroid_external_adb external-adb\.rebroid\.internal:8000;\n.*\n  proxy_pass http:\/\/\$rebroid_external_adb;/,
 );
 console.log("Compose wiring checks passed.");

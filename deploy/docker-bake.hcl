@@ -1,13 +1,16 @@
 # Use with deploy/compose.yaml, which defines each service's build, and
 # BUILDX_BAKE_FILE_RELATIVE_PATHS=1. This matrix is the one list of images:
 # the release workflow, save-docker-images.sh and the Compose wiring check read
-# it. external-adb runs the display-sidecar image.
+# it. The rebroid and firewall-agent services run the app image; external-adb
+# runs the display-sidecar image. The orchestrator builds the
+# Google Play patch worker itself on first use, so it is not published.
 
 variable "REBROID_IMAGE_PREFIX" {
   default = "ghcr.io/maeek/rebroid"
 }
 
-# Empty builds the local images that compose.yaml runs.
+# A release tag, such as v1.2.3. Releases without a suffix also move latest,
+# the name compose.yaml runs. Empty tags only latest.
 variable "REBROID_IMAGE_TAG" {
   default = ""
 }
@@ -24,19 +27,23 @@ group "release" {
   targets = ["images"]
 }
 
-target "gapps-patcher" {
-  context = "../apps/gapps-patcher"
+# The app image's build, as the Compose services that run it define it.
+target "app" {
+  inherits = ["rebroid"]
 }
 
 target "images" {
   matrix = {
-    image = ["orchestrator", "web", "firewall-agent", "display-sidecar", "edge", "ocr-sidecar", "gapps-patcher"]
+    image = ["app", "display-sidecar", "ocr-sidecar"]
   }
 
   name      = "image-${image}"
   inherits  = [image]
   platforms = [REBROID_PLATFORM]
-  tags      = [notequal("", REBROID_IMAGE_TAG) ? "${REBROID_IMAGE_PREFIX}/${image}:${REBROID_IMAGE_TAG}" : "localhost/rebroid/${image}:local"]
+  tags = compact([
+    notequal("", REBROID_IMAGE_TAG) ? "${REBROID_IMAGE_PREFIX}/${image}:${REBROID_IMAGE_TAG}" : "",
+    length(regexall("-", REBROID_IMAGE_TAG)) == 0 ? "${REBROID_IMAGE_PREFIX}/${image}:latest" : "",
+  ])
   labels = {
     "org.opencontainers.image.source" = REBROID_SOURCE_URL
   }

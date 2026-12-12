@@ -114,7 +114,7 @@ Accounts with **Use personal API tokens** can create tokens under **Account → 
 
 ## Outbound network access
 
-Each device's **Network** tab controls where Android can connect:
+Each device's **Network** tab controls where Android can connect. It needs the firewall agent, which your administrator can leave out of the installation; without it, devices have unrestricted access.
 
 - **Approved destinations only** allows Rebroid itself and platform defaults. Add other IPv4 addresses or CIDR ranges under **Additional IPv4 destinations**.
 - **Unrestricted** allows all outbound traffic and requires the matching permission.

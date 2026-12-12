@@ -1,132 +1,166 @@
 # Configuration
 
-The default stack needs no configuration: internal secrets, the TLS certificate and the first administrator password are generated on first start. Most day-to-day settings, such as the default Android image, inactivity timeout, APK size limit, OCR, AI providers and maintenance schedules, are edited in the console under **Administration → Platform settings**.
+Rebroid runs without configuration: secrets, the TLS certificate and the first administrator password are generated on first start. Day-to-day settings such as the default Android image, inactivity timeout, OCR, AI providers and maintenance schedules are edited in the console under **Administration → Platform settings**.
 
-Environment variables cover deployment wiring and a few advanced options. They come in two kinds.
+This page lists the environment variables for everything else.
 
-## Compose variables
+## Setting variables
 
-These are read by the Compose files. Export them in your shell or put them in `deploy/.env`, and keep them for every later `docker compose` command.
-
-| Variable                           | Default                | Purpose                                                                                               |
-| ---------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------- |
-| `REBROID_HTTPS_PORT`               | `3443`                 | Host port for the HTTPS console.                                                                      |
-| `REBROID_TLS_HOSTS`                | `localhost,127.0.0.1`  | Host names and IPs covered by the generated certificate.                                              |
-| `REBROID_PUBLIC_HOSTS`             | `REBROID_TLS_HOSTS`    | Host names the edge accepts in the browser's `Host` header. Required by the proxy overlay.            |
-| `REBROID_TRUSTED_PROXIES`          | empty                  | Proxy IPs or CIDRs allowed to set `X-Forwarded-For`.                                                  |
-| `CONTAINER_ENGINE_SOCKET`          | `/var/run/docker.sock` | Host path of the rootful engine socket.                                                               |
-| `DISPLAY_WEBRTC_UDP_PORT`          | `40000`                | UDP port for virtual device video.                                                                    |
-| `EXTERNAL_DISPLAY_WEBRTC_UDP_PORT` | `40002`                | UDP port for external device video.                                                                   |
-| `DISPLAY_WEBRTC_ICE_HOST`          | automatic              | Address advertised to browsers for WebRTC. Set it when browsers reach the host by another IP or name. |
-| `EXTERNAL_ADB_DEVICE_INTERFACE`    | empty                  | Network interface, inside the broker, that faces a device LAN.                                        |
-
-Release overlay (`compose.release.yaml`):
-
-| Variable               | Default                 | Purpose                               |
-| ---------------------- | ----------------------- | ------------------------------------- |
-| `REBROID_IMAGE_TAG`    | required                | Release tag to run, such as `v0.1.0`. |
-| `REBROID_IMAGE_PREFIX` | `ghcr.io/maeek/rebroid` | Registry namespace for the images.    |
-
-Proxy overlay (`compose.proxy.yaml`):
-
-| Variable                      | Default     | Purpose                                          |
-| ----------------------------- | ----------- | ------------------------------------------------ |
-| `REBROID_PROXY_BIND_ADDRESS`  | `127.0.0.1` | Interface the HTTPS port is published on.        |
-| `REBROID_WEBRTC_BIND_ADDRESS` | `127.0.0.1` | Interface the WebRTC UDP ports are published on. |
-
-USB overlay (`compose.usb.yaml`):
-
-| Variable                  | Default        | Purpose                                                                    |
-| ------------------------- | -------------- | -------------------------------------------------------------------------- |
-| `EXTERNAL_ADB_USB_PORTS`  | empty          | Comma-separated host USB port paths allowed for enrollment, such as `1-2`. |
-| `EXTERNAL_ADB_USB_GID`    | `1000`         | Group that can read and write the Android USB device nodes.                |
-| `EXTERNAL_ADB_USB_SOURCE` | `/dev/bus/usb` | Host USB device directory.                                                 |
-
-Host scripts (image archives, state reset, tests):
-
-| Variable           | Default                 | Purpose                                                                                               |
-| ------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------- |
-| `CONTAINER_ENGINE` | `docker`, else `podman` | Engine binary the scripts run. `CONTAINER_ENGINE_BIN` and `PODMAN_BIN` still work but are deprecated. |
-
-## Service variables
-
-Anything else is set on a single service through a Compose override file. Create, for example, `deploy/compose.local.yaml`:
-
-```yaml
-services:
-  orchestrator:
-    environment:
-      OCR_LANGUAGE: de
-      REDROID_BOOT_TIMEOUT_SECONDS: "600"
-```
-
-and add it after the other files:
+Put variables in `deploy/.env`, one `NAME=value` per line, and apply them from the `deploy` directory:
 
 ```bash
-docker compose -f deploy/compose.yaml -f deploy/compose.local.yaml up -d
+cp .env.example .env    # once
+docker compose up -d
 ```
 
-Values marked **UI** are only the initial defaults. Once an administrator saves the setting in the console, the saved value wins.
+Every service reads `deploy/.env`, so a variable goes in the same file whichever service uses it. A variable read by several services, such as `OCR_LANGUAGE`, applies to all of them. Compose reads the same file for the ports and files it uses. Variables exported in your shell change those ports and files only; they do not reach the containers.
 
-### Orchestrator
+For other changes, such as joining a proxy's network or removing a published port, create `deploy/compose.override.yaml`. Compose loads it automatically unless `COMPOSE_FILE` is set; then add it to that list.
 
-The orchestrator manages Android containers, workflows, the firewall policy and settings.
+In the tables:
 
-| Variable                                                                                                                                | Default                            | Purpose                                                                                                                          |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `CONTAINER_IMAGE`                                                                                                                       | `redroid/redroid:14.0.0-latest`    | **UI.** Default Android image for new virtual devices.                                                                           |
-| `DEFAULT_INACTIVITY_TIMEOUT_SECONDS`                                                                                                    | `900`                              | **UI.** Stop idle devices after this many seconds. `-1` disables it.                                                             |
-| `MAX_APK_UPLOAD_SIZE_MB`                                                                                                                | `100`                              | **UI.** Largest accepted APK, up to `512`.                                                                                       |
-| `OCR_LANGUAGE`                                                                                                                          | `en`                               | **UI.** OCR language.                                                                                                            |
-| `OCR_TIMEOUT_MS`, `OCR_MIN_CONFIDENCE`, `OCR_MAX_IMAGE_DIMENSION`                                                                       | `15000`, `0.4`, `1600`             | **UI.** OCR request tuning.                                                                                                      |
-| `DOCKER_MAX_CONCURRENT_READS`, `DOCKER_MAX_CONCURRENT_LONG_OPERATIONS`, `DOCKER_REQUEST_TIMEOUT_MS`, `DOCKER_LONG_OPERATION_TIMEOUT_MS` | `8`, `4`, `60000`, `1800000`       | **UI.** Container engine concurrency and timeouts.                                                                               |
-| `REDROID_BOOT_TIMEOUT_SECONDS`                                                                                                          | `300`                              | How long to wait for Android to boot.                                                                                            |
-| `REDROID_ADB_TIMEOUT_SECONDS`                                                                                                           | `120`                              | How long to wait for ADB after boot.                                                                                             |
-| `REDROID_DEVICES`                                                                                                                       | empty                              | Extra host devices to map into every Android container (`host:container:perms`, comma-separated). Start fails if one is missing. |
-| `REDROID_OPTIONAL_DEVICES`                                                                                                              | `/dev/ashmem:/dev/ashmem:rwm`      | Devices mapped only when present.                                                                                                |
-| `CONTAINER_SECURITY_OPTS`                                                                                                               | empty                              | Security options for Android containers, such as `label=disable` on SELinux hosts.                                               |
-| `REDROID_CGROUPNS_MODE`                                                                                                                 | `private`                          | Cgroup namespace for Android containers. Keep `private` when using CPU or memory limits.                                         |
-| `MAX_CONCURRENT_LIFECYCLE_JOBS`                                                                                                         | `4`                                | Devices that can start, stop or provision at once.                                                                               |
-| `DOCKER_RESOURCE_PREFIX`                                                                                                                | `rebroid`                          | Prefix for containers, networks and volumes Rebroid creates. Existing devices keep the prefix they were created with.            |
-| `NETWORK_POLICY_DEFAULT_ALLOW_DESTINATIONS`                                                                                             | `API_IP,GATEWAY_IP`                | Destinations every restricted device can always reach.                                                                           |
-| `NETWORK_POLICY_API_CIDRS`                                                                                                              | empty                              | Extra CIDRs treated as the Rebroid API for restricted devices.                                                                   |
-| `FIREWALL_POLICY_BOOTSTRAP`                                                                                                             | `true`                             | Apply stored firewall policies at startup.                                                                                       |
-| `EXTERNAL_ADB_TCP_ENDPOINTS`                                                                                                            | empty                              | Initial TCP allowlist for external devices, used until one is saved in the console.                                              |
-| `WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE`                                                                                                   | `/app/workflow-secrets/input-keys` | Keyring for workflow secrets and webhook URLs. See [Workflow secret keys](operations.md#workflow-secret-keys).                   |
-| `GAPPS_PATCHER_IMAGE`                                                                                                                   | local build                        | Image used to build Google Play images. The release overlay sets it.                                                             |
-| `REDROID_COLLECT_BOOT_EVENTS`                                                                                                           | `false`                            | Record detailed Android boot events for troubleshooting.                                                                         |
-| `ENABLE_API_DOCS`                                                                                                                       | `false`                            | Serve the orchestrator's internal Swagger UI.                                                                                    |
+- **UI** marks the initial default of a console setting. Once the setting is saved in the console, the saved value wins and later changes to the variable are ignored.
+- Ranges are inclusive. A service refuses to start when a value is out of range.
 
-### Web
+## Compose and host
 
-The web service serves the console and handles accounts and sessions.
+Read by Compose, not by the containers.
 
-| Variable                                         | Default                  | Purpose                                                                                |
-| ------------------------------------------------ | ------------------------ | -------------------------------------------------------------------------------------- |
-| `INITIAL_ADMIN_PASSWORD`                         | generated                | Password for `admin` when the database is first created.                               |
-| `NEXTAUTH_SECRET` / `NEXTAUTH_SECRET_FILE`       | generated in `/app/data` | Session signing secret.                                                                |
-| `MFA_ENCRYPTION_KEY` / `MFA_ENCRYPTION_KEY_FILE` | generated in `/app/data` | Encrypts stored MFA secrets. At least 32 characters. Back it up with the web database. |
-| `REBROID_TLS_CERT_DAYS`                          | `825`                    | Validity of the generated certificate.                                                 |
+| Variable                           | Default                                                   | Values                      | Description                                                                          |
+| ---------------------------------- | --------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------ |
+| `COMPOSE_FILE`                     | `compose.yaml`, and `compose.override.yaml` if it exists  | File names separated by `:` | Compose files to run, such as `compose.yaml:compose.proxy.yaml:compose.usb.yaml`.    |
+| `REBROID_HTTPS_PORT`               | `3443`                                                    | Port                        | Host port of the HTTPS console.                                                      |
+| `CONTAINER_ENGINE_SOCKET`          | `/var/run/docker.sock`                                    | Host path                   | Socket of the rootful container engine, such as `/run/podman/podman.sock`.           |
+| `DISPLAY_WEBRTC_UDP_PORT`          | `40000`                                                   | Port                        | UDP port for virtual device video, on the host and in `display-sidecar`.             |
+| `EXTERNAL_DISPLAY_WEBRTC_UDP_PORT` | `40002`                                                   | Port                        | UDP port for external device video, on the host and in `external-adb`.               |
+| `REBROID_PROXY_BIND_ADDRESS`       | `127.0.0.1`                                               | Host IP                     | With `compose.proxy.yaml`: interface the HTTPS port is published on.                 |
+| `REBROID_WEBRTC_BIND_ADDRESS`      | `127.0.0.1`                                               | Host IP                     | With `compose.proxy.yaml`: interface the WebRTC UDP ports are published on.          |
+| `EXTERNAL_ADB_USB_GID`             | `1000`                                                    | Numeric group ID            | With `compose.usb.yaml`: group that can read and write the Android USB device nodes. |
+| `EXTERNAL_ADB_USB_SOURCE`          | `/dev/bus/usb`                                            | Host path                   | With `compose.usb.yaml`: host USB device directory.                                  |
 
-### Display sidecar and external ADB broker
+The image archive and reset scripts read `CONTAINER_ENGINE` from your shell: `docker`, `podman` or a path to either. By default they use `docker`, or `podman` when Docker is missing.
 
-`display-sidecar` streams virtual devices. `external-adb` runs the same image for USB and TCP devices.
+## `rebroid`
 
-| Variable                               | Default   | Purpose                                                                      |
-| -------------------------------------- | --------- | ---------------------------------------------------------------------------- |
-| `DISPLAY_WEBRTC_STUN_URLS`             | empty     | Comma-separated STUN URLs offered to browsers.                               |
-| `DISPLAY_SESSION_MAX_ACTIVE`           | `64`      | Concurrent viewer sessions.                                                  |
-| `DISPLAY_SESSION_TTL_SECONDS`          | `900`     | Viewer session lifetime between renewals.                                    |
-| `DISPLAY_SESSION_MAX_LIFETIME_SECONDS` | `3600`    | Hard limit on a viewer session's lifetime.                                   |
-| `SCRCPY_VIDEO_ENCODER`                 | automatic | Android video encoder to request, for devices with a broken default encoder. |
-| `ADB_PATH`                             | bundled   | Override the bundled `adb` executable.                                       |
+The orchestrator, the web console and nginx.
 
-### Firewall agent
+### Access
 
-| Variable           | Default | Purpose                                                              |
-| ------------------ | ------- | -------------------------------------------------------------------- |
-| `FIREWALL_ADAPTER` | `auto`  | Force a backend: `docker-iptables`, `podman-iptables` or `nftables`. |
+| Variable                  | Default   | Values                                  | Description                                                                                                                                                                                         |
+| ------------------------- | --------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REBROID_TLS_HOSTS`       | empty     | Host names and IPs, comma-separated     | Names browsers use to open Rebroid, besides `localhost` and `127.0.0.1`. The generated certificate covers them, and requests for other names are refused with `421`. A change regenerates the certificate. |
+| `REBROID_TRUSTED_PROXIES` | empty     | IPs and CIDRs, comma-separated          | Reverse proxies allowed to set `X-Forwarded-For`. See [Client addresses](deployment.md#client-addresses).                                                                                           |
+| `REBROID_TLS_CERT_DAYS`   | `825`     | Days                                    | Validity of a newly generated certificate.                                                                                                                                                          |
+| `INITIAL_ADMIN_PASSWORD`  | generated | Text                                    | Password for `admin` when the account database is first created. Every service can read `.env`, so remove it after the first start.                                                                |
+| `TZ`                      | `UTC`     | IANA time zone, such as `Europe/Warsaw` | Time zone of the services and of the Android devices they start.                                                                                                                                    |
 
-## Internal secrets
+### Devices
 
-The orchestrator generates a shared service secret and the external broker secret in the `shared-secrets` volume. Other services mount it read-only. You do not need to set `ORCHESTRATOR_SHARED_SECRET` or `EXTERNAL_ADB_BROKER_SECRET` yourself. To rotate the broker secret, see [External ADB key rotation](operations.md#external-adb-key-rotation).
+| Variable                             | Default                                 | Values                                                       | Description                                                                                                                       |
+| ------------------------------------ | --------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `CONTAINER_IMAGE`                    | `redroid/redroid:14.0.0-latest`         | Image reference                                              | **UI.** Android image for new virtual devices.                                                                                    |
+| `DEFAULT_INACTIVITY_TIMEOUT_SECONDS` | `900`                                   | `-1` to `86400`                                              | **UI.** Stop idle devices after this many seconds. `-1` never stops them.                                                         |
+| `MAX_APK_UPLOAD_SIZE_MB`             | `100`                                   | `1` to `512`                                                 | **UI.** Largest APK accepted.                                                                                                     |
+| `EXTERNAL_ADB_TCP_ENDPOINTS`         | empty                                   | `IP:port` entries and IPv4 CIDRs, comma-separated, up to 128 | **UI.** Network addresses external devices may be connected from. Also read by `external-adb`.                                    |
+| `GAPPS_PATCHER_IMAGE`                | `localhost/rebroid/gapps-patcher:local` | Image reference                                              | Worker image for [Google Play images](operations.md#google-play-images). Built from the bundled source on first use when missing. |
+
+### Android runtime
+
+| Variable                                     | Default                       | Values                                          | Description                                                                                   |
+| -------------------------------------------- | ----------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `REDROID_BOOT_TIMEOUT_SECONDS`               | `300`                         | `1` to `3600`                                   | How long to wait for Android to boot.                                                         |
+| `REDROID_ADB_TIMEOUT_SECONDS`                | `120`                         | `1` to `3600`                                   | How long to wait for ADB after boot.                                                          |
+| `REDROID_PROVISIONING_STALE_TIMEOUT_SECONDS` | `600`                         | `1` to `86400`                                  | How long a device may stay in provisioning before it is considered stuck.                     |
+| `REDROID_COLLECT_BOOT_EVENTS`                | `false`                       | `true`, `false`                                 | Record detailed Android boot events for troubleshooting.                                      |
+| `REDROID_DEVICES`                            | empty                         | `host:container[:permissions]`, comma-separated | Host devices mapped into every Android container. A device fails to start if one is missing. |
+| `REDROID_OPTIONAL_DEVICES`                   | `/dev/ashmem:/dev/ashmem:rwm` | Same as `REDROID_DEVICES`                       | Host devices mapped only when present. Setting it replaces the default.                       |
+| `CONTAINER_SECURITY_OPTS`                    | empty                         | Security options, comma-separated               | Security options for Android containers, such as `label=disable` on SELinux hosts.            |
+| `REDROID_CGROUPNS_MODE`                      | `private`                     | `private`, `host`                               | Cgroup namespace of Android containers. Keep `private` when using CPU or memory limits.       |
+
+### Container engine
+
+| Variable                                | Default   | Values              | Description                                                             |
+| --------------------------------------- | --------- | ------------------- | ----------------------------------------------------------------------- |
+| `MAX_CONCURRENT_LIFECYCLE_JOBS`         | `4`       | `1` to `32`         | Devices that can start, stop or provision at once.                      |
+| `DOCKER_REQUEST_TIMEOUT_MS`             | `60000`   | `1` to `300000`     | Timeout of a single engine request.                                     |
+| `DOCKER_MAX_CONCURRENT_READS`           | `8`       | `1` to `64`         | **UI.** Engine read requests in flight at once.                         |
+| `DOCKER_MAX_CONCURRENT_LONG_OPERATIONS` | `4`       | `1` to `16`         | **UI.** Long engine operations, such as image pulls, in flight at once. |
+| `DOCKER_LONG_OPERATION_TIMEOUT_MS`      | `1800000` | `1000` to `3600000` | **UI.** Timeout of a long engine operation.                             |
+| `DOCKER_SLOW_REQUEST_WARNING_MS`        | `5000`    | `100` to `300000`   | **UI.** Log a warning for engine requests slower than this.             |
+| `DOCKER_STOPPING_STALE_TIMEOUT_SECONDS` | `60`      | `1` to `86400`      | How long a device may stay in stopping before it is considered stuck.   |
+
+### Network policy
+
+Applies to devices set to **Approved destinations only**, which needs `firewall-agent`.
+
+| Variable                                    | Default             | Values                                                                        | Description                                                                |
+| ------------------------------------------- | ------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `NETWORK_POLICY_DEFAULT_ALLOW_DESTINATIONS` | `API_IP,GATEWAY_IP` | `API_IP`, `GATEWAY_IP`, `INTERNET`, IPv4 addresses and CIDRs, comma-separated | Destinations every restricted device can always reach.                     |
+| `NETWORK_POLICY_API_HOST`                   | empty               | Host name or IPv4 address                                                     | An extra address counted as `API_IP`, resolved when the policy is applied. |
+| `NETWORK_POLICY_API_CIDRS`                  | empty               | IPv4 CIDRs, comma-separated                                                   | Extra networks counted as `API_IP`.                                        |
+| `FIREWALL_POLICY_BOOTSTRAP`                 | `true`              | `true`, `false`                                                               | Apply the stored device policies when Rebroid starts.                      |
+
+### OCR
+
+How Rebroid calls `ocr-sidecar`. `OCR_LANGUAGE` and `OCR_MAX_IMAGE_DIMENSION` are also read by `ocr-sidecar`.
+
+| Variable                  | Default | Values            | Description                                                      |
+| ------------------------- | ------- | ----------------- | ---------------------------------------------------------------- |
+| `OCR_LANGUAGE`            | `en`    | Language code     | **UI.** Language of the OCR models.                              |
+| `OCR_TIMEOUT_MS`          | `15000` | `100` to `120000` | **UI.** Timeout of one OCR request.                              |
+| `OCR_MIN_CONFIDENCE`      | `0.4`   | `0` to `1`        | **UI.** Text recognized with lower confidence is ignored.        |
+| `OCR_MAX_IMAGE_DIMENSION` | `1600`  | `320` to `4096`   | **UI.** Screenshots are scaled down to this many pixels at most. |
+
+### Optional services
+
+`compose.yaml` connects each [optional service](deployment.md#components) with one variable. Without it, the feature shows as unavailable.
+
+| Variable                  | Service          | Value in `compose.yaml`            |
+| ------------------------- | ---------------- | ---------------------------------- |
+| `FIREWALL_AGENT_SOCKET`   | `firewall-agent` | `/run/rebroid-firewall/agent.sock` |
+| `EXTERNAL_ADB_BROKER_URL` | `external-adb`   | `http://external-adb:8000`         |
+| `OCR_SIDECAR_BASE_URL`    | `ocr-sidecar`    | `http://ocr-sidecar:8100`          |
+
+## `firewall-agent`
+
+| Variable           | Default | Values                                                   | Description                                                                         |
+| ------------------ | ------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `FIREWALL_ADAPTER` | `auto`  | `auto`, `docker-iptables`, `podman-iptables`, `nftables` | Host firewall backend. `auto` picks one from what the host has; set it to force one. |
+
+## `display-sidecar` and `external-adb`
+
+`display-sidecar` streams virtual devices. `external-adb` runs the same image for phones and VMs, so these apply to both.
+
+| Variable                               | Default                          | Values                                         | Description                                                                                                                           |
+| -------------------------------------- | -------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `DISPLAY_WEBRTC_ICE_HOST`              | the host name the browser opened | IP address or host name                        | Address advertised to browsers for WebRTC video. Set it when browsers reach UDP at another address than the console, such as behind a CDN. |
+| `DISPLAY_WEBRTC_STUN_URLS`             | empty                            | STUN URLs, comma-separated                     | STUN servers offered to browsers.                                                                                                     |
+| `DISPLAY_SESSION_MAX_ACTIVE`           | `64`                             | `1` to `10000`                                 | Viewer sessions open at once.                                                                                                         |
+| `DISPLAY_SESSION_TTL_SECONDS`          | `900`                            | `1` to `86400`                                 | Viewer session lifetime between renewals.                                                                                             |
+| `DISPLAY_SESSION_MAX_LIFETIME_SECONDS` | `3600`                           | `1` to `604800`                                | Longest lifetime of a viewer session.                                                                                                 |
+| `SCRCPY_VIDEO_ENCODER`                 | Android's default                | Encoder name, such as `c2.android.avc.encoder` | Video encoder to request, for devices whose default encoder is broken.                                                                |
+
+`external-adb` only:
+
+| Variable                        | Default | Values                                         | Description                                                                                                                |
+| ------------------------------- | ------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `EXTERNAL_ADB_USB_PORTS`        | empty   | USB port paths, comma-separated, such as `1-2` | With `compose.usb.yaml`: host USB ports allowed for enrollment, as `adb devices -l` reports them. Empty turns USB off.      |
+| `EXTERNAL_ADB_DEVICE_INTERFACE` | empty   | Interface name inside the container            | Network interface that faces a directly attached device LAN. Without it, the broker refuses addresses on its own networks. |
+| `EXTERNAL_ADB_TCP_ENDPOINTS`    | empty   | See [Devices](#devices)                        | Shared with `rebroid`.                                                                                                     |
+
+## `ocr-sidecar`
+
+| Variable                      | Default    | Values               | Description                                           |
+| ----------------------------- | ---------- | -------------------- | ----------------------------------------------------- |
+| `OCR_LANGUAGE`                | `en`       | Language code        | Language of the OCR models. Shared with `rebroid`.    |
+| `OCR_MAX_IMAGE_DIMENSION`     | `1600`     | `320` to `4096`      | Upper limit for the image size Rebroid requests.      |
+| `OCR_INFERENCE_CONCURRENCY`   | `1`        | `1` to `8`           | Images recognized at once. Each one uses more memory. |
+| `OCR_REQUEST_CONCURRENCY`     | `2`        | `1` to `8`           | Requests accepted at once.                            |
+| `OCR_REQUEST_READ_TIMEOUT_MS` | `5000`     | `100` to `60000`     | Timeout for receiving a request.                      |
+| `OCR_MAX_PIXELS`              | `16000000` | `1024` to `64000000` | Largest image accepted, in pixels.                    |
+| `OCR_MAX_ENCODED_BYTES`       | `33554432` | `1024` to `67108864` | Largest uploaded image accepted, in bytes.            |
+| `OCR_MAX_DECODED_BYTES`       | `25165824` | `1024` to `50331648` | Largest decoded image accepted, in bytes.             |
+
+## Generated secrets
+
+Do not set these yourself. On first start the orchestrator generates the shared service secret and, when `external-adb` is installed, the broker secret in the `shared-secrets` volume, plus the workflow keyring in `orchestrator-keys`. Web generates its session secret and MFA key in `web-data`. Back these volumes up together. To rotate keys, see [Workflow secret keys](operations.md#workflow-secret-keys) and [External ADB key rotation](operations.md#external-adb-key-rotation).

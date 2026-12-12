@@ -4,6 +4,8 @@ This guide covers the architecture, local development, checks and releases. To r
 
 ## Architecture
 
+The `rebroid` service runs edge, web and the orchestrator in one container; the other boxes are their own services.
+
 ```text
 browser ──HTTPS──▶ edge (nginx)
                     ├─▶ web ──────────────▶ orchestrator ──▶ container engine socket
@@ -15,16 +17,23 @@ browser ──HTTPS──▶ edge (nginx)
                     └─▶ orchestrator (workflow events, container terminal)
 ```
 
-| Path                   | Stack                      | Role                                                                                                 |
-| ---------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `apps/web`             | Next.js, SQLite            | Console UI, accounts, sessions, permissions and the backend-for-frontend to other services.          |
-| `apps/orchestrator`    | NestJS, TypeORM, SQLite    | Device lifecycle through the container engine, workflows, schedules, webhooks, AI, settings.         |
-| `apps/display-sidecar` | NestJS, Go (Pion)          | ADB and scrcpy capture, WebSocket and WebRTC streaming, input. Also runs as the external ADB broker. |
-| `apps/firewall-agent`  | Node.js                    | Applies per-device outbound rules with iptables or nftables on the host.                             |
-| `apps/ocr-sidecar`     | Python, FastAPI, PaddleOCR | Text recognition for workflows and the AI agent.                                                     |
-| `apps/gapps-patcher`   | Shell                      | Unprivileged worker that builds Google Play images.                                                  |
-| `deploy/edge`          | nginx                      | TLS termination and routing.                                                                         |
-| `packages/*`           | TypeScript                 | Shared code in `@rebroid/core` and generated, type-only API contracts.                               |
+| Path                   | Stack                      | Role                                                                                                  |
+| ---------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `apps/web`             | Next.js, SQLite            | Console UI, accounts, sessions, permissions and the backend-for-frontend to other services.           |
+| `apps/orchestrator`    | NestJS, TypeORM, SQLite    | Device lifecycle through the container engine, workflows, schedules, webhooks, AI, settings.          |
+| `apps/display-sidecar` | NestJS, Go (Pion)          | ADB and scrcpy capture, WebSocket and WebRTC streaming, input. Also runs as the external ADB broker.  |
+| `apps/firewall-agent`  | Node.js                    | Applies per-device outbound rules with iptables or nftables on the host.                              |
+| `apps/ocr-sidecar`     | Python, FastAPI, PaddleOCR | Text recognition for workflows and the AI agent.                                                      |
+| `apps/gapps-patcher`   | Shell                      | Unprivileged worker that builds Google Play images.                                                   |
+| `deploy/edge`          | nginx                      | TLS termination and routing.                                                                          |
+| `deploy/app`           | Dockerfile, Node.js        | The app image and its supervisor: orchestrator, web and edge in one container, or the firewall agent. |
+| `packages/*`           | TypeScript                 | Shared code in `@rebroid/core` and generated, type-only API contracts.                                |
+
+### Images and services
+
+Three images are published: `app`, `display-sidecar` and `ocr-sidecar`. The `app` image runs the `rebroid` service: [`supervisor.mjs`](deploy/app/supervisor.mjs) starts the orchestrator as root, then web as the unprivileged `rebroid` user and nginx, whose request workers run as that user, each once the previous one is healthy, and stops the container when any of them exits. They talk over loopback, where web and the orchestrator listen; other containers reach web only through nginx's internal listener on port 3102, which forwards viewer authorization. Web keeps its data in `/app/web-data`; the orchestrator's state stays root-only. The same image runs `firewall-agent` with `rebroid-app firewall-agent`. `external-adb` runs the `display-sidecar` image. The orchestrator builds the `gapps-patcher` worker image from source on first use.
+
+Keep a service separate only when it needs different privileges or networks: the firewall agent needs the host network, devices can reach `display-sidecar`, and `external-adb` reaches the LAN and USB. `firewall-agent`, `external-adb` and `ocr-sidecar` are optional. Each is connected by one environment variable on the `rebroid` service and has no built-in default, so a deployment without the service reports its feature as unsupported. Nothing else may depend on an optional service at start-up; `pnpm test:compose` removes all three and checks that the stack still resolves. Operator settings need no Compose lines: every service reads the optional `deploy/.env` through `env_file`, so `compose.yaml` sets only wiring the defaults cannot cover. The test stack reads that file too.
 
 Services authenticate to each other with a shared secret that the orchestrator generates in the `shared-secrets` volume. Browsers talk only to the edge: ordinary requests go through `web`, while viewer media, workflow event streams and terminals are routed directly to the owning service after `web` authorizes them.
 
@@ -76,13 +85,13 @@ Start the services you need, each in its own terminal, or all of them with `pnpm
 | Display sidecar | `http://localhost:8000`            |
 | Firewall agent  | `/tmp/rebroid-firewall/agent.sock` |
 
-The orchestrator dev launcher leaves firewall enforcement off, so the firewall agent is only needed when you work on network policy. Start it on Linux with `./apps/firewall-agent/dev.sh`. For OCR, see the [OCR sidecar guide](apps/ocr-sidecar/README.md); for streaming, the [display sidecar guide](apps/display-sidecar/README.md).
+The firewall agent, OCR and the external broker are optional, as in production. Without `FIREWALL_AGENT_SOCKET` in `apps/orchestrator/.env`, the firewall feature is unavailable. To work on network policy, start the agent on Linux with `./apps/firewall-agent/dev.sh` and uncomment `FIREWALL_AGENT_SOCKET` in `apps/orchestrator/.env`; the dev launcher keeps `FIREWALL_POLICY_BOOTSTRAP=false`. For OCR, see the [OCR sidecar guide](apps/ocr-sidecar/README.md); for streaming, the [display sidecar guide](apps/display-sidecar/README.md).
 
 **LAN testing.** In `apps/web/.env.local`, set `DEV_HOST=0.0.0.0`, add your LAN IP to `NEXT_ALLOWED_DEV_ORIGINS`, and set `DEV_HTTPS_KEY` and `DEV_HTTPS_CERT` to a certificate that covers the LAN IP, `localhost` and `127.0.0.1`.
 
 **External devices.** In `apps/orchestrator/.env`, set `EXTERNAL_ADB_BROKER_URL=http://127.0.0.1:8001`, `WEB_INTERNAL_URL=https://127.0.0.1:3000` and a new `EXTERNAL_ADB_BROKER_SECRET` of at least 32 characters; put the same secret in `apps/web/.env.local`. `pnpm dev` then also starts a local broker; `pnpm dev:external-adb` starts only the broker. Enable **External devices** in the console. Wireless pairing needs Android SDK Platform Tools 37 or later on the host.
 
-**Full stack.** To test the containers, run the test stack alongside your source tree. It uses separate volumes and ports (`https://localhost:3001`):
+**Full stack.** To test the containers, run the test stack alongside your source tree. It builds the three images and uses separate volumes and ports (`https://localhost:3001`):
 
 ```bash
 docker compose -f deploy/compose.yaml -f deploy/compose.test.yaml up -d --build
@@ -153,7 +162,7 @@ git tag -a v0.1.0 -m 'Rebroid v0.1.0'
 git push origin refs/tags/v0.1.0
 ```
 
-The [publish workflow](.github/workflows/publish-images.yml) builds the seven `linux/amd64` images with [Bake](deploy/docker-bake.hcl) and pushes them to `ghcr.io/maeek/rebroid/` with the tag. Prerelease tags such as `v0.1.0-rc.1` work too. The Bake matrix is the one image list: `deploy/save-docker-images.sh` builds the same images with local tags through `deploy/image-builds.mjs`, which reads each build from Compose, so it works with Docker or Podman, and `pnpm test:compose` checks it against Compose. After the first publish, make each package public in its GitHub settings.
+The [publish workflow](.github/workflows/publish-images.yml) builds the three `linux/amd64` images (`app`, `display-sidecar`, `ocr-sidecar`) with [Bake](deploy/docker-bake.hcl) and pushes them to `ghcr.io/maeek/rebroid/` with the tag. Prerelease tags such as `v0.1.0-rc.1` work too. The Bake matrix is the one image list: `deploy/save-docker-images.sh` builds the same images with local tags through `deploy/image-builds.mjs`, which reads each build from Compose, so it works with Docker or Podman, and `pnpm test:compose` checks it against Compose. After the first publish, make each package public in its GitHub settings. Releases before v0.6.0 published seven images; their packages and tags were deleted with v0.6.0.
 
 ## Pull requests and issues
 

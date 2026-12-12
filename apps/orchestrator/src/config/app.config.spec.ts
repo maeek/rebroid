@@ -3,6 +3,24 @@ import appConfig from './app.config';
 describe('appConfig', () => {
   const load = appConfig as unknown as () => unknown;
 
+  it('binds all interfaces unless a loopback or other address is set', () => {
+    const previous = process.env.ORCHESTRATOR_BIND_HOST;
+    try {
+      delete process.env.ORCHESTRATOR_BIND_HOST;
+      expect(load()).toMatchObject({ bindHost: '0.0.0.0' });
+      process.env.ORCHESTRATOR_BIND_HOST = '127.0.0.1';
+      expect(load()).toMatchObject({ bindHost: '127.0.0.1' });
+      process.env.ORCHESTRATOR_BIND_HOST = 'orchestrator';
+      expect(() => load()).toThrow();
+    } finally {
+      if (previous === undefined) {
+        delete process.env.ORCHESTRATOR_BIND_HOST;
+      } else {
+        process.env.ORCHESTRATOR_BIND_HOST = previous;
+      }
+    }
+  });
+
   it('rejects invalid Docker read concurrency', () => {
     const previous = process.env.DOCKER_MAX_CONCURRENT_READS;
     process.env.DOCKER_MAX_CONCURRENT_READS = '0';
