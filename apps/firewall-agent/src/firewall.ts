@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import {
   firewallChainName,
+  LOCAL_NETWORK_CIDRS,
   type FirewallPolicy,
 } from "@rebroid/core/firewall/policy";
 
@@ -8,6 +9,10 @@ const ROOT_CHAIN = "REBROID_FW";
 const OWNED_APP_CHAIN = /^-N (RB_APP_[A-Z0-9]{1,16})$/;
 const IPTABLES_LOCK_WAIT = "5";
 const NFT_TABLE = "rebroid_fw";
+
+// Docker's embedded resolver forwards lookups from the device's own network
+// namespace, so an internet-only device must still reach a LAN resolver.
+const DNS_PROTOCOLS = ["udp", "tcp"] as const;
 
 const startupFirst = (policies: Map<string, FirewallPolicy>) =>
   [...policies.values()].sort(
@@ -91,10 +96,17 @@ export class IptablesAdapter implements FirewallAdapter {
       for (const cidr of policy.allowCidrs) {
         updates.push(`-A ${chain} -d ${cidr} -j RETURN`);
       }
-      updates.push(
-        `-A ${chain} -j REJECT`,
-        `-A ${ROOT_CHAIN} -s ${policy.containerIp} -j ${chain}`,
-      );
+      if (policy.allowInternet) {
+        for (const protocol of DNS_PROTOCOLS) {
+          updates.push(`-A ${chain} -p ${protocol} --dport 53 -j RETURN`);
+        }
+        for (const cidr of LOCAL_NETWORK_CIDRS) {
+          updates.push(`-A ${chain} -d ${cidr} -j REJECT`);
+        }
+      } else {
+        updates.push(`-A ${chain} -j REJECT`);
+      }
+      updates.push(`-A ${ROOT_CHAIN} -s ${policy.containerIp} -j ${chain}`);
     }
 
     for (const rule of rules) {
@@ -158,7 +170,18 @@ class NftablesAdapter implements FirewallAdapter {
           `  ip saddr ${policy.containerIp} ip daddr { ${policy.allowCidrs.join(", ")} } accept`,
         );
       }
-      lines.push(`  ip saddr ${policy.containerIp} reject`);
+      if (policy.allowInternet) {
+        for (const protocol of DNS_PROTOCOLS) {
+          lines.push(
+            `  ip saddr ${policy.containerIp} ${protocol} dport 53 accept`,
+          );
+        }
+        lines.push(
+          `  ip saddr ${policy.containerIp} ip daddr { ${LOCAL_NETWORK_CIDRS.join(", ")} } reject`,
+        );
+      } else {
+        lines.push(`  ip saddr ${policy.containerIp} reject`);
+      }
     }
     lines.push(" }", "}");
     const exists = this.runner.run(

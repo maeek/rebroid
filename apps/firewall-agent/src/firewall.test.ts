@@ -4,7 +4,11 @@ import {
   validatePolicy,
   type FirewallPolicy,
 } from "@rebroid/core/firewall/policy";
-import { IptablesAdapter, type FirewallCommandRunner } from "./firewall";
+import {
+  detectAdapter,
+  IptablesAdapter,
+  type FirewallCommandRunner,
+} from "./firewall";
 import {
   mkdtempSync,
   readdirSync,
@@ -72,6 +76,69 @@ function recordIptablesRestores(listing = "") {
   };
   return { runner, batches };
 }
+
+const internetOnlyPolicy = () =>
+  validatePolicy("app-1", {
+    containerId: "container-1",
+    containerIp: "172.18.0.2",
+    allowCidrs: ["172.18.0.1/32", "192.168.1.20/32"],
+    allowInternet: true,
+    generation: 1,
+  });
+
+test("internet-only iptables rules reject local networks after the allowed destinations and DNS", () => {
+  const { runner, batches } = recordIptablesRestores();
+  const policy = internetOnlyPolicy();
+
+  new IptablesAdapter("DOCKER-USER", runner).reconcile(
+    new Map([[policy.applicationId, policy]]),
+  );
+
+  assert.deepEqual(batches[0]?.rules, [
+    "*filter",
+    ":REBROID_FW - [0:0]",
+    ":RB_APP_APP1 - [0:0]",
+    "-A RB_APP_APP1 -d 172.18.0.1/32 -j RETURN",
+    "-A RB_APP_APP1 -d 192.168.1.20/32 -j RETURN",
+    "-A RB_APP_APP1 -p udp --dport 53 -j RETURN",
+    "-A RB_APP_APP1 -p tcp --dport 53 -j RETURN",
+    "-A RB_APP_APP1 -d 0.0.0.0/8 -j REJECT",
+    "-A RB_APP_APP1 -d 10.0.0.0/8 -j REJECT",
+    "-A RB_APP_APP1 -d 100.64.0.0/10 -j REJECT",
+    "-A RB_APP_APP1 -d 169.254.0.0/16 -j REJECT",
+    "-A RB_APP_APP1 -d 172.16.0.0/12 -j REJECT",
+    "-A RB_APP_APP1 -d 192.168.0.0/16 -j REJECT",
+    "-A RB_APP_APP1 -d 224.0.0.0/4 -j REJECT",
+    "-A RB_APP_APP1 -d 240.0.0.0/4 -j REJECT",
+    "-A REBROID_FW -s 172.18.0.2 -j RB_APP_APP1",
+    "-I DOCKER-USER 1 -j REBROID_FW",
+    "COMMIT",
+  ]);
+});
+
+test("internet-only nftables rules reject local networks without a catch-all reject", () => {
+  const inputs: string[] = [];
+  const runner: FirewallCommandRunner = {
+    run(binary, args, options) {
+      assert.equal(binary, "nft");
+      if (args[0] === "list") return { ok: false, output: "" };
+      inputs.push(options?.input ?? "");
+      return { ok: true, output: "" };
+    },
+  };
+  const policy = internetOnlyPolicy();
+
+  detectAdapter("nftables", runner).reconcile(
+    new Map([[policy.applicationId, policy]]),
+  );
+
+  assert.deepEqual(inputs[0]?.trimEnd().split("\n").slice(3, -2), [
+    "  ip saddr 172.18.0.2 ip daddr { 172.18.0.1/32, 192.168.1.20/32 } accept",
+    "  ip saddr 172.18.0.2 udp dport 53 accept",
+    "  ip saddr 172.18.0.2 tcp dport 53 accept",
+    "  ip saddr 172.18.0.2 ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4 } reject",
+  ]);
+});
 
 test("forwarding jumps are replaced atomically before unused chains are removed", () => {
   const { runner, batches } = recordIptablesRestores(
