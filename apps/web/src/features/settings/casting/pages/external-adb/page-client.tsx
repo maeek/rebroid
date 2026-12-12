@@ -95,7 +95,7 @@ export const ExternalAdbPageClient = ({
 
   return (
     <ServiceDetailLayout
-      title='External device broker (ADB)'
+      title='External devices (ADB)'
       navigation={{ section: { label: 'Administration', href: '/admin' } }}
       health={controller.health}
       healthNotice={{

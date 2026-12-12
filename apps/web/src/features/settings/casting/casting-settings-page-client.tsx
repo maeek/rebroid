@@ -52,7 +52,7 @@ export const CastingSettingsPageClient = ({
 
   return (
     <ServiceDetailLayout
-      title='Managed display service'
+      title='Display service'
       navigation={{ section: { label: 'Administration', href: '/admin' } }}
       health={controller.health}
       loading={loading}

@@ -1,15 +1,15 @@
+import type { ComponentType } from 'react'
 import {
   IconBrandDocker,
   IconCast,
   IconDeviceMobileShare,
-  IconFlame,
+  IconShield,
   IconGauge,
-  IconRobot,
-  IconScan,
-  IconSparkles,
-  IconVideo,
-  type Icon
+  IconSchema,
+  IconTextRecognition,
+  IconVideo
 } from '@tabler/icons-react'
+import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import type { FeatureFlagKey, FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 const featureLabelsInDisplayOrder = {
@@ -46,16 +46,16 @@ const featureGroups = [
 ] as const satisfies readonly { id: string; title: string; description: string; keys: readonly FeatureFlagKey[] }[]
 
 const featureIcons = {
-  'feature.workflows': IconRobot,
-  'feature.ai': IconSparkles,
-  'feature.ocr': IconScan,
+  'feature.workflows': IconSchema,
+  'feature.ai': GradientSparklesIcon,
+  'feature.ocr': IconTextRecognition,
   'feature.display-virtual': IconCast,
   'feature.display-webrtc': IconVideo,
   'feature.external-devices': IconDeviceMobileShare,
   'feature.image-builder': IconBrandDocker,
-  'feature.firewall': IconFlame,
+  'feature.firewall': IconShield,
   'feature.resource-quota': IconGauge
-} satisfies Record<FeatureFlagKey, Icon>
+} satisfies Record<FeatureFlagKey, ComponentType<{ className?: string }>>
 
 const displayRanks = new Map(Object.keys(featureLabelsInDisplayOrder).map((key, index) => [key, index]))
 const displayRank = (key: FeatureFlagKey) => displayRanks.get(key) ?? displayRanks.size

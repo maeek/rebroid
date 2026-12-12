@@ -11,7 +11,7 @@ const CastingPageContent = () => (
     fallback={requestId => (
       <PlatformRouteUnavailable
         requestId={requestId}
-        title='Managed display service'
+        title='Display service'
         description='Inspect the display service and manage viewer sessions.'
         section={{ label: 'Administration', href: '/admin' }}
       />

@@ -8,7 +8,7 @@ export const PlatformRuntimeHeader = () => (
     description={
       <>
         Apply to every Android app that doesn’t override them. Viewer and list settings are in{' '}
-        <ResourceLink href='/platform/console'>Console defaults</ResourceLink>.
+        <ResourceLink href='/platform/console'>Viewer defaults</ResourceLink>.
       </>
     }
   />

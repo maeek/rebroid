@@ -7,7 +7,7 @@ import {
   IconDots,
   IconExternalLink,
   IconKeyboard,
-  IconPhoto,
+  IconScreenshot,
   IconX
 } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
@@ -165,7 +165,7 @@ const MobileControlDrawer = ({ controlsEnabled, children }: { controlsEnabled: b
               pendingLabel='Capturing screenshot…'
               onClick={onCaptureScreenshot}
             >
-              <IconPhoto aria-hidden />
+              <IconScreenshot aria-hidden />
               Capture screenshot
             </MutationButton>
           ) : null}

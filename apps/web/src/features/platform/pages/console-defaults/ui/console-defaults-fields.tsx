@@ -201,7 +201,7 @@ export const ConsoleDefaultsFields = ({
         description='Return every value on this page to its built-in default.'
       >
         <SettingsItem
-          title='Restore console defaults'
+          title='Restore viewer defaults'
           description='Discards unsaved edits and immediately restores these settings for everyone.'
         >
           <Button

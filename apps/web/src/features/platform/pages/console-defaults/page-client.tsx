@@ -58,7 +58,7 @@ export const ConsoleDefaultsPageClient = ({
       setSettings(saved)
       setCommitted(saved)
       setResetOpen(false)
-      toast({ title: 'Console defaults restored', variant: 'success' })
+      toast({ title: 'Viewer defaults restored', variant: 'success' })
     } catch (error) {
       toast({
         title: 'Could not reset settings',
@@ -78,7 +78,7 @@ export const ConsoleDefaultsPageClient = ({
       <StandardPage className='gap-2'>
         <CompactPageHeader
           section={{ label: 'Administration', href: '/admin' }}
-          title='Console defaults'
+          title='Viewer defaults'
           description={
             <>
               Starting viewer and list settings for everyone. Android app settings are in{' '}
@@ -109,7 +109,7 @@ export const ConsoleDefaultsPageClient = ({
         <ConfirmMutationDialog
           open={resetOpen}
           onOpenChange={setResetOpen}
-          title='Restore console defaults?'
+          title='Restore viewer defaults?'
           description='This restores the default app list refresh interval and streaming settings for everyone.'
           confirmLabel='Restore defaults'
           pendingLabel='Restoring…'

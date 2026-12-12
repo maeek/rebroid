@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { IconFolder, IconRobot } from '@tabler/icons-react'
+import { IconFolder, IconSchema } from '@tabler/icons-react'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import { resolveRuntimeFileAccess } from '@/shared/permissions/runtime-files'
@@ -32,7 +32,7 @@ export const getRuntimeTools = ({
     tools.push({ id: 'ai-agent', title: 'AI agent', description: 'Run AI-assisted tasks', Icon: GradientSparklesIcon })
   }
   if (isFeatureEnabled('feature.workflows') && hasPermission(permissions, 'automations:run')) {
-    tools.push({ id: 'workflows', title: 'Workflows', description: 'Run workflows for this app', Icon: IconRobot })
+    tools.push({ id: 'workflows', title: 'Workflows', description: 'Run workflows for this app', Icon: IconSchema })
   }
   if (resolveRuntimeFileAccess(permissions).canTransferFiles) {
     tools.push({ id: 'files', title: 'Files', description: 'Manage device files', Icon: IconFolder })

@@ -7,7 +7,7 @@ import {
   IconArrowDown,
   IconArrowUp,
   IconCopy,
-  IconCopyCheck,
+  IconCopyPlus,
   IconDotsVertical,
   IconFileCode,
   IconGripVertical,
@@ -285,7 +285,7 @@ export function AutomationStepOutlineRow({
                   className='gap-2 px-3 py-2'
                   onSelect={onDuplicate}
                 >
-                  <IconCopyCheck className='size-4' />
+                  <IconCopyPlus className='size-4' />
                   Duplicate
                 </DropdownMenuItem>
                 <DropdownMenuItem

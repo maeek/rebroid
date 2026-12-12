@@ -5,9 +5,9 @@ import {
   IconAdjustmentsHorizontal,
   IconChevronUp,
   IconHome,
-  IconLayoutSidebarRight,
+  IconApps,
   IconLoader2,
-  IconPlayerTrackNext,
+  IconArrowLeft,
   IconPower,
   IconRotateClockwise2,
   IconVolume,
@@ -27,7 +27,7 @@ export const navigationControls: IconControl[] = [
   {
     command: 'back',
     label: 'Back',
-    icon: <IconPlayerTrackNext className='size-4 rotate-180' />
+    icon: <IconArrowLeft className='size-4' />
   },
   {
     command: 'home',
@@ -37,7 +37,7 @@ export const navigationControls: IconControl[] = [
   {
     command: 'recents',
     label: 'Recent apps',
-    icon: <IconLayoutSidebarRight className='size-4' />
+    icon: <IconApps className='size-4' />
   }
 ]
 
@@ -50,7 +50,7 @@ export const volumeControls: IconControl[] = [
   {
     command: 'volume-down',
     label: 'Volume down',
-    icon: <IconVolume className='size-4' />
+    icon: <IconVolume2 className='size-4' />
   },
   {
     command: 'mute',
@@ -60,7 +60,7 @@ export const volumeControls: IconControl[] = [
   {
     command: 'volume-up',
     label: 'Volume up',
-    icon: <IconVolume2 className='size-4' />
+    icon: <IconVolume className='size-4' />
   }
 ]
 

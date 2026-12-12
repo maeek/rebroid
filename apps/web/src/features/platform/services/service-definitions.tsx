@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { IconShield, IconSparkles } from '@tabler/icons-react'
+import { IconShield, IconTextRecognition } from '@tabler/icons-react'
 import { isOptionalServiceVisible } from '@/shared/model/diagnostics/service-health'
 import type { ServiceHealth } from '@/shared/contracts/diagnostics'
 import type { FeatureFlagKey, FeatureFlagState } from '@/shared/contracts/feature-flags'
@@ -23,7 +23,7 @@ export const serviceMeta: Record<
     title: 'OCR perception',
     description: 'Screenshot text recognition for AI perception.',
     href: '/platform/ocr',
-    icon: <IconSparkles className='size-5' />,
+    icon: <IconTextRecognition className='size-5' />,
     endpointPlaceholder: 'http://ocr-sidecar:4300',
     endpointDescription: 'Base HTTP URL for the OCR sidecar.'
   },

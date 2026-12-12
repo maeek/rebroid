@@ -1,7 +1,14 @@
 'use client'
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { IconChevronDown, IconMaximize, IconMinimize, IconPlugConnected, IconRefresh } from '@tabler/icons-react'
+import {
+  IconTerminal2,
+  IconChevronDown,
+  IconMaximize,
+  IconMinimize,
+  IconPlugConnected,
+  IconRefresh
+} from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -194,6 +201,7 @@ export const ContainerTerminalContent = ({
         <StateView
           kind='not-applicable'
           title='Terminal unavailable'
+          icon={<IconTerminal2 />}
           description={unavailable}
           actions={deviceHref ? [{ label: 'Start from device', href: deviceHref, variant: 'primary' }] : undefined}
         />

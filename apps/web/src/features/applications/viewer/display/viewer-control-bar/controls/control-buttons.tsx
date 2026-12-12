@@ -8,7 +8,7 @@ import {
   IconExternalLink,
   IconKeyboard,
   IconLoader2,
-  IconPhoto
+  IconScreenshot
 } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -74,7 +74,7 @@ export const CaptureScreenshotButton = ({
     onClick={onCaptureScreenshot}
     className={className}
   >
-    {isCapturing ? <IconLoader2 className='size-4 animate-spin' /> : <IconPhoto className='size-4' />}
+    {isCapturing ? <IconLoader2 className='size-4 animate-spin' /> : <IconScreenshot className='size-4' />}
   </ControlButton>
 )
 

@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react'
 import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort'
-import { IconActivityHeartbeat, IconPlayerPlay, IconTrash } from '@tabler/icons-react'
+import { IconHistory, IconPlayerPlay, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -319,7 +319,7 @@ export function AutomationsTable({
                       disabled={busy}
                       onSelect={() => router.push(`/automations/${encodeURIComponent(row.original.id)}/traces`)}
                     >
-                      <IconActivityHeartbeat className='size-4' />
+                      <IconHistory className='size-4' />
                       Run history
                     </ContextMenuItem>
                     <ContextMenuItem
@@ -348,7 +348,7 @@ export function AutomationsTable({
                     label={`Run history for ${original.name}`}
                   >
                     <Link href={`/automations/${encodeURIComponent(original.id)}/traces`}>
-                      <IconActivityHeartbeat className='size-4' />
+                      <IconHistory className='size-4' />
                     </Link>
                   </RowActionButton>
                 )

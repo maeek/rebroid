@@ -171,7 +171,7 @@ export function SystemDetails({
               href='/runtime/docker'
               className='inline-flex items-center gap-1 justify-self-start text-sm'
             >
-              Docker overview
+              Docker
               <IconArrowRight
                 aria-hidden='true'
                 className='size-4'

@@ -10,7 +10,7 @@ import {
   IconPlayerPlay,
   IconPlayerStop,
   IconPlus,
-  IconRobot,
+  IconSchema,
   IconTrash,
   IconUsers
 } from '@tabler/icons-react'
@@ -42,7 +42,7 @@ const activityIcon = (item: PlatformActivityItem) => {
   if (verb === 'delete' || verb === 'remove') return { Icon: IconTrash, className: 'text-foreground-muted' }
   if (verb === 'clone') return { Icon: IconCopy, className: 'text-info' }
   if (verb === 'create') return { Icon: IconPlus, className: 'text-info' }
-  if (item.action.startsWith('automation')) return { Icon: IconRobot, className: 'text-info' }
+  if (item.action.startsWith('automation')) return { Icon: IconSchema, className: 'text-info' }
   if (item.category === 'apk') return { Icon: IconPackage, className: 'text-info' }
   if (item.category === 'user' || item.category === 'group') return { Icon: IconUsers, className: 'text-info' }
   if (item.category === 'settings') return { Icon: IconAdjustments, className: 'text-foreground-muted' }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { IconPlayerPlay, IconRobot } from '@tabler/icons-react'
+import { IconPlayerPlay, IconSchema } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -139,7 +139,7 @@ export const AppAutomationRunAction = ({
             variant='secondary'
             onClick={() => setOpen(true)}
           >
-            <IconRobot className='size-4' />
+            <IconSchema className='size-4' />
             Run workflow
           </Button>
         </TooltipTrigger>
