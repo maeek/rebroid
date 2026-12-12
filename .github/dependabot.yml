@@ -40,6 +40,11 @@ updates:
       # The web lint plugins still declare ESLint 9 compatibility.
       - dependency-name: eslint
         update-types: [version-update:semver-major]
+      - dependency-name: "@eslint/js"
+        update-types: [version-update:semver-major]
+      # NestJS 12's Fastify adapter and Swagger still require @fastify/static 10.
+      - dependency-name: "@fastify/static"
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     # Actions are pinned by commit SHA; Dependabot updates the SHA and comment.
     # The workflows and the local composite actions they use.

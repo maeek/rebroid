@@ -47,7 +47,7 @@ UI work in `apps/web` follows [`apps/web/DESIGN.md`](apps/web/DESIGN.md) for tok
 
 ## Local development
 
-You need Node.js 26 (26.15 or later) with pnpm through Corepack, which Node.js no longer bundles. The display sidecar's WebRTC bridge needs Go, and running real Android containers needs a native Linux host with a rootful engine and binder support. UI and API work runs on macOS too.
+You need Node.js 26 with pnpm through Corepack, which Node.js no longer bundles. The display sidecar's WebRTC bridge needs Go, and running real Android containers needs a native Linux host with a rootful engine and binder support. UI and API work runs on macOS too.
 
 ```bash
 npm install --global corepack
