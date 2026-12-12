@@ -33,7 +33,7 @@ Run every `docker compose` command in these guides from the `deploy` directory. 
 Prebuilt `linux/amd64` images are published to `ghcr.io/maeek/rebroid`: `app`, `display-sidecar` and `ocr-sidecar`. The Compose file runs their `latest` tag, which is the newest release. Check out that release so the Compose file matches the images:
 
 ```bash
-git checkout v0.6.0
+git checkout v0.7.0
 docker compose pull
 docker compose up -d --no-build
 ```
@@ -291,7 +291,7 @@ If you run releases, check out the newest release tag, then pull:
 
 ```bash
 git fetch --tags
-git checkout v0.6.0
+git checkout v0.7.0
 docker compose pull
 docker compose up -d --no-build
 ```
