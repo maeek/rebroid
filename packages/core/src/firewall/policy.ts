@@ -4,6 +4,11 @@ export interface FirewallPolicy {
   containerIp: string;
   enabled: boolean;
   allowCidrs: string[];
+  /**
+   * Also allow public internet destinations. Local and private networks stay
+   * blocked except for `allowCidrs` and DNS.
+   */
+  allowInternet?: true;
   generation: number;
   revision?: number;
   startup?: true;
@@ -14,6 +19,21 @@ export type FirewallAgentPolicy = Omit<FirewallPolicy, "applicationId">;
 export class InvalidFirewallPolicyError extends Error {}
 
 const MAX_ALLOW_CIDRS = 256;
+
+/**
+ * Destinations a device set to internet-only access cannot reach: private,
+ * carrier-grade NAT, link-local, multicast and reserved IPv4 ranges.
+ */
+export const LOCAL_NETWORK_CIDRS = [
+  "0.0.0.0/8",
+  "10.0.0.0/8",
+  "100.64.0.0/10",
+  "169.254.0.0/16",
+  "172.16.0.0/12",
+  "192.168.0.0/16",
+  "224.0.0.0/4",
+  "240.0.0.0/4",
+] as const;
 const APPLICATION_ID = /^[a-zA-Z0-9][a-zA-Z0-9-]{0,63}$/;
 const CONTAINER_ID = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/;
 const IPV4_ADDRESS =
@@ -131,11 +151,14 @@ export const validatePolicy = (
   }
   if (
     (enabled !== undefined && typeof enabled !== "boolean") ||
-    (body.startup !== undefined && typeof body.startup !== "boolean")
+    (body.startup !== undefined && typeof body.startup !== "boolean") ||
+    (body.allowInternet !== undefined &&
+      typeof body.allowInternet !== "boolean")
   ) {
     throw new InvalidFirewallPolicyError("Invalid policy flags.");
   }
   const startup = body.startup === true;
+  const allowInternet = body.allowInternet === true;
   const source = typeof containerIp === "string" ? containerIp : "";
   const sourceCidr = normalizeIpv4Cidr(source);
   if (
@@ -168,7 +191,7 @@ export const validatePolicy = (
       throw new InvalidFirewallPolicyError("Only IPv4 CIDRs are supported.");
     allowCidrs.add(cidr);
   }
-  if (startup && (enabled === false || allowCidrs.size > 0)) {
+  if (startup && (enabled === false || allowCidrs.size > 0 || allowInternet)) {
     throw new InvalidFirewallPolicyError("Invalid startup policy.");
   }
   return {
@@ -177,6 +200,7 @@ export const validatePolicy = (
     containerIp: source.trim(),
     enabled: enabled !== false,
     allowCidrs: [...allowCidrs],
+    ...(allowInternet ? { allowInternet: true } : {}),
     generation,
     ...(revision !== undefined ? { revision } : {}),
     ...(startup ? { startup: true } : {}),

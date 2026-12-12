@@ -73,6 +73,40 @@ describe("firewall policy core", () => {
     );
   });
 
+  it("keeps the internet-only flag only when it is set", () => {
+    const base = {
+      containerId: "abc123",
+      containerIp: "172.18.0.2",
+      allowCidrs: ["172.18.0.1/32"],
+      generation: 1,
+    };
+    assert.equal(
+      validatePolicy("app-1", { ...base, allowInternet: true }).allowInternet,
+      true,
+    );
+    assert.equal(
+      "allowInternet" in
+        validatePolicy("app-1", { ...base, allowInternet: false }),
+      false,
+    );
+    assert.throws(
+      () => validatePolicy("app-1", { ...base, allowInternet: "yes" }),
+      /Invalid policy flags/,
+    );
+    assert.throws(
+      () =>
+        validatePolicy("startup-app-1", {
+          containerId: "token",
+          containerIp: "172.18.0.0/16",
+          allowCidrs: [],
+          allowInternet: true,
+          generation: 1,
+          startup: true,
+        }),
+      /Invalid startup policy/,
+    );
+  });
+
   it("validates authoritative policy lists", () => {
     assert.throws(() => validatePolicies({}), /Invalid policy list/);
     const policies = validatePolicies({

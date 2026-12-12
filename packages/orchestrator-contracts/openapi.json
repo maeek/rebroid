@@ -12820,6 +12820,11 @@
               "type": "string"
             }
           },
+          "networkPolicyAllowInternet": {
+            "type": "boolean",
+            "example": true,
+            "description": "When the network policy is enabled, also allow public internet destinations. Local and private networks, such as your LAN, stay blocked except for the allowlist and DNS. Needs permission to use the internet."
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -12844,6 +12849,10 @@
               "type": "string"
             }
           },
+          "allowInternet": {
+            "type": "boolean",
+            "description": "Public internet destinations are also allowed while local networks stay blocked."
+          },
           "status": {
             "type": "string",
             "nullable": true
@@ -12860,6 +12869,7 @@
         "required": [
           "enabled",
           "allowCidrs",
+          "allowInternet",
           "status",
           "message",
           "appliedAt"
@@ -13502,6 +13512,10 @@
               "type": "string"
             }
           },
+          "allowInternet": {
+            "type": "boolean",
+            "description": "Public internet destinations are also allowed while local networks stay blocked."
+          },
           "result": {
             "nullable": true,
             "type": "object",
@@ -13519,6 +13533,7 @@
         "required": [
           "enabled",
           "allowCidrs",
+          "allowInternet",
           "result",
           "appliedAt"
         ]
@@ -14575,6 +14590,11 @@
             "items": {
               "type": "string"
             }
+          },
+          "networkPolicyAllowInternet": {
+            "type": "boolean",
+            "example": true,
+            "description": "When the network policy is enabled, also allow public internet destinations. Local and private networks, such as your LAN, stay blocked except for the allowlist and DNS. Needs permission to use the internet."
           }
         }
       },

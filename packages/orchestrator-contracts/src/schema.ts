@@ -3455,12 +3455,19 @@ export interface components {
              *     ]
              */
             networkPolicyAllowCidrs?: string[];
+            /**
+             * @description When the network policy is enabled, also allow public internet destinations. Local and private networks, such as your LAN, stay blocked except for the allowlist and DNS. Needs permission to use the internet.
+             * @example true
+             */
+            networkPolicyAllowInternet?: boolean;
             /** @enum {string} */
             kind: "managed";
         };
         ApplicationCommandNetworkPolicyDto: {
             enabled: boolean;
             allowCidrs: string[];
+            /** @description Public internet destinations are also allowed while local networks stay blocked. */
+            allowInternet: boolean;
             status: string | null;
             message: string | null;
             appliedAt: string | null;
@@ -3608,6 +3615,8 @@ export interface components {
         AndroidApplicationNetworkPolicyDto: {
             enabled: boolean;
             allowCidrs: string[];
+            /** @description Public internet destinations are also allowed while local networks stay blocked. */
+            allowInternet: boolean;
             result: components["schemas"]["AndroidNetworkPolicyResult"] | null;
             appliedAt: string | null;
         };
@@ -3866,6 +3875,11 @@ export interface components {
              *     ]
              */
             networkPolicyAllowCidrs?: string[];
+            /**
+             * @description When the network policy is enabled, also allow public internet destinations. Local and private networks, such as your LAN, stay blocked except for the allowlist and DNS. Needs permission to use the internet.
+             * @example true
+             */
+            networkPolicyAllowInternet?: boolean;
         };
         SwitchApplicationProfileDto: {
             /**
