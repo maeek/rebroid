@@ -95,15 +95,23 @@ function fixture() {
     .mockReturnValue({ inspect: inspectNetwork } as never);
   const inventory = new DockerInventoryService(engine);
   const lifecycle = new DockerContainerLifecycleService(engine);
+  const metadata = {
+    enrichPlatformImages: (images: unknown) => Promise.resolve(images),
+    enrichPlatformImage: jest.fn((platformImage: object) =>
+      Promise.resolve({
+        ...platformImage,
+        runtimeMetadata: null,
+        runtimeMetadataSource: null,
+      }),
+    ),
+  };
   const containers = new DockerPlatformContainersService(
     engine,
     lifecycle,
     {} as never,
     inventory,
+    metadata as never,
   );
-  const metadata = {
-    enrichPlatformImages: (images: unknown) => Promise.resolve(images),
-  };
   const images = new DockerPlatformImagesService(
     engine,
     {} as never,
@@ -122,6 +130,7 @@ function fixture() {
     listNetworks,
     inspectContainer,
     inspectNetwork,
+    metadata,
   };
 }
 
@@ -178,6 +187,7 @@ describe('Docker display inventory', () => {
       listNetworks,
       inspectContainer,
       inspectNetwork,
+      metadata,
     } = fixture();
     await expect(containers.listPlatformContainers()).resolves.toMatchObject([
       { id: container.Id },
@@ -189,7 +199,15 @@ describe('Docker display inventory', () => {
         networks.listPlatformNetworks(),
         inventory.listManagedContainers(),
       ]);
-    expect(details.relatedImage?.id).toBe(image.Id);
+    expect(details.relatedImage).toMatchObject({
+      id: image.Id,
+      runtimeMetadata: null,
+      runtimeMetadataSource: null,
+    });
+    expect(metadata.enrichPlatformImage).toHaveBeenCalledWith(
+      expect.objectContaining({ id: image.Id }),
+      container.Image,
+    );
     expect(details.relatedNetworks).toMatchObject([{ id: network.Id }]);
     expect(availableImages).toMatchObject([{ id: image.Id, managed: true }]);
     expect(availableNetworks).toMatchObject([{ id: network.Id }]);

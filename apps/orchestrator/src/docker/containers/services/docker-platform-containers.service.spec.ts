@@ -11,6 +11,7 @@ it('caps log reads by line count and bytes', async () => {
     { getBoundedContainerLogEntries } as never,
     {} as never,
     {} as never,
+    {} as never,
   );
 
   await expect(
@@ -29,6 +30,7 @@ it('limits a log read to a recent window on the host clock', async () => {
   const docker = new DockerPlatformContainersService(
     {} as never,
     { getBoundedContainerLogEntries } as never,
+    {} as never,
     {} as never,
     {} as never,
   );
@@ -54,6 +56,7 @@ it('reads a shorter tail when the requested tail exceeds the byte limit', async 
   const docker = new DockerPlatformContainersService(
     {} as never,
     { getBoundedContainerLogEntries } as never,
+    {} as never,
     {} as never,
     {} as never,
   );
@@ -95,6 +98,7 @@ it.each(['stop', 'remove'] as const)(
           },
         }),
       } as never,
+      {} as never,
       {} as never,
       {} as never,
     );
@@ -143,6 +147,7 @@ describe('startPlatformContainer', () => {
           Config: { Labels: labels },
         }),
       } as never,
+      {} as never,
       {} as never,
       {} as never,
     );

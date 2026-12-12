@@ -14,6 +14,7 @@ import { platformContainerFromInspect } from '../../utils/platform-container.uti
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
 import { DockerContainerLifecycleService } from './docker-container-lifecycle.service';
 import { DockerResourceRuntimeService } from '../../resources/services/docker-resource-runtime.service';
+import { DockerImageRuntimeMetadataService } from '../../images/services/docker-image-runtime-metadata.service';
 import type {
   AdmitPlatformContainerChange,
   DockerPlatformContainersPort,
@@ -30,6 +31,7 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
     private readonly lifecycle: DockerContainerLifecycleService,
     private readonly resources: DockerResourceRuntimeService,
     private readonly inventory: DockerInventoryService,
+    private readonly imageMetadata: DockerImageRuntimeMetadataService,
   ) {}
 
   listPlatformContainers(): Promise<PlatformContainer[]> {
@@ -51,10 +53,12 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
     ]);
     const live = platformContainerFromInspect(inspect);
     const listItem = containers.find((item) => item.id === live.id);
-    const relatedImage =
+    const inventoryImage =
       images.find((image) => image.id === inspect.Image) ??
-      images.find((image) => image.repoTags.includes(live.image)) ??
-      null;
+      images.find((image) => image.repoTags.includes(live.image));
+    const relatedImage = inventoryImage
+      ? await this.imageMetadata.enrichPlatformImage(inventoryImage, live.image)
+      : null;
     const connectedNetworks = new Map(
       Object.entries(inspect.NetworkSettings?.Networks ?? {}),
     );
