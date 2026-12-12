@@ -47,13 +47,7 @@ describe('platform destination loading states', () => {
     ['features', FeaturesPageLoading, 'Feature management', 'OCR perception', 'AdministrationFeature management'],
     ['connections', PlatformServicesPageSkeleton, 'System health', 'Connection', 'AdministrationSystem health'],
     ['providers', AiProvidersPageSkeleton, 'AI', 'Providers', 'AdministrationAI'],
-    [
-      'casting',
-      CastingPageLoading,
-      'Display service',
-      'Managed display connection',
-      'AdministrationDisplay service'
-    ],
+    ['casting', CastingPageLoading, 'Display service', 'Managed display connection', 'AdministrationDisplay service'],
     ['ocr', OcrPageLoading, 'OCR perception', 'Settings', 'AdministrationOCR perception']
   ] as const)('renders the %s page chrome instead of overview content', (_, Component, title, content, breadcrumb) => {
     renderLoading(<Component />)
