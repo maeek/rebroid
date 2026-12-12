@@ -86,6 +86,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rebroid/external-adb/wireless-pair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ExternalAdbController_pairWireless"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rebroid/external-adb/tcp-check": {
         parameters: {
             query?: never;
@@ -507,6 +523,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rebroid/external-adb/devices/{id}/attachments/{attachmentId}/desktop-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExternalDisplayToolsController_desktopMode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rebroid/external-adb/devices/{id}/attachments/{attachmentId}/automation": {
         parameters: {
             query?: never;
@@ -784,38 +816,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/rebroid/external-adb/wireless-pair": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["ExternalAdbController_pairWireless"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/rebroid/external-adb/devices/{id}/attachments/{attachmentId}/desktop-mode": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ExternalDisplayToolsController_desktopMode"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -864,6 +864,21 @@ export interface components {
         ExternalAdbSelectorDto: {
             selector: string;
         };
+        WirelessPairingDto: {
+            /** @enum {string} */
+            method: "qr" | "code";
+            password: string;
+            /** @description Pairing IP address and port for code pairing. */
+            endpoint?: string;
+            /** @description Random service instance in the QR code. */
+            service?: string;
+        };
+        WirelessPairingResultDto: {
+            /** @enum {string} */
+            status: "waiting" | "paired" | "not_allowed" | "network_blocked" | "failed" | "busy" | "discovery_unavailable";
+            pairingEndpoint?: string;
+            connectionEndpoint?: string;
+        };
         ExternalAdbTcpCheckDto: {
             /** @enum {string} */
             status: "reachable" | "not_allowed" | "network_blocked" | "refused" | "timed_out" | "unreachable";
@@ -871,6 +886,26 @@ export interface components {
         ExternalDisplaySizeDto: {
             width: number;
             height: number;
+        };
+        ExternalDeviceProfileDto: {
+            /** @example samsung */
+            manufacturer: string;
+            /** @example SM-S931B */
+            model: string;
+            /** @example 16 */
+            androidRelease: string;
+            /**
+             * @description Android API level.
+             * @example 36
+             */
+            sdk: string;
+            /**
+             * @description Samsung's One UI version code.
+             * @example 80500
+             */
+            oneUi?: string;
+            /** @enum {string} */
+            extraDisplay?: "samsung-dex" | "second";
         };
         ExternalAdbConnectionDto: {
             displaySize?: components["schemas"]["ExternalDisplaySizeDto"];
@@ -1316,6 +1351,37 @@ export interface components {
         ExternalScreenshotDto: {
             pngBase64: string;
         };
+        ExternalDesktopModeDto: {
+            /** Format: date-time */
+            checkedAt: string;
+            /** @example samsung */
+            manufacturer: string;
+            /** @example SM-S931B */
+            model: string;
+            /** @example 16 */
+            androidRelease: string;
+            /** @example 36 */
+            sdk: string;
+            /**
+             * @description Empty when the device does not report it.
+             * @example 80000
+             */
+            oneUi: string;
+            /** @description DeX components the device lists. Reported only. */
+            dexPackages: string[];
+            /** @description Whether the device can show a second display. */
+            virtualDisplays: boolean;
+            /** @enum {string|null} */
+            desktopMode: "samsung-dex" | null;
+            /**
+             * @description The desktop mode recorded when this attachment was verified.
+             * @enum {string|null}
+             */
+            attachmentDesktopMode: "samsung-dex" | null;
+            /** @description Whether this attachment recorded second display support when it was verified. */
+            attachmentVirtualDisplays: boolean;
+            reason: string | null;
+        };
         AdbClipboardResultDto: {
             /** @example Clipboard text */
             text: string;
@@ -1477,72 +1543,6 @@ export interface components {
         AdbListFilesResultDto: {
             files: string[];
         };
-        WirelessPairingDto: {
-            /** @enum {string} */
-            method: "qr" | "code";
-            password: string;
-            /** @description Pairing IP address and port for code pairing. */
-            endpoint?: string;
-            /** @description Random service instance in the QR code. */
-            service?: string;
-        };
-        WirelessPairingResultDto: {
-            /** @enum {string} */
-            status: "waiting" | "paired" | "not_allowed" | "network_blocked" | "failed" | "busy" | "discovery_unavailable";
-            pairingEndpoint?: string;
-            connectionEndpoint?: string;
-        };
-        ExternalDesktopModeDto: {
-            /** Format: date-time */
-            checkedAt: string;
-            /** @example samsung */
-            manufacturer: string;
-            /** @example SM-S931B */
-            model: string;
-            /** @example 16 */
-            androidRelease: string;
-            /** @example 36 */
-            sdk: string;
-            /**
-             * @description Empty when the device does not report it.
-             * @example 80000
-             */
-            oneUi: string;
-            /** @description DeX components the device lists. Reported only. */
-            dexPackages: string[];
-            /** @description Whether the device can show a second display. */
-            virtualDisplays: boolean;
-            /** @enum {string|null} */
-            desktopMode: "samsung-dex" | null;
-            /**
-             * @description The desktop mode recorded when this attachment was verified.
-             * @enum {string|null}
-             */
-            attachmentDesktopMode: "samsung-dex" | null;
-            /** @description Whether this attachment recorded second display support when it was verified. */
-            attachmentVirtualDisplays: boolean;
-            reason: string | null;
-        };
-        ExternalDeviceProfileDto: {
-            /** @example samsung */
-            manufacturer: string;
-            /** @example SM-S931B */
-            model: string;
-            /** @example 16 */
-            androidRelease: string;
-            /**
-             * @description Android API level.
-             * @example 36
-             */
-            sdk: string;
-            /**
-             * @description Samsung's One UI version code.
-             * @example 80500
-             */
-            oneUi?: string;
-            /** @enum {string} */
-            extraDisplay?: "samsung-dex" | "second";
-        };
     };
     responses: never;
     parameters: never;
@@ -1676,6 +1676,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExternalAdbSelectorDto"];
+                };
+            };
+        };
+    };
+    ExternalAdbController_pairWireless: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WirelessPairingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WirelessPairingResultDto"];
                 };
             };
         };
@@ -2439,6 +2462,28 @@ export interface operations {
             };
         };
     };
+    ExternalDisplayToolsController_desktopMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalDesktopModeDto"];
+                };
+            };
+        };
+    };
     ExternalAutomationController_execute: {
         parameters: {
             query?: never;
@@ -2981,51 +3026,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdbListFilesResultDto"];
-                };
-            };
-        };
-    };
-    ExternalAdbController_pairWireless: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WirelessPairingDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WirelessPairingResultDto"];
-                };
-            };
-        };
-    };
-    ExternalDisplayToolsController_desktopMode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                attachmentId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExternalDesktopModeDto"];
                 };
             };
         };

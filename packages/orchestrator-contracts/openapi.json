@@ -4862,30 +4862,6 @@
         "operationId": "ExternalDeviceViewerController_target",
         "parameters": [
           {
-            "name": "x-rebroid-device-admin",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-rebroid-device-use",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-rebroid-device-user",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "id",
             "required": true,
             "in": "path",
@@ -4903,24 +4879,24 @@
           },
           {
             "name": "x-rebroid-device-user",
-            "required": true,
             "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "x-rebroid-device-use",
-            "required": true,
             "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "x-rebroid-device-admin",
-            "required": true,
             "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -4948,30 +4924,6 @@
         "operationId": "ExternalDeviceViewerController_open",
         "parameters": [
           {
-            "name": "x-rebroid-device-admin",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-rebroid-device-use",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-rebroid-device-user",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "id",
             "required": true,
             "in": "path",
@@ -4981,24 +4933,24 @@
           },
           {
             "name": "x-rebroid-device-user",
-            "required": true,
             "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "x-rebroid-device-use",
-            "required": true,
             "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "x-rebroid-device-admin",
-            "required": true,
             "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -5036,30 +4988,6 @@
         "operationId": "ExternalDeviceViewerController_screenshot",
         "parameters": [
           {
-            "name": "x-rebroid-device-admin",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-rebroid-device-use",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-rebroid-device-user",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "id",
             "required": true,
             "in": "path",
@@ -5077,24 +5005,24 @@
           },
           {
             "name": "x-rebroid-device-user",
-            "required": true,
             "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "x-rebroid-device-use",
-            "required": true,
             "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "x-rebroid-device-admin",
-            "required": true,
             "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -5122,30 +5050,6 @@
         "operationId": "ExternalDeviceViewerController_desktopMode",
         "parameters": [
           {
-            "name": "x-rebroid-device-admin",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-rebroid-device-use",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-rebroid-device-user",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "id",
             "required": true,
             "in": "path",
@@ -5163,24 +5067,24 @@
           },
           {
             "name": "x-rebroid-device-user",
-            "required": true,
             "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "x-rebroid-device-use",
-            "required": true,
             "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "x-rebroid-device-admin",
-            "required": true,
             "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -5208,30 +5112,6 @@
         "operationId": "ExternalDeviceViewerController_logcat",
         "parameters": [
           {
-            "name": "x-rebroid-device-admin",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-rebroid-device-use",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-rebroid-device-user",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "id",
             "required": true,
             "in": "path",
@@ -5249,24 +5129,24 @@
           },
           {
             "name": "x-rebroid-device-user",
-            "required": true,
             "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "x-rebroid-device-use",
-            "required": true,
             "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "x-rebroid-device-admin",
-            "required": true,
             "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }

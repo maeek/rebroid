@@ -8047,9 +8047,9 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                "x-rebroid-device-admin": string;
-                "x-rebroid-device-use": string;
                 "x-rebroid-device-user": string;
+                "x-rebroid-device-use": string;
+                "x-rebroid-device-admin": string;
             };
             path: {
                 id: string;
@@ -8073,9 +8073,9 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                "x-rebroid-device-admin": string;
-                "x-rebroid-device-use": string;
                 "x-rebroid-device-user": string;
+                "x-rebroid-device-use": string;
+                "x-rebroid-device-admin": string;
             };
             path: {
                 id: string;
@@ -8102,9 +8102,9 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                "x-rebroid-device-admin": string;
-                "x-rebroid-device-use": string;
                 "x-rebroid-device-user": string;
+                "x-rebroid-device-use": string;
+                "x-rebroid-device-admin": string;
             };
             path: {
                 id: string;
@@ -8128,9 +8128,9 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                "x-rebroid-device-admin": string;
-                "x-rebroid-device-use": string;
                 "x-rebroid-device-user": string;
+                "x-rebroid-device-use": string;
+                "x-rebroid-device-admin": string;
             };
             path: {
                 id: string;
@@ -8154,9 +8154,9 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                "x-rebroid-device-admin": string;
-                "x-rebroid-device-use": string;
                 "x-rebroid-device-user": string;
+                "x-rebroid-device-use": string;
+                "x-rebroid-device-admin": string;
             };
             path: {
                 id: string;
