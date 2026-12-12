@@ -4,7 +4,7 @@ Run `docker compose` commands from the `deploy` directory, where `.env` selects 
 
 ## Health and logs
 
-**Administration → System health → Service status** shows the state of every service. For the managed display service and the external device broker, **View logs** opens the container's recent output.
+**Administration → Server → System health** shows the state of every service. For the managed display service and the external device broker, **View logs** opens the container's recent output.
 
 From the host:
 
@@ -21,10 +21,10 @@ Service names are `rebroid` (the orchestrator, web console and nginx), `display-
 
 - Check the device's **Diagnostics** tab for logs and **Startup timings**.
 - If the container exits immediately, check binder support with the [ReDroid host checks](deployment.md#redroid-host-checks).
-- If you enabled GPU rendering, switch back to **Software** under **Administration → Platform settings → Android defaults** and start the device again.
+- If you enabled GPU rendering, switch back to **Software** under **Administration → Device settings → Android defaults** and start the device again.
 - If startup fails with "Could not block apps on the device from connecting to it", Android's `iptables` could not add a rule inside the device. On privileged devices, Rebroid adds that rule so apps cannot reach the device's root ADB service. Load the iptables filter modules on the host as described in [ReDroid host checks](deployment.md#redroid-host-checks), then start the device again.
 - If **System health** reports reduced ADB protection for privileged devices, load `xt_owner` and `xt_addrtype` the same way and restart those devices.
-- If Android boots but ADB times out, use **Restart display service** under **Administration → Device infrastructure → Managed display service** (this interrupts open viewers) and retry.
+- If Android boots but ADB times out, use **Restart display service** under **Administration → Device settings → Display service** (this interrupts open viewers) and retry.
 - If Start and Restart both fail, stop the device and choose **Runtime actions → Recreate runtime**.
 
 ### Viewer problems
@@ -39,7 +39,7 @@ Open **Streaming settings** in the viewer to see the transport, Android image an
 
 ### Container engine problems
 
-Open **Administration → Device infrastructure → Docker overview → Infrastructure diagnostics** to see failed and slow requests. **Operation limits → Edit limits** adjusts concurrency and timeouts. On the host:
+Open **Administration → Server → Docker → Infrastructure diagnostics** to see failed and slow requests. **Operation limits → Edit limits** adjusts concurrency and timeouts. On the host:
 
 ```bash
 docker info
@@ -111,7 +111,7 @@ To rotate, add a new random 32-byte key (64 hex digits) at the start of the comm
 
 **Broker ADB key** (trusted by your phones and VMs):
 
-1. Turn off **External devices** under **Administration → Platform settings → Feature management**.
+1. Turn off **External devices** under **Administration → Features & integrations → Feature management**.
 2. Back up and then delete the `external-adb-keys` volume, and recreate the broker with `docker compose up -d external-adb`.
 3. On each device, revoke USB debugging authorizations and approve the new key.
 4. Turn **External devices** back on and verify each device. Remembered devices verify automatically again once they accept the new key.
@@ -120,7 +120,7 @@ To rotate, add a new random 32-byte key (64 hex digits) at the start of the comm
 
 ## Google Play images
 
-Under **Administration → Device infrastructure → Images → Google Play builder** you can build an Android 13, 14, 15 or 16 image with Google Play components. The builder patches the official ReDroid image with [MindTheGapps](https://github.com/MindTheGapps) in an unprivileged worker container. It needs at least 10 GB free disk and 3 GB of memory for Docker. Only one build runs at a time.
+Under **Administration → Server → Images → Google Play builder** you can build an Android 13, 14, 15 or 16 image with Google Play components. The builder patches the official ReDroid image with [MindTheGapps](https://github.com/MindTheGapps) in an unprivileged worker container. It needs at least 10 GB free disk and 3 GB of memory for Docker. Only one build runs at a time.
 
 Built images stay on your host. Google sign-in, Play Protect certification and Play Integrity are not guaranteed.
 
@@ -128,7 +128,7 @@ If a device with a Google Play image shows a black home screen or fails to start
 
 ## AI providers
 
-1. Enable **AI** under **Administration → Platform settings → Feature management**.
+1. Enable **AI** under **Administration → Features & integrations → Feature management**.
 2. Open **AI providers** and add a provider: OpenAI with an API key, Ollama, or any OpenAI-compatible endpoint. The URL must be reachable from the orchestrator container.
 3. Pick a model and assign it a role: **Device control** for the device agent, **Planning** for workflow drafts, and optionally **Screen understanding** for image interpretation.
 4. Run the provider diagnostic. Device control needs a model with structured output or tool calling; screen understanding needs a vision model.

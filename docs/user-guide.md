@@ -22,7 +22,7 @@ To start from an APK you already uploaded, open **APK library**, select it and c
 
 **Recovery.** If Start or Restart cannot recover a device, stop it and choose **Runtime actions → Recreate runtime**. This replaces the container and network and keeps profiles and settings.
 
-**Clean up on stop.** Under **Administration → Platform settings → Android defaults → Lifecycle**, enable **Free Docker resources when an app stops** to remove the container, network and temporary volumes after a manual stop or inactivity timeout. Persistent profiles are kept.
+**Clean up on stop.** Under **Administration → Device settings → Android defaults → Lifecycle**, enable **Free Docker resources when an app stops** to remove the container, network and temporary volumes after a manual stop or inactivity timeout. Persistent profiles are kept.
 
 ## Live viewer
 
@@ -51,7 +51,7 @@ An administrator must first enable and configure [external devices](deployment.m
 
 If DeX or the second display is not offered, open **Diagnostics → Check displays** on the device: it shows what the phone reports and whether you need to reconnect it.
 
-A remembered device keeps a secret in `/data/local/tmp` and Rebroid checks it on every connection. Connecting without a code still needs the **Enroll external devices** permission. Verification is asked again when the secret is removed (for example, by a factory reset), when the remembered period ends, or after **Device actions (…) → Stop remembering**. Only remember devices that you control, because anyone with shell access to the device can read the secret. Administrators can turn the option off or change how long devices are remembered under **Administration → Device infrastructure → External device broker (ADB) → Remembered devices**.
+A remembered device keeps a secret in `/data/local/tmp` and Rebroid checks it on every connection. Connecting without a code still needs the **Enroll external devices** permission. Verification is asked again when the secret is removed (for example, by a factory reset), when the remembered period ends, or after **Device actions (…) → Stop remembering**. Only remember devices that you control, because anyone with shell access to the device can read the secret. Administrators can turn the option off or change how long devices are remembered under **Administration → Device settings → External devices (ADB) → Remembered devices**.
 
 To run schedules, webhooks, shortcuts and API runs on a remembered device while it is offline, turn on **Let workflows connect it** when you remember it, or later on its **Connection** tab. A run then connects the device, checks its secret and disconnects it when the run ends, unless someone has its live screen open. The run fails instead of waiting when the device asks for a code or for approval on Android. Only the device owner can select this, and it needs the **Enroll external devices** and **Use external devices** permissions. Stopping remembering clears it.
 
@@ -122,11 +122,11 @@ Each device's **Network** tab controls where Android can connect. It needs the f
 
 The firewall does not filter traffic to the Docker host itself, so a device can still reach services listening on the host's own addresses.
 
-**Save network access** applies the policy to a running device immediately. If enforcement cannot be confirmed, use **Retry enforcement**. Administrators see every device's policy under **Administration → Device infrastructure → Firewall**, where **Sync all rules** reapplies them.
+**Save network access** applies the policy to a running device immediately. If enforcement cannot be confirmed, use **Retry enforcement**. Administrators see every device's policy under **Administration → Device settings → Firewall**, where **Sync all rules** reapplies them.
 
 ## Container terminal
 
-Administrators can open a shell in a running Android container under **Administration → Device infrastructure → Containers → Terminal**. Shells close after five minutes without input or 30 minutes in total. ReDroid containers are privileged, so a shell there can reach the host.
+Administrators can open a shell in a running Android container under **Administration → Server → Containers → Terminal**. Shells close after five minutes without input or 30 minutes in total. ReDroid containers are privileged, so a shell there can reach the host.
 
 ## Accounts and security
 

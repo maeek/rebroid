@@ -66,7 +66,7 @@ To remove one, delete its service from `deploy/compose.yaml` and the `rebroid` e
 docker compose up -d --remove-orphans
 ```
 
-Its feature then shows as unavailable under **Administration → Platform settings → Feature management**. To add it back, restore both parts from the `compose.yaml` of your release and run the same command. Keep your edit when you update to a new release.
+Its feature then shows as unavailable under **Administration → Features & integrations → Feature management**. To add it back, restore both parts from the `compose.yaml` of your release and run the same command. Keep your edit when you update to a new release.
 
 ### First sign-in
 
@@ -200,8 +200,8 @@ Request `/edge-health` through the proxy and expect `200`. Then sign in, upload 
 
 Rebroid can connect USB phones and TCP-reachable Android devices or VMs through the optional `external-adb` service, which runs by default. See [Components](#components).
 
-1. Enable **External devices** under **Administration → Platform settings → Feature management**.
-2. For TCP devices, open **Administration → Device infrastructure → External device broker (ADB)** and choose **Allow network** to approve an IPv4 CIDR such as `10.20.0.0/24` (use `/32` for a single address). Nothing is allowed by default.
+1. Enable **External devices** under **Administration → Features & integrations → Feature management**.
+2. For TCP devices, open **Administration → Device settings → External devices (ADB)** and choose **Allow network** to approve an IPv4 CIDR such as `10.20.0.0/24` (use `/32` for a single address). Nothing is allowed by default.
 3. Add the device from **Devices → Add device → Connect existing device**. See the [user guide](user-guide.md#external-android-devices).
 
 **Device LAN.** The broker blocks its own Compose networks. If phones sit on a directly attached LAN, set `EXTERNAL_ADB_DEVICE_INTERFACE` in `deploy/.env` to that interface's name as seen inside the broker container.
@@ -272,11 +272,11 @@ Rebroid is tested with ReDroid 13 to 16 images. Other images may work.
 Android uses software rendering by default. To render with the host GPU:
 
 1. On the Docker host, find the GPU's render node with `ls -l /dev/dri/renderD*` (use `ls -l /dev/dri/by-path` to tell several GPUs apart).
-2. Under **Administration → Platform settings → Android defaults → Hardware Acceleration**, choose **Host GPU**, enter the node (for example `/dev/dri/renderD128`) and save.
+2. Under **Administration → Device settings → Android defaults → Hardware Acceleration**, choose **Host GPU**, enter the node (for example `/dev/dri/renderD128`) and save.
 3. Stop and start a device to apply it. Persistent profiles are kept.
 4. Confirm that Android reports the GPU, for example in the GLES line of `adb shell dumpsys SurfaceFlinger`. A renderer such as SwiftShader or llvmpipe means rendering is still in software.
 
-If Android fails to boot, switch back to **Software**, save, and start the device again. If a device starts but reports an ADB timeout, use **Restart display service** under **Administration → Device infrastructure → Managed display service** (this interrupts open viewers) and retry.
+If Android fails to boot, switch back to **Software**, save, and start the device again. If a device starts but reports an ADB timeout, use **Restart display service** under **Administration → Device settings → Display service** (this interrupts open viewers) and retry.
 
 ## Updates
 

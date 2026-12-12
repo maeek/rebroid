@@ -1,6 +1,6 @@
 # Configuration
 
-Rebroid runs without configuration: secrets, the TLS certificate and the first administrator password are generated on first start. Day-to-day settings such as the default Android image, inactivity timeout, OCR, AI providers and maintenance schedules are edited in the console under **Administration → Platform settings**.
+Rebroid runs without configuration: secrets, the TLS certificate and the first administrator password are generated on first start. Day-to-day settings such as the default Android image, inactivity timeout, OCR, AI providers and maintenance schedules are edited in the console under **Administration**.
 
 This page lists the environment variables for everything else.
 
