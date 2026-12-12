@@ -236,6 +236,7 @@ jobs:
       # webpack's persistent cache for `next build`, which layer caching cannot
       # keep. Saved after the job from what the build left in its cache mount.
       - name: Restore the web build cache
+        id: web-cache-read
         if: ${{ github.event_name == 'pull_request' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -244,6 +245,7 @@ jobs:
           restore-keys: web-next-cache-
 
       - name: Restore and save the web build cache
+        id: web-cache-write
         if: ${{ github.event_name != 'pull_request' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -251,7 +253,10 @@ jobs:
           key: ${{ steps.web-cache.outputs.key }}
           restore-keys: web-next-cache-
 
+      # An exact hit means the web inputs are unchanged, so the web build comes
+      # from the layer cache and moving webpack's cache (about 90 s) is skipped.
       - name: Move the web build cache into BuildKit
+        if: ${{ steps.web-cache-read.outputs.cache-hit != 'true' && steps.web-cache-write.outputs.cache-hit != 'true' }}
         uses: reproducible-containers/buildkit-cache-dance@5422eac04292c961a382e0f584ea0f03ad9da723 # v3.4.0
         with:
           cache-map: |
