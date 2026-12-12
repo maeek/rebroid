@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { editorSectionClassName } from '@/components/ui/surface'
+import { appOutboundAccessLabel } from '@/features/applications/domain/app-outbound-access'
 import { AppManageTechnicalDetails } from '@/features/applications/manage/app-manage-technical-details'
 import { AppViewerActions } from '@/features/applications/viewer/actions/app-viewer-actions'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
@@ -11,7 +12,6 @@ import { AppStartupTimings } from '@/features/applications/viewer/diagnostics/ap
 import { AppLogsContent } from '@/features/applications/viewer/logs/app-logs-content'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
-import { outboundAccessLabel } from '@/shared/model/network/outbound-policy'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -212,11 +212,9 @@ export const AppConfigurationSummary = ({
           value:
             app &&
             (canConfigureEgress ? (
-              <ResourceLink href={appResourceHref(app.id, 'network')}>
-                {outboundAccessLabel(app.networkPolicyEnabled)}
-              </ResourceLink>
+              <ResourceLink href={appResourceHref(app.id, 'network')}>{appOutboundAccessLabel(app)}</ResourceLink>
             ) : (
-              outboundAccessLabel(app.networkPolicyEnabled)
+              appOutboundAccessLabel(app)
             ))
         }
       ]}

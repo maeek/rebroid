@@ -96,7 +96,11 @@ const assertCanConfigureCreateNetworkPolicy = (
   user: Awaited<ReturnType<typeof getCurrentUserContext>>,
   input: CreateApplicationActionInput
 ) => {
-  if (input.networkPolicyEnabled === undefined && input.networkPolicyAllowCidrs === undefined) {
+  if (
+    input.networkPolicyEnabled === undefined &&
+    input.networkPolicyAllowInternet === undefined &&
+    input.networkPolicyAllowCidrs === undefined
+  ) {
     return
   }
 
@@ -108,7 +112,9 @@ const assertCanConfigureCreateNetworkPolicy = (
   }
 
   if (
-    (input.networkPolicyEnabled === false || allowsBroadInternetAccess(input.networkPolicyAllowCidrs ?? [])) &&
+    (input.networkPolicyEnabled === false ||
+      input.networkPolicyAllowInternet === true ||
+      allowsBroadInternetAccess(input.networkPolicyAllowCidrs ?? [])) &&
     !hasPermission(user.permissions, 'applications:use-internet')
   ) {
     throw new PublicActionError('You do not have permission to allow broad internet access.', {
@@ -175,6 +181,7 @@ export const submitCreateApplicationAction = async (requested: CreateApplication
       const firewall = manifest?.features.find(feature => feature.key === 'feature.firewall')
       const useUnrestrictedDefault =
         input.networkPolicyEnabled === undefined &&
+        input.networkPolicyAllowInternet === undefined &&
         input.networkPolicyAllowCidrs === undefined &&
         firewall !== undefined &&
         (!firewall.enabled || !firewall.supported)

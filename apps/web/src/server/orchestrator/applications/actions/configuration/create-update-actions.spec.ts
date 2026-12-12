@@ -68,3 +68,26 @@ describe('app settings input', () => {
     expect(orchestratorAppCatalogClient.updateApplication).not.toHaveBeenCalled()
   })
 })
+
+describe('internet-only network access on creation', () => {
+  it('needs permission to use the internet', async () => {
+    vi.mocked(getCurrentUserContext).mockResolvedValue({
+      ownerUserId: 'owner',
+      isPlatformAdmin: false,
+      permissions: { ...fullPermissions, 'applications:use-internet': false },
+      quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
+    } as Awaited<ReturnType<typeof getCurrentUserContext>>)
+
+    const result = await submitCreateApplicationAction({
+      name: 'Signal',
+      networkPolicyEnabled: true,
+      networkPolicyAllowInternet: true
+    })
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: 'forbidden', message: 'You do not have permission to allow broad internet access.' }
+    })
+    expect(orchestratorAppCatalogClient.createApplication).not.toHaveBeenCalled()
+  })
+})

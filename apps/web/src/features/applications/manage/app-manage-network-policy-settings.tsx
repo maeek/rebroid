@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AppNetworkPolicyEditorSection } from '@/features/applications/components/app-network-policy-editor-section'
 import { parseOutboundDestinations } from '@/features/applications/components/outbound-destinations'
 import { mapAndroidApplicationToAppDefinition } from '@/features/applications/domain/app-mapper'
+import { appOutboundAccessMode } from '@/features/applications/domain/app-outbound-access'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
@@ -17,7 +18,11 @@ import {
   updateNetworkPolicyAction
 } from '@/server/orchestrator/applications/actions/configuration/network-policy-actions'
 import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
-import { outboundEnforcement } from '@/shared/model/network/outbound-policy'
+import {
+  outboundAccessPolicy,
+  outboundEnforcement,
+  type OutboundAccessMode
+} from '@/shared/model/network/outbound-policy'
 import { SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
@@ -39,7 +44,7 @@ export const AppManageNetworkPolicySettings = ({
   onUpdated: (app: AppDefinition) => void
   canUseInternet: boolean
 }) => {
-  const [accessDraft, setAccessDraft] = useState<boolean>()
+  const [accessDraft, setAccessDraft] = useState<OutboundAccessMode>()
   const [destinationDraft, setDestinationDraft] = useState<string>()
   const [destinationsError, setDestinationsError] = useState<string>()
   const [failure, setFailure] = useState<{
@@ -51,12 +56,13 @@ export const AppManageNetworkPolicySettings = ({
   const [pending, setPending] = useState<'save' | 'retry'>()
   const submitting = useRef(false)
   const formRef = useRef<HTMLFormElement>(null)
-  const restricted = accessDraft ?? app.networkPolicyEnabled
+  const savedMode = appOutboundAccessMode(app)
+  const mode = accessDraft ?? savedMode
   const savedDestinations = app.networkPolicyAllowCidrs.join('\n')
   const destinations = destinationDraft ?? savedDestinations
-  const saveFeedback = useSaveFeedback(`${restricted}:${destinations}`)
-  const destinationsChanged = restricted && destinations !== savedDestinations
-  const dirty = restricted !== app.networkPolicyEnabled || destinationsChanged
+  const saveFeedback = useSaveFeedback(`${mode}:${destinations}`)
+  const destinationsChanged = mode !== 'unrestricted' && destinations !== savedDestinations
+  const dirty = mode !== savedMode || destinationsChanged
   const enforcement = enforcementForApp(app)
   const canRetry = enforcement.tone === 'danger' || enforcement.tone === 'warning'
 
@@ -81,7 +87,8 @@ export const AppManageNetworkPolicySettings = ({
       if (state.tone === 'danger' || state.tone === 'warning') {
         setFailure({ message: state.description, requestId: result.requestId, saved: Boolean(input) })
       } else {
-        if (input) saveFeedback.confirmSaved(`${next.networkPolicyEnabled}:${next.networkPolicyAllowCidrs.join('\n')}`)
+        if (input)
+          saveFeedback.confirmSaved(`${appOutboundAccessMode(next)}:${next.networkPolicyAllowCidrs.join('\n')}`)
         else toast({ title: 'Firewall rules refreshed', description: state.description, variant: 'success' })
       }
     } catch (error) {
@@ -97,6 +104,8 @@ export const AppManageNetworkPolicySettings = ({
           saved = Boolean(
             input &&
             (input.networkPolicyEnabled === undefined || input.networkPolicyEnabled === next.networkPolicyEnabled) &&
+            (input.networkPolicyAllowInternet === undefined ||
+              input.networkPolicyAllowInternet === next.networkPolicyAllowInternet) &&
             (input.networkPolicyAllowCidrs === undefined ||
               sameDestinations(input.networkPolicyAllowCidrs, next.networkPolicyAllowCidrs))
           )
@@ -122,7 +131,15 @@ export const AppManageNetworkPolicySettings = ({
     event.preventDefault()
     if (!dirty || submitting.current) return
     const input: UpdateNetworkPolicyInput = {}
-    if (restricted !== app.networkPolicyEnabled) input.networkPolicyEnabled = restricted
+    if (mode !== savedMode) {
+      const policy = outboundAccessPolicy(mode)
+      if (policy.networkPolicyEnabled !== app.networkPolicyEnabled)
+        input.networkPolicyEnabled = policy.networkPolicyEnabled
+      // Unrestricted leaves the internet flag alone: it only applies while the policy is enforced.
+      if (mode !== 'unrestricted' && policy.networkPolicyAllowInternet !== app.networkPolicyAllowInternet) {
+        input.networkPolicyAllowInternet = policy.networkPolicyAllowInternet
+      }
+    }
     if (destinationsChanged) {
       const parsed = parseOutboundDestinations(destinations, canUseInternet)
       setDestinationsError(parsed.error)
@@ -176,10 +193,8 @@ export const AppManageNetworkPolicySettings = ({
         }
       >
         <AppNetworkPolicyEditorSection
-          restricted={restricted}
-          onRestrictedChange={networkPolicyEnabled =>
-            setAccessDraft(networkPolicyEnabled === app.networkPolicyEnabled ? undefined : networkPolicyEnabled)
-          }
+          mode={mode}
+          onModeChange={next => setAccessDraft(next === savedMode ? undefined : next)}
           destinations={destinations}
           onDestinationsChange={text => {
             setDestinationDraft(text === savedDestinations ? undefined : text)
@@ -191,7 +206,7 @@ export const AppManageNetworkPolicySettings = ({
         />
       </NetworkPolicyLayout>
       <UnsavedChangesBar
-        changeCount={Number(restricted !== app.networkPolicyEnabled) + Number(destinationsChanged)}
+        changeCount={Number(mode !== savedMode) + Number(destinationsChanged)}
         note={app.status === 'running' ? 'Applies to the running device' : undefined}
         saving={pending === 'save'}
         saved={saveFeedback.saved}
@@ -296,7 +311,7 @@ const noop = () => undefined
 export const AppNetworkPolicySettingsLoading = () => (
   <NetworkPolicyLayout>
     <AppNetworkPolicyEditorSection
-      onRestrictedChange={noop}
+      onModeChange={noop}
       destinations=''
       onDestinationsChange={noop}
       canUseInternet={false}

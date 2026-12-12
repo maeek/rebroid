@@ -10,5 +10,6 @@ export type CreateAppFormValues = AppRuntimeSettingsDraft & {
   redroidCustomDisplayDpi: string
   redroidExtraArgs: string
   networkPolicyEnabled: boolean
+  networkPolicyAllowInternet: boolean
   networkPolicyAllowCidrs: string[]
 }

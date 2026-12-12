@@ -54,6 +54,13 @@
   inline-size: 100%;
 }
 
+/* On a phone a landscape screen takes a row of its own, where it is about as tall as the phones. */
+@container device-gallery (width < 36rem) {
+  .list:not(.virtual) [data-device-orientation='landscape'] {
+    inline-size: 100cqi;
+  }
+}
+
 @container device-gallery (min-width: 19rem) {
   .list {
     --columns: 3;

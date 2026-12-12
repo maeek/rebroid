@@ -3,6 +3,7 @@
 import { IconDeviceMobile, IconMoon, IconSun, IconSunMoon } from '@tabler/icons-react'
 import { useTheme } from 'next-themes'
 import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu'
+import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
 
 export const appThemeOptions = [
   { value: 'light', label: 'Light', Icon: IconSun },
@@ -12,7 +13,8 @@ export const appThemeOptions = [
 ] as const
 
 export const ThemeMenuItems = () => {
-  const { setTheme, theme } = useTheme()
+  const { theme } = useTheme()
+  const setTheme = useThemeTransition()
   return (
     <DropdownMenuRadioGroup
       value={theme}

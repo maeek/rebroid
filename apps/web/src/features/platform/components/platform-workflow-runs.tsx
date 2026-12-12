@@ -80,7 +80,7 @@ export const PlatformWorkflowRunsContent = ({
       actions={
         <ResourceLink
           href={workflowRunHistoryHref}
-          className='inline-flex min-h-11 items-center gap-1 text-sm'
+          className='-my-2.5 inline-flex min-h-11 items-center gap-1 text-sm'
         >
           Run history
           <IconArrowRight

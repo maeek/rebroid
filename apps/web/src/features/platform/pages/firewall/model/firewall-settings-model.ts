@@ -77,4 +77,4 @@ export const firewallAllowlistDisplay = (cidrs: string[]) => ({
 })
 
 export const firewallAccessLabel = (application: FirewallPolicyApplication) =>
-  outboundAccessLabel(application.network.policy.enabled)
+  outboundAccessLabel(application.network.policy)

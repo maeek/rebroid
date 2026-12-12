@@ -33,6 +33,7 @@ const app: AppDefinition = {
   recreateContainerOnNextStart: false,
   networkPolicyEnabled: false,
   networkPolicyAllowCidrs: [],
+  networkPolicyAllowInternet: false,
   networkPolicyResult: null,
   networkPolicyAppliedAt: null,
   apkOriginalName: null,

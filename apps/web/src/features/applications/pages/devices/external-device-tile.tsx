@@ -93,6 +93,8 @@ export function ExternalDeviceInventoryTile({
       )}
       {...screen}
       {...gallery}
+      // The gallery positions the tile; the screen shape stays with it.
+      style={{ ...screen.style, ...gallery?.style }}
       ref={element => {
         tile.current = element
         const release = gallery?.ref(element)

@@ -43,7 +43,7 @@ const managedApp = {
   storage: { volumeName: 'rebroid-data-pixel-9', profileMode: 'persistent', profileName: 'default', savedProfiles: [] },
   network: {
     networkName: 'rebroid-app-pixel-9',
-    policy: { enabled: false, allowCidrs: [], result: null, appliedAt: null }
+    policy: { enabled: false, allowCidrs: [], allowInternet: false, result: null, appliedAt: null }
   },
   apk: { filePath: null, originalName: null, packageName: null, uploadedApkId: null },
   createdAt: '2025-12-31T23:59:00.000Z',

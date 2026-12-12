@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { AppContainerRuntimeSection } from '@/features/applications/components/app-container-runtime-section'
 import { DeviceDisplayRows } from '@/features/applications/components/device-form/device-display-rows'
 import { runtimeImageDescription } from '@/features/applications/components/device-form/runtime-image-description'
+import { appOutboundAccessMode } from '@/features/applications/domain/app-outbound-access'
 import {
   findPlatformImageByReference,
   resolvePlatformImageRuntimeMetadata
@@ -52,10 +53,13 @@ const describeImage = (images: PlatformImage[], reference: string) => {
 }
 
 const describeTraffic = (app: AppDefinition) => {
-  if (!app.networkPolicyEnabled) return 'Unrestricted. Any destination on the internet.'
+  const mode = appOutboundAccessMode(app)
+  if (mode === 'unrestricted') return 'Unrestricted. Any destination, including your local network.'
+  const base = mode === 'internet' ? 'Internet only. Your local network is blocked' : 'Approved destinations only'
   const extra = app.networkPolicyAllowCidrs.length
-  if (extra === 0) return 'Approved destinations only.'
-  return `Approved destinations only, plus ${extra === 1 ? '1 extra destination' : `${extra} extra destinations`}.`
+  if (extra === 0) return `${base}.`
+  const noun = mode === 'internet' ? 'local destination' : 'extra destination'
+  return `${base}, plus ${extra === 1 ? `1 ${noun}` : `${extra} ${noun}s`}.`
 }
 
 /** The image, display and network a device runs with. Image and display changes apply on its next start. */

@@ -33,6 +33,7 @@ export interface AppDefinition {
   containerArgs: string | null
   recreateContainerOnNextStart: boolean
   networkPolicyEnabled: boolean
+  networkPolicyAllowInternet: boolean
   networkPolicyAllowCidrs: string[]
   networkPolicyResult: AndroidNetworkPolicyResult | null
   networkPolicyAppliedAt: Date | null

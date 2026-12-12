@@ -8,6 +8,7 @@ import { appThemeOptions } from '@/components/ui/theme-toggle'
 import { useHydrated } from '@/hooks/use-hydrated'
 import { viewerPlacementOptions } from '@/shared/model/settings/viewer-placement'
 import { useViewerPlacement } from '@/shared/model/settings/viewer-placement-context'
+import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
 import { AccentColorPicker } from '@/shared/ui/settings/accent-color-picker'
 import type { AccentColor } from '@/shared/model/theme/accent-color'
 
@@ -42,7 +43,8 @@ export const AppearanceSettings = ({
 )
 
 const ThemeField = ({ loading }: { loading: boolean }) => {
-  const { theme, setTheme } = useTheme()
+  const { theme } = useTheme()
+  const setTheme = useThemeTransition()
   const hydrated = useHydrated()
   return (
     <FormField

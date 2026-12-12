@@ -6,6 +6,11 @@ import { AppLifecycleFields } from '@/features/applications/components/app-lifec
 import { DefaultTag } from '@/features/applications/components/device-form/default-tag'
 import { DeviceDisplayRows } from '@/features/applications/components/device-form/device-display-rows'
 import { runtimeImageDescription } from '@/features/applications/components/device-form/runtime-image-description'
+import {
+  outboundAccessMode,
+  outboundAccessPolicy,
+  type OutboundAccessMode
+} from '@/shared/model/network/outbound-policy'
 import { RuntimeImagePicker } from '@/shared/ui/runtime-image/runtime-image-picker'
 import { SettingsBlock, SettingsField, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { CreateAppRuntimeArguments } from './create-app-runtime-arguments'
@@ -42,8 +47,22 @@ type CreateAppEnvironmentSectionProps = {
 
 const trafficOptions = [
   { value: 'approved', label: 'Approved only' },
+  { value: 'internet', label: 'Internet only' },
   { value: 'unrestricted', label: 'Unrestricted' }
 ] as const
+
+const trafficDescriptions: Record<OutboundAccessMode, string> = {
+  approved: 'Only destinations an administrator approved.',
+  internet: 'Any destination on the internet. Your local network stays blocked.',
+  unrestricted: 'Any destination, including your local network.'
+}
+
+const destinationsDescriptions: Record<OutboundAccessMode, string> = {
+  approved: 'Optional. IPv4 addresses or CIDR ranges, one per line or separated by commas.',
+  internet:
+    'Optional. Local IPv4 addresses or CIDR ranges this device may still reach, one per line or separated by commas.',
+  unrestricted: ''
+}
 
 const destinationCount = (text: string) => {
   const count = text.split(/[\s,]+/).filter(Boolean).length
@@ -94,6 +113,10 @@ export const CreateAppEnvironmentSection = ({
   const destinationsError = fieldError('networkPolicyAllowCidrs')
   const destinationsExpanded = destinationsOpen || destinations.trim() !== '' || Boolean(destinationsError)
   const egressDestinationsEditable = canConfigureEgress && values.networkPolicyEnabled
+  const trafficMode = outboundAccessMode({
+    enabled: values.networkPolicyEnabled,
+    allowInternet: values.networkPolicyAllowInternet
+  })
   const imageIsDefault = values.containerImage === defaults.containerImage
   const limitsId = useId()
   const showLimits = lifecycle.showSession || lifecycle.showResources
@@ -159,23 +182,19 @@ export const CreateAppEnvironmentSection = ({
           label={
             <>
               Outbound traffic
-              <DefaultTag show={values.networkPolicyEnabled} />
+              <DefaultTag show={trafficMode === 'approved'} />
             </>
           }
-          description={
-            values.networkPolicyEnabled
-              ? 'Only destinations an administrator approved.'
-              : 'Any destination on the internet.'
-          }
-          error={fieldError('networkPolicyEnabled')}
-          modified={!values.networkPolicyEnabled}
+          description={trafficDescriptions[trafficMode]}
+          error={fieldError('networkPolicyEnabled') ?? fieldError('networkPolicyAllowInternet')}
+          modified={trafficMode !== 'approved'}
         >
           <SegmentedControl
             aria-label='Outbound traffic'
-            value={values.networkPolicyEnabled ? 'approved' : 'unrestricted'}
+            value={trafficMode}
             options={trafficOptions}
             disabled={disabled}
-            onValueChange={value => onChange({ networkPolicyEnabled: value === 'approved' })}
+            onValueChange={value => onChange(outboundAccessPolicy(value))}
           />
         </SettingsField>
       ) : (
@@ -187,7 +206,7 @@ export const CreateAppEnvironmentSection = ({
       {egressDestinationsEditable && destinationsExpanded ? (
         <SettingsField
           label='Additional IPv4 destinations'
-          description='Optional. IPv4 addresses or CIDR ranges, one per line or separated by commas.'
+          description={destinationsDescriptions[trafficMode]}
           error={destinationsError}
           wide
         >

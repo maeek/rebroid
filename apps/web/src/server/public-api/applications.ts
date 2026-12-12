@@ -28,6 +28,7 @@ const configuration = {
 }
 const network = z.strictObject({
   networkPolicyEnabled: z.boolean().optional(),
+  networkPolicyAllowInternet: z.boolean().optional(),
   networkPolicyAllowCidrs: z.array(z.string().max(64)).max(1024).optional()
 })
 const create = z

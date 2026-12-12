@@ -224,10 +224,6 @@
     );
   }
 
-  .breadcrumbRefresh + [data-workspace-search-slot] {
-    margin-inline-start: 0;
-  }
-
   .toolbarArea {
     display: contents;
   }
@@ -284,10 +280,27 @@
   flex: 1 1 7rem;
 }
 
+/* As tall as the header's search slot, so its controls share a center line with the filter docked there. */
 .listBreadcrumbRow .toolbar {
   flex: 0 1 auto;
   max-inline-size: 100%;
+  min-block-size: var(--page-header-control-size);
   margin-inline-start: auto;
+}
+
+/* On desktop refresh leads the search slot; one auto margin keeps the pair together at the end of the row. */
+@media (width >= 64rem) {
+  .breadcrumbRefresh + [data-workspace-search-slot] {
+    margin-inline-start: 0;
+  }
+}
+
+/* Below desktop the search slot only holds the docked filter, so refresh stays the last control, at the top right. */
+@media (width < 64rem) {
+  .breadcrumbRow:has(> [data-workspace-search-slot]) > :is(.toolbar, .breadcrumbRefresh) {
+    order: 1;
+    margin-inline-start: 0;
+  }
 }
 
 .listBreadcrumbRow .controls {

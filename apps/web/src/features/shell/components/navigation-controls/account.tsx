@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
+import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
 import { AccountAvatar, accountDestinations } from './account-details'
 import { AccountThemeSwatch, accountThemeOptions } from './account-theme'
 import type { NavigationPopupPosition } from './popup-position'
@@ -30,7 +31,8 @@ export const NavigationAccount = ({
   popupPosition: NavigationPopupPosition
   showName?: boolean
 }) => {
-  const { theme, setTheme } = useTheme()
+  const { theme } = useTheme()
+  const setTheme = useThemeTransition()
   const selectedTheme = accountThemeOptions.find(option => option.value === (theme ?? 'dark'))
   const [showTheme, setShowTheme] = useState(false)
   const accountTrigger = useRef<HTMLButtonElement>(null)

@@ -3,28 +3,31 @@
 import { useContext, useRef, useState, type ReactNode } from 'react'
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
-import { IconPlus, IconShieldLock, IconWorld } from '@tabler/icons-react'
+import { IconHomeShield, IconPlus, IconShieldLock, IconWorld } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { FormLoadingContext } from '@/components/ui/form-loading-boundary'
 import { Skeleton } from '@/components/ui/skeleton'
 import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
-import { approvedDestinationsLabel, unrestrictedAccessLabel } from '@/shared/model/network/outbound-policy'
+import {
+  approvedDestinationsLabel,
+  internetOnlyLabel,
+  unrestrictedAccessLabel,
+  type OutboundAccessMode
+} from '@/shared/model/network/outbound-policy'
 import { IpRangeAddField, IpRangeList, IpRangeListFixedItem, IpRangeListItem } from '@/shared/ui/network/ip-range-list'
 import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { addOutboundDestinations, outboundDestinationEntries } from './outbound-destinations'
 
 type AppNetworkPolicyEditorSectionProps = {
-  restricted?: boolean
-  onRestrictedChange: (enabled: boolean) => void
+  mode?: OutboundAccessMode
+  onModeChange: (mode: OutboundAccessMode) => void
   destinations: string
   onDestinationsChange: (text: string) => void
   canUseInternet: boolean
   disabled?: boolean
   destinationsError?: string
 }
-
-type AccessMode = 'approved' | 'unrestricted'
 
 const AccessOption = ({
   value,
@@ -33,7 +36,7 @@ const AccessOption = ({
   description,
   disabled
 }: {
-  value: AccessMode
+  value: OutboundAccessMode
   icon: ReactNode
   title: string
   description: string
@@ -68,9 +71,18 @@ const AccessOption = ({
 
 const destinationCount = (count: number) => (count === 1 ? '1 destination' : `${count} destinations`)
 
+const internetDescription = (canUseInternet: boolean, description: string) =>
+  canUseInternet ? description : 'Needs permission to use the internet.'
+
+const destinationsDescriptions = {
+  approved: 'An address or a CIDR range. Paste several at once, separated by commas or spaces.',
+  internet:
+    'Local addresses this device may still reach, such as a printer or a server. Paste several at once, separated by commas or spaces.'
+} as const
+
 export const AppNetworkPolicyEditorSection = ({
-  restricted,
-  onRestrictedChange,
+  mode,
+  onModeChange,
   destinations,
   onDestinationsChange,
   canUseInternet,
@@ -103,18 +115,19 @@ export const AppNetworkPolicyEditorSection = ({
         {loading ? (
           <div
             aria-hidden='true'
-            className='grid gap-2 @min-[34rem]/settings-panel:grid-cols-2'
+            className='grid gap-2 @min-[48rem]/settings-panel:grid-cols-3'
           >
+            <Skeleton className='h-[5.25rem] rounded-control' />
             <Skeleton className='h-[5.25rem] rounded-control' />
             <Skeleton className='h-[5.25rem] rounded-control' />
           </div>
         ) : (
           <RadioGroup
             aria-label='Outbound access'
-            value={restricted ? 'approved' : 'unrestricted'}
+            value={mode}
             disabled={disabled}
-            onValueChange={(value: AccessMode) => onRestrictedChange(value === 'approved')}
-            className='grid gap-2 @min-[34rem]/settings-panel:grid-cols-2'
+            onValueChange={(value: OutboundAccessMode) => onModeChange(value)}
+            className='grid gap-2 @min-[48rem]/settings-panel:grid-cols-3'
           >
             <AccessOption
               value='approved'
@@ -123,21 +136,31 @@ export const AppNetworkPolicyEditorSection = ({
               description='Rebroid services and the destinations you list below.'
             />
             <AccessOption
+              value='internet'
+              icon={<IconHomeShield aria-hidden />}
+              title={internetOnlyLabel}
+              description={internetDescription(
+                canUseInternet,
+                'The internet, but not your local network or other private networks.'
+              )}
+              disabled={!canUseInternet}
+            />
+            <AccessOption
               value='unrestricted'
               icon={<IconWorld aria-hidden />}
               title={unrestrictedAccessLabel}
-              description={
-                canUseInternet ? 'Any destination on the internet.' : 'Needs permission to use the internet.'
-              }
+              description={internetDescription(canUseInternet, 'Any destination, including your local network.')}
               disabled={!canUseInternet}
             />
           </RadioGroup>
         )}
       </SettingsBlock>
-      {restricted && !loading ? (
+      {mode && mode !== 'unrestricted' && !loading ? (
         <SettingsBlock className='grid gap-4'>
           <div className='flex min-w-0 items-baseline justify-between gap-3'>
-            <h3 className='text-sm font-medium touch:text-base'>Allowed destinations</h3>
+            <h3 className='text-sm font-medium touch:text-base'>
+              {mode === 'internet' ? 'Allowed local destinations' : 'Allowed destinations'}
+            </h3>
             <span className='text-xs text-foreground-muted tabular-nums touch:text-sm'>
               {destinationCount(entries.length)}
             </span>
@@ -145,7 +168,7 @@ export const AppNetworkPolicyEditorSection = ({
           <IpRangeAddField
             label='Add IPv4 destination'
             placeholder='10.20.0.0/16'
-            description='An address or a CIDR range. Paste several at once, separated by commas or spaces.'
+            description={destinationsDescriptions[mode]}
             inputRef={input}
             value={entry}
             error={entryError ?? destinationsError}

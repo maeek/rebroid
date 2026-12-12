@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment } from 'react'
+import { Fragment, useMemo } from 'react'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { CappedCodeBlock } from '@/shared/ui/platform/capped-code-block'
@@ -10,8 +10,11 @@ import { PlatformLabelsSection } from '@/shared/ui/platform/platform-labels-sect
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { readContainerInspect, type ContainerInspect } from '../inspect/docker-inspect'
 import { InspectTabLink } from '../inspect-tab-link'
+import { NetworkTopology } from '../network-topology/network-topology'
+import { buildContainerTopology, networkMembers } from '../network-topology/network-topology-model'
 import { formatContainerPort } from './container-detail-utils'
-import type { PlatformContainerDetails } from '@/shared/contracts/platform'
+import type { FirewallPolicyApplication } from '@/shared/contracts/application'
+import type { PlatformContainerDetails, PlatformNetworkDetails } from '@/shared/contracts/platform'
 
 type Container = PlatformContainerDetails['container']
 
@@ -138,11 +141,32 @@ const RuntimePanel = ({ details, inspect }: { details: PlatformContainerDetails;
   )
 }
 
-const NetworkPanel = ({ details, inspect }: { details: PlatformContainerDetails; inspect: ContainerInspect }) => {
+const NetworkPanel = ({
+  details,
+  inspect,
+  networks,
+  egress
+}: {
+  details: PlatformContainerDetails
+  inspect: ContainerInspect
+  networks: PlatformNetworkDetails[]
+  egress: FirewallPolicyApplication | null
+}) => {
   const { container, relatedNetworks } = details
   const ports = container.ports.map(formatContainerPort)
   const unpublished = container.ports.length > 0 && container.ports.every(port => !port.publicPort)
   const firstAddress = inspect.endpoints.find(endpoint => endpoint.ipAddress)?.ipAddress
+  const topology = useMemo(
+    () =>
+      buildContainerTopology({
+        container,
+        endpoints: inspect.endpoints,
+        networks: relatedNetworks,
+        members: networkMembers(container.id, networks),
+        egress
+      }),
+    [container, egress, inspect.endpoints, networks, relatedNetworks]
+  )
 
   return (
     <PlatformDetailPanel
@@ -151,6 +175,12 @@ const NetworkPanel = ({ details, inspect }: { details: PlatformContainerDetails;
     >
       {inspect.endpoints.length === 0 && container.networks.length === 0 ? (
         <p className='text-sm text-foreground-muted'>No networks attached.</p>
+      ) : null}
+      {topology ? (
+        <NetworkTopology
+          topology={topology}
+          label={`Network connections of ${container.names[0] ?? container.shortId}`}
+        />
       ) : null}
       {(inspect.endpoints.length
         ? inspect.endpoints
@@ -264,8 +294,16 @@ const EnvironmentPanel = ({ inspect }: { inspect: ContainerInspect }) => (
   </PlatformDetailPanel>
 )
 
-export const ContainerOverviewContent = ({ details }: { details: PlatformContainerDetails }) => {
-  const inspect = readContainerInspect(details.inspect)
+export const ContainerOverviewContent = ({
+  details,
+  networks,
+  egress
+}: {
+  details: PlatformContainerDetails
+  networks: PlatformNetworkDetails[]
+  egress: FirewallPolicyApplication | null
+}) => {
+  const inspect = useMemo(() => readContainerInspect(details.inspect), [details.inspect])
   return (
     <Fragment>
       <ContainerPanel
@@ -279,6 +317,8 @@ export const ContainerOverviewContent = ({ details }: { details: PlatformContain
       <NetworkPanel
         details={details}
         inspect={inspect}
+        networks={networks}
+        egress={egress}
       />
       <StoragePanel inspect={inspect} />
       <EnvironmentPanel inspect={inspect} />

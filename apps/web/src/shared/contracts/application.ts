@@ -62,6 +62,7 @@ export interface CreateAndroidApplicationInput {
   containerArgs?: string
   uploadedApkId?: string
   networkPolicyEnabled?: boolean
+  networkPolicyAllowInternet?: boolean
   networkPolicyAllowCidrs?: string[]
 }
 

@@ -1,10 +1,32 @@
 import type { AndroidApplication } from '@/shared/contracts/application'
 
 export const approvedDestinationsLabel = 'Approved destinations only'
+export const internetOnlyLabel = 'Internet only'
 export const unrestrictedAccessLabel = 'Unrestricted'
 
-export const outboundAccessLabel = (restricted: boolean) =>
-  restricted ? approvedDestinationsLabel : unrestrictedAccessLabel
+/** The three access choices a device's network settings offer, derived from the stored policy flags. */
+export type OutboundAccessMode = 'approved' | 'internet' | 'unrestricted'
+
+type OutboundAccessFlags = Pick<AndroidApplication['network']['policy'], 'enabled' | 'allowInternet'>
+
+export const outboundAccessMode = ({ enabled, allowInternet }: OutboundAccessFlags): OutboundAccessMode => {
+  if (!enabled) return 'unrestricted'
+  return allowInternet ? 'internet' : 'approved'
+}
+
+/** The policy flags that store an access choice. */
+export const outboundAccessPolicy = (mode: OutboundAccessMode) => ({
+  networkPolicyEnabled: mode !== 'unrestricted',
+  networkPolicyAllowInternet: mode === 'internet'
+})
+
+const accessLabels: Record<OutboundAccessMode, string> = {
+  approved: approvedDestinationsLabel,
+  internet: internetOnlyLabel,
+  unrestricted: unrestrictedAccessLabel
+}
+
+export const outboundAccessLabel = (policy: OutboundAccessFlags) => accessLabels[outboundAccessMode(policy)]
 
 const enforcementStates = {
   enforced: {

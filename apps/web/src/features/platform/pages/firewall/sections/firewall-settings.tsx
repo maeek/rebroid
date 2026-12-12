@@ -14,7 +14,13 @@ import {
 } from '@/server/orchestrator/applications/actions/configuration/network-policy-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
-import { approvedDestinationsLabel, unrestrictedAccessLabel } from '@/shared/model/network/outbound-policy'
+import {
+  approvedDestinationsLabel,
+  internetOnlyLabel,
+  outboundAccessMode,
+  unrestrictedAccessLabel,
+  type OutboundAccessMode
+} from '@/shared/model/network/outbound-policy'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
@@ -32,8 +38,14 @@ import { firewallPolicyColumns } from '../ui/firewall-policy-columns'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { SortingState } from '@tanstack/react-table'
 
+const accessFilterLabels: Record<OutboundAccessMode, string> = {
+  approved: approvedDestinationsLabel,
+  internet: internetOnlyLabel,
+  unrestricted: unrestrictedAccessLabel
+}
+
 const matchesAccess = (application: FirewallPolicyApplication, filter: string) =>
-  filter === 'all' || application.network.policy.enabled === (filter === 'restricted')
+  filter === 'all' || outboundAccessMode(application.network.policy) === filter
 
 export const FirewallSettings = ({
   initialApplications,
@@ -190,8 +202,14 @@ export const FirewallSettings = ({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value='all'>Any access mode</SelectItem>
-                  <SelectItem value='restricted'>{approvedDestinationsLabel}</SelectItem>
-                  <SelectItem value='unrestricted'>{unrestrictedAccessLabel}</SelectItem>
+                  {Object.entries(accessFilterLabels).map(([value, label]) => (
+                    <SelectItem
+                      key={value}
+                      value={value}
+                    >
+                      {label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </FormField>
@@ -253,7 +271,7 @@ export const FirewallSettings = ({
                 {
                   id: 'access',
                   label: 'Access',
-                  value: accessFilter === 'restricted' ? approvedDestinationsLabel : unrestrictedAccessLabel,
+                  value: accessFilterLabels[accessFilter as OutboundAccessMode],
                   onRemove: () => setAccessFilter('all')
                 }
               ]

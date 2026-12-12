@@ -26,6 +26,7 @@ export const getInitialCreateAppFormValues = (settings: OrchestratorUiSettings):
   redroidCustomDisplayDpi: '440',
   redroidExtraArgs: '',
   networkPolicyEnabled: true,
+  networkPolicyAllowInternet: false,
   networkPolicyAllowCidrs: []
 })
 
@@ -99,6 +100,7 @@ export const buildCreateApplicationInput = ({
   ...(canConfigureEgress
     ? {
         networkPolicyEnabled: canUseInternet ? values.networkPolicyEnabled : true,
+        networkPolicyAllowInternet: canUseInternet && values.networkPolicyEnabled && values.networkPolicyAllowInternet,
         networkPolicyAllowCidrs: values.networkPolicyAllowCidrs
       }
     : {})

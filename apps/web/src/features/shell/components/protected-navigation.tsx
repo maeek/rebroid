@@ -1,10 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect } from 'react'
 import { IconCalendarTime, IconHistory, IconLayoutDashboard, IconRobot } from '@tabler/icons-react'
 import { usePathname } from 'next/navigation'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import {
+  openUntouchedNavigationGroup,
+  setNavigationGroupExpanded,
+  useNavigationExpansion
+} from './navigation-expansion'
 import { NavigationRail } from './navigation-rail-group'
 import {
   administrationSections,
@@ -38,7 +43,7 @@ export function ProtectedNavigation({
 }) {
   const pathname = usePathname()
   const { isFeatureEnabled } = useFeatureFlags()
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const expanded = useNavigationExpansion()
   const items = workspaceDestinations(initialUser, isFeatureEnabled('feature.workflows'))
   const groups = administrationSections(initialUser, isFeatureEnabled).map(group => ({
     ...group,
@@ -47,6 +52,11 @@ export function ProtectedNavigation({
   const workflow = items.find(item => item.name === 'Workflows')
   const admin = items.find(item => item.name === 'Administration')
   const active = (href: string) => adminDestinationActive(pathname, href)
+  const activeGroup = groups.find(group => group.items.some(item => active(item.href)))?.label
+  // The group that opened for the current page stays open after the person moves on.
+  useEffect(() => {
+    if (activeGroup) openUntouchedNavigationGroup(activeGroup)
+  }, [activeGroup])
   const styles = variantStyles[variant]
   const link = (item: NavigationItem, selected = active(item.href)) => (
     <NavLink
@@ -143,7 +153,7 @@ export function ProtectedNavigation({
                     isOpen={isOpen}
                     isActivePath={active}
                     onNavigate={onNavigate}
-                    onToggle={() => setExpanded(current => ({ ...current, [group.label]: !isOpen }))}
+                    onToggle={() => setNavigationGroupExpanded(group.label, !isOpen)}
                   />
                 )
               })}

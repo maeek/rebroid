@@ -15,14 +15,21 @@ import { ContainerResourceHeader } from './container-resource-header'
 import { LiveResourcesSection } from './live-resources-section'
 import { ContainerTerminalSection } from './terminal/container-terminal-section'
 import type { ActionResult } from '@/shared/actions/action-result'
+import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type {
   PlatformContainerDetails,
   PlatformContainerLog,
-  PlatformContainerSummary
+  PlatformContainerSummary,
+  PlatformNetworkDetails
 } from '@/shared/contracts/platform'
 
 type RuntimeContainerDetailProps =
-  | { view: 'overview' | 'inspect'; details: PlatformContainerDetails }
+  | {
+      view: 'overview' | 'inspect'
+      details: PlatformContainerDetails
+      networks?: PlatformNetworkDetails[]
+      egress?: FirewallPolicyApplication | null
+    }
   | { view: 'logs'; summary: PlatformContainerSummary; pendingLogs?: Promise<ActionResult<PlatformContainerLog>> }
   | { view: 'terminal'; summary: PlatformContainerSummary }
 
@@ -92,7 +99,11 @@ export const RuntimeContainerDetail = (props: RuntimeContainerDetailProps) => {
         {view === 'overview' ? (
           <>
             {container.state === 'running' ? <LiveResourcesSection /> : <NotRunningNotice details={props.details} />}
-            <ContainerOverviewContent details={props.details} />
+            <ContainerOverviewContent
+              details={props.details}
+              networks={props.networks ?? []}
+              egress={props.egress ?? null}
+            />
           </>
         ) : null}
         {view === 'inspect' ? (

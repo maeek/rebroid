@@ -27,6 +27,7 @@ const containerArgs = z.string().max(2048)
 
 export const networkPolicyInput = z.strictObject({
   networkPolicyEnabled: z.boolean().optional(),
+  networkPolicyAllowInternet: z.boolean().optional(),
   networkPolicyAllowCidrs: z.array(z.string().max(64)).max(1024).optional()
 }) satisfies z.ZodType<UpdateNetworkPolicyInput>
 

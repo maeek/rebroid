@@ -1,6 +1,6 @@
 import { Section } from '@/components/ui/section'
+import { appOutboundAccessLabel } from '@/features/applications/domain/app-outbound-access'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
-import { outboundAccessLabel } from '@/shared/model/network/outbound-policy'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { AppInfoRow } from './app-info-row'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
@@ -25,9 +25,7 @@ export const AppInfoNetworkSection = ({
         label='Outbound access'
         value={
           app ? (
-            <ResourceLink href={appResourceHref(app.id, 'network')}>
-              {outboundAccessLabel(app.networkPolicyEnabled)}
-            </ResourceLink>
+            <ResourceLink href={appResourceHref(app.id, 'network')}>{appOutboundAccessLabel(app)}</ResourceLink>
           ) : (
             'Loading…'
           )

@@ -12,6 +12,7 @@ import { ResourceLink } from '@/shared/ui/resource-link'
  */
 export const PlatformOverviewLayout = ({
   status,
+  refresh,
   actions,
   devices,
   activity,
@@ -19,6 +20,8 @@ export const PlatformOverviewLayout = ({
   capacity
 }: {
   status?: ReactNode
+  /** Sits at the top right like every other page's refresh, so actions that load later never move it. */
+  refresh?: ReactNode
   actions?: ReactNode
   devices?: ReactNode
   activity?: ReactNode
@@ -31,6 +34,7 @@ export const PlatformOverviewLayout = ({
       <PageHeader
         title='Overview'
         subtitle={status}
+        breadcrumbRefresh={refresh}
         actions={actions}
       />
       <PageContent className='gap-8'>
@@ -58,7 +62,7 @@ export const PlatformOverviewLayout = ({
                       actions={
                         <ResourceLink
                           href='/runtime/docker'
-                          className='inline-flex min-h-11 items-center gap-1 text-sm'
+                          className='-my-2.5 inline-flex min-h-11 items-center gap-1 text-sm'
                         >
                           Diagnostics
                           <IconArrowRight

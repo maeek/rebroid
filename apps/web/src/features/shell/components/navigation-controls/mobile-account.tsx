@@ -7,6 +7,7 @@ import { signOut } from 'next-auth/react'
 import { useTheme } from 'next-themes'
 import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
+import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
 import { variantStyles } from '../protected-navigation-config'
 import { handleShellLink, type ShellNavigationHandler } from '../shell-navigation-handler'
 import { AccountAvatar, accountDestinations } from './account-details'
@@ -24,7 +25,8 @@ export const MobileAccount = ({
   pathname: string
   onNavigate: ShellNavigationHandler
 }) => {
-  const { setTheme, theme } = useTheme()
+  const { theme } = useTheme()
+  const setTheme = useThemeTransition()
   const themeInputName = useId()
 
   return (

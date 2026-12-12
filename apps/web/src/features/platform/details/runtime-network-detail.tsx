@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
@@ -24,14 +24,20 @@ import { StateView } from '@/shared/ui/state-view'
 import { readNetworkInspect } from './inspect/docker-inspect'
 import { DockerInspectView } from './inspect/docker-inspect-view'
 import { InspectTabLink } from './inspect-tab-link'
+import { NetworkTopology } from './network-topology/network-topology'
+import { buildNetworkTopology } from './network-topology/network-topology-model'
 import { PlatformResourceViewNavigation } from './platform-resource-view-navigation'
+import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { PlatformNetworkDetails } from '@/shared/contracts/platform'
 
 export const RuntimeNetworkDetail = ({
   details,
+  egress = null,
   view = 'overview'
 }: {
   details: PlatformNetworkDetails
+  /** The outbound policy of the device the network belongs to, when the firewall enforces it. */
+  egress?: FirewallPolicyApplication | null
   view?: PlatformResourceView
 }) => {
   const router = useRouter()
@@ -60,6 +66,7 @@ export const RuntimeNetworkDetail = ({
     <>
       <RuntimeNetworkPageContent
         details={details}
+        egress={egress}
         view={view}
         actions={
           <span className='inline-flex flex-wrap items-center justify-end gap-x-3 gap-y-1'>
@@ -110,18 +117,40 @@ const usableAddresses = (subnet: string) => {
   return prefix >= 31 ? 2 ** (32 - prefix) : 2 ** (32 - prefix) - 2
 }
 
-const NetworkOverview = ({ details }: { details: PlatformNetworkDetails }) => {
+const NetworkOverview = ({
+  details,
+  egress
+}: {
+  details: PlatformNetworkDetails
+  egress: FirewallPolicyApplication | null
+}) => {
   const { network, relatedContainers } = details
-  const inspect = readNetworkInspect(details.inspect)
+  const inspect = useMemo(() => readNetworkInspect(details.inspect), [details.inspect])
   const applicationId = network.labels['com.rebroid.application-id']
   const networkPath = `/runtime/networks/${encodeURIComponent(network.id)}`
-  const addresses = Object.fromEntries(
-    inspect.endpoints.map(endpoint => [
-      endpoint.id,
-      { ipv4Address: endpoint.ipv4Address, macAddress: endpoint.macAddress }
-    ])
+  const addresses = useMemo(
+    () =>
+      Object.fromEntries(
+        inspect.endpoints.map(endpoint => [
+          endpoint.id,
+          { ipv4Address: endpoint.ipv4Address, macAddress: endpoint.macAddress }
+        ])
+      ),
+    [inspect]
   )
   const iccOption = inspect.options['com.docker.network.bridge.enable_icc']
+  const topology = useMemo(
+    () =>
+      buildNetworkTopology({
+        network,
+        containers: relatedContainers.map(container => ({
+          ...container,
+          address: addresses[container.id]?.ipv4Address ?? null
+        })),
+        egress
+      }),
+    [addresses, egress, network, relatedContainers]
+  )
 
   return (
     <>
@@ -150,6 +179,16 @@ const NetworkOverview = ({ details }: { details: PlatformNetworkDetails }) => {
             { label: 'Created', value: formatPlatformDate(network.createdAt) },
             { label: 'Network ID', value: network.id, copyValue: network.id, code: true, fullWidth: true }
           ]}
+        />
+      </PlatformDetailPanel>
+
+      <PlatformDetailPanel
+        title='Connections'
+        summary={network.internal ? 'No outbound traffic' : (network.gateways[0] ?? network.driver)}
+      >
+        <NetworkTopology
+          topology={topology}
+          label={`Network connections of ${network.name}`}
         />
       </PlatformDetailPanel>
 
@@ -271,11 +310,13 @@ const NetworkOverviewLoading = () => (
 
 export const RuntimeNetworkPageContent = ({
   details,
+  egress = null,
   actions,
   view = 'overview',
   loading = false
 }: {
   details?: PlatformNetworkDetails
+  egress?: FirewallPolicyApplication | null
   actions?: ReactNode
   view?: PlatformResourceView
   loading?: boolean
@@ -330,7 +371,12 @@ export const RuntimeNetworkPageContent = ({
             loading={loading || !details}
           />
         ) : null}
-        {view === 'overview' && details && !loading ? <NetworkOverview details={details} /> : null}
+        {view === 'overview' && details && !loading ? (
+          <NetworkOverview
+            details={details}
+            egress={egress}
+          />
+        ) : null}
         {view === 'overview' && (loading || !details) ? <NetworkOverviewLoading /> : null}
       </PageContent>
     </>

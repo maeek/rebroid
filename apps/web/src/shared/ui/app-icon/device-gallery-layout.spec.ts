@@ -28,17 +28,26 @@ describe('layoutDeviceGallery', () => {
     expect(deviceTileWidth(metrics, 'compact')).toBeCloseTo(deviceTileWidth(metrics, undefined))
   })
 
-  it('shrinks a landscape tile that nearly fits into the rest of the row', () => {
-    const layout = layoutDeviceGallery({ width: 343, ratios: [undefined, 2560 / 1600, undefined] })
-    expect(layout.rows.map(row => row.tiles.map(tile => tile.index))).toEqual([[0, 1], [2]])
-    const [phone, tablet] = layout.rows[0].tiles
-    expect(tablet.x + tablet.width).toBeCloseTo(343)
-    expect(tablet.width).toBeGreaterThan(phone.width)
+  it('shrinks a wide screen that nearly fits into the rest of a wide row', () => {
+    const metrics = deviceGalleryMetrics(800)
+    const phone = deviceTileWidth(metrics, undefined)
+    const tablet = deviceTileWidth(metrics, 2560 / 1600)
+    const width = 3 * (phone + metrics.columnGap) + tablet - 40
+    const layout = layoutDeviceGallery({ width, ratios: [undefined, undefined, undefined, 2560 / 1600, undefined] })
+    expect(layout.rows.map(row => row.tiles.map(tile => tile.index))).toEqual([[0, 1, 2, 3], [4]])
+    const shrunk = layout.rows[0].tiles[3]
+    expect(shrunk.x + shrunk.width).toBeCloseTo(width)
+    expect(shrunk.width).toBeLessThan(tablet)
   })
 
-  it('wraps a landscape tile that would shrink too far, and never makes a tile wider than the gallery', () => {
-    const layout = layoutDeviceGallery({ width: 343, ratios: [undefined, undefined, 2560 / 1600] })
-    expect(layout.rows.map(row => row.tiles.map(tile => tile.index))).toEqual([[0, 1], [2]])
+  it('gives a landscape screen a row of its own on a phone instead of shrinking it', () => {
+    const layout = layoutDeviceGallery({ width: 343, ratios: [undefined, 2560 / 1600, undefined] })
+    expect(layout.rows.map(row => row.tiles.map(tile => tile.index))).toEqual([[0], [1], [2]])
+    expect(layout.rows[1].tiles[0]).toEqual({ index: 1, x: 0, width: 343 })
+  })
+
+  it('never makes a tile wider than the gallery', () => {
+    const layout = layoutDeviceGallery({ width: 343, ratios: [undefined, undefined, 2560 / 1600, 4] })
     for (const row of layout.rows) for (const tile of row.tiles) expect(tile.width).toBeLessThanOrEqual(343)
   })
 
@@ -72,5 +81,15 @@ describe('layoutDeviceGallery', () => {
       pack: true
     })
     expect(packed.rows.map(row => row.tiles.map(tile => tile.index))).toEqual([[0, 1, 3], [2], [4]])
+  })
+
+  it('moves a landscape screen ahead of a row that only compact tiles can still fill', () => {
+    const layout = layoutDeviceGallery({
+      width: 343,
+      ratios: [undefined, undefined, undefined, undefined, 2560 / 1600, 'compact', 'compact'],
+      pack: true
+    })
+    expect(layout.rows.map(row => row.tiles.map(tile => tile.index))).toEqual([[0, 1, 2], [4], [3, 5, 6]])
+    expect(layout.rows.map(row => row.y)).toEqual([...layout.rows.map(row => row.y)].sort((a, b) => a - b))
   })
 })

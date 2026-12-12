@@ -8,6 +8,8 @@
 
 export const portraitPhoneRatio = 9 / 19
 const maxFrameWidthRem = 7.5
+/** From this width frames stop growing with the gallery. */
+const wideGalleryRem = 36
 /** Tiles have 0.375rem of padding on each side. */
 const tilePaddingRem = 0.75
 /** Name (up to two lines), detail line and spacing below the frame, before a tile is measured. */
@@ -31,7 +33,7 @@ export type DeviceGalleryLayout = DeviceGalleryMetrics & { rows: DeviceGalleryRo
 
 /** Frame size for a gallery of a given width: three phones across on a phone, a fixed size once there is room. */
 export function deviceGalleryMetrics(width: number, rem = 16): DeviceGalleryMetrics {
-  const wide = width >= 36 * rem
+  const wide = width >= wideGalleryRem * rem
   const columns = width >= 19 * rem ? 3 : 2
   const columnGap = width >= 26 * rem ? 0.75 * rem : 0.5 * rem
   const rowGap = width >= 26 * rem ? rem : 0.75 * rem
@@ -69,30 +71,46 @@ export function layoutDeviceGallery({
 }): DeviceGalleryLayout {
   const metrics = deviceGalleryMetrics(width, rem)
   const estimate = metrics.stageHeight + estimatedCaptionRem * rem
-  const rows: DeviceGalleryRow[] = []
+  const tileRows: DeviceGalleryTile[][] = []
   let row: DeviceGalleryTile[] = []
   let x = 0
-  let y = 0
   const close = () => {
     if (!row.length) return
-    const height = Math.max(...row.map(tile => heights[tile.index] ?? estimate))
-    rows.push({ tiles: row, y, height })
-    y += height + metrics.rowGap
+    tileRows.push(row)
     row = []
     x = 0
   }
   const phoneWidth = deviceTileWidth(metrics, undefined, rem)
   const natural = (index: number) => Math.min(deviceTileWidth(metrics, ratios[index], rem), width)
+  // On a phone a landscape screen spans the gallery, where it is about as tall as the phones, instead of shrinking
+  // into the end of a row below their height.
+  const narrow = width < wideGalleryRem * rem
+  const spansRow = (index: number) => {
+    const shape = ratios[index]
+    return narrow && typeof shape === 'number' && shape > 1
+  }
   const queue = ratios.map((_, index) => index)
   while (queue.length) {
     const remaining = width - x
     let pick = 0
-    if (pack && row.length && natural(queue[0]) > remaining + 0.5) {
+    if (pack && row.length && (spansRow(queue[0]) || natural(queue[0]) > remaining + 0.5)) {
       // Pull forward the next screen that fills the gap, so a wide tablet never leaves a hole before it.
-      const fits = queue.findIndex(index => ratios[index] !== 'compact' && natural(index) <= remaining + 0.5)
+      const fits = queue.findIndex(
+        index => ratios[index] !== 'compact' && !spansRow(index) && natural(index) <= remaining + 0.5
+      )
       if (fits > 0) pick = fits
     }
     const [index] = queue.splice(pick, 1)
+    if (spansRow(index)) {
+      const tile = { index, x: 0, width }
+      // Packed, it goes ahead of a row that still has room, which the tiles after it can then fill.
+      if (pack && row.length && remaining + 0.5 >= phoneWidth) tileRows.push([tile])
+      else {
+        close()
+        tileRows.push([tile])
+      }
+      continue
+    }
     const tileWidth = natural(index)
     if (row.length && tileWidth > remaining + 0.5) {
       // A wide screen that nearly fits shrinks into the rest of the row instead of leaving a gap behind it.
@@ -107,5 +125,12 @@ export function layoutDeviceGallery({
     x += tileWidth + metrics.columnGap
   }
   close()
+  let y = 0
+  const rows = tileRows.map(tiles => {
+    const height = Math.max(...tiles.map(tile => heights[tile.index] ?? estimate))
+    const placed = { tiles, y, height }
+    y += height + metrics.rowGap
+    return placed
+  })
   return { ...metrics, rows, height: rows.length ? y - metrics.rowGap : 0 }
 }

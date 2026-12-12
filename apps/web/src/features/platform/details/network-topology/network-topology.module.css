@@ -1,0 +1,46 @@
+.diagram {
+  /* The canvas is the panel it sits on, so the nodes stand one tonal step above it. */
+  --topology-canvas: var(--color-surface-editor);
+  /* xyflow paints its own near-black ground under a dark colour scheme. */
+  --xy-background-color: transparent;
+}
+
+.handle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.edge :global(.react-flow__edge-path) {
+  stroke: var(--color-foreground-subtle);
+  stroke-width: 1.5;
+}
+
+.focus :global(.react-flow__edge-path) {
+  stroke: var(--color-primary);
+  stroke-width: 2;
+}
+
+.dashed :global(.react-flow__edge-path) {
+  stroke-dasharray: 5 5;
+}
+
+.edge :global(.react-flow__edge-textbg) {
+  fill: var(--topology-canvas);
+}
+
+.edge :global(.react-flow__edge-text) {
+  fill: var(--color-foreground-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+}
+
+.arrow {
+  fill: var(--color-primary);
+}
+
+.markers {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}

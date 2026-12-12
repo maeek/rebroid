@@ -86,6 +86,7 @@ export const mapAndroidApplicationToAppDefinition = (app: AndroidApplication): A
   containerArgs: app.runtime.containerArgs,
   networkPolicyEnabled: app.network.policy.enabled,
   networkPolicyAllowCidrs: app.network.policy.allowCidrs,
+  networkPolicyAllowInternet: app.network.policy.allowInternet,
   networkPolicyResult: app.network.policy.result,
   networkPolicyAppliedAt: app.network.policy.appliedAt ? new Date(app.network.policy.appliedAt) : null,
   apkOriginalName: app.apk.originalName,

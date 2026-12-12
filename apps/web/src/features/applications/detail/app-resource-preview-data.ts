@@ -58,6 +58,7 @@ export const previewApp: AppDefinition = {
   recreateContainerOnNextStart: true,
   networkPolicyEnabled: true,
   networkPolicyAllowCidrs: ['10.0.0.0/24'],
+  networkPolicyAllowInternet: false,
   networkPolicyResult: null,
   networkPolicyAppliedAt: null,
   apkOriginalName: 'inventory.apk',

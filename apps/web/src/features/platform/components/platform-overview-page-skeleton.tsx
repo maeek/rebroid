@@ -25,7 +25,7 @@ const loadingStatus = (
 export const PlatformOverviewPageSkeleton = () => (
   <PlatformOverviewLayout
     status={loadingStatus}
-    actions={loadingRefresh}
+    refresh={loadingRefresh}
     devices={<PlatformRecentAppsContent loading />}
     activity={<PlatformActivityContent loading />}
     runs={<PlatformWorkflowRunsContent loading />}
@@ -37,7 +37,7 @@ export const PlatformOverviewPageSkeleton = () => (
 export const OverviewLandingSkeleton = () => (
   <PlatformOverviewLayout
     status={loadingStatus}
-    actions={loadingRefresh}
+    refresh={loadingRefresh}
     devices={<PlatformRecentAppsContent loading />}
   />
 )

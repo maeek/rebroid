@@ -14,13 +14,22 @@ import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
-const AllowlistBadges = ({ cidrs }: { cidrs: string[] }) => {
+const AllowlistBadges = ({ cidrs, internet }: { cidrs: string[]; internet: boolean }) => {
   const { empty, hiddenCidrs, visibleCidrs } = firewallAllowlistDisplay(cidrs)
 
-  if (empty) return <span className='text-sm text-foreground-muted'>Rebroid defaults only</span>
+  if (empty) {
+    return (
+      <span className='text-sm text-foreground-muted'>
+        {internet ? 'Internet, no local networks' : 'Rebroid defaults only'}
+      </span>
+    )
+  }
 
   return (
-    <div className='flex max-w-[24rem] flex-wrap gap-1'>
+    <div className='flex max-w-[24rem] flex-wrap items-center gap-1'>
+      <Visible when={internet}>
+        <span className='mr-1 text-sm text-foreground-muted'>Internet, plus</span>
+      </Visible>
       {visibleCidrs.map(cidr => (
         <Badge
           key={cidr}
@@ -91,7 +100,10 @@ export const firewallPolicyColumns: DataGridColumnDef<FirewallPolicyApplication>
     meta: { label: 'Destinations', compactSlot: 'details', showCompactLabel: true, skeleton: { kind: 'badge' } },
     cell: ({ row }) =>
       row.original.network.policy.enabled ? (
-        <AllowlistBadges cidrs={row.original.network.policy.allowCidrs} />
+        <AllowlistBadges
+          cidrs={row.original.network.policy.allowCidrs}
+          internet={row.original.network.policy.allowInternet}
+        />
       ) : (
         <span className='text-sm text-foreground-muted'>All destinations</span>
       )

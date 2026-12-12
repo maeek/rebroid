@@ -49,6 +49,7 @@ export const updateNetworkPolicyAction = async (applicationId: string, input: Up
         { id, name: command.name },
         {
           networkPolicyEnabled: policy.data.networkPolicyEnabled,
+          networkPolicyAllowInternet: policy.data.networkPolicyAllowInternet,
           allowCidrsCount: policy.data.networkPolicyAllowCidrs?.length ?? 0
         }
       )

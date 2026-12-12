@@ -79,6 +79,45 @@ describe('App network policy settings', () => {
     expect(screen.getByText('On next start')).toBeVisible()
   })
 
+  it('switches to internet-only access and keeps local exceptions editable', async () => {
+    const internetOnly = {
+      ...applicationPreview,
+      network: {
+        ...applicationPreview.network,
+        policy: { ...applicationPreview.network.policy, allowInternet: true }
+      }
+    }
+    vi.mocked(updateNetworkPolicyAction).mockResolvedValue(actionOk(internetOnly))
+    const { onUpdated } = renderSettings()
+
+    fireEvent.click(screen.getByRole('radio', { name: /Internet only/ }))
+    expect(screen.getByRole('heading', { name: 'Allowed local destinations' })).toBeVisible()
+    expect(listedDestinations()).toEqual(['10.0.0.0/24'])
+    save()
+
+    await waitFor(() =>
+      expect(onUpdated).toHaveBeenCalledWith(expect.objectContaining({ networkPolicyAllowInternet: true }))
+    )
+    expect(updateNetworkPolicyAction).toHaveBeenCalledExactlyOnceWith(applicationPreview.id, {
+      networkPolicyAllowInternet: true
+    })
+  })
+
+  it('turns enforcement off for unrestricted access without touching the internet flag', async () => {
+    vi.mocked(updateNetworkPolicyAction).mockResolvedValue(actionOk(applicationPreview))
+    renderSettings()
+
+    fireEvent.click(screen.getByRole('radio', { name: /Unrestricted/ }))
+    expect(screen.queryByRole('list', { name: 'Allowed destinations' })).toBeNull()
+    save()
+
+    await waitFor(() =>
+      expect(updateNetworkPolicyAction).toHaveBeenCalledExactlyOnceWith(applicationPreview.id, {
+        networkPolicyEnabled: false
+      })
+    )
+  })
+
   it('clears the saved destinations when the list is emptied', async () => {
     vi.mocked(updateNetworkPolicyAction).mockResolvedValue(actionOk(updateWithDestinations([])))
     renderSettings()

@@ -24,11 +24,11 @@ describe('DeviceGallery', () => {
   beforeEach(() => {
     vi.stubGlobal('ResizeObserver', ResizeObserverStub)
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      width: 343,
+      width: 800,
       height: 0,
       top: 0,
       left: 0,
-      right: 343,
+      right: 800,
       bottom: 0,
       x: 0,
       y: 0,

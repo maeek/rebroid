@@ -78,16 +78,14 @@ export const PlatformOverviewPageClient = ({
           error={administrator ? operations.error : recent.isError}
         />
       }
-      actions={
-        <>
-          <PlatformPageRefreshButton
-            refreshResult={refreshResult}
-            isRefreshing={pendingRefreshes > 0}
-            onRefresh={refresh}
-          />
-          <OverviewAddDeviceButton action={addDevice} />
-        </>
+      refresh={
+        <PlatformPageRefreshButton
+          refreshResult={refreshResult}
+          isRefreshing={pendingRefreshes > 0}
+          onRefresh={refresh}
+        />
       }
+      actions={<OverviewAddDeviceButton action={addDevice} />}
       devices={
         <PlatformRecentAppsContent
           apps={recent.data}

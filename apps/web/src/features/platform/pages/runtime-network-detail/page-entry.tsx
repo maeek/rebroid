@@ -18,12 +18,13 @@ export async function RuntimeNetworkDetailPageEntry({
 
   const result = await readOrchestratorPage(() => loadRuntimeNetworkDetailPageData(id), { allowMissing: true })
   if (result.ok) {
-    const { details } = result.data
+    const { details, egress } = result.data
 
     return (
       <StandardPage className='gap-2'>
         <RuntimeNetworkDetail
           details={details}
+          egress={egress}
           view={view}
         />
       </StandardPage>
