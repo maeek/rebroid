@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { getAutomationActionDefinitions } from '../actions/action-registry'
 import { RunWorkflowOnDevice } from '../shared/run-workflow-on-device'
-import { AutomationStepsList } from '../steps/list/automation-steps-list'
+import { WorkflowStepsEditor } from '../steps/canvas/workflow-steps-editor'
 import { collectStepReferenceIssues } from '../steps/shared/automation-step-reference-issues'
 import { AutomationDetailsSection } from './automation-details-section'
 import { AutomationEditorActions } from './automation-editor-actions'
@@ -98,9 +98,9 @@ export const WorkflowEditorPreview = ({
     <WorkflowEditorWorkspace
       title={form.name.trim() || 'New workflow'}
       onRename={name => updateForm({ name })}
+      runAction={workflowId ? <RunWorkflowOnDevice workflow={{ id: workflowId, name: form.name }} /> : undefined}
       actions={
         <AutomationEditorActions
-          runAction={workflowId ? <RunWorkflowOnDevice workflow={{ id: workflowId, name: form.name }} /> : undefined}
           details={
             <AutomationDetailsSection
               form={form}
@@ -139,16 +139,14 @@ export const WorkflowEditorPreview = ({
           onInputs={history.editInputs}
           groupEditorChanges={history.groupEditorChanges}
         >
-          <AutomationStepsList
+          <WorkflowStepsEditor
+            history={history}
             steps={form.steps}
             referenceIssues={referenceIssues}
             commands={previewCommands}
             selectedStepKey={selection.selectedStepKey}
-            openBlockKeys={selection.openBlockKeys}
             yamlStepKey={selection.yamlStepKey}
             onSelectStep={selection.setSelectedStepKey}
-            onToggleBlock={selection.toggleBlock}
-            onOpenBlock={selection.openBlock}
             onYamlStepKeyChange={selection.setYamlStepKey}
             onChange={steps => updateForm({ steps })}
             onStepChange={(index, step) =>

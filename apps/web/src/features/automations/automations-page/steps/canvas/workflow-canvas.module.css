@@ -1,0 +1,148 @@
+.canvas {
+  /* The canvas is the panel it sits on, so the nodes stand one tonal step above it. */
+  --xy-background-color: transparent;
+  --canvas-edge: var(--color-foreground-subtle);
+}
+
+.hiddenHandle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/*
+ * A connection point on each side of a step: drag from one to add the next step, or to an earlier step to loop.
+ * Points in use stay visible with a dot inside; free points show only on the selected step and while connecting.
+ */
+.handle {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--color-primary);
+  background: var(--color-surface-elevated);
+  transition:
+    opacity 150ms ease-out,
+    scale 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+/* A larger hit area than the dot itself. */
+.handle::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 9999px;
+}
+
+.occupied {
+  background: radial-gradient(circle, var(--color-primary) 0 1.75px, var(--color-surface-elevated) 2.25px);
+}
+
+.canvas .handle.free {
+  opacity: 0;
+  scale: 0.6;
+  pointer-events: none;
+}
+
+.canvas .selected .handle.free,
+.canvas.connecting .handle.free {
+  opacity: 1;
+  scale: 1;
+  pointer-events: all;
+}
+
+.canvas .handle:hover {
+  scale: 1.3;
+  background: var(--color-primary);
+}
+
+.canvas :global(.react-flow__handle.valid) {
+  background: var(--color-primary);
+}
+
+/* The toolbar above a step shows on hover, keyboard focus and selection. */
+.toolbar {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease-out;
+}
+
+:global(.react-flow__node):hover .toolbar,
+:global(.react-flow__node):focus-within .toolbar,
+.selected .toolbar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Connections are quiet by default; the selected step's light up, and only theirs move. */
+.edge :global(.react-flow__edge-path) {
+  stroke: color-mix(in oklab, var(--canvas-edge) 75%, transparent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  transition:
+    stroke 150ms ease-out,
+    stroke-width 150ms ease-out;
+}
+
+.edge:hover :global(.react-flow__edge-path) {
+  stroke: var(--canvas-edge);
+}
+
+.active :global(.react-flow__edge-path) {
+  stroke: color-mix(in oklab, var(--color-primary) 70%, transparent);
+  stroke-width: 2;
+}
+
+.loop :global(.react-flow__edge-path) {
+  stroke: color-mix(in oklab, var(--color-primary) 55%, transparent);
+  stroke-dasharray: 6 6;
+}
+
+/* A selected loop marches back towards where it returns to. */
+.loop.active :global(.react-flow__edge-path) {
+  stroke: var(--color-primary);
+  animation: march 900ms linear infinite;
+}
+
+.pending :global(.react-flow__edge-path) {
+  stroke-dasharray: 4 5;
+}
+
+.repeat :global(.react-flow__edge-path) {
+  stroke-dasharray: 4 5;
+}
+
+.travel {
+  fill: var(--color-primary);
+}
+
+@keyframes march {
+  from {
+    stroke-dashoffset: 12;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loop.active :global(.react-flow__edge-path) {
+    animation: none;
+  }
+}
+
+.canvas :global(.react-flow__connection-path) {
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 6 6;
+  animation: march 900ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas :global(.react-flow__connection-path) {
+    animation: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .toolbar {
+    display: none;
+  }
+}

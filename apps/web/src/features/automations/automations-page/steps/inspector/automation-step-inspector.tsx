@@ -1,110 +1,311 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState, type ReactNode, type Ref } from 'react'
+import { IconAdjustmentsHorizontal, IconBraces, IconFileCode, IconHistory, IconPlayerPlay } from '@tabler/icons-react'
+import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
 import { Notice } from '@/components/ui/notice'
-import { Surface } from '@/components/ui/surface'
+import { TabsList, TabsPanel, TabsRoot, TabsTrigger } from '@/components/ui/tabs'
+import { cn } from '@/lib/utils'
 import { getActionUiStateFromInput, getDefaultActionInput } from '../../actions/action-registry'
+import { CanvasPanel } from '../canvas/canvas-panel'
+import { AutomationStepIcon } from '../catalog/automation-command-catalog'
 import { AutomationReplaceBlockMenu } from '../catalog/automation-replace-block-menu'
+import { stepGroupForStep, stepGroupToneClassName } from '../catalog/automation-step-palette'
 import { AutomationStepBlockSettingsEditor } from '../editors/automation-step-block-settings-editor'
 import { AutomationStepEditor } from '../editors/automation-step-editor'
 import { AutomationStepYamlEditor } from '../editors/automation-step-yaml-editor'
+import { StepLastRunDetails } from '../run-status/workflow-last-run'
 import { collectStepReferenceOptions } from '../shared/automation-step-reference-options'
+import { stepTitle } from '../shared/automation-step-utils'
+import { formJumpTargets } from '../tree/automation-step-tree'
 import { AutomationStepInspectorHeader } from './automation-step-inspector-header'
+import { AutomationStepOutputs } from './automation-step-outputs'
 import { useMediaQuery } from './use-media-query'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 import type { StepReferenceIssues } from '../shared/automation-step-reference-issues'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
-export function AutomationStepInspector({
-  step,
-  referenceIssues,
-  mobileOpen,
-  returnFocus,
-  rootSteps,
-  commands,
-  commandByUses,
-  yamlStepKey,
-  onYamlStepKeyChange,
-  onChange,
-  onClose
-}: {
-  step: AutomationStepForm | null
-  referenceIssues?: StepReferenceIssues
-  mobileOpen: boolean
-  returnFocus: () => HTMLElement | null
+type InspectorTab = 'settings' | 'output' | 'last-run'
+
+type StepProps = {
   rootSteps: AutomationStepForm[]
   commands: AutomationCommand[]
   commandByUses: Map<string, AutomationCommand>
+  referenceIssues?: StepReferenceIssues
   yamlStepKey: string | null
   onYamlStepKeyChange: (clientKey: string | null) => void
   onChange: (step: AutomationStepForm) => void
+}
+
+/**
+ * Edits what is selected on the canvas: a step, or the Start node with how the workflow starts and its inputs. On xl it
+ * is the right-hand floating panel; on smaller screens it opens in a drawer.
+ */
+export function AutomationStepInspector({
+  step,
+  startSelected,
+  startContent,
+  mobileOpen,
+  returnFocus,
+  onClose,
+  onDismiss,
+  panelRef,
+  ...stepProps
+}: StepProps & {
+  step: AutomationStepForm | null
+  startSelected: boolean
+  /** Starts, inputs and workflow-wide notices, shown when the Start node is selected. */
+  startContent: ReactNode
+  mobileOpen: boolean
+  returnFocus: () => HTMLElement | null
+  /** Closes the mobile drawer. */
   onClose: () => void
+  /** Closes the desktop panel by clearing the selection. */
+  onDismiss: () => void
+  panelRef?: Ref<HTMLElement>
 }) {
   const isDesktop = useMediaQuery('(min-width: 1280px)')
+  const [tab, setTab] = useState<InspectorTab>('settings')
+  const command = step?.kind === 'action' ? stepProps.commandByUses.get(step.uses) : undefined
+  const yamlMode = step?.kind === 'action' && stepProps.yamlStepKey === step.clientKey
+
+  if (isDesktop !== false) {
+    if (startSelected) {
+      return (
+        <CanvasPanel
+          ref={panelRef}
+          label='Start settings'
+          title='Start'
+          icon={<StartTile />}
+          dismissLabel='Close inspector'
+          onDismiss={onDismiss}
+          className='hidden xl:grid'
+          bodyClassName='p-4'
+        >
+          {startContent}
+        </CanvasPanel>
+      )
+    }
+    if (!step) return null
+    return (
+      <CanvasPanel
+        ref={panelRef}
+        label='Step configuration'
+        title={stepTitle(step, command)}
+        icon={<StepTile step={step} />}
+        actions={
+          <StepHeaderActions
+            step={step}
+            yamlMode={yamlMode}
+            {...stepProps}
+          />
+        }
+        dismissLabel='Close inspector'
+        onDismiss={onDismiss}
+        className='hidden xl:grid'
+      >
+        <InspectorTabs
+          step={step}
+          command={command}
+          tab={tab}
+          onTabChange={setTab}
+          {...stepProps}
+        />
+      </CanvasPanel>
+    )
+  }
 
   return (
-    <>
-      {isDesktop !== false ? (
-        <aside
-          aria-label='Step configuration'
-          className='hidden min-w-0 xl:block'
-        >
-          <Surface
-            level='panel'
-            className='grid overflow-hidden border-0'
-          >
-            {step ? (
-              <AutomationStepInspectorContent
-                step={step}
-                referenceIssues={referenceIssues}
-                rootSteps={rootSteps}
-                commands={commands}
-                commandByUses={commandByUses}
-                yamlStepKey={yamlStepKey}
-                onYamlStepKeyChange={onYamlStepKeyChange}
-                onChange={onChange}
-              />
-            ) : (
-              <div className='grid justify-items-center gap-1 px-6 py-8 text-center text-sm text-foreground-muted'>
-                <span className='font-medium text-foreground'>No step selected</span>
-                <span className='max-w-72 text-pretty'>Select a step in the sequence to edit what it does.</span>
-              </div>
-            )}
-          </Surface>
-        </aside>
-      ) : null}
-
-      {isDesktop === false ? (
-        <Drawer
-          open={mobileOpen && Boolean(step)}
-          onOpenChange={open => {
-            if (!open) onClose()
-          }}
-        >
-          <DrawerContent
-            className='max-h-[88dvh] overflow-hidden'
-            finalFocus={returnFocus}
-          >
-            <DrawerTitle className='sr-only'>{step ? 'Edit step' : 'No step selected'}</DrawerTitle>
+    <Drawer
+      open={mobileOpen && (startSelected || Boolean(step))}
+      onOpenChange={open => {
+        if (!open) onClose()
+      }}
+    >
+      <DrawerContent
+        className='max-h-[88dvh] overflow-hidden'
+        finalFocus={returnFocus}
+      >
+        {startSelected ? (
+          <>
+            <DrawerTitle className='px-4 pt-4 text-base font-medium'>Start</DrawerTitle>
+            <DrawerDescription className='sr-only'>How this workflow starts and the values it takes.</DrawerDescription>
+            <div className='scrollbar-thin min-h-0 overflow-y-auto px-4 pb-4'>{startContent}</div>
+          </>
+        ) : null}
+        {!startSelected && step ? (
+          <>
+            <DrawerTitle className='sr-only'>Edit step</DrawerTitle>
             <DrawerDescription className='sr-only'>Edit the selected workflow step.</DrawerDescription>
-            {step ? (
-              <AutomationStepInspectorContent
+            <div className='grid min-h-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden'>
+              <AutomationStepInspectorHeader
                 step={step}
-                referenceIssues={referenceIssues}
-                rootSteps={rootSteps}
-                commands={commands}
-                commandByUses={commandByUses}
-                yamlStepKey={yamlStepKey}
-                onYamlStepKeyChange={onYamlStepKeyChange}
-                onChange={onChange}
+                command={command}
+                yamlMode={yamlMode}
+                actionControl={
+                  <StepHeaderActions
+                    step={step}
+                    yamlMode={yamlMode}
+                    replaceOnly
+                    {...stepProps}
+                  />
+                }
+                onToggleYaml={
+                  step.kind === 'action'
+                    ? () => stepProps.onYamlStepKeyChange(yamlMode ? null : step.clientKey)
+                    : undefined
+                }
                 onClose={onClose}
               />
-            ) : null}
-          </DrawerContent>
-        </Drawer>
-      ) : null}
+              <div className='scrollbar-thin min-h-0 overflow-y-auto'>
+                <InspectorTabs
+                  step={step}
+                  command={command}
+                  tab={tab}
+                  onTabChange={setTab}
+                  {...stepProps}
+                />
+              </div>
+            </div>
+          </>
+        ) : null}
+      </DrawerContent>
+    </Drawer>
+  )
+}
+
+const StartTile = () => (
+  <span className='flex size-7 shrink-0 items-center justify-center rounded-control bg-foreground/8 text-foreground-muted'>
+    <IconPlayerPlay
+      aria-hidden
+      className='size-4'
+    />
+  </span>
+)
+
+const StepTile = ({ step }: { step: AutomationStepForm }) => (
+  <span
+    className={cn(
+      'flex size-7 shrink-0 items-center justify-center rounded-control',
+      stepGroupToneClassName(stepGroupForStep(step))
+    )}
+  >
+    <AutomationStepIcon
+      step={step}
+      className='size-4'
+    />
+  </span>
+)
+
+function StepHeaderActions({
+  step,
+  yamlMode,
+  replaceOnly = false,
+  commands,
+  commandByUses,
+  onYamlStepKeyChange,
+  onChange
+}: StepProps & { step: AutomationStepForm; yamlMode: boolean; replaceOnly?: boolean }) {
+  if (step.kind !== 'action') return null
+  return (
+    <>
+      {replaceOnly ? null : (
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon-sm'
+          aria-label={yamlMode ? 'Edit visually' : 'Edit YAML'}
+          title={yamlMode ? 'Edit visually' : 'Edit YAML'}
+          onClick={() => onYamlStepKeyChange(yamlMode ? null : step.clientKey)}
+        >
+          <IconFileCode
+            aria-hidden
+            className='size-4'
+          />
+        </Button>
+      )}
+      {yamlMode ? null : (
+        <AutomationReplaceBlockMenu
+          key={step.clientKey}
+          commands={commands}
+          value={step.uses}
+          onReplace={uses => {
+            const input = getDefaultActionInput(uses, commandByUses.get(uses))
+            onChange({
+              ...step,
+              uses,
+              withJson: JSON.stringify(input, null, 2),
+              uiState: getActionUiStateFromInput(uses, input)
+            })
+          }}
+        />
+      )}
     </>
+  )
+}
+
+function InspectorTabs({
+  step,
+  command,
+  tab,
+  onTabChange,
+  ...stepProps
+}: StepProps & {
+  step: AutomationStepForm
+  command?: AutomationCommand
+  tab: InspectorTab
+  onTabChange: (tab: InspectorTab) => void
+}) {
+  return (
+    <TabsRoot
+      value={tab}
+      onValueChange={value => onTabChange(value as InspectorTab)}
+      className='grid min-w-0 gap-4 px-4 pt-3 pb-5'
+    >
+      <TabsList
+        ariaLabel='Step details'
+        variant='resource'
+        className='w-fit max-w-full'
+      >
+        <TabsTrigger
+          value='settings'
+          icon={<IconAdjustmentsHorizontal className='size-4' />}
+        >
+          Settings
+        </TabsTrigger>
+        <TabsTrigger
+          value='output'
+          icon={<IconBraces className='size-4' />}
+        >
+          Output
+        </TabsTrigger>
+        <TabsTrigger
+          value='last-run'
+          icon={<IconHistory className='size-4' />}
+        >
+          Last run
+        </TabsTrigger>
+      </TabsList>
+      <TabsPanel value='settings'>
+        {tab === 'settings' ? (
+          <StepSettings
+            step={step}
+            command={command}
+            {...stepProps}
+          />
+        ) : null}
+      </TabsPanel>
+      <TabsPanel value='output'>
+        {tab === 'output' ? (
+          <AutomationStepOutputs
+            step={step}
+            command={command}
+          />
+        ) : null}
+      </TabsPanel>
+      <TabsPanel value='last-run'>{tab === 'last-run' ? <StepLastRunDetails stepId={step.id} /> : null}</TabsPanel>
+    </TabsRoot>
   )
 }
 
@@ -114,31 +315,32 @@ const emptyBranchMessage = (kind: string) => {
   return 'Each case needs at least one step.'
 }
 
-function AutomationStepInspectorContent({
+function StepSettings({
   step,
-  referenceIssues,
+  command,
   rootSteps,
   commands,
   commandByUses,
+  referenceIssues,
   yamlStepKey,
-  onYamlStepKeyChange,
-  onChange,
-  onClose
-}: {
-  step: AutomationStepForm
-  referenceIssues?: StepReferenceIssues
-  rootSteps: AutomationStepForm[]
-  commands: AutomationCommand[]
-  commandByUses: Map<string, AutomationCommand>
-  yamlStepKey: string | null
-  onYamlStepKeyChange: (clientKey: string | null) => void
-  onChange: (step: AutomationStepForm) => void
-  onClose?: () => void
-}) {
-  const command = step.kind === 'action' ? commandByUses.get(step.uses) : undefined
+  onChange
+}: StepProps & { step: AutomationStepForm; command?: AutomationCommand }) {
   const stepOptions = useMemo(
     () => collectStepReferenceOptions(rootSteps, step.clientKey, commandByUses),
     [commandByUses, rootSteps, step.clientKey]
+  )
+  const jumpTargets = useMemo(
+    () =>
+      step.kind === 'ref'
+        ? (formJumpTargets(rootSteps).get(step.clientKey) ?? []).map(target => ({
+            id: target.id,
+            title: stepTitle(
+              target.step,
+              target.step.kind === 'action' ? commandByUses.get(target.step.uses) : undefined
+            )
+          }))
+        : undefined,
+    [commandByUses, rootSteps, step]
   )
   const yamlMode = step.kind === 'action' && yamlStepKey === step.clientKey
   const emptyRequiredBranch =
@@ -147,82 +349,54 @@ function AutomationStepInspectorContent({
     (step.kind === 'switch' && step.cases.some(item => item.steps.length === 0))
 
   return (
-    <div className='grid max-h-[calc(100dvh-7rem)] min-w-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden xl:max-h-(--workflow-editor-height)'>
-      <AutomationStepInspectorHeader
-        step={step}
-        command={command}
-        yamlMode={yamlMode}
-        actionControl={
-          step.kind === 'action' && !yamlMode ? (
-            <AutomationReplaceBlockMenu
-              key={step.clientKey}
-              commands={commands}
-              value={step.uses}
-              onReplace={uses => {
-                const input = getDefaultActionInput(uses, commandByUses.get(uses))
-                onChange({
-                  ...step,
-                  uses,
-                  withJson: JSON.stringify(input, null, 2),
-                  uiState: getActionUiStateFromInput(uses, input)
-                })
-              }}
-            />
-          ) : null
-        }
-        onToggleYaml={step.kind === 'action' ? () => onYamlStepKeyChange(yamlMode ? null : step.clientKey) : undefined}
-        onClose={onClose}
-      />
-      <div className='scrollbar-thin min-h-0 overflow-x-hidden overflow-y-auto transform-gpu px-6 pb-6 max-sm:px-4 max-sm:pb-4'>
-        <div className='min-w-0'>
-          {emptyRequiredBranch ? (
-            <Notice
-              tone='warning'
-              className='mb-4'
-              title='Add a step to this block'
-            >
-              {emptyBranchMessage(step.kind)}
-            </Notice>
-          ) : null}
-          {referenceIssues ? (
-            <Notice
-              tone='warning'
-              className='mb-4'
-              title='Broken step references'
-            >
-              <ul className='grid list-disc gap-1 pl-4 [overflow-wrap:anywhere]'>
-                {referenceIssues.issues.map(({ field, reference, reason }) => (
-                  <li key={field}>
-                    {field} uses <code>{reference}</code>, {reason}
-                  </li>
-                ))}
-              </ul>
-            </Notice>
-          ) : null}
-          {step.kind === 'action' && yamlMode ? (
-            <AutomationStepYamlEditor
-              step={step}
-              command={command}
-              onChange={onChange}
-            />
-          ) : null}
-          {step.kind === 'action' && !yamlMode ? (
-            <AutomationStepEditor
-              step={step}
-              commands={commands}
-              stepOptions={stepOptions}
-              onChange={onChange}
-            />
-          ) : null}
-          {step.kind === 'action' ? null : (
-            <AutomationStepBlockSettingsEditor
-              step={step}
-              stepOptions={stepOptions}
-              onChange={onChange}
-            />
-          )}
-        </div>
-      </div>
+    <div className='min-w-0'>
+      {emptyRequiredBranch ? (
+        <Notice
+          tone='warning'
+          className='mb-4'
+          title='Add a step to this block'
+        >
+          {emptyBranchMessage(step.kind)}
+        </Notice>
+      ) : null}
+      {referenceIssues ? (
+        <Notice
+          tone='warning'
+          className='mb-4'
+          title='Broken step references'
+        >
+          <ul className='grid list-disc gap-1 pl-4 [overflow-wrap:anywhere]'>
+            {referenceIssues.issues.map(({ field, reference, reason }) => (
+              <li key={field}>
+                {field} uses <code>{reference}</code>, {reason}
+              </li>
+            ))}
+          </ul>
+        </Notice>
+      ) : null}
+      {step.kind === 'action' && yamlMode ? (
+        <AutomationStepYamlEditor
+          step={step}
+          command={command}
+          onChange={onChange}
+        />
+      ) : null}
+      {step.kind === 'action' && !yamlMode ? (
+        <AutomationStepEditor
+          step={step}
+          commands={commands}
+          stepOptions={stepOptions}
+          onChange={onChange}
+        />
+      ) : null}
+      {step.kind === 'action' ? null : (
+        <AutomationStepBlockSettingsEditor
+          step={step}
+          stepOptions={stepOptions}
+          jumpTargets={jumpTargets}
+          onChange={onChange}
+        />
+      )}
     </div>
   )
 }

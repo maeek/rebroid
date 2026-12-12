@@ -63,5 +63,6 @@ export const workflowRunStepLabel = (uses: string) => {
   if (uses === 'flow.condition') return 'Condition'
   if (uses === 'flow.switch') return 'Switch'
   if (uses === 'flow.repeat') return 'Repeat'
+  if (uses === 'flow.ref') return 'Go back'
   return automationActionPresentation[uses]?.[1] ?? 'Workflow step'
 }

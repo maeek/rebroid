@@ -244,4 +244,24 @@ export const controlStepOutputs: Record<
       description: "Configured repeat iteration limit.",
     },
   ],
+  "flow.ref": [
+    {
+      key: "summary",
+      label: "Summary",
+      type: "string",
+      description: "Human-readable jump result.",
+    },
+    {
+      key: "jumped",
+      label: "Jumped",
+      type: "boolean",
+      description: "Whether the step jumped back to its target.",
+    },
+    {
+      key: "jumps",
+      label: "Jumps",
+      type: "number",
+      description: "Jumps this step has made in the run.",
+    },
+  ],
 };

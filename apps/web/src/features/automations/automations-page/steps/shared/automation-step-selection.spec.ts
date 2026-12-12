@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaultConditionStep, defaultStep } from '../../editor/builder-utils'
-import { collectSelectionKeys, firstStepKey, selectionAfterDelete } from './automation-step-selection'
+import { collectStepKeys, firstStepKey, selectionAfterDelete } from './automation-step-selection'
 
 describe('automation step selection helpers', () => {
   it('collects root and nested step keys in visible workflow order', () => {
@@ -12,10 +12,7 @@ describe('automation step selection helpers', () => {
       elseSteps: []
     }
 
-    expect(collectSelectionKeys([rootAction, condition])).toEqual({
-      stepKeys: ['root-action', 'condition-block', 'nested-action'],
-      blockKeys: ['condition-block']
-    })
+    expect(collectStepKeys([rootAction, condition])).toEqual(['root-action', 'condition-block', 'nested-action'])
     expect(firstStepKey([rootAction, condition])).toBe('root-action')
   })
 

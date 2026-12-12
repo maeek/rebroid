@@ -21,6 +21,7 @@ export const stepTitle = (step: AutomationStepForm, command?: AutomationCommand)
   if (step.kind === 'condition') return 'Condition'
   if (step.kind === 'switch') return 'Switch'
   if (step.kind === 'repeat') return 'Repeat'
+  if (step.kind === 'ref') return 'Go back'
   return automationActionPresentation[step.uses]?.[1] ?? (command?.label || step.uses)
 }
 
@@ -47,6 +48,9 @@ export const stepSummary = (step: AutomationStepForm) => {
     return step.mode === 'count'
       ? `${step.count} ${step.count === 1 ? 'time' : 'times'}`
       : `${summarizeCondition(step.while, 'While')} (up to ${step.maxIterations} iterations)`
+  }
+  if (step.kind === 'ref') {
+    return `To ${step.target || '(no target)'}, up to ${step.maxJumps} ${step.maxJumps === 1 ? 'time' : 'times'}`
   }
   const input = parseStepInput(step)
   for (const value of Object.values(input)) {

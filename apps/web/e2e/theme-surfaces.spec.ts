@@ -70,9 +70,13 @@ test('workflow controls share neutral surfaces across themes and accents', async
           panel: background(panel),
           input: background(input),
           textarea: background(panel?.querySelector('#automation-description') ?? null),
-          selected: background(
-            document.querySelector('[data-step-select][aria-pressed="true"]')?.closest('[data-reorder-id]') ?? null
-          )
+          // The selected step's card on the canvas takes the accent on its border.
+          selected: getComputedStyle(
+            document
+              .querySelector('[data-step-select][aria-pressed="true"]')
+              ?.closest('.react-flow__node')
+              ?.querySelector('.rounded-panel') ?? document.body
+          ).borderTopColor
         }
       })
       const { selected, ...neutrals } = colors
@@ -92,8 +96,8 @@ test('workflow controls share neutral surfaces across themes and accents', async
     }
     expect(selections.size).toBe(7)
     await details.getByRole('button', { name: 'Done', exact: true }).click()
-    await page.getByRole('button', { name: 'Add step', exact: true }).click()
-    const catalog = page.getByRole('dialog', { name: 'Add step' })
+    await page.getByRole('button', { name: 'Insert step before Write to run log', exact: true }).click()
+    const catalog = page.getByRole('dialog', { name: 'Insert step before Write to run log' })
     const search = catalog.getByRole('combobox', { name: 'Search steps' })
     for (const accent of accents) {
       await setPalette(theme, accent)

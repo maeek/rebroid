@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { defaultConditionStep, defaultRepeatStep, defaultStep, defaultSwitchStep } from '../../editor/builder-utils'
-import { moveStepToList, ROOT_STEP_LIST_ID } from '../tree/automation-step-tree'
 import { collectStepReferenceIssues } from './automation-step-reference-issues'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -17,11 +16,10 @@ describe('workflow step reference issues', () => {
     const steps = [producer, consumer]
     expect(collectStepReferenceIssues(steps).size).toBe(0)
 
-    const moved = moveStepToList(steps, producer.clientKey, ROOT_STEP_LIST_ID, 2)
-    expect(collectStepReferenceIssues(moved).get(consumer.clientKey)?.issues).toMatchObject([
+    expect(collectStepReferenceIssues([consumer, producer]).get(consumer.clientKey)?.issues).toMatchObject([
       { field: 'Source for message', reference: 'producer.summary' }
     ])
-    expect(collectStepReferenceIssues(moveStepToList(moved, producer.clientKey, ROOT_STEP_LIST_ID, 0)).size).toBe(0)
+    expect(collectStepReferenceIssues([producer, consumer]).size).toBe(0)
   })
 
   it('finds consumers left behind when a producer moves into another branch', () => {
@@ -31,7 +29,7 @@ describe('workflow step reference issues', () => {
     const steps = [condition]
     expect(collectStepReferenceIssues(steps).size).toBe(0)
 
-    const moved = moveStepToList(steps, producer.clientKey, `${condition.clientKey}:else`, 0)
+    const moved = [{ ...condition, thenSteps: [consumer], elseSteps: [producer] }]
     expect([...collectStepReferenceIssues(moved).keys()]).toEqual([consumer.clientKey])
   })
 

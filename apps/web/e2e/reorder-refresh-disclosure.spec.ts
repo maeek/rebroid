@@ -86,51 +86,15 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   })
 }
 
-test('workflow move controls keep the outline in place and announce the move', async ({ page, isMobile }) => {
+test('moving a workflow step from the keyboard keeps focus on it and announces the move', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=workflow')
-  const rows = page.locator('[data-automation-step-item=true][data-reorder-id]')
-  const firstId = await rows.first().getAttribute('data-reorder-id')
-  if (isMobile) {
-    await rows.first().getByRole('button', { name: 'Step menu' }).focus()
-    await page.keyboard.press('Enter')
-    await page.getByRole('menuitem', { name: 'Move step down' }).focus()
-    await page.keyboard.press('Enter')
-  } else {
-    await rows
-      .first()
-      .getByRole('button', { name: /^Edit step 1:/ })
-      .focus()
-    await page.keyboard.press('Alt+ArrowDown')
-  }
-  await expect(rows.nth(1)).toHaveAttribute('data-reorder-id', firstId!)
-  await expect(page.getByRole('status').filter({ hasText: 'moved to position 2.' })).toBeVisible()
-  await expect(rows.nth(1).getByRole('button', { name: isMobile ? 'Step menu' : /^Edit step 2:/ })).toBeFocused()
+  const canvas = page.getByRole('region', { name: 'Workflow canvas' })
+  await canvas.getByRole('button', { name: 'Edit step 1: Device control', exact: true }).focus()
+  await page.keyboard.press('Alt+ArrowDown')
+  await expect(canvas.getByRole('button', { name: 'Edit step 1: Wait for a duration', exact: true })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'moved to position 2.' })).toBeAttached()
+  await expect(canvas.getByRole('button', { name: 'Edit step 2: Device control', exact: true })).toBeFocused()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('menu')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Daily inventory check' })).toBeVisible()
-})
-
-test('dropping a workflow step highlights its destination without opening the inspector', async ({
-  page,
-  isMobile
-}) => {
-  test.skip(isMobile, 'Pointer drag is covered on desktop; touch uses the tested move menu.')
-  await page.goto('/skeleton-contract-test?editor=workflow')
-  const rows = page.locator('[data-automation-step-item=true][data-reorder-id]')
-  const firstId = await rows.first().getAttribute('data-reorder-id')
-  const handle = rows.first().getByRole('button', { name: 'Drag step' })
-  await rows.last().scrollIntoViewIfNeeded()
-  await handle.scrollIntoViewIfNeeded()
-  const from = (await handle.boundingBox())!
-  const to = (await rows.nth(2).boundingBox())!
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 8)
-  await expect(rows.first()).toHaveClass(/opacity-0/)
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height - 4, { steps: 12 })
-  await page.mouse.up()
-  await expect(rows.last()).toHaveAttribute('data-reorder-id', firstId!)
-  await expect(page.getByRole('status').filter({ hasText: 'moved to position 3.' })).toBeVisible()
-  await expect(rows.last()).not.toHaveCSS('box-shadow', 'none')
-  await expect(page.getByRole('dialog')).toHaveCount(0)
 })

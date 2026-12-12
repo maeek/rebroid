@@ -1,0 +1,97 @@
+import {
+  IconBug,
+  IconCheck,
+  IconClock,
+  IconDeviceMobile,
+  IconFiles,
+  IconHandFinger,
+  IconNetwork,
+  IconRoute,
+  IconScreenshot,
+  IconSparkles,
+  IconTypography,
+  type Icon
+} from '@tabler/icons-react'
+import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
+import { blockOptions } from './automation-action-picker'
+import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationCommand } from '@/shared/contracts/automation'
+
+export type StepGroup = (typeof automationActionGroups)[number]
+
+/** A step people can add: an action's `uses`, a block kind, or `ref` for Go back. */
+export type StepPaletteItem = {
+  choice: string
+  label: string
+  description: string
+  keywords: string
+  group: StepGroup
+}
+
+/** The drag payload a library item carries onto the canvas. */
+export const STEP_DRAG_TYPE = 'application/x-rebroid-step'
+
+export const stepGroupIcons: Record<StepGroup, Icon> = {
+  'Touch & gestures': IconHandFinger,
+  'Text & clipboard': IconTypography,
+  'Device & apps': IconDeviceMobile,
+  Timing: IconClock,
+  'Flow control': IconRoute,
+  Checks: IconCheck,
+  Files: IconFiles,
+  'Screen & vision': IconScreenshot,
+  Network: IconNetwork,
+  Debugging: IconBug,
+  AI: IconSparkles
+}
+
+/** The tile behind a step's icon, coloured by what kind of step it is. */
+export const stepGroupToneClassName = (group: StepGroup) => {
+  if (group === 'Flow control') return 'bg-info/12 text-info'
+  if (group === 'Timing' || group === 'Checks') return 'bg-warning/12 text-warning'
+  if (group === 'Touch & gestures' || group === 'Text & clipboard' || group === 'Device & apps')
+    return 'bg-primary/12 text-primary'
+  return 'bg-foreground/8 text-foreground-muted'
+}
+
+export const stepGroupForStep = (step: AutomationStepForm): StepGroup =>
+  step.kind === 'action' ? (automationActionPresentation[step.uses]?.[0] ?? 'Device & apps') : 'Flow control'
+
+const goBackItem: StepPaletteItem = {
+  choice: 'ref',
+  label: 'Go back',
+  description:
+    'Loop back to an earlier step, up to a set number of times. You can also drag from a step to an earlier one.',
+  keywords: 'loop ref jump retry',
+  group: 'Flow control'
+}
+
+/** Every step people can add, grouped in the catalog's order. */
+export const stepPaletteGroups = (commands: readonly AutomationCommand[]) => {
+  const items: StepPaletteItem[] = [
+    ...commands.map(command => {
+      const [group, label, keywords] = automationActionPresentation[command.uses] ?? [
+        'Device & apps' as const,
+        command.label || command.uses
+      ]
+      return {
+        choice: command.uses,
+        label,
+        description: command.description || '',
+        keywords: `${command.uses} ${keywords ?? ''}`,
+        group
+      }
+    }),
+    ...blockOptions.map(option => ({
+      choice: option.value,
+      label: option.label,
+      description: option.description,
+      keywords: option.keywords.join(' '),
+      group: option.group
+    })),
+    goBackItem
+  ]
+  return automationActionGroups
+    .map(group => ({ group, items: items.filter(item => item.group === group) }))
+    .filter(entry => entry.items.length > 0)
+}

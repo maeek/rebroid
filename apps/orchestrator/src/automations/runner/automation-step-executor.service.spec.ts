@@ -90,6 +90,40 @@ const deferred = () => {
 };
 
 describe('AutomationStepExecutorService', () => {
+  it('jumps back from a nested ref until its budget is spent, then continues', async () => {
+    const { service, registryExecute, recordControlCompleted } = createService({
+      registryExecute: jest.fn().mockResolvedValue({ summary: 'Logged.' }),
+      evaluate: jest.fn().mockReturnValue(true),
+    });
+    const result = await service.executeSteps(
+      [
+        { id: 'open', uses: 'debug.log', with: {} },
+        {
+          id: 'check',
+          type: 'condition',
+          condition: { groups: [] },
+          then: [{ id: 'retry', type: 'ref', target: 'open', maxJumps: 2 }],
+        },
+        { id: 'done', uses: 'debug.log', with: {} },
+      ],
+      createState(),
+      createRun(),
+      stepOptions,
+    );
+
+    expect(result).toEqual({ failed: false, stopped: false });
+    // open runs once, then once per jump; done runs once after the budget is spent.
+    expect(registryExecute).toHaveBeenCalledTimes(4);
+    const refOutputs = recordControlCompleted.mock.calls
+      .filter(([, , occurrence]) => occurrence.uses === 'flow.ref')
+      .map(([, , , output]) => [output.jumped, output.jumps]);
+    expect(refOutputs).toEqual([
+      [true, 1],
+      [true, 2],
+      [false, 2],
+    ]);
+  });
+
   it.each([0, undefined])(
     'uses a resolved coordinate of %s or fails before dispatch when missing',
     async (x) => {

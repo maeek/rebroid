@@ -233,6 +233,7 @@ describe('automation YAML completions', () => {
       'ai.run',
       'Condition step',
       'Repeat step',
+      'Go back step',
       'Switch step'
     ])
     expect(String(suggestions[0]?.insertText)).toContain('uses: android.viewerCommand')
@@ -264,6 +265,7 @@ describe('automation YAML completions', () => {
       'ai.run',
       'Condition step',
       'Repeat step',
+      'Go back step',
       'Switch step'
     ])
     expect(suggestions[0]?.range).toMatchObject({ startColumn: 9, endColumn: 11 })

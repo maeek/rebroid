@@ -31,6 +31,8 @@ export const rewriteAutomationStepReferences = (
         return { ...step, value: rewriteValue(step.value) }
       case 'repeat':
         return { ...step, while: rewriteExpression(step.while) }
+      case 'ref':
+        return { ...step, target: ids.get(step.target) ?? step.target }
       case 'action': {
         const input = parseStepInput(step)
         let changed = false

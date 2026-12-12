@@ -35,7 +35,7 @@ export const buildYamlDraftMessages = ({
       'Prefer typed commands over android.adbShell. Prefer normalized coordinates when coordinates are necessary.',
       'If a package name is unknown, do not guess it; draft discovery or checks using available package/text/vision commands instead.',
       'Every action step must use one of the available command uses and satisfy its input schema.',
-      'Control steps are available as type: condition, type: switch, and type: repeat.',
+      'Control steps are available as type: condition, type: switch, type: repeat, and type: ref (jump back to an earlier step or enclosing block by target, at most maxJumps times, then continue).',
       'Condition expressions use groups[].conditions[] with value refs: {source: literal, value}, {source: runContext, key}, or {source: stepOutput, stepId, outputKey}.',
       'For a scalar command input, an earlier output of the same type can be passed as {$ref: {source: stepOutput, stepId, outputKey}}. Use only listed outputs and keep shell command inputs literal.',
       'Use earlier steps in the current scope. Outputs of nested branches are unavailable outside their branch.',

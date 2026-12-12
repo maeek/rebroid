@@ -55,6 +55,90 @@ const alwaysTrue = {
 };
 
 describe('AutomationDefinitionNormalizerService', () => {
+  describe('ref steps', () => {
+    const conditionWith = (then: unknown[]) => ({
+      id: 'check',
+      type: 'condition',
+      condition: alwaysTrue,
+      then,
+    });
+
+    it.each([
+      [
+        'an earlier sibling',
+        [
+          logStep('open'),
+          { id: 'back', type: 'ref', target: 'open', maxJumps: 3 },
+        ],
+      ],
+      [
+        'a step before its enclosing block',
+        [
+          logStep('open'),
+          conditionWith([
+            { id: 'back', type: 'ref', target: 'open', maxJumps: 3 },
+          ]),
+        ],
+      ],
+      [
+        'its enclosing block',
+        [
+          conditionWith([
+            { id: 'back', type: 'ref', target: 'check', maxJumps: 3 },
+          ]),
+        ],
+      ],
+    ])('accepts a jump to %s', (_label, steps) => {
+      const { service } = createService();
+      expect(() => service.normalize(definition(steps))).not.toThrow();
+    });
+
+    it.each([
+      ['itself', [{ id: 'back', type: 'ref', target: 'back', maxJumps: 1 }]],
+      [
+        'a later step',
+        [
+          { id: 'back', type: 'ref', target: 'later', maxJumps: 1 },
+          logStep('later'),
+        ],
+      ],
+      [
+        'a step inside a branch',
+        [
+          conditionWith([logStep('inner')]),
+          { id: 'back', type: 'ref', target: 'inner', maxJumps: 1 },
+        ],
+      ],
+      [
+        'an unknown step',
+        [
+          logStep('open'),
+          { id: 'back', type: 'ref', target: 'missing', maxJumps: 1 },
+        ],
+      ],
+    ])('rejects a jump to %s', (_label, steps) => {
+      const { service } = createService();
+      expect(() => service.normalize(definition(steps))).toThrow(
+        'Step "back" target must be an earlier step in its list or an enclosing block.',
+      );
+    });
+
+    it.each([
+      [{}, 'Step "back" maxJumps must be a positive integer.'],
+      [{ maxJumps: 1001 }, 'Step "back" maxJumps must be 1000 or fewer.'],
+    ])('bounds maxJumps %#', (extra, message) => {
+      const { service } = createService();
+      expect(() =>
+        service.normalize(
+          definition([
+            logStep('open'),
+            { id: 'back', type: 'ref', target: 'open', ...extra },
+          ]),
+        ),
+      ).toThrow(message);
+    });
+  });
+
   describe('envelope', () => {
     it('rejects non-object definitions', () => {
       const { service } = createService();

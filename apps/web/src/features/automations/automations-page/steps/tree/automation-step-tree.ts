@@ -1,9 +1,9 @@
-import { forkAutomationStepScope } from '@rebroid/core/automation/definition'
+import { automationJumpTargets, forkAutomationStepScope } from '@rebroid/core/automation/definition'
 import { workflowStepId, type AutomationStepForm } from '../../editor/builder-utils'
 
 export const ROOT_STEP_LIST_ID = 'root'
 
-export type StepLocation = {
+type StepLocation = {
   listId: string
   index: number
 }
@@ -103,6 +103,9 @@ const collectListRefs = (steps: AutomationStepForm[], map = new Map<string, Auto
   return map
 }
 
+/** The live array for a list ID, such as a branch, or null when no list has it. */
+export const stepListById = (steps: AutomationStepForm[], listId: string) => collectListRefs(steps).get(listId) ?? null
+
 const findStep = (steps: AutomationStepForm[], stepId: string) => {
   const visit = (
     list: AutomationStepForm[],
@@ -128,18 +131,6 @@ export const findStepLocation = (steps: AutomationStepForm[], stepId: string) =>
   findStep(steps, stepId)?.location ?? null
 
 export const findStepById = (steps: AutomationStepForm[], stepId: string) => findStep(steps, stepId)?.step ?? null
-
-const nestedListIdsForStep = (step: AutomationStepForm) => {
-  const listIds = new Set<string>()
-  const visit = (item: AutomationStepForm) => {
-    for (const nested of nestedListsForStep(item)) {
-      listIds.add(nested.id)
-      nested.steps.forEach(visit)
-    }
-  }
-  visit(step)
-  return listIds
-}
 
 export const updateStepList = (
   steps: AutomationStepForm[],
@@ -187,37 +178,19 @@ export const replaceStepInList = (
   nextStep: AutomationStepForm
 ) => updateStepList(steps, listId, list => list.map((step, itemIndex) => (itemIndex === index ? nextStep : step)))
 
-export const getStepMove = (steps: AutomationStepForm[], stepId: string, target: StepLocation) => {
-  const found = findStep(steps, stepId)
-  if (!found) return null
-  const { step, location: source } = found
-  const destination = collectListRefs(steps).get(target.listId)
-  if (!destination || nestedListIdsForStep(step).has(target.listId)) return null
-  if (!Number.isInteger(target.index) || target.index < 0 || target.index > destination.length) return null
-
-  // The drop marker describes a gap in the original list, before removing the source.
-  const index = source.listId === target.listId && source.index < target.index ? target.index - 1 : target.index
-  if (source.listId === target.listId && source.index === index) return null
-
-  return { step, source, destination: { listId: target.listId, index } }
-}
-
-export const moveStepToList = (steps: AutomationStepForm[], stepId: string, listId: string, index: number) => {
-  const move = getStepMove(steps, stepId, { listId, index })
-  if (!move) return steps
-
-  const withoutStep = updateStepList(steps, move.source.listId, list => list.filter(step => step.clientKey !== stepId))
-  return updateStepList(withoutStep, listId, list => [
-    ...list.slice(0, move.destination.index),
-    move.step,
-    ...list.slice(move.destination.index)
-  ])
-}
-
+/** Swaps a step with its neighbour in the same list; a step at either end stays put. */
 export const moveStepByOffset = (steps: AutomationStepForm[], listId: string, stepId: string, offset: -1 | 1) => {
   const source = findStepLocation(steps, stepId)
-  if (!source || source.listId !== listId) return steps
-  return moveStepToList(steps, stepId, listId, source.index + (offset === 1 ? 2 : -1))
+  const list = stepListById(steps, listId)
+  const target = (source?.index ?? -1) + offset
+  if (!source || source.listId !== listId || !list || target < 0 || target >= list.length) return steps
+  return updateStepList(steps, listId, items =>
+    items.map((step, index) => {
+      if (index === source.index) return items[target] ?? step
+      if (index === target) return items[source.index] ?? step
+      return step
+    })
+  )
 }
 
 /** The IDs every step except the given one will be saved with, generated IDs included. */
@@ -227,4 +200,24 @@ export const otherStepIds = (steps: AutomationStepForm[], clientKey: string) => 
     if (step.clientKey !== clientKey) ids.add(id)
   })
   return ids
+}
+
+type FormStepTree = { id: string; children: FormStepTree[][] }
+
+/** For each step, keyed by client key, the steps a ref placed there may jump back to, in workflow order. */
+export const formJumpTargets = (steps: AutomationStepForm[]) => {
+  const byKey = new Map<string, { step: AutomationStepForm; id: string }>()
+  visitStepScopes(steps, (step, id) => {
+    byKey.set(step.clientKey, { step, id })
+  })
+  const toTree = (list: AutomationStepForm[]): FormStepTree[] =>
+    list.map(step => ({ id: step.clientKey, children: nestedListsForStep(step).map(branch => toTree(branch.steps)) }))
+  const targets = new Map<string, Array<{ step: AutomationStepForm; id: string }>>()
+  for (const [key, available] of automationJumpTargets(toTree(steps))) {
+    targets.set(
+      key,
+      Array.from(available, target => byKey.get(target)).filter(target => target !== undefined)
+    )
+  }
+  return targets
 }

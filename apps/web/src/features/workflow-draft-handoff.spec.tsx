@@ -184,6 +184,7 @@ describe('ChatTurnSaveWorkflowAction', () => {
       'ResizeObserver',
       class {
         observe() {}
+        unobserve() {}
         disconnect() {}
       }
     )

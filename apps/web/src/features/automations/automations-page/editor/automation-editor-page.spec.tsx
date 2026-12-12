@@ -19,8 +19,8 @@ vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/automation-management-actions', () => ({
   saveAutomationAction: vi.fn()
 }))
-vi.mock('../steps/list/automation-steps-list', () => ({
-  AutomationStepsList: ({
+vi.mock('../steps/canvas/workflow-steps-editor', () => ({
+  WorkflowStepsEditor: ({
     onChange,
     steps,
     commands,
@@ -121,6 +121,7 @@ beforeEach(() => {
     'ResizeObserver',
     class {
       observe() {}
+      unobserve() {}
       disconnect() {}
     }
   )
@@ -454,4 +455,21 @@ it('keeps edits after a failed save and reviews the acknowledged workflow after 
   fireEvent.click(review)
   expect(await screen.findByRole('dialog', { name: 'Run on device' })).toHaveTextContent(name)
   expect(saveAutomationAction).toHaveBeenCalledTimes(2)
+})
+
+it('undoes and redoes with the keyboard after a click on the canvas leaves focus on the page', () => {
+  renderEditor(savedWorkflow)
+  const undo = screen.getByRole('button', { name: 'Undo' })
+  const redo = screen.getByRole('button', { name: 'Redo' })
+  expect(undo).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Set invalid step input' }))
+  expect(undo).toBeEnabled()
+
+  fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
+  expect(undo).toBeDisabled()
+  expect(redo).toBeEnabled()
+
+  fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true, shiftKey: true })
+  expect(undo).toBeEnabled()
+  expect(redo).toBeDisabled()
 })

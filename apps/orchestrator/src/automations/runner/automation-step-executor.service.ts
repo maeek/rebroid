@@ -6,6 +6,7 @@ import {
 } from '../../android-apps/contracts/android-apps-automation.port';
 import {
   AutomationDefinitionStep,
+  AutomationRefStep,
   AutomationRepeatStep,
   AutomationSwitchStep,
 } from '@rebroid/core/automation/definition';
@@ -80,17 +81,26 @@ export class AutomationStepExecutorService {
     run: AutomationRun,
     options: AutomationStepExecutionOptions,
   ): Promise<AutomationStepExecutionResult> {
-    for (const [index, step] of steps.entries()) {
+    let index = 0;
+    while (index < steps.length) {
       if (options.abortSignal.aborted) {
         return stoppedExecution;
       }
-      const result = await this.executeStep(state, run, step, {
+      const result = await this.executeStep(state, run, steps[index], {
         ...options,
         path: `${options.path}[${index}]`,
       });
       if (result.failed || result.stopped) {
         return result;
       }
+      if (result.jumpTo !== undefined) {
+        const target = steps.findIndex((step) => step.id === result.jumpTo);
+        // The target is in an enclosing list: unwind to it.
+        if (target === -1) return result;
+        index = target;
+        continue;
+      }
+      index += 1;
     }
 
     return { failed: false, stopped: false };
@@ -110,6 +120,9 @@ export class AutomationStepExecutorService {
     }
     if (step.type === 'switch') {
       return this.executeSwitchStep(state, run, step, options);
+    }
+    if (step.type === 'ref') {
+      return this.executeRefStep(state, run, step, options);
     }
     return this.executeRepeatStep(state, run, step, options);
   }
@@ -384,6 +397,7 @@ export class AutomationStepExecutorService {
     const totalIterations = step.count ?? step.maxIterations;
     const occurrence = stepOccurrence(step.id, 'flow.repeat', options);
     let iterations = 0;
+    let jumpTo: string | undefined;
     if (!(await this.recorder.recordRepeatStarted(run, occurrence)))
       return stoppedExecution;
     while (iterations < totalIterations && iterations < step.maxIterations) {
@@ -400,6 +414,10 @@ export class AutomationStepExecutorService {
       if (result.failed || result.stopped) {
         return result;
       }
+      if (result.jumpTo !== undefined) {
+        jumpTo = result.jumpTo;
+        break;
+      }
     }
 
     if (options.abortSignal.aborted) return stoppedExecution;
@@ -413,6 +431,38 @@ export class AutomationStepExecutorService {
         mode: step.count === undefined ? 'while' : 'count',
       },
     );
-    return recorded ? { failed: false, stopped: false } : stoppedExecution;
+    if (!recorded) return stoppedExecution;
+    return jumpTo === undefined
+      ? { failed: false, stopped: false }
+      : { failed: false, stopped: false, jumpTo };
+  }
+
+  private async executeRefStep(
+    state: AutomationExecutionState,
+    run: AutomationRun,
+    step: AutomationRefStep,
+    options: AutomationStepExecutionOptions,
+  ): Promise<AutomationStepExecutionResult> {
+    state.refJumps ??= new Map();
+    const used = state.refJumps.get(step.id) ?? 0;
+    const jumped = used < step.maxJumps;
+    const jumps = jumped ? used + 1 : used;
+    state.refJumps.set(step.id, jumps);
+    const recorded = await this.recorder.recordControlCompleted(
+      run,
+      state,
+      stepOccurrence(step.id, 'flow.ref', options),
+      {
+        summary: jumped
+          ? `Jumped to ${step.target} (${jumps} of ${step.maxJumps})`
+          : `Jump limit reached, continued past ${step.target}`,
+        jumped,
+        jumps,
+      },
+    );
+    if (!recorded) return stoppedExecution;
+    return jumped
+      ? { failed: false, stopped: false, jumpTo: step.target }
+      : { failed: false, stopped: false };
   }
 }

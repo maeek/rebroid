@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import {
   IconAlertTriangle,
+  IconArrowBackUp,
   IconBug,
   IconCheck,
   IconClick,
@@ -28,6 +29,7 @@ import {
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { getAutomationActionDefinition } from '../../actions/action-registry'
 import type { AutomationActionIconKey } from '../../actions/automation-action-definition'
+import type { AutomationStepForm } from '../../editor/builder-utils'
 
 const commandIcons = {
   alert: IconAlertTriangle,
@@ -57,7 +59,20 @@ const commandIcons = {
   x: IconX
 } satisfies Record<AutomationActionIconKey, ComponentType<{ className?: string }>>
 
-export function AutomationCommandIcon({ uses, className }: { uses: string; className?: string }) {
+function AutomationCommandIcon({ uses, className }: { uses: string; className?: string }) {
   const Icon = commandIcons[getAutomationActionDefinition(uses).iconKey]
   return <Icon className={className} />
+}
+
+export function AutomationStepIcon({ step, className }: { step: AutomationStepForm; className?: string }) {
+  if (step.kind === 'action') {
+    return (
+      <AutomationCommandIcon
+        uses={step.uses}
+        className={className}
+      />
+    )
+  }
+  if (step.kind === 'ref') return <IconArrowBackUp className={className} />
+  return <IconRoute className={className} />
 }

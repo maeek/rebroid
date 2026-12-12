@@ -4,9 +4,9 @@ import { useRef, useState, type ReactNode } from 'react'
 import {
   IconAdjustments,
   IconDeviceFloppy,
-  IconDotsVertical,
   IconDownload,
   IconHistory,
+  IconSettings,
   IconTrash,
   IconUpload
 } from '@tabler/icons-react'
@@ -31,6 +31,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { cn } from '@/lib/utils'
 import { compactPageActionClassName } from '@/shared/ui/page/page-header'
@@ -38,7 +39,6 @@ import { compactPageActionClassName } from '@/shared/ui/page/page-header'
 export const AutomationEditorActions = ({
   busy,
   details,
-  runAction,
   saving = false,
   saved = false,
   canSaveOrExport,
@@ -57,7 +57,6 @@ export const AutomationEditorActions = ({
 }: {
   busy: boolean
   details?: ReactNode
-  runAction?: ReactNode
   saving?: boolean
   saved?: boolean
   canSaveOrExport: boolean
@@ -76,31 +75,58 @@ export const AutomationEditorActions = ({
 }) => {
   const isDesktop = useDesktopViewport()
   const editorMode = yamlOpen ? 'yaml' : 'visual'
+  const quickActionsOnPhone = !yamlOpen
+  const menuIoClassName = cn('gap-2 px-3 py-2 2xl:hidden', quickActionsOnPhone && 'max-lg:hidden')
   const menuTriggerRef = useRef<HTMLButtonElement>(null)
   const pendingMenuAction = useRef<(() => void) | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
 
   return (
     <>
-      {canDraftFromPrompt ? (
-        <Button
-          type='button'
-          variant='ghost'
-          className='max-lg:hidden'
-          disabled={busy}
-          aria-label='Draft workflow from prompt'
-          title='Describe the workflow and let AI draft its steps'
-          onClick={onDraftFromPrompt}
+      {/*
+        Phones in the visual editor have undo and redo in the bottom bar, which frees the start of the second row for
+        these; wide screens show them all, and in between Import and Export wait in the menu.
+      */}
+      <div
+        data-workflow-quick-actions=''
+        className='flex items-center gap-2'
+      >
+        {canDraftFromPrompt ? (
+          <div
+            data-toolbar-pill=''
+            className={cn(actionPillClassName, 'flex', !quickActionsOnPhone && 'max-lg:hidden')}
+          >
+            <IconAction
+              label='Draft with AI'
+              disabled={busy}
+              onClick={onDraftFromPrompt}
+            >
+              <GradientSparklesIcon className='size-4' />
+            </IconAction>
+          </div>
+        ) : null}
+        <div
+          role='group'
+          aria-label='Import and export'
+          data-toolbar-pill=''
+          className={cn(actionPillClassName, quickActionsOnPhone ? 'flex lg:max-2xl:hidden' : 'hidden 2xl:flex')}
         >
-          <GradientSparklesIcon className='size-4' />
-          Draft with AI
-        </Button>
-      ) : null}
-      <span
-        aria-hidden
-        className='mx-1 h-5 w-px bg-surface-border max-lg:hidden'
-      />
-      {runAction}
+          <IconAction
+            label='Import workflow'
+            disabled={busy}
+            onClick={onImport}
+          >
+            <IconUpload className='size-4' />
+          </IconAction>
+          <IconAction
+            label='Export workflow'
+            disabled={busy || !canSaveOrExport}
+            onClick={onExport}
+          >
+            <IconDownload className='size-4' />
+          </IconAction>
+        </div>
+      </div>
       <MutationButton
         data-workflow-save=''
         className={cn('max-lg:h-11', compactPageActionClassName)}
@@ -129,13 +155,14 @@ export const AutomationEditorActions = ({
             ref={menuTriggerRef}
             type='button'
             data-workflow-more=''
+            data-toolbar-pill=''
             variant='secondary'
             size='icon-md'
             className='max-lg:size-11'
             disabled={busy}
             aria-label='More workflow actions'
           >
-            <IconDotsVertical
+            <IconSettings
               aria-hidden
               className='size-4'
             />
@@ -171,7 +198,7 @@ export const AutomationEditorActions = ({
                 </DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
               <DropdownMenuSeparator />
-              {canDraftFromPrompt ? (
+              {canDraftFromPrompt && !quickActionsOnPhone ? (
                 <DropdownMenuItem
                   disabled={busy}
                   className='gap-2 px-3 py-2'
@@ -215,10 +242,11 @@ export const AutomationEditorActions = ({
               Run history
             </DropdownMenuItem>
           ) : null}
-          <DropdownMenuSeparator />
+          {/* Wide screens show Import and Export in the toolbar. */}
+          <DropdownMenuSeparator className={cn('2xl:hidden', quickActionsOnPhone && 'max-lg:hidden')} />
           <DropdownMenuItem
             disabled={busy}
-            className='gap-2 px-3 py-2'
+            className={menuIoClassName}
             onSelect={onImport}
           >
             <IconUpload className='size-4' />
@@ -226,7 +254,7 @@ export const AutomationEditorActions = ({
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={busy || !canSaveOrExport}
-            className='gap-2 px-3 py-2'
+            className={menuIoClassName}
             onSelect={onExport}
           >
             <IconDownload className='size-4' />
@@ -279,5 +307,40 @@ export const AutomationEditorActions = ({
         </Dialog>
       ) : null}
     </>
+  )
+}
+
+/** The rounded band behind toolbar icon buttons, the same height as the editor mode switch. */
+const actionPillClassName = 'gap-0.5 rounded-full bg-surface-band p-0.5'
+
+/** An icon-only toolbar button in an action pill, whose name shows in a tooltip. */
+function IconAction({
+  label,
+  disabled,
+  onClick,
+  children
+}: {
+  label: string
+  disabled?: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon-md'
+          className='size-[calc(var(--page-header-control-visual-size)-0.25rem)] rounded-full text-foreground-muted hover:text-foreground max-lg:size-10'
+          disabled={disabled}
+          aria-label={label}
+          onClick={onClick}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   )
 }

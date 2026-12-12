@@ -13,6 +13,7 @@ import type {
   AutomationDefinitionStep,
   AutomationConditionExpression,
   AutomationValueRef,
+  AutomationRefStep,
   AutomationRepeatStep,
   AutomationSwitchStep,
   AutomationTag
@@ -62,8 +63,21 @@ export interface AutomationRepeatStepForm {
   steps: AutomationStepForm[]
 }
 
+/** Jumps back to an earlier step. The canvas draws it as a loop connection. */
+export interface AutomationRefStepForm {
+  kind: 'ref'
+  clientKey: string
+  id: string
+  target: string
+  maxJumps: number
+}
+
 export type AutomationStepForm =
-  AutomationActionStepForm | AutomationConditionStepForm | AutomationSwitchStepForm | AutomationRepeatStepForm
+  | AutomationActionStepForm
+  | AutomationConditionStepForm
+  | AutomationSwitchStepForm
+  | AutomationRepeatStepForm
+  | AutomationRefStepForm
 
 export interface AutomationFormState {
   inputs?: AutomationDefinition['spec']['inputs']
@@ -174,6 +188,14 @@ export const defaultRepeatStep = (
   steps: [defaultStep(action, 1)]
 })
 
+export const defaultRefStep = (target: string, index = 1, clientKey?: string): AutomationRefStepForm => ({
+  kind: 'ref',
+  clientKey: createClientKey(clientKey),
+  id: `go-back-${index}`,
+  target,
+  maxJumps: 3
+})
+
 export const definitionToForm = (
   definition: AutomationDefinition,
   id: string | null = null,
@@ -247,6 +269,10 @@ const stepToForm = (step: AutomationDefinitionStep, path: string, resolveKey: St
       })),
       defaultSteps: (step.default ?? []).map((item, index) => stepToForm(item, `${path}.default[${index}]`, resolveKey))
     }
+  }
+
+  if ('type' in step && step.type === 'ref') {
+    return { kind: 'ref', clientKey, id: step.id, target: step.target, maxJumps: step.maxJumps }
   }
 
   if ('type' in step && step.type === 'repeat') {
@@ -342,6 +368,14 @@ const stepFormToDefinition = (step: AutomationStepForm, index: number): Automati
       })),
       ...(step.defaultSteps.length > 0 ? { default: step.defaultSteps.map(stepFormToDefinition) } : {})
     } satisfies AutomationSwitchStep
+  }
+  if (step.kind === 'ref') {
+    return {
+      id: workflowStepId(step, index),
+      type: 'ref',
+      target: step.target,
+      maxJumps: step.maxJumps
+    } satisfies AutomationRefStep
   }
   return {
     id: workflowStepId(step, index),

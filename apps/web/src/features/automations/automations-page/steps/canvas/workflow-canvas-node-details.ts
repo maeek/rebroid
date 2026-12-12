@@ -1,0 +1,49 @@
+import { actionInputBinding } from '@rebroid/core/automation/command-registry'
+import { parseStepInput } from '../shared/automation-step-utils'
+import { workflowInputKey } from '../value-ref/workflow-input-key'
+import type { AutomationStepForm } from '../../editor/builder-utils'
+
+export type StepDetailRow = { label: string; value: string }
+
+const humanize = (key: string) => {
+  const words = key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_.-]+/g, ' ')
+    .trim()
+    .toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+const shorten = (text: string, max = 32) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
+
+const seconds = (ms: number) => `${Number((ms / 1000).toFixed(ms % 1000 === 0 ? 0 : 1))} s`
+
+/** A setting as a short phrase, or null for empty values and for objects and lists, which read badly on a card. */
+const formatValue = (key: string, value: unknown): string | null => {
+  if (value === null || value === undefined || value === '') return null
+  const input = workflowInputKey(value)
+  if (input) return `input ${input}`
+  const binding = actionInputBinding(value)
+  if (binding) return `${binding.stepId} → ${binding.outputKey}`
+  if (typeof value === 'boolean') return value ? 'on' : 'off'
+  if (typeof value === 'number') return /Ms$/.test(key) ? seconds(value) : String(value)
+  if (typeof value === 'string') return shorten(value)
+  return null
+}
+
+/**
+ * Up to two of an action's simple settings, for the line under its summary on the canvas. Settings the summary
+ * already mentions are left out.
+ */
+export const stepDetailRows = (step: AutomationStepForm, summary = '', limit = 2): StepDetailRow[] => {
+  if (step.kind !== 'action') return []
+  const said = summary.toLowerCase()
+  const rows: StepDetailRow[] = []
+  for (const [key, value] of Object.entries(parseStepInput(step))) {
+    const formatted = formatValue(key, value)
+    if (!formatted || said.includes(formatted.toLowerCase())) continue
+    rows.push({ label: humanize(key.replace(/Ms$/, '')), value: formatted })
+    if (rows.length === limit) break
+  }
+  return rows
+}

@@ -7,7 +7,7 @@ import { AutomationEditorActions } from './editor/automation-editor-actions'
 import { defaultForm } from './editor/builder-utils'
 import { WorkflowEditorWorkspace } from './editor/workflow-editor-workspace'
 import { AutomationsListPage } from './list/automations-list-page'
-import { AutomationStepsList } from './steps/list/automation-steps-list'
+import { WorkflowStepsEditor } from './steps/canvas/workflow-steps-editor'
 import { AutomationTracesPage } from './traces/automation-traces-page'
 import { AutomationTriggersPage } from './triggers/automation-triggers-page'
 
@@ -80,15 +80,12 @@ export const AutomationEditorPageSkeleton = ({ creating = false }: { creating?: 
     onToggleYaml={noop}
   >
     <FormLoadingBoundary>
-      <AutomationStepsList
+      <WorkflowStepsEditor
         steps={defaultForm().steps}
         commands={[]}
         selectedStepKey='spec.steps[0]'
-        openBlockKeys={[]}
         yamlStepKey={null}
         onSelectStep={noop}
-        onToggleBlock={noop}
-        onOpenBlock={noop}
         onYamlStepKeyChange={noop}
         onChange={noop}
         onStepChange={noop}

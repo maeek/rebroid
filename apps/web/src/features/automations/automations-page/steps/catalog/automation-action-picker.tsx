@@ -54,7 +54,7 @@ export function AutomationActionPicker({
 
 export const workflowBlockChoices = ['condition', 'switch', 'repeat'] as const
 
-const blockOptions = [
+export const blockOptions = [
   {
     value: 'condition',
     label: 'Condition',

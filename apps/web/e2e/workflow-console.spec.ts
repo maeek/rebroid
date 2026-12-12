@@ -1,18 +1,17 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 const widths = [390, 768, 1440, 2048]
+
+const workflowCanvas = (page: Page) => page.getByRole('region', { name: 'Workflow canvas' })
 
 test('declares a workflow input at a step field and reuses it by name', async ({ page, isMobile }, testInfo) => {
   await page.setViewportSize({ width: isMobile ? 390 : 1440, height: isMobile ? 844 : 900 })
   await page.goto('/skeleton-contract-test?editor=workflow')
-  const inputs = page.getByRole('region', { name: 'Workflow inputs' })
-  const sequence = page.getByRole('region', { name: 'Step sequence' })
-  await expect(inputs.getByRole('button', { name: 'Add input' })).toBeVisible()
-  expect((await inputs.boundingBox())!.y).toBeLessThan((await sequence.boundingBox())!.y)
-  await sequence.getByRole('button', { name: 'Edit step 3: Write to run log' }).click()
+  const canvas = workflowCanvas(page)
+  await canvas.getByRole('button', { name: 'Edit step 3: Write to run log' }).click()
   const inspector = isMobile
     ? page.getByRole('dialog', { name: 'Edit step', exact: true })
-    : page.getByRole('complementary', { name: 'Step configuration' })
+    : page.getByRole('region', { name: 'Step configuration' })
   const message = inspector.getByRole('textbox', { name: 'Message' })
   await message.fill('Fixed message')
   const picker = inspector.getByRole('button', { name: 'Use input or output for Message' })
@@ -38,7 +37,6 @@ test('declares a workflow input at a step field and reuses it by name', async ({
   await expect(inspector.getByRole('button', { name: 'Change source for Message' })).toBeVisible()
   await inspector.getByRole('button', { name: 'Use a fixed value for Message' }).click()
   await expect(message).toHaveValue('Fixed message')
-  if (!isMobile) await expect(inputs.getByRole('button', { name: 'Edit input releaseName' })).toBeVisible()
   if (isMobile) await page.setViewportSize({ width: 390, height: 844 })
   await picker.click()
   const search = page.getByRole('combobox', { name: 'Search sources for Message' })
@@ -48,8 +46,11 @@ test('declares a workflow input at a step field and reuses it by name', async ({
   await search.press('Enter')
   await expect(inspector.getByText('releaseName', { exact: true })).toBeVisible()
   if (isMobile) await inspector.getByRole('button', { name: 'Close inspector' }).click()
+  await expect(canvas.getByText('Uses workflow input → releaseName')).toBeVisible()
+  // The workflow's inputs live on its Start node.
+  await canvas.getByRole('button', { name: 'Edit how the workflow starts and its inputs' }).click()
+  const inputs = page.getByRole('region', { name: 'Workflow inputs' })
   await expect(inputs.getByRole('button', { name: 'Edit input releaseName' })).toBeVisible()
-  await expect(sequence.getByText('Uses workflow input → releaseName')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(isMobile ? 390 : 1440)
   await page.screenshot({ path: testInfo.outputPath('workflow-inputs.png'), animations: 'disabled' })
 })
@@ -135,14 +136,14 @@ test('workflow workspace remains readable across widths and themes', async ({ pa
       await expect(inspector).toBeVisible()
       await inspector.getByRole('button', { name: 'Close inspector' }).click()
       await expect(inspector).not.toBeVisible()
-      await expect(page.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true })).toBeFocused()
+      const wait = page.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true })
+      await expect(wait).toBeFocused()
       if (width < 640) {
-        await page.getByRole('button', { name: 'Step menu', exact: true }).nth(1).click()
-        await page.getByRole('menuitem', { name: 'Move step up', exact: true }).click()
+        await wait.press('Alt+ArrowUp')
         await expect(page.getByRole('button', { name: 'Edit step 1: Wait for a duration', exact: true })).toBeVisible()
       }
     } else {
-      const inspector = page.getByRole('complementary', { name: 'Step configuration' })
+      const inspector = page.getByRole('region', { name: 'Step configuration' })
       await expect(inspector.getByRole('heading', { name: 'Wait for a duration', exact: true })).toBeVisible()
       await expect(inspector.getByRole('button', { name: 'More step actions', exact: true })).toBeVisible()
     }
@@ -150,88 +151,55 @@ test('workflow workspace remains readable across widths and themes', async ({ pa
   expect(errors).toEqual([])
 })
 
-test('workflow toolbar stays visible and covers steps during scroll', async ({ page, isMobile }) => {
+test('long workflows draw only the steps on screen and keep the editor in place', async ({ page, isMobile }) => {
   await page.goto('/skeleton-contract-test?editor=workflow-long')
+  const canvas = workflowCanvas(page)
   const toolbar = page.locator('[data-workflow-toolbar]')
-  const safeAreaInset = isMobile ? 20 : 0
-  if (isMobile) {
-    await toolbar.evaluate((element, inset) => {
-      const shell = element.parentElement!.parentElement!
-      shell.dataset.slot = 'protected-shell'
-      shell.style.setProperty('--console-top-inset', `${inset}px`)
-      shell.style.paddingTop = 'var(--console-top-inset)'
-    }, safeAreaInset)
+  const first = canvas.getByRole('button', { name: 'Edit step 1: Device control', exact: true })
+  const last = canvas.getByRole('button', { name: 'Edit step 27: Wait for a duration', exact: true })
+  await expect(first).toBeVisible()
+  // Steps off screen are not in the page at all.
+  const drawn = await canvas.locator('[data-step-select]').count()
+  expect(drawn).toBeGreaterThan(0)
+  expect(drawn).toBeLessThan(27)
+  await expect(last).toHaveCount(0)
+
+  // The canvas pans inside a fixed workspace: the page itself never scrolls.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0)
+  // Scrolling pans the drawing, and the steps that come on screen are drawn. Touch emulation sends no wheel events.
+  if (!isMobile) {
+    const box = (await canvas.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    for (let index = 0; index < 10 && !(await last.count()); index++) await page.mouse.wheel(0, 600)
+    await expect(last).toBeAttached()
+    await expect(first).toHaveCount(0)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
   }
 
-  const sequence = page.getByRole('region', { name: 'Step sequence' })
-  await expect(sequence.locator('[data-reorder-id]')).toHaveCount(27)
-  await page.evaluate(() => window.scrollTo(0, 400))
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
-
-  await expect
-    .poll(() =>
-      toolbar.evaluate(element => {
-        const box = element.getBoundingClientRect()
-        const { top, backgroundColor } = getComputedStyle(element)
-        const coveredRow = Array.from(document.querySelectorAll('[data-reorder-id]')).find(row => {
-          const rect = row.getBoundingClientRect()
-          return rect.top < box.bottom && rect.bottom > box.top
-        })
-        if (!coveredRow) return false
-        const row = coveredRow.getBoundingClientRect()
-        const point = { x: row.x + 8, y: (Math.max(row.top, box.top) + Math.min(row.bottom, box.bottom)) / 2 }
-        return (
-          Math.abs(box.top - parseFloat(top)) < 1 &&
-          backgroundColor !== 'rgba(0, 0, 0, 0)' &&
-          element.contains(document.elementFromPoint(point.x, point.y))
-        )
-      })
-    )
-    .toBe(true)
-  const top = (await toolbar.boundingBox())!.y
-  expect(top).toBe(safeAreaInset)
-
-  const visibleActions = ['Save', 'Undo', 'Redo', 'More workflow actions']
-  if (!isMobile) visibleActions.push('Visual editor', 'YAML')
+  const visibleActions = ['Save', 'More workflow actions']
+  if (!isMobile) visibleActions.push('Undo', 'Redo', 'Visual editor', 'YAML')
   for (const name of visibleActions) {
     await expect(toolbar.getByRole('button', { name, exact: true })).toBeInViewport()
   }
-  if (!isMobile) {
-    const inspector = page.getByRole('complementary', { name: 'Step configuration' })
-    const header = (await toolbar.boundingBox())!
-    // The panel sits pinned just under the toolbar while the long sequence scrolls.
-    await expect.poll(async () => (await inspector.boundingBox())!.y).toBe(header.y + header.height + 8)
-
-    const handles = sequence.getByRole('button', { name: 'Drag step' })
-    const from = (await handles.nth(10).boundingBox())!
-    const to = (await handles.nth(8).boundingBox())!
-    const x = from.x + from.width / 2
-    await page.mouse.move(x, from.y + from.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(x, to.y + to.height / 2, { steps: 12 })
-    const marker = sequence.locator('[data-step-drop-indicator]')
-    await expect(marker).toBeVisible()
-    await page.mouse.move(x, header.y + header.height / 2, { steps: 12 })
-    await expect(marker).toHaveCount(0)
-    await page.mouse.up()
-    await expect(toolbar.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled()
-  }
 })
 
-test('workflow inspector fits its content beside workflow inputs and the unboxed sequence', async ({ page }) => {
+test('the canvas fills the workspace and the inspector floats over it at its content height', async ({
+  page,
+  isMobile
+}) => {
+  test.skip(isMobile, 'The inspector opens as a sheet below 1280px.')
   await page.goto('/skeleton-contract-test?editor=workflow')
-  const sequence = page.getByRole('region', { name: 'Step sequence' })
-  await expect(sequence).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-  await expect(sequence).toHaveCSS('padding', '0px')
-  await expect(sequence).toHaveCSS('border-radius', '0px')
-  const inspector = page.getByRole('complementary', { name: 'Step configuration' })
+  const canvas = workflowCanvas(page)
+  const inspector = page.getByRole('region', { name: 'Step configuration' })
   for (const height of [720, 1000]) {
     await page.setViewportSize({ width: 1440, height })
-    const sequenceBox = (await sequence.boundingBox())!
+    await canvas.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true }).click()
+    const canvasBox = (await canvas.boundingBox())!
+    expect(canvasBox.x).toBe(0)
+    expect(canvasBox.width).toBe(1440)
+    expect(canvasBox.y + canvasBox.height).toBe(height)
     const inspectorBox = (await inspector.boundingBox())!
-    const inputsBox = (await page.getByRole('region', { name: 'Workflow inputs' }).boundingBox())!
-    expect(inputsBox.y).toBe(inspectorBox.y)
-    expect(inputsBox.y + inputsBox.height).toBeLessThanOrEqual(sequenceBox.y)
+    expect(inspectorBox.x + inspectorBox.width).toBeLessThanOrEqual(1440)
     // A short form gets a short panel instead of an empty, viewport-tall box.
     expect(inspectorBox.y + inspectorBox.height).toBeLessThan(height - 120)
   }
@@ -240,15 +208,15 @@ test('workflow inspector fits its content beside workflow inputs and the unboxed
 test('Delete and Backspace remove the selected workflow step outside text fields', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/skeleton-contract-test?editor=workflow')
-  const sequence = page.getByRole('region', { name: 'Step sequence' })
-  const wait = sequence.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true })
+  const canvas = workflowCanvas(page)
+  const wait = canvas.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true })
   await wait.click()
   await page.getByRole('spinbutton', { name: 'Duration (s)' }).press('Backspace')
   await expect(wait).toBeVisible()
 
   await wait.press('Delete')
   await expect(wait).toHaveCount(0)
-  const log = sequence.getByRole('button', { name: 'Edit step 2: Write to run log', exact: true })
+  const log = canvas.getByRole('button', { name: 'Edit step 2: Write to run log', exact: true })
   await expect(log).toBeFocused()
   await expect(log).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('Backspace')
@@ -280,6 +248,30 @@ test('workflow title can be renamed in place, canceled, and undone', async ({ pa
   await name.fill('Evening inventory check')
   await name.press('Tab')
   await expect(title).toHaveText('Evening inventory check')
+})
+
+test('a long workflow title truncates without wrapping the parent breadcrumb', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones fold the parent pages into a menu.')
+  for (const width of [1024, 1280, 1680]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/skeleton-contract-test?editor=workflow')
+    const title = page.getByRole('heading', { level: 1 }).getByRole('button')
+    await title.click()
+    await page
+      .getByRole('textbox', { name: 'Workflow name' })
+      .fill(`New workflow test ${'aha'.repeat(30)}j98ew7r89we7ur89weyh`)
+    await page.keyboard.press('Enter')
+    const parent = page.getByRole('navigation', { name: 'breadcrumb' }).getByRole('link', { name: 'Workflows' })
+    // One line of text: the link never breaks inside its name.
+    expect((await parent.boundingBox())!.height, `${width}`).toBeLessThanOrEqual(24)
+    const heading = page.getByRole('heading', { level: 1 })
+    // The title ends in an ellipsis instead of pushing the trail onto another line.
+    const truncated = await heading.evaluate(element =>
+      [element, ...element.querySelectorAll('*')].some(node => node.scrollWidth > node.clientWidth)
+    )
+    expect(truncated, `${width}`).toBe(true)
+    expect((await heading.boundingBox())!.height, `${width}`).toBeLessThanOrEqual(24)
+  }
 })
 
 test('workflow YAML fills the desktop workspace and validates edits in Monaco', async ({ page }) => {
@@ -317,14 +309,17 @@ test('mobile workflow keeps core actions visible and fits YAML above the dock', 
     await page.goto('/skeleton-contract-test?editor=workflow-shell')
     const toolbar = page.locator('[data-workflow-toolbar]')
     const more = toolbar.getByRole('button', { name: 'More workflow actions' })
-    const actionRow = (await more.boundingBox())!
-    for (const name of ['Undo', 'Redo']) {
-      const button = toolbar.getByRole('button', { name, exact: true })
+    // The canvas runs to the bottom of the screen, under the editor bar that replaces the bottom navigation.
+    const bar = page.getByRole('toolbar', { name: 'Workflow editor' })
+    for (const name of ['Add step', 'Undo', 'Redo', 'Fit']) {
+      const button = bar.getByRole('button', { name, exact: true })
       await expect(button).toBeInViewport({ ratio: 1 })
-      const box = (await button.boundingBox())!
-      expect(box.y).toBe(actionRow.y)
-      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(Math.round((await button.boundingBox())!.height)).toBeGreaterThanOrEqual(44)
     }
+    await expect(toolbar.getByRole('button', { name: 'Undo', exact: true })).toBeHidden()
+    expect((await workflowCanvas(page).boundingBox())!.y + (await workflowCanvas(page).boundingBox())!.height).toBe(
+      height
+    )
     const save = toolbar.getByRole('button', { name: 'Save', exact: true })
     await expect(save).toBeInViewport({ ratio: 1 })
     const saveBox = (await save.boundingBox())!
@@ -332,12 +327,13 @@ test('mobile workflow keeps core actions visible and fits YAML above the dock', 
     const gutter = width < 640 ? 16 : 24
     expect(saveBox.y + saveBox.height / 2).toBeCloseTo(heading.y + heading.height / 2)
     expect(saveBox.x + saveBox.width).toBe(width - gutter)
-    expect(saveBox.y).toBeLessThan(actionRow.y)
+    expect(saveBox.y).toBeLessThan((await more.boundingBox())!.y)
     await expect(toolbar.getByRole('group', { name: 'Editor mode' })).toBeHidden()
-    await expect(toolbar.getByRole('button', { name: 'Draft workflow from prompt' })).toBeHidden()
+    // The space the history buttons left holds the quick actions instead of the menu.
+    await expect(toolbar.getByRole('button', { name: 'Draft with AI' })).toBeVisible()
 
     await more.press('Enter')
-    await expect(page.getByRole('menuitem', { name: 'Draft with AI' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Draft with AI' })).toBeHidden()
     const visual = page.getByRole('menuitemradio', { name: 'Visual editor' })
     const yaml = page.getByRole('menuitemradio', { name: 'YAML' })
     await expect(visual).toBeChecked()
@@ -363,11 +359,11 @@ test('mobile workflow keeps core actions visible and fits YAML above the dock', 
     await more.click()
     await expect(yaml).toBeChecked()
     await visual.click()
-    await expect(page.getByRole('region', { name: 'Step sequence' })).toBeVisible()
+    await expect(workflowCanvas(page)).toBeVisible()
     await more.click()
     await expect(visual).toBeChecked()
     await visual.click()
-    await expect(page.getByRole('region', { name: 'Step sequence' })).toBeVisible()
+    await expect(workflowCanvas(page)).toBeVisible()
   }
 })
 
@@ -432,14 +428,14 @@ test('run history uses breadcrumbs and keeps filter chips compact and aligned', 
   }
 })
 
-test('step actions preserve selection, ordering and keyboard catalog choice', async ({ page }) => {
+test('step actions preserve selection, ordering and keyboard catalog choice', async ({ page, isMobile }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/skeleton-contract-test?editor=workflow')
   await page.getByRole('button', { name: 'Edit step 1: Device control', exact: true }).focus()
   await page.keyboard.press('Alt+ArrowDown')
   await expect(page.getByRole('button', { name: 'Edit step 1: Wait for a duration', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Edit step 2: Device control', exact: true }).click()
-  const inspector = page.getByRole('complementary', { name: 'Step configuration' })
+  const inspector = page.getByRole('region', { name: 'Step configuration' })
   const stepMenu = inspector.getByRole('button', { name: 'More step actions', exact: true })
   await expect(stepMenu).toBeVisible()
   await expect(inspector.getByRole('combobox', { name: 'Change action' })).toHaveCount(0)
@@ -458,20 +454,28 @@ test('step actions preserve selection, ordering and keyboard catalog choice', as
     'aria-pressed',
     'true'
   )
-  await page.getByRole('button', { name: 'Step menu', exact: true }).nth(1).click()
-  await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).click()
-  await expect(page.locator('[data-automation-step-item="true"] > .group')).toHaveCount(4)
-  await page.getByRole('button', { name: 'Step menu', exact: true }).nth(2).click()
-  await page.getByRole('menuitem', { name: 'Delete', exact: true }).click()
-  await expect(page.locator('[data-automation-step-item="true"] > .group')).toHaveCount(3)
+  // The selected step's card carries its actions where a pointer can hover; touch screens hide them.
+  if (!isMobile) {
+    const canvas = workflowCanvas(page)
+    const steps = canvas.locator('[data-step-select]')
+    const actions = canvas
+      .locator('.react-flow__node')
+      .filter({ has: page.locator('[data-step-select][aria-pressed="true"]') })
+      .getByRole('toolbar', { name: 'Step actions' })
+    await actions.getByRole('button', { name: 'Duplicate', exact: true }).click()
+    await expect(steps).toHaveCount(4)
+    await canvas.getByRole('button', { name: 'Edit step 3: Write to run log', exact: true }).click()
+    await actions.getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(steps).toHaveCount(3)
+  }
   await page.getByRole('button', { name: 'YAML', exact: true }).click()
   await expect(page.getByRole('button', { name: 'YAML', exact: true })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('adds a swipe from the grouped catalog and replaces it from the inspector menu', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=workflow')
-  await page.getByRole('button', { name: 'Add step', exact: true }).click()
-  const add = page.getByRole('dialog', { name: 'Add step' })
+  await workflowCanvas(page).getByRole('button', { name: 'Insert step before Write to run log', exact: true }).click()
+  const add = page.getByRole('dialog', { name: 'Insert step before Write to run log' })
   await expect(add.getByRole('group', { name: 'Touch & gestures' })).toBeVisible()
   const search = add.getByRole('combobox', { name: 'Search steps' })
   await expect(search).toBeFocused()
@@ -500,13 +504,13 @@ test('adds a swipe from the grouped catalog and replaces it from the inspector m
 test('uses the full inspector width and keeps step-specific options inline', async ({ page, isMobile }) => {
   await page.setViewportSize({ width: isMobile ? 390 : 1440, height: 900 })
   await page.goto('/skeleton-contract-test?editor=workflow')
-  await page.getByRole('button', { name: 'Add step', exact: true }).click()
-  const add = page.getByRole('dialog', { name: 'Add step' })
+  await workflowCanvas(page).getByRole('button', { name: 'Insert step before Write to run log', exact: true }).click()
+  const add = page.getByRole('dialog', { name: 'Insert step before Write to run log' })
   await add.getByRole('combobox', { name: 'Search steps' }).fill('android.launchPackage')
   await add.getByRole('option', { name: /^Launch app/ }).click()
   const inspector = isMobile
     ? page.getByRole('dialog', { name: 'Edit step' })
-    : page.getByRole('complementary', { name: 'Step configuration' })
+    : page.getByRole('region', { name: 'Step configuration' })
   const packageId = inspector.getByRole('textbox', { name: 'Android package ID' })
   const timeout = inspector.getByRole('spinbutton', { name: 'Timeout (s)' })
   const options = inspector.getByText('Launch timeout', { exact: true })
@@ -550,179 +554,6 @@ test('workflow history restores step moves and metadata edits', async ({ page })
   await expect(page.getByRole('heading', { name: 'Daily inventory check' })).toBeVisible()
   await moreActions.press('Control+y')
   await expect(page.getByRole('heading', { name: 'Revised workflow' })).toBeVisible()
-})
-
-test('workflow drag shows the current insertion gap and commits one undoable move', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Uses the desktop mouse.')
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/skeleton-contract-test?editor=workflow')
-  const sequence = page.getByRole('region', { name: 'Step sequence' })
-  const first = sequence.getByRole('button', { name: 'Drag step' }).first()
-  const from = (await first.boundingBox())!
-  const last = (await sequence.locator('[data-reorder-id]').last().boundingBox())!
-  const marker = sequence.locator('[data-step-drop-indicator]')
-
-  const start = async () => {
-    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 8)
-  }
-  await start()
-  await page.mouse.move(last.x + last.width / 2, last.y + 8, { steps: 10 })
-  await expect(marker).toBeVisible()
-  const firstGap = (await marker.boundingBox())!.y
-  await page.mouse.move(last.x + last.width / 2, last.y + last.height - 6)
-  await expect.poll(async () => (await marker.boundingBox())!.y).toBeGreaterThan(firstGap)
-  await page.mouse.move(last.x + last.width + 24, last.y + 14)
-  await expect(marker).toHaveCount(0)
-  await page.mouse.up()
-  const undo = page.getByRole('button', { name: 'Undo', exact: true })
-  await expect(undo).toBeDisabled()
-
-  await start()
-  await page.mouse.move(last.x + last.width / 2, last.y + last.height - 6, { steps: 10 })
-  await expect(marker).toBeVisible()
-  await page.mouse.up()
-  await expect(sequence.getByRole('button', { name: 'Edit step 3: Device control', exact: true })).toBeVisible()
-  await undo.click()
-  await expect(sequence.getByRole('button', { name: 'Edit step 1: Device control', exact: true })).toBeVisible()
-  await expect(undo).toBeDisabled()
-})
-
-test('a drag marks the affected workflow step until its reference is repaired', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Uses the desktop mouse.')
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/skeleton-contract-test?editor=workflow-references')
-  const sequence = page.getByRole('region', { name: 'Step sequence' })
-  await expect(sequence).toHaveAttribute('data-surface', 'plain')
-  const save = page.getByRole('button', { name: 'Save', exact: true })
-  await expect(save).toBeEnabled()
-  const wait = sequence.locator('[data-reorder-id="wait"]')
-  const from = (await wait.getByRole('button', { name: 'Drag step' }).boundingBox())!
-  const to = (await sequence.locator('[data-reorder-id="log"]').boundingBox())!
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height - 6, { steps: 12 })
-  await expect(sequence.locator('[data-step-drop-indicator]')).toBeVisible()
-  await page.mouse.up()
-
-  const editLog = sequence.getByRole('button', { name: 'Edit step 2: Write to run log' })
-  await expect(editLog).toHaveAccessibleDescription('Broken reference')
-  await expect(save).toBeDisabled()
-  const affectedStep = page.getByRole('button', { name: 'Write to run log (log)', exact: true })
-  await expect(async () => {
-    await affectedStep.click()
-    await expect(editLog).toHaveAttribute('aria-pressed', 'true', { timeout: 250 })
-  }).toPass({ timeout: 3000 })
-  const inspector = page.getByRole('complementary', { name: 'Step configuration' })
-  await expect(inspector.getByText('wait.summary', { exact: true })).toBeVisible()
-  await inspector.getByRole('button', { name: 'Remove output reference for Message' }).click()
-  await expect(editLog).not.toHaveAccessibleDescription('Broken reference')
-  await expect(save).toBeEnabled()
-  await expect(inspector.getByText('wait.summary', { exact: true })).toHaveCount(0)
-
-  await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(editLog).toHaveAccessibleDescription('Broken reference')
-  await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(page.getByText('1 step has broken references')).toHaveCount(0)
-  await expect(save).toBeEnabled()
-})
-
-test('moves a step into an empty branch and rejects dropping its block into that branch', async ({
-  page,
-  isMobile
-}) => {
-  test.skip(isMobile, 'Uses the desktop mouse.')
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/skeleton-contract-test?editor=workflow')
-  const sequence = page.getByRole('region', { name: 'Step sequence' })
-  await sequence.getByRole('button', { name: 'Add step', exact: true }).click()
-  await page.getByRole('option', { name: /^Condition/ }).click()
-  await expect(page.getByRole('dialog', { name: 'Add step' })).toHaveCount(0)
-  const lane = sequence.getByRole('group', { name: 'Otherwise', exact: true })
-  const elseBranch = lane.getByRole('button', { name: 'Add step', exact: true })
-  await expect(elseBranch).toBeVisible()
-  const marker = sequence.locator('[data-step-drop-indicator]')
-
-  const dragToElse = async (handle: ReturnType<typeof sequence.getByRole>) => {
-    await handle.scrollIntoViewIfNeeded()
-    const from = (await handle.boundingBox())!
-    const to = (await elseBranch.boundingBox())!
-    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 8)
-    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 })
-  }
-
-  const blockRow = sequence.locator('[data-reorder-id]').filter({
-    has: page.getByRole('button', { name: 'Edit step 4: Condition', exact: true })
-  })
-  await dragToElse(blockRow.getByRole('button', { name: 'Drag step' }))
-  await expect(marker).toHaveCount(0)
-  await page.mouse.up()
-  await expect(blockRow).toBeVisible()
-
-  await dragToElse(sequence.getByRole('button', { name: 'Drag step' }).first())
-  await expect(marker).toBeVisible()
-  await expect(lane.getByRole('button', { name: 'Drop step here' })).toBeVisible()
-  await page.mouse.up()
-  await expect(lane.getByRole('button', { name: 'Edit step 1: Device control' })).toBeVisible()
-  const undo = page.getByRole('button', { name: 'Undo', exact: true })
-  await undo.click()
-  await expect(elseBranch).toBeVisible()
-  await expect(sequence.getByRole('button', { name: 'Edit step 1: Device control', exact: true })).toBeVisible()
-})
-
-test('reorders workflow steps with a touch drag', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'Uses Chromium touch events.')
-  await page.goto('/skeleton-contract-test?editor=workflow')
-  const sequence = page.getByRole('region', { name: 'Step sequence' })
-  const from = (await sequence.getByRole('button', { name: 'Drag step' }).first().boundingBox())!
-  const to = (await sequence.locator('[data-reorder-id]').last().boundingBox())!
-  const x = Math.round(from.x + from.width / 2)
-  const start = Math.round(from.y + from.height / 2)
-  const end = Math.round(to.y + to.height - 6)
-  const session = await page.context().newCDPSession(page)
-  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: start }] })
-  for (let step = 1; step <= 12; step++) {
-    await session.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ x, y: Math.round(start + ((end - start) * step) / 12) }]
-    })
-  }
-  await expect(sequence.locator('[data-step-drop-indicator]')).toBeVisible()
-  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  await expect(sequence.getByRole('button', { name: 'Edit step 3: Device control', exact: true })).toBeVisible()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-})
-
-test('reorders workflow steps with the keyboard and cancels with Escape', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/skeleton-contract-test?editor=workflow')
-  const sequence = page.getByRole('region', { name: 'Step sequence' })
-  const handle = sequence.getByRole('button', { name: 'Drag step' }).first()
-  const marker = sequence.locator('[data-step-drop-indicator]')
-  const undo = page.getByRole('button', { name: 'Undo', exact: true })
-
-  const dragDown = async () => {
-    await page.keyboard.press('Space')
-    await expect(handle).toHaveAttribute('aria-pressed', 'true')
-    // The keyboard sensor registers its document listener after starting the drag.
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-    for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowDown')
-    await expect(marker).toBeVisible()
-  }
-
-  await handle.focus()
-  await dragDown()
-  await page.keyboard.press('Escape')
-  await expect(marker).toHaveCount(0)
-  await expect(undo).toBeDisabled()
-  await expect(handle).toBeFocused()
-
-  await dragDown()
-  await page.keyboard.press('Space')
-  await expect(sequence.getByRole('button', { name: 'Edit step 2: Device control', exact: true })).toBeVisible()
 })
 
 test('trigger setup groups searchable targets and schedule without nested cards', async ({ page }) => {
@@ -780,13 +611,13 @@ test('new workflow loader shares the current ready layout', async ({ page }) => 
       await expect(toolbar).toBeVisible()
       if (editor === 'workflow-create-loading') await expect(toolbar).toBeDisabled()
       await expect(page.getByRole('button', { name: 'More workflow actions' })).toBeVisible()
-      const sequence = page.getByRole('region', { name: 'Step sequence' })
-      await expect(sequence).toBeVisible()
-      boxes.push({ toolbar: (await toolbar.boundingBox())!, sequence: (await sequence.boundingBox())! })
+      const canvas = workflowCanvas(page)
+      await expect(canvas).toBeVisible()
+      boxes.push({ toolbar: (await toolbar.boundingBox())!, canvas: (await canvas.boundingBox())! })
       await expect(page.getByRole('navigation', { name: 'Workflow navigation' })).toHaveCount(0)
     }
     for (const key of ['x', 'y', 'width'] as const) {
-      for (const region of ['toolbar', 'sequence'] as const) {
+      for (const region of ['toolbar', 'canvas'] as const) {
         expect(
           Math.abs(boxes[0][region][key] - boxes[1][region][key]),
           `${width} ${region} ${key}`
@@ -800,14 +631,15 @@ test('new workflow loader shares the current ready layout', async ({ page }) => 
 test('condition and repeat blocks retain labeled controls and branch editing', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/skeleton-contract-test?editor=workflow')
-  const inspector = page.getByRole('complementary', { name: 'Step configuration' })
-  await page.getByRole('button', { name: 'Add step', exact: true }).last().click()
+  const inspector = page.getByRole('region', { name: 'Step configuration' })
+  await workflowCanvas(page).getByRole('button', { name: 'Insert step before Write to run log', exact: true }).click()
   await page.getByRole('option', { name: /^Condition/ }).click()
   await expect(inspector.getByRole('combobox', { name: 'Value', exact: true })).toBeVisible()
   await expect(inspector.getByRole('combobox', { name: 'Condition', exact: true })).toBeVisible()
   await inspector.getByRole('button', { name: 'Add AND rule', exact: true }).click()
   await expect(inspector.getByRole('combobox', { name: 'Condition', exact: true })).toHaveCount(2)
-  await page.getByRole('button', { name: 'Add step', exact: true }).last().click()
+  // The condition's branches push the later steps off screen: insert before it instead.
+  await workflowCanvas(page).getByRole('button', { name: 'Insert step before Condition', exact: true }).click()
   await page.getByRole('option', { name: /^Repeat/ }).click()
   await expect(inspector.getByRole('spinbutton', { name: 'Number of times', exact: true })).toBeVisible()
   await inspector.getByRole('combobox', { name: 'Mode', exact: true }).click()
@@ -819,7 +651,7 @@ test('condition and repeat blocks retain labeled controls and branch editing', a
 
 test('loading workflow does not capture global paste shortcuts', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=workflow-create-loading')
-  await expect(page.getByRole('heading', { name: 'Step sequence' })).toBeVisible()
+  await expect(workflowCanvas(page)).toBeVisible()
   const intercepted = await page.evaluate(() => {
     const clipboardData = new DataTransfer()
     clipboardData.setData(
@@ -839,8 +671,8 @@ test('loading workflow does not capture global paste shortcuts', async ({ page }
 
 test('a step can be inserted between two steps and lands where the dialog says', async ({ page, isMobile }) => {
   await page.goto('/skeleton-contract-test?editor=workflow')
-  const sequence = page.getByRole('region', { name: 'Step sequence' })
-  await sequence.getByRole('button', { name: 'Insert step before Wait for a duration', exact: true }).click()
+  const canvas = workflowCanvas(page)
+  await canvas.getByRole('button', { name: 'Insert step before Wait for a duration', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Insert step before Wait for a duration' })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Paste block before Wait for a duration' })).toBeVisible()
@@ -852,30 +684,16 @@ test('a step can be inserted between two steps and lands where the dialog says',
     await expect(page.getByRole('dialog', { name: 'Edit step' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
+    // The step the insert pushed down is now off screen, and off-screen steps are not drawn.
+    await page
+      .getByRole('toolbar', { name: 'Workflow editor' })
+      .getByRole('button', { name: 'Fit', exact: true })
+      .click()
   }
-  const inserted = sequence.getByRole('button', { name: 'Edit step 2: Write to run log', exact: true })
+  const inserted = canvas.getByRole('button', { name: 'Edit step 2: Write to run log', exact: true })
   await expect(inserted).toHaveAttribute('aria-pressed', 'true')
-  await expect(sequence.getByRole('button', { name: 'Edit step 3: Wait for a duration', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(sequence.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true })).toBeVisible()
-})
-
-test('the step sequence and step settings resize from the keyboard and keep their width', async ({
-  page,
-  isMobile
-}) => {
-  test.skip(isMobile, 'The panes stack below 1280px.')
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/skeleton-contract-test?editor=workflow')
-  const sequence = page.getByRole('region', { name: 'Step sequence' })
-  const resizer = page.getByRole('separator', { name: 'Resize step sequence and step settings' })
-  const before = (await sequence.boundingBox())!.width
-  await resizer.focus()
-  for (let index = 0; index < 5; index++) await page.keyboard.press('ArrowRight')
-  await expect(resizer).toHaveAttribute('aria-valuenow', '48')
-  await expect.poll(async () => (await sequence.boundingBox())!.width).toBeGreaterThan(before + 80)
-  await page.reload()
-  await expect(resizer).toHaveAttribute('aria-valuenow', '48')
-  await resizer.press('Enter')
-  await expect(resizer).toHaveAttribute('aria-valuenow', '38')
+  await expect(canvas.getByRole('button', { name: 'Edit step 3: Wait for a duration', exact: true })).toBeVisible()
+  // Phones undo from the editor bar that replaces the bottom navigation.
+  await page.getByRole('button', { name: 'Undo', exact: true }).filter({ visible: true }).click()
+  await expect(canvas.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true })).toBeVisible()
 })

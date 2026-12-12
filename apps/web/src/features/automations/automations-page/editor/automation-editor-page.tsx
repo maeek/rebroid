@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { IconPlayerPlay } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { Notice } from '@/components/ui/notice'
@@ -23,7 +25,7 @@ import {
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { UnsavedChangesDialog } from '@/shared/ui/unsaved-changes-dialog'
 import { RunWorkflowOnDevice } from '../shared/run-workflow-on-device'
-import { AutomationStepsList } from '../steps/list/automation-steps-list'
+import { WorkflowStepsEditor } from '../steps/canvas/workflow-steps-editor'
 import { WorkflowLastRunProvider } from '../steps/run-status/workflow-last-run'
 import { collectStepReferenceIssues } from '../steps/shared/automation-step-reference-issues'
 import { AutomationDetailsSection } from './automation-details-section'
@@ -48,6 +50,7 @@ import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
 import { WorkflowInputsProvider } from './workflow-input-settings'
 import { WorkflowStartSection } from './workflow-starts'
 import type { AutomationEditorPageProps } from './types'
+import type { WorkflowStartChip } from '../steps/canvas/workflow-canvas-model'
 import type { Automation } from '@/shared/contracts/automation'
 
 export function AutomationEditorPage({
@@ -82,17 +85,23 @@ export function AutomationEditorPage({
     () => collectStepReferenceIssues(form.steps, initialCommands, form.inputs),
     [form.steps, initialCommands, form.inputs]
   )
-  const {
-    openBlock,
-    openBlockKeys,
-    resetSelectionForSteps,
-    selectedStepKey,
-    setSelectedStepKey,
-    setYamlStepKey,
-    toggleBlock,
-    yamlStepKey
-  } = useAutomationEditorSelection(form.steps)
+  const { resetSelectionForSteps, selectedStepKey, setSelectedStepKey, setYamlStepKey, yamlStepKey } =
+    useAutomationEditorSelection(form.steps)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const startChips = useMemo<WorkflowStartChip[]>(
+    () =>
+      starts?.ok
+        ? [
+            ...starts.data.schedules.map(schedule => ({
+              kind: 'schedule' as const,
+              label: schedule.name,
+              paused: !schedule.enabled
+            })),
+            ...starts.data.endpoints.map(endpoint => ({ kind: 'webhook' as const, label: endpoint.name }))
+          ]
+        : [],
+    [starts]
+  )
   const [removal, setRemoval] = useState<{ keys: string[]; review: boolean } | null>(null)
   const [reviewRunOpen, setReviewRunOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -297,28 +306,47 @@ export function AutomationEditorPage({
     }
   }
 
+  // A saved workflow runs from here; a new one has to be saved first.
+  let runAction: ReactNode
+  if (canRun && automation) {
+    runAction = (
+      <RunWorkflowOnDevice
+        workflow={automation}
+        open={reviewRunOpen}
+        onOpenChange={open => {
+          if (open && hasUnsavedChanges) void save([], true)
+          else setReviewRunOpen(open)
+        }}
+        label={hasUnsavedChanges ? 'Save and review run' : 'Run now'}
+        disabled={busy || draft.switchingToVisual || (hasUnsavedChanges && !draft.canSave)}
+        onNavigate={navigation.requestNavigation}
+      />
+    )
+  } else if (canRun) {
+    runAction = (
+      <Button
+        type='button'
+        variant='secondary'
+        data-workflow-run-on-device=''
+        disabled
+      >
+        <IconPlayerPlay
+          aria-hidden
+          className='size-4'
+        />
+        Save to run
+      </Button>
+    )
+  }
+
   return (
     <>
       <WorkflowEditorWorkspace
         title={title}
         onRename={name => updateForm({ name })}
+        runAction={runAction}
         actions={
           <AutomationEditorActions
-            runAction={
-              canRun && automation ? (
-                <RunWorkflowOnDevice
-                  workflow={automation}
-                  open={reviewRunOpen}
-                  onOpenChange={open => {
-                    if (open && hasUnsavedChanges) void save([], true)
-                    else setReviewRunOpen(open)
-                  }}
-                  label={hasUnsavedChanges ? 'Save and review run' : 'Run now'}
-                  disabled={busy || draft.switchingToVisual || (hasUnsavedChanges && !draft.canSave)}
-                  onNavigate={navigation.requestNavigation}
-                />
-              ) : undefined
-            }
             details={
               <FieldChangesProvider
                 value={form}
@@ -391,7 +419,8 @@ export function AutomationEditorPage({
                 workflowId={automation?.id ?? form.id ?? ''}
                 initial={starts?.ok ? starts.data.latest : null}
               >
-                <AutomationStepsList
+                <WorkflowStepsEditor
+                  history={history}
                   header={
                     starts && automation ? (
                       <WorkflowStartSection
@@ -402,15 +431,13 @@ export function AutomationEditorPage({
                       />
                     ) : undefined
                   }
+                  startChips={startChips}
                   steps={form.steps}
                   referenceIssues={referenceIssues}
                   commands={initialCommands}
                   selectedStepKey={selectedStepKey}
-                  openBlockKeys={openBlockKeys}
                   yamlStepKey={yamlStepKey}
                   onSelectStep={setSelectedStepKey}
-                  onToggleBlock={toggleBlock}
-                  onOpenBlock={openBlock}
                   onYamlStepKeyChange={setYamlStepKey}
                   onChange={updateSteps}
                   onStepChange={updateStepAt}

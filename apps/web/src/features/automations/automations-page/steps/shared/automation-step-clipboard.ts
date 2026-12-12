@@ -3,6 +3,7 @@ import { rewriteAutomationStepReferences } from './automation-step-reference-rew
 import type {
   AutomationActionStepForm,
   AutomationConditionStepForm,
+  AutomationRefStepForm,
   AutomationRepeatStepForm,
   AutomationStepForm,
   AutomationSwitchCaseForm,
@@ -107,7 +108,19 @@ const parseStep = (value: unknown): AutomationStepForm | null => {
   if (value.kind === 'condition') return parseConditionStep(value)
   if (value.kind === 'switch') return parseSwitchStep(value)
   if (value.kind === 'repeat') return parseRepeatStep(value)
+  if (value.kind === 'ref') return parseRefStep(value)
   return null
+}
+
+const parseRefStep = (value: Record<string, unknown>): AutomationRefStepForm | null => {
+  if (typeof value.target !== 'string' || typeof value.maxJumps !== 'number') return null
+  return {
+    kind: 'ref',
+    clientKey: value.clientKey as string,
+    id: value.id as string,
+    target: value.target,
+    maxJumps: value.maxJumps
+  }
 }
 
 const parseActionStep = (value: Record<string, unknown>): AutomationActionStepForm | null => {

@@ -136,6 +136,20 @@ const stepSkeletonSuggestions = (
       range
     },
     {
+      label: 'Go back step',
+      kind: monaco.languages.CompletionItemKind.Snippet,
+      detail: 'Rebroid automation ref step: jump back to an earlier step',
+      insertText: [
+        '- id: ${1:go-back}',
+        `${childIndent}type: ref`,
+        `${childIndent}target: \${2:earlier-step-id}`,
+        `${childIndent}maxJumps: \${3:3}`
+      ].join('\n'),
+      insertTextRules: snippetInsertTextRules(monaco),
+      sortText: '2-ref-step',
+      range
+    },
+    {
       label: 'Switch step',
       kind: monaco.languages.CompletionItemKind.Snippet,
       detail: 'Rebroid automation switch step',

@@ -1,66 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { defaultConditionStep, defaultStep, type AutomationConditionStepForm } from '../../editor/builder-utils'
-import { moveStepByOffset, moveStepToList, otherStepIds, ROOT_STEP_LIST_ID } from './automation-step-tree'
+import { moveStepByOffset, otherStepIds, ROOT_STEP_LIST_ID } from './automation-step-tree'
 
 const conditionListId = (step: AutomationConditionStepForm, slot: 'then' | 'else') => `${step.clientKey}:${slot}`
 
-describe('automation step tree moves', () => {
-  it('moves steps into and out of block lists', () => {
-    const wake = defaultStep('android.viewerCommand', 1)
-    const condition = defaultConditionStep(2)
-    const initial = [wake, condition]
-
-    const movedIntoElse = moveStepToList(initial, wake.clientKey, conditionListId(condition, 'else'), 0)
-    const conditionAfterInsert = movedIntoElse[0] as AutomationConditionStepForm
-
-    expect(movedIntoElse).toHaveLength(1)
-    expect(conditionAfterInsert.elseSteps).toHaveLength(1)
-    expect(conditionAfterInsert.elseSteps[0]?.clientKey).toBe(wake.clientKey)
-
-    const movedOut = moveStepToList(movedIntoElse, wake.clientKey, ROOT_STEP_LIST_ID, 1)
-
-    expect(movedOut).toHaveLength(2)
-    expect(movedOut[1]?.clientKey).toBe(wake.clientKey)
-    expect((movedOut[0] as AutomationConditionStepForm).elseSteps).toHaveLength(0)
-  })
-
-  it('appends root steps into empty block lists', () => {
-    const wake = defaultStep('android.viewerCommand', 1, 'wake')
-    const condition = defaultConditionStep(2, 'condition')
-    const initial = [wake, condition]
-
-    const movedIntoElse = moveStepToList(initial, wake.clientKey, conditionListId(condition, 'else'), 0)
-    const conditionAfterInsert = movedIntoElse[0] as AutomationConditionStepForm
-
-    expect(conditionAfterInsert.elseSteps.map(step => step.clientKey)).toEqual([wake.clientKey])
-  })
-
-  it('moves child steps out to the root between existing root steps', () => {
-    const first = defaultStep('debug.log', 1, 'first')
-    const child = defaultStep('android.wait', 1, 'child')
-    const condition = { ...defaultConditionStep(2, 'condition'), thenSteps: [child] }
-    const last = defaultStep('android.viewerCommand', 3, 'last')
-    const initial = [first, condition, last]
-
-    const movedOut = moveStepToList(initial, child.clientKey, ROOT_STEP_LIST_ID, 2)
-    const conditionAfterMove = movedOut[1] as AutomationConditionStepForm
-
-    expect(movedOut.map(step => step.clientKey)).toEqual([
-      first.clientKey,
-      condition.clientKey,
-      child.clientKey,
-      last.clientKey
-    ])
-    expect(conditionAfterMove.thenSteps).toHaveLength(0)
-  })
-
-  it('does not move a block into its own descendants', () => {
-    const condition = defaultConditionStep(1)
-    const initial = [condition]
-
-    expect(moveStepToList(initial, condition.clientKey, conditionListId(condition, 'then'), 0)).toBe(initial)
-  })
-
+describe('moveStepByOffset', () => {
   it('moves steps up and down within a nested block list', () => {
     const condition = defaultConditionStep(1)
     const first = condition.thenSteps[0]
@@ -73,17 +17,32 @@ describe('automation step tree moves', () => {
     expect(conditionAfterMove.thenSteps.map(step => step.clientKey)).toEqual([second.clientKey, first.clientKey])
   })
 
-  it('reorders steps upward and downward within the same root list', () => {
+  it('swaps root steps with their neighbour', () => {
     const first = defaultStep('debug.log', 1, 'first')
     const second = defaultStep('android.wait', 2, 'second')
     const third = defaultStep('android.viewerCommand', 3, 'third')
     const initial = [first, second, third]
 
-    const movedDown = moveStepToList(initial, first.clientKey, ROOT_STEP_LIST_ID, 3)
-    const movedUp = moveStepToList(initial, third.clientKey, ROOT_STEP_LIST_ID, 0)
+    expect(moveStepByOffset(initial, ROOT_STEP_LIST_ID, first.clientKey, 1).map(step => step.clientKey)).toEqual([
+      'second',
+      'first',
+      'third'
+    ])
+    expect(moveStepByOffset(initial, ROOT_STEP_LIST_ID, third.clientKey, -1).map(step => step.clientKey)).toEqual([
+      'first',
+      'third',
+      'second'
+    ])
+  })
 
-    expect(movedDown.map(step => step.clientKey)).toEqual([second.clientKey, third.clientKey, first.clientKey])
-    expect(movedUp.map(step => step.clientKey)).toEqual([third.clientKey, first.clientKey, second.clientKey])
+  it('keeps steps at either end of a list, and steps named with the wrong list, where they are', () => {
+    const first = defaultStep('debug.log', 1, 'first')
+    const second = defaultStep('android.wait', 2, 'second')
+    const initial = [first, second]
+
+    expect(moveStepByOffset(initial, ROOT_STEP_LIST_ID, first.clientKey, -1)).toBe(initial)
+    expect(moveStepByOffset(initial, ROOT_STEP_LIST_ID, second.clientKey, 1)).toBe(initial)
+    expect(moveStepByOffset(initial, 'other:list', first.clientKey, 1)).toBe(initial)
   })
 })
 

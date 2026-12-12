@@ -19,6 +19,8 @@ export interface AutomationExecutionState {
   targetProfileMode: string | null;
   targetProfileName: string | null;
   outputsByStepId: Map<string, Record<string, unknown> | null>;
+  /** Jumps each ref step has made in this run. */
+  refJumps?: Map<string, number>;
 }
 
 export interface AutomationStepExecutionOptions {
@@ -31,4 +33,6 @@ export interface AutomationStepExecutionOptions {
 export interface AutomationStepExecutionResult {
   failed: boolean;
   stopped: boolean;
+  /** A ref step jumped: the list holding this step ID resumes there; others unwind. */
+  jumpTo?: string;
 }

@@ -1,10 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
 
-const controlTypes = new Set(['condition', 'switch', 'repeat']);
+const controlTypes = new Set(['condition', 'switch', 'repeat', 'ref']);
 
 export const isControlStepType = (
   value: unknown,
-): value is 'condition' | 'switch' | 'repeat' =>
+): value is 'condition' | 'switch' | 'repeat' | 'ref' =>
   typeof value === 'string' && controlTypes.has(value);
 
 export const stableStepId = (base: string, index: number) =>

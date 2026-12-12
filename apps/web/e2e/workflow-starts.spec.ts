@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { filterGrid } from './filter-grid'
+import type { Page } from '@playwright/test'
+
+/** How the workflow starts, its inputs and its last run open from the Start node on the canvas. */
+const openStart = (page: Page) =>
+  page
+    .getByRole('region', { name: 'Workflow canvas' })
+    .getByRole('button', { name: 'Edit how the workflow starts and its inputs' })
+    .click()
 
 test('manages a schedule and one webhook connection from the named workflow', async ({ page }, testInfo) => {
   await page.goto('/skeleton-contract-test?editor=workflow-starts')
@@ -12,12 +20,14 @@ test('manages a schedule and one webhook connection from the named workflow', as
     expect(more.y).toBe(run.y)
     expect(more.x - run.x - run.width).toBeCloseTo(8, 0)
   }
-  await expect(starts.getByRole('heading', { name: 'When it runs' })).toBeVisible()
-  const sequence = page.getByRole('region', { name: 'Step sequence' })
-  await expect(sequence.getByRole('status')).toContainText('Last run failed')
-  await expect(sequence.getByRole('link', { name: 'View run' })).toHaveAttribute('href', /run=morning-run/)
+  // Each step's card shows how it did in the last run.
   await expect(page.getByRole('img', { name: 'Last run: Failed in 30.0 s' })).toBeVisible()
   await expect(page.getByRole('img', { name: 'Last run: Passed in 420 ms' })).toBeVisible()
+  await openStart(page)
+  await expect(starts.getByRole('heading', { name: 'When it runs' })).toBeVisible()
+  const lastRun = page.getByRole('status').filter({ hasText: 'Last run failed' })
+  await expect(lastRun).toBeVisible()
+  await expect(lastRun.getByRole('link', { name: 'View run' })).toHaveAttribute('href', /run=morning-run/)
   await expect(starts.getByText('Release published', { exact: true })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('workflow-detail.png'), animations: 'disabled' })
   await starts.getByRole('button', { name: 'Edit schedule' }).click()
@@ -29,7 +39,7 @@ test('manages a schedule and one webhook connection from the named workflow', as
   await starts.getByRole('button', { name: 'Remove from this workflow' }).click()
   await expect(page.getByRole('dialog', { name: 'Remove from this workflow' })).toContainText('Daily inventory check')
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Remove from this workflow' })).toHaveCount(0)
   await starts.getByRole('button', { name: 'Add trigger' }).click()
   const chooser = page.getByRole('dialog', { name: 'Add trigger' })
   await chooser.getByRole('button', { name: /^Schedule/ }).click()
@@ -38,7 +48,7 @@ test('manages a schedule and one webhook connection from the named workflow', as
     page.getByRole('dialog', { name: 'New schedule' }).getByRole('combobox', { name: /Workflow/ })
   ).toHaveCount(0)
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Remove from this workflow' })).toHaveCount(0)
   await starts.getByRole('button', { name: 'Add trigger' }).click()
   await chooser.getByRole('button', { name: /^Incoming webhook/ }).click()
   // The same dialog continues with the webhook form; nothing stacks on top of it.
@@ -94,12 +104,13 @@ test('shows an illustration and a single next action in each empty workflow coll
 
 test('keeps empty trigger and run summaries alongside the editable workflow', async ({ page }, testInfo) => {
   await page.goto('/skeleton-contract-test?editor=workflow-starts-empty')
+  await expect(page.getByRole('region', { name: 'Workflow canvas' })).toBeVisible()
+  await openStart(page)
   const activity = page.getByRole('region', { name: 'When it runs' })
   await expect(page.getByText(/^Last run/)).toHaveCount(0)
   await expect(activity.getByText('Add a schedule or webhook to start this workflow automatically.')).toBeVisible()
   await expect(activity.getByRole('link', { name: 'Run history' })).toHaveCount(0)
   await expect(activity.locator('img')).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Step sequence' })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('workflow-empty-detail.png'), animations: 'disabled' })
   await activity.getByRole('button', { name: 'Add trigger' }).click()
   await page

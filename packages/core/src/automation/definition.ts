@@ -124,11 +124,71 @@ export interface AutomationRepeatStep {
   steps: AutomationDefinitionStep[];
 }
 
+/**
+ * Jumps back to an earlier step, which makes a loop. The target is a step before this one in its own list, or an
+ * enclosing block or a step before it. After maxJumps jumps in a run, the step falls through to the next step.
+ */
+export interface AutomationRefStep {
+  id: string;
+  type: "ref";
+  target: string;
+  maxJumps: number;
+}
+
+export const AUTOMATION_REF_MAX_JUMPS = 1000;
+
 export type AutomationDefinitionStep =
   | AutomationActionStep
   | AutomationConditionStep
   | AutomationSwitchStep
-  | AutomationRepeatStep;
+  | AutomationRepeatStep
+  | AutomationRefStep;
+
+type StepTreeNode = {
+  id: string;
+  children: readonly (readonly StepTreeNode[])[];
+};
+
+/**
+ * The step IDs each step may jump back to: earlier steps in its own list, and every enclosing block with the
+ * steps before it. Works on any step tree, so editors can check a connection before writing it.
+ */
+export const automationJumpTargets = (
+  steps: readonly StepTreeNode[],
+): Map<string, Set<string>> => {
+  const targets = new Map<string, Set<string>>();
+  const visitList = (
+    list: readonly StepTreeNode[],
+    inherited: ReadonlySet<string>,
+  ) => {
+    const available = new Set(inherited);
+    for (const step of list) {
+      targets.set(step.id, new Set(available));
+      available.add(step.id);
+      for (const branch of step.children) visitList(branch, available);
+    }
+  };
+  visitList(steps, new Set());
+  return targets;
+};
+
+const definitionStepChildren = (
+  step: AutomationDefinitionStep,
+): AutomationDefinitionStep[][] => {
+  if ("uses" in step || step.type === "ref") return [];
+  if (step.type === "condition") return [step.then, step.else ?? []];
+  if (step.type === "switch")
+    return [...step.cases.map((item) => item.steps), step.default ?? []];
+  return [step.steps];
+};
+
+export const toStepTree = (
+  steps: readonly AutomationDefinitionStep[],
+): StepTreeNode[] =>
+  steps.map((step) => ({
+    id: step.id,
+    children: definitionStepChildren(step).map(toStepTree),
+  }));
 
 export const visitAutomationSteps = (
   steps: readonly AutomationDefinitionStep[],
@@ -136,7 +196,7 @@ export const visitAutomationSteps = (
 ): void => {
   for (const step of steps) {
     visit(step);
-    if ("uses" in step) continue;
+    if ("uses" in step || step.type === "ref") continue;
     if (step.type === "condition") {
       visitAutomationSteps(step.then, visit);
       if (step.else) visitAutomationSteps(step.else, visit);

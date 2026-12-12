@@ -73,7 +73,7 @@ test('edits step YAML in Monaco once it loads', async ({ page, isMobile }) => {
     const step = page.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true })
     const inspector = isMobile
       ? page.getByRole('dialog', { name: 'Edit step', exact: true })
-      : page.getByRole('complementary', { name: 'Step configuration', exact: true })
+      : page.getByRole('region', { name: 'Step configuration', exact: true })
     await expect(async () => {
       if (!isMobile || !(await inspector.isVisible())) await step.click()
       await expect(inspector.getByRole('heading', { name: 'Wait for a duration', exact: true })).toBeVisible({

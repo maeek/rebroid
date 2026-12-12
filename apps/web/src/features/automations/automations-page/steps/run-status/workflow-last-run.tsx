@@ -116,8 +116,6 @@ function LastRunValue({
   return <LastRunContext.Provider value={value}>{children}</LastRunContext.Provider>
 }
 
-export const useHasWorkflowLastRun = () => Boolean(useContext(LastRunContext))
-
 /** The latest run's outcome for one step, in a slot that keeps its width while results arrive. */
 export function StepLastRunStatus({ stepId }: { stepId: string }) {
   const state = useContext(LastRunContext)
@@ -190,5 +188,37 @@ export function WorkflowLastRunSummary() {
       />
       <ResourceLink href={workflowTraceHref(workflowId, run.id)}>View run</ResourceLink>
     </span>
+  )
+}
+
+/** The latest run's result for one step, for the inspector's Last run tab. */
+export function StepLastRunDetails({ stepId }: { stepId: string }) {
+  const state = useContext(LastRunContext)
+  if (!state) return <p className='text-sm text-foreground-muted'>This workflow hasn’t run yet.</p>
+  const outcome = state.steps.get(stepId.trim())
+  const { run, workflowId } = state
+  return (
+    <div className='grid gap-3 text-sm'>
+      {outcome ? (
+        <dl className='grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2'>
+          <dt className='text-foreground-muted'>Result</dt>
+          <dd className={cn('font-medium', outcome.status === 'failed' && 'text-danger')}>
+            {stepText[outcome.status]}
+          </dd>
+          <dt className='text-foreground-muted'>Duration</dt>
+          <dd className='tabular-nums'>{outcome.durationMs === null ? '—' : formatStepDuration(outcome.durationMs)}</dd>
+          <dt className='text-foreground-muted'>Run</dt>
+          <dd>
+            <DateTimeValue
+              compact
+              value={run.createdAt}
+            />
+          </dd>
+        </dl>
+      ) : (
+        <p className='text-foreground-muted'>This step didn’t run in the latest run.</p>
+      )}
+      <ResourceLink href={workflowTraceHref(workflowId, run.id)}>View run</ResourceLink>
+    </div>
   )
 }

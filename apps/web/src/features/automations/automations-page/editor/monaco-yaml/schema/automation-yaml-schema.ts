@@ -293,6 +293,17 @@ export const buildAutomationYamlSchema = (commands: AutomationCommand[]): JsonSc
                 additionalProperties: false
               }
             ]
+          },
+          {
+            type: 'object',
+            required: ['type', 'target', 'maxJumps'],
+            properties: {
+              id: { type: 'string' },
+              type: { enum: ['ref'] },
+              target: { type: 'string', minLength: 1 },
+              maxJumps: { type: 'integer', minimum: 1, maximum: 1000 }
+            },
+            additionalProperties: false
           }
         ]
       }

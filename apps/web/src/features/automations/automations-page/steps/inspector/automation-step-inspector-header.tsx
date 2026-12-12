@@ -1,12 +1,12 @@
 'use client'
 
 import { useContext, type ReactNode } from 'react'
-import { IconFileCode, IconRoute, IconX } from '@tabler/icons-react'
+import { IconFileCode, IconX } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { FormLoadingContext } from '@/components/ui/form-loading-boundary'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { AutomationCommandIcon } from '../catalog/automation-command-catalog'
+import { AutomationStepIcon } from '../catalog/automation-command-catalog'
 import { stepTitle } from '../shared/automation-step-utils'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
@@ -36,14 +36,10 @@ export function AutomationStepInspectorHeader({
             loading ? 'text-foreground-muted' : 'text-primary'
           )}
         >
-          {step.kind === 'action' ? (
-            <AutomationCommandIcon
-              uses={step.uses}
-              className='size-5'
-            />
-          ) : (
-            <IconRoute className='size-5' />
-          )}
+          <AutomationStepIcon
+            step={step}
+            className='size-5'
+          />
         </span>
         <div className='min-w-0'>
           <div className='flex min-w-0 flex-wrap items-center gap-2'>

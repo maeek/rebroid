@@ -135,6 +135,9 @@
   --surface-menu: var(--palette-neutral-0);
   --surface-dialog: var(--palette-neutral-100);
   --surface-navigation: var(--palette-neutral-50);
+  /* The workflow canvas sits a step below the chrome, so panels and steps read as lifted off it. */
+  --surface-canvas: 220 10% 92%;
+  --canvas-dot: 220 8% 72%;
   --surface-border: var(--palette-neutral-200);
   --primary: 154 68% 28%;
   --primary-foreground: var(--palette-neutral-0);
@@ -197,6 +200,8 @@
   --surface-menu: 0 0% 0%;
   --surface-dialog: var(--palette-neutral-50);
   --surface-navigation: var(--palette-neutral-90);
+  --surface-canvas: 220 10% 7%;
+  --canvas-dot: 220 8% 24%;
   --surface-border: var(--palette-neutral-300);
   --primary: 154 70% 52%;
   --primary-foreground: var(--palette-navy-950);
@@ -260,6 +265,8 @@
   --surface-menu: var(--palette-neutral-10);
   --surface-dialog: var(--palette-neutral-50);
   --surface-navigation: var(--palette-neutral-25);
+  --surface-canvas: var(--palette-neutral-10);
+  --canvas-dot: 220 6% 17%;
   --surface-border: var(--palette-neutral-180);
   --primary: 154 70% 54%;
   --primary-foreground: var(--palette-navy-950);
@@ -482,6 +489,7 @@
   --color-surface-menu: hsl(var(--surface-menu));
   --color-surface-dialog: hsl(var(--surface-dialog));
   --color-surface-navigation: hsl(var(--surface-navigation));
+  --color-surface-canvas: hsl(var(--surface-canvas));
   --color-surface-border: hsl(var(--surface-border));
   --color-primary: hsl(var(--primary));
   --color-primary-foreground: hsl(var(--primary-foreground));

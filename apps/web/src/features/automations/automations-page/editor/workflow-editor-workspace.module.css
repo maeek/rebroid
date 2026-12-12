@@ -63,7 +63,8 @@
     grid-column: 4;
   }
 
-  .historyControls {
+  .historyControls,
+  .toolbar [data-workflow-quick-actions] {
     grid-area: 2 / 1;
   }
 
@@ -74,5 +75,33 @@
 
   .workspace {
     --workflow-toolbar-top: var(--workflow-workspace-top);
+  }
+}
+
+/* Over the canvas every control on the right is as tall as the breadcrumb and history bars on the left. */
+@media (width >= 80rem) {
+  .floatingControls {
+    --page-header-control-visual-size: 2.75rem;
+  }
+
+  .floatingControls [data-workflow-save] {
+    height: 2.75rem;
+    border-radius: 9999px;
+    padding-inline: 1.125rem;
+  }
+
+  .floatingControls [data-workflow-more] {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 9999px;
+  }
+}
+
+@media (width >= 80rem) {
+  .floatingRun [data-workflow-run-on-device] {
+    height: 2.75rem;
+    border-radius: 9999px;
+    padding-inline: 1rem;
+    background: var(--color-surface-navigation);
   }
 }

@@ -3,7 +3,10 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import {
   AUTOMATION_API_VERSION,
   AUTOMATION_KIND,
+  AUTOMATION_REF_MAX_JUMPS,
   AutomationDefinition,
+  automationJumpTargets,
+  toStepTree,
   AutomationCommandOutputMetadata,
   forkAutomationStepScope,
   visitAutomationSteps,
@@ -71,6 +74,7 @@ export class AutomationDefinitionNormalizerService {
       new Map(),
     );
 
+    this.validateJumpTargets(steps);
     const inputs = workflowInputDeclarations(spec.inputs);
     visitAutomationSteps(steps, (step) => {
       if (!('uses' in step)) return;
@@ -183,6 +187,10 @@ export class AutomationDefinitionNormalizerService {
         seenIds,
         availableStepOutputs,
       );
+    }
+
+    if (type === 'ref') {
+      return this.normalizeRefStep(rawStep, id);
     }
 
     if (typeof rawStep.uses !== 'string' || !rawStep.uses.trim()) {
@@ -347,6 +355,40 @@ export class AutomationDefinitionNormalizerService {
         availableStepOutputs,
       ),
     };
+  }
+
+  private normalizeRefStep(rawStep: Record<string, unknown>, id: string) {
+    if (typeof rawStep.target !== 'string' || !rawStep.target.trim()) {
+      throw new BadRequestException(`Step "${id}" must define target.`);
+    }
+    const maxJumps = normalizePositiveInteger(
+      rawStep.maxJumps,
+      `Step "${id}" maxJumps`,
+    );
+    if (maxJumps > AUTOMATION_REF_MAX_JUMPS) {
+      throw new BadRequestException(
+        `Step "${id}" maxJumps must be ${AUTOMATION_REF_MAX_JUMPS} or fewer.`,
+      );
+    }
+    return {
+      id,
+      type: 'ref' as const,
+      target: rawStep.target.trim(),
+      maxJumps,
+    };
+  }
+
+  /** A ref may only jump back, so every loop it makes is bounded and step outputs stay in scope. */
+  private validateJumpTargets(steps: AutomationDefinitionStep[]) {
+    const targets = automationJumpTargets(toStepTree(steps));
+    visitAutomationSteps(steps, (step) => {
+      if ('uses' in step || step.type !== 'ref') return;
+      if (!targets.get(step.id)?.has(step.target)) {
+        throw new BadRequestException(
+          `Step "${step.id}" target must be an earlier step in its list or an enclosing block.`,
+        );
+      }
+    });
   }
 
   private normalizeActionStep(

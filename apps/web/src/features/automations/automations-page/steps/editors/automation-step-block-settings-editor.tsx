@@ -4,10 +4,12 @@ import { IconPlus, IconTrash } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   type AutomationConditionStepForm,
+  type AutomationRefStepForm,
   type AutomationRepeatStepForm,
   type AutomationStepForm,
   type AutomationSwitchCaseForm,
@@ -28,12 +30,24 @@ const createCase = (value: unknown): AutomationSwitchCaseForm => ({
 export function AutomationStepBlockSettingsEditor({
   step,
   stepOptions,
+  jumpTargets,
   onChange
 }: {
   step: Exclude<AutomationStepForm, { kind: 'action' }>
   stepOptions: AutomationStepReferenceOption[]
+  /** Steps a ref may jump back to, by saved ID. */
+  jumpTargets?: Array<{ id: string; title: string }>
   onChange: (step: AutomationStepForm) => void
 }) {
+  if (step.kind === 'ref') {
+    return (
+      <RefStepSettings
+        step={step}
+        targets={jumpTargets ?? []}
+        onChange={onChange}
+      />
+    )
+  }
   if (step.kind === 'condition') {
     return (
       <ConditionBlockSettings
@@ -220,6 +234,59 @@ function RepeatBlockSettings({
           onChange={maxIterations => onChange({ ...step, maxIterations })}
         />
       ) : null}
+    </div>
+  )
+}
+
+function RefStepSettings({
+  step,
+  targets,
+  onChange
+}: {
+  step: AutomationRefStepForm
+  targets: Array<{ id: string; title: string }>
+  onChange: (step: AutomationStepForm) => void
+}) {
+  const valid = targets.some(target => target.id === step.target)
+  return (
+    <div className='grid gap-5'>
+      {valid ? null : (
+        <Notice
+          tone='warning'
+          title='Choose where to go back to'
+          description='A ref can only jump to an earlier step in its list, or to a block that contains it.'
+        />
+      )}
+      <FormField
+        label='Go back to'
+        layout='vertical'
+      >
+        <Select
+          value={valid ? step.target : ''}
+          onValueChange={target => onChange({ ...step, target })}
+        >
+          <SelectTrigger className='w-full'>
+            <SelectValue placeholder='Choose a step' />
+          </SelectTrigger>
+          <SelectContent>
+            {targets.map(target => (
+              <SelectItem
+                key={target.id}
+                value={target.id}
+              >
+                {target.title} ({target.id})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FormField>
+      <NumberField
+        id={`${step.clientKey}-max-jumps`}
+        label='Maximum jumps'
+        description='Counted across the whole run. Once spent, the workflow continues with the next step.'
+        value={step.maxJumps}
+        onChange={maxJumps => onChange({ ...step, maxJumps })}
+      />
     </div>
   )
 }
