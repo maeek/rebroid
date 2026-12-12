@@ -136,7 +136,7 @@ test('platform subpage loaders retain their own destination and chrome', async (
     ['services-all-loading', 'System health', 'Connection'],
     ['features-loading', 'Feature management', 'OCR perception'],
     ['ai-list-loading', 'AI', 'Providers'],
-    ['display-sessions-loading', 'Managed display service', 'Managed display connection'],
+    ['display-sessions-loading', 'Display service', 'Managed display connection'],
     ['resources-loading', 'System health', 'Docker storage']
   ] as const
   const errors: string[] = []

@@ -136,7 +136,7 @@ test('personal preferences apply immediately or have their own save action', asy
   await expect(page.getByRole('region', { name: 'Multi-factor authentication' })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Change password' })).toHaveCount(0)
   await expect(page.getByRole('spinbutton', { name: 'List refresh interval' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Console defaults' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Viewer defaults' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0)
 })
 
@@ -169,13 +169,13 @@ test('preferences use a consistent form column gap and stack fields on narrow sc
 
 test('shared defaults show a save bar only when changed and confirm restore', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=console-defaults')
-  await expect(page.getByRole('heading', { level: 1, name: 'Console defaults' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Viewer defaults' })).toBeVisible()
   const saveBar = page.getByRole('region', { name: 'Unsaved changes' })
   await expect(saveBar).toHaveCount(0)
   await page.getByRole('spinbutton', { name: 'List refresh interval' }).fill('12')
   await expect(saveBar.getByRole('button', { name: 'Save changes' })).toBeEnabled()
   await page.getByRole('button', { name: 'Restore defaults…' }).click()
-  const confirmation = page.getByRole('dialog', { name: 'Restore console defaults?' })
+  const confirmation = page.getByRole('dialog', { name: 'Restore viewer defaults?' })
   await expect(confirmation).toContainText('for everyone')
   await confirmation.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByRole('spinbutton', { name: 'List refresh interval' })).toHaveValue('12')

@@ -131,7 +131,7 @@ test('phone settings show the title once with Save in the breadcrumb row', async
       ['security', 'Security'],
       ['features', 'Feature management'],
       ['activity', 'Audit log'],
-      ['console-defaults', 'Console defaults'],
+      ['console-defaults', 'Viewer defaults'],
       ['ai-connection', 'Local model server', 'Save'],
       ['ai-models-loading&view=connection', 'AI provider', 'Save'],
       ['group', 'Operators', 'Save Group'],

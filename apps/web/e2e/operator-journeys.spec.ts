@@ -744,10 +744,10 @@ test('Casting shows connection details and links to the Docker Logs tab', async 
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/skeleton-contract-test?editor=display-sessions')
-    const heading = page.getByRole('heading', { level: 1, name: 'Managed display service', exact: true })
+    const heading = page.getByRole('heading', { level: 1, name: 'Display service', exact: true })
     await expect(heading).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'breadcrumb' }).locator('[aria-current="page"]')).toHaveText(
-      'Managed display service'
+      'Display service'
     )
 
     const status = page.locator('header').filter({ has: heading }).getByRole('status')

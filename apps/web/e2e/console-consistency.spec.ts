@@ -127,7 +127,7 @@ test('the mobile navigation drawer follows a touch drag and dismisses', async ({
   await expect(drawer).toBeHidden()
   await expect(more).toBeFocused()
   await more.tap()
-  await drawer.getByRole('button', { name: 'Expand Platform settings menu' }).click()
+  await drawer.getByRole('button', { name: 'Expand Server menu' }).click()
   const lastLink = drawer.getByRole('link', { name: 'Maintenance tasks' })
   await lastLink.scrollIntoViewIfNeeded()
   await expect(lastLink).toBeInViewport()
@@ -345,7 +345,7 @@ test('resource titles wrap and the expanded sidebar remains scrollable to its la
     await expect(page.getByRole('button', { name: 'Remove', exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     if (width >= 1024) {
-      for (const group of ['Device infrastructure', 'Platform settings', 'Review and audit']) {
+      for (const group of ['Server', 'Device settings', 'Features & integrations', 'Review and audit']) {
         await page.getByRole('button', { name: `Expand ${group} menu` }).click()
       }
       const toggle = page.getByRole('button', { name: 'Collapse sidebar', exact: true })
@@ -363,19 +363,13 @@ test('resource titles wrap and the expanded sidebar remains scrollable to its la
         'href',
         '/platform/features'
       )
-      await expect(page.getByRole('link', { name: 'Docker overview' })).toHaveAttribute('href', '/runtime/docker')
-      await expect(page.getByRole('link', { name: 'Managed display service' })).toHaveAttribute(
-        'href',
-        '/platform/casting'
-      )
+      await expect(page.getByRole('link', { name: 'Docker', exact: true })).toHaveAttribute('href', '/runtime/docker')
+      await expect(page.getByRole('link', { name: 'Display service' })).toHaveAttribute('href', '/platform/casting')
     } else {
       await page.getByRole('button', { name: 'More', exact: true }).click()
       const drawer = page.getByRole('dialog', { name: 'Navigation' })
-      await drawer.getByRole('button', { name: 'Expand Device infrastructure menu' }).click()
-      await expect(drawer.getByRole('link', { name: 'Managed display service' })).toHaveAttribute(
-        'href',
-        '/platform/casting'
-      )
+      await drawer.getByRole('button', { name: 'Expand Device settings menu' }).click()
+      await expect(drawer.getByRole('link', { name: 'Display service' })).toHaveAttribute('href', '/platform/casting')
       await page.keyboard.press('Escape')
       await expect(drawer).toBeHidden()
     }
@@ -406,24 +400,31 @@ test('the account menu clears the sidebar rail', async ({ page }) => {
   await expect(railAccount).toBeFocused()
 })
 
-test('system health links directly to the service inventory in both navigation layouts', async ({ page }) => {
+test('system health sits in the Server group in every navigation layout', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/skeleton-contract-test?editor=console-shell')
   const sidebar = page.getByRole('complementary', { name: 'Primary navigation' })
+  const server = sidebar.getByRole('button', { name: 'Expand Server menu' })
+  await expect(server).toHaveAccessibleDescription('Checking')
+  await server.click()
   const health = sidebar.getByRole('link', { name: 'System health' })
   await expect(health).toHaveAttribute('href', '/platform/services')
   await expect(health).toHaveAccessibleDescription('Checking')
+  await sidebar.getByRole('button', { name: 'Collapse Server menu' }).click()
   await sidebar.getByRole('button', { name: 'Collapse sidebar' }).click()
-  const system = sidebar.getByRole('link', { name: 'System health', exact: true })
-  await expect(system).toHaveAttribute('href', '/platform/services')
-  await expect(system).toHaveAccessibleDescription('Checking')
-  await system.focus()
-  await expect(system).toBeFocused()
+  const rail = sidebar.getByRole('button', { name: 'Server', exact: true })
+  await expect(rail).toHaveAccessibleDescription(/Checking/)
+  await rail.press('Enter')
+  await expect(page.getByRole('menu').getByRole('menuitem', { name: 'System health' })).toHaveAttribute(
+    'href',
+    '/platform/services'
+  )
+  await page.keyboard.press('Escape')
   await page.setViewportSize({ width: 390, height: 800 })
   await page.getByRole('button', { name: 'More', exact: true }).click()
-  await expect(page.getByRole('dialog').getByRole('link', { name: 'System health' })).toHaveAccessibleDescription(
-    'Checking'
-  )
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: 'Expand Server menu' })
+  ).toHaveAccessibleDescription('Checking')
 })
 
 test('desktop sidebar collapses to a navigable icon rail and persists', async ({ page }) => {
@@ -546,10 +547,10 @@ test('desktop sidebar collapses to a navigable icon rail and persists', async ({
     await expect(group).toHaveAttribute('aria-label', 'Users & groups')
     await expect(group).toHaveCSS('animation-name', 'none')
     const flyout = await group.elementHandle()
-    await sidebar.getByRole('button', { name: 'Device infrastructure', exact: true }).hover()
-    await expect(group).toHaveAttribute('aria-label', 'Device infrastructure')
-    expect(await flyout.getAttribute('aria-label')).toBe('Device infrastructure')
-    await expect(group.getByRole('menuitem', { name: 'Docker overview', exact: true })).toHaveAttribute(
+    await sidebar.getByRole('button', { name: 'Server', exact: true }).hover()
+    await expect(group).toHaveAttribute('aria-label', 'Server')
+    expect(await flyout.getAttribute('aria-label')).toBe('Server')
+    await expect(group.getByRole('menuitem', { name: 'Docker', exact: true })).toHaveAttribute(
       'href',
       '/runtime/docker'
     )
