@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { useUnsavedNavigation } from '@/hooks/use-unsaved-navigation'
 import { AutomationEditorActions } from './automation-editor-actions'
 
-vi.mock('@/hooks/use-desktop-viewport', () => ({ useDesktopViewport: () => true }))
+vi.mock(import('@/hooks/use-desktop-viewport'), async importOriginal => ({
+  ...(await importOriginal()),
+  useDesktopViewport: () => true
+}))
 
 const push = vi.fn()
 const noop = () => undefined

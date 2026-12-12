@@ -16,7 +16,7 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 type FixtureRow = {
   id: string
@@ -37,7 +37,7 @@ const rows: FixtureRow[] = Array.from({ length: 20 }, (_, index) => ({
 export const SkeletonContractFixture = ({ Charts }: { Charts: ComponentType<{ loading: boolean }> }) => {
   const [loading, setLoading] = useState(true)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
-  const columns = useMemo<ColumnDef<FixtureRow>[]>(
+  const columns = useMemo<DataGridColumnDef<FixtureRow>[]>(
     () => [
       {
         id: 'name',

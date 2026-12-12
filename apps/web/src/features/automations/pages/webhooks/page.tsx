@@ -17,10 +17,10 @@ import { useWebhookActions } from './use-webhook-actions'
 import { webhookHref } from './webhook-href'
 import { useWebhookStatusTime, webhookStatus } from './webhook-status'
 import type { WebhookEndpointSummary } from '@/shared/contracts/webhooks'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
-const webhookColumns = (now: number): ColumnDef<WebhookEndpointSummary>[] => [
+const webhookColumns = (now: number): DataGridColumnDef<WebhookEndpointSummary>[] => [
   {
     accessorKey: 'name',
     header: 'Webhook',

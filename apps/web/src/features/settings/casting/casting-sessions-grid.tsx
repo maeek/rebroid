@@ -4,7 +4,7 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import { formatTimestamp, sessionOwnerId } from './casting-sidecar-utils'
 import type { CastingApplication } from './casting-sidecar-utils'
 import type { DisplaySidecarSession } from '@/shared/contracts/diagnostics'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 export const createCastingSessionColumns = ({
@@ -13,7 +13,7 @@ export const createCastingSessionColumns = ({
 }: {
   appsById: Map<string, CastingApplication>
   ownerNames: Map<string, string>
-}): ColumnDef<DisplaySidecarSession>[] => [
+}): DataGridColumnDef<DisplaySidecarSession>[] => [
   {
     id: 'application',
     accessorFn: session => session.applicationId ?? '',

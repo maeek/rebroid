@@ -7,15 +7,16 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { PlatformResourceScopeFilter } from './platform-resource-scope-filter'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import type { RowData } from '@tanstack/react-table'
 
-export const RuntimeInventoryLoadingSection = <TData,>({
+export const RuntimeInventoryLoadingSection = <TData extends RowData>({
   actionLabels,
   columns,
   searchPlaceholder
 }: {
   actionLabels: string[]
-  columns: ColumnDef<TData>[]
+  columns: DataGridColumnDef<TData>[]
   searchPlaceholder: string
 }) => {
   const params = useSearchParams()

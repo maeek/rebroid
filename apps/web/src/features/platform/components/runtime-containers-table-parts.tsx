@@ -8,7 +8,7 @@ import { ApplicationReference } from '@/shared/ui/application-reference'
 import { DataGridId, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformContainer } from '@/shared/contracts/platform'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 const stateTone = (state: string): StatusBadgeTone => {
   if (state === 'running') return 'success'
@@ -89,7 +89,7 @@ const containerName = (container: PlatformContainer) => container.names[0] ?? co
 export const createContainerColumns = ({
   showManaged = true,
   showState = true
-}: { showManaged?: boolean; showState?: boolean } = {}): ColumnDef<PlatformContainer>[] => [
+}: { showManaged?: boolean; showState?: boolean } = {}): DataGridColumnDef<PlatformContainer>[] => [
   {
     id: 'name',
     accessorFn: container => containerName(container),
@@ -112,7 +112,7 @@ export const createContainerColumns = ({
           size: 128,
           meta: { label: 'State', mobile: 'trailing', skeleton: { kind: 'badge' } },
           cell: ({ row }) => <ContainerStateStatus state={row.original.state} />
-        } satisfies ColumnDef<PlatformContainer>
+        } satisfies DataGridColumnDef<PlatformContainer>
       ]
     : []),
   {

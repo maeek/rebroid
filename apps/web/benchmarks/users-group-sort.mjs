@@ -1,4 +1,4 @@
-// Run from the repository root with Node 24 and a built apps/web directory as the first argument.
+// Run from the repository root with Node 26 and a built apps/web directory as the first argument.
 // Add --cold-select to measure a fresh visit through the first keyboard selection.
 /* eslint testing-library/prefer-screen-queries: "off" -- These are Playwright browser locators. */
 import assert from 'node:assert/strict'

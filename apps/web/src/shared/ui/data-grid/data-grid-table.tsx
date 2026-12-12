@@ -10,7 +10,6 @@ import {
   type ReactNode,
   type RefObject
 } from 'react'
-import { type Row, type Table as ReactTable } from '@tanstack/react-table'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { Table, TableBody, TableHead, TableRow } from '@/components/ui/table'
@@ -40,8 +39,10 @@ import type {
   DataGridRowFocus,
   DataGridSelectionState
 } from './data-grid'
+import type { DataGridRow, DataGridTable as ReactTable } from './data-grid-features'
+import type { RowData } from '@tanstack/react-table'
 
-type DataGridTableProps<TData> = {
+type DataGridTableProps<TData extends RowData> = {
   fillPage?: boolean
   density?: DataGridDensity
   unfilteredCount?: number
@@ -59,11 +60,11 @@ type DataGridTableProps<TData> = {
   getRowId: (row: TData) => string
   getRowGroupLabel?: (row: TData) => string
   emptyState?: ReactNode
-  rowContextMenu?: (row: Row<TData>) => ReactNode
+  rowContextMenu?: (row: DataGridRow<TData>) => ReactNode
   rowActivation?: DataGridRowActivation<TData>
   virtualized?: DataGridProps<TData>['virtualized']
   focusRow?: DataGridRowFocus
-  onContextMenuRow: (row: Row<TData>) => void
+  onContextMenuRow: (row: DataGridRow<TData>) => void
   loading?: DataGridLoadingState
 }
 
@@ -76,7 +77,7 @@ const placeholderSelection: DataGridSelectionState = {
   onSelectedIdsChange: () => undefined
 }
 
-export const DataGridTable = <TData,>({
+export const DataGridTable = <TData extends RowData>({
   table,
   tableContainerRef,
   scrollStart,
@@ -128,7 +129,7 @@ export const DataGridTable = <TData,>({
   )
   const requestedIndex = pinnedIndices[0]
   const getItemKey = useCallback((index: number) => entries.list[index].key, [entries])
-  const resetKey = virtualized ? JSON.stringify([virtualized.resetKey, table.getState().sorting]) : undefined
+  const resetKey = virtualized ? JSON.stringify([virtualized.resetKey, table.state.sorting]) : undefined
   const virtualRows = useListVirtualizer<HTMLTableRowElement>({
     enabled: windowed,
     count: entries.list.length,
@@ -230,7 +231,7 @@ export const DataGridTable = <TData,>({
     }
   }
   const sheetRow = sheet ? table.getRowModel().rowsById[sheet.id] : undefined
-  const rowTitle = (row: Row<TData>) => {
+  const rowTitle = (row: DataGridRow<TData>) => {
     const value = titleColumnId ? row.getValue(titleColumnId) : undefined
     return rowActivation?.getLabel(row.original) ?? (typeof value === 'string' && value ? value : 'Row actions')
   }
@@ -251,7 +252,7 @@ export const DataGridTable = <TData,>({
       </tr>
     ) : null
 
-  const renderRow = (row: Row<TData>, item: GridVirtualItem | undefined, rowIndex: number) => {
+  const renderRow = (row: DataGridRow<TData>, item: GridVirtualItem | undefined, rowIndex: number) => {
     // Every row takes focus for keyboard movement; only activatable rows are tab stops.
     const tabIndex = rowActivation ? 0 : -1
     const rowContent = (

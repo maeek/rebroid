@@ -25,7 +25,7 @@ import type {
   AutomationAiProviderModelDownload,
   AutomationAiProviderRemoteModel
 } from '@/shared/contracts/ai-provider'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 type ProviderModelsGridProps = {
@@ -79,7 +79,7 @@ export const ProviderModelsGrid = ({
   const [search, setSearch] = useState('')
   const selectedIndexes = selectedProviderModelIndexes(modelRows, selectedIds)
   const settingsRow = findProviderModelSettingsRow(modelRows, settingsRowId)
-  const columns = useMemo<ColumnDef<ProviderModelRow>[]>(
+  const columns = useMemo<DataGridColumnDef<ProviderModelRow>[]>(
     () => [
       {
         accessorKey: 'label',

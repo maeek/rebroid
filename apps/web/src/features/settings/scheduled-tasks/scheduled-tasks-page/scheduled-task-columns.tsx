@@ -10,10 +10,10 @@ import { actionKeepsHistory, defaultRetentionDaysFor } from './schedule-utils'
 import { ScheduledTaskLastRun } from './scheduled-task-last-run'
 import { useScheduledTasksControllerContext } from './scheduled-tasks-context'
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
-import type { CellContext, ColumnDef } from '@tanstack/react-table'
+import type { DataGridCellContext, DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
-const ScheduledTaskEnabledCell = ({ row }: CellContext<ScheduledTask, unknown>) => {
+const ScheduledTaskEnabledCell = ({ row }: DataGridCellContext<ScheduledTask, unknown>) => {
   const { busyTaskId, toggleEnabled, toggleFeedback } = useScheduledTasksControllerContext()
   return (
     <MutationSwitch
@@ -71,7 +71,7 @@ export const scheduledTaskColumns = ({
   actionLabel: (task: ScheduledTask) => string
   openEditForm: (task: ScheduledTask) => void
   requestRun: (task: ScheduledTask) => void
-}): ColumnDef<ScheduledTask>[] => [
+}): DataGridColumnDef<ScheduledTask>[] => [
   {
     id: 'name',
     accessorFn: task => task.name,

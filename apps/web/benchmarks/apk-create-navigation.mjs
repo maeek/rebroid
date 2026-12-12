@@ -1,4 +1,4 @@
-// Build apps/orchestrator and apps/web, then run with Node 24 and the path to the built apps/web.
+// Build apps/orchestrator and apps/web, then run with Node 26 and the path to the built apps/web.
 // BENCH_OPERATION=picker measures Choose APK through selection on the create form.
 /* eslint testing-library/prefer-screen-queries: "off" -- Playwright queries the rendered browser page. */
 import assert from 'node:assert/strict'

@@ -1,4 +1,4 @@
-// Run from the repository root with Node 24 and the path to a built apps/web.
+// Run from the repository root with Node 26 and the path to a built apps/web.
 /* eslint testing-library/prefer-screen-queries: "off" -- Playwright queries the rendered browser page. */
 import assert from 'node:assert/strict'
 import { setTimeout as delay } from 'node:timers/promises'

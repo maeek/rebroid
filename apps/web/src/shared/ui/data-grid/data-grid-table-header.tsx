@@ -1,15 +1,16 @@
 import { type ReactNode, type Ref } from 'react'
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
-import { flexRender, type Table as ReactTable } from '@tanstack/react-table'
+import { flexRender, type RowData } from '@tanstack/react-table'
 import { TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { DataGridColumnResize } from './data-grid-column-resize'
 import { columnPaddingClass } from './data-grid-row-cells'
 import { getCompactSlot } from './data-grid-slots'
 import styles from './data-grid-table.module.css'
+import type { DataGridTable as ReactTable } from './data-grid-features'
 
 /** Column headers with sorting, resizing and the column visibility menu on the last visible column. */
-export const DataGridTableHeader = <TData,>({
+export const DataGridTableHeader = <TData extends RowData>({
   ref,
   table,
   settingsLayout,

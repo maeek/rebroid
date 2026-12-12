@@ -16,7 +16,7 @@ import {
   PermissionSettingCell
 } from './permission-cells'
 import type { EffectiveAccess } from '@/shared/permissions/effective-access'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 const getPermissionCategory = (permission: (typeof permissionDefinitions)[number]) =>
   permissionCategories[permission.category]
@@ -59,7 +59,7 @@ export const PermissionEditor = ({
     () => setSearch('')
   )
 
-  const columns = useMemo<ColumnDef<(typeof permissionDefinitions)[number]>[]>(
+  const columns = useMemo<DataGridColumnDef<(typeof permissionDefinitions)[number]>[]>(
     () => [
       {
         id: 'permission',

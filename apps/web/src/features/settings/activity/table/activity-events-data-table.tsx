@@ -18,7 +18,7 @@ import { useActivityController, useActivityData } from '../activity-context'
 import activityStyles from '../activity-events.module.css'
 import { outcomeTone } from '../activity-format'
 import type { AuditEvent } from '@/shared/contracts/audit'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const EventOutcome = ({ outcome }: { outcome: AuditEvent['outcome'] }) => (
@@ -30,7 +30,7 @@ export const ActivityEventsDataTable = () => {
   const scopedToApp = Boolean(application)
   const controller = useActivityController()
   const { setSelectedEvent } = controller
-  const columns = useMemo<ColumnDef<AuditEvent>[]>(
+  const columns = useMemo<DataGridColumnDef<AuditEvent>[]>(
     () => [
       {
         id: 'createdAt',

@@ -6,7 +6,7 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import { RuntimeImageBadges } from './runtime-image-badges'
 import { formatImageContainerCount, formatImageSize, getImageSecondaryLabel } from './runtime-images-section-model'
 import type { PlatformImage } from '@/shared/contracts/platform'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 const ImageNameCell = ({ image }: { image: PlatformImage }) => {
   const name = imageDisplayName(image)
@@ -34,7 +34,7 @@ const ImageNameCell = ({ image }: { image: PlatformImage }) => {
   )
 }
 
-export const createImageColumns = (): ColumnDef<PlatformImage>[] => [
+export const createImageColumns = (): DataGridColumnDef<PlatformImage>[] => [
   {
     id: 'name',
     accessorFn: image => imageDisplayName(image),

@@ -11,13 +11,14 @@ import {
 } from '@/components/ui/dropdown-menu'
 import styles from './data-grid-table.module.css'
 import { setGridDensity, useGridDensity } from './use-grid-density'
-import type { Table } from '@tanstack/react-table'
+import type { DataGridTable } from './data-grid-features'
+import type { RowData } from '@tanstack/react-table'
 
-export const DataGridColumnVisibilityMenu = <TData,>({
+export const DataGridColumnVisibilityMenu = <TData extends RowData>({
   table,
   disabled = false
 }: {
-  table: Table<TData>
+  table: DataGridTable<TData>
   disabled?: boolean
 }) => {
   'use no memo'

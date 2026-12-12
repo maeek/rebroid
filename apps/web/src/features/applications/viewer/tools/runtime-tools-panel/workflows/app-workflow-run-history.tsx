@@ -22,7 +22,7 @@ import type {
   ApplicationWorkflowRunPage,
   ApplicationWorkflowRunRow
 } from '@/shared/contracts/application-workflow-history'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const pageSize = 25
@@ -30,7 +30,7 @@ const pageSize = 25
 const runColumns = (
   href: (id: string) => string,
   onOpen: (id: string) => void
-): ColumnDef<ApplicationWorkflowRunRow>[] => [
+): DataGridColumnDef<ApplicationWorkflowRunRow>[] => [
   {
     id: 'workflow',
     header: 'Workflow',

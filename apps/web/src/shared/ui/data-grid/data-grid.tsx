@@ -1,14 +1,6 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import {
-  type ColumnDef,
-  type OnChangeFn,
-  type Row,
-  type RowData,
-  type SortingState,
-  type VisibilityState
-} from '@tanstack/react-table'
 import { cn } from '@/lib/utils'
 import { rankSearchItems, useGridSearchRows } from '@/shared/ui/workspace-search/search-context'
 import { DataGridColumnVisibilityMenu } from './data-grid-column-visibility'
@@ -16,12 +8,26 @@ import { DataGridSelectionSlot } from './data-grid-selection-bar'
 import { getCompactSlot } from './data-grid-slots'
 import { DataGridTable } from './data-grid-table'
 import { useDataGridTable } from './use-data-grid-table'
+import type { DataGridColumnDef, DataGridRow } from './data-grid-features'
 import type { DataGridLoadMore } from './data-grid-load-more'
 import type { DataGridDensity } from './use-grid-density'
+import type {
+  CellData,
+  ColumnVisibilityState,
+  OnChangeFn,
+  Row,
+  RowData,
+  SortingState,
+  TableFeatures
+} from '@tanstack/react-table'
 
 declare module '@tanstack/react-table' {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  interface ColumnMeta<TData extends RowData, TValue> {
+  interface ColumnMeta<
+    in out TFeatures extends TableFeatures,
+    in out TData extends RowData,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    TValue extends CellData = CellData
+  > {
     label?: string
     cellContentClassName?: string
     /** A title opts the grid into a settings layout at narrow content widths. */
@@ -35,7 +41,7 @@ declare module '@tanstack/react-table' {
      */
     kind?: 'text' | 'number' | 'bytes' | 'id' | 'time' | 'status' | 'tags'
     skeleton?: DataGridCellSkeleton
-    rowQuickAction?: (row: Row<TData>) => ReactNode
+    rowQuickAction?: (row: Row<TFeatures, TData>) => ReactNode
   }
 }
 
@@ -67,7 +73,7 @@ export type DataGridSelectionState = {
   onSelectedIdsChange: (selectedIds: Set<string>) => void
 }
 
-export type DataGridRowActivation<TData> = {
+export type DataGridRowActivation<TData extends RowData> = {
   getLabel: (row: TData) => string
   onActivate: (row: TData) => void
   /** The row whose details are open beside the grid; marked as the current row. */
@@ -80,8 +86,8 @@ export type DataGridRowFocus = {
   onComplete?: (found: boolean) => void
 }
 
-export type DataGridProps<TData> = {
-  columns: ColumnDef<TData>[]
+export type DataGridProps<TData extends RowData> = {
+  columns: DataGridColumnDef<TData>[]
   data: TData[]
   totalItems?: number
   pageIndex?: number
@@ -92,13 +98,13 @@ export type DataGridProps<TData> = {
   onPageIndexChange?: (pageIndex: number) => void
   sorting?: SortingState
   onSortingChange?: OnChangeFn<SortingState>
-  columnVisibility?: VisibilityState
-  onColumnVisibilityChange?: OnChangeFn<VisibilityState>
+  columnVisibility?: ColumnVisibilityState
+  onColumnVisibilityChange?: OnChangeFn<ColumnVisibilityState>
   selection?: DataGridSelectionState
   emptyState?: ReactNode
   minWidth?: string
-  rowContextMenu?: (row: Row<TData>) => ReactNode
-  rowQuickAction?: (row: Row<TData>) => ReactNode
+  rowContextMenu?: (row: DataGridRow<TData>) => ReactNode
+  rowQuickAction?: (row: DataGridRow<TData>) => ReactNode
   rowActivation?: DataGridRowActivation<TData>
   virtualized?: { label: string; resetKey?: string; fillPage?: boolean }
   focusRow?: DataGridRowFocus
@@ -117,7 +123,7 @@ export type DataGridProps<TData> = {
   unfilteredCount?: number
 }
 
-export function DataGrid<TData>({
+export function DataGrid<TData extends RowData>({
   columns,
   data,
   totalItems = data.length,

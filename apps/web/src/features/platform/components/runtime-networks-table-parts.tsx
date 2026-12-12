@@ -3,7 +3,7 @@ import { Visible } from '@/components/ui/visible'
 import { DataGridId } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformNetwork } from '@/shared/contracts/platform'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 const NetworkNameCell = ({ network, showManaged }: { network: PlatformNetwork; showManaged: boolean }) => (
   <div className='flex min-w-0 flex-col gap-1.5'>
@@ -39,7 +39,7 @@ const NetworkNameCell = ({ network, showManaged }: { network: PlatformNetwork; s
 /** `showManaged` is off while the list is already scoped to Rebroid-managed networks. */
 export const createNetworkColumns = ({
   showManaged = true
-}: { showManaged?: boolean } = {}): ColumnDef<PlatformNetwork>[] => [
+}: { showManaged?: boolean } = {}): DataGridColumnDef<PlatformNetwork>[] => [
   {
     id: 'name',
     accessorFn: network => network.name,

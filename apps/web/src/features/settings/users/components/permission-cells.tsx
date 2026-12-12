@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { setPermissionDecision } from '../model/permission-access'
 import type { EffectiveAccess, EffectivePermissionDecision } from '@/shared/permissions/effective-access'
 import type { permissionDefinitions, PermissionMap } from '@/shared/permissions/permissions'
-import type { CellContext } from '@tanstack/react-table'
+import type { DataGridCellContext } from '@/shared/ui/data-grid/data-grid-features'
 
 type PermissionDefinition = (typeof permissionDefinitions)[number]
 
@@ -92,7 +92,7 @@ const usePermissionEditor = () => {
   if (!context) throw new Error('Permission cells require an editor context.')
   return context
 }
-export const PermissionIdentityCell = ({ row }: CellContext<PermissionDefinition, unknown>) => (
+export const PermissionIdentityCell = ({ row }: DataGridCellContext<PermissionDefinition, unknown>) => (
   <div className='grid gap-1'>
     <span className='font-normal'>
       <DraftFieldLabel field={['permissions', row.original.id]}>{row.original.name}</DraftFieldLabel>
@@ -100,11 +100,11 @@ export const PermissionIdentityCell = ({ row }: CellContext<PermissionDefinition
     <span className='break-words text-xs leading-5 text-foreground-muted'>{row.original.description}</span>
   </div>
 )
-export const PermissionEffectiveCell = ({ row }: CellContext<PermissionDefinition, unknown>) => {
+export const PermissionEffectiveCell = ({ row }: DataGridCellContext<PermissionDefinition, unknown>) => {
   const { decisions } = usePermissionEditor()
   return <PermissionEffectiveAccess decision={decisions[row.original.id]} />
 }
-export const PermissionSettingCell = ({ row }: CellContext<PermissionDefinition, unknown>) => {
+export const PermissionSettingCell = ({ row }: DataGridCellContext<PermissionDefinition, unknown>) => {
   const { permissions, disabled, onChange } = usePermissionEditor()
   if (!onChange) return null
   return (

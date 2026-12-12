@@ -16,7 +16,8 @@ import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/utils/hsl-from-text'
 import type { UserListEntry, UserGroupOption } from '@/shared/contracts/auth-user'
-import type { ColumnDef, SortingState } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import type { SortingState } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 type GroupNames = ReadonlyMap<string, string>
@@ -150,7 +151,7 @@ export const UsersGrid = ({
   const sortedUsers = useMemo(() => sortUsers(filteredUsers, names, sorting), [filteredUsers, names, sorting])
   const selectedUsers = sortedUsers.filter(user => selectedIds.has(user.id))
 
-  const columns = useMemo<ColumnDef<UserListEntry>[]>(
+  const columns = useMemo<DataGridColumnDef<UserListEntry>[]>(
     () => [
       {
         id: 'name',

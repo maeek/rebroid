@@ -1,20 +1,21 @@
 import { memo } from 'react'
-import { flexRender, type Cell } from '@tanstack/react-table'
+import { flexRender, type RowData } from '@tanstack/react-table'
 import { TableCell } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { getCompactSlot } from './data-grid-slots'
 import styles from './data-grid-table.module.css'
+import type { DataGridCell } from './data-grid-features'
 
 export const columnPaddingClass = (columnId: string, rowMenuClassName: string) => {
   if (columnId === '__select' || columnId === '__spacer') return 'px-0'
   return columnId === '__row_menu' ? rowMenuClassName : 'px-4'
 }
 
-type DataGridRowCellsProps<TData> = {
-  cells: Cell<TData, unknown>[]
+type DataGridRowCellsProps<TData extends RowData> = {
+  cells: DataGridCell<TData, unknown>[]
   titleColumnId: string | undefined
   settingsLayout: boolean
-  getColumnPixelWidth: (column: Cell<TData, unknown>['column']) => number
+  getColumnPixelWidth: (column: DataGridCell<TData, unknown>['column']) => number
   /** Column widths, so a resize redraws rows while a stable width function doesn't have to be. */
   widthsKey: string
   /** What the row's checkbox shows: its own state and whether the selection is locked or full. */
@@ -25,7 +26,7 @@ type DataGridRowCellsProps<TData> = {
  * A row's cells, redrawn only when the row's data, its columns, their widths or its own selection change, so selecting
  * one row or polling a list leaves the other rows alone.
  */
-const DataGridRowCellsBase = <TData,>({
+const DataGridRowCellsBase = <TData extends RowData>({
   cells,
   titleColumnId,
   settingsLayout,
@@ -83,7 +84,10 @@ const DataGridRowCellsBase = <TData,>({
  * Cells match when they show the same row data through the same columns. A poll that changes one row rebuilds every
  * TanStack row object, but TanStack Query keeps unchanged rows identical, so only the changed row redraws.
  */
-const sameCells = <TData,>(previous: Cell<TData, unknown>[], next: Cell<TData, unknown>[]) =>
+const sameCells = <TData extends RowData>(
+  previous: DataGridCell<TData, unknown>[],
+  next: DataGridCell<TData, unknown>[]
+) =>
   previous === next ||
   (previous.length === next.length &&
     previous.every(

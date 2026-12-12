@@ -31,9 +31,9 @@ import type {
   AutomationsGridQuery,
   WorkflowDeviceName
 } from '@/shared/contracts/automation'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
 import type { AutomationTag } from '@rebroid/core/automation/definition'
-import type { ColumnDef } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const WorkflowTags = ({ tags }: { tags: AutomationTag[] }) => {
@@ -113,7 +113,7 @@ export function AutomationsTable({
     router.refresh()
   }
 
-  const columns = useMemo<ColumnDef<AutomationGridRow>[]>(
+  const columns = useMemo<DataGridColumnDef<AutomationGridRow>[]>(
     () => [
       {
         id: 'name',

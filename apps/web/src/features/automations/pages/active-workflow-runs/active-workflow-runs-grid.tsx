@@ -11,7 +11,7 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { ActiveWorkflowRun } from '@/shared/contracts/active-workflow-run'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 export const ActiveWorkflowRunsGrid = ({
@@ -25,7 +25,7 @@ export const ActiveWorkflowRunsGrid = ({
 }) => {
   const [search, setSearch] = useState('')
   const [appliedSearch, setAppliedSearch] = useState('')
-  const columns = useMemo<ColumnDef<ActiveWorkflowRun>[]>(
+  const columns = useMemo<DataGridColumnDef<ActiveWorkflowRun>[]>(
     () => [
       {
         id: 'workflow',

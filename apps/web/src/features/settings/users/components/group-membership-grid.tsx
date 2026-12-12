@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { DataGrid, type DataGridProps } from '@/shared/ui/data-grid/data-grid'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { UserGroup } from '@/shared/contracts/auth-user'
-import type { CellContext, ColumnDef } from '@tanstack/react-table'
+import type { DataGridCellContext, DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 export type Membership = { id: string; group?: UserGroup; priority: number }
 type MembershipActions = {
@@ -16,7 +16,7 @@ type MembershipActions = {
   onRemove: (id: string) => void
 }
 const MembershipContext = createContext<MembershipActions | null>(null)
-const MembershipIdentityCell = ({ row }: CellContext<Membership, unknown>) => (
+const MembershipIdentityCell = ({ row }: DataGridCellContext<Membership, unknown>) => (
   <div className='grid gap-1'>
     {row.original.group ? (
       <ResourceLink href={`/security/groups/${row.original.id}`}>{row.original.group.name}</ResourceLink>
@@ -28,7 +28,7 @@ const MembershipIdentityCell = ({ row }: CellContext<Membership, unknown>) => (
     ) : null}
   </div>
 )
-const MembershipActionsCell = ({ row }: CellContext<Membership, unknown>) => {
+const MembershipActionsCell = ({ row }: DataGridCellContext<Membership, unknown>) => {
   const context = useContext(MembershipContext)
   if (!context) throw new Error('Membership cells require a membership context.')
   const { disabled, membershipCount, onMove, onRemove } = context
@@ -71,7 +71,7 @@ const MembershipActionsCell = ({ row }: CellContext<Membership, unknown>) => {
     </div>
   )
 }
-const columns: ColumnDef<Membership>[] = [
+const columns: DataGridColumnDef<Membership>[] = [
   {
     id: 'group',
     header: 'Group',

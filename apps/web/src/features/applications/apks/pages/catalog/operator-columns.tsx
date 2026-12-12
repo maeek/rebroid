@@ -1,9 +1,9 @@
 import { formatBytes } from '@/lib/format-bytes'
 import { apkAudienceLabels } from './catalog-audience'
 import type { ApkChoice } from '@/shared/contracts/apk-library'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-export const catalogColumns: ColumnDef<ApkChoice>[] = [
+export const catalogColumns: DataGridColumnDef<ApkChoice>[] = [
   {
     id: 'apk',
     header: 'APK',

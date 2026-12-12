@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { DataGrid } from './data-grid'
 import { DataGridEmptyContext } from './data-grid-empty-state'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from './data-grid-features'
 
 type TestRow = { id: string; name: string; state: string }
 
@@ -14,7 +14,7 @@ const rows: TestRow[] = [
   { id: 'c', name: 'Charlie', state: 'exited' }
 ]
 
-const columns: ColumnDef<TestRow>[] = [
+const columns: DataGridColumnDef<TestRow>[] = [
   {
     accessorKey: 'name',
     header: 'Name',

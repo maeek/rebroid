@@ -7,7 +7,7 @@ import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
 import type { WebhookDelivery, WebhookListener } from '@/shared/contracts/webhooks'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 export const deliveryStatusLabels = {
   queued: 'Run queued',
@@ -30,7 +30,7 @@ export function WebhookListenersGrid({
   actions: (listener: WebhookListener) => ReactNode
   loading: boolean
 }) {
-  const columns: ColumnDef<WebhookListener>[] = [
+  const columns: DataGridColumnDef<WebhookListener>[] = [
     {
       id: 'workflow',
       accessorFn: listener => workflowNames.get(listener.workflowId) ?? listener.workflowId,
@@ -117,7 +117,7 @@ export function WebhookDeliveriesGrid({
   workflowNames: ReadonlyMap<string, string>
   loading: boolean
 }) {
-  const columns: ColumnDef<WebhookDelivery>[] = [
+  const columns: DataGridColumnDef<WebhookDelivery>[] = [
     {
       accessorKey: 'createdAt',
       header: 'Received',

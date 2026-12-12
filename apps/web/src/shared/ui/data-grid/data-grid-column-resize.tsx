@@ -1,14 +1,15 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- A focusable ARIA separator is a resize widget. */
 import { cn } from '@/lib/utils'
-import type { Header, Table } from '@tanstack/react-table'
+import type { DataGridHeader, DataGridTable } from './data-grid-features'
+import type { RowData } from '@tanstack/react-table'
 
-export function DataGridColumnResize<TData>({
+export function DataGridColumnResize<TData extends RowData>({
   header,
   table,
   className
 }: {
-  header: Header<TData, unknown>
-  table: Table<TData>
+  header: DataGridHeader<TData, unknown>
+  table: DataGridTable<TData>
   className?: string
 }) {
   'use no memo'

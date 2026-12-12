@@ -4,10 +4,10 @@ import { cn } from '@/lib/utils'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { entryLabel } from '../model/library-grid'
 import type { ApkLibraryEntry } from '@/shared/contracts/apk-library'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
-export const apkLibraryColumns: ColumnDef<ApkLibraryEntry>[] = [
+export const apkLibraryColumns: DataGridColumnDef<ApkLibraryEntry>[] = [
   {
     id: 'apk',
     header: 'APK',

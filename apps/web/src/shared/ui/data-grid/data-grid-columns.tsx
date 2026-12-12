@@ -3,11 +3,12 @@ import { IconDotsVertical } from '@tabler/icons-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { RowActions, RowActionButton } from '@/components/ui/row-actions'
 import type { DataGridSelectionState } from './data-grid'
-import type { CellContext, ColumnDef, HeaderContext, Row, RowData } from '@tanstack/react-table'
+import type { DataGridCellContext, DataGridColumnDef, DataGridHeaderContext, DataGridRow } from './data-grid-features'
+import type { RowData, TableFeatures } from '@tanstack/react-table'
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  interface TableMeta<TData extends RowData> {
+  interface TableMeta<in out TFeatures extends TableFeatures, in out TData extends RowData> {
     gridSelection?: {
       selection: DataGridSelectionState
       lastSelectedIdRef: RefObject<string | null>
@@ -29,7 +30,7 @@ const openContextMenuFromButton = (event: MouseEvent<HTMLButtonElement>) => {
   )
 }
 
-const SelectionHeader = <TData,>({ table }: HeaderContext<TData, unknown>) => {
+const SelectionHeader = <TData extends RowData>({ table }: DataGridHeaderContext<TData, unknown>) => {
   'use no memo'
 
   const { selection, selectAllLabel } = table.options.meta?.gridSelection ?? {}
@@ -67,7 +68,7 @@ const SelectionHeader = <TData,>({ table }: HeaderContext<TData, unknown>) => {
   )
 }
 
-const SelectionCell = <TData,>({ row, table }: CellContext<TData, unknown>) => {
+const SelectionCell = <TData extends RowData>({ row, table }: DataGridCellContext<TData, unknown>) => {
   'use no memo'
 
   const selectionMeta = table.options.meta?.gridSelection
@@ -115,7 +116,7 @@ const SelectionCell = <TData,>({ row, table }: CellContext<TData, unknown>) => {
   )
 }
 
-export const selectionColumn = <TData,>(): ColumnDef<TData> => ({
+export const selectionColumn = <TData extends RowData>(): DataGridColumnDef<TData> => ({
   id: '__select',
   enableHiding: false,
   enableSorting: false,
@@ -127,7 +128,7 @@ export const selectionColumn = <TData,>(): ColumnDef<TData> => ({
   cell: SelectionCell
 })
 
-export const loadingSelectionColumn = <TData,>(): ColumnDef<TData> => ({
+export const loadingSelectionColumn = <TData extends RowData>(): DataGridColumnDef<TData> => ({
   id: '__select',
   enableHiding: false,
   enableSorting: false,
@@ -139,7 +140,7 @@ export const loadingSelectionColumn = <TData,>(): ColumnDef<TData> => ({
   cell: () => null
 })
 
-export const spacerColumn = <TData,>(): ColumnDef<TData> => ({
+export const spacerColumn = <TData extends RowData>(): DataGridColumnDef<TData> => ({
   id: '__spacer',
   enableHiding: false,
   enableSorting: false,
@@ -151,7 +152,7 @@ export const spacerColumn = <TData,>(): ColumnDef<TData> => ({
   cell: () => null
 })
 
-const RowMenuCell = <TData,>({ row, column }: CellContext<TData, unknown>) => {
+const RowMenuCell = <TData extends RowData>({ row, column }: DataGridCellContext<TData, unknown>) => {
   const quickAction = column.columnDef.meta?.rowQuickAction
   const contextual = Boolean(quickAction)
   return (
@@ -176,7 +177,9 @@ const RowMenuCell = <TData,>({ row, column }: CellContext<TData, unknown>) => {
   )
 }
 
-export const rowMenuColumn = <TData,>(quickAction?: (row: Row<TData>) => ReactNode): ColumnDef<TData> => ({
+export const rowMenuColumn = <TData extends RowData>(
+  quickAction?: (row: DataGridRow<TData>) => ReactNode
+): DataGridColumnDef<TData> => ({
   id: '__row_menu',
   enableHiding: false,
   enableSorting: false,

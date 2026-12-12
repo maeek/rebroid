@@ -17,7 +17,8 @@ import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { runAccountBulkAction } from '../model/run-account-bulk-action'
 import type { UserGroup } from '@/shared/contracts/auth-user'
-import type { ColumnDef, SortingState } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import type { SortingState } from '@tanstack/react-table'
 
 export const GroupsSection = ({
   groups,
@@ -51,7 +52,7 @@ export const GroupsSection = ({
   })
   const selectedGroups = sortedGroups.filter(group => selectedIds.has(group.id))
 
-  const columns: ColumnDef<UserGroup>[] = [
+  const columns: DataGridColumnDef<UserGroup>[] = [
     {
       id: 'name',
       accessorFn: group => group.name,

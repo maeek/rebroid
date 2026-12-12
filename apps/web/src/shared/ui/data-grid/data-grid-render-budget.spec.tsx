@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { DataGrid } from './data-grid'
-import type { ColumnDef, Row } from '@tanstack/react-table'
+import type { DataGridColumnDef, DataGridRow } from './data-grid-features'
 
 type Item = { id: string; name: string }
 
@@ -15,7 +15,7 @@ const NameCell = ({ item }: { item: Item }) => {
   return <span>{item.name}</span>
 }
 
-const columns: ColumnDef<Item>[] = [
+const columns: DataGridColumnDef<Item>[] = [
   {
     accessorKey: 'name',
     header: 'Name',
@@ -24,7 +24,7 @@ const columns: ColumnDef<Item>[] = [
   }
 ]
 const getRowId = (item: Item) => item.id
-const rowMenu = (row: Row<Item>) => <ContextMenuItem>Open {row.original.name}</ContextMenuItem>
+const rowMenu = (row: DataGridRow<Item>) => <ContextMenuItem>Open {row.original.name}</ContextMenuItem>
 
 // The app compiles callers with the React Compiler, which keeps these props stable; the test does it by hand.
 const Grid = () => {

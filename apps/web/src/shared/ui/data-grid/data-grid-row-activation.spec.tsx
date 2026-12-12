@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '@/components/ui/button'
 import { DataGrid } from './data-grid'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from './data-grid-features'
 
 type TestRow = {
   id: string
@@ -12,7 +12,7 @@ type TestRow = {
 
 const rows: TestRow[] = [{ id: 'alpha', name: 'Alpha' }]
 
-const columns: ColumnDef<TestRow>[] = [
+const columns: DataGridColumnDef<TestRow>[] = [
   {
     accessorKey: 'name',
     header: 'Name',

@@ -26,7 +26,7 @@ import type {
   AutomationRunTrigger,
   WorkflowRunHistoryQuery
 } from '@/shared/contracts/automation'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const durationMs = (run: AutomationRunHistoryRow) => {
@@ -116,7 +116,7 @@ export function AutomationTracesSection({
     () => new Map(applications.map(application => [application.id, application])),
     [applications]
   )
-  const columns = useMemo<ColumnDef<AutomationRunHistoryRow>[]>(
+  const columns = useMemo<DataGridColumnDef<AutomationRunHistoryRow>[]>(
     () => [
       {
         id: 'startedAt',

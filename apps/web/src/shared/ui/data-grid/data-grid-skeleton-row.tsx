@@ -1,4 +1,3 @@
-import { type Table as ReactTable } from '@tanstack/react-table'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TableCell, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
@@ -6,6 +5,8 @@ import { columnPaddingClass } from './data-grid-row-cells'
 import { getCompactSlot } from './data-grid-slots'
 import styles from './data-grid-table.module.css'
 import type { DataGridCellSkeleton } from './data-grid'
+import type { DataGridTable as ReactTable } from './data-grid-features'
+import type { RowData } from '@tanstack/react-table'
 
 const renderLoadingCell = (skeleton: DataGridCellSkeleton | undefined, rowIndex: number, isTitle: boolean) => {
   if (skeleton?.kind === 'custom') return skeleton.render(rowIndex)
@@ -30,7 +31,7 @@ const renderLoadingCell = (skeleton: DataGridCellSkeleton | undefined, rowIndex:
 }
 
 /** A placeholder row shaped like the visible columns, shown while rows load. */
-export const DataGridSkeletonRow = <TData,>({
+export const DataGridSkeletonRow = <TData extends RowData>({
   table,
   rowIndex,
   settingsLayout,

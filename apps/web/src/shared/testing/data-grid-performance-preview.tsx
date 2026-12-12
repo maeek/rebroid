@@ -6,7 +6,8 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import type { ColumnDef, SortingState } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import type { SortingState } from '@tanstack/react-table'
 
 type PerfRow = { id: string; name: string; state: string; image: string; sizeBytes: number; shortId: string }
 
@@ -107,7 +108,7 @@ export const DataGridPerformancePreview = ({
   const { rows: data, loadMore } = usePagedRows(all, infinite, failPage)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
-  const columns = useMemo<ColumnDef<PerfRow>[]>(
+  const columns = useMemo<DataGridColumnDef<PerfRow>[]>(
     () => [
       {
         id: 'name',

@@ -12,7 +12,7 @@ import {
   IconRefresh,
   IconTrash
 } from '@tabler/icons-react'
-import { functionalUpdate, type ColumnDef } from '@tanstack/react-table'
+import { functionalUpdate } from '@tanstack/react-table'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -31,6 +31,7 @@ import {
   type RuntimeFileSortDirection
 } from './downloads-tools-section-model'
 import type { ApplicationRuntimeFile } from '@/shared/contracts/application'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 const sortLabels = { name: 'Name', size: 'Size', modified: 'Modified' } satisfies Record<RuntimeFileSort, string>
 const sortFields: RuntimeFileSort[] = ['name', 'size', 'modified']
@@ -118,7 +119,7 @@ export const RuntimeFileList = ({
     return { id: focusRequest.path ?? '', selector: fileEntrySelector, onComplete: onFocusRestored }
   }, [focusRequest, keyboardFocusPath, onFocusRestored])
 
-  const columns = useMemo<ColumnDef<ApplicationRuntimeFile>[]>(
+  const columns = useMemo<DataGridColumnDef<ApplicationRuntimeFile>[]>(
     () => [
       {
         id: 'name',

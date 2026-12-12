@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { flattenRowGroups, groupRowsByLabel } from './data-grid-row-entries'
-import type { Row } from '@tanstack/react-table'
+import type { DataGridRow } from './data-grid-features'
 
 type Item = { state: string }
-const row = (id: string, state: string) => ({ id, original: { state } }) as Row<Item>
+const row = (id: string, state: string) => ({ id, original: { state } }) as DataGridRow<Item>
 const rows = [row('a', 'Running'), row('b', 'Stopped'), row('c', 'Running')]
 
 describe('flattenRowGroups', () => {

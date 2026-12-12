@@ -1,13 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DataGrid } from './data-grid'
+import type { DataGridColumnDef } from './data-grid-features'
 import type { DataGridLoadMore } from './data-grid-load-more'
-import type { ColumnDef } from '@tanstack/react-table'
 
 type TestRow = { id: string; name: string }
 
 const rows: TestRow[] = Array.from({ length: 5 }, (_, index) => ({ id: `row-${index}`, name: `Row ${index}` }))
-const columns: ColumnDef<TestRow>[] = [{ accessorKey: 'name', header: 'Name' }]
+const columns: DataGridColumnDef<TestRow>[] = [{ accessorKey: 'name', header: 'Name' }]
 
 const renderGrid = (loadMore: DataGridLoadMore) =>
   render(

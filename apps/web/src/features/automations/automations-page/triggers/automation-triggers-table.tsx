@@ -19,10 +19,11 @@ import { WorkflowRunResult } from '../shared/workflow-run-result'
 import { getScheduleCron } from './automation-trigger-utils'
 import type { ApplicationName } from '@/shared/contracts/application'
 import type { AutomationOption, AutomationRun, AutomationTrigger } from '@/shared/contracts/automation'
+import type { DataGridCellContext, DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { DataGridLoadMore } from '@/shared/ui/data-grid/data-grid-load-more'
 import type { StateViewAction } from '@/shared/ui/state-view'
 import type { AutomationTag } from '@rebroid/core/automation/definition'
-import type { CellContext, ColumnDef, OnChangeFn, SortingState } from '@tanstack/react-table'
+import type { OnChangeFn, SortingState } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 export function EmptySchedules({
@@ -63,7 +64,7 @@ type TriggerSwitchActions = {
   onToggleEnabled: (trigger: AutomationTrigger, enabled: boolean) => Promise<void>
 }
 const TriggerSwitchContext = createContext<TriggerSwitchActions | null>(null)
-const TriggerEnabledCell = ({ row }: CellContext<AutomationTrigger, unknown>) => {
+const TriggerEnabledCell = ({ row }: DataGridCellContext<AutomationTrigger, unknown>) => {
   const context = useContext(TriggerSwitchContext)
   if (!context) throw new Error('Trigger switches require their grid context.')
   const { busyId, disabled, toggleFeedback, onToggleEnabled } = context
@@ -140,7 +141,7 @@ export function AutomationTriggersTable({
   toggleFeedback?: { pendingId: string | null; savedId: string | null }
   onToggleEnabled: (trigger: AutomationTrigger, enabled: boolean) => Promise<void>
 }) {
-  const columns = useMemo<ColumnDef<AutomationTrigger>[]>(
+  const columns = useMemo<DataGridColumnDef<AutomationTrigger>[]>(
     () => [
       {
         id: 'name',

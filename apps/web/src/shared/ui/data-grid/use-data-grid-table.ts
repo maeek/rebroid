@@ -2,21 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   functionalUpdate,
-  getCoreRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
+  useTable,
   type ColumnSizingState,
+  type ColumnVisibilityState,
   type OnChangeFn,
-  type Row,
-  type SortingState,
-  type VisibilityState
+  type RowData,
+  type SortingState
 } from '@tanstack/react-table'
 import { loadingSelectionColumn, rowMenuColumn, selectionColumn, spacerColumn } from './data-grid-columns'
+import { dataGridFeatures, type DataGridColumnDef, type DataGridRow } from './data-grid-features'
 import type { DataGridLoadingState, DataGridSelectionState } from './data-grid'
 
-type UseDataGridTableInput<TData> = {
-  columns: ColumnDef<TData>[]
+type UseDataGridTableInput<TData extends RowData> = {
+  columns: DataGridColumnDef<TData>[]
   data: TData[]
   totalItems: number
   pageIndex: number
@@ -24,16 +22,16 @@ type UseDataGridTableInput<TData> = {
   getRowId: (row: TData) => string
   sorting: SortingState
   onSortingChange?: OnChangeFn<SortingState>
-  columnVisibility?: VisibilityState
-  onColumnVisibilityChange?: OnChangeFn<VisibilityState>
+  columnVisibility?: ColumnVisibilityState
+  onColumnVisibilityChange?: OnChangeFn<ColumnVisibilityState>
   selection?: DataGridSelectionState
   selectAllLabel?: string
-  rowContextMenu?: (row: Row<TData>) => ReactNode
-  rowQuickAction?: (row: Row<TData>) => ReactNode
+  rowContextMenu?: (row: DataGridRow<TData>) => ReactNode
+  rowQuickAction?: (row: DataGridRow<TData>) => ReactNode
   loadingState?: DataGridLoadingState
 }
 
-export const useDataGridTable = <TData>({
+export const useDataGridTable = <TData extends RowData>({
   columns,
   data,
   totalItems,
@@ -53,7 +51,9 @@ export const useDataGridTable = <TData>({
   const lastSelectedIdRef = useRef<string | null>(null)
   const tableContainerRef = useRef<HTMLDivElement | null>(null)
   const [internalSorting, setInternalSorting] = useState<SortingState>(sorting)
-  const [internalColumnVisibility, setInternalColumnVisibility] = useState<VisibilityState>(columnVisibility ?? {})
+  const [internalColumnVisibility, setInternalColumnVisibility] = useState<ColumnVisibilityState>(
+    columnVisibility ?? {}
+  )
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({})
   const [containerWidth, setContainerWidth] = useState(0)
   const [scrollStart, setScrollStart] = useState(false)
@@ -102,13 +102,13 @@ export const useDataGridTable = <TData>({
     if (onSortingChange) onSortingChange(updater)
     else setInternalSorting(updater)
   }
-  const handleColumnVisibilityChange: OnChangeFn<VisibilityState> = updater => {
+  const handleColumnVisibilityChange: OnChangeFn<ColumnVisibilityState> = updater => {
     if (onColumnVisibilityChange) onColumnVisibilityChange(updater)
     else setInternalColumnVisibility(current => functionalUpdate(updater, current))
   }
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
+  const table = useTable({
+    features: dataGridFeatures,
     data,
     columns: resolvedColumns,
     meta: { gridSelection: selection ? { selection, lastSelectedIdRef, selectAllLabel } : undefined },
@@ -118,8 +118,6 @@ export const useDataGridTable = <TData>({
       maxSize: 720
     },
     getRowId,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     manualPagination: true,
     manualSorting: Boolean(onSortingChange),
     enableSortingRemoval: false,
@@ -150,7 +148,7 @@ export const useDataGridTable = <TData>({
     column.id === '__spacer' ? spacerWidth : column.getSize()
   const lastVisibleColumnId = visibleColumns[visibleColumns.length - 1]?.id
 
-  const selectRowForContextMenu = (row: Row<TData>) => {
+  const selectRowForContextMenu = (row: DataGridRow<TData>) => {
     if (!selection) return
 
     const rowId = getRowId(row.original)

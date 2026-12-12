@@ -8,7 +8,7 @@ import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { StateView } from '@/shared/ui/state-view'
 import type { AutomationStepResult } from '@/shared/contracts/automation'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 const ocrStepCommands = new Set(['vision.observe', 'vision.locate', 'ai.run'])
 
@@ -68,7 +68,7 @@ export const AutomationRunSteps = ({
     () => steps.map((step, index) => ({ index, step, identifiersOpen: expanded.has(index) })),
     [expanded, steps]
   )
-  const columns = useMemo<ColumnDef<StepRow>[]>(
+  const columns = useMemo<DataGridColumnDef<StepRow>[]>(
     () => [
       {
         id: 'step',

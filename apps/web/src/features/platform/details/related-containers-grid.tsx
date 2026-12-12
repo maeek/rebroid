@@ -12,7 +12,7 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformContainer } from '@/shared/contracts/platform'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 export type RelatedContainerAddress = { ipv4Address: string | null; macAddress: string | null }
@@ -38,7 +38,7 @@ export const RelatedContainersGrid = ({
     keywords: `${container.names.join(' ')} ${container.id} ${container.image} ${container.applicationId ?? ''} ${container.applicationName ?? ''}`,
     href: `/runtime/containers/${encodeURIComponent(container.id)}`
   }))
-  const columns = useMemo<ColumnDef<PlatformContainer>[]>(
+  const columns = useMemo<DataGridColumnDef<PlatformContainer>[]>(
     () => [
       {
         id: 'name',
@@ -122,7 +122,7 @@ export const RelatedContainersGrid = ({
                   </div>
                 )
               }
-            } satisfies ColumnDef<PlatformContainer>
+            } satisfies DataGridColumnDef<PlatformContainer>
           ]
         : [])
     ],

@@ -12,7 +12,7 @@ import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { ServiceRow } from './service-row'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const detailsLabel = 'View details'
@@ -33,7 +33,7 @@ export const ServicesGrid = ({
   const loading = loadingRowCount !== undefined
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
-  const columns = useMemo<ColumnDef<ServiceRow>[]>(
+  const columns = useMemo<DataGridColumnDef<ServiceRow>[]>(
     () => [
       {
         accessorKey: 'title',

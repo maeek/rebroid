@@ -13,7 +13,7 @@ import { ProviderBillingIssueBadge } from './provider-billing-issue'
 import { ProviderHealthBadge } from './provider-health-badge'
 import { ProviderStatusBadge } from './provider-status-badge'
 import type { AutomationAiProvider, OpenAiBillingIssue } from '@/shared/contracts/ai-provider'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 export const ProvidersGrid = ({
@@ -43,7 +43,7 @@ export const ProvidersGrid = ({
 }) => {
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
-  const columns = useMemo<ColumnDef<AutomationAiProvider>[]>(
+  const columns = useMemo<DataGridColumnDef<AutomationAiProvider>[]>(
     () => [
       {
         accessorKey: 'label',

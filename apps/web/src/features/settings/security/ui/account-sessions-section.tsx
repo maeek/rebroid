@@ -19,11 +19,11 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import type { AccountSession } from '@/shared/contracts/account-session'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 const sessionLabel = (session: AccountSession) => `${session.browser} on ${session.operatingSystem}`
 
-const sessionColumns: ColumnDef<AccountSession>[] = [
+const sessionColumns: DataGridColumnDef<AccountSession>[] = [
   {
     id: 'browser',
     accessorFn: sessionLabel,

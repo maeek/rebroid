@@ -10,7 +10,6 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "customConditions": ["@rebroid/source"],
-    "baseUrl": ".",
     "resolveJsonModule": true,
     "isolatedModules": true,
     "jsx": "react-jsx",

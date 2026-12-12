@@ -11,7 +11,7 @@ import {
   firewallPolicyEnforcement
 } from '../model/firewall-settings-model'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
-import type { ColumnDef } from '@tanstack/react-table'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const AllowlistBadges = ({ cidrs }: { cidrs: string[] }) => {
@@ -48,7 +48,7 @@ const AllowlistBadges = ({ cidrs }: { cidrs: string[] }) => {
   )
 }
 
-export const firewallPolicyColumns: ColumnDef<FirewallPolicyApplication>[] = [
+export const firewallPolicyColumns: DataGridColumnDef<FirewallPolicyApplication>[] = [
   {
     id: 'name',
     accessorFn: application => application.name,
