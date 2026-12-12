@@ -66,7 +66,7 @@ Optional AI can draft a workflow from a description, or operate a device from a 
 <table>
   <tr>
     <td width="50%"><b>Device configuration</b><br>Swap the APK, Android image, screen size and resource limits.</td>
-    <td width="50%"><b>Outbound network access</b><br>Allow any destination or only the ones you approve, per device.</td>
+    <td width="50%"><b>Outbound network access</b><br>Allow any destination, the internet without your LAN, or only the ones you approve, per device.</td>
   </tr>
   <tr>
     <td><img src="docs/images/device-configuration.webp" alt="Device configuration tab with APK, Android image, display and resource limit settings"></td>

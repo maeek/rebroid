@@ -117,7 +117,10 @@ Accounts with **Use personal API tokens** can create tokens under **Account → 
 Each device's **Network** tab controls where Android can connect. It needs the firewall agent, which your administrator can leave out of the installation; without it, devices have unrestricted access.
 
 - **Approved destinations only** allows Rebroid itself and platform defaults. Add other IPv4 addresses or CIDR ranges under **Additional IPv4 destinations**.
-- **Unrestricted** allows all outbound traffic and requires the matching permission.
+- **Internet only** allows the internet but blocks your LAN and other private networks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, link-local, multicast and reserved ranges). Rebroid itself and DNS stay reachable. Add local addresses the device may still reach, such as a printer, under **Allowed local destinations**. Requires the permission to use the internet.
+- **Unrestricted** allows all outbound traffic, including your LAN, and requires the matching permission.
+
+The firewall does not filter traffic to the Docker host itself, so a device can still reach services listening on the host's own addresses.
 
 **Save network access** applies the policy to a running device immediately. If enforcement cannot be confirmed, use **Retry enforcement**. Administrators see every device's policy under **Administration → Device infrastructure → Firewall**, where **Sync all rules** reapplies them.
 

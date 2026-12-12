@@ -115,6 +115,12 @@ services:
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
+    # Its secret lives in a folder the rebroid container creates in
+    # shared-secrets when it starts. Docker cannot mount that folder before it
+    # exists, as on a first start or after a reset.
+    depends_on:
+      rebroid:
+        condition: service_healthy
     env_file: [{ path: .env, required: false }]
     environment:
       EXTERNAL_ADB_ENABLED: "true"

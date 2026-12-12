@@ -91,7 +91,7 @@ The orchestrator, the web console and nginx.
 
 ### Network policy
 
-Applies to devices set to **Approved destinations only**, which needs `firewall-agent`.
+Applies to devices set to **Approved destinations only** or **Internet only**, which need `firewall-agent`.
 
 | Variable                                    | Default             | Values                                                                        | Description                                                                |
 | ------------------------------------------- | ------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
