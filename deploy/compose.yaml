@@ -106,6 +106,10 @@ services:
     image: ghcr.io/maeek/rebroid/display-sidecar:latest
     build: { context: .., dockerfile: apps/display-sidecar/Dockerfile }
     restart: unless-stopped
+    # Its secret folder in shared-secrets exists once rebroid has started.
+    depends_on:
+      rebroid:
+        condition: service_healthy
     init: true
     user: "1000:1000"
     security_opt:

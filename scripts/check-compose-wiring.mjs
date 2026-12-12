@@ -335,7 +335,8 @@ function checkBroker({ services }, port, keyVolume) {
   ]);
   // external-adb is optional; nginx resolves it per request instead.
   assert.equal(services.rebroid.depends_on["external-adb"], undefined);
-  assert.equal(broker.depends_on, undefined);
+  // The broker mounts a folder of shared-secrets that rebroid creates.
+  assert.equal(broker.depends_on.rebroid.condition, "service_healthy");
   assert(Object.hasOwn(services.rebroid.networks, "external-adb"));
   assert.equal(services.rebroid.environment.EXTERNAL_ADB_BROKER_SECRET, undefined);
   assert.equal(services.rebroid.environment.EXTERNAL_ADB_BROKER_SECRET_FILE, undefined);
