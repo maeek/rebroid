@@ -10,7 +10,8 @@ from tempfile import TemporaryDirectory
 
 
 # PP-OCR uses Paddle's native inference engine. The OpenVINO CPU plugin is
-# loaded on demand by the opt-in OpenVINO engine. Keep the linked libraries.
+# loaded only by Paddle Inference's OpenVINO engine, which neither PaddleOCR nor
+# the sidecar enables. Keep the linked OpenVINO libraries.
 OPENVINO_CPU_PLUGIN = "paddle/libs/libopenvino_intel_cpu_plugin.so"
 PADDLE_HEADERS = "paddle/include/"
 
@@ -29,7 +30,7 @@ def strip_library(path: Path, output: Path) -> tuple[str, str] | None:
 
 
 def main() -> None:
-    if version("paddlepaddle") != "3.0.0":
+    if version("paddlepaddle") != "3.2.2":
         raise ValueError("Review the PaddlePaddle wheel layout before changing its version.")
 
     for distribution in distributions():

@@ -1,10 +1,10 @@
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS base
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PORT=8100 \
     XDG_CACHE_HOME=/app/cache \
-    PADDLEOCR_HOME=/app/cache/paddleocr
+    PADDLE_PDX_CACHE_HOME=/app/cache/paddlex
 
 WORKDIR /app
 
@@ -26,9 +26,7 @@ COPY requirements.txt requirements-runtime.txt install_runtime.py /app/
 RUN --mount=type=cache,target=/root/.cache/pip \
   export PIP_CACHE_DIR=/root/.cache/pip \
   && python -m pip install --only-binary=:all: --no-compile pip==26.3 \
-  && pip install --no-compile --target /tmp/wheel-tools wheel==0.48.0 \
-  && PYTHONPATH=/tmp/wheel-tools python install_runtime.py \
-  && rm -rf /tmp/wheel-tools
+  && python install_runtime.py
 
 COPY trim_runtime.py /app/
 RUN python trim_runtime.py && pip check

@@ -3,8 +3,9 @@ from __future__ import annotations
 import asyncio
 import errno
 import logging
-import re
+import os
 import socket
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
@@ -20,7 +21,17 @@ from .preprocessing import TextDetection
 
 _LOGGER = logging.getLogger(__name__)
 _WARMUP_RETRY_DELAYS = (1, 2)
-_DOWNLOAD_STATUS = re.compile(r"Downloading from .+ failed with code (\d{3})!")
+# Network failures from the model hosts' HTTP clients (requests, httpx and its forks).
+_TRANSIENT_ERROR_NAMES = frozenset({"ConnectionError", "Timeout", "TransportError"})
+# PaddleOCR picks server-class models for each language by default. The sidecar
+# runs on CPU next to interactive work, so use the mobile-class tier of the same
+# model family, which keeps the language's recognition alphabet.
+MOBILE_MODELS = {
+    "PP-OCRv6_medium_det": "PP-OCRv6_small_det",
+    "PP-OCRv6_medium_rec": "PP-OCRv6_small_rec",
+    "PP-OCRv5_server_det": "PP-OCRv5_mobile_det",
+    "PP-OCRv5_server_rec": "PP-OCRv5_mobile_rec",
+}
 
 
 @dataclass(frozen=True)
@@ -42,32 +53,52 @@ class _WarmupFailure:
     http_status: int | None = None
 
 
+def _error_chain(error: BaseException) -> Iterator[BaseException]:
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        yield current
+        current = current.__cause__ or current.__context__
+
+
+def _http_status(error: BaseException) -> int | None:
+    status = getattr(getattr(error, "response", None), "status_code", None)
+    return status if isinstance(status, int) and 100 <= status < 600 else None
+
+
+def _is_transient_network_error(error: BaseException) -> bool:
+    if isinstance(error, (ConnectionError, TimeoutError)):
+        return True
+    if isinstance(error, socket.gaierror) and error.errno == socket.EAI_AGAIN:
+        return True
+    return any(
+        cls.__name__ in _TRANSIENT_ERROR_NAMES and cls.__module__.split(".", 1)[0] in {"requests", "httpx", "httpx2"}
+        for cls in type(error).__mro__
+    )
+
+
 def _warmup_failure(error: Exception) -> _WarmupFailure:
     if isinstance(error, ImportError):
         return _WarmupFailure("ocr_runtime_unavailable", "Paddle runtime could not be loaded.")
-    if isinstance(error, PermissionError) or (isinstance(error, OSError) and error.errno == errno.ENOSPC):
+
+    # PaddleX wraps model download failures in untyped Exceptions. The cause
+    # chain keeps the HTTP client's error and response.
+    chain = list(_error_chain(error))
+    if any(
+        isinstance(item, PermissionError) or (isinstance(item, OSError) and item.errno == errno.ENOSPC)
+        for item in chain
+    ):
         return _WarmupFailure("ocr_model_cache_inaccessible", "OCR model cache could not be accessed.")
 
-    http_status = None
-    download_exhausted = False
-    if isinstance(error, RuntimeError):
-        # PaddleOCR 2.9.1 reports model download failures as untyped RuntimeErrors.
-        message = str(error)
-        status_match = _DOWNLOAD_STATUS.fullmatch(message)
-        if status_match:
-            http_status = int(status_match[1])
-        download_exhausted = message.startswith("Download from ") and message.endswith(" failed. Retry limit reached")
-
-    if (
-        isinstance(error, (ConnectionError, TimeoutError))
-        or (isinstance(error, socket.gaierror) and error.errno == socket.EAI_AGAIN)
-        or download_exhausted
-        or (http_status is not None and (http_status in (408, 429) or 500 <= http_status < 600))
+    http_status = next((status for item in chain if (status := _http_status(item)) is not None), None)
+    if any(_is_transient_network_error(item) for item in chain) or (
+        http_status is not None and (http_status in (408, 429) or 500 <= http_status < 600)
     ):
         return _WarmupFailure(
             "ocr_model_download_unavailable", "OCR model download is temporarily unavailable.", True, http_status,
         )
-    if http_status is not None:
+    if http_status is not None and http_status >= 400:
         return _WarmupFailure("ocr_model_download_failed", "OCR model download failed.", http_status=http_status)
     return _WarmupFailure("ocr_model_initialization_failed", "OCR model initialization failed.")
 
@@ -114,16 +145,29 @@ class OcrRuntime:
                 return
 
     def _initialize_engines(self) -> Queue[Any]:
+        # PaddleX caches an empty model host list after a failed connectivity
+        # probe, so warmup retries would never reach the network again.
+        os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
         from paddleocr import PaddleOCR
 
+        class MobilePaddleOCR(PaddleOCR):
+            # PaddleOCR 3.8 resolves `lang` to model names here; the version is pinned.
+            def _get_ocr_model_names(self, lang, ocr_version):
+                names = super()._get_ocr_model_names(lang, ocr_version)
+                return tuple(MOBILE_MODELS.get(name, name) for name in names)
+
+        # PaddleX logs model paths and raw download errors at INFO and WARNING.
+        logging.getLogger("paddlex").setLevel(logging.ERROR)
         engines: Queue[Any] = Queue(self._concurrency)
         sample = np.zeros((32, 128, 3), dtype=np.uint8)
         for _ in range(self._concurrency):
-            try:
-                engine = PaddleOCR(use_angle_cls=True, lang=self.language, show_log=False)
-            except TypeError:
-                engine = PaddleOCR(use_angle_cls=True, lang=self.language)
-            engine.ocr(sample, cls=True)
+            engine = MobilePaddleOCR(
+                lang=self.language,
+                use_doc_orientation_classify=False,
+                use_doc_unwarping=False,
+                use_textline_orientation=True,
+            )
+            engine.predict(sample)
             engines.put_nowait(engine)
         return engines
 
@@ -134,39 +178,48 @@ class OcrRuntime:
             raise RuntimeError("OCR model is not ready.")
         engine = engines.get_nowait()
         try:
-            raw_result = engine.ocr(np.array(image), cls=True)
-            return decode_paddle_detections(raw_result, *image.size)
+            # PaddleX reads arrays as BGR, like images loaded by OpenCV.
+            bgr = np.ascontiguousarray(np.asarray(image.convert("RGB"))[:, :, ::-1])
+            return decode_paddle_detections(engine.predict(bgr), *image.size)
         finally:
             engines.put_nowait(engine)
 
 
-def decode_paddle_detections(raw_result: Any, width: int, height: int) -> list[TextDetection]:
-    rows = raw_result
-    if isinstance(rows, list) and len(rows) == 1:
-        # A single-image result can wrap a page of rows or contain just one row.
-        single = _decode_detection(rows[0], width, height)
-        if single is not None:
-            return [single]
-        rows = rows[0]
-    if not isinstance(rows, (list, tuple)):
+def decode_paddle_detections(results: Any, width: int, height: int) -> list[TextDetection]:
+    """Decode PaddleOCR 3.x OCR results, one mapping per input image."""
+    if not isinstance(results, (list, tuple)):
         return []
-    return [detection for row in rows if (detection := _decode_detection(row, width, height)) is not None]
+    detections = []
+    for page in results:
+        if not isinstance(page, Mapping):
+            continue
+        columns = [page.get(key) for key in ("rec_texts", "rec_scores", "rec_polys")]
+        try:
+            lengths = {len(column) for column in columns}
+        except TypeError:
+            continue
+        if len(lengths) != 1:
+            continue
+        for text, score, polygon in zip(*columns):
+            detection = _decode_detection(text, score, polygon, width, height)
+            if detection is not None:
+                detections.append(detection)
+    return detections
 
 
-def _decode_detection(row: Any, width: int, height: int) -> TextDetection | None:
-    if not isinstance(row, (list, tuple)) or len(row) < 2:
+def _decode_detection(text: Any, score: Any, polygon: Any, width: int, height: int) -> TextDetection | None:
+    if not isinstance(text, str):
         return None
-    box, prediction = row[:2]
-    if not isinstance(box, (list, tuple)) or not isinstance(prediction, (list, tuple)) or len(prediction) < 2:
+    text = " ".join(text.split())
+    if hasattr(polygon, "tolist"):
+        polygon = polygon.tolist()
+    if not text or not isinstance(polygon, (list, tuple)):
         return None
-    if not isinstance(prediction[0], str):
-        return None
-    text = " ".join(prediction[0].split())
-    points = [point for point in box if isinstance(point, (list, tuple)) and len(point) >= 2]
-    if not text or not points:
+    points = [point for point in polygon if isinstance(point, (list, tuple)) and len(point) >= 2]
+    if not points:
         return None
     try:
-        confidence = float(prediction[1])
+        confidence = float(score)
         xs = [float(point[0]) for point in points]
         ys = [float(point[1]) for point in points]
     except (TypeError, ValueError, OverflowError):
