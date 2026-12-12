@@ -20,6 +20,7 @@ export interface ManagedAutomationApplication {
   lastStartedAt: Date | null;
   networkPolicyEnabled: boolean;
   networkPolicyAllowCidrs: string;
+  networkPolicyAllowInternet: boolean;
 }
 
 export interface ExternalAutomationApplication {
@@ -56,6 +57,7 @@ interface AndroidAutomationDisplaySession {
 interface AndroidAutomationNetworkPolicyUpdate {
   networkPolicyEnabled?: boolean;
   networkPolicyAllowCidrs?: string[];
+  networkPolicyAllowInternet?: boolean;
 }
 
 export interface AndroidAutomationCidrChange {

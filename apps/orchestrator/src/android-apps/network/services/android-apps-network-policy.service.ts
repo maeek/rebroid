@@ -76,16 +76,20 @@ export class AndroidAppsNetworkPolicyService {
     const app = await this.reconciler.reconcileById(id);
     const dto = resolveUpdate(app);
     const restricted = dto.networkPolicyEnabled ?? app.networkPolicyEnabled;
+    const allowInternet =
+      dto.networkPolicyAllowInternet ?? app.networkPolicyAllowInternet;
     if (restricted) {
       this.features.assertEnabled('feature.firewall');
     }
     if (
       dto.networkPolicyEnabled !== undefined ||
-      dto.networkPolicyAllowCidrs !== undefined
+      dto.networkPolicyAllowCidrs !== undefined ||
+      dto.networkPolicyAllowInternet !== undefined
     ) {
       if (
         !canUseInternet &&
         (!restricted ||
+          allowInternet ||
           allowsBroadInternetAccess(
             dto.networkPolicyAllowCidrs ??
               parseAllowCidrs(app.networkPolicyAllowCidrs),
@@ -100,6 +104,9 @@ export class AndroidAppsNetworkPolicyService {
         ...(dto.networkPolicyEnabled === undefined
           ? {}
           : { networkPolicyEnabled: dto.networkPolicyEnabled }),
+        ...(dto.networkPolicyAllowInternet === undefined
+          ? {}
+          : { networkPolicyAllowInternet: dto.networkPolicyAllowInternet }),
         ...(dto.networkPolicyAllowCidrs === undefined
           ? {}
           : {

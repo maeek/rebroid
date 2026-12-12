@@ -1,5 +1,6 @@
 import {
   OptionalNetworkPolicyAllowCidrs,
+  OptionalNetworkPolicyAllowInternet,
   OptionalNetworkPolicyEnabled,
 } from '../../../network-policy/network-policy-validation';
 
@@ -9,4 +10,7 @@ export class UpdateNetworkPolicyDto {
 
   @OptionalNetworkPolicyAllowCidrs()
   networkPolicyAllowCidrs?: string[];
+
+  @OptionalNetworkPolicyAllowInternet()
+  networkPolicyAllowInternet?: boolean;
 }

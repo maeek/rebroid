@@ -31,6 +31,7 @@ function target(id: string): RestrictedRuntimePolicyTarget {
     networkPolicyEnabled: true,
     networkPolicyRevision: 0,
     networkPolicyAllowCidrs: '["192.0.2.0/24"]',
+    networkPolicyAllowInternet: false,
   };
 }
 

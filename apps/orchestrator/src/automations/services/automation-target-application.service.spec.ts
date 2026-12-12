@@ -19,6 +19,7 @@ it('rejects a restarted Docker container for the same app, container ID and prof
     containerStartedAt: '2026-12-01T10:00:00Z',
     networkPolicyEnabled: false,
     networkPolicyAllowCidrs: '[]',
+    networkPolicyAllowInternet: false,
   };
   const captureAutomationTarget = jest.fn().mockResolvedValue(target);
   const service = new AutomationTargetApplicationService({

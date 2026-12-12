@@ -110,7 +110,8 @@ export class ContainerNetworkAutomationCommandsService {
       defineAutomationCommand({
         uses: 'container.network.resetPolicy',
         label: 'Reset network policy',
-        description: 'Enables restrictions and clears custom allowlist CIDRs.',
+        description:
+          'Restricts the app to approved destinations and clears custom allowlist CIDRs.',
         requiredPermissions: ['automations:manage-network'],
         schema: z.object({}),
         execute: async (_input, { app, networkPolicy }) => {
@@ -118,9 +119,11 @@ export class ContainerNetworkAutomationCommandsService {
           await networkPolicy.updateNetworkPolicy(app.id, {
             networkPolicyEnabled: true,
             networkPolicyAllowCidrs: [],
+            networkPolicyAllowInternet: false,
           });
           managed.networkPolicyEnabled = true;
           managed.networkPolicyAllowCidrs = '[]';
+          managed.networkPolicyAllowInternet = false;
           return { summary: 'Network policy reset.' };
         },
       }),

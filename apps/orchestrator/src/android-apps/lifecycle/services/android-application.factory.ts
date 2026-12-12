@@ -69,6 +69,7 @@ export class AndroidApplicationFactory {
       networkPolicyAllowCidrs: JSON.stringify(
         dto.networkPolicyAllowCidrs ?? [],
       ),
+      networkPolicyAllowInternet: dto.networkPolicyAllowInternet ?? false,
       networkPolicyStatus: null,
       networkPolicyMessage: null,
       networkPolicyAppliedAt: null,

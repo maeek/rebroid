@@ -101,6 +101,8 @@ export class NetworkPolicyBootstrapService implements OnApplicationBootstrap {
           app.networkName !== previous.networkName ||
           app.networkPolicyRevision !== previous.networkPolicyRevision ||
           app.networkPolicyAllowCidrs !== previous.networkPolicyAllowCidrs ||
+          app.networkPolicyAllowInternet !==
+            previous.networkPolicyAllowInternet ||
           !this.features.isEnabled('feature.firewall')
         ) {
           continue;

@@ -28,6 +28,7 @@ const target: AndroidAutomationTarget = {
   lastStartedAt: new Date(100),
   networkPolicyEnabled: true,
   networkPolicyAllowCidrs: '[]',
+  networkPolicyAllowInternet: false,
 };
 
 const observeRuntime = (

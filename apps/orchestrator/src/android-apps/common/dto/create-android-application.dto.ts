@@ -18,6 +18,7 @@ import {
 } from './application-runtime-properties';
 import {
   OptionalNetworkPolicyAllowCidrs,
+  OptionalNetworkPolicyAllowInternet,
   OptionalNetworkPolicyEnabled,
 } from '../../../network-policy/network-policy-validation';
 
@@ -70,6 +71,9 @@ export class CreateAndroidApplicationDto {
 
   @OptionalNetworkPolicyAllowCidrs()
   networkPolicyAllowCidrs?: string[];
+
+  @OptionalNetworkPolicyAllowInternet()
+  networkPolicyAllowInternet?: boolean;
 }
 
 export class CreateManagedAndroidDeviceDto extends CreateAndroidApplicationDto {

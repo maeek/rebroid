@@ -8,6 +8,7 @@ export interface NetworkPolicyTarget {
   networkName: string;
   networkPolicyEnabled: boolean;
   networkPolicyAllowCidrs: string;
+  networkPolicyAllowInternet: boolean;
   networkPolicyRevision: number;
 }
 

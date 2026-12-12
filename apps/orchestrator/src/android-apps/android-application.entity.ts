@@ -321,6 +321,14 @@ export class AndroidApplication {
   @Column({ type: 'text', default: '[]' })
   networkPolicyAllowCidrs!: string;
 
+  @ApiProperty({
+    example: false,
+    description:
+      'When the network policy is enabled, also allow public internet destinations. Local and private networks stay blocked except for the allowlist.',
+  })
+  @Column({ default: false })
+  networkPolicyAllowInternet!: boolean;
+
   @Column({ type: 'integer', default: 0 })
   networkPolicyRevision!: number;
 

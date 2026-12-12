@@ -144,6 +144,12 @@ class AndroidApplicationNetworkPolicyDto {
   allowCidrs!: string[];
 
   @ApiProperty({
+    description:
+      'Public internet destinations are also allowed while local networks stay blocked.',
+  })
+  allowInternet!: boolean;
+
+  @ApiProperty({
     type: () => AndroidNetworkPolicyResult,
     nullable: true,
   })
@@ -257,6 +263,7 @@ export class AndroidApplicationResponseDto extends ManagedAndroidDeviceDto {
         policy: {
           enabled: app.networkPolicyEnabled,
           allowCidrs: parseJsonStringArray(app.networkPolicyAllowCidrs),
+          allowInternet: app.networkPolicyAllowInternet,
           result: app.networkPolicyResult,
           appliedAt: toIso(app.networkPolicyAppliedAt),
         },

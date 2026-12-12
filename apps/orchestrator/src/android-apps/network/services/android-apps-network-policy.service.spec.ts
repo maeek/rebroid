@@ -133,3 +133,66 @@ describe('reconcileNetworkPolicies', () => {
     expect(failing).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('internet-only access', () => {
+  const setup = (networkPolicyAllowInternet: boolean) => {
+    let stored = {
+      id: 'app',
+      status: AndroidApplicationStatus.Stopped,
+      networkPolicyEnabled: true,
+      networkPolicyAllowCidrs: '[]',
+      networkPolicyAllowInternet,
+    };
+    const saveNetworkPolicyConfiguration = jest.fn(
+      async (_id: string, update: Partial<AndroidApplication>) => {
+        stored = { ...stored, ...update };
+        return true;
+      },
+    );
+    const service = new AndroidAppsNetworkPolicyService(
+      { reconcilePolicy: jest.fn() } as never,
+      { decorate: (app: AndroidApplication) => app } as never,
+      { reconcileById: async () => ({ ...stored }) } as never,
+      { saveNetworkPolicyConfiguration } as never,
+      {} as never,
+      { assertEnabled: jest.fn() } as never,
+      new AndroidAppsPolicyGate(),
+    );
+    return { service, saveNetworkPolicyConfiguration, current: () => stored };
+  };
+
+  it('saves the switch for accounts that may use the internet', async () => {
+    const { service, current } = setup(false);
+    await service.updateNetworkPolicy(
+      'app',
+      { networkPolicyAllowInternet: true },
+      true,
+    );
+    expect(current().networkPolicyAllowInternet).toBe(true);
+  });
+
+  it.each([
+    ['turning it on', false, { networkPolicyAllowInternet: true }],
+    [
+      'editing destinations while it is on',
+      true,
+      { networkPolicyAllowCidrs: ['192.168.1.2/32'] },
+    ],
+  ])('needs internet permission for %s', async (_case, enabled, update) => {
+    const { service, saveNetworkPolicyConfiguration } = setup(enabled);
+    await expect(
+      service.updateNetworkPolicy('app', update, false),
+    ).rejects.toThrow('permission to allow broad internet access');
+    expect(saveNetworkPolicyConfiguration).not.toHaveBeenCalled();
+  });
+
+  it('lets accounts without internet permission return to approved destinations', async () => {
+    const { service, current } = setup(true);
+    await service.updateNetworkPolicy(
+      'app',
+      { networkPolicyAllowInternet: false },
+      false,
+    );
+    expect(current().networkPolicyAllowInternet).toBe(false);
+  });
+});

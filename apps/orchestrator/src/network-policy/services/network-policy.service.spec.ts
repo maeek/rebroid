@@ -48,6 +48,7 @@ describe('manual firewall reconciliation completeness', () => {
     networkName: `network-${id}`,
     networkPolicyEnabled: true,
     networkPolicyAllowCidrs: '[]',
+    networkPolicyAllowInternet: false,
     networkPolicyRevision: 1,
   });
 
@@ -117,6 +118,7 @@ describe('stale firewall agent responses', () => {
     networkName: 'network-1',
     networkPolicyEnabled: true,
     networkPolicyAllowCidrs: '[]',
+    networkPolicyAllowInternet: false,
     networkPolicyRevision: 2,
   };
 
@@ -170,6 +172,42 @@ describe('stale firewall agent responses', () => {
       status: 'error',
       stale: true,
     });
+  });
+
+  it('sends internet-only access to the agent with the Rebroid destinations', async () => {
+    const { service, agent } = setup();
+    agent.apply.mockResolvedValue({ status: 'applied' });
+
+    const result = await service.apply(
+      {
+        ...app,
+        networkPolicyAllowInternet: true,
+        networkPolicyAllowCidrs: '["192.168.1.20/32"]',
+      },
+      100,
+    );
+
+    expect(result).toMatchObject({
+      status: 'applied',
+      message: expect.stringContaining('internet-only'),
+    });
+    expect(agent.apply).toHaveBeenCalledWith(
+      'app-1',
+      expect.objectContaining({
+        allowInternet: true,
+        allowCidrs: ['192.168.1.20/32'],
+        containerIp: '10.1.0.2',
+      }),
+    );
+  });
+
+  it('leaves the internet flag out of approved-destinations policies', async () => {
+    const { service, agent } = setup();
+    agent.apply.mockResolvedValue({ status: 'applied' });
+
+    await service.apply(app, 100);
+
+    expect(agent.apply.mock.calls[0][1]).not.toHaveProperty('allowInternet');
   });
 
   it('keeps other agent failures distinct from stale ones', async () => {

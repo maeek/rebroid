@@ -317,6 +317,7 @@ describe('Android application runtime observations', () => {
         networkName: app.networkName,
         networkPolicyEnabled: true,
         networkPolicyAllowCidrs: '[]',
+        networkPolicyAllowInternet: false,
         networkPolicyRevision: 0,
       },
     ]);

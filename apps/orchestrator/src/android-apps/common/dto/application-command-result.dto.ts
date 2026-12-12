@@ -17,6 +17,12 @@ class ApplicationCommandNetworkPolicyDto {
   @ApiProperty({ type: [String] })
   allowCidrs!: string[];
 
+  @ApiProperty({
+    description:
+      'Public internet destinations are also allowed while local networks stay blocked.',
+  })
+  allowInternet!: boolean;
+
   @ApiProperty({ type: String, nullable: true })
   status!: string | null;
 
@@ -84,6 +90,7 @@ export class ApplicationCommandResultDto {
       networkPolicy: {
         enabled: app.networkPolicyEnabled,
         allowCidrs: parseJsonStringArray(app.networkPolicyAllowCidrs),
+        allowInternet: app.networkPolicyAllowInternet,
         status: app.networkPolicyStatus,
         message: app.networkPolicyMessage,
         appliedAt: toIso(app.networkPolicyAppliedAt),

@@ -139,7 +139,10 @@ export class NetworkPolicyService {
       await this.applyAgentPolicy(app.id, policy.agentPolicy, refresh);
       return {
         status: 'applied',
-        message: this.appliedMessage(policy.destinations),
+        message: this.appliedMessage(
+          policy.destinations,
+          app.networkPolicyAllowInternet,
+        ),
       };
     } catch (error) {
       if (error instanceof FirewallAgentStaleError) {
@@ -393,6 +396,9 @@ export class NetworkPolicyService {
         containerIp,
         enabled: true,
         allowCidrs: destinations.cidrs,
+        ...(app.networkPolicyAllowInternet
+          ? { allowInternet: true as const }
+          : {}),
         generation,
         revision: app.networkPolicyRevision,
       },
@@ -512,10 +518,16 @@ export class NetworkPolicyService {
     ]);
   }
 
-  private appliedMessage(destinations: AllowedDestinations) {
+  private appliedMessage(
+    destinations: AllowedDestinations,
+    allowInternet: boolean,
+  ) {
     const unresolved = destinations.unresolvedDefaults.length
       ? ` Unresolved defaults: ${destinations.unresolvedDefaults.join(', ')}.`
       : '';
-    return `Applied outbound policy with ${destinations.defaultCidrsCount} default destination(s) and ${destinations.customCidrs.length} custom CIDR(s).${unresolved}`;
+    const scope = allowInternet
+      ? 'internet-only outbound policy'
+      : 'outbound policy';
+    return `Applied ${scope} with ${destinations.defaultCidrsCount} default destination(s) and ${destinations.customCidrs.length} custom CIDR(s).${unresolved}`;
   }
 }

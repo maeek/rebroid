@@ -106,6 +106,11 @@ export class InitializeSqliteSchema1800000009000 implements MigrationInterface {
           { name: 'removeDataOnRemoval', type: 'boolean', default: '0' },
           { name: 'networkPolicyEnabled', type: 'boolean', default: '1' },
           { name: 'networkPolicyAllowCidrs', type: 'text', default: "'[]'" },
+          {
+            name: 'networkPolicyAllowInternet',
+            type: 'boolean',
+            default: '0',
+          },
           { name: 'networkPolicyRevision', type: 'integer', default: '0' },
           { name: 'networkPolicyStatus', type: 'text', isNullable: true },
           { name: 'networkPolicyMessage', type: 'text', isNullable: true },

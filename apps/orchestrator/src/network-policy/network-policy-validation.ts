@@ -41,6 +41,13 @@ export const OptionalNetworkPolicyEnabled = (options: ApiPropertyOptions) =>
     ApiPropertyOptional({ type: Boolean, ...options }),
   );
 
+export const OptionalNetworkPolicyAllowInternet = () =>
+  OptionalNetworkPolicyEnabled({
+    example: true,
+    description:
+      'When the network policy is enabled, also allow public internet destinations. Local and private networks, such as your LAN, stay blocked except for the allowlist and DNS. Needs permission to use the internet.',
+  });
+
 export const OptionalNetworkPolicyAllowCidrs = () =>
   applyDecorators(
     IsIpv4Cidr({ each: true }),

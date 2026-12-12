@@ -188,6 +188,7 @@ export class AndroidApplicationsRepository
         AndroidApplication,
         | 'networkPolicyEnabled'
         | 'networkPolicyAllowCidrs'
+        | 'networkPolicyAllowInternet'
         | 'networkPolicyRevision'
         | 'networkName'
       >,
@@ -198,6 +199,7 @@ export class AndroidApplicationsRepository
         ...this.runningViewerRuntime(runtime),
         networkPolicyEnabled: runtime.networkPolicyEnabled,
         networkPolicyAllowCidrs: runtime.networkPolicyAllowCidrs,
+        networkPolicyAllowInternet: runtime.networkPolicyAllowInternet,
         networkPolicyRevision: runtime.networkPolicyRevision,
         networkName: runtime.networkName,
       },
@@ -219,7 +221,9 @@ export class AndroidApplicationsRepository
     patch: Partial<
       Pick<
         AndroidApplication,
-        'networkPolicyEnabled' | 'networkPolicyAllowCidrs'
+        | 'networkPolicyEnabled'
+        | 'networkPolicyAllowCidrs'
+        | 'networkPolicyAllowInternet'
       >
     >,
   ) {
@@ -402,6 +406,7 @@ export class AndroidApplicationsRepository
         networkName: true,
         networkPolicyEnabled: true,
         networkPolicyAllowCidrs: true,
+        networkPolicyAllowInternet: true,
         networkPolicyRevision: true,
       },
       where: {
@@ -420,6 +425,7 @@ export class AndroidApplicationsRepository
               networkName: app.networkName,
               networkPolicyEnabled: app.networkPolicyEnabled,
               networkPolicyAllowCidrs: app.networkPolicyAllowCidrs,
+              networkPolicyAllowInternet: app.networkPolicyAllowInternet,
               networkPolicyRevision: app.networkPolicyRevision,
             },
           ],
