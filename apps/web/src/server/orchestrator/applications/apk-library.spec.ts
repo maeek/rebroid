@@ -3,7 +3,7 @@ import { GET as getIcon } from '@/app/api/bff/apks/[id]/icon/route'
 import { defaultUserQuota } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../current-user'
 import { emptyRequest } from '../request'
-import { loadApkLibrary, readSelectableApks } from './apk-library'
+import { findSelectableApkBySha256, loadApkLibrary, readSelectableApks } from './apk-library'
 
 vi.mock('../current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('../request', () => ({ emptyRequest: vi.fn() }))
@@ -51,4 +51,28 @@ it('serves private raster artwork only for a selectable APK', async () => {
   vi.mocked(emptyRequest).mockClear()
   expect((await icon()).status).toBe(404)
   expect(emptyRequest).not.toHaveBeenCalled()
+})
+
+it('selects the APK with a hash among the APKs the creator can choose, in one request', async () => {
+  const sha256 = 'ab'.repeat(32)
+  const id = '7769ddc9-adcf-44fe-b695-f66b4cc87ffb'
+  vi.mocked(getCurrentUserContext).mockResolvedValue({ ...actor, permissions: { 'applications:create': true } })
+  vi.mocked(emptyRequest).mockReset()
+  vi.mocked(emptyRequest)
+    .mockResolvedValueOnce([
+      { id: 'other', sha256: 'cd'.repeat(32) },
+      { id, sha256: sha256.toUpperCase() }
+    ])
+    .mockResolvedValueOnce({ id, sha256 })
+  await expect(findSelectableApkBySha256(sha256)).resolves.toEqual({ id, sha256 })
+  expect(vi.mocked(emptyRequest).mock.calls.map(([path]) => path)).toEqual([
+    '/apk-uploads/choices?ownerUserId=owner+1',
+    `/apk-uploads/selection/${id}?ownerUserId=owner+1`
+  ])
+
+  vi.mocked(emptyRequest).mockReset().mockResolvedValueOnce([])
+  await expect(findSelectableApkBySha256(sha256)).resolves.toBeNull()
+  await expect(findSelectableApkBySha256('not-a-hash')).rejects.toMatchObject({ status: 400 })
+  vi.mocked(getCurrentUserContext).mockResolvedValue(actor)
+  await expect(findSelectableApkBySha256(sha256)).rejects.toMatchObject({ status: 403 })
 })

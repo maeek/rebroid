@@ -1,10 +1,6 @@
 import { z } from 'zod'
-import {
-  deviceDefinitionMaxBytes,
-  deviceDefinitionTooLargeMessage,
-  parseDeviceDefinition,
-  type DeviceDefinition
-} from './device-definition'
+import { deviceDefinitionMaxBytes, deviceDefinitionTooLargeMessage } from './device-definition-limits'
+import type { DeviceDefinition } from './device-definition'
 
 /** The picked file, kept as text so the create page parses it with the same limits as any other file. */
 export type ImportDraft = { fileName: string; text: string }
@@ -15,12 +11,15 @@ const draftSchema = z.object({ fileName: z.string(), text: z.string().max(device
 export type DeviceDefinitionFileResult =
   ({ ok: true; definition: DeviceDefinition } & ImportDraft) | { ok: false; error: string }
 
-/** Reads a picked file in the browser. Oversized files are refused before their contents are read. */
+/**
+ * Reads a picked file in the browser. Oversized files are refused before their contents are read. The parser
+ * and its YAML library load on the first import, so pages that only offer the button stay light.
+ */
 export const readDeviceDefinitionFile = async (file: File): Promise<DeviceDefinitionFileResult> => {
   if (file.size > deviceDefinitionMaxBytes) {
     return { ok: false, error: deviceDefinitionTooLargeMessage }
   }
-  const text = await file.text()
+  const [text, { parseDeviceDefinition }] = await Promise.all([file.text(), import('./device-definition')])
   const parsed = parseDeviceDefinition(text)
   return parsed.ok ? { ok: true, fileName: file.name, text, definition: parsed.definition } : parsed
 }

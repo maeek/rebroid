@@ -60,12 +60,17 @@ export const mutateApkLibrary = async (readInput: () => Promise<unknown>) => {
   return result
 }
 
-export function readSelectableApks(selectedId: string): Promise<UploadedApk>
-export function readSelectableApks(selectedId: string | null): Promise<UploadedApk | ApkChoice[]>
-export async function readSelectableApks(selectedId: string | null) {
+const readApkChooser = async () => {
   const user = await getCurrentUserContext()
   const allowed: PermissionId[] = ['applications:create', 'applications:update-apk']
   if (!allowed.some(permission => hasPermission(user.permissions, permission))) throw forbidden()
+  return user
+}
+
+export function readSelectableApks(selectedId: string): Promise<UploadedApk>
+export function readSelectableApks(selectedId: string | null): Promise<UploadedApk | ApkChoice[]>
+export async function readSelectableApks(selectedId: string | null) {
+  const user = await readApkChooser()
   if (selectedId !== null) {
     if (!z.uuid().safeParse(selectedId).success) {
       throw new PublicActionError('Choose a valid APK.', { code: 'validation', status: 400 })
@@ -77,4 +82,21 @@ export async function readSelectableApks(selectedId: string | null) {
     return upload
   }
   return orchestratorApkUploadsClient.listChoices(user.ownerUserId)
+}
+
+const sha256Schema = z.string().regex(/^[a-fA-F0-9]{64}$/)
+
+/**
+ * Selects the APK with this hash among the user's own and shared choices, as `readSelectableApks(id)` would,
+ * or null when there is none. One browser request instead of a list download and a second selection read.
+ */
+export const findSelectableApkBySha256 = async (sha256: string): Promise<UploadedApk | null> => {
+  const user = await readApkChooser()
+  if (!sha256Schema.safeParse(sha256).success) {
+    throw new PublicActionError('Enter a valid SHA-256 hash.', { code: 'validation', status: 400 })
+  }
+  const wanted = sha256.toLowerCase()
+  const choices = await orchestratorApkUploadsClient.listChoices(user.ownerUserId)
+  const match = choices.find(choice => choice.sha256.toLowerCase() === wanted)
+  return match ? orchestratorApkUploadsClient.findUploadedApk(match.id, user.ownerUserId) : null
 }
