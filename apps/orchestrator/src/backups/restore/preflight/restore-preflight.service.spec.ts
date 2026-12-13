@@ -41,7 +41,7 @@ import {
 
 const fixtureDatabase = join(
   __dirname,
-  '../../../../test/fixtures/releases/v0.8.0/orchestrator.sqlite',
+  '../../../../test/fixtures/releases/v0.7.0/orchestrator.sqlite',
 );
 const fixtureImage = 'rebroid/redroid:14.0.0-gapps';
 const signalId = '6b3f0d2a-4c1e-4f7a-9a51-0c2d7e1f8a01';

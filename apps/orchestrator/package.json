@@ -9,7 +9,7 @@
     "dev": "./dev.sh",
     "format": "prettier --write \"src/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\"",
-    "fixture:generate": "TS_NODE_COMPILER_OPTIONS='{\"rootDir\":\"../..\"}' node -r ts-node/register/transpile-only --conditions=@rebroid/source",
+    "fixture:generate": "TS_NODE_COMPILER_OPTIONS='{\"rootDir\":\"../..\"}' node -r ts-node/register/transpile-only --conditions=@rebroid/source test/fixtures/releases/generate-orchestrator-fixture.ts",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main.js",

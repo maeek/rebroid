@@ -65,8 +65,8 @@ describe('prepareStagedOrchestratorDatabase', () => {
     return staged;
   };
 
-  it('migrates a v0.8.0 database and lists its devices under the current resource prefix', async () => {
-    const staged = await stage('v0.8.0');
+  it('migrates a v0.7.0 database and lists its devices under the current resource prefix', async () => {
+    const staged = await stage('v0.7.0');
 
     const summary = await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'restored',
@@ -126,7 +126,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
   });
 
   it('stops every device, forgets its container and names its resources under the current prefix', async () => {
-    const staged = await stage('v0.8.0');
+    const staged = await stage('v0.7.0');
 
     await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'restored',
@@ -193,7 +193,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
   });
 
   it('flags devices whose runtime image is missing on this host as needing a rebuild', async () => {
-    const staged = await stage('v0.8.0');
+    const staged = await stage('v0.7.0');
     const checked: string[] = [];
 
     const summary = await prepareStagedOrchestratorDatabase(staged, {
@@ -234,7 +234,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
   });
 
   it('marks active automation runs as interrupted and keeps run IDs and event order', async () => {
-    const staged = await stage('v0.8.0');
+    const staged = await stage('v0.7.0');
     const eventsBefore = await query(
       staged,
       'SELECT id, runId, sequence, type FROM automation_run_events ORDER BY runId, sequence',
@@ -309,7 +309,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
   });
 
   it('marks external devices as needing to be attached again', async () => {
-    const staged = await stage('v0.8.0');
+    const staged = await stage('v0.7.0');
 
     const summary = await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'rebroid',
@@ -346,12 +346,17 @@ describe('prepareStagedOrchestratorDatabase', () => {
   });
 
   it('clears host-local caches, backup jobs and active image builds of an already migrated database', async () => {
-    const staged = await stage('v0.8.0');
+    const staged = await stage('v0.7.0');
     await query(
       staged,
       `INSERT INTO backup_jobs (id, ownerUserId, ownerLabel, optionsJson, status)
        VALUES ('backup-running', 'fixture-owner', 'Owner', '{}', 'running')`,
       true,
+    );
+    await query(
+      staged,
+      `INSERT INTO docker_volume_sizes (volumeName, sizeBytes, measuredAt)
+       VALUES ('rebroid-data-6b3f0d2a4c1e-default', 1024, datetime('now'))`,
     );
     await query(
       staged,
@@ -417,7 +422,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
     );
 
   it('keeps routed devices on their gateway and forgets the source host containers and addresses', async () => {
-    const staged = await stage('v0.8.0');
+    const staged = await stage('v0.7.0');
     await addGateway(staged, {
       id: 'gateway-nl',
       name: 'Netherlands',
@@ -498,7 +503,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
     );
 
   it('puts devices back on the route they had before an interrupted run switched it', async () => {
-    const staged = await stage('v0.8.0');
+    const staged = await stage('v0.7.0');
     await addGateway(staged, {
       id: 'gateway-nl',
       name: 'Netherlands',
@@ -596,7 +601,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
   });
 
   it('keeps a device routed when the gateway it had before the run no longer exists', async () => {
-    const staged = await stage('v0.8.0');
+    const staged = await stage('v0.7.0');
     await addGateway(staged, {
       id: 'gateway-us',
       name: 'United States',
@@ -645,7 +650,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
   it('prepares every committed release fixture', async () => {
     const fixtures = await releaseFixtures();
-    expect(fixtures.map(({ label }) => label)).toContain('v0.8.0');
+    expect(fixtures.map(({ label }) => label)).toContain('v0.7.0');
 
     for (const { label } of fixtures) {
       const staged = await stage(label);

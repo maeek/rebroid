@@ -132,8 +132,8 @@ describe('fresh web database', () => {
     reopened.close()
   })
 
-  it('keeps a fixture database for the first release that ships backups', () => {
-    expect(releaseFixtures).toContain('v0.8.0')
+  it('keeps a fixture database for every release since v0.7.0', () => {
+    expect(releaseFixtures).toContain('v0.7.0')
   })
 
   it.each(releaseFixtures)('migrates the %s release database to the current schema', async release => {

@@ -357,16 +357,6 @@ export class InitializeSqliteSchema1800000009000 implements MigrationInterface {
     await this.createIndexes(queryRunner);
 
     await createRuntimeImageSchema(queryRunner);
-    await queryRunner.createTable(
-      new Table({
-        name: 'docker_volume_sizes',
-        columns: [
-          { name: 'volumeName', type: 'varchar', isPrimary: true },
-          { name: 'sizeBytes', type: 'integer' },
-          { name: 'measuredAt', type: 'datetime' },
-        ],
-      }),
-    );
     await queryRunner.query(`CREATE TABLE api_run_receipts (
       owner TEXT NOT NULL, tokenId TEXT NOT NULL, deliveryKey TEXT NOT NULL,
       requestDigest TEXT NOT NULL, runId TEXT NOT NULL, expiresAt INTEGER NOT NULL,
@@ -561,7 +551,6 @@ export class InitializeSqliteSchema1800000009000 implements MigrationInterface {
     await queryRunner.dropTable('workflow_webhook_deliveries');
     await queryRunner.dropTable('workflow_webhook_listeners');
     await queryRunner.dropTable('workflow_webhooks');
-    await queryRunner.dropTable('docker_volume_sizes');
     await dropRuntimeImageSchema(queryRunner);
     await queryRunner.dropTable('automation_run_events');
     await queryRunner.dropTable('automation_run_step_results');

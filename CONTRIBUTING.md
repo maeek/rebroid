@@ -122,13 +122,14 @@ Every schema change in either app needs a migration. Never edit a migration that
 - **Orchestrator:** add a TypeORM migration class to `apps/orchestrator/src/database/migrations/`, named `<timestamp>-<slug>.ts` with a timestamp after the last one, and append it to `orchestratorMigrations` in `index.ts`. Backups record the applied migration names, so a restore can check them.
 - **Web:** add a step to the ordered runner in `apps/web/src/server/persistence/migrations/`. The runner tracks the schema version in the database's `user_version`.
 
-Each release commits one database fixture per app, generated with that release's schema and representative rows, under `apps/orchestrator/test/fixtures/releases/<version>/` and `apps/web/test/fixtures/releases/<version>/`. The tests migrate every committed fixture to the current schema, so a change that breaks them would also break restoring an older backup. When tagging a release, copy the latest generator of each app into a folder named for the new version, list that release's migrations and update the rows for its schema, then run it and commit the generator and the database:
+Each release commits one database fixture per app, generated with that release's schema and representative rows, under `apps/orchestrator/test/fixtures/releases/<version>/` and `apps/web/test/fixtures/releases/<version>/`. The oldest is v0.7.0. The tests migrate every committed fixture to the current schema, so a change that breaks them would also break upgrading or restoring an older database. When you tag a release, add rows for any new tables to each app's generator, then run both generators at the tagged commit and commit the databases:
 
 ```bash
-pnpm --filter rebroid-orchestrator fixture:generate test/fixtures/releases/<version>/generate-orchestrator-fixture.ts
+pnpm --filter rebroid-orchestrator fixture:generate <version>
+node apps/web/test/fixtures/releases/generate-web-fixture.ts <version>
 ```
 
-The web generator's header gives its command. `.gitattributes` keeps `*.sqlite` binary.
+Committed fixtures are never regenerated. `.gitattributes` keeps `*.sqlite` binary.
 
 To start again with empty local state, use `pnpm reset:orchestrator-state` or `pnpm reset:all-state` (dry run first, then add `-- --execute`). See [Stored state](docs/operations.md#stored-state).
 

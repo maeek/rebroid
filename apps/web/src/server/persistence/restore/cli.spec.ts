@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { webSchemaVersion } from '../schema'
 
 const cli = join(__dirname, 'cli.ts')
-const fixture = join(__dirname, '../../../../test/fixtures/releases/v0.8.0/web.sqlite')
+const fixture = join(__dirname, '../../../../test/fixtures/releases/v0.7.0/web.sqlite')
 
 /** Runs the CLI the way the restore coordinator does: plain Node, no loaders or inherited options. */
 const run = (...args: string[]) =>

@@ -30,11 +30,11 @@ export const FIXTURE_DEVICES = {
   scratch: 'c41d5e6f-7a8b-4c9d-a0e1-f2a3b4c5d603',
 } as const;
 
-const fixtures = join(__dirname, '../../../../test/fixtures/releases/v0.8.0');
+const fixtures = join(__dirname, '../../../../test/fixtures/releases/v0.7.0');
 export const ORCHESTRATOR_FIXTURE = join(fixtures, 'orchestrator.sqlite');
 export const WEB_FIXTURE = join(
   __dirname,
-  '../../../../../web/test/fixtures/releases/v0.8.0/web.sqlite',
+  '../../../../../web/test/fixtures/releases/v0.7.0/web.sqlite',
 );
 export const WEB_RESTORE_CLI = join(
   __dirname,

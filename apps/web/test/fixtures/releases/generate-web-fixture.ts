@@ -1,5 +1,5 @@
 // Writes `<label>/web.sqlite`: a web database from this release's schema with representative rows.
-// Run it from the repository root when cutting a release, for example:
+// Run it from the repository root at the commit you tag as a release, for example:
 //   node apps/web/test/fixtures/releases/generate-web-fixture.ts v0.8.0
 // Committed fixtures are never regenerated; the migration tests upgrade each one to the current schema.
 // Every value is a test value. The password of every account is `fixture-password` and MFA secrets are

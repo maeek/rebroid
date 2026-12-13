@@ -1,18 +1,31 @@
 /**
- * Writes the v0.8.0 orchestrator database fixture next to this file:
+ * Writes `<release>/orchestrator.sqlite`: an orchestrator database from this checkout's schema with
+ * representative rows. Run it at the commit you tag as a release, for example:
  *
- *   pnpm --filter rebroid-orchestrator fixture:generate \
- *     test/fixtures/releases/v0.8.0/generate-orchestrator-fixture.ts
+ *   pnpm --filter rebroid-orchestrator fixture:generate v0.8.0
  *
- * It applies only the migrations v0.8.0 shipped, so the schema stays that release's.
+ * Committed fixtures are never regenerated; the migration tests upgrade each one to the current schema.
+ * Rows for tables an older schema lacks are skipped, so the seed only grows.
  */
-import { rmSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
-import { InitializeSqliteSchema1800000009000 } from '../../../../src/database/migrations/1800000009000-initialize-sqlite-schema';
+import { orchestratorMigrations } from '../../../src/database/migrations';
 
-const releaseMigrations = [InitializeSqliteSchema1800000009000];
-const output = join(__dirname, 'orchestrator.sqlite');
+const label = process.argv[2];
+if (!label || !/^v\d+\.\d+\.\d+$/.test(label)) {
+  process.stderr.write(
+    'Usage: pnpm --filter rebroid-orchestrator fixture:generate <release label, for example v0.8.0>\n',
+  );
+  process.exit(1);
+}
+const output = join(__dirname, label, 'orchestrator.sqlite');
+if (existsSync(output)) {
+  process.stderr.write(
+    `${output} already exists. Committed fixtures are never regenerated.\n`,
+  );
+  process.exit(1);
+}
 
 const owner = 'fixture-owner';
 const otherOwner = 'fixture-other-owner';
@@ -50,6 +63,14 @@ const insert = async (db: DataSource, table: string, row: Row) => {
     Object.values(row),
   );
 };
+
+const hasTable = async (db: DataSource, table: string) =>
+  (
+    (await db.query(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+      [table],
+    )) as unknown[]
+  ).length > 0;
 
 const managedDevice = (
   device: { id: string; shortId: string },
@@ -432,12 +453,15 @@ const seed = async (db: DataSource) => {
     [`rebroid-data-${banking.shortId}-default`, 3_221_225_472],
     [`rebroid-data-${scratch.shortId}-temporary`, 268_435_456],
   ];
-  for (const [volumeName, sizeBytes] of volumes) {
-    await insert(db, 'docker_volume_sizes', {
-      volumeName,
-      sizeBytes,
-      measuredAt: at(0),
-    });
+  // Added in v0.8.0.
+  if (await hasTable(db, 'docker_volume_sizes')) {
+    for (const [volumeName, sizeBytes] of volumes) {
+      await insert(db, 'docker_volume_sizes', {
+        volumeName,
+        sizeBytes,
+        measuredAt: at(0),
+      });
+    }
   }
 
   await insert(db, 'container_image_runtime_metadata', {
@@ -487,13 +511,11 @@ const seed = async (db: DataSource) => {
 };
 
 const main = async () => {
-  for (const suffix of ['', '-wal', '-shm', '-journal']) {
-    rmSync(`${output}${suffix}`, { force: true });
-  }
+  mkdirSync(join(__dirname, label), { recursive: true });
   const db = await new DataSource({
     type: 'better-sqlite3',
     database: output,
-    migrations: releaseMigrations,
+    migrations: orchestratorMigrations,
     migrationsRun: true,
   }).initialize();
   try {

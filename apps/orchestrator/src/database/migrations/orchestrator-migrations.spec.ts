@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { knownOrchestratorMigrationNames, orchestratorMigrations } from '.';
 import { AddEgressGateways1800000011000 } from './1800000011000-add-egress-gateways';
+import { AddDockerVolumeSizes1800000012000 } from './1800000012000-add-docker-volume-sizes';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
 
@@ -293,6 +294,32 @@ describe('orchestrator migrations', () => {
     try {
       const pending = await db.driver.createSchemaBuilder().log();
       expect(pending.upQueries.map(({ query }) => query)).toEqual([]);
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it('reverts the Docker volume size migration to the previous schema', async () => {
+    const previous = await open(
+      join(directory, 'previous.sqlite'),
+      true,
+      migrationsThrough(AddDockerVolumeSizes1800000012000).slice(0, -1),
+    );
+    const previousSchema = await schemaOf(previous);
+    await previous.destroy();
+
+    const db = await open(
+      join(directory, 'reverted.sqlite'),
+      true,
+      migrationsThrough(AddDockerVolumeSizes1800000012000),
+    );
+    try {
+      await db.query(
+        `INSERT INTO docker_volume_sizes (volumeName, sizeBytes, measuredAt)
+         VALUES ('volume', 1024, datetime('now'))`,
+      );
+      await db.undoLastMigration();
+      expect(await schemaOf(db)).toEqual(previousSchema);
     } finally {
       await db.destroy();
     }
