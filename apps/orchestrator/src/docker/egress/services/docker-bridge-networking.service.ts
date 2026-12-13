@@ -84,7 +84,7 @@ export class DockerBridgeNetworkingService implements HostBridgeNetworkingPort {
     }
     if (!(await this.egressNetworks.getBridgeInterface(network.Name))) {
       return unavailable(
-        'The container engine does not report the host interface of its bridge networks.',
+        'The container engine does not report which host interface its bridge networks use, so device traffic cannot be routed between them. Use Docker, or a recent Podman, running rootful directly on this Linux host rather than in a virtual machine.',
       );
     }
     return { available: true, reason: null };

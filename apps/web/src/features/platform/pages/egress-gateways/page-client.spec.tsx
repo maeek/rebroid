@@ -124,7 +124,36 @@ describe('EgressGatewaysPageClient', () => {
     )
     expect(screen.getByText('Egress gateways are unavailable')).toBeVisible()
     expect(screen.getByText(/Firewall enforcement is turned off\./)).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Add gateway' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Add gateway' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Open Feature management' })).toHaveAttribute('href', '/platform/features')
+  })
+
+  it('points a host that cannot route at the host requirements', () => {
+    render(
+      <EgressGatewaysPageClient
+        initialList={{ gateways: [], availability: { available: false, reason: 'The engine runs rootless.' } }}
+        api={fakeApi()}
+      />
+    )
+    expect(screen.getByRole('link', { name: /Host requirements/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('egress-gateways.md#host-requirements')
+    )
+    expect(screen.getByText(/Gateways can be added once this host can route device traffic/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Add gateway' })).toBeNull()
+  })
+
+  it('offers to add the first gateway from the empty list', async () => {
+    render(
+      <EgressGatewaysPageClient
+        initialList={{ ...list, gateways: [] }}
+        api={fakeApi()}
+      />
+    )
+    const buttons = screen.getAllByRole('button', { name: 'Add gateway' })
+    expect(buttons).toHaveLength(2)
+    fireEvent.click(buttons[1])
+    expect(await screen.findByRole('dialog')).toBeVisible()
   })
 
   it('adds a gateway on a running container after saying what Rebroid changes', async () => {

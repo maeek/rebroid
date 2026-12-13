@@ -132,6 +132,13 @@ describe('Internet route on the Network tab', () => {
 
     expect(screen.getByText('No internet through Sweden VPN')).toBeVisible()
     expect(screen.getByText(/its tunnel is down/)).toBeVisible()
+    expect(screen.getByText(/A platform administrator can check the gateway under Networking/)).toBeVisible()
+  })
+
+  it('tells someone who can change the route how to get internet back now', () => {
+    renderRoute({ device: withRoute({ ...sweden, state: 'tunnel-down' }) })
+
+    expect(screen.getByText(/set the internet route to Direct and save/)).toBeVisible()
   })
 
   it('tells someone without permission why the route cannot be changed', () => {

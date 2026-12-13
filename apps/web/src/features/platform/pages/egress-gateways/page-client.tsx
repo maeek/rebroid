@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { IconPlus } from '@tabler/icons-react'
+import { IconExternalLink, IconPlus } from '@tabler/icons-react'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
@@ -29,19 +30,58 @@ const replaceGateway = (list: EgressGatewayList, gateway: EgressGateway): Egress
     : [...list.gateways, gateway]
 })
 
+const hostRequirementsHref = 'https://github.com/maeek/rebroid/blob/main/docs/egress-gateways.md#host-requirements'
+
+// The orchestrator's reasons when a feature is off; those are fixed under Feature management, not on the host.
+const featureOffReasons = new Set(['Firewall enforcement is turned off.', 'Egress gateways are turned off.'])
+
 const UnavailableNotice = ({ list }: { list: EgressGatewayList }) => {
   if (list.availability.available) return null
   const routed = list.gateways.some(gateway => gateway.deviceCount > 0)
+  const reason = list.availability.reason ?? 'This host cannot route devices through egress gateways.'
+  const featureOff = featureOffReasons.has(reason)
   return (
     <Notice
       tone='warning'
       title='Egress gateways are unavailable'
       description={[
-        list.availability.reason ?? 'This host cannot route devices through egress gateways.',
-        routed ? 'Devices that use a gateway have no internet until this is fixed.' : null
+        reason,
+        routed ? 'Devices that use a gateway have no internet until this is fixed.' : null,
+        featureOff
+          ? 'Turn it on under Feature management to add gateways.'
+          : 'Gateways can be added once the host meets the requirements in the guide.'
       ]
         .filter(Boolean)
         .join(' ')}
+      actions={
+        featureOff ? (
+          <Button
+            asChild
+            variant='outline'
+            size='sm'
+          >
+            <Link href='/platform/features'>Open Feature management</Link>
+          </Button>
+        ) : (
+          <Button
+            asChild
+            variant='outline'
+            size='sm'
+          >
+            <a
+              href={hostRequirementsHref}
+              target='_blank'
+              rel='noreferrer'
+            >
+              Host requirements
+              <IconExternalLink
+                aria-hidden
+                className='size-4'
+              />
+            </a>
+          </Button>
+        )
+      }
     />
   )
 }
@@ -118,14 +158,17 @@ export const EgressGatewaysPageClient = ({
         title='Egress gateways'
         description='Route device internet traffic through VPN containers you already run.'
         actions={
-          <Button
-            size='sm'
-            disabled={loading || failed || !available}
-            onClick={() => setAdding(true)}
-          >
-            <IconPlus className='size-4' />
-            Add gateway
-          </Button>
+          // While the host can't route, the notice below says why and what to do instead.
+          available ? (
+            <Button
+              size='sm'
+              disabled={loading || failed}
+              onClick={() => setAdding(true)}
+            >
+              <IconPlus className='size-4' />
+              Add gateway
+            </Button>
+          ) : null
         }
       />
       <PageContent>
@@ -143,6 +186,8 @@ export const EgressGatewaysPageClient = ({
               loading={loading}
               testingId={testingId}
               canTest={available}
+              canAdd={available}
+              onAdd={() => setAdding(true)}
               onTest={gateway => void testGateway(gateway)}
               onRename={setRenaming}
               onDelete={setDeleting}

@@ -70,6 +70,8 @@ export const EgressGatewaysGrid = ({
   loading = false,
   testingId,
   canTest,
+  canAdd = false,
+  onAdd,
   onTest,
   onRename,
   onDelete
@@ -78,6 +80,9 @@ export const EgressGatewaysGrid = ({
   loading?: boolean
   testingId: string | null
   canTest: boolean
+  /** Whether the host can route, so the empty state offers to add the first gateway. */
+  canAdd?: boolean
+  onAdd?: () => void
   onTest: (gateway: EgressGateway) => void
   onRename: (gateway: EgressGateway) => void
   onDelete: (gateway: EgressGateway) => void
@@ -189,7 +194,12 @@ export const EgressGatewaysGrid = ({
               artwork='network'
               artworkSize='page'
               title='No egress gateways yet'
-              description='Add a gateway to route device internet traffic through a VPN container you run.'
+              description={
+                canAdd
+                  ? 'Add a gateway to route device internet traffic through a VPN container you run.'
+                  : 'Gateways can be added once this host can route device traffic. The notice above says what is missing.'
+              }
+              actions={canAdd && onAdd ? [{ label: 'Add gateway', onClick: onAdd }] : undefined}
             />
           }
           rowQuickAction={({ original: gateway }) => (

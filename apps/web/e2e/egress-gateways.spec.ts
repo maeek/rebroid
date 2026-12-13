@@ -143,7 +143,14 @@ test('an unsupported host says why gateways are unavailable', async ({ page }) =
   await page.goto('/skeleton-contract-test?editor=egress-gateways-unavailable')
   await expect(page.getByText('Egress gateways are unavailable')).toBeVisible()
   await expect(page.getByText(/cannot route through egress gateways on this host/)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Add gateway' })).toBeDisabled()
+  // Instead of a dead Add button, the notice says what to do next.
+  await expect(page.getByRole('button', { name: 'Add gateway' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Host requirements/ })).toBeVisible()
+  await expectNoHorizontalScroll(page)
+  await page.screenshot({
+    path: `/tmp/rebroid-egress-gateways-unavailable-${test.info().project.name}.png`,
+    animations: 'disabled'
+  })
   await openRowActions(page, 'Sweden VPN')
   await expect(rowAction(page, 'Test connection')).toBeDisabled()
 })

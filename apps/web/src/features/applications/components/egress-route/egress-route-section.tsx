@@ -21,15 +21,27 @@ const egressRouteDescription =
   'How this device reaches the internet. ADB, the display and other Rebroid services always connect directly, ' +
   'and so do local addresses on networks this server is attached to.'
 
-/** Shown on the Network tab whenever the device's gateway carries no traffic, whoever is looking. */
-export const EgressRouteDownNotice = ({ route }: { route: AndroidEgressRoute | null }) => {
+/**
+ * Shown on the Network tab whenever the device's gateway carries no traffic, whoever is looking. `canChange` says
+ * whether this person can switch the route instead of waiting for the gateway.
+ */
+export const EgressRouteDownNotice = ({
+  route,
+  canChange = false
+}: {
+  route: AndroidEgressRoute | null
+  canChange?: boolean
+}) => {
   if (!route || !egressRouteDown(route)) return null
   const state = egressGatewayStatePresentation(route.state)
+  const nextStep = canChange
+    ? 'To use the server’s own connection meanwhile, set the internet route to Direct and save.'
+    : 'A platform administrator can check the gateway under Networking.'
   return (
     <Notice
       tone='warning'
       title={`No internet through ${route.gatewayName}`}
-      description={`${state.label}. ${state.description}`}
+      description={`${state.label}. ${state.description} ${nextStep}`}
     />
   )
 }
@@ -174,7 +186,7 @@ export const EgressRouteSection = ({
         <SettingsBlock>
           <Notice
             title='The gateway carries no traffic'
-            description='This device may reach only approved local addresses, and those connect directly. Allow internet destinations under Network access for the gateway to take effect.'
+            description='This device may reach only approved local addresses, and those always connect directly. For traffic to use the gateway, choose Internet only or Unrestricted under Network access, or approve an internet destination.'
           />
         </SettingsBlock>
       ) : null}

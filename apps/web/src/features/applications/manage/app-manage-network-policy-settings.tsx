@@ -258,7 +258,12 @@ export const AppManageNetworkPolicySettings = ({
         }
         feedback={
           <>
-            {egressRoute ? <EgressRouteDownNotice route={app.egressRoute} /> : null}
+            {egressRoute ? (
+              <EgressRouteDownNotice
+                route={app.egressRoute}
+                canChange={routeEditable}
+              />
+            ) : null}
             {failure ? (
               <Notice
                 tone='danger'
