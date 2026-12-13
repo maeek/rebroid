@@ -9,10 +9,10 @@ import { In, Repository } from 'typeorm';
 import { getErrorMessage } from '../../../common/error-message';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
 import { DockerVolumeSize } from '../entities/docker-volume-size.entity';
+import { volumeSizeHelperComponent } from '../../utils/platform-volume.utils';
 import {
   DockerVolumeSizeMeasurementService,
   volumeSizeBatchLimit,
-  volumeSizeHelperComponent,
 } from './docker-volume-size-measurement.service';
 import type { DockerContainerLifecycleEvent } from '../../inventory/docker-inventory-events';
 import type { DockerVolumeSizesPort } from '../../contracts/docker-volume-sizes.port';

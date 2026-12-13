@@ -3,13 +3,13 @@ import type Dockerode from 'dockerode';
 import { randomUUID } from 'node:crypto';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
+import { volumeSizeHelperComponent } from '../../utils/platform-volume.utils';
 import { DockerHelperImageService } from './docker-helper-image.service';
 
 /** Bounds a helper run; a volume removal waits for it. */
 const helperTimeoutMs = 60_000;
 /** Volumes one helper run mounts; the cache measures the rest in later runs. */
 export const volumeSizeBatchLimit = 8;
-export const volumeSizeHelperComponent = 'volume-size-worker';
 const helperOutputLine = /^(\d+)\s+\/v\/(\d+)$/;
 
 /** Sizes in bytes of the volumes the helper measured, or no helper image to measure with. */

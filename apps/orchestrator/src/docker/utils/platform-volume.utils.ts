@@ -1,6 +1,9 @@
 import type Dockerode from 'dockerode';
 import type { PlatformVolume, PlatformVolumeContainer } from '../docker.types';
 
+/** Labels the short-lived, read-only container that measures volume sizes. */
+export const volumeSizeHelperComponent = 'volume-size-worker';
+
 /** A volume as Docker lists it, before size estimates and device checks. */
 export type InventoryVolume = Omit<PlatformVolume, 'size' | 'orphaned'>;
 
@@ -13,6 +16,12 @@ export const inventoryVolumesFromSummary = (
 ): InventoryVolume[] => {
   const mounts = new Map<string, PlatformVolumeContainer[]>();
   for (const container of containers) {
+    // The size helper reads volumes for a moment; it is not a user of their data.
+    if (
+      container.Labels?.['com.rebroid.component'] === volumeSizeHelperComponent
+    ) {
+      continue;
+    }
     const name =
       container.Names[0]?.replace(/^\//, '') ?? container.Id.slice(0, 12);
     for (const mount of container.Mounts ?? []) {
