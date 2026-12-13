@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
 import { detachPlatformNetworkContainerAction } from '@/server/orchestrator/platform/network-actions'
@@ -17,6 +16,12 @@ export type NetworkDetachTarget = {
   container: NetworkDetachContainer
   /** Containers left on the network after this one is detached. */
   remainingOnNetwork: number
+}
+
+const dialogTitle = (target: NetworkDetachTarget | null, containerName: string, blocked: boolean) => {
+  if (!target) return 'Detach container'
+  if (blocked) return `“${containerName}” stays on “${target.network.name}”`
+  return `Detach “${containerName}” from “${target.network.name}”?`
 }
 
 export const DetachNetworkDialog = ({
@@ -51,11 +56,11 @@ export const DetachNetworkDialog = ({
     <ConfirmMutationDialog
       open={Boolean(target)}
       tone='warning'
-      title={target ? `Detach “${containerName}” from “${target.network.name}”?` : 'Detach container'}
+      title={dialogTitle(target, containerName, blocked)}
       description={
-        blocked
-          ? 'Rebroid manages this connection, so it cannot be detached here.'
-          : 'Docker removes the container from this network. It keeps its other networks and keeps running.'
+        plan?.kind === 'blocked'
+          ? plan.reason
+          : 'Docker removes the container from this network. The container itself keeps running.'
       }
       cancelLabel={blocked ? 'Close' : 'Cancel'}
       confirmLabel='Detach'
@@ -65,22 +70,14 @@ export const DetachNetworkDialog = ({
       onConfirm={() => void detach()}
       onOpenChange={onOpenChange}
     >
-      {plan?.kind === 'blocked' ? (
-        <Notice
-          tone='warning'
-          description={plan.reason}
-          actions={
-            plan.link ? (
-              <Button
-                asChild
-                variant='secondary'
-                size='sm'
-              >
-                <Link href={plan.link.href}>{plan.link.label}</Link>
-              </Button>
-            ) : undefined
-          }
-        />
+      {plan?.kind === 'blocked' && plan.link ? (
+        <Button
+          asChild
+          variant='secondary'
+          className='justify-self-start'
+        >
+          <Link href={plan.link.href}>{plan.link.label}</Link>
+        </Button>
       ) : null}
       {plan?.kind === 'allowed' ? (
         <ul className='grid list-disc gap-1.5 pl-5 text-sm leading-relaxed text-foreground-muted'>

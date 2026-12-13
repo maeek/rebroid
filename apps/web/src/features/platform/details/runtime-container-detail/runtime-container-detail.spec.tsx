@@ -110,7 +110,7 @@ describe('container resource details', () => {
   it('explains why a Rebroid-managed container cannot be detached from its network', () => {
     page()
     fireEvent.click(screen.getByRole('button', { name: 'Detach from private-network' }))
-    const dialog = screen.getByRole('dialog', { name: 'Detach “runtime” from “private-network”?' })
+    const dialog = screen.getByRole('dialog', { name: '“runtime” stays on “private-network”' })
     expect(dialog).toHaveTextContent('Rebroid manages this container and its networks')
     expect(within(dialog).getByRole('button', { name: 'Detach' })).toBeDisabled()
     expect(within(dialog).getByRole('button', { name: 'Close' })).toBeEnabled()

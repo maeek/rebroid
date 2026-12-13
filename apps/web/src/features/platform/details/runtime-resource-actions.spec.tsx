@@ -132,6 +132,15 @@ describe('runtime resource header actions', () => {
   })
 
   it('detaches an attached container from its row menu after confirmation', async () => {
+    // The connections diagram measures its container.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    )
     const attached: PlatformContainer = {
       id: 'container-id',
       shortId: 'container',
@@ -173,5 +182,6 @@ describe('runtime resource header actions', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Detach' }))
     await waitFor(() => expect(detachPlatformNetworkContainerAction).toHaveBeenCalledWith('network-id', 'container-id'))
     await waitFor(() => expect(refresh).toHaveBeenCalled())
+    vi.unstubAllGlobals()
   })
 })

@@ -114,7 +114,10 @@ export class DockerPlatformNetworksService implements DockerPlatformNetworksPort
           { cause: error },
         );
       }
-      if (this.engine.isDockerForbidden(error) || this.engine.isDockerConflict(error)) {
+      if (
+        this.engine.isDockerForbidden(error) ||
+        this.engine.isDockerConflict(error)
+      ) {
         throw new RequestRejectedError(
           'conflict',
           `Docker refused to detach ${containerName} from ${network.Name}.`,

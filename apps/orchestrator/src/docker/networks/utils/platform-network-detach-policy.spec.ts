@@ -113,10 +113,19 @@ describe('platformNetworkDetachRefusal', () => {
   });
 
   it.each([
-    ['the orchestrator by id', { id: `${services.orchestratorHostname}${'0'.repeat(52)}` }],
-    ['the orchestrator by hostname', { hostname: services.orchestratorHostname }],
+    [
+      'the orchestrator by id',
+      { id: `${services.orchestratorHostname}${'0'.repeat(52)}` },
+    ],
+    [
+      'the orchestrator by hostname',
+      { hostname: services.orchestratorHostname },
+    ],
     ['the display sidecar by name', { name: 'rebroid-display-sidecar' }],
-    ['a Rebroid service image', { image: 'ghcr.io/example/rebroid/ocr-sidecar:1.0' }],
+    [
+      'a Rebroid service image',
+      { image: 'ghcr.io/example/rebroid/ocr-sidecar:1.0' },
+    ],
   ])('refuses %s', (_label, override) => {
     expect(
       platformNetworkDetachRefusal(
@@ -129,11 +138,10 @@ describe('platformNetworkDetachRefusal', () => {
 
   it('matches the display sidecar by its configured id', () => {
     expect(
-      platformNetworkDetachRefusal(
-        userNetwork,
-        userContainer,
-        { ...services, displaySidecar: { id: 'ffffffffffff', name: 'other' } },
-      ),
+      platformNetworkDetachRefusal(userNetwork, userContainer, {
+        ...services,
+        displaySidecar: { id: 'ffffffffffff', name: 'other' },
+      }),
     ).toMatch(/Rebroid's own service containers/);
   });
 
