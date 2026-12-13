@@ -34,7 +34,7 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
   const { activeJob, upload } = controller
   const [createOpen, setCreateOpen] = useState(false)
   const [dismissedJobId, setDismissedJobId] = useState<string | null>(null)
-  const [restoreFileName, setRestoreFileName] = useState<string | null>(null)
+  const [restoreFile, setRestoreFile] = useState<{ fileName: string; passphraseProtected?: boolean } | null>(null)
   const [restoreOpen, setRestoreOpen] = useState(false)
   const [restoring, setRestoring] = useState(false)
   const [loadedAt] = useState(() => Date.now())
@@ -153,7 +153,7 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
           restoreDisabled={activeJob !== null}
           onDelete={controller.deleteFile}
           onRestore={file => {
-            setRestoreFileName(file.fileName)
+            setRestoreFile({ fileName: file.fileName, passphraseProtected: file.manifest?.passphraseProtected })
             setRestoreOpen(true)
           }}
         />
@@ -166,7 +166,8 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
       />
       <RestoreBackupDialog
         open={restoreOpen}
-        fileName={restoreFileName}
+        fileName={restoreFile?.fileName ?? null}
+        passphraseProtected={restoreFile?.passphraseProtected}
         api={consoleRestoreApi}
         onOpenChange={setRestoreOpen}
         onRestoreStarted={() => {

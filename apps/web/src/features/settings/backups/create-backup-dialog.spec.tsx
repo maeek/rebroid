@@ -35,6 +35,7 @@ describe('CreateBackupDialog', () => {
     const { onCreate } = renderDialog()
     await screen.findByText(/Estimated size 2\.00 MB · 10\.00 GB free/)
 
+    type('Passphrase', 'too short')
     fireEvent.click(screen.getByRole('button', { name: 'Create backup' }))
     expect(await screen.findByText('Use at least 12 characters.')).toBeInTheDocument()
 
@@ -64,7 +65,19 @@ describe('CreateBackupDialog', () => {
 
   it('always warns that the file holds sensitive data', () => {
     renderDialog()
+    expect(screen.getByText('No passphrase: keep the backup file private')).toBeInTheDocument()
+    type('Passphrase', 'correct horse battery')
     expect(screen.getByText('Keep the backup file private')).toBeInTheDocument()
+  })
+
+  it('creates a backup without a passphrase and warns that the keys are unprotected', async () => {
+    const { onCreate } = renderDialog()
+    await screen.findByText(/Estimated size/)
+    expect(screen.getByText(/Anyone with the file gets the keys too/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create backup' }))
+
+    await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ passphrase: '' })))
   })
 
   it('refuses a backup that will not fit in the backups directory', async () => {

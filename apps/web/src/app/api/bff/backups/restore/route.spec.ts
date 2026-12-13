@@ -50,4 +50,6 @@ it('checks only backup file names the orchestrator could have written', async ()
   const fileName = 'rebroid-backup-20261213T100000Z.zip'
   expect((await send(startPreflight, preflights, { fileName, passphrase: 'secret' })).status).toBe(200)
   expect(mocks.startRestorePreflight).toHaveBeenCalledWith('console', { fileName, passphrase: 'secret' })
+  expect((await send(startPreflight, preflights, { fileName, passphrase: '' })).status).toBe(200)
+  expect(mocks.startRestorePreflight).toHaveBeenLastCalledWith('console', { fileName, passphrase: '' })
 })

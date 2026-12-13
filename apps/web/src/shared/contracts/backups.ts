@@ -26,6 +26,7 @@ export const restoreConfirmationText = 'RESTORE'
 
 export interface StartRestorePreflightInput {
   fileName: string
+  /** Empty for a backup without a passphrase. */
   passphrase: string
 }
 
@@ -43,12 +44,17 @@ export interface ConsoleRestoreStatus {
   blockedBy?: RestoreBlocker
 }
 
-/** The orchestrator refuses shorter passphrases; the form checks the same length. */
+/** The orchestrator refuses shorter passphrases; the form checks the same length. An empty one is allowed. */
 export const backupPassphraseMinLength = 12
+
+/** True for a passphrase that is set but shorter than the minimum; empty means no passphrase. */
+export const isTooShortBackupPassphrase = (passphrase: string) =>
+  passphrase !== '' && [...passphrase].length < backupPassphraseMinLength
 
 /** What the browser sends to create a backup. Web adds the requester. */
 export interface CreateBackupInput {
   options: BackupOptions
+  /** Empty stores the keys in the backup without passphrase protection. */
   passphrase: string
 }
 
@@ -88,7 +94,8 @@ const backupManifestSummarySchema = z.looseObject({
   deviceCount: z.number(),
   volumeCount: z.number(),
   apkCount: z.number(),
-  skippedDevices: z.array(backupSkippedDeviceSchema)
+  skippedDevices: z.array(backupSkippedDeviceSchema),
+  passphraseProtected: z.boolean()
 }) satisfies z.ZodType<BackupManifestSummary>
 
 /** A backup file the orchestrator lists or just stored from an upload. */

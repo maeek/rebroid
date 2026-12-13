@@ -65,6 +65,14 @@ describe('restorePreflightFailure', () => {
     })
   })
 
+  it('asks for the passphrase of a protected backup', () => {
+    expect(restorePreflightFailure({ code: 'passphrase_required', message: 'Needs it.' })).toEqual({
+      title: 'Passphrase needed',
+      description: 'This backup is protected by a passphrase. Enter it and check again.',
+      retryPassphrase: true
+    })
+  })
+
   it('names the Rebroid version a newer backup needs', () => {
     expect(
       restorePreflightFailure({

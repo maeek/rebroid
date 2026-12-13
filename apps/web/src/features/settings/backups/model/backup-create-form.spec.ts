@@ -38,6 +38,13 @@ describe('backup create form', () => {
     })
   })
 
+  it('accepts no passphrase, but still checks a typed confirmation', () => {
+    expect(backupCreateFormErrors({ ...valid, passphrase: '', passphraseConfirmation: '' }, fits)).toEqual({})
+    expect(backupCreateFormErrors({ ...valid, passphrase: '', passphraseConfirmation: 'stray' }, fits)).toEqual({
+      passphraseConfirmation: 'The passphrases do not match.'
+    })
+  })
+
   it('refuses a backup that will not fit in the backups directory', () => {
     expect(backupCreateFormErrors(valid, { ...fits, fits: false })).toEqual({
       space: 'This backup will not fit in the backups directory. Free some space or include less.'

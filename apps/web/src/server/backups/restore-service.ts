@@ -17,7 +17,7 @@ import { findSetupAdministrator } from './setup-administrator'
 
 export const startRestorePreflightInput = z.strictObject({
   fileName: z.string().refine(isBackupFileName),
-  passphrase: z.string().min(1).max(1024)
+  passphrase: z.string().max(1024)
 }) satisfies z.ZodType<StartRestorePreflightInput>
 
 export const requestRestoreInput = z.strictObject({
@@ -54,7 +54,8 @@ const restoreActor = async (entryPoint: RestoreEntryPoint): Promise<BackupActor>
 export const startRestorePreflight = async (entryPoint: RestoreEntryPoint, input: StartRestorePreflightInput) => {
   const actor = await restoreActor(entryPoint)
   return orchestratorBackupsClient.startRestorePreflight({
-    ...input,
+    fileName: input.fileName,
+    ...(input.passphrase ? { passphrase: input.passphrase } : {}),
     requestedBy: { userId: actor.id, label: backupActorLabel(actor) }
   })
 }

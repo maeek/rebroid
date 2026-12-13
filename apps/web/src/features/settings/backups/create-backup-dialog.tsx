@@ -298,15 +298,15 @@ export const CreateBackupDialog = ({
           </Section>
           <Section
             title='Passphrase'
-            description='Protects the keys in the backup. You need it to restore; it cannot be recovered.'
+            description='Optional. Protects the keys in the backup. If you set one, you need it to restore; it cannot be recovered.'
             surface='plain'
             headingSpacing='compact'
           >
-            <div className='grid gap-4 sm:grid-cols-2'>
+            {/* items-start keeps both inputs level when only one field shows an error. */}
+            <div className='grid items-start gap-4 sm:grid-cols-2'>
               <FormField
                 label='Passphrase'
                 layout='vertical'
-                required
                 error={submitted ? errors.passphrase : undefined}
               >
                 <Input
@@ -319,7 +319,6 @@ export const CreateBackupDialog = ({
               <FormField
                 label='Confirm passphrase'
                 layout='vertical'
-                required
                 error={submitted ? errors.passphraseConfirmation : undefined}
               >
                 <Input
@@ -354,11 +353,19 @@ export const CreateBackupDialog = ({
                 description={errors.space}
               />
             ) : null}
-            <Notice
-              tone='warning'
-              title='Keep the backup file private'
-              description='The passphrase protects only the keys. Anyone with the file can read accounts, workflows, settings and device data.'
-            />
+            {form.passphrase ? (
+              <Notice
+                tone='warning'
+                title='Keep the backup file private'
+                description='The passphrase protects only the keys. Anyone with the file can read accounts, workflows, settings and device data.'
+              />
+            ) : (
+              <Notice
+                tone='warning'
+                title='No passphrase: keep the backup file private'
+                description='Without a passphrase the keys are stored unprotected. Anyone with the file gets the keys too, along with accounts, workflows, settings and device data.'
+              />
+            )}
             {failure ? (
               <Notice
                 tone='danger'

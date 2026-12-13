@@ -42,6 +42,12 @@ const authored: Record<string, RestorePreflightFailure> = {
 /** Console wording for a failed restore check. Raw failure messages stay out of the console. */
 export const restorePreflightFailure = (error: RestorePreflightError | undefined): RestorePreflightFailure => {
   if (!error) return generic
+  if (error.code === 'passphrase_required')
+    return {
+      title: 'Passphrase needed',
+      description: 'This backup is protected by a passphrase. Enter it and check again.',
+      retryPassphrase: true
+    }
   if (error.code === 'wrong_passphrase')
     return {
       title: 'Wrong passphrase',

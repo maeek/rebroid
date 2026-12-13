@@ -167,6 +167,15 @@ describe('startRestorePreflight', () => {
       })
     }
   })
+
+  it('sends no passphrase for a backup without one', async () => {
+    await startRestorePreflight('console', { fileName, passphrase: '' })
+
+    expect(orchestratorBackupsClient.startRestorePreflight).toHaveBeenCalledWith({
+      fileName,
+      requestedBy: { userId: 'admin-1', label: 'Ada' }
+    })
+  })
 })
 
 describe('restore status', () => {

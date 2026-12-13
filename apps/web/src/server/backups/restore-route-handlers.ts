@@ -23,7 +23,7 @@ export const restoreRouteHandlers = (entryPoint: RestoreEntryPoint) => ({
           parseRouteInput(
             startRestorePreflightInput,
             await readRouteJson(request),
-            'Choose a backup and enter its passphrase.'
+            'Choose a backup, and enter its passphrase if it has one.'
           )
         ),
       { fallbackMessage: 'Could not check the backup.' }

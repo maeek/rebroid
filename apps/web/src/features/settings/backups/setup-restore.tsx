@@ -21,7 +21,8 @@ export const SetupRestore = () => {
   const uploadAbort = useRef<AbortController | null>(null)
   const [upload, setUpload] = useState<{ fileName: string; percent: number } | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
-  const [fileName, setFileName] = useState<string | null>(null)
+  const [uploaded, setUploaded] = useState<{ fileName: string; passphraseProtected?: boolean } | null>(null)
+  const fileName = uploaded?.fileName ?? null
   const [dialogOpen, setDialogOpen] = useState(false)
   const [restoring, setRestoring] = useState(false)
 
@@ -37,7 +38,7 @@ export const SetupRestore = () => {
         signal: controller.signal,
         onProgress: percent => setUpload({ fileName: file.name, percent })
       })
-      setFileName(stored.fileName)
+      setUploaded({ fileName: stored.fileName, passphraseProtected: stored.manifest?.passphraseProtected })
       setDialogOpen(true)
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError'))
@@ -148,6 +149,7 @@ export const SetupRestore = () => {
       <RestoreBackupDialog
         open={dialogOpen}
         fileName={fileName}
+        passphraseProtected={uploaded?.passphraseProtected}
         api={setupRestoreApi}
         onOpenChange={setDialogOpen}
         onRestoreStarted={() => {

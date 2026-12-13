@@ -17,7 +17,13 @@ const configuration: BackupOptions = {
 }
 const withDeviceData: BackupOptions = { ...configuration, includeDeviceData: true, runningDevices: 'stop' }
 
-const file = (fileName: string, createdAt: string, sizeBytes: number, options: BackupOptions): BackupFile => ({
+const file = (
+  fileName: string,
+  createdAt: string,
+  sizeBytes: number,
+  options: BackupOptions,
+  passphraseProtected = true
+): BackupFile => ({
   fileName,
   sizeBytes,
   modifiedAt: createdAt,
@@ -28,13 +34,14 @@ const file = (fileName: string, createdAt: string, sizeBytes: number, options: B
     deviceCount: options.includeDeviceData ? 3 : 0,
     volumeCount: options.includeDeviceData ? 4 : 0,
     apkCount: 2,
-    skippedDevices: []
+    skippedDevices: [],
+    passphraseProtected
   }
 })
 
 const files: BackupFile[] = [
   file('rebroid-backup-20261213T091500Z.zip', '2026-12-13T09:15:00.000Z', 6.4 * GiB, withDeviceData),
-  file('rebroid-backup-20261212T180000Z.zip', '2026-12-12T18:00:00.000Z', 48 * 1024 ** 2, configuration),
+  file('rebroid-backup-20261212T180000Z.zip', '2026-12-12T18:00:00.000Z', 48 * 1024 ** 2, configuration, false),
   {
     fileName: 'rebroid-backup-20261101T080000Z.zip',
     sizeBytes: 1024,

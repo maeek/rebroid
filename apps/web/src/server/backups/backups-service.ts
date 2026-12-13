@@ -5,6 +5,7 @@ import { logger } from '@/server/observability/logger'
 import { orchestratorBackupsClient } from '@/server/orchestrator/backups/client'
 import {
   backupPassphraseMinLength,
+  isTooShortBackupPassphrase,
   isBackupFileName,
   type BackupOptions,
   type BackupsOverview,
@@ -25,7 +26,12 @@ export const backupOptionsInput = z.strictObject({
 
 export const createBackupInput = z.strictObject({
   options: backupOptionsInput,
-  passphrase: z.string().min(backupPassphraseMinLength).max(1024)
+  passphrase: z
+    .string()
+    .max(1024)
+    .refine(passphrase => !isTooShortBackupPassphrase(passphrase), {
+      message: `Use at least ${backupPassphraseMinLength} characters, or leave the passphrase empty.`
+    })
 }) satisfies z.ZodType<CreateBackupInput>
 
 export const backupJobIdInput = z.uuid()
@@ -63,7 +69,7 @@ export const createBackup = async ({ options, passphrase }: CreateBackupInput) =
   const admin = await requireAdmin('api')
   const job = await orchestratorBackupsClient.createJob({
     options,
-    passphrase,
+    ...(passphrase ? { passphrase } : {}),
     requestedBy: { userId: admin.id, label: backupActorLabel(admin) }
   })
   try {

@@ -21,7 +21,8 @@ const report: RestorePreflightReport = {
       runningDevices: 'skip',
       includeApks: true,
       includeExternalAdbKey: false
-    }
+    },
+    passphraseProtected: true
   },
   devices: [{ id: 'pixel', name: 'Pixel', dataIncluded: true }],
   externalDevices: [],
@@ -53,12 +54,16 @@ const fakeApi = (overrides: Partial<RestoreApi> = {}): RestoreApi => ({
   ...overrides
 })
 
-const renderDialog = (api: RestoreApi) => {
+const renderDialog = (
+  api: RestoreApi,
+  { passphraseProtected }: { passphraseProtected?: boolean } = { passphraseProtected: true }
+) => {
   const onRestoreStarted = vi.fn()
   render(
     <RestoreBackupDialog
       open
       fileName={fileName}
+      passphraseProtected={passphraseProtected}
       api={api}
       pollIntervalMs={1}
       onOpenChange={vi.fn()}
@@ -76,6 +81,39 @@ const checkBackup = async (passphrase = 'correct horse battery') => {
 }
 
 describe('RestoreBackupDialog', () => {
+  it('checks a backup without a passphrase without asking for one', async () => {
+    const api = fakeApi()
+    renderDialog(api, { passphraseProtected: false })
+
+    expect(screen.queryByLabelText(/^Passphrase/, { selector: 'input' })).not.toBeInTheDocument()
+    expect(screen.getByText(/This backup has no passphrase/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Check backup' }))
+
+    await waitFor(() => expect(api.startPreflight).toHaveBeenCalledWith({ fileName, passphrase: '' }))
+  })
+
+  it('requires the passphrase of a protected backup', () => {
+    renderDialog(fakeApi())
+    expect(screen.getByRole('button', { name: 'Check backup' })).toBeDisabled()
+  })
+
+  it('lets an unknown backup be checked without a passphrase and asks for one when it needs it', async () => {
+    const api = fakeApi({
+      getPreflight: vi.fn().mockResolvedValue({
+        id,
+        status: 'failed',
+        fileName,
+        error: { code: 'passphrase_required', message: 'Needs it.' }
+      })
+    })
+    renderDialog(api, {})
+
+    fireEvent.click(screen.getByRole('button', { name: 'Check backup' }))
+
+    expect(await screen.findByText(/Enter it and check again/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Check backup' })).toBeDisabled()
+  })
+
   it('shows how far a running check got and that nothing changes yet', async () => {
     const api = fakeApi({
       getPreflight: vi.fn().mockResolvedValue({

@@ -39,6 +39,12 @@ it('starts a backup with valid options and passphrase', async () => {
   expect(mocks.createBackup).toHaveBeenCalledWith({ options, passphrase: 'twelve chars' })
 })
 
+it('starts a backup without a passphrase', async () => {
+  const response = await post({ options, passphrase: '' })
+  expect(response.status).toBe(200)
+  expect(mocks.createBackup).toHaveBeenCalledWith({ options, passphrase: '' })
+})
+
 it('rejects a short passphrase and unknown options before starting anything', async () => {
   expect((await post({ options, passphrase: 'too short' })).status).toBe(400)
   expect((await post({ options: { ...options, everything: true }, passphrase: 'twelve chars' })).status).toBe(400)

@@ -115,6 +115,8 @@ const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
         <dd>{backup.rebroidVersion}</dd>
         <dt className='text-foreground-muted'>Contents</dt>
         <dd>{backupContentsSummary(backup.options)}</dd>
+        <dt className='text-foreground-muted'>Passphrase</dt>
+        <dd>{backup.passphraseProtected ? 'Protects the keys' : 'None, the keys are not protected'}</dd>
       </dl>
       <ReportSection
         title={`Devices in the backup (${devices.length + externalDevices.length})`}
@@ -233,6 +235,7 @@ const CheckingBackup = ({
 export const RestoreBackupDialog = ({
   open,
   fileName,
+  passphraseProtected,
   api,
   pollIntervalMs = 1500,
   onOpenChange,
@@ -240,6 +243,8 @@ export const RestoreBackupDialog = ({
 }: {
   open: boolean
   fileName: string | null
+  /** From the backup's manifest; undefined when unknown, so the passphrase is asked for but optional. */
+  passphraseProtected?: boolean
   api: RestoreApi
   pollIntervalMs?: number
   onOpenChange: (open: boolean) => void
@@ -303,12 +308,18 @@ export const RestoreBackupDialog = ({
     }
   }, [api, preflightId, pollIntervalMs])
 
+  const passphraseFailure = step.kind === 'passphrase' ? step.failure : undefined
+  // A backup without a passphrase asks for none, unless the check says otherwise.
+  const asksPassphrase = passphraseProtected !== false || passphraseFailure !== undefined
+  const passphraseRequired = passphraseProtected === true || passphraseFailure !== undefined
+  const canCheck = !passphraseRequired || passphrase !== ''
+
   const startCheck = async () => {
-    if (!fileName || !passphrase || pending) return
+    if (!fileName || !canCheck || pending) return
     setPending(true)
     setFailure(null)
     try {
-      const preflight = await api.startPreflight({ fileName, passphrase })
+      const preflight = await api.startPreflight({ fileName, passphrase: asksPassphrase ? passphrase : '' })
       setStep({ kind: 'checking', preflightId: preflight.id })
     } catch (error) {
       setFailure(getDisplayErrorMessage(error, 'Could not check the backup.'))
@@ -366,7 +377,7 @@ export const RestoreBackupDialog = ({
     >
       <DialogContent
         className='sm:max-w-2xl'
-        initialFocus={step.kind === 'passphrase' ? passphraseInput : undefined}
+        initialFocus={step.kind === 'passphrase' && asksPassphrase ? passphraseInput : undefined}
       >
         <DialogHeader>
           <DialogTitle>{step.kind === 'confirm' ? 'Confirm restore' : 'Restore backup'}</DialogTitle>
@@ -384,21 +395,29 @@ export const RestoreBackupDialog = ({
             <p className='text-sm text-foreground-muted'>
               Rebroid checks the backup while everything keeps running. Nothing changes until you confirm.
             </p>
-            <FormField
-              label='Passphrase'
-              layout='vertical'
-              required
-              description='The passphrase set when the backup was created.'
-              error={step.failure?.description}
-            >
-              <Input
-                ref={passphraseInput}
-                type='password'
-                autoComplete='off'
-                value={passphrase}
-                onChange={event => setPassphrase(event.target.value)}
-              />
-            </FormField>
+            {asksPassphrase ? (
+              <FormField
+                label='Passphrase'
+                layout='vertical'
+                required={passphraseRequired}
+                description={
+                  passphraseRequired
+                    ? 'The passphrase set when the backup was created.'
+                    : 'The passphrase set when the backup was created. Leave it empty if the backup has none.'
+                }
+                error={step.failure?.description}
+              >
+                <Input
+                  ref={passphraseInput}
+                  type='password'
+                  autoComplete='off'
+                  value={passphrase}
+                  onChange={event => setPassphrase(event.target.value)}
+                />
+              </FormField>
+            ) : (
+              <p className='text-sm'>This backup has no passphrase, so none is needed to restore it.</p>
+            )}
             {failureNotice}
             <DialogFooter>
               {cancel}
@@ -406,7 +425,7 @@ export const RestoreBackupDialog = ({
                 type='submit'
                 pending={pending}
                 pendingLabel='Checking…'
-                disabled={!passphrase}
+                disabled={!canCheck}
               >
                 Check backup
               </MutationButton>
@@ -485,7 +504,7 @@ export const RestoreBackupDialog = ({
                 description={notEnoughSpace(report.space, shortfall, keepCurrentDeviceData)}
               />
             )}
-            <div className='grid gap-4 sm:grid-cols-2'>
+            <div className='grid items-start gap-4 sm:grid-cols-2'>
               <FormField
                 label='Your password'
                 layout='vertical'

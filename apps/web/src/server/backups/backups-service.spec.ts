@@ -4,7 +4,7 @@ import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { orchestratorBackupsClient } from '@/server/orchestrator/backups/client'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
-import { cancelBackup, createBackup, deleteBackupFile, loadBackupsOverview } from './backups-service'
+import { cancelBackup, createBackup, createBackupInput, deleteBackupFile, loadBackupsOverview } from './backups-service'
 import { sendWebSnapshot } from './web-snapshot'
 import type { BackupJob, BackupOptions } from '@/shared/contracts/backups'
 
@@ -88,6 +88,21 @@ describe('backups service', () => {
       })
     )
     expect(JSON.stringify(vi.mocked(recordAuditEvent).mock.calls)).not.toContain(passphrase)
+  })
+
+  it('creates a backup without a passphrase', async () => {
+    await createBackup({ options, passphrase: '' })
+
+    expect(orchestratorBackupsClient.createJob).toHaveBeenCalledWith({
+      options,
+      requestedBy: { userId: 'admin-1', label: 'Ada' }
+    })
+  })
+
+  it('accepts an empty passphrase or one of at least 12 characters', () => {
+    expect(createBackupInput.safeParse({ options, passphrase: '' }).success).toBe(true)
+    expect(createBackupInput.safeParse({ options, passphrase: 'twelve chars' }).success).toBe(true)
+    expect(createBackupInput.safeParse({ options, passphrase: 'eleven char' }).success).toBe(false)
   })
 
   it('cancels the job when the web snapshot cannot be handed over', async () => {

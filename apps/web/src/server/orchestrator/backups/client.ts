@@ -14,7 +14,8 @@ import {
 
 export interface CreateBackupJobRequest {
   options: BackupOptions
-  passphrase: string
+  /** Absent stores the keys without passphrase protection. */
+  passphrase?: string
   requestedBy: { userId: string; label: string }
 }
 
@@ -64,7 +65,8 @@ export const orchestratorBackupsClient = {
 
   startRestorePreflight(request: {
     fileName: string
-    passphrase: string
+    /** Absent for a backup without a passphrase. */
+    passphrase?: string
     requestedBy: { userId: string; label: string }
   }) {
     // Staging starts in the background; the answer only names the check.

@@ -1,4 +1,9 @@
-import { backupPassphraseMinLength, type BackupEstimate, type BackupOptions } from '@/shared/contracts/backups'
+import {
+  backupPassphraseMinLength,
+  isTooShortBackupPassphrase,
+  type BackupEstimate,
+  type BackupOptions
+} from '@/shared/contracts/backups'
 
 export interface BackupCreateForm {
   includeDeviceData: boolean
@@ -48,7 +53,8 @@ export const backupCreateFormErrors = (
   estimate: BackupEstimate | null
 ): BackupCreateFormErrors => {
   const errors: BackupCreateFormErrors = {}
-  if (form.passphrase.length < backupPassphraseMinLength)
+  // The passphrase is optional; without one the keys are stored unprotected.
+  if (isTooShortBackupPassphrase(form.passphrase))
     errors.passphrase = `Use at least ${backupPassphraseMinLength} characters.`
   else if (form.passphraseConfirmation !== form.passphrase)
     errors.passphraseConfirmation = 'The passphrases do not match.'

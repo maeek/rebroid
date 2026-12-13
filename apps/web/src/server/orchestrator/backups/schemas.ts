@@ -77,7 +77,8 @@ const restorePreflightReportSchema = z.looseObject({
     fileName: z.string(),
     createdAt: z.string(),
     rebroidVersion: z.string(),
-    options: backupOptionsSchema
+    options: backupOptionsSchema,
+    passphraseProtected: z.boolean()
   }),
   devices: z.array(namedDeviceSchema.extend({ dataIncluded: z.boolean() })),
   externalDevices: z.array(namedDeviceSchema),

@@ -71,6 +71,7 @@ const backupColumns: DataGridColumnDef<BackupFile>[] = [
         <span className='truncate font-medium text-foreground'>{file.fileName}</span>
         <span className='truncate text-xs text-foreground-muted'>
           {file.manifest ? backupContentsSummary(file.manifest.options) : 'Not a readable Rebroid backup'}
+          {file.manifest && !file.manifest.passphraseProtected ? ' · No passphrase' : null}
         </span>
       </div>
     )
