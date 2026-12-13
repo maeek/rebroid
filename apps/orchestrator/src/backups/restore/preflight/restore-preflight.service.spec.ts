@@ -55,7 +55,7 @@ const sha256 = (data: Buffer) =>
 
 /** Extracts the backed-up orchestrator database and prepares it for real; web is canned. */
 class FakeStager implements RestoreStagerPort {
-  readonly requests: Array<{ archivePath: string; passphrase: string }> = [];
+  readonly requests: Array<{ archivePath: string; passphrase?: string }> = [];
   gate: Promise<void> | null = null;
   failure: Error | null = null;
 
@@ -145,7 +145,10 @@ afterEach(async () => {
   await rm(directory, { recursive: true, force: true });
 });
 
-async function writeBackup(fileName = backupName) {
+async function writeBackup(
+  fileName = backupName,
+  protection: 'passphrase' | 'none' = 'passphrase',
+) {
   const writer = await BackupArchiveWriter.create(join(backupsDir, fileName));
   await writer.addEntry('web/web.sqlite', Buffer.from('web database'), {
     compression: 'deflate',
@@ -167,12 +170,20 @@ async function writeBackup(fileName = backupName) {
     web: { schemaVersion: 7 },
     orchestrator: { migrations: [] },
     options: { ...DEFAULT_BACKUP_OPTIONS, includeDeviceData: true },
-    secrets: {
-      entry: 'secrets.sealed',
-      contents: ['workflowKeyring'],
-      kdf: { name: 'scrypt', N: 1024, r: 8, p: 1, salt: 'c2FsdA==' },
-      cipher: 'aes-256-gcm',
-    },
+    secrets:
+      protection === 'none'
+        ? {
+            entry: 'secrets.sealed',
+            protection: 'none',
+            contents: ['workflowKeyring'],
+          }
+        : {
+            entry: 'secrets.sealed',
+            protection: 'passphrase',
+            contents: ['workflowKeyring'],
+            kdf: { name: 'scrypt', N: 1024, r: 8, p: 1, salt: 'c2FsdA==' },
+            cipher: 'aes-256-gcm',
+          },
     entries: [...writer.entries],
     apks: [],
     volumes: [
@@ -361,6 +372,7 @@ describe('RestorePreflightService', () => {
         createdAt: '2026-12-01T10:00:00.000Z',
         rebroidVersion: 'v0.8.0',
         options: manifest.options,
+        passphraseProtected: true,
       },
       devices: [
         { id: bankingId, name: 'Banking', dataIncluded: false },
@@ -405,6 +417,20 @@ describe('RestorePreflightService', () => {
       (await readdir(backupsDir)).filter((name) => !name.startsWith('.')),
     ).toEqual([backupName]);
     expect(await preflightDirs()).toEqual([started.id]);
+  });
+
+  it('checks a backup without a passphrase and says it is unprotected', async () => {
+    await writeBackup(backupName, 'none');
+    const { service, stager } = await setup();
+
+    const started = await service.start({ fileName: backupName });
+    const view = await settled(service, started.id);
+
+    expect(stager.requests).toEqual([
+      expect.objectContaining({ passphrase: undefined }),
+    ]);
+    expect(view.status).toBe('passed');
+    expect(view.report?.backup.passphraseProtected).toBe(false);
   });
 
   it('says when the restored device data and the copies of current data will not fit', async () => {

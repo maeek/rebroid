@@ -4,11 +4,16 @@ import { parseBackupOptions, type BackupOptions } from './backup-options';
 import {
   BACKUP_SECRETS_ENTRY,
   type BackupSecretsContent,
-  type BackupSecretsKdf,
+  type BackupSecretsSealing,
 } from './backup-secrets';
 
 const BACKUP_FORMAT = 'rebroid-backup';
-const BACKUP_FORMAT_VERSION = 1;
+/**
+ * Version 2 adds secrets stored without a passphrase. Passphrase-protected
+ * backups are still written as version 1, so older Rebroid versions keep
+ * restoring them; they refuse version 2 as an unknown format.
+ */
+type BackupFormatVersion = 1 | 2;
 /** Written last; not listed in the manifest's own entries. */
 export const BACKUP_MANIFEST_ENTRY = 'manifest.json';
 
@@ -24,9 +29,10 @@ export interface BackupManifestEntry {
   compression: BackupEntryCompression;
 }
 
-interface BackupManifestV1 {
+/** The in-memory manifest every format version is read into. */
+export interface BackupManifest {
   format: typeof BACKUP_FORMAT;
-  formatVersion: 1;
+  formatVersion: BackupFormatVersion;
   rebroidVersion: string;
   /** ISO timestamp. */
   createdAt: string;
@@ -34,12 +40,11 @@ interface BackupManifestV1 {
   /** Names from the TypeORM `migrations` table, in order. */
   orchestrator: { migrations: string[] };
   options: BackupOptions;
+  /** Version 1 manifests carry no `protection`; they are all passphrase-protected. */
   secrets: {
     entry: typeof BACKUP_SECRETS_ENTRY;
     contents: BackupSecretsContent[];
-    kdf: BackupSecretsKdf;
-    cipher: 'aes-256-gcm';
-  };
+  } & BackupSecretsSealing;
   /** Every entry except the manifest itself. */
   entries: BackupManifestEntry[];
   apks: Array<{ sha256: string; entry: string; sizeBytes: number }>;
@@ -60,15 +65,12 @@ interface BackupManifestV1 {
   }>;
 }
 
-/** The in-memory manifest every format version is read into. */
-export type BackupManifest = BackupManifestV1;
-
 export function createBackupManifest(
   fields: Omit<BackupManifest, 'format' | 'formatVersion'>,
 ): BackupManifest {
   return {
     format: BACKUP_FORMAT,
-    formatVersion: BACKUP_FORMAT_VERSION,
+    formatVersion: fields.secrets.protection === 'none' ? 2 : 1,
     ...fields,
   };
 }
@@ -177,6 +179,24 @@ export const skippedDeviceSchema = z.object({
   message: z.string(),
 });
 
+const kdfSchema = z.object({
+  name: z.literal('scrypt'),
+  N: z.number().int().positive(),
+  r: z.number().int().positive(),
+  p: z.number().int().positive(),
+  salt: z.base64().min(1),
+});
+const secretsBase = {
+  entry: z.literal(BACKUP_SECRETS_ENTRY),
+  contents: z.array(z.enum(['workflowKeyring', 'mfaKey', 'externalAdbKey'])),
+};
+const passphraseSecretsSchema = z.object({
+  ...secretsBase,
+  protection: z.literal('passphrase'),
+  kdf: kdfSchema,
+  cipher: z.literal('aes-256-gcm'),
+});
+
 const manifestV1Schema = z.object({
   format: z.literal(BACKUP_FORMAT),
   formatVersion: z.literal(1),
@@ -185,17 +205,9 @@ const manifestV1Schema = z.object({
   web: z.object({ schemaVersion: z.number().int().positive() }),
   orchestrator: z.object({ migrations: z.array(z.string().min(1).max(500)) }),
   options: z.unknown(),
-  secrets: z.object({
-    entry: z.literal(BACKUP_SECRETS_ENTRY),
-    contents: z.array(z.enum(['workflowKeyring', 'mfaKey', 'externalAdbKey'])),
-    kdf: z.object({
-      name: z.literal('scrypt'),
-      N: z.number().int().positive(),
-      r: z.number().int().positive(),
-      p: z.number().int().positive(),
-      salt: z.base64().min(1),
-    }),
-    cipher: z.literal('aes-256-gcm'),
+  // Version 1 predates `protection`; every version 1 backup has a passphrase.
+  secrets: passphraseSecretsSchema.extend({
+    protection: z.literal('passphrase').default('passphrase'),
   }),
   entries: z.array(
     z.object({
@@ -220,13 +232,33 @@ const manifestV1Schema = z.object({
   skippedDevices: z.array(skippedDeviceSchema),
 });
 
-function readV1(input: unknown): BackupManifest {
-  const parsed = manifestV1Schema.safeParse(input);
-  if (!parsed.success)
-    throw invalid(
-      `The backup manifest is malformed: ${z.prettifyError(parsed.error)}`,
-    );
-  const { options, ...manifest } = parsed.data;
+const manifestV2Schema = manifestV1Schema.extend({
+  formatVersion: z.literal(2),
+  secrets: z.discriminatedUnion('protection', [
+    passphraseSecretsSchema,
+    z.object({ ...secretsBase, protection: z.literal('none') }),
+  ]),
+});
+
+function readManifestWith(
+  schema: z.ZodType<
+    z.infer<typeof manifestV2Schema> | z.infer<typeof manifestV1Schema>
+  >,
+) {
+  return (input: unknown): BackupManifest => {
+    const parsed = schema.safeParse(input);
+    if (!parsed.success)
+      throw invalid(
+        `The backup manifest is malformed: ${z.prettifyError(parsed.error)}`,
+      );
+    return checkManifest(parsed.data);
+  };
+}
+
+function checkManifest(
+  data: z.infer<typeof manifestV1Schema> | z.infer<typeof manifestV2Schema>,
+): BackupManifest {
+  const { options, ...manifest } = data;
   let readOptions: BackupOptions;
   try {
     readOptions = parseBackupOptions(options);
@@ -257,7 +289,10 @@ function readV1(input: unknown): BackupManifest {
 
 const manifestReaders: Partial<
   Record<number, (input: unknown) => BackupManifest>
-> = { 1: readV1 };
+> = {
+  1: readManifestWith(manifestV1Schema),
+  2: readManifestWith(manifestV2Schema),
+};
 
 function invalid(message: string) {
   return new BackupArchiveError('archive_invalid', message);

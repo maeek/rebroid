@@ -38,6 +38,8 @@ export interface BackupManifestSummary {
   volumeCount: number;
   apkCount: number;
   skippedDevices: BackupManifest['skippedDevices'];
+  /** Whether the backup's keys are protected by a passphrase. */
+  passphraseProtected: boolean;
 }
 
 export interface BackupFileSummary {
@@ -60,6 +62,7 @@ const summarize = (manifest: BackupManifest): BackupManifestSummary => ({
   volumeCount: manifest.volumes.length,
   apkCount: manifest.apks.length,
   skippedDevices: manifest.skippedDevices,
+  passphraseProtected: manifest.secrets.protection === 'passphrase',
 });
 
 const notFound = () =>

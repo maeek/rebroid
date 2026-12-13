@@ -200,7 +200,7 @@ export class RestoreCoordinator {
    */
   async restoreFile(request: {
     archivePath: string;
-    passphrase: string;
+    passphrase?: string;
     keepCurrentDeviceData: boolean;
     signal: AbortSignal;
     onPhase?: (phase: string) => void;

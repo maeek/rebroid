@@ -65,6 +65,8 @@ export interface TestBackupOptions {
   webSchemaVersion?: number;
   extraMigrations?: string[];
   rebroidVersion?: string;
+  /** Null stores the keys without a passphrase; defaults to TEST_PASSPHRASE. */
+  passphrase?: string | null;
   /** Changes an entry after its checksum is recorded. */
   corruptEntry?: string;
 }
@@ -121,7 +123,9 @@ export async function writeTestBackup(
       workflowKeyring: TEST_WORKFLOW_KEYRING,
       mfaKey: TEST_MFA_KEY,
     },
-    TEST_PASSPHRASE,
+    request.passphrase === null
+      ? undefined
+      : (request.passphrase ?? TEST_PASSPHRASE),
     { N: 1024, r: 8, p: 1 },
   );
   entries.push(await add(BACKUP_SECRETS_ENTRY, sealed.sealed, 'store'));
@@ -166,8 +170,7 @@ export async function writeTestBackup(
     secrets: {
       entry: BACKUP_SECRETS_ENTRY,
       contents: sealed.contents,
-      kdf: sealed.kdf,
-      cipher: sealed.cipher,
+      ...sealed.sealing,
     },
     entries,
     apks,

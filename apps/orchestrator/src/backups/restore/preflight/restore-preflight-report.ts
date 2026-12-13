@@ -34,6 +34,8 @@ export interface RestorePreflightReport {
     createdAt: string;
     rebroidVersion: string;
     options: BackupManifest['options'];
+    /** Whether the backup's keys are protected by a passphrase. */
+    passphraseProtected: boolean;
   };
   /** Managed devices in the backup and whether their data is included. */
   devices: Array<{ id: string; name: string; dataIncluded: boolean }>;
@@ -154,6 +156,7 @@ export const buildRestorePreflightReport = (
       createdAt: manifest.createdAt,
       rebroidVersion: manifest.rebroidVersion,
       options: manifest.options,
+      passphraseProtected: manifest.secrets.protection === 'passphrase',
     },
     devices: orchestrator.devices.map(({ id, name }) => ({
       id,

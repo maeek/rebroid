@@ -3793,6 +3793,15 @@ export interface components {
              */
             containerName: string;
         };
+        UpdateEgressGatewayDto: {
+            /** @example Stockholm */
+            name?: string;
+            /**
+             * @description Move the gateway to another running container that is not managed by Rebroid.
+             * @example wireguard
+             */
+            containerName?: string;
+        };
         EgressGatewayExitIpTestDto: {
             /** @example 185.65.134.1 */
             exitIp: string;
@@ -5384,6 +5393,8 @@ export interface components {
             volumeCount: number;
             apkCount: number;
             skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
+            /** @description Whether the keys in the backup are protected by a passphrase. Restoring an unprotected backup needs no passphrase. */
+            passphraseProtected: boolean;
         };
         BackupFileDto: {
             /** @example rebroid-backup-20261213T100000Z.zip */
@@ -5444,8 +5455,8 @@ export interface components {
         };
         CreateBackupJobDto: {
             options?: components["schemas"]["BackupOptionsDto"];
-            /** @description Seals the secrets in the backup. Never stored. */
-            passphrase: string;
+            /** @description Seals the secrets in the backup; at least 12 characters. Empty or left out stores the keys without passphrase protection. Never stored. */
+            passphrase?: string;
             requestedBy: components["schemas"]["BackupRequesterDto"];
         };
         BackupNotRestartedDeviceDto: {
@@ -5483,8 +5494,8 @@ export interface components {
         StartRestorePreflightDto: {
             /** @example rebroid-backup-20261213T100000Z.zip */
             fileName: string;
-            /** @description Opens the secrets in the backup. Never stored. */
-            passphrase: string;
+            /** @description Opens the secrets of a passphrase-protected backup. Leave out for a backup without a passphrase. Never stored. */
+            passphrase?: string;
             /** @description Recorded as the actor of the restore in the restored audit log. */
             requestedBy?: components["schemas"]["BackupRequesterDto"] | null;
         };
@@ -5497,7 +5508,7 @@ export interface components {
             totalBytes: number | null;
         };
         RestorePreflightErrorDto: {
-            /** @description archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, environment_keys, backup_newer, insufficient_space, preparer_failed or internal. */
+            /** @description archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, passphrase_required, environment_keys, backup_newer, insufficient_space, preparer_failed or internal. */
             code: string;
             message: string;
             /** @description Such as the Rebroid version a newer backup needs. */
@@ -5512,6 +5523,8 @@ export interface components {
             /** @example v0.8.0 */
             rebroidVersion: string;
             options: components["schemas"]["BackupOptionsResponseDto"];
+            /** @description Whether the keys in the backup are protected by a passphrase. */
+            passphraseProtected: boolean;
         };
         RestorePreflightDeviceDto: {
             id: string;
@@ -5991,11 +6004,6 @@ export interface components {
             id: string;
             removed: boolean;
         };
-        DockerPlatformNetworkDetachResponseDto: {
-            networkId: string;
-            containerId: string;
-            detached: boolean;
-        };
         DockerPlatformImageDetailsDto: {
             image: components["schemas"]["DockerPlatformImageDto"];
             inspect: {
@@ -6021,6 +6029,11 @@ export interface components {
                 [key: string]: unknown;
             };
             relatedContainers: components["schemas"]["DockerPlatformContainerDto"][];
+        };
+        DockerPlatformNetworkDetachResponseDto: {
+            networkId: string;
+            containerId: string;
+            detached: boolean;
         };
         DockerPrunedImageDto: {
             Deleted?: string;
@@ -6218,15 +6231,6 @@ export interface components {
              */
             fields?: string[];
             retryable?: boolean;
-        };
-        UpdateEgressGatewayDto: {
-            /** @example Stockholm */
-            name?: string;
-            /**
-             * @description Move the gateway to another running container that is not managed by Rebroid.
-             * @example wireguard
-             */
-            containerName?: string;
         };
     };
     responses: never;

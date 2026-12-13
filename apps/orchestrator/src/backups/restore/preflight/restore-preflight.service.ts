@@ -206,7 +206,7 @@ export class RestorePreflightService implements OnModuleInit, OnModuleDestroy {
 
   async start(request: {
     fileName: string;
-    passphrase: string;
+    passphrase?: string;
     /** Recorded as the actor of the restored database's audit event. */
     requestedBy?: { userId: string; label: string } | null;
   }): Promise<RestorePreflightView> {
@@ -327,7 +327,7 @@ export class RestorePreflightService implements OnModuleInit, OnModuleDestroy {
   private async run(
     preflight: Preflight,
     path: string,
-    passphrase: string,
+    passphrase: string | undefined,
     actorLabel: string | undefined,
   ) {
     const { signal } = preflight.controller;

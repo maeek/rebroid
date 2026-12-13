@@ -13478,6 +13478,23 @@
           "containerName"
         ]
       },
+      "UpdateEgressGatewayDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "Stockholm"
+          },
+          "containerName": {
+            "type": "string",
+            "description": "Move the gateway to another running container that is not managed by Rebroid.",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$",
+            "example": "wireguard"
+          }
+        }
+      },
       "EgressGatewayExitIpTestDto": {
         "type": "object",
         "properties": {
@@ -19097,6 +19114,10 @@
             "items": {
               "$ref": "#/components/schemas/BackupSkippedDeviceDto"
             }
+          },
+          "passphraseProtected": {
+            "type": "boolean",
+            "description": "Whether the keys in the backup are protected by a passphrase. Restoring an unprotected backup needs no passphrase."
           }
         },
         "required": [
@@ -19106,7 +19127,8 @@
           "deviceCount",
           "volumeCount",
           "apkCount",
-          "skippedDevices"
+          "skippedDevices",
+          "passphraseProtected"
         ]
       },
       "BackupFileDto": {
@@ -19282,15 +19304,13 @@
           },
           "passphrase": {
             "type": "string",
-            "minLength": 12,
-            "description": "Seals the secrets in the backup. Never stored."
+            "description": "Seals the secrets in the backup; at least 12 characters. Empty or left out stores the keys without passphrase protection. Never stored."
           },
           "requestedBy": {
             "$ref": "#/components/schemas/BackupRequesterDto"
           }
         },
         "required": [
-          "passphrase",
           "requestedBy"
         ]
       },
@@ -19429,7 +19449,7 @@
           },
           "passphrase": {
             "type": "string",
-            "description": "Opens the secrets in the backup. Never stored."
+            "description": "Opens the secrets of a passphrase-protected backup. Leave out for a backup without a passphrase. Never stored."
           },
           "requestedBy": {
             "nullable": true,
@@ -19443,8 +19463,7 @@
           }
         },
         "required": [
-          "fileName",
-          "passphrase"
+          "fileName"
         ]
       },
       "RestorePreflightProgressDto": {
@@ -19484,7 +19503,7 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, environment_keys, backup_newer, insufficient_space, preparer_failed or internal."
+            "description": "archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, passphrase_required, environment_keys, backup_newer, insufficient_space, preparer_failed or internal."
           },
           "message": {
             "type": "string"
@@ -19516,13 +19535,18 @@
           },
           "options": {
             "$ref": "#/components/schemas/BackupOptionsResponseDto"
+          },
+          "passphraseProtected": {
+            "type": "boolean",
+            "description": "Whether the keys in the backup are protected by a passphrase."
           }
         },
         "required": [
           "fileName",
           "createdAt",
           "rebroidVersion",
-          "options"
+          "options",
+          "passphraseProtected"
         ]
       },
       "RestorePreflightDeviceDto": {
@@ -21275,25 +21299,6 @@
           "removed"
         ]
       },
-      "DockerPlatformNetworkDetachResponseDto": {
-        "type": "object",
-        "properties": {
-          "networkId": {
-            "type": "string"
-          },
-          "containerId": {
-            "type": "string"
-          },
-          "detached": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "networkId",
-          "containerId",
-          "detached"
-        ]
-      },
       "DockerPlatformImageDetailsDto": {
         "type": "object",
         "properties": {
@@ -21377,6 +21382,25 @@
           "network",
           "inspect",
           "relatedContainers"
+        ]
+      },
+      "DockerPlatformNetworkDetachResponseDto": {
+        "type": "object",
+        "properties": {
+          "networkId": {
+            "type": "string"
+          },
+          "containerId": {
+            "type": "string"
+          },
+          "detached": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "networkId",
+          "containerId",
+          "detached"
         ]
       },
       "DockerPrunedImageDto": {
@@ -22148,23 +22172,6 @@
           "code",
           "message"
         ]
-      },
-      "UpdateEgressGatewayDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64,
-            "example": "Stockholm"
-          },
-          "containerName": {
-            "type": "string",
-            "description": "Move the gateway to another running container that is not managed by Rebroid.",
-            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$",
-            "example": "wireguard"
-          }
-        }
       }
     }
   },

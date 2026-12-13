@@ -48,7 +48,8 @@ const BACKUP_SECRETS_COST = Symbol('BACKUP_SECRETS_COST');
 
 export interface BackupBuildRequest {
   options: BackupOptions;
-  passphrase: string;
+  /** Empty or absent stores the keys without passphrase protection. */
+  passphrase: string | undefined;
   createdAt: Date;
   fileName: string;
   webSnapshot: WebSnapshot;
@@ -329,8 +330,7 @@ export class BackupArchiveBuilder {
       secrets: {
         entry: BACKUP_SECRETS_ENTRY,
         contents: sealed.contents,
-        kdf: sealed.kdf,
-        cipher: sealed.cipher,
+        ...sealed.sealing,
       },
       entries: [...writer.entries],
       apks,

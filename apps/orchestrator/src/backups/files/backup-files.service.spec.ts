@@ -40,6 +40,7 @@ async function writeBackup(path: string) {
     options: { ...DEFAULT_BACKUP_OPTIONS, includeDeviceData: true },
     secrets: {
       entry: 'secrets.sealed',
+      protection: 'passphrase',
       contents: ['mfaKey'],
       kdf: { name: 'scrypt', N: 1024, r: 8, p: 1, salt: 'c2FsdA==' },
       cipher: 'aes-256-gcm',

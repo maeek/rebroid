@@ -42,7 +42,8 @@ export interface RestoreStagerPort {
    */
   stage(request: {
     archivePath: string;
-    passphrase: string;
+    /** Needed only when the backup's secrets are passphrase-protected. */
+    passphrase?: string;
     stagingDir: string;
     signal: AbortSignal;
     /** Recorded in the restored web audit event. */
@@ -63,6 +64,7 @@ export type RestoreRefusalCode =
   | 'unknown_format'
   | 'checksum_mismatch'
   | 'wrong_passphrase'
+  | 'passphrase_required'
   | 'environment_keys'
   | 'backup_newer'
   | 'insufficient_space'

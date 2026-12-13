@@ -25,6 +25,12 @@ export class BackupManifestSummaryDto {
 
   @ApiProperty({ type: [BackupSkippedDeviceDto] })
   skippedDevices!: BackupSkippedDeviceDto[];
+
+  @ApiProperty({
+    description:
+      'Whether the keys in the backup are protected by a passphrase. Restoring an unprotected backup needs no passphrase.',
+  })
+  passphraseProtected!: boolean;
 }
 
 export class BackupFileDto {

@@ -15,6 +15,7 @@ import { BackupArchiveError } from '../archive/backup-archive-error';
 import { BackupArchiveReader } from '../archive/backup-archive-reader';
 import {
   BACKUP_SECRETS_ENTRY,
+  PassphraseRequiredError,
   WrongPassphraseError,
   openBackupSecrets,
   type BackupSecretsPayload,
@@ -87,7 +88,7 @@ export class RestoreStager implements RestoreStagerPort {
 
   async stage(request: {
     archivePath: string;
-    passphrase: string;
+    passphrase?: string;
     stagingDir: string;
     signal: AbortSignal;
     actorLabel?: string;
@@ -307,15 +308,17 @@ async function refuseArchiveErrors<T>(operation: () => Promise<T>) {
 async function openSecrets(
   reader: BackupArchiveReader,
   manifest: BackupManifest,
-  passphrase: string,
+  passphrase: string | undefined,
 ) {
   // Checked against the manifest first, so damage is not mistaken for a wrong passphrase.
   const sealed = await refuseArchiveErrors(() =>
     reader.readVerifiedEntry(manifest, BACKUP_SECRETS_ENTRY, MAX_SECRETS_BYTES),
   );
   try {
-    return await openBackupSecrets(sealed, passphrase, manifest.secrets.kdf);
+    return await openBackupSecrets(sealed, passphrase, manifest.secrets);
   } catch (error) {
+    if (error instanceof PassphraseRequiredError)
+      throw new RestoreRefusedError('passphrase_required', error.message);
     if (error instanceof WrongPassphraseError)
       throw new RestoreRefusedError('wrong_passphrase', error.message);
     throw new RestoreRefusedError(

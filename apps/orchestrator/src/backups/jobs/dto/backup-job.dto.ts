@@ -52,13 +52,13 @@ export class CreateBackupJobDto {
   @Type(() => BackupOptionsDto)
   options?: BackupOptionsDto;
 
-  @ApiProperty({
-    minLength: BACKUP_PASSPHRASE_MIN_LENGTH,
-    description: 'Seals the secrets in the backup. Never stored.',
+  @ApiPropertyOptional({
+    description: `Seals the secrets in the backup; at least ${BACKUP_PASSPHRASE_MIN_LENGTH} characters. Empty or left out stores the keys without passphrase protection. Never stored.`,
   })
+  @IsOptional()
   @IsString()
   @MaxLength(1024)
-  passphrase!: string;
+  passphrase?: string;
 
   @ApiProperty({ type: BackupRequesterDto })
   @IsDefined()

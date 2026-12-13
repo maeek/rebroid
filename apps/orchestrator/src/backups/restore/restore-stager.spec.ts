@@ -49,12 +49,15 @@ describe('RestoreStager', () => {
     );
   const stage = async (
     backup: TestBackupOptions = {},
-    request: { passphrase?: string } = {},
+    request: { passphrase?: string | null } = {},
   ) => {
     await writeTestBackup(archivePath, backup);
     return stager().stage({
       archivePath,
-      passphrase: request.passphrase ?? TEST_PASSPHRASE,
+      passphrase:
+        request.passphrase === null
+          ? undefined
+          : (request.passphrase ?? TEST_PASSPHRASE),
       stagingDir,
       signal: new AbortController().signal,
     });
@@ -272,6 +275,33 @@ describe('RestoreStager', () => {
 
     expect(error.code).toBe('wrong_passphrase');
     expect(existsSync(stagingDir)).toBe(false);
+  });
+
+  it('stages a backup without a passphrase and its keys', async () => {
+    const result = await stage({ passphrase: null }, { passphrase: null });
+
+    expect(result.manifest.secrets.protection).toBe('none');
+    await expect(
+      readFile(join(stagingDir, 'staged/web/mfa-encryption-key'), 'utf8'),
+    ).resolves.toBe(TEST_MFA_KEY);
+  });
+
+  it('asks for the passphrase of a protected backup', async () => {
+    const error = await refusal(stage({}, { passphrase: null }));
+
+    expect(error.code).toBe('passphrase_required');
+    expect(existsSync(stagingDir)).toBe(false);
+  });
+
+  it('refuses a tampered unprotected secrets entry by its checksum', async () => {
+    const error = await refusal(
+      stage(
+        { passphrase: null, corruptEntry: 'secrets.sealed' },
+        { passphrase: null },
+      ),
+    );
+
+    expect(error.code).toBe('checksum_mismatch');
   });
 
   it.each(['WORKFLOW_INPUT_ENCRYPTION_KEYS', 'MFA_ENCRYPTION_KEY'])(

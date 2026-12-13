@@ -7,7 +7,8 @@
 // --file refuses while the orchestrator answers or device runtimes run,
 // unless --force is passed. --pending runs from the supervisor before any
 // role starts, after the restart stopped every device.
-// The passphrase comes from the file, or from standard input. Progress goes
+// A passphrase-protected backup takes its passphrase from the file, or from
+// standard input; a backup without a passphrase asks for none. Progress goes
 // to stderr and the result as JSON to stdout. Exits 0 when the restore
 // succeeded or none was pending, 1 when it failed or rolled back, 2 when it
 // was refused or misused (nothing changed).
@@ -21,6 +22,7 @@ import {
   DOCKER_VOLUME_ARCHIVE,
   type DockerVolumeArchivePort,
 } from '../../docker/contracts/docker-volume-archive.port';
+import { BackupArchiveReader } from '../archive/backup-archive-reader';
 import { RestoreCliModule } from './restore-cli.module';
 import { failedRestoreResult, RestoreCoordinator } from './restore-coordinator';
 import {
@@ -95,6 +97,27 @@ async function readPassphrase(file: string | undefined) {
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
   return withoutLineBreak(Buffer.concat(chunks).toString('utf8'));
+}
+
+/**
+ * Whether the backup's keys need a passphrase. An unreadable backup asks for
+ * none; staging refuses it with the real reason.
+ */
+async function backupNeedsPassphrase(path: string) {
+  let reader: BackupArchiveReader;
+  try {
+    reader = await BackupArchiveReader.open(path);
+  } catch {
+    return false;
+  }
+  try {
+    const manifest = await reader.readManifest();
+    return manifest.secrets.protection === 'passphrase';
+  } catch {
+    return false;
+  } finally {
+    reader.close();
+  }
 }
 
 function readHiddenLine(prompt: string) {
@@ -226,7 +249,6 @@ async function run(argv: string[]): Promise<number> {
     }
   }
 
-  const passphrase = await readPassphrase(command.passphraseFile);
   const result = await withCoordinator(
     async (coordinator, backupsDir, volumes) => {
       if (command.force)
@@ -239,8 +261,13 @@ async function run(argv: string[]): Promise<number> {
               `http://127.0.0.1:${process.env.PORT?.trim() || '4100'}/health/live`,
             ),
         });
+      const archivePath = backupPath(command.file, backupsDir);
+      const passphrase =
+        command.passphraseFile || (await backupNeedsPassphrase(archivePath))
+          ? await readPassphrase(command.passphraseFile)
+          : undefined;
       return coordinator.restoreFile({
-        archivePath: backupPath(command.file, backupsDir),
+        archivePath,
         passphrase,
         keepCurrentDeviceData: command.keepCurrentDeviceData,
         signal: controller.signal,

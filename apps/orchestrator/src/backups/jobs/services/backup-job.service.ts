@@ -36,7 +36,10 @@ import {
   parseBackupOptions,
   type BackupOptions,
 } from '../../archive/backup-options';
-import { BACKUP_PASSPHRASE_MIN_LENGTH } from '../../archive/backup-secrets';
+import {
+  BACKUP_PASSPHRASE_MIN_LENGTH,
+  isTooShortBackupPassphrase,
+} from '../../archive/backup-secrets';
 import { skippedDeviceSchema } from '../../archive/manifest';
 import { BackupFilesService } from '../../files/backup-files.service';
 import type { BackupJob, BackupJobPhase } from '../entities/backup-job.entity';
@@ -79,7 +82,8 @@ export interface BackupJobView {
 
 export interface CreateBackupJobRequest {
   options: unknown;
-  passphrase: string;
+  /** Empty or absent stores the keys without passphrase protection. */
+  passphrase?: string;
   requestedBy: { userId: string; label: string };
 }
 
@@ -101,7 +105,7 @@ const GENERIC_FAILURE =
   'The backup failed. Check the orchestrator log for details.';
 
 interface WaitingJob {
-  passphrase: string;
+  passphrase: string | undefined;
   createdAt: Date;
   timer: NodeJS.Timeout;
   receiving: boolean;
@@ -261,7 +265,7 @@ export class BackupJobService
         );
       throw error;
     }
-    if ([...request.passphrase].length < BACKUP_PASSPHRASE_MIN_LENGTH)
+    if (isTooShortBackupPassphrase(request.passphrase))
       throw new BadRequestException(
         errorBody(
           'validation',

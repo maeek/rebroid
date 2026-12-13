@@ -257,10 +257,13 @@ async function setup(
     exported,
     admission,
     backups: settings['app.backups.dir'],
-    createAndUpload: async (options: Record<string, unknown>) => {
+    createAndUpload: async (
+      options: Record<string, unknown>,
+      ...passphrase: [string | undefined] | []
+    ) => {
       const job = await service.create({
         options,
-        passphrase: PASSPHRASE,
+        passphrase: passphrase.length ? passphrase[0] : PASSPHRASE,
         requestedBy: { userId: 'admin', label: 'Admin' },
       });
       expect(job).toMatchObject({
@@ -363,7 +366,7 @@ describe('BackupJobService', () => {
         openBackupSecrets(
           await readEntry(reader, 'secrets.sealed'),
           PASSPHRASE,
-          manifest.secrets.kdf,
+          manifest.secrets,
         ),
       ).resolves.toEqual({ workflowKeyring: WORKFLOW_KEY, mfaKey: 'mfa-key' });
 
@@ -387,6 +390,46 @@ describe('BackupJobService', () => {
       reader.close();
     }
   });
+
+  it.each([[''], [undefined]])(
+    'stores the keys without a passphrase for %p',
+    async (passphrase) => {
+      {
+        const { service, createAndUpload, backups } = await setup([]);
+        const done = await settled(
+          service,
+          (await createAndUpload({}, passphrase)).id,
+        );
+        expect(done.status).toBe('completed');
+
+        const reader = await BackupArchiveReader.open(
+          join(backups, done.fileName!),
+        );
+        try {
+          const manifest = await reader.readManifest();
+          await reader.verify(manifest);
+          expect(manifest.formatVersion).toBe(2);
+          expect(manifest.secrets).toEqual({
+            entry: 'secrets.sealed',
+            contents: ['workflowKeyring', 'mfaKey'],
+            protection: 'none',
+          });
+          await expect(
+            openBackupSecrets(
+              await readEntry(reader, 'secrets.sealed'),
+              undefined,
+              manifest.secrets,
+            ),
+          ).resolves.toEqual({
+            workflowKeyring: WORKFLOW_KEY,
+            mfaKey: 'mfa-key',
+          });
+        } finally {
+          reader.close();
+        }
+      }
+    },
+  );
 
   it('stops running devices for the copy and starts them again', async () => {
     const { service, createAndUpload, devices } = await setup([

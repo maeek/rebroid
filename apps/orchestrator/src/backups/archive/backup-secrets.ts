@@ -31,7 +31,7 @@ export interface BackupSecretsPayload {
   externalAdbKey?: BackupExternalAdbKeyFile[];
 }
 
-export interface BackupSecretsKdf {
+interface BackupSecretsKdf {
   name: 'scrypt';
   N: number;
   r: number;
@@ -40,10 +40,15 @@ export interface BackupSecretsKdf {
   salt: string;
 }
 
+/** How the secrets entry is stored, as the manifest records it. */
+export type BackupSecretsSealing =
+  | { protection: 'passphrase'; kdf: BackupSecretsKdf; cipher: 'aes-256-gcm' }
+  /** Plain JSON; only the manifest checksum guards it. */
+  | { protection: 'none' };
+
 export interface SealedBackupSecrets {
   sealed: Buffer;
-  kdf: BackupSecretsKdf;
-  cipher: 'aes-256-gcm';
+  sealing: BackupSecretsSealing;
   contents: BackupSecretsContent[];
 }
 
@@ -51,6 +56,13 @@ export class WrongPassphraseError extends Error {
   override name = 'WrongPassphraseError';
   constructor() {
     super('The passphrase does not open this backup.');
+  }
+}
+
+export class PassphraseRequiredError extends Error {
+  override name = 'PassphraseRequiredError';
+  constructor() {
+    super('This backup is protected by a passphrase. Enter it to restore.');
   }
 }
 
@@ -101,17 +113,39 @@ export function backupSecretsPayload(
   return payload;
 }
 
-/** Seals the payload as `iv(12) || tag(16) || ciphertext` with a key derived from the passphrase. */
+/** True for a passphrase that is set but shorter than the minimum. */
+export function isTooShortBackupPassphrase(passphrase: string | undefined) {
+  return (
+    passphrase !== undefined &&
+    passphrase !== '' &&
+    [...passphrase].length < BACKUP_PASSPHRASE_MIN_LENGTH
+  );
+}
+
+/**
+ * Seals the payload as `iv(12) || tag(16) || ciphertext` with a key derived
+ * from the passphrase. Without a passphrase the payload is stored as plain
+ * JSON, protected only by keeping the file private.
+ */
 export async function sealBackupSecrets(
   payload: BackupSecretsPayload,
-  passphrase: string,
+  passphrase: string | undefined,
   cost: { N: number; r: number; p: number } = DEFAULT_COST,
 ): Promise<SealedBackupSecrets> {
-  if ([...passphrase].length < BACKUP_PASSPHRASE_MIN_LENGTH)
+  if (isTooShortBackupPassphrase(passphrase))
     throw new Error(
       `The backup passphrase must be at least ${BACKUP_PASSPHRASE_MIN_LENGTH} characters.`,
     );
   const plain = payloadSchema.parse(payload);
+  const contents = CONTENT_ORDER.filter(
+    (content) => plain[content] !== undefined,
+  );
+  if (!passphrase)
+    return {
+      sealed: Buffer.from(JSON.stringify(plain), 'utf8'),
+      sealing: { protection: 'none' },
+      contents,
+    };
   const kdf: BackupSecretsKdf = {
     name: 'scrypt',
     ...cost,
@@ -127,22 +161,25 @@ export async function sealBackupSecrets(
   ]);
   return {
     sealed: Buffer.concat([iv, cipher.getAuthTag(), ciphertext]),
-    kdf,
-    cipher: 'aes-256-gcm',
-    contents: CONTENT_ORDER.filter((content) => plain[content] !== undefined),
+    sealing: { protection: 'passphrase', kdf, cipher: 'aes-256-gcm' },
+    contents,
   };
 }
 
 /**
- * Opens a sealed secrets entry. Throws WrongPassphraseError when the
- * passphrase (or the entry) does not authenticate; nothing is returned unless
- * the whole entry does.
+ * Opens a secrets entry. For a protected entry, throws PassphraseRequiredError
+ * without a passphrase and WrongPassphraseError when the passphrase (or the
+ * entry) does not authenticate; nothing is returned unless the whole entry
+ * does. An unprotected entry ignores the passphrase.
  */
 export async function openBackupSecrets(
   sealed: Buffer,
-  passphrase: string,
-  kdf: BackupSecretsKdf,
+  passphrase: string | undefined,
+  sealing: BackupSecretsSealing,
 ): Promise<BackupSecretsPayload> {
+  if (sealing.protection === 'none') return parsePayload(sealed);
+  if (!passphrase) throw new PassphraseRequiredError();
+  const { kdf } = sealing;
   if (sealed.length < IV_BYTES + TAG_BYTES)
     throw new Error('The sealed secrets entry is truncated.');
   const key = await deriveKey(passphrase, kdf);
@@ -162,7 +199,17 @@ export async function openBackupSecrets(
   } catch {
     throw new WrongPassphraseError();
   }
-  const parsed = payloadSchema.safeParse(JSON.parse(plain.toString('utf8')));
+  return parsePayload(plain);
+}
+
+function parsePayload(plain: Buffer): BackupSecretsPayload {
+  let json: unknown;
+  try {
+    json = JSON.parse(plain.toString('utf8'));
+  } catch {
+    throw new Error('The secrets entry is not valid JSON.');
+  }
+  const parsed = payloadSchema.safeParse(json);
   if (!parsed.success)
     throw new Error('The sealed secrets entry has an unknown layout.');
   return parsed.data;

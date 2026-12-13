@@ -19,6 +19,7 @@ function manifestInput(): Omit<BackupManifest, 'format' | 'formatVersion'> {
     options: { ...DEFAULT_BACKUP_OPTIONS, includeDeviceData: true },
     secrets: {
       entry: 'secrets.sealed',
+      protection: 'passphrase',
       contents: ['workflowKeyring', 'mfaKey'],
       kdf: {
         name: 'scrypt',
@@ -110,6 +111,62 @@ describe('backup manifest', () => {
     );
   });
 
+  it('reads a version 1 manifest without protection as passphrase-protected', () => {
+    const read = roundTrip((manifest) => {
+      delete manifest.secrets.protection;
+    })();
+    expect(read.formatVersion).toBe(1);
+    expect(read.secrets.protection).toBe('passphrase');
+  });
+
+  it('writes and reads unprotected secrets as format version 2', () => {
+    const input = manifestInput();
+    input.secrets = {
+      entry: 'secrets.sealed',
+      contents: ['mfaKey'],
+      protection: 'none',
+    };
+    const written = createBackupManifest(input);
+    expect(written.formatVersion).toBe(2);
+    const json = JSON.parse(serializeBackupManifest(written).toString());
+    expect(json.secrets).toEqual({
+      entry: 'secrets.sealed',
+      contents: ['mfaKey'],
+      protection: 'none',
+    });
+    expect(readBackupManifest(serializeBackupManifest(written))).toEqual(
+      written,
+    );
+  });
+
+  it('reads a passphrase-protected format version 2 manifest', () => {
+    const read = roundTrip((manifest) => (manifest.formatVersion = 2))();
+    expect(read.secrets.protection).toBe('passphrase');
+  });
+
+  it.each([
+    [
+      'unprotected secrets in format version 1',
+      (m: any) => (m.secrets = { ...m.secrets, protection: 'none' }),
+    ],
+    [
+      'an unknown protection',
+      (m: any) => {
+        m.formatVersion = 2;
+        m.secrets.protection = 'rot13';
+      },
+    ],
+    [
+      'passphrase protection without key derivation',
+      (m: any) => {
+        m.formatVersion = 2;
+        delete m.secrets.kdf;
+      },
+    ],
+  ])('rejects %s', (_label, edit) => {
+    expectArchiveError(roundTrip(edit), 'archive_invalid');
+  });
+
   it('fills options that an older version 1 manifest did not record', () => {
     const read = roundTrip((manifest) => {
       delete manifest.options.includeExternalAdbKey;
@@ -119,7 +176,7 @@ describe('backup manifest', () => {
 
   it.each([
     ['another format', (m: any) => (m.format = 'some-backup')],
-    ['a newer format version', (m: any) => (m.formatVersion = 2)],
+    ['a newer format version', (m: any) => (m.formatVersion = 3)],
     ['no format version', (m: any) => delete m.formatVersion],
   ])('rejects %s as an unknown format', (_label, edit) => {
     expectArchiveError(roundTrip(edit), 'unknown_format');

@@ -30,13 +30,14 @@ export class StartRestorePreflightDto {
   @MaxLength(200)
   fileName!: string;
 
-  @ApiProperty({
-    description: 'Opens the secrets in the backup. Never stored.',
+  @ApiPropertyOptional({
+    description:
+      'Opens the secrets of a passphrase-protected backup. Leave out for a backup without a passphrase. Never stored.',
   })
+  @IsOptional()
   @IsString()
-  @MinLength(1)
   @MaxLength(1024)
-  passphrase!: string;
+  passphrase?: string;
 
   @ApiPropertyOptional({
     type: BackupRequesterDto,
@@ -53,7 +54,7 @@ export class StartRestorePreflightDto {
 export class RestorePreflightErrorDto {
   @ApiProperty({
     description:
-      'archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, environment_keys, backup_newer, insufficient_space, preparer_failed or internal.',
+      'archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, passphrase_required, environment_keys, backup_newer, insufficient_space, preparer_failed or internal.',
   })
   code!: string;
 
@@ -80,6 +81,12 @@ class RestorePreflightBackupDto {
 
   @ApiProperty({ type: BackupOptionsResponseDto })
   options!: BackupOptionsResponseDto;
+
+  @ApiProperty({
+    description:
+      'Whether the keys in the backup are protected by a passphrase.',
+  })
+  passphraseProtected!: boolean;
 }
 
 class RestorePreflightDeviceDto {
