@@ -57,6 +57,7 @@ export const volumesGridQuery = z.object({
   ...gridQuery,
   driver: gridText,
   application: gridText,
+  deviceStatus: z.enum(['all', 'removed']).optional(),
   attachment: z.enum(['all', 'attached', 'unattached']).optional()
 }) satisfies z.ZodType<PlatformVolumesGridQuery>
 

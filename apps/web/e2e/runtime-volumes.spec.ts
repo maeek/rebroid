@@ -1,0 +1,102 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const openVolumes = async (page: Page, view: string) => {
+  await page.route('**/api/bff/shell/recent-devices', route =>
+    route.fulfill({ json: { ok: true, data: [], requestId: 'preview' } })
+  )
+  await page.goto(`/skeleton-contract-test?editor=volumes&view=${view}`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Volumes' })).toBeVisible()
+}
+
+const grid = (page: Page) => page.getByRole('region', { name: 'Docker volumes', exact: true })
+
+const expectNoHorizontalScroll = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+
+test('volumes of removed devices are explained once, with a way to list only them', async ({ page }) => {
+  await openVolumes(page, 'normal')
+
+  const notice = page.getByRole('status').filter({ hasText: '2 volumes belong to removed devices' })
+  await expect(notice).toContainText('(3.74 GB)')
+  await expect(notice.getByRole('button', { name: 'Show only these' })).toBeVisible()
+  await expect(grid(page).getByText('Removed device')).toHaveCount(2)
+  // The raw device ID stays out of the row; it is in the badge's tooltip.
+  await expect(grid(page).getByText('3f1c9a52-7d0e-4c55-9a7e-0f6b2d1e8c44')).toHaveCount(0)
+  await expect(grid(page).getByText("Couldn't measure")).toBeVisible()
+  await expect(grid(page).getByText('Outdated ·')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Refresh sizes' })).toBeEnabled()
+  await expectNoHorizontalScroll(page)
+})
+
+test('a removed-device filter lists only their volumes and offers the way back', async ({ page }) => {
+  await openVolumes(page, 'removed')
+
+  await expect(grid(page).getByText('Removed device')).toHaveCount(2)
+  await expect(grid(page).getByRole('link', { name: 'Pixel 8 test' })).toHaveCount(0)
+  const notice = page.getByRole('status').filter({ hasText: '2 volumes belong to removed devices' })
+  await expect(notice).toContainText('docker volume rm')
+  await expect(notice.getByRole('link', { name: 'Android defaults' })).toHaveAttribute('href', '/platform/runtime')
+  await expect(notice.getByRole('button', { name: 'Show all volumes' })).toBeVisible()
+})
+
+test('measuring shows how many sizes are left and fills them in as they arrive', async ({ page }) => {
+  const measured = {
+    name: 'rebroid-app-6a0d2f51-data',
+    driver: 'local',
+    scope: 'local',
+    createdAt: null,
+    labels: {},
+    managed: true,
+    applicationId: null,
+    applicationName: null,
+    profile: null,
+    orphaned: false,
+    containers: [],
+    size: {
+      volumeName: 'rebroid-app-6a0d2f51-data',
+      bytes: 1024 ** 3,
+      measuredAt: new Date().toISOString(),
+      state: 'measured'
+    }
+  }
+  await page.route('**/api/bff/platform/volumes*', route =>
+    route.fulfill({
+      json: {
+        ok: true,
+        requestId: 'preview',
+        data: {
+          items: [measured],
+          summary: { orphanedCount: 0, orphanedBytes: 0, measuringCount: 0 },
+          facets: { drivers: ['local'], applications: [], applicationNames: {} }
+        }
+      }
+    })
+  )
+  await openVolumes(page, 'measuring')
+
+  const progress = page.getByRole('status').filter({ hasText: 'Measuring volume sizes' })
+  await expect(progress).toContainText('4 volumes left')
+  await expect(page.getByRole('button', { name: 'Refresh sizes' })).toBeDisabled()
+  await expect(grid(page).getByText('Measuring…').first()).toBeVisible()
+
+  // The next poll finds nothing left to measure.
+  await expect(progress).toHaveCount(0, { timeout: 10_000 })
+  await expect(grid(page).getByText('1.00 GB')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Refresh sizes' })).toBeEnabled()
+})
+
+test('without a helper image the page says why sizes are missing and what to change', async ({ page }) => {
+  await openVolumes(page, 'unavailable')
+
+  const notice = page.getByRole('status').filter({ hasText: 'Volume sizes are unavailable' })
+  await expect(notice).toContainText('BACKUP_HELPER_IMAGE')
+  await expect(grid(page).getByText('Unavailable').first()).toBeVisible()
+})
+
+test('an empty volume list says so', async ({ page }) => {
+  await openVolumes(page, 'empty')
+
+  await expect(page.getByRole('status').filter({ hasText: 'removed devices' })).toHaveCount(0)
+  await expect(page.getByText('No Rebroid-managed volumes')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Show all Docker resources' })).toBeVisible()
+})

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildVolumesGridHref,
-  hasPendingVolumeSizes,
   hasUnavailableVolumeSizes,
+  orphanedVolumesNotice,
+  volumeMeasurementProgress,
   volumeDeviceHref,
   volumeSizeSummary
 } from './runtime-volumes-section-model'
@@ -19,7 +20,10 @@ const size = (overrides: Partial<PlatformVolumeSize> = {}): PlatformVolumeSize =
 describe('runtime volumes section model', () => {
   it('builds compact hrefs from the grid query', () => {
     expect(
-      buildVolumesGridHref({ gridQuery: { ownership: 'all', attachment: 'all' }, patch: { application: 'app-1' } })
+      buildVolumesGridHref({
+        gridQuery: { ownership: 'all', attachment: 'all', deviceStatus: 'all' },
+        patch: { application: 'app-1' }
+      })
     ).toBe('/runtime/volumes?ownership=all&application=app-1')
   })
 
@@ -64,11 +68,21 @@ describe('runtime volumes section model', () => {
     expect(volumeDeviceHref({ applicationId: null, orphaned: false })).toBeUndefined()
   })
 
-  it('polls only while a listed size is being measured', () => {
-    const volume = (state: PlatformVolumeSize['state']) => ({ size: size({ state }) }) as PlatformVolume
-    expect(hasPendingVolumeSizes([volume('measured'), volume('stale'), volume('unknown')])).toBe(false)
-    expect(hasPendingVolumeSizes([volume('measured'), volume('measuring')])).toBe(true)
-    expect(hasPendingVolumeSizes([volume('unavailable')])).toBe(false)
+  it('reports how many sizes are left and the share done since the most seen waiting', () => {
+    expect(volumeMeasurementProgress(0, 0)).toEqual({ description: 'Starting the measurement…', percent: null })
+    expect(volumeMeasurementProgress(1, 0)).toEqual({
+      description: '1 volume left. Sizes fill in as each batch finishes.',
+      percent: null
+    })
+    expect(volumeMeasurementProgress(30, 40).percent).toBe(25)
+  })
+
+  it('counts the volumes of removed devices with their known size', () => {
+    expect(orphanedVolumesNotice({ orphanedCount: 0, orphanedBytes: 0, measuringCount: 0 })).toBeNull()
+    expect(orphanedVolumesNotice({ orphanedCount: 2, orphanedBytes: 1024, measuringCount: 0 })).toEqual({
+      title: '2 volumes belong to removed devices',
+      size: '1.00 KB'
+    })
   })
 
   it('tells when a listed size needs the helper image', () => {

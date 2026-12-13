@@ -38,4 +38,9 @@ describe('platformGridQueryFromSearchParams', () => {
       ownership: 'managed'
     })
   })
+
+  it('reads the removed-device volume filter and ignores other values', () => {
+    expect(platformGridQueryFromSearchParams({ deviceStatus: 'removed' }).deviceStatus).toBe('removed')
+    expect(platformGridQueryFromSearchParams({ deviceStatus: 'gone' }).deviceStatus).toBe('all')
+  })
 })

@@ -1,6 +1,6 @@
+import type { ReactNode } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Visible } from '@/components/ui/visible'
-import { ApplicationReference } from '@/shared/ui/application-reference'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { volumeSizeSummary } from './runtime-volumes-section-model'
@@ -29,49 +29,88 @@ const VolumeDeviceCell = ({ volume }: { volume: PlatformVolume }) => {
   if (volume.orphaned) {
     return (
       <div className='grid min-w-0 gap-1'>
-        <span className='w-fit rounded-full bg-danger/15 px-2 py-0.5 text-xs text-danger'>device removed</span>
-        <span
-          className='truncate font-mono text-xs text-foreground-muted'
-          title={volume.applicationId}
-        >
-          {volume.applicationId}
-        </span>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className='w-fit rounded-full bg-warning/15 px-2 py-0.5 text-xs text-warning'>Removed device</span>
+          </TooltipTrigger>
+          <TooltipContent className='max-w-sm break-all'>
+            Data kept from device {volume.applicationId} after it was removed.
+          </TooltipContent>
+        </Tooltip>
+        <span className='truncate text-xs text-foreground-muted'>{profile} · data kept</span>
       </div>
     )
   }
+  // The volume name already carries the device ID, so the row shows the device by name only.
   return (
     <div className='grid min-w-0 gap-1'>
-      <ApplicationReference
-        id={volume.applicationId}
-        name={volume.applicationName}
-      />
+      <ResourceLink
+        href={`/devices/${encodeURIComponent(volume.applicationId)}`}
+        title={volume.applicationId}
+        className='whitespace-normal break-words font-medium'
+      >
+        {volume.applicationName || 'Open device'}
+      </ResourceLink>
       <span className='truncate text-xs text-foreground-muted'>{profile}</span>
     </div>
   )
 }
 
-const unsizedLabels: Partial<Record<ReturnType<typeof volumeSizeSummary>['status'], string>> = {
-  pending: 'Measuring…',
-  unavailable: 'Unavailable'
+type VolumeSizeStatus = ReturnType<typeof volumeSizeSummary>['status']
+
+/** What each size state means, shown on hover, and the label for a size that has no value yet. */
+const sizeStates: Record<VolumeSizeStatus, { prefix?: string; unsized: string; hint: string | null }> = {
+  current: { unsized: 'Not measured', hint: null },
+  updating: { prefix: 'Updating ·', unsized: 'Measuring…', hint: 'Rebroid is measuring this volume again.' },
+  stale: {
+    prefix: 'Outdated ·',
+    unsized: 'Not measured',
+    hint: 'A container may have written to this volume since it was measured, such as a running device. Rebroid measures it again after the container stops.'
+  },
+  pending: { unsized: 'Measuring…', hint: 'Rebroid is measuring this volume for the first time.' },
+  unavailable: {
+    prefix: 'Outdated ·',
+    unsized: 'Unavailable',
+    hint: 'Rebroid cannot measure sizes without its helper image. See the notice above.'
+  },
+  unmeasured: {
+    unsized: "Couldn't measure",
+    hint: 'The size helper could not read this volume. Rebroid tries again within 10 minutes, or choose Refresh sizes.'
+  }
 }
+
+const SizeHint = ({ hint, children }: { hint: string | null; children: ReactNode }) =>
+  hint ? (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent className='max-w-xs'>{hint}</TooltipContent>
+    </Tooltip>
+  ) : (
+    children
+  )
 
 const VolumeSizeCell = ({ volume }: { volume: PlatformVolume }) => {
   const { value, status, measuredAt } = volumeSizeSummary(volume.size)
+  const { prefix, unsized, hint } = sizeStates[status]
   if (value === null) {
-    return <span className='text-sm text-foreground-muted'>{unsizedLabels[status] ?? 'Not measured'}</span>
+    return (
+      <SizeHint hint={hint}>
+        <span className='text-sm text-foreground-muted'>{unsized}</span>
+      </SizeHint>
+    )
   }
   return (
     <div className='grid min-w-0 gap-0.5'>
       <span className='text-sm tabular-nums text-foreground'>{value}</span>
-      <span className='flex min-w-0 items-center gap-1 text-xs text-foreground-muted'>
-        {status === 'updating' ? 'Updating ·' : null}
-        {status === 'stale' ? 'Stale ·' : null}
-        {status === 'unavailable' ? 'Not updated ·' : null}
-        <DataGridTime
-          value={measuredAt}
-          className='text-xs'
-        />
-      </span>
+      <SizeHint hint={hint}>
+        <span className='flex min-w-0 items-center gap-1 text-xs text-foreground-muted'>
+          {prefix ?? null}
+          <DataGridTime
+            value={measuredAt}
+            className='text-xs'
+          />
+        </span>
+      </SizeHint>
     </div>
   )
 }

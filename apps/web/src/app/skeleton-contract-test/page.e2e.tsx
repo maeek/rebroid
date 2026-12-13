@@ -49,6 +49,10 @@ import {
   RuntimeNetworkDetailPageLoading
 } from '@/features/platform/components/platform-page-skeletons/platform-resource-detail-page-skeleton'
 import { RuntimeContainersPageClient } from '@/features/platform/components/runtime-containers-page-client'
+import {
+  RuntimeVolumesPreview,
+  type RuntimeVolumesPreviewState
+} from '@/features/platform/components/runtime-volumes-preview'
 import { SkeletonContractFixture } from '@/features/platform/components/skeleton-contract-fixture'
 import { EgressGatewaysPreview } from '@/features/platform/pages/egress-gateways/egress-gateways-preview'
 import { FirewallPageClient } from '@/features/platform/pages/firewall/page-client'
@@ -386,6 +390,12 @@ export default async function SkeletonContractPage({
           canUse
           owned
         />
+      </ConsoleShellPreview>
+    )
+  if (editor === 'volumes')
+    return (
+      <ConsoleShellPreview>
+        <RuntimeVolumesPreview state={(params.view as RuntimeVolumesPreviewState | undefined) ?? 'normal'} />
       </ConsoleShellPreview>
     )
   if (editor === 'containers-large' || editor === 'workspace-search-containers') {

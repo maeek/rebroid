@@ -248,6 +248,13 @@ export const RuntimeVolumeFilters = ({
       onValueChange={application => onUpdate({ application })}
     />
     <FilterSelect
+      label='Device status'
+      value={query.deviceStatus === 'removed' ? 'removed' : undefined}
+      options={[{ value: 'removed', label: 'Removed' }]}
+      allLabel='Any status'
+      onValueChange={deviceStatus => onUpdate({ deviceStatus: deviceStatus === 'removed' ? 'removed' : 'all' })}
+    />
+    <FilterSelect
       label='Driver'
       value={query.driver}
       options={page.facets.drivers.map(value => ({ value }))}

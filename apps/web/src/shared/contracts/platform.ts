@@ -98,11 +98,21 @@ export interface PlatformVolumesGridQuery extends PlatformGridQuery {
   driver?: string
   /** Device ID from the volume's Rebroid labels. */
   application?: string
+  /** `removed`: only volumes whose device no longer exists. */
+  deviceStatus?: 'all' | 'removed'
   attachment?: PlatformAttachmentFilter
 }
 
 export interface PlatformVolumesGridResult {
   items: PlatformVolume[]
+  summary: {
+    /** Volumes in the ownership scope whose device no longer exists, before the other filters. */
+    orphanedCount: number
+    /** Known sizes of those volumes, in bytes. */
+    orphanedBytes: number
+    /** Volumes of any ownership whose size is being measured. */
+    measuringCount: number
+  }
   facets: {
     drivers: string[]
     applications: string[]

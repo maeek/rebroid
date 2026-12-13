@@ -82,4 +82,34 @@ describe('platform volumes grid', () => {
       applicationNames: { 'app-1': 'Pixel', 'app-2': 'Tablet' }
     })
   })
+
+  it('lists the volumes of removed devices on request and sums their known sizes', () => {
+    const withRemoved = [
+      ...volumes,
+      sized('rebroid-gone-1', 4_096, { applicationId: 'gone', applicationName: null, orphaned: true }),
+      sized('rebroid-gone-2', null, { applicationId: 'gone', applicationName: null, orphaned: true })
+    ]
+
+    expect(platformVolumesGridResult(withRemoved, { deviceStatus: 'removed' }).items.map(v => v.name)).toEqual([
+      'rebroid-gone-1',
+      'rebroid-gone-2'
+    ])
+    expect(platformVolumesGridResult(withRemoved, { q: 'rebroid-data-1-work' }).summary).toEqual({
+      orphanedCount: 2,
+      orphanedBytes: 4_096,
+      measuringCount: 0
+    })
+  })
+
+  it('counts sizes being measured across every volume, whatever the filters show', () => {
+    const measuring = (name: string, extra: Partial<PlatformVolume> = {}) =>
+      volume({ name, size: { volumeName: name, bytes: null, measuredAt: null, state: 'measuring' }, ...extra })
+
+    expect(
+      platformVolumesGridResult(
+        [...volumes, measuring('rebroid-new'), measuring('outside', { managed: false, applicationId: null })],
+        { driver: 'nfs' }
+      ).summary.measuringCount
+    ).toBe(2)
+  })
 })

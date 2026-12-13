@@ -15,6 +15,7 @@ export const platformGridQueryFromSearchParams = (searchParams: PlatformGridSear
   const gmsMode = firstSearchParamValue(searchParams.gmsMode)
   const trait = firstSearchParamValue(searchParams.trait)
   const attachment = firstSearchParamValue(searchParams.attachment)
+  const deviceStatus = firstSearchParamValue(searchParams.deviceStatus)
   return {
     q: firstSearchParamValue(searchParams.q)?.trim() || undefined,
     ownership: ownership === 'all' ? 'all' : 'managed',
@@ -31,6 +32,7 @@ export const platformGridQueryFromSearchParams = (searchParams: PlatformGridSear
     dockerScope: firstSearchParamValue(searchParams.dockerScope)?.trim() || undefined,
     trait: trait === 'internal' || trait === 'attachable' || trait === 'ingress' ? trait : 'all',
     attachment: attachment === 'attached' || attachment === 'unattached' ? attachment : 'all',
+    deviceStatus: deviceStatus === 'removed' ? deviceStatus : 'all',
     sort: firstSearchParamValue(searchParams.sort)?.trim() || undefined
   } satisfies PlatformContainersGridQuery &
     PlatformImagesGridQuery &

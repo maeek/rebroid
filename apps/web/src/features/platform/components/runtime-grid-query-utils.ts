@@ -26,7 +26,7 @@ export const compactPlatformGridParams = (values: Record<string, string | number
     const text = String(value ?? '').trim()
     const isDefaultOwnership = key === 'ownership' && text === 'managed'
     const isDefaultAllFilter =
-      ['usage', 'runtimeKind', 'gmsMode', 'trait', 'attachment'].includes(key) && text === 'all'
+      ['usage', 'runtimeKind', 'gmsMode', 'trait', 'attachment', 'deviceStatus'].includes(key) && text === 'all'
     if (text && !isDefaultOwnership && !isDefaultAllFilter) params.set(key, text)
   }
   return params

@@ -1,6 +1,11 @@
 import { formatPlatformBytes } from '@/shared/ui/platform/platform-detail-parts'
 import { buildPlatformGridHref } from './runtime-grid-query-utils'
-import type { PlatformVolume, PlatformVolumeSize, PlatformVolumesGridQuery } from '@/shared/contracts/platform'
+import type {
+  PlatformVolume,
+  PlatformVolumeSize,
+  PlatformVolumesGridQuery,
+  PlatformVolumesGridResult
+} from '@/shared/contracts/platform'
 
 type VolumesGridHrefInput = {
   gridQuery: PlatformVolumesGridQuery
@@ -46,8 +51,27 @@ export const volumeSizeSummary = ({
 export const volumeDeviceHref = (volume: Pick<PlatformVolume, 'applicationId' | 'orphaned'>) =>
   volume.applicationId && !volume.orphaned ? `/devices/${encodeURIComponent(volume.applicationId)}` : undefined
 
-export const hasPendingVolumeSizes = (volumes: Pick<PlatformVolume, 'size'>[]) =>
-  volumes.some(volume => volume.size.state === 'measuring')
+/** Progress of the running measurement; `peak` is the most volumes seen waiting at once. */
+export const volumeMeasurementProgress = (left: number, peak: number) => {
+  if (left === 0) return { description: 'Starting the measurement…', percent: null }
+  const total = Math.max(left, peak)
+  return {
+    description: `${left} volume${left === 1 ? '' : 's'} left. Sizes fill in as each batch finishes.`,
+    percent: total > left ? ((total - left) / total) * 100 : null
+  }
+}
+
+/** Counts volumes whose device was removed and what they hold. Null when there are none. */
+export const orphanedVolumesNotice = ({ orphanedCount, orphanedBytes }: PlatformVolumesGridResult['summary']) => {
+  if (orphanedCount === 0) return null
+  return {
+    title:
+      orphanedCount === 1
+        ? '1 volume belongs to a removed device'
+        : `${orphanedCount} volumes belong to removed devices`,
+    size: orphanedBytes > 0 ? formatPlatformBytes(orphanedBytes) : null
+  }
+}
 
 /** Sizes that need measuring while no helper image can measure them. */
 export const hasUnavailableVolumeSizes = (volumes: Pick<PlatformVolume, 'size'>[]) =>

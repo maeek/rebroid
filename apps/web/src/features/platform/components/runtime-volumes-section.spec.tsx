@@ -5,9 +5,8 @@ import { actionOk } from '@/shared/actions/action-result'
 import { RuntimeVolumesSection } from './runtime-volumes-section'
 import type { PlatformVolume, PlatformVolumesGridResult } from '@/shared/contracts/platform'
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() })
-}))
+const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => router }))
 vi.mock('@/server/orchestrator/platform/volume-actions', () => ({ refreshPlatformVolumeSizesAction: vi.fn() }))
 
 const volume = (overrides: Partial<PlatformVolume>): PlatformVolume => ({
@@ -26,8 +25,17 @@ const volume = (overrides: Partial<PlatformVolume>): PlatformVolume => ({
   ...overrides
 })
 
-const grid = (items: PlatformVolume[]): PlatformVolumesGridResult => ({
+const grid = (
+  items: PlatformVolume[],
+  summary: Partial<PlatformVolumesGridResult['summary']> = {}
+): PlatformVolumesGridResult => ({
   items,
+  summary: {
+    orphanedCount: items.filter(item => item.orphaned).length,
+    orphanedBytes: 0,
+    measuringCount: items.filter(item => item.size.state === 'measuring').length,
+    ...summary
+  },
   facets: { drivers: ['local'], applications: ['app-1'], applicationNames: { 'app-1': 'Pixel' } }
 })
 
@@ -43,6 +51,12 @@ const untracked = volume({
   applicationName: null,
   size: { volumeName: 'scratch', bytes: 3 * 1024 ** 2, measuredAt: '2026-12-13T11:00:00Z', state: 'stale' }
 })
+
+const statusWith = (text: string) => {
+  const status = screen.getAllByRole('status').find(element => element.textContent?.includes(text))
+  if (!status) throw new Error(`No status says "${text}"`)
+  return status
+}
 
 describe('RuntimeVolumesSection', () => {
   afterEach(() => {
@@ -71,7 +85,69 @@ describe('RuntimeVolumesSection', () => {
     expect(screen.getByText('Measuring…')).toBeVisible()
     expect(screen.getByText('Untracked')).toBeVisible()
     expect(screen.getByText('3.00 MB')).toBeVisible()
-    expect(screen.getByText('Stale ·')).toBeVisible()
+    expect(screen.getByText('Outdated ·')).toBeVisible()
+  })
+
+  it('shows how many sizes are left while they are measured, and holds the refresh until they are', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined))
+    )
+    render(
+      <RuntimeVolumesSection
+        volumesGrid={grid([pending], { measuringCount: 3 })}
+        gridQuery={{ ownership: 'all' }}
+      />
+    )
+
+    expect(statusWith('Measuring volume sizes')).toHaveTextContent('3 volumes left')
+    expect(screen.getByRole('button', { name: 'Refresh sizes' })).toBeDisabled()
+  })
+
+  it('says when the helper could not read a volume and how to retry', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined))
+    )
+    render(
+      <RuntimeVolumesSection
+        volumesGrid={grid([volume({})])}
+        gridQuery={{ ownership: 'all' }}
+      />
+    )
+
+    expect(screen.getByText("Couldn't measure")).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Refresh sizes' })).toBeEnabled()
+  })
+
+  it('explains volumes of removed devices and lists only them on request', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined))
+    )
+    const removed = volume({
+      name: 'rebroid-gone',
+      applicationId: '3f1c9a52-7d0e-4c55-9a7e-0f6b2d1e8c44',
+      applicationName: null,
+      orphaned: true,
+      size: { volumeName: 'rebroid-gone', bytes: 5 * 1024 ** 3, measuredAt: '2026-12-13T11:00:00Z', state: 'measured' }
+    })
+    render(
+      <RuntimeVolumesSection
+        volumesGrid={grid([removed, untracked], { orphanedBytes: 5 * 1024 ** 3 })}
+        gridQuery={{ ownership: 'all' }}
+      />
+    )
+
+    const notice = statusWith('1 volume belongs to a removed device')
+    expect(notice).toHaveTextContent('(5.00 GB)')
+    expect(screen.getByText('Removed device')).toBeVisible()
+    expect(screen.queryByText('3f1c9a52-7d0e-4c55-9a7e-0f6b2d1e8c44')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show only these' }))
+    expect(router.replace).toHaveBeenCalledWith('/runtime/volumes?ownership=all&deviceStatus=removed', {
+      scroll: false
+    })
   })
 
   it('explains sizes that need the helper image instead of looking stuck', () => {
@@ -115,11 +191,9 @@ describe('RuntimeVolumesSection', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 
-  it('queues a size refresh without waiting for the measurement', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => new Promise(() => undefined))
-    )
+  it('queues a size refresh, shows it started and reads the queued sizes at once', async () => {
+    const fetch = vi.fn(() => new Promise(() => undefined))
+    vi.stubGlobal('fetch', fetch)
     vi.mocked(refreshPlatformVolumeSizesAction).mockResolvedValue(actionOk({ queued: true }))
     render(
       <RuntimeVolumesSection
@@ -131,6 +205,8 @@ describe('RuntimeVolumesSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Refresh sizes' }))
 
     expect(refreshPlatformVolumeSizesAction).toHaveBeenCalledOnce()
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Refresh sizes' })).toBeEnabled())
+    await waitFor(() => expect(statusWith('Measuring volume sizes')).toHaveTextContent('Starting the measurement'))
+    expect(screen.getByRole('button', { name: 'Refresh sizes' })).toBeDisabled()
+    expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes?ownership=all', expect.anything())
   })
 })

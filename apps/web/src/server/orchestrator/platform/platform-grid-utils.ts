@@ -233,9 +233,11 @@ export const platformVolumesGridResult = (
 ): PlatformVolumesGridResult => {
   const search = query.q?.trim().toLowerCase()
   const scoped = query.ownership === 'all' ? volumes : volumes.filter(volume => volume.managed)
+  const orphaned = scoped.filter(volume => volume.orphaned)
   const filtered = scoped.filter(volume => {
     if (query.driver && volume.driver !== query.driver) return false
     if (query.application && volume.applicationId !== query.application) return false
+    if (query.deviceStatus === 'removed' && !volume.orphaned) return false
     if (query.attachment === 'attached' && volume.containers.length === 0) return false
     if (query.attachment === 'unattached' && volume.containers.length > 0) return false
     if (!search) return true
@@ -262,6 +264,11 @@ export const platformVolumesGridResult = (
       (left, right) => (sortsBySize ? Number(left.size.bytes === null) - Number(right.size.bytes === null) : 0),
       volume => volume.name
     ),
+    summary: {
+      orphanedCount: orphaned.length,
+      orphanedBytes: orphaned.reduce((total, volume) => total + (volume.size.bytes ?? 0), 0),
+      measuringCount: volumes.filter(volume => volume.size.state === 'measuring').length
+    },
     facets: {
       drivers: uniqueValues(volumes.map(volume => volume.driver)),
       applications: uniqueValues(volumes.map(volume => volume.applicationId)),
