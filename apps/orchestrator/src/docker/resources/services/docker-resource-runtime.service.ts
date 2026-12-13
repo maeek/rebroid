@@ -136,7 +136,11 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
   async removeVolume(volumeName: string) {
     try {
       await this.engine.mutate(
-        () => this.engine.docker.getVolume(volumeName).remove(),
+        async () => {
+          // A running volume helper keeps the volume in use until it exits.
+          await this.engine.volumeHolds.released(volumeName);
+          await this.engine.docker.getVolume(volumeName).remove();
+        },
         `Remove volume ${volumeName}`,
         { resources: [dockerResource.volume(volumeName)] },
       );

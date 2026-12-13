@@ -1,6 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
+import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { DockerHelperImageService } from './docker-helper-image.service';
 import { DockerVolumeSizeMeasurementService } from './docker-volume-size-measurement.service';
 
@@ -171,6 +172,36 @@ describe('DockerVolumeSizeMeasurementService', () => {
     expect(helper.remove).toHaveBeenCalledWith(
       expect.objectContaining({ force: true }),
     );
+  });
+
+  it('does not hold the Docker queue or the volume locks while du runs', async () => {
+    const { service, respondToDf, helper, engine } = fixture({
+      selfImage: 'sha256:app',
+    });
+    respondToDf({ Volumes: [{ Name: 'volume', UsageData: { Size: -1 } }] });
+    let exit!: () => void;
+    helper.wait.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          exit = () => resolve({ StatusCode: 0 });
+        }),
+    );
+    helper.logs.mockResolvedValue(Buffer.from('4\t/v/0\r\n'));
+    const measuring = service.measure(['volume']);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(helper.start).toHaveBeenCalled();
+
+    await expect(
+      engine.mutate(() => Promise.resolve('started'), 'Start device', {
+        resources: [dockerResource.volume('volume')],
+      }),
+    ).resolves.toBe('started');
+    await expect(
+      engine.mutate(() => Promise.resolve('pruned'), 'Prune volumes'),
+    ).resolves.toBe('pruned');
+
+    exit();
+    await expect(measuring).resolves.toEqual(new Map([['volume', 4096]]));
   });
 
   it("removes a failed helper and keeps Docker's sizes", async () => {

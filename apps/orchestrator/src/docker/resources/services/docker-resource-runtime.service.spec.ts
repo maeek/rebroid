@@ -1,6 +1,7 @@
 import { SystemResourcesService } from '../../../system-resources/system-resources.service';
 import type { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
+import { DockerVolumeHolds } from '../../engine/utils/docker-volume-holds';
 import { DockerResourceRuntimeService } from './docker-resource-runtime.service';
 
 describe('Docker resource inventory and stats', () => {
@@ -287,5 +288,35 @@ describe('Docker resource inventory and stats', () => {
       resources.createVolume('app-1', 'rebroid-data-app1-work', 'Work'),
     ).rejects.toThrow('is not managed by this application');
     expect(createVolume).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Docker volume removal', () => {
+  it('waits for a running volume helper before removing the volume', async () => {
+    const remove = jest.fn().mockResolvedValue(undefined);
+    const volumeHolds = new DockerVolumeHolds();
+    const engine = {
+      docker: { getVolume: () => ({ remove }) },
+      mutate: <T>(operation: () => Promise<T>) => operation(),
+      volumeHolds,
+      isDockerNotFound: () => false,
+    } as unknown as DockerEngineService;
+    const resources = new DockerResourceRuntimeService(
+      engine,
+      new DockerInventoryService(engine),
+    );
+    let finish!: () => void;
+    volumeHolds.hold(
+      ['data'],
+      new Promise<void>((resolve) => (finish = resolve)),
+    );
+
+    const removed = resources.removeVolume('data');
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(remove).not.toHaveBeenCalled();
+
+    finish();
+    await removed;
+    expect(remove).toHaveBeenCalledTimes(1);
   });
 });

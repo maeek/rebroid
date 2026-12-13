@@ -12,6 +12,7 @@ import {
 import { DockerErrorClassifier } from './docker-error-classifier.service';
 import { DockerMetricsObserver } from './docker-metrics-observer.service';
 import { DockerOperationExecutor } from './docker-operation-executor.service';
+import { DockerVolumeHolds } from '../utils/docker-volume-holds';
 import type { DockerEnginePort } from '../docker-engine.port';
 import type { DockerOperationLimits } from '../../contracts/docker-operation-limits';
 import type {
@@ -28,6 +29,8 @@ export class DockerEngineService implements DockerEnginePort {
   readonly resourcePrefix: string;
   readonly orchestratorHostname = hostname();
   readonly transport: DockerConnection['transport'];
+  /** Volumes mounted by running helpers; volume removals wait for them. */
+  readonly volumeHolds = new DockerVolumeHolds();
   private operationLimits: DockerOperationLimits;
   private readonly socketPath: string | null;
   private readonly remoteRequestTimeoutMs: number;

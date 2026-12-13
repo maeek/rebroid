@@ -43,8 +43,11 @@ interface HelperRequest extends Omit<VolumeArchiveCommand, 'mounts'> {
 /**
  * Runs short-lived helpers that move volume contents with GNU tar and zstd.
  * Helpers get no secrets, no network and no Docker socket; each mode adds
- * only the capabilities it needs. A helper holds its volumes' mutation locks
- * and a long-operation slot until it is removed, even after cancellation.
+ * only the capabilities it needs. A helper takes its volumes' mutation locks
+ * only while it is created and started: once it runs, it keeps its volumes in
+ * use, so Docker refuses to prune or remove them, and Rebroid's own removals
+ * wait for it through the engine's volume holds. It keeps a long-operation
+ * slot until it is removed, even after cancellation.
  */
 @Injectable()
 export class DockerVolumeArchiveService implements DockerVolumeArchivePort {
@@ -246,7 +249,10 @@ export class DockerVolumeArchiveService implements DockerVolumeArchivePort {
   async removeVolume(name: string) {
     try {
       await this.engine.mutate(
-        () => this.engine.docker.getVolume(name).remove(),
+        async () => {
+          await this.engine.volumeHolds.released(name);
+          await this.engine.docker.getVolume(name).remove();
+        },
         `Remove volume ${name}`,
         { resources: [dockerResource.volume(name)] },
       );
@@ -260,22 +266,10 @@ export class DockerVolumeArchiveService implements DockerVolumeArchivePort {
     const image = await this.helperImages.resolve();
     if (!image) throw new VolumeArchiveHelperUnavailableError();
     await this.removeLeftoverHelpers();
-    const volumeNames = request.mounts.map(({ volumeName }) => volumeName);
     await this.engine.longOperation(
       request.operationName,
       request.description,
-      (docker, signal) =>
-        this.engine.mutate(
-          async () => {
-            await this.assertVolumesExist(volumeNames);
-            await this.runContainer(docker, image, request, signal);
-          },
-          request.description,
-          {
-            resources: volumeNames.map((name) => dockerResource.volume(name)),
-            signal,
-          },
-        ),
+      (docker, signal) => this.runContainer(docker, image, request, signal),
       request.timeoutMs,
       { signal: request.signal, waitForCleanup: true, changesInventory: true },
     );
@@ -307,40 +301,19 @@ export class DockerVolumeArchiveService implements DockerVolumeArchivePort {
     const signal = AbortSignal.any([operationSignal, failure.signal]);
     signal.throwIfAborted();
     const name = `${this.engine.resourcePrefix}-${helperComponent}-${randomUUID()}`;
-    let container: Dockerode.Container;
-    try {
-      container = await docker.createContainer(
-        helperOptions({
-          resourcePrefix: this.engine.resourcePrefix,
-          image,
-          name,
-          request,
-          createSignal: AbortSignal.timeout(requestTimeoutMs),
-        }),
-      );
-    } catch (error) {
-      // Docker may have created the helper before the response was lost; the
-      // name is unique to this run, so removing it touches nothing else.
-      await docker
-        .getContainer(name)
-        .remove({
-          force: true,
-          v: true,
-          abortSignal: AbortSignal.timeout(requestTimeoutMs),
-        })
-        .catch(() => undefined);
-      throw error;
-    }
+    const volumeNames = request.mounts.map(({ volumeName }) => volumeName);
     const stderr = new StderrTail();
     const stdout = new DockerStreamDemuxer((chunk) => stderr.add(chunk));
+    let container: Dockerode.Container | undefined;
     let attach: Duplex | undefined;
     let killed: Promise<void> = Promise.resolve();
     const tasks: Promise<unknown>[] = [];
     const abort = () => {
-      killed = container
-        .kill({ abortSignal: AbortSignal.timeout(requestTimeoutMs) })
-        .then(() => undefined)
-        .catch(() => undefined);
+      if (container)
+        killed = container
+          .kill({ abortSignal: AbortSignal.timeout(requestTimeoutMs) })
+          .then(() => undefined)
+          .catch(() => undefined);
       stdout.destroy();
       request.stdin?.destroy();
     };
@@ -353,25 +326,47 @@ export class DockerVolumeArchiveService implements DockerVolumeArchivePort {
       tasks.push(tracked);
       return tracked;
     };
+    let finished!: () => void;
     try {
-      // Attach before start so no output is lost.
-      attach = await attachHelper(
-        docker,
-        container.id,
-        Boolean(request.stdin),
-        signal,
+      // Only creating and starting takes the locks: nothing removes a volume
+      // or prunes the stopped helper before it runs.
+      const started = await this.engine.mutate(
+        async () => {
+          await this.assertVolumesExist(volumeNames);
+          container = await this.createHelper(docker, image, name, request);
+          // Attach before start so no output is lost.
+          attach = await attachHelper(
+            docker,
+            container.id,
+            Boolean(request.stdin),
+            signal,
+          );
+          attach.on('error', (error) => stdout.destroy(error));
+          attach.pipe(stdout);
+          signal.throwIfAborted();
+          await container.start({ abortSignal: signal });
+          this.engine.volumeHolds.hold(
+            volumeNames,
+            new Promise<void>((resolve) => (finished = resolve)),
+          );
+          return { container, attach };
+        },
+        request.description,
+        {
+          resources: [
+            ...volumeNames.map((volume) => dockerResource.volume(volume)),
+            dockerResource.container(name),
+          ],
+          signal,
+        },
       );
-      attach.on('error', (error) => stdout.destroy(error));
-      attach.pipe(stdout);
-      signal.throwIfAborted();
-      await container.start({ abortSignal: signal });
       const exited = track(
-        container.wait({ abortSignal: signal }) as Promise<{
+        started.container.wait({ abortSignal: signal }) as Promise<{
           StatusCode: number;
         }>,
       );
       track(request.consume(stdout, signal));
-      if (request.stdin) track(pipeline(request.stdin, attach));
+      if (request.stdin) track(pipeline(request.stdin, started.attach));
       await Promise.all(tasks);
       const { StatusCode } = await exited;
       if (StatusCode !== 0) {
@@ -387,20 +382,63 @@ export class DockerVolumeArchiveService implements DockerVolumeArchivePort {
     } finally {
       signal.removeEventListener('abort', abort);
       stdout.destroy();
-      attach?.destroy();
+      (attach as Duplex | undefined)?.destroy();
       await killed;
-      await container
+      if (container) await this.removeHelper(container, request);
+      finished?.();
+    }
+  }
+
+  /**
+   * Creates the helper. Docker may have created it before a lost response;
+   * the name is unique to this run, so removing it touches nothing else.
+   */
+  private async createHelper(
+    docker: Dockerode,
+    image: string,
+    name: string,
+    request: HelperRequest,
+  ) {
+    try {
+      return await docker.createContainer(
+        helperOptions({
+          resourcePrefix: this.engine.resourcePrefix,
+          image,
+          name,
+          request,
+          createSignal: AbortSignal.timeout(requestTimeoutMs),
+        }),
+      );
+    } catch (error) {
+      await docker
+        .getContainer(name)
         .remove({
           force: true,
-          v: Boolean(request.anonymousVolume),
+          v: true,
           abortSignal: AbortSignal.timeout(requestTimeoutMs),
         })
-        .catch((error: unknown) => {
-          this.logger.warn(
-            `Could not remove volume helper ${container.id}: ${this.engine.errorMessage(error)}`,
-          );
-        });
+        .catch(() => undefined);
+      throw error;
     }
+  }
+
+  /** A prune may already have removed the stopped helper; that is fine. */
+  private async removeHelper(
+    container: Dockerode.Container,
+    request: HelperRequest,
+  ) {
+    await container
+      .remove({
+        force: true,
+        v: Boolean(request.anonymousVolume),
+        abortSignal: AbortSignal.timeout(requestTimeoutMs),
+      })
+      .catch((error: unknown) => {
+        if (this.engine.isDockerNotFound(error)) return;
+        this.logger.warn(
+          `Could not remove volume helper ${container.id}: ${this.engine.errorMessage(error)}`,
+        );
+      });
   }
 
   /** A helper left by an interrupted run would keep its volumes mounted and in use. */

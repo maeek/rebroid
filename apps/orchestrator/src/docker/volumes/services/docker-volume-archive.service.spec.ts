@@ -3,6 +3,7 @@ import type Dockerode from 'dockerode';
 import { Duplex, Readable } from 'node:stream';
 import { text } from 'node:stream/consumers';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
+import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import type { DockerResourceRuntimePort } from '../../contracts/docker-resource-runtime.port';
 import { VolumeArchiveHelperUnavailableError } from '../../contracts/docker-volume-archive.port';
 import { DockerHelperImageService } from './docker-helper-image.service';
@@ -371,6 +372,53 @@ describe('DockerVolumeArchiveService', () => {
       await exported;
       await removed;
       expect(volumeRemove).toHaveBeenCalled();
+    });
+
+    it('releases the Docker queue while the helper streams, so prunes and device starts still run', async () => {
+      const { service, engine, onHelper, helpers } = fixture();
+      const exit = deferred();
+      onHelper((helper) => {
+        void exit.promise.then(() => helper.exit(0));
+      });
+      const exported = service.exportVolume({
+        volumeName: 'data',
+        excludes: [],
+        signal: new AbortController().signal,
+        consume: (archive) => text(archive).then(() => undefined),
+      });
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(helpers[0].container.start).toHaveBeenCalled();
+
+      await expect(
+        engine.mutate(() => Promise.resolve('pruned'), 'Prune volumes'),
+      ).resolves.toBe('pruned');
+      await expect(
+        engine.mutate(() => Promise.resolve('started'), 'Start device', {
+          resources: [dockerResource.volume('data')],
+        }),
+      ).resolves.toBe('started');
+
+      exit.resolve();
+      await exported;
+    });
+
+    it('creates and starts the helper only between other Docker changes', async () => {
+      const { service, engine, createContainer } = fixture();
+      const prune = deferred();
+      const pruning = engine.mutate(() => prune.promise, 'Prune containers');
+      const exported = service.exportVolume({
+        volumeName: 'data',
+        excludes: [],
+        signal: new AbortController().signal,
+        consume: (archive) => text(archive).then(() => undefined),
+      });
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      expect(createContainer).not.toHaveBeenCalled();
+      prune.resolve();
+      await pruning;
+      await exported;
+      expect(createContainer).toHaveBeenCalledTimes(1);
     });
 
     it('removes a helper Docker created when the create response is lost', async () => {
