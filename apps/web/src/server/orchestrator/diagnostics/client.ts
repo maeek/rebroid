@@ -25,8 +25,8 @@ export const orchestratorDiagnosticsClient = {
     return emptyRequest('/diagnostics/summary', orchestratorHealthSchema, { signal })
   },
 
-  dockerMetrics() {
-    return emptyRequest('/metrics/docker', dockerMetricsSnapshotSchema)
+  dockerMetrics(signal?: AbortSignal) {
+    return emptyRequest('/metrics/docker', dockerMetricsSnapshotSchema, { signal })
   },
 
   async displaySidecarHealth() {
@@ -52,8 +52,8 @@ export const orchestratorDiagnosticsClient = {
     })
   },
 
-  getSystemResources() {
-    return emptyRequest('/platform/system-resources', systemResourcesSchema)
+  getSystemResources(signal?: AbortSignal) {
+    return emptyRequest('/platform/system-resources', systemResourcesSchema, { signal })
   },
 
   getSystemResourceCapacity() {

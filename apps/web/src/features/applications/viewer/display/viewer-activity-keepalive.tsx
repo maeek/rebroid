@@ -1,6 +1,6 @@
 'use client'
 
-import { startTransition } from 'react'
+import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { recordViewerActivityAction } from '@/server/orchestrator/applications/actions/runtime/viewer-actions'
@@ -49,6 +49,7 @@ export const ViewerStartupRefresh = ({ deadlineAt, intervalMs }: { deadlineAt: s
 
 const ViewerStartupRefreshTimer = ({ deadlineMs, intervalMs }: { deadlineMs: number; intervalMs: number }) => {
   const router = useRouter()
+  const [refreshing, startRefresh] = useTransition()
 
   useVisibilityAwareInterval({
     enabled: !Number.isNaN(deadlineMs),
@@ -57,7 +58,9 @@ const ViewerStartupRefreshTimer = ({ deadlineMs, intervalMs }: { deadlineMs: num
     stopOnError: true,
     task: () => {
       if (Date.now() >= deadlineMs) throw new Error('Viewer startup deadline passed.')
-      startTransition(() => {
+      // router.refresh() returns at once, so a slow render would otherwise stack another full refresh every tick.
+      if (refreshing) return
+      startRefresh(() => {
         router.refresh()
       })
     }

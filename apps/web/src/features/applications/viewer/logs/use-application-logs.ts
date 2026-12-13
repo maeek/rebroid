@@ -4,8 +4,7 @@ import { useState } from 'react'
 import { getToastErrorDescription } from '@/features/applications/viewer/utils/viewer-error-utils'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { toast } from '@/hooks/use-toast'
-import { getApplicationLogsAction } from '@/server/orchestrator/applications/actions/runtime/log-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
+import { readApplicationLogs } from '@/shared/model/applications/read-application-logs'
 import { isSourceUnavailableForApp, unavailableSourceMessage, type LogSource } from './app-logs-utils'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { ApplicationLog } from '@/shared/contracts/application'
@@ -29,10 +28,10 @@ export const useApplicationLogs = ({ app, enabled = true }: UseApplicationLogsOp
   } = usePollingQuery<ApplicationLog>(
     // An unavailable source resolves locally to an explanation, cached apart from real output.
     ['applications', app?.id, 'logs', source, sourceUnavailable ? 'unavailable' : 'available'],
-    () =>
+    ({ signal }) =>
       sourceUnavailable
         ? Promise.resolve({ source, collectedAt: new Date().toISOString(), output: unavailableMessage })
-        : getApplicationLogsAction(app!.id, source, 500).then(unwrapActionResult),
+        : readApplicationLogs(app!.id, source, 500, signal),
     {
       enabled: Boolean(app) && enabled,
       intervalMs: enabled && isLive ? 3000 : null,

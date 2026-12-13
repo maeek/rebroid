@@ -1,12 +1,20 @@
 'use client'
 
-import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
+import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { getBff } from '@/lib/http/bff'
 import { cn } from '@/lib/utils'
-import { getPlatformContainerLogsAction } from '@/server/orchestrator/platform/container-actions'
-import { actionError, type ActionError, type ActionResult } from '@/shared/actions/action-result'
+import {
+  ActionResultError,
+  actionError,
+  actionOk,
+  type ActionError,
+  type ActionResult
+} from '@/shared/actions/action-result'
 import {
   containerLogTailOptions,
   containerLogWindowOptions,
@@ -25,6 +33,20 @@ import type { PlatformContainerLog } from '@/shared/contracts/platform'
 const containerLogFollowIntervalMs = 3_000
 
 type LogRequest = Promise<ActionResult<PlatformContainerLog>>
+
+/** Follow reads through a route, not a Server Action, so it never queues ahead of the user's clicks. */
+const readContainerLogs = (containerId: string, tail: ContainerLogTail, since: ContainerLogWindow): LogRequest => {
+  const query = new URLSearchParams({ tail: String(tail) })
+  if (since !== null) query.set('sinceSeconds', String(since))
+  return getBff<PlatformContainerLog>(
+    `/api/bff/platform/containers/${encodeURIComponent(containerId)}/logs?${query.toString()}`
+  ).then(actionOk, (error: unknown) =>
+    // Keep the server's status and reference so the section explains the failure as it did before.
+    error instanceof ActionResultError
+      ? { ok: false as const, requestId: error.failure.requestId, error: error.failure }
+      : actionError({ message: getDisplayErrorMessage(error, 'Could not load container logs.') })
+  )
+}
 
 export const ContainerLogsSection = ({
   containerId,
@@ -63,17 +85,16 @@ export const ContainerLogsSection = ({
   const failure = settled?.request === request ? settled?.error : undefined
 
   const load = (lines: ContainerLogTail = tail, since: ContainerLogWindow = logWindow) =>
-    setRefreshRequest({ initial: pendingLogs, result: getPlatformContainerLogsAction(containerId, lines, since) })
+    setRefreshRequest({ initial: pendingLogs, result: readContainerLogs(containerId, lines, since) })
 
-  const followTick = useEffectEvent(() => {
-    if (!pending) load()
+  useVisibilityAwareInterval({
+    enabled: following && running,
+    intervalMs: containerLogFollowIntervalMs,
+    // Each tick is a Docker log read, so a hidden tab stops following until it is visible again.
+    task: () => {
+      if (!pending) load()
+    }
   })
-
-  useEffect(() => {
-    if (!following || !running) return
-    const timer = setInterval(followTick, containerLogFollowIntervalMs)
-    return () => clearInterval(timer)
-  }, [following, running])
 
   const live = following && running
   return (

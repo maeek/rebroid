@@ -43,17 +43,20 @@ export const orchestratorPlatformClient = {
     return emptyRequest(`/platform/docker/containers/${encodePathSegment(id)}/summary`, platformContainerSummarySchema)
   },
 
-  getPlatformContainerLogs(id: string, tail = 500, sinceSeconds: number | null = null) {
+  getPlatformContainerLogs(id: string, tail = 500, sinceSeconds: number | null = null, signal?: AbortSignal) {
     const query = new URLSearchParams({ tail: String(tail) })
     if (sinceSeconds !== null) query.set('sinceSeconds', String(sinceSeconds))
     return emptyRequest(
       `/platform/docker/containers/${encodePathSegment(id)}/logs?${query.toString()}`,
-      platformContainerLogSchema
+      platformContainerLogSchema,
+      { signal }
     )
   },
 
-  getPlatformContainerStats(id: string) {
-    return emptyRequest(`/platform/docker/containers/${encodePathSegment(id)}/stats`, platformContainerStatsSchema)
+  getPlatformContainerStats(id: string, signal?: AbortSignal) {
+    return emptyRequest(`/platform/docker/containers/${encodePathSegment(id)}/stats`, platformContainerStatsSchema, {
+      signal
+    })
   },
 
   listPlatformImages() {

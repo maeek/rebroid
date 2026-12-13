@@ -8,8 +8,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Visible } from '@/components/ui/visible'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { getBff } from '@/lib/http/bff'
 import { cn } from '@/lib/utils'
-import { getPlatformContainerStatsAction } from '@/server/orchestrator/platform/container-actions'
 import { formatPlatformBytes } from '@/shared/ui/platform/platform-detail-parts'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { useContainerDetailContext } from './container-detail-context'
@@ -62,7 +62,9 @@ export const LiveResourcesSection = () => {
   const [recorded, setRecorded] = useState<PlatformContainerStats | undefined>()
   const { data: stats, error } = usePollingQuery<PlatformContainerStats>(
     ['orchestrator', 'containers', container.id, 'stats'],
-    () => getPlatformContainerStatsAction(container.id),
+    // A route read, not a Server Action: actions run one at a time and would queue ahead of the user's clicks.
+    ({ signal }) =>
+      getBff<PlatformContainerStats>(`/api/bff/platform/containers/${encodeURIComponent(container.id)}/stats`, signal),
     { enabled: !paused, intervalMs: containerStatsSampleIntervalMs }
   )
 

@@ -8,11 +8,20 @@ async function requestBff<T>(url: string, options: RequestInit): Promise<T> {
   return unwrapActionResult(payload)
 }
 
-export const getBff = <T>(url: string, signal?: AbortSignal) => requestBff<T>(url, { cache: 'no-store', signal })
+/** Polls retry on their next tick, so a stalled read is dropped instead of holding the query open. */
+const bffReadTimeoutMs = 15_000
+
+const readSignal = (signal?: AbortSignal) => {
+  const timeout = AbortSignal.timeout(bffReadTimeoutMs)
+  return signal ? AbortSignal.any([signal, timeout]) : timeout
+}
+
+export const getBff = <T>(url: string, signal?: AbortSignal) =>
+  requestBff<T>(url, { cache: 'no-store', signal: readSignal(signal) })
 
 /** Lets the browser revalidate a cached response, for routes that send an ETag. */
 export const getRevalidatedBff = <T>(url: string, signal?: AbortSignal) =>
-  requestBff<T>(url, { cache: 'no-cache', signal })
+  requestBff<T>(url, { cache: 'no-cache', signal: readSignal(signal) })
 
 export const sendBff = <T>(
   url: string,

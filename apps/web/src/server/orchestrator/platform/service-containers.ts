@@ -109,14 +109,25 @@ const loadConnectionContainers = async (health: OrchestratorHealth | null) => {
   return result.ok && Array.isArray(result.data) ? result.data : null
 }
 
+/**
+ * Inputs may be pending reads: the Docker inventory starts at once and only the name resolution waits for them, so
+ * the page pays for the slower of the two instead of their sum.
+ */
 export const readServiceContainers = async (
   health: OrchestratorHealth | null,
   {
-    displayHealth = health?.services.display,
-    settings
-  }: { displayHealth?: ServiceHealth; settings?: Partial<OptionalServicesUiSettings> } = {}
+    displayHealth: displayHealthInput = health?.services.display,
+    settings: settingsInput
+  }: {
+    displayHealth?: ServiceHealth | Promise<ServiceHealth>
+    settings?: Partial<OptionalServicesUiSettings> | Promise<Partial<OptionalServicesUiSettings>>
+  } = {}
 ): Promise<ServiceContainers | null> => {
-  const containers = await loadConnectionContainers(health)
+  const [containers, displayHealth, settings] = await Promise.all([
+    loadConnectionContainers(health),
+    displayHealthInput,
+    settingsInput
+  ])
   if (containers === null) return null
   if (!containers.length) return {}
 

@@ -7,14 +7,17 @@ import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 
 export const loadCastingPageData = async (health: OrchestratorHealth) => {
   await requireAdmin()
-  const [sidecarHealth, applications, owners] = await Promise.all([
-    orchestratorDiagnosticsClient.displaySidecarHealth(),
+  const sidecarHealthRequest = orchestratorDiagnosticsClient.displaySidecarHealth()
+  // Every read starts together; only the session list waits for the sidecar to report healthy.
+  const [sidecarHealth, applications, owners, sessions, containers] = await Promise.all([
+    sidecarHealthRequest,
     orchestratorAppCatalogClient.listApplicationGallery(),
-    listOwnerLabels()
-  ])
-  const [sessions, containers] = await Promise.all([
-    sidecarHealth.ok ? orchestratorDiagnosticsClient.listDisplaySidecarSessions().catch(() => null) : null,
-    loadServiceContainers(health, { displayHealth: sidecarHealth })
+    listOwnerLabels(),
+    sidecarHealthRequest.then(
+      ({ ok }) => (ok ? orchestratorDiagnosticsClient.listDisplaySidecarSessions().catch(() => null) : null),
+      () => null
+    ),
+    loadServiceContainers(health, { displayHealth: sidecarHealthRequest })
   ])
 
   return {

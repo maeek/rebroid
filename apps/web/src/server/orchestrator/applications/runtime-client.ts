@@ -42,7 +42,7 @@ const logSourceSchema = z.enum(['orchestrator', 'container', 'adb'])
 export type ApplicationLogSource = z.infer<typeof logSourceSchema>
 
 export const orchestratorAppRuntimeClient = {
-  getApplicationLogs(id: string, source: ApplicationLogSource, tail = 300) {
+  getApplicationLogs(id: string, source: ApplicationLogSource, tail = 300, signal?: AbortSignal) {
     const parsedSource = logSourceSchema.safeParse(source)
     if (!parsedSource.success) {
       throw new PublicActionError('Invalid application log source.', { code: 'validation', status: 400 })
@@ -50,7 +50,8 @@ export const orchestratorAppRuntimeClient = {
     const query = new URLSearchParams({ tail: String(tail) })
     return emptyRequest(
       `${applicationPath(id)}/runtime/logs/${encodeURIComponent(parsedSource.data)}?${query.toString()}`,
-      applicationLogSchema
+      applicationLogSchema,
+      { signal }
     )
   },
 

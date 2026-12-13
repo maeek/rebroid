@@ -1,12 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  getPlatformContainerLogsAction,
-  getPlatformContainerStatsAction,
-  startPlatformContainerAction
-} from '@/server/orchestrator/platform/container-actions'
-import { actionError, actionOk, type ActionResult } from '@/shared/actions/action-result'
+import { getBff } from '@/lib/http/bff'
+import { startPlatformContainerAction } from '@/server/orchestrator/platform/container-actions'
+import { ActionResultError, actionError, actionOk, type ActionResult } from '@/shared/actions/action-result'
 import { RuntimeContainerDetail } from './runtime-container-detail'
 import type { PlatformContainerDetails, PlatformContainerLog } from '@/shared/contracts/platform'
 import type { ContainerResourceView } from '@/shared/model/container-resource-href'
@@ -73,10 +70,9 @@ vi.mock('next/navigation', async importOriginal => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() })
 }))
 vi.mock('@/server/orchestrator/platform/container-actions', () => ({
-  getPlatformContainerLogsAction: vi.fn(),
-  getPlatformContainerStatsAction: vi.fn(),
   startPlatformContainerAction: vi.fn()
 }))
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions', () => ({
   requestApplicationStartAction: vi.fn(),
   requestApplicationStopAction: vi.fn()
@@ -87,7 +83,8 @@ vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 describe('container resource details', () => {
   beforeEach(() => {
     details.container.state = 'exited'
-    vi.mocked(getPlatformContainerStatsAction).mockReturnValue(new Promise(() => {}))
+    vi.mocked(getBff).mockReset()
+    vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
   })
   const summary = () => ({ container: details.container, startedAt: '2026-01-01' })
   const page = (view: ContainerResourceView = 'overview') =>
@@ -191,14 +188,14 @@ describe('container resource details', () => {
     details.container.state = 'running'
     page()
     expect(screen.getByText('Live resources')).toBeVisible()
-    expect(getPlatformContainerStatsAction).toHaveBeenCalledWith('container-id')
+    expect(getBff).toHaveBeenCalledWith('/api/bff/platform/containers/container-id/stats', expect.any(AbortSignal))
   })
 
   it.each(['logs', 'terminal'] as const)('does not fetch live stats on the %s tab', view => {
     details.container.state = 'running'
     page(view)
     expect(screen.queryByText('Live resources')).not.toBeInTheDocument()
-    expect(getPlatformContainerStatsAction).not.toHaveBeenCalled()
+    expect(getBff).not.toHaveBeenCalledWith(expect.stringMatching(/\/stats$/), expect.anything())
   })
 
   it('opens logs in a dedicated linked destination', () => {
@@ -219,9 +216,11 @@ describe('container resource details', () => {
       collectedAt: '2026-01-01',
       entries: [{ stream: 'stdout', timestamp: null, text: 'Ready to serve' }]
     }
-    vi.mocked(getPlatformContainerLogsAction)
-      .mockResolvedValueOnce(actionOk(log))
-      .mockResolvedValueOnce(actionError({ message: 'Docker unavailable', requestId: 'docker-ref' }))
+    vi.mocked(getBff)
+      .mockResolvedValueOnce(log)
+      .mockRejectedValueOnce(
+        new ActionResultError({ message: 'Docker unavailable', code: 'internal', requestId: 'docker-ref' })
+      )
     render(
       <QueryClientProvider client={new QueryClient()}>
         <RuntimeContainerDetail

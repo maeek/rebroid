@@ -30,14 +30,14 @@ const failureResponse = (
   })
 }
 
-export const runRouteHandler = async <T>(operation: () => Promise<T> | T) => {
+export const runRouteHandler = async <T>(operation: () => Promise<T> | T, options?: RouteFailureOptions) => {
   const requestId = await getRequestId()
   try {
     return Response.json(actionOk(await operation(), requestId), {
       headers: { 'x-request-id': requestId }
     })
   } catch (error) {
-    return failureResponse(error, requestId)
+    return failureResponse(error, requestId, options)
   }
 }
 

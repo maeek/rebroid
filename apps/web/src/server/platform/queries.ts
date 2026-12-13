@@ -4,9 +4,9 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { orchestratorDiagnosticsClient } from '@/server/orchestrator/diagnostics/client'
 import { buildResourceLimitBounds } from '@/server/orchestrator/diagnostics/resource-limits'
 
-export const getSystemResources = async () => {
+export const getSystemResources = async (signal?: AbortSignal) => {
   await requireAdmin('api')
-  return orchestratorDiagnosticsClient.getSystemResources()
+  return orchestratorDiagnosticsClient.getSystemResources(signal)
 }
 
 export const getResourceLimitBounds = async () => {
