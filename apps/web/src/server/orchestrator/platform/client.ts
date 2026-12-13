@@ -22,6 +22,7 @@ import {
   platformRemovalResponseSchema,
   platformStartResponseSchema,
   platformStopResponseSchema,
+  platformVolumeDetailsSchema,
   platformVolumeSchema,
   platformVolumeSizeRefreshSchema
 } from './schemas'
@@ -189,10 +190,18 @@ export const orchestratorPlatformClient = {
     return emptyRequest('/platform/docker/volumes', z.array(platformVolumeSchema), { signal })
   },
 
-  refreshPlatformVolumeSizes() {
-    return emptyRequest('/platform/docker/volumes/sizes/refresh', platformVolumeSizeRefreshSchema, {
-      method: 'POST'
-    })
+  getPlatformVolume(name: string) {
+    return emptyRequest(`/platform/docker/volumes/${encodePathSegment(name)}`, platformVolumeDetailsSchema)
+  },
+
+  /** Measures the named volumes, or every volume, in the background. */
+  measurePlatformVolumeSizes(volumeNames?: string[]) {
+    return jsonRequest(
+      '/platform/docker/volumes/sizes/refresh',
+      'POST',
+      volumeNames ? { volumeNames } : {},
+      platformVolumeSizeRefreshSchema
+    )
   },
 
   startPlatformContainer(id: string) {

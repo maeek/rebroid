@@ -3,6 +3,8 @@ import {
   buildVolumesGridHref,
   hasUnavailableVolumeSizes,
   orphanedVolumesNotice,
+  unmeasuredVolumeCount,
+  volumeHref,
   volumeMeasurementProgress,
   volumeDeviceHref,
   volumeSizeSummary
@@ -14,6 +16,7 @@ const size = (overrides: Partial<PlatformVolumeSize> = {}): PlatformVolumeSize =
   bytes: null,
   measuredAt: null,
   state: 'unknown',
+  failure: null,
   ...overrides
 })
 
@@ -27,39 +30,53 @@ describe('runtime volumes section model', () => {
     ).toBe('/runtime/volumes?ownership=all&application=app-1')
   })
 
-  it('describes an estimate with its age, a pending first measurement and an unmeasured volume', () => {
+  it('describes a measured size with its age, a running measurement and an unmeasured volume', () => {
     expect(
       volumeSizeSummary(size({ bytes: 1_572_864, measuredAt: '2026-12-13T11:55:00Z', state: 'measured' }))
-    ).toEqual({ value: '1.50 MB', status: 'current', measuredAt: '2026-12-13T11:55:00Z' })
-    expect(volumeSizeSummary(size({ bytes: 0, measuredAt: '2026-12-13T08:00:00Z', state: 'stale' }))).toEqual({
-      value: '0 B',
-      status: 'stale',
-      measuredAt: '2026-12-13T08:00:00Z'
-    })
+    ).toEqual({ value: '1.50 MB', status: 'current', measuredAt: '2026-12-13T11:55:00Z', failureReason: null })
     expect(volumeSizeSummary(size({ bytes: 2048, measuredAt: '2026-12-13T08:00:00Z', state: 'measuring' }))).toEqual({
       value: '2.00 KB',
       status: 'updating',
-      measuredAt: '2026-12-13T08:00:00Z'
+      measuredAt: '2026-12-13T08:00:00Z',
+      failureReason: null
     })
-    expect(volumeSizeSummary(size({ state: 'measuring' }))).toEqual({
+    expect(volumeSizeSummary(size({ state: 'measuring' }))).toMatchObject({ value: null, status: 'pending' })
+    expect(volumeSizeSummary(size())).toEqual({
       value: null,
-      status: 'pending',
-      measuredAt: null
+      status: 'unmeasured',
+      measuredAt: null,
+      failureReason: null
     })
-    expect(volumeSizeSummary(size())).toEqual({ value: null, status: 'unmeasured', measuredAt: null })
   })
 
-  it('describes a size that cannot be measured without a helper image, keeping any older estimate', () => {
-    expect(volumeSizeSummary(size({ state: 'unavailable' }))).toEqual({
+  it('describes a failed measurement with its reason, keeping any older size', () => {
+    const failure = { reason: 'Docker could not mount this volume: no such file', failedAt: '2026-12-13T12:00:00Z' }
+    expect(volumeSizeSummary(size({ state: 'failed', failure }))).toEqual({
       value: null,
-      status: 'unavailable',
-      measuredAt: null
+      status: 'failed',
+      measuredAt: null,
+      failureReason: failure.reason
     })
-    expect(volumeSizeSummary(size({ bytes: 4096, measuredAt: '2026-12-01T08:00:00Z', state: 'unavailable' }))).toEqual({
-      value: '4.00 KB',
-      status: 'unavailable',
-      measuredAt: '2026-12-01T08:00:00Z'
-    })
+    expect(
+      volumeSizeSummary(size({ bytes: 4096, measuredAt: '2026-12-01T08:00:00Z', state: 'failed', failure }))
+    ).toMatchObject({ value: '4.00 KB', status: 'failed', failureReason: failure.reason })
+  })
+
+  it('describes a size that cannot be measured without a helper image', () => {
+    expect(volumeSizeSummary(size({ state: 'unavailable' }))).toMatchObject({ value: null, status: 'unavailable' })
+  })
+
+  it('links a volume to its own page and counts the ones never measured', () => {
+    expect(volumeHref('immich_app data')).toBe('/runtime/volumes/immich_app%20data')
+    const volume = (patch: Partial<PlatformVolumeSize>) => ({ size: size(patch) })
+    expect(
+      unmeasuredVolumeCount([
+        volume({}),
+        volume({ state: 'measuring' }),
+        volume({ state: 'failed' }),
+        volume({ bytes: 1, measuredAt: '2026-12-13T08:00:00Z', state: 'measured' })
+      ])
+    ).toBe(1)
   })
 
   it('links a volume to its device only while the device exists', () => {
@@ -71,7 +88,7 @@ describe('runtime volumes section model', () => {
   it('reports how many sizes are left and the share done since the most seen waiting', () => {
     expect(volumeMeasurementProgress(0, 0)).toEqual({ description: 'Starting the measurement…', percent: null })
     expect(volumeMeasurementProgress(1, 0)).toEqual({
-      description: '1 volume left. Sizes fill in as each batch finishes.',
+      description: '1 volume left. Sizes fill in as each batch finishes, and you can leave this page.',
       percent: null
     })
     expect(volumeMeasurementProgress(30, 40).percent).toBe(25)
@@ -87,7 +104,7 @@ describe('runtime volumes section model', () => {
 
   it('tells when a listed size needs the helper image', () => {
     const volume = (state: PlatformVolumeSize['state']) => ({ size: size({ state }) }) as PlatformVolume
-    expect(hasUnavailableVolumeSizes([volume('measured'), volume('stale')])).toBe(false)
+    expect(hasUnavailableVolumeSizes([volume('measured'), volume('failed')])).toBe(false)
     expect(hasUnavailableVolumeSizes([volume('measured'), volume('unavailable')])).toBe(true)
   })
 })

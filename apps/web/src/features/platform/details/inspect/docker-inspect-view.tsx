@@ -299,7 +299,7 @@ export const DockerInspectView = ({
   loading = false
 }: {
   value: unknown
-  resource: 'container' | 'image' | 'network'
+  resource: 'container' | 'image' | 'network' | 'volume'
   loading?: boolean
 }) => {
   const [view, setView] = useState<InspectView>('fields')

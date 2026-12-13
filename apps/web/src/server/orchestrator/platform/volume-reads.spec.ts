@@ -23,7 +23,7 @@ const volume: PlatformVolume = {
   profile: null,
   orphaned: false,
   containers: [],
-  size: { volumeName: 'rebroid-data-1', bytes: null, measuredAt: null, state: 'unknown' }
+  size: { volumeName: 'rebroid-data-1', bytes: null, measuredAt: null, state: 'unknown', failure: null }
 }
 
 beforeEach(() => {

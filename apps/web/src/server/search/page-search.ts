@@ -50,11 +50,7 @@ async function runtimeItems(path: string, params: PageParams, user: User): Promi
       area: 'Volumes',
       title: volume.name,
       detail: volume.applicationName ?? volume.driver,
-      // Volumes have no detail page: open the device that owns one, or the list narrowed to it.
-      href:
-        volume.applicationId && !volume.orphaned
-          ? `/devices/${encodeURIComponent(volume.applicationId)}`
-          : `/runtime/volumes?${new URLSearchParams({ ownership: 'all', q: volume.name }).toString()}`
+      href: `/runtime/volumes/${encodeURIComponent(volume.name)}`
     }))
   }
   const { items } = await listPlatformNetworksGridAction(query)

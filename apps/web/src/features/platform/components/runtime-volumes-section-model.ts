@@ -16,36 +16,49 @@ export const buildVolumesGridHref = ({ gridQuery, patch }: VolumesGridHrefInput)
   buildPlatformGridHref({ basePath: '/runtime/volumes', gridQuery, patch })
 
 /**
- * - `current`: measured, and nothing has written to the volume since.
- * - `stale`: an older estimate that is not being refreshed, for example while a running device writes the volume.
- * - `updating`: an older estimate while a new measurement is queued or running.
+ * - `current`: measured at `measuredAt`; the volume may have changed since.
+ * - `updating`: an older size while a new measurement is queued or running.
  * - `pending`: the first measurement is queued or running.
- * - `unavailable`: needs measuring, but no helper image is available to measure with.
- * - `unmeasured`: never measured and nothing queued, for example when the helper could not read it.
+ * - `failed`: the last attempt failed; any older size is kept.
+ * - `unavailable`: never measured, and no helper image is available to measure with.
+ * - `unmeasured`: never measured. Rebroid measures only when asked or on a schedule.
  */
-type VolumeSizeStatus = 'current' | 'stale' | 'updating' | 'pending' | 'unavailable' | 'unmeasured'
+type VolumeSizeStatus = 'current' | 'updating' | 'pending' | 'failed' | 'unavailable' | 'unmeasured'
 
-const unsizedStatus = (state: PlatformVolumeSize['state']): VolumeSizeStatus => {
-  if (state === 'measuring') return 'pending'
-  if (state === 'unavailable') return 'unavailable'
-  return 'unmeasured'
+const sizeStatuses: Record<PlatformVolumeSize['state'], { sized: VolumeSizeStatus; unsized: VolumeSizeStatus }> = {
+  measured: { sized: 'current', unsized: 'unmeasured' },
+  measuring: { sized: 'updating', unsized: 'pending' },
+  failed: { sized: 'failed', unsized: 'failed' },
+  unavailable: { sized: 'current', unsized: 'unavailable' },
+  unknown: { sized: 'current', unsized: 'unmeasured' }
 }
 
 export const volumeSizeSummary = ({
   bytes,
   measuredAt,
-  state
-}: PlatformVolumeSize): { value: string | null; status: VolumeSizeStatus; measuredAt: string | null } => {
-  if (bytes === null) return { value: null, status: unsizedStatus(state), measuredAt: null }
-  const statuses = {
-    measured: 'current',
-    stale: 'stale',
-    measuring: 'updating',
-    unavailable: 'unavailable',
-    unknown: 'stale'
-  } as const
-  return { value: formatPlatformBytes(bytes), status: statuses[state], measuredAt }
+  state,
+  failure
+}: PlatformVolumeSize): {
+  value: string | null
+  status: VolumeSizeStatus
+  measuredAt: string | null
+  failureReason: string | null
+} => {
+  const statuses = sizeStatuses[state]
+  return {
+    value: bytes === null ? null : formatPlatformBytes(bytes),
+    status: bytes === null ? statuses.unsized : statuses.sized,
+    measuredAt: bytes === null ? null : measuredAt,
+    failureReason: failure?.reason ?? null
+  }
 }
+
+/** The volume's own page. */
+export const volumeHref = (name: string) => `/runtime/volumes/${encodeURIComponent(name)}`
+
+/** Volumes that have never been measured, so the page can say how to measure them. */
+export const unmeasuredVolumeCount = (volumes: Pick<PlatformVolume, 'size'>[]) =>
+  volumes.filter(volume => volume.size.bytes === null && volume.size.state === 'unknown').length
 
 /** The device that owns the volume, while it still exists. */
 export const volumeDeviceHref = (volume: Pick<PlatformVolume, 'applicationId' | 'orphaned'>) =>
@@ -56,7 +69,7 @@ export const volumeMeasurementProgress = (left: number, peak: number) => {
   if (left === 0) return { description: 'Starting the measurement…', percent: null }
   const total = Math.max(left, peak)
   return {
-    description: `${left} volume${left === 1 ? '' : 's'} left. Sizes fill in as each batch finishes.`,
+    description: `${left} volume${left === 1 ? '' : 's'} left. Sizes fill in as each batch finishes, and you can leave this page.`,
     percent: total > left ? ((total - left) / total) * 100 : null
   }
 }
@@ -73,6 +86,6 @@ export const orphanedVolumesNotice = ({ orphanedCount, orphanedBytes }: Platform
   }
 }
 
-/** Sizes that need measuring while no helper image can measure them. */
+/** Sizes that cannot be measured because no helper image is available. */
 export const hasUnavailableVolumeSizes = (volumes: Pick<PlatformVolume, 'size'>[]) =>
   volumes.some(volume => volume.size.state === 'unavailable')

@@ -35,7 +35,8 @@ const createTaskInput = z.strictObject({
     'clean_runtime_logs',
     'clean_workflow_history',
     'clean_interrupted_image_builds',
-    'clean_image_build_history'
+    'clean_image_build_history',
+    'measure_volume_sizes'
   ]),
   payload: z
     .strictObject({ danglingOnly: z.boolean().optional(), retentionDays: retentionDaysInput.optional() })

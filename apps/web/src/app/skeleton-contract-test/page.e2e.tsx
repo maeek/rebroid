@@ -46,11 +46,14 @@ import {
 import { RuntimeContainerDetailPageLoading } from '@/features/platform/components/platform-page-skeletons/platform-container-detail-page-skeleton'
 import {
   RuntimeImageDetailPageLoading,
-  RuntimeNetworkDetailPageLoading
+  RuntimeNetworkDetailPageLoading,
+  RuntimeVolumeDetailPageLoading
 } from '@/features/platform/components/platform-page-skeletons/platform-resource-detail-page-skeleton'
 import { RuntimeContainersPageClient } from '@/features/platform/components/runtime-containers-page-client'
 import {
+  RuntimeVolumeDetailPreview,
   RuntimeVolumesPreview,
+  type RuntimeVolumeDetailPreviewState,
   type RuntimeVolumesPreviewState
 } from '@/features/platform/components/runtime-volumes-preview'
 import { SkeletonContractFixture } from '@/features/platform/components/skeleton-contract-fixture'
@@ -97,6 +100,7 @@ import { ShortcutsPreview } from '@/features/shortcuts/shortcuts-preview'
 import { actionOk } from '@/shared/actions/action-result'
 import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/scheduled-task'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { readPlatformResourceView } from '@/shared/model/platform/platform-resource-view'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import {
   parseSidebarCollapsed,
@@ -136,6 +140,7 @@ export default async function SkeletonContractPage({
   searchParams: Promise<{
     editor?: string
     view?: string
+    tab?: string
     recentApps?: string
     workflows?: string
     display?: string
@@ -407,6 +412,15 @@ export default async function SkeletonContractPage({
         <RuntimeVolumesPreview state={(params.view as RuntimeVolumesPreviewState | undefined) ?? 'normal'} />
       </ConsoleShellPreview>
     )
+  if (editor === 'volume')
+    return (
+      <ConsoleShellPreview>
+        <RuntimeVolumeDetailPreview
+          state={(params.view as RuntimeVolumeDetailPreviewState | undefined) ?? 'measured'}
+          view={readPlatformResourceView(params.tab)}
+        />
+      </ConsoleShellPreview>
+    )
   if (editor === 'containers-large' || editor === 'workspace-search-containers') {
     const Shell = editor === 'workspace-search-containers' ? WorkspaceSearchPreview : ConsoleShellPreview
     const items = Array.from({ length: 240 }, (_, index) => {
@@ -580,6 +594,7 @@ export default async function SkeletonContractPage({
   if (editor === 'container-loading') return <RuntimeContainerDetailPageLoading />
   if (editor === 'image-loading') return <RuntimeImageDetailPageLoading />
   if (editor === 'network-loading') return <RuntimeNetworkDetailPageLoading />
+  if (editor === 'volume-loading') return <RuntimeVolumeDetailPageLoading />
   if (editor === 'activity') return <AuditLogPreview />
   if (editor === 'activity-loading') return <ActivityPageSkeleton />
   if (editor === 'display-sessions-loading') return <CastingPageLoading />

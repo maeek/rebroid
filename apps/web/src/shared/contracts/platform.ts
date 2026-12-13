@@ -33,6 +33,13 @@ export type PlatformVolume = OrchestratorApiSchemas['DockerPlatformVolumeDto'] &
   applicationName?: string | null
 }
 export type PlatformVolumeSizeRefresh = OrchestratorApiSchemas['DockerVolumeSizeRefreshResponseDto']
+export type PlatformVolumeDetails = Omit<
+  OrchestratorApiSchemas['DockerPlatformVolumeDetailsDto'],
+  'volume' | 'relatedContainers'
+> & {
+  volume: PlatformVolume
+  relatedContainers: PlatformContainer[]
+}
 
 type PlatformResourceOwnership = 'managed' | 'all'
 type PlatformUsageFilter = 'all' | 'in-use' | 'unused' | 'unknown'

@@ -12,7 +12,8 @@ const actionTypeSchema = z.enum([
   'clean_runtime_logs',
   'clean_workflow_history',
   'clean_interrupted_image_builds',
-  'clean_image_build_history'
+  'clean_image_build_history',
+  'measure_volume_sizes'
 ])
 
 export const schedulePreviewSchema = contractObject<SchedulePreview>()({

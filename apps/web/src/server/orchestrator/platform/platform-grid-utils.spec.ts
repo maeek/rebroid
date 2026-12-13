@@ -14,7 +14,7 @@ const volume = (overrides: Partial<PlatformVolume> = {}): PlatformVolume => ({
   profile: null,
   orphaned: false,
   containers: [],
-  size: { volumeName: 'rebroid-data-1', bytes: null, measuredAt: null, state: 'unknown' },
+  size: { volumeName: 'rebroid-data-1', bytes: null, measuredAt: null, state: 'unknown', failure: null },
   ...overrides
 })
 
@@ -25,7 +25,8 @@ const sized = (name: string, bytes: number | null, extra: Partial<PlatformVolume
       volumeName: name,
       bytes,
       measuredAt: bytes === null ? null : '2026-12-13T11:55:00.000Z',
-      state: 'measured'
+      state: 'measured',
+      failure: null
     },
     ...extra
   })
@@ -103,7 +104,11 @@ describe('platform volumes grid', () => {
 
   it('counts sizes being measured across every volume, whatever the filters show', () => {
     const measuring = (name: string, extra: Partial<PlatformVolume> = {}) =>
-      volume({ name, size: { volumeName: name, bytes: null, measuredAt: null, state: 'measuring' }, ...extra })
+      volume({
+        name,
+        size: { volumeName: name, bytes: null, measuredAt: null, state: 'measuring', failure: null },
+        ...extra
+      })
 
     expect(
       platformVolumesGridResult(

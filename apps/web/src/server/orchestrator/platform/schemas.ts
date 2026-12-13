@@ -16,6 +16,7 @@ import type {
   PlatformNetwork,
   PlatformNetworkDetails,
   PlatformVolume,
+  PlatformVolumeDetails,
   PlatformVolumeSize,
   PlatformVolumeSizeRefresh
 } from '@/shared/contracts/platform'
@@ -82,7 +83,8 @@ const platformVolumeSizeSchema = contractObject<PlatformVolumeSize>()({
   volumeName: z.string(),
   bytes: z.number().nullable(),
   measuredAt: z.string().nullable(),
-  state: z.enum(['measured', 'measuring', 'stale', 'unavailable', 'unknown'])
+  state: z.enum(['measured', 'measuring', 'failed', 'unavailable', 'unknown']),
+  failure: z.object({ reason: z.string(), failedAt: z.string() }).nullable()
 })
 
 export const platformVolumeSchema = contractObject<PlatformVolume>()({
@@ -101,7 +103,14 @@ export const platformVolumeSchema = contractObject<PlatformVolume>()({
 })
 
 export const platformVolumeSizeRefreshSchema = contractObject<PlatformVolumeSizeRefresh>()({
-  queued: z.literal(true)
+  queued: z.literal(true),
+  volumeCount: z.number()
+})
+
+export const platformVolumeDetailsSchema = contractObject<PlatformVolumeDetails>()({
+  volume: platformVolumeSchema,
+  inspect: jsonObject,
+  relatedContainers: z.array(platformContainerSchema)
 })
 
 export const platformContainerDetailsSchema = contractObject<PlatformContainerDetails>()({

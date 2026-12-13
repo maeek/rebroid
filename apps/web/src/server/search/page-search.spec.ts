@@ -51,7 +51,7 @@ it('lists the first page of matching containers and networks with links to their
   ])
 })
 
-it('links matching volumes to their device, or to the volume list when no device owns them', async () => {
+it('links matching volumes to their own pages', async () => {
   sources.volumes.mockResolvedValue({
     items: [
       { name: 'rebroid-data-1', driver: 'local', applicationId: 'app 1', applicationName: 'Pixel', orphaned: false },
@@ -60,8 +60,8 @@ it('links matching volumes to their device, or to the volume list when no device
   })
 
   await expect(searchWorkspacePage(admin, { pathname: '/runtime/volumes', params: '', q: 'data' })).resolves.toEqual([
-    { area: 'Volumes', title: 'rebroid-data-1', detail: 'Pixel', href: '/devices/app%201' },
-    { area: 'Volumes', title: 'scratch', detail: 'local', href: '/runtime/volumes?ownership=all&q=scratch' }
+    { area: 'Volumes', title: 'rebroid-data-1', detail: 'Pixel', href: '/runtime/volumes/rebroid-data-1' },
+    { area: 'Volumes', title: 'scratch', detail: 'local', href: '/runtime/volumes/scratch' }
   ])
   expect(sources.volumes).toHaveBeenCalledWith(expect.objectContaining({ q: 'data' }))
 })

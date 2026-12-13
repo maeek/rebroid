@@ -137,6 +137,12 @@ Without the backup feature, stop the stack and every device, and copy these volu
 
 Android profile data is stored in separate volumes created per device and profile, named `rebroid-data-<short ID>-<profile>`, where the short ID is the first 12 characters of the device ID. Renaming a device keeps its volumes. To list a device's volumes, filter by its full ID: `docker volume ls --filter label=com.rebroid.application-id=<device ID>`. Copy `web-data`, `orchestrator-data` and `orchestrator-keys` together; they reference each other.
 
+## Docker volume sizes
+
+**Administration → Server → Volumes** shows each volume's size from its last measurement. Measuring reads every file in a volume, so Rebroid measures only when you ask: choose **Measure sizes** for every volume, select volumes and choose **Measure selected**, or open a volume and choose **Measure**. To keep sizes current, add a task with the **Measure Docker volume sizes** job under **Maintenance tasks** and schedule it for a quiet time. Backup size estimates use the same sizes.
+
+A volume that can't be measured shows **Couldn't measure** and the reason on its page, for example a volume backed by a host folder that no longer exists. The other volumes are still measured.
+
 ## Stored state
 
 Rebroid migrates its databases when it starts after an update. Going back to an older release is not supported. To undo an update, check out the older release and restore a backup made before the update.

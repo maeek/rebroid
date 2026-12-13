@@ -9,7 +9,7 @@ export const runtimeInventoryPageHeaders = {
   },
   volumes: {
     title: 'Volumes',
-    description: 'Docker volumes, including the device profile data Rebroid keeps. Sizes are cached estimates.'
+    description: 'Docker volumes, including the device profile data Rebroid keeps. Sizes are from the last measurement.'
   },
   images: {
     title: 'Images',

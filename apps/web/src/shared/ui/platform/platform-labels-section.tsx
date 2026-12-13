@@ -15,7 +15,7 @@ export const PlatformLabelsSection = ({
 }: {
   labels: Record<string, string>
   loading?: boolean
-  resource?: 'container' | 'image' | 'network' | 'resource'
+  resource?: 'container' | 'image' | 'network' | 'volume' | 'resource'
 }) => {
   const entries = Object.entries(labels)
   const own = entries.filter(([label]) => label.startsWith(rebroidLabelPrefix))

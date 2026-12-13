@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconDeviceMobile, IconLoader2, IconRefresh } from '@tabler/icons-react'
+import { IconDeviceMobile, IconEye, IconLoader2, IconRuler2 } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
@@ -12,8 +12,7 @@ import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { failureToastFields } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
-import { cn } from '@/lib/utils'
-import { refreshPlatformVolumeSizesAction } from '@/server/orchestrator/platform/volume-actions'
+import { measurePlatformVolumeSizesAction } from '@/server/orchestrator/platform/volume-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -27,15 +26,15 @@ import {
   buildVolumesGridHref,
   hasUnavailableVolumeSizes,
   orphanedVolumesNotice,
+  unmeasuredVolumeCount,
   volumeDeviceHref,
+  volumeHref,
   volumeMeasurementProgress
 } from './runtime-volumes-section-model'
 import { createVolumeColumns } from './runtime-volumes-table-parts'
 import type { PlatformVolumesGridQuery, PlatformVolumesGridResult } from '@/shared/contracts/platform'
 
 const sizePollIntervalMs = 5_000
-// The grid is read-only, so no row is ever selected.
-const noSelectableItems: { id: string }[] = []
 
 /** Keeps the server-rendered grid, replaced by polled sizes until the page renders new data. */
 const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: PlatformVolumesGridQuery) => {
@@ -61,17 +60,22 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
   })
 
   const [requesting, setRequesting] = useState(false)
-  const refreshSizes = async () => {
+  /** Measures the named volumes, or every volume when none are named. */
+  const measureSizes = async (volumeNames?: string[]) => {
     setRequesting(true)
     try {
-      unwrapActionResult(await refreshPlatformVolumeSizesAction())
+      const { volumeCount } = unwrapActionResult(await measurePlatformVolumeSizesAction(volumeNames))
+      if (volumeCount === 0) {
+        toast({ title: 'Nothing to measure', description: 'Those volumes no longer exist.' })
+        return
+      }
       setRefreshQueued(true)
       toast({
-        title: 'Measuring volume sizes',
+        title: volumeCount === 1 ? 'Measuring 1 volume' : `Measuring ${volumeCount} volumes`,
         description: 'Sizes fill in here as each batch finishes. You can leave this page.'
       })
     } catch (error) {
-      toast({ title: 'Could not refresh sizes', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not measure sizes', ...failureToastFields(error), variant: 'danger' })
     } finally {
       setRequesting(false)
     }
@@ -79,7 +83,7 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
 
   return {
     grid,
-    refreshSizes,
+    measureSizes,
     requesting,
     progress: measuring ? volumeMeasurementProgress(grid.summary.measuringCount, peak) : null
   }
@@ -92,15 +96,29 @@ export const RuntimeVolumesSection = ({
   volumesGrid: PlatformVolumesGridResult
   gridQuery: PlatformVolumesGridQuery
 }) => {
-  const { grid, refreshSizes, requesting, progress } = useLiveVolumesGrid(volumesGrid, gridQuery)
-  const refreshBusy = requesting || progress !== null
-  const { search, setSearch, query, isNavigating, sorting, pushGridParams, onSearch, onSortingChange } =
-    useResourceGridController({
-      items: noSelectableItems,
-      gridQuery,
-      parseSort: sort => parsePlatformInventorySort('volumes', sort),
-      buildHref: buildVolumesGridHref
-    })
+  const { grid, measureSizes, requesting, progress } = useLiveVolumesGrid(volumesGrid, gridQuery)
+  const measureBusy = requesting || progress !== null
+  const selectableItems = useMemo(() => grid.items.map(volume => ({ id: volume.name })), [grid.items])
+  const {
+    search,
+    setSearch,
+    query,
+    isNavigating,
+    selectedIds,
+    setSelectedIds,
+    selectedItems,
+    sorting,
+    pushGridParams,
+    onSearch,
+    onSortingChange
+  } = useResourceGridController({
+    items: selectableItems,
+    gridQuery,
+    parseSort: sort => parsePlatformInventorySort('volumes', sort),
+    buildHref: buildVolumesGridHref
+  })
+  const selectedNames = selectedItems.map(item => item.id)
+  const unmeasured = unmeasuredVolumeCount(grid.items)
 
   const ownership = query.ownership ?? 'managed'
   const columns = useMemo(() => createVolumeColumns({ showManaged: ownership !== 'managed' }), [ownership])
@@ -136,6 +154,28 @@ export const RuntimeVolumesSection = ({
             />
           )}
         </Notice>
+      ) : null}
+      {unmeasured > 0 && !progress && !hasUnavailableVolumeSizes(grid.items) ? (
+        <Notice
+          title={unmeasured === 1 ? '1 volume has not been measured' : `${unmeasured} volumes have not been measured`}
+          description={
+            <>
+              Measuring reads every file in a volume, so Rebroid does it only when you ask. Measure sizes now, or
+              schedule <strong className='font-medium'>Measure Docker volume sizes</strong> in{' '}
+              <ResourceLink href='/platform/scheduler'>Maintenance tasks</ResourceLink>.
+            </>
+          }
+          actions={
+            <Button
+              type='button'
+              variant='outline'
+              disabled={measureBusy}
+              onClick={() => void measureSizes()}
+            >
+              Measure sizes
+            </Button>
+          }
+        />
       ) : null}
       {hasUnavailableVolumeSizes(grid.items) ? (
         <Notice
@@ -181,7 +221,7 @@ export const RuntimeVolumesSection = ({
               title: volume.name,
               detail: volume.applicationName ?? volume.driver,
               keywords: [volume.profile, ...volume.containers.map(container => container.name)].join(' '),
-              href: volumeDeviceHref(volume)
+              href: volumeHref(volume.name)
             })),
           onChange: setSearch,
           onSubmit: onSearch
@@ -199,19 +239,37 @@ export const RuntimeVolumesSection = ({
           active: activeFilters,
           onReset: resetFilters
         }}
+        selection={{
+          count: selectedNames.length,
+          actions: (
+            <Button
+              type='button'
+              variant='ghost'
+              disabled={measureBusy}
+              onClick={() => void measureSizes(selectedNames)}
+            >
+              <IconRuler2 className='size-4' />
+              Measure selected
+            </Button>
+          )
+        }}
         updating={isNavigating}
         actions={
           <>
             <Button
               type='button'
               variant='ghost'
-              disabled={refreshBusy}
-              aria-busy={refreshBusy || undefined}
-              title={progress ? 'Sizes are being measured' : 'Measure every volume again'}
-              onClick={() => void refreshSizes()}
+              disabled={measureBusy}
+              aria-busy={measureBusy || undefined}
+              title={progress ? 'Sizes are being measured' : 'Measure the size of every volume'}
+              onClick={() => void measureSizes()}
             >
-              <IconRefresh className={cn('size-4', refreshBusy && 'motion-safe:animate-spin')} />
-              Refresh sizes
+              {measureBusy ? (
+                <IconLoader2 className='size-4 motion-safe:animate-spin' />
+              ) : (
+                <IconRuler2 className='size-4' />
+              )}
+              Measure sizes
             </Button>
             <PlatformResourceScopeFilter
               value={ownership}
@@ -234,10 +292,31 @@ export const RuntimeVolumesSection = ({
               onShowAll={() => pushGridParams({ ownership: 'all' })}
             />
           }
+          selection={{
+            selectAllLimit: 1000,
+            selectedIds,
+            onSelectedIdsChange: setSelectedIds
+          }}
           rowContextMenu={row => {
             const deviceHref = volumeDeviceHref(row.original)
+            const hasBulkSelection = selectedIds.has(row.original.name) && selectedNames.length > 1
             return (
               <>
+                {hasBulkSelection ? (
+                  <ContextMenuItem
+                    disabled={measureBusy}
+                    onSelect={() => void measureSizes(selectedNames)}
+                  >
+                    <IconRuler2 className='size-4' />
+                    Measure selected ({selectedNames.length})
+                  </ContextMenuItem>
+                ) : null}
+                <ContextMenuItem asChild>
+                  <Link href={volumeHref(row.original.name)}>
+                    <IconEye className='size-4' />
+                    Details
+                  </Link>
+                </ContextMenuItem>
                 {deviceHref ? (
                   <ContextMenuItem asChild>
                     <Link href={deviceHref}>
@@ -247,11 +326,11 @@ export const RuntimeVolumesSection = ({
                   </ContextMenuItem>
                 ) : null}
                 <ContextMenuItem
-                  disabled={refreshBusy}
-                  onSelect={() => void refreshSizes()}
+                  disabled={measureBusy}
+                  onSelect={() => void measureSizes([row.original.name])}
                 >
-                  <IconRefresh className='size-4' />
-                  Refresh all sizes
+                  <IconRuler2 className='size-4' />
+                  Measure size
                 </ContextMenuItem>
               </>
             )
