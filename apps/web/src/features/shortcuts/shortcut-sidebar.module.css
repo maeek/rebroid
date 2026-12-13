@@ -77,7 +77,8 @@
     flex: none;
     align-items: center;
     justify-content: space-between;
-    min-block-size: var(--page-header-control-size);
+    /* The row matches the page header's, so the toggle centres level with the toolbar on touch screens too. */
+    min-block-size: calc(var(--page-header-control-size) + 2 * var(--page-header-top-inset));
     padding-block: var(--page-header-top-inset);
     padding-inline: 1.25rem 0.75rem;
   }

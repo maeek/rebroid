@@ -357,7 +357,7 @@ test('removing a text filter restores the services list', async ({ page }) => {
 })
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-  test(`inventory toolbar reveals only on selection mode changes (${reducedMotion})`, async ({ page }) => {
+  test(`inventory toolbar reveals only on selection mode changes (${reducedMotion})`, async ({ page, isMobile }) => {
     await page.emulateMedia({ reducedMotion })
     await page.goto('/skeleton-contract-test?editor=scheduler')
     const toolbar = page.locator('[data-slot="data-grid-toolbar"]')
@@ -370,12 +370,20 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await first.check()
     const bulk = page.getByRole('group', { name: 'Selection actions' })
     await expect(bulk).toContainText('1 selected')
-    await expect(bulk).toHaveCSS('animation-duration', reducedMotion === 'reduce' ? '0s' : '0.18s')
+    // On phones the bar takes over the navigation and only its content slides in.
+    const entering = isMobile ? bulk.locator(':scope > *').first() : bulk
+    let duration = isMobile ? '0.26s' : '0.18s'
+    if (reducedMotion === 'reduce') duration = '0s'
+    await expect(entering).toHaveCSS('animation-duration', duration)
     await expect(toolbar.getByRole('button', { name: /^Filters/ })).toBeVisible()
-    await bulk.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)))
+    await bulk.evaluate(node => Promise.all(node.getAnimations({ subtree: true }).map(animation => animation.finished)))
     await second.check()
     await expect(bulk).toContainText('2 selected')
-    expect(await bulk.evaluate(node => node.getAnimations().length)).toBe(0)
+    expect(
+      await bulk.evaluate(
+        node => node.getAnimations({ subtree: true }).filter(animation => animation instanceof CSSAnimation).length
+      )
+    ).toBe(0)
     await first.uncheck()
     await second.uncheck()
     await expect(bulk).not.toContainText('selected')
@@ -588,6 +596,15 @@ test('both sidebar toggles share the toolbar height and panel insets', async ({ 
   const search = page.getByRole('button', { name: /^Filters?( |$)/ }).first()
   await expect(search).toBeVisible()
   const tool = (await search.boundingBox())!
+  // Touch screens give header rows a taller hit target; buttons sit centred in it.
+  const row = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('div'))
+    probe.style.height = 'var(--page-header-control-size)'
+    const height = probe.getBoundingClientRect().height
+    probe.remove()
+    return height
+  })
+  const rowInset = (Math.max(row, tool.height) - tool.height) / 2
   for (const [region, toggle] of [
     ['Primary navigation', /^(Collapse|Expand) sidebar$/],
     ['My shortcuts', /^(Hide|Show) shortcuts$/]
@@ -599,7 +616,7 @@ test('both sidebar toggles share the toolbar height and panel insets', async ({ 
       await expect(button).toHaveAttribute('aria-expanded', String(expanded))
       const box = (await button.boundingBox())!
       const rail = (await panel.boundingBox())!
-      expect(box.y - rail.y).toBe(8)
+      expect(box.y - rail.y, `${region} toggle inset`).toBe(8 + rowInset)
       expect(box.y).toBe(tool.y)
       expect(box.width).toBe(tool.height)
       expect(box.height).toBe(tool.height)

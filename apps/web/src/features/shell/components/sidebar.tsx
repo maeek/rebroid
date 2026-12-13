@@ -86,7 +86,7 @@ export default function Sidebar({
               variant='ghost'
               size='icon-header'
               className={cn(
-                'absolute top-(--page-header-top-inset) right-[13px] transition-[translate,background-color,color,opacity] ease-out [transition-duration:var(--shell-sidebar-duration),150ms,150ms,120ms] motion-reduce:transition-none',
+                'absolute top-[calc(var(--page-header-top-inset)+(var(--page-header-control-size)-var(--page-header-control-visual-size))/2)] right-[13px] transition-[translate,background-color,color,opacity] ease-out [transition-duration:var(--shell-sidebar-duration),150ms,150ms,120ms] motion-reduce:transition-none',
                 collapsed &&
                   'translate-x-[35px] text-foreground-muted group-hover/sidebar:opacity-100 focus-visible:opacity-100 touch:translate-x-[37px] [@media(hover:hover)_and_(pointer:fine)]:opacity-0'
               )}

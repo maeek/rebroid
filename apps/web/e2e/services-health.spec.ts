@@ -237,7 +237,9 @@ test('services show complete observed health and matching loading geometry', asy
     expect(await page.getByRole('columnheader').allTextContents()).toEqual(columns)
     await expect(page.getByRole('table').getByRole('row')).toHaveCount(6)
     await expect(page.getByRole('row', { name: 'View details for Firewall agent' })).toContainText('Offline')
-    await expect(page.getByRole('link', { name: 'Docker', exact: true })).toHaveAttribute('href', '/runtime/docker')
+    await expect(
+      page.getByRole('row', { name: 'View details for Docker' }).getByRole('link', { name: 'Docker', exact: true })
+    ).toHaveAttribute('href', '/runtime/docker')
     await expect(page.getByRole('link', { name: 'Orchestrator', exact: true })).toHaveAttribute(
       'href',
       '/platform/services?service=orchestrator'

@@ -166,30 +166,35 @@ test('real create form starts with name and uses a normal page header', async ({
   await page.screenshot({ path: test.info().outputPath('rebroid-create-scrolled.png') })
 })
 
-test('create app keeps its action in the phone summary bar in ready and loading states', async ({ page, isMobile }) => {
+test('create app gives the phone bar to navigation until the form is edited, then keeps its action there', async ({
+  page,
+  isMobile
+}) => {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 900 })
-    const layouts = []
-    for (const loading of [false, true]) {
+    for (const loading of [true, false]) {
       await page.goto(`/skeleton-contract-test?editor=app${loading ? '-loading' : ''}`)
       const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
       await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText(inventoryLabels.create)
       const submit = page.locator('button[type="submit"]')
       await expect(submit).toHaveCount(1)
-      const action = (await submit.boundingBox())!
-      expect(action.y + action.height).toBeLessThanOrEqual(900)
-      expect(action.y).toBeGreaterThan(900 / 2)
-      expect(action.x + action.width).toBeLessThanOrEqual(width - 16)
-      expect(action.height).toBeGreaterThanOrEqual(isMobile ? 44 : 32)
-      expect(await submit.evaluate(button => (button as HTMLButtonElement).form instanceof HTMLFormElement)).toBe(true)
-      await expect(submit).toBeDisabled()
-      if (!loading) {
-        await page.getByRole('textbox', { name: /Name/ }).fill('Tablet')
-        await expect(submit).toBeEnabled()
-      }
-      layouts.push(action)
+      // A blank form leaves the bottom of the screen to the mobile navigation.
+      await expect(submit).toBeHidden()
     }
-    expect(layouts[1]).toEqual(layouts[0])
+    await page.getByRole('textbox', { name: /Name/ }).fill('Tablet')
+    const submit = page.locator('button[type="submit"]')
+    await expect(submit).toBeVisible()
+    await expect(submit).toBeEnabled()
+    // The bar's content slides in over the navigation; measure where it settles.
+    await page
+      .getByRole('complementary', { name: 'New device summary' })
+      .evaluate(node => Promise.all(node.getAnimations({ subtree: true }).map(animation => animation.finished)))
+    const action = (await submit.boundingBox())!
+    expect(action.y + action.height).toBeLessThanOrEqual(900)
+    expect(action.y).toBeGreaterThan(900 / 2)
+    expect(action.x + action.width).toBeLessThanOrEqual(width - 16)
+    expect(action.height).toBeGreaterThanOrEqual(isMobile ? 44 : 32)
+    expect(await submit.evaluate(button => (button as HTMLButtonElement).form instanceof HTMLFormElement)).toBe(true)
   }
 })
 

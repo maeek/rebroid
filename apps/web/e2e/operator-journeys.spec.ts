@@ -705,7 +705,7 @@ test('services hides disabled entries and Features groups its switches by area',
     await expect(platform.getByRole('switch', { name: 'Enable Firewall enforcement' })).toBeEnabled()
     const automation = page.getByRole('region', { name: 'Automation', exact: true })
     await expect(automation).toContainText('OCR perception')
-    await expect(automation).toContainText('Not supported by this deployment.')
+    await expect(automation).toContainText('Its service is not installed in this deployment.')
     await expect(page.getByRole('switch', { name: /OCR perception/ })).toHaveCount(0)
     await expect(platform.getByRole('link', { name: 'Open image builder' })).toHaveAttribute(
       'href',
@@ -931,7 +931,7 @@ test('external devices use the device workspace and request only the visible ver
   let requests = 0
   await page.context().addCookies([{ name: viewerPlacementCookie, value: 'right', url: 'http://127.0.0.1:3001' }])
   await page.route('**/api/bff/devices/external/' + id, async route => {
-    expect(route.request().postDataJSON()).toEqual({ action: 'viewer', attachmentId })
+    expect(route.request().postDataJSON()).toEqual({ action: 'viewer', attachmentId, display: 'phone' })
     requests++
     await route.fulfill({
       json: {
@@ -981,7 +981,9 @@ test('external devices use the device workspace and request only the visible ver
         const bounds = await pane.locator('iframe').boundingBox()
         return bounds && Math.abs(bounds.height - (bounds.width * height) / width)
       })
-      .toBeLessThan(1)
+      // The viewer rounds both sides to whole pixels, so a tall stream's height can be off by half a pixel plus the
+      // ratio times half a pixel of width.
+      .toBeLessThanOrEqual((1 + height / width) / 2)
   }
   if (!isMobile) {
     const screenBounds = await pane.locator('iframe').boundingBox()
