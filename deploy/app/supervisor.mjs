@@ -1,7 +1,8 @@
 // Runs the orchestrator, the web console and the edge (nginx) in one
 // container. Starts them in order, each once the one before is healthy, so web
 // finds the secrets the orchestrator writes and nginx finds web's certificate.
-// Stop signals go to all of them. When any of them exits, the others are
+// Stop signals go to all of them; a role still running a minute later is
+// killed. When any of them exits, the others are
 // stopped and the container exits, so the engine restarts all three together.
 //
 // A restore scheduled from the console leaves a marker in the backups
@@ -35,6 +36,9 @@ process.env.ORCHESTRATOR_BIND_HOST ||= '127.0.0.1';
 process.env.DISPLAY_SIDECAR_AUTO_START ||= 'false';
 process.env.REBROID_SUPERVISOR_PID = String(process.pid);
 
+// How long a role gets to exit after SIGTERM before it is killed.
+const stopGraceMs = Number(process.env.REBROID_STOP_GRACE_MS) || 60_000;
+
 const children = new Map();
 let exitWaiters = [];
 let stopping = false;
@@ -46,11 +50,23 @@ const allExited = () =>
     ? Promise.resolve()
     : new Promise((resolve) => exitWaiters.push(resolve));
 
-const stop = async (signal = 'SIGTERM') => {
+/** Sends SIGTERM to every child, then SIGKILL to those still running after the grace period. */
+const stopChildren = async () => {
+  for (const child of children.values()) child.kill('SIGTERM');
+  const grace = setTimeout(() => {
+    for (const [name, child] of children) {
+      console.error(`rebroid: ${name} did not stop within ${stopGraceMs} ms; killing it.`);
+      child.kill('SIGKILL');
+    }
+  }, stopGraceMs);
+  await allExited();
+  clearTimeout(grace);
+};
+
+const stop = async () => {
   if (stopping) return;
   stopping = true;
-  for (const child of children.values()) child.kill(signal);
-  await allExited();
+  await stopChildren();
   process.exit(exitCode);
 };
 
@@ -112,13 +128,12 @@ const restart = async () => {
   if (stopping || restarting) return;
   restarting = true;
   console.error('rebroid: restart requested; stopping every role.');
-  for (const child of children.values()) child.kill('SIGTERM');
-  await allExited();
+  await stopChildren();
   await sequence;
   restarting = false;
   if (!stopping) sequence = startSequence();
 };
 
-process.on('SIGTERM', () => void stop('SIGTERM'));
-process.on('SIGINT', () => void stop('SIGTERM'));
+process.on('SIGTERM', () => void stop());
+process.on('SIGINT', () => void stop());
 process.on('SIGUSR2', () => void restart());

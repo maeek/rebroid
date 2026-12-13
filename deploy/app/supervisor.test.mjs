@@ -25,7 +25,11 @@ if (command === 'restore') {
   rmSync(join(process.env.BACKUPS_DIR, 'restore-journal.json'), { force: true });
   process.exit(Number(process.env.FAKE_RESTORE_EXIT || 0));
 }
-process.on('SIGTERM', () => { log('stopped ' + command); process.exit(0); });
+process.on('SIGTERM', () => {
+  if (process.env.FAKE_IGNORE_TERM_ROLE === command) { log('ignored SIGTERM ' + command); return; }
+  log('stopped ' + command);
+  process.exit(0);
+});
 if (process.env.FAKE_EXIT_ROLE === command) setTimeout(() => process.exit(3), 200);
 setInterval(() => {}, 1000);
 `;
@@ -159,6 +163,27 @@ test('restarts every role in place on SIGUSR2, applying a restore scheduled mean
     'web',
     'edge',
   ]);
+  assert.equal(child.exitCode, null);
+});
+
+test('kills a role that ignores SIGTERM after the grace period when restarting', async () => {
+  startSupervisor({
+    FAKE_IGNORE_TERM_ROLE: 'web',
+    REBROID_STOP_GRACE_MS: '300',
+  });
+  await waitFor((calls) => calls.includes('edge'));
+
+  child.kill('SIGUSR2');
+
+  const current = await waitFor(
+    (calls) => calls.filter((call) => call === 'edge').length === 2,
+  );
+  const restart = current.slice(3);
+  assert.deepEqual(
+    restart.slice(0, 3).sort(),
+    ['ignored SIGTERM web', 'stopped edge', 'stopped orchestrator'],
+  );
+  assert.deepEqual(restart.slice(3), ['orchestrator', 'web', 'edge']);
   assert.equal(child.exitCode, null);
 });
 
