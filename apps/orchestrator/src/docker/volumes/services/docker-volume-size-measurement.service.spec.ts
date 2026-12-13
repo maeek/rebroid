@@ -3,7 +3,12 @@ import type Dockerode from 'dockerode';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { DockerHelperImageService } from './docker-helper-image.service';
-import { DockerVolumeSizeMeasurementService } from './docker-volume-size-measurement.service';
+import {
+  DockerVolumeSizeMeasurementService,
+  VolumeSizeHelperUnresponsiveError,
+  helperRunTimeoutMs,
+  helperStartTimeoutMs,
+} from './docker-volume-size-measurement.service';
 
 const notFound = Object.assign(new Error('no such container'), {
   statusCode: 404,
@@ -51,8 +56,12 @@ function fixture({ selfImage }: { selfImage: string | null }) {
     .mockReturnValue(existingVolume as never);
 
   const helper = {
-    start: jest.fn(() => Promise.resolve()),
-    wait: jest.fn(() => Promise.resolve({ StatusCode: 1 })),
+    start: jest.fn<Promise<void>, [unknown?]>(() => Promise.resolve()),
+    wait: jest.fn<
+      Promise<{ StatusCode: number }>,
+      [{ abortSignal?: AbortSignal }?]
+    >(() => Promise.resolve({ StatusCode: 1 })),
+    kill: jest.fn<Promise<void>, [unknown?]>(() => Promise.resolve()),
     logs: jest.fn(),
     remove: jest.fn(() => Promise.resolve()),
   };
@@ -97,8 +106,13 @@ describe('DockerVolumeSizeMeasurementService', () => {
 
     expect(result).toEqual({
       helperAvailable: true,
-      sizes: new Map(
-        names.slice(0, 8).map((name, index) => [name, (index + 1) * 1024]),
+      results: new Map(
+        names
+          .slice(0, 8)
+          .map((name, index) => [
+            name,
+            { status: 'measured', bytes: (index + 1) * 1024 },
+          ]),
       ),
     });
     expect(dial).not.toHaveBeenCalled();
@@ -162,19 +176,147 @@ describe('DockerVolumeSizeMeasurementService', () => {
     exit();
     await expect(measuring).resolves.toEqual({
       helperAvailable: true,
-      sizes: new Map([['volume', 4096]]),
+      results: new Map([['volume', { status: 'measured', bytes: 4096 }]]),
     });
   });
 
-  it('removes a failed helper and reports no sizes for its volumes', async () => {
+  it('removes a failed helper and reports its volumes as failed with the reason', async () => {
     const { service, helper } = fixture({ selfImage: 'sha256:app' });
     helper.wait.mockRejectedValue(new Error('wait failed'));
 
     await expect(service.measure(['sized', 'opaque'])).resolves.toEqual({
       helperAvailable: true,
-      sizes: new Map(),
+      results: new Map([
+        [
+          'sized',
+          { status: 'failed', reason: 'The size helper failed: wait failed' },
+        ],
+        [
+          'opaque',
+          { status: 'failed', reason: 'The size helper failed: wait failed' },
+        ],
+      ]),
     });
     expect(helper.remove).toHaveBeenCalled();
+  });
+
+  it('measures the other volumes when Docker cannot mount one of them', async () => {
+    const { service, helper, createContainer } = fixture({
+      selfImage: 'sha256:app',
+    });
+    const mountError = Object.assign(
+      new Error(
+        "(HTTP code 500) server error - error while mounting volume '/var/lib/docker/volumes/immich_app-data/_data': failed to mount local volume: mount /home/me/immich/app-data:/var/lib/docker/volumes/immich_app-data/_data, flags: 0x1000: no such file or directory",
+      ),
+      { statusCode: 500 },
+    );
+    const mounted = (call: number) =>
+      (
+        createContainer.mock.calls[call][0] as Dockerode.ContainerCreateOptions
+      ).HostConfig?.Mounts?.map(({ Source }) => Source);
+    helper.start.mockImplementation(() => {
+      const sources = mounted(createContainer.mock.calls.length - 1) ?? [];
+      return sources.includes('immich_app-data')
+        ? Promise.reject(mountError)
+        : Promise.resolve();
+    });
+    helper.logs.mockResolvedValue(Buffer.from('4\t/v/0\r\n'));
+
+    const result = await service.measure(['photos', 'immich_app-data', 'db']);
+
+    expect(result).toEqual({
+      helperAvailable: true,
+      results: new Map([
+        ['photos', { status: 'measured', bytes: 4096 }],
+        [
+          'immich_app-data',
+          {
+            status: 'failed',
+            reason: expect.stringMatching(
+              /^Docker could not mount this volume: error while mounting volume .*no such file or directory$/,
+            ),
+          },
+        ],
+        ['db', { status: 'measured', bytes: 4096 }],
+      ]),
+    });
+    expect(mounted(0)).toEqual(['photos', 'immich_app-data', 'db']);
+    expect(createContainer).toHaveBeenCalledTimes(4);
+    // Every helper Docker created is removed, including the ones that failed to start.
+    expect(helper.remove).toHaveBeenCalledTimes(4);
+  });
+
+  it('keeps the sizes du finished when a run takes too long, and fails only the volume it was reading', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    try {
+      const { service, helper } = fixture({ selfImage: 'sha256:app' });
+      helper.wait.mockImplementation(
+        (options) =>
+          new Promise((_, reject) =>
+            options?.abortSignal?.addEventListener('abort', () =>
+              reject(new Error('aborted')),
+            ),
+          ),
+      );
+      helper.logs.mockResolvedValue(Buffer.from('8\t/v/0\r\n'));
+
+      const measuring = service.measure(['small', 'huge', 'later']);
+      await jest.advanceTimersByTimeAsync(helperRunTimeoutMs);
+
+      await expect(measuring).resolves.toEqual({
+        helperAvailable: true,
+        results: new Map([
+          ['small', { status: 'measured', bytes: 8192 }],
+          [
+            'huge',
+            {
+              status: 'failed',
+              reason: expect.stringContaining(
+                'Measuring took longer than 10 minutes',
+              ),
+            },
+          ],
+        ]),
+      });
+      expect(helper.kill).toHaveBeenCalled();
+      expect(helper.remove).toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('gives up when Docker does not start the helper in time, without holding the volumes', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    try {
+      const { service, engine } = fixture({ selfImage: 'sha256:app' });
+      // A host-wide change that never finishes holds the whole Docker queue.
+      void engine.mutate(() => new Promise(() => undefined), 'Stuck change');
+
+      const measuring = service.measure(['data']);
+      const outcome = measuring.catch((error: unknown) => error);
+      await jest.advanceTimersByTimeAsync(helperStartTimeoutMs);
+
+      await expect(outcome).resolves.toBeInstanceOf(
+        VolumeSizeHelperUnresponsiveError,
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('reports volumes removed before the helper started as missing', async () => {
+    const { service, engine, createContainer } = fixture({
+      selfImage: 'sha256:app',
+    });
+    jest.spyOn(engine.docker, 'getVolume').mockReturnValue({
+      inspect: jest.fn(() => Promise.reject(notFound)),
+    } as never);
+
+    await expect(service.measure(['gone'])).resolves.toEqual({
+      helperAvailable: true,
+      results: new Map([['gone', { status: 'missing' }]]),
+    });
+    expect(createContainer).not.toHaveBeenCalled();
   });
 
   it('removes helpers an interrupted run left behind before mounting volumes again', async () => {
@@ -211,35 +353,5 @@ describe('DockerVolumeSizeMeasurementService', () => {
       helperAvailable: false,
     });
     expect(createContainer).not.toHaveBeenCalled();
-  });
-
-  it('lists the volumes each container mounts read-write and whether it runs', async () => {
-    const { service, listContainers } = fixture({ selfImage: 'sha256:app' });
-    listContainers.mockResolvedValue([
-      {
-        Id: 'device',
-        State: 'running',
-        Mounts: [
-          { Type: 'volume', Name: 'data', RW: true },
-          { Type: 'bind', Source: '/host', RW: true },
-          { Type: 'volume', Name: 'shared', RW: false },
-        ],
-      },
-      {
-        Id: 'helper',
-        State: 'running',
-        Mounts: [{ Type: 'volume', Name: 'data', RW: false }],
-      },
-      {
-        Id: 'stopped',
-        State: 'exited',
-        Mounts: [{ Type: 'volume', Name: 'old', RW: true }],
-      },
-    ] as never);
-
-    await expect(service.listVolumeWriters()).resolves.toEqual([
-      { id: 'device', running: true, volumes: ['data'] },
-      { id: 'stopped', running: false, volumes: ['old'] },
-    ]);
   });
 });

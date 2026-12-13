@@ -253,6 +253,7 @@ async function setup(
         bytes: volumeName === signalVolume ? 5_000 : null,
         measuredAt: null,
         state: 'measured' as const,
+        failure: null,
       })),
   };
   const service = new RestorePreflightService(

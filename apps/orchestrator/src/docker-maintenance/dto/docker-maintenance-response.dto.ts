@@ -13,7 +13,7 @@ import type { VolumeSizeState } from '../../docker/docker.types';
 const volumeSizeStates = [
   'measured',
   'measuring',
-  'stale',
+  'failed',
   'unavailable',
   'unknown',
 ] as const satisfies readonly VolumeSizeState[];
@@ -228,6 +228,16 @@ export class DockerPlatformNetworkDto {
   gateways!: string[];
 }
 
+class DockerVolumeSizeFailureDto {
+  @ApiProperty({
+    description: 'Why the size helper could not measure the volume.',
+  })
+  reason!: string;
+
+  @ApiProperty()
+  failedAt!: string;
+}
+
 export class DockerVolumeSizeEstimateDto {
   @ApiProperty()
   volumeName!: string;
@@ -245,9 +255,12 @@ export class DockerVolumeSizeEstimateDto {
   @ApiProperty({
     enum: volumeSizeStates,
     description:
-      'measured: current; measuring: queued or in progress, keeping any older size; stale: may have changed since it was measured (in use by a running container, or older than the cache lifetime); unavailable: needs measuring but no volume helper image is available (the orchestrator runs outside a container and BACKUP_HELPER_IMAGE is unset), keeping any older size; unknown: never measured.',
+      'Sizes are measured only on request or by a scheduled maintenance task. measured: measured at measuredAt; measuring: waiting for or in the running measurement, keeping any older size; failed: the last attempt failed (see failure), keeping any older size; unavailable: never measured, and no volume helper image is available (the orchestrator runs outside a container and BACKUP_HELPER_IMAGE is unset); unknown: never measured.',
   })
   state!: VolumeSizeState;
+
+  @ApiProperty({ type: DockerVolumeSizeFailureDto, nullable: true })
+  failure!: DockerVolumeSizeFailureDto | null;
 }
 
 class DockerPlatformVolumeContainerDto {
@@ -296,6 +309,23 @@ export class DockerPlatformVolumeDto {
 export class DockerVolumeSizeRefreshResponseDto {
   @ApiProperty({ enum: [true] })
   queued!: true;
+
+  @ApiProperty({
+    description:
+      'Existing volumes added to the measurement; volumes that no longer exist are left out.',
+  })
+  volumeCount!: number;
+}
+
+export class DockerPlatformVolumeDetailsDto {
+  @ApiProperty({ type: DockerPlatformVolumeDto })
+  volume!: DockerPlatformVolumeDto;
+
+  @ApiProperty({ type: 'object', additionalProperties: true })
+  inspect!: Record<string, unknown>;
+
+  @ApiProperty({ type: [DockerPlatformContainerDto] })
+  relatedContainers!: DockerPlatformContainerDto[];
 }
 
 export class DockerPlatformContainerDetailsDto {

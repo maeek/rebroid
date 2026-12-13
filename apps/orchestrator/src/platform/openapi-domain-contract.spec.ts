@@ -59,6 +59,9 @@ describe('orchestrator OpenAPI domain contract', () => {
     expect(
       document.paths['/api/v1/platform/docker/volumes/sizes/refresh']?.post,
     ).toBeDefined();
+    expect(
+      document.paths['/api/v1/platform/docker/volumes/{name}']?.get,
+    ).toBeDefined();
     expect(document.paths['/api/v1/platform/docker/images/{id}']).toBeDefined();
     expect(
       document.paths['/api/v1/platform/display-sidecar/health'],

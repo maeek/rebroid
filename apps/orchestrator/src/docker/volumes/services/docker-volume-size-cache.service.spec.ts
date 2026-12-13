@@ -1,29 +1,32 @@
+import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { DataSource } from 'typeorm';
 import { DockerVolumeSize } from '../entities/docker-volume-size.entity';
 import { DockerVolumeSizeCacheService } from './docker-volume-size-cache.service';
-import type { DockerContainerLifecycleEvent } from '../../inventory/docker-inventory-events';
-import type {
-  VolumeSizeMeasurement,
-  VolumeWriter,
+import {
+  VolumeSizeHelperUnresponsiveError,
+  type VolumeSizeMeasurement,
+  type VolumeSizeResult,
 } from './docker-volume-size-measurement.service';
 
-const minute = 60_000;
-const hour = 60 * minute;
-const day = 24 * hour;
+const hour = 60 * 60_000;
 const now = new Date('2026-12-13T12:00:00.000Z');
 
 type Measure = (
   volumeNames: readonly string[],
 ) => Promise<VolumeSizeMeasurement>;
-type Volume = { name: string; createdAt?: string | null };
 
 const measured = (names: readonly string[], bytes = 1_000) =>
   Promise.resolve<VolumeSizeMeasurement>({
     helperAvailable: true,
-    sizes: new Map(names.map((name) => [name, bytes])),
+    results: new Map(
+      names.map((name): [string, VolumeSizeResult] => [
+        name,
+        { status: 'measured', bytes },
+      ]),
+    ),
   });
 
-async function fixture(volumes: Volume[]) {
+async function open(volumes: string[]) {
   const db = await new DataSource({
     type: 'better-sqlite3',
     database: ':memory:',
@@ -31,62 +34,41 @@ async function fixture(volumes: Volume[]) {
     synchronize: true,
   }).initialize();
   const repository = db.getRepository(DockerVolumeSize);
-  const listeners = new Set<(event: DockerContainerLifecycleEvent) => void>();
   const inventory = {
     listVolumes: jest.fn(() =>
-      Promise.resolve(
-        volumes.map(({ name, createdAt = null }) => ({ name, createdAt })),
-      ),
-    ),
-    onContainerLifecycle: jest.fn(
-      (listener: (event: DockerContainerLifecycleEvent) => void) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      },
+      Promise.resolve(volumes.map((name) => ({ name, createdAt: null }))),
     ),
   };
-  const writers: VolumeWriter[] = [];
   const measure = jest.fn<ReturnType<Measure>, Parameters<Measure>>((names) =>
     measured(names),
   );
-  const measurement = {
-    measure,
-    listVolumeWriters: jest.fn(() => Promise.resolve([...writers])),
-  };
-  const emit = (event: DockerContainerLifecycleEvent) => {
-    for (const listener of listeners) listener(event);
-  };
-  const create = () =>
-    new DockerVolumeSizeCacheService(
+  const helperAvailable = jest.fn(() => Promise.resolve(true));
+  const services: DockerVolumeSizeCacheService[] = [];
+  const create = () => {
+    const service = new DockerVolumeSizeCacheService(
       repository,
       inventory as never,
-      measurement as never,
+      { measure, helperAvailable } as never,
     );
-  return { db, repository, measure, measurement, writers, emit, create };
+    services.push(service);
+    return service;
+  };
+  const close = async () => {
+    for (const service of services) service.onModuleDestroy();
+    await db.destroy();
+  };
+  return { repository, measure, helperAvailable, create, close };
 }
 
-const seed = (
-  repository: Awaited<ReturnType<typeof fixture>>['repository'],
-  volumeName: string,
-  sizeBytes: number,
-  ageMs: number,
-) =>
-  repository.save({
-    volumeName,
-    sizeBytes,
-    measuredAt: new Date(now.getTime() - ageMs),
-  });
-
-/** Lets queued timers, the measurement and its SQLite writes settle. */
-const settle = async (ms = 0) => {
-  await jest.advanceTimersByTimeAsync(ms);
-  for (let turn = 0; turn < 20; turn += 1) {
+/** Lets the measurement and its SQLite writes settle. */
+const settle = async () => {
+  for (let turn = 0; turn < 30; turn += 1) {
     await new Promise((resolve) => setImmediate(resolve));
   }
 };
 
 describe('DockerVolumeSizeCacheService', () => {
-  let cleanup: (() => Promise<void>) | undefined;
+  let close: (() => Promise<void>) | undefined;
 
   beforeEach(() => {
     jest.useFakeTimers({
@@ -97,380 +79,285 @@ describe('DockerVolumeSizeCacheService', () => {
 
   afterEach(async () => {
     jest.useRealTimers();
-    await cleanup?.();
-    cleanup = undefined;
+    await close?.();
+    close = undefined;
   });
 
-  const open = async (volumes: Array<string | Volume>) => {
-    const context = await fixture(
-      volumes.map((volume) =>
-        typeof volume === 'string' ? { name: volume } : volume,
-      ),
-    );
-    const services: DockerVolumeSizeCacheService[] = [];
-    const create = () => {
-      const service = context.create();
-      services.push(service);
-      return service;
-    };
-    cleanup = async () => {
-      for (const service of services) service.onModuleDestroy();
-      await context.db.destroy();
-    };
-    return { ...context, create };
+  const fixture = async (volumes: string[]) => {
+    const context = await open(volumes);
+    close = context.close;
+    return context;
   };
 
-  it('answers from the cache at once and measures only volumes without a size, not idle ones that are hours old', async () => {
-    const { repository, measure, create } = await open(['idle', 'missing']);
-    await seed(repository, 'idle', 2_048, 5 * hour);
-    const service = create();
-
-    await expect(
-      service.getCachedVolumeSizes(['idle', 'missing']),
-    ).resolves.toEqual([
-      {
-        volumeName: 'idle',
-        bytes: 2_048,
-        measuredAt: new Date(now.getTime() - 5 * hour).toISOString(),
-        state: 'measured',
-      },
-      {
-        volumeName: 'missing',
-        bytes: null,
-        measuredAt: null,
-        state: 'measuring',
-      },
-    ]);
-    expect(measure).not.toHaveBeenCalled();
-
-    await settle();
-
-    expect(measure).toHaveBeenCalledTimes(1);
-    expect(measure).toHaveBeenCalledWith(['missing']);
-    await expect(
-      service.getCachedVolumeSizes(['idle', 'missing']),
-    ).resolves.toEqual([
-      expect.objectContaining({ bytes: 2_048, state: 'measured' }),
-      {
-        volumeName: 'missing',
-        bytes: 1_000,
-        measuredAt: now.toISOString(),
-        state: 'measured',
-      },
-    ]);
-    await settle(day);
-    expect(measure).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps the size of a volume a running device writes as stale, and measures it after the device stops', async () => {
-    const { repository, measure, writers, emit, create } = await open(['data']);
-    await seed(repository, 'data', 10, day);
-    writers.push({ id: 'device', running: true, volumes: ['data'] });
-    const service = create();
-    service.onApplicationBootstrap();
-
-    await settle(30_001);
-    expect(measure).not.toHaveBeenCalled();
-    await expect(service.getCachedVolumeSizes(['data'])).resolves.toEqual([
-      expect.objectContaining({ bytes: 10, state: 'stale' }),
-    ]);
-    await settle(hour);
-    expect(measure).not.toHaveBeenCalled();
-
-    writers[0] = { id: 'device', running: false, volumes: ['data'] };
-    emit({ id: 'device', action: 'die', labels: {} });
-    await settle(30_001);
-
-    expect(measure).toHaveBeenCalledWith(['data']);
-    await expect(service.getCachedVolumeSizes(['data'])).resolves.toEqual([
-      expect.objectContaining({ bytes: 1_000, state: 'measured' }),
-    ]);
-  });
-
-  it('measures a device that started and stopped between sweeps from its stop event', async () => {
-    const { repository, measure, writers, emit, create } = await open(['data']);
-    await seed(repository, 'data', 10, day);
-    writers.push({ id: 'device', running: false, volumes: ['data'] });
-    const service = create();
-    service.onApplicationBootstrap();
-    await settle(30_001);
-    expect(measure).not.toHaveBeenCalled();
-
-    emit({ id: 'device', action: 'start', labels: {} });
-    emit({ id: 'device', action: 'die', labels: {} });
-    await settle(30_001);
-    expect(measure).toHaveBeenCalledWith(['data']);
-  });
-
-  it('ignores the size helper starting and stopping', async () => {
-    const { measurement, emit, create } = await open(['data']);
-    const service = create();
-    service.onApplicationBootstrap();
-    await settle(30_001);
-    measurement.listVolumeWriters.mockClear();
-
-    emit({
-      id: 'helper',
-      action: 'die',
-      labels: { 'com.rebroid.component': 'volume-size-worker' },
+  it('never measures on its own: reads answer from the cache and leave unknown sizes unknown', async () => {
+    const { create, measure, repository } = await fixture(['old', 'new']);
+    await repository.save({
+      volumeName: 'old',
+      sizeBytes: 5_000,
+      measuredAt: new Date(now.getTime() - 400 * 24 * hour),
     });
-    await settle(30_001);
-    expect(measurement.listVolumeWriters).not.toHaveBeenCalled();
-  });
-
-  it('measures the first size of a volume even while a device writes it', async () => {
-    const { measure, writers, create } = await open(['data']);
-    writers.push({ id: 'device', running: true, volumes: ['data'] });
     const service = create();
 
-    await service.getCachedVolumeSizes(['data']);
+    await expect(service.getCachedVolumeSizes(['old', 'new'])).resolves.toEqual(
+      [
+        {
+          volumeName: 'old',
+          bytes: 5_000,
+          measuredAt: new Date(now.getTime() - 400 * 24 * hour).toISOString(),
+          state: 'measured',
+          failure: null,
+        },
+        {
+          volumeName: 'new',
+          bytes: null,
+          measuredAt: null,
+          state: 'unknown',
+          failure: null,
+        },
+      ],
+    );
+    await jest.advanceTimersByTimeAsync(30 * 24 * hour);
+    await settle();
+    expect(measure).not.toHaveBeenCalled();
+  });
+
+  it('measures the requested volumes in the background and stores their sizes', async () => {
+    const { create, measure, repository } = await fixture(['a', 'b', 'c']);
+    const service = create();
+
+    await expect(
+      service.requestVolumeSizeMeasurement(['b', 'gone']),
+    ).resolves.toEqual({ queued: true, volumeCount: 1 });
     await settle();
 
-    expect(measure).toHaveBeenCalledWith(['data']);
-    await expect(service.getCachedVolumeSizes(['data'])).resolves.toEqual([
-      expect.objectContaining({ bytes: 1_000, state: 'stale' }),
-    ]);
-    await settle(hour);
     expect(measure).toHaveBeenCalledTimes(1);
+    expect(measure).toHaveBeenCalledWith(['b']);
+    const [b] = await service.getCachedVolumeSizes(['b']);
+    expect(b).toMatchObject({ bytes: 1_000, state: 'measured' });
+    await expect(repository.findOneBy({ volumeName: 'b' })).resolves.toEqual(
+      expect.objectContaining({ sizeBytes: 1_000 }),
+    );
   });
 
-  it('measures an idle size again after a week, and a volume created again since it was measured', async () => {
-    const { repository, measure, create } = await open([
-      'old',
-      'week',
-      {
-        name: 'recreated',
-        createdAt: new Date(now.getTime() - hour).toISOString(),
-      },
-    ]);
-    await seed(repository, 'old', 1, 8 * day);
-    await seed(repository, 'week', 1, 6 * day);
-    await seed(repository, 'recreated', 1, 2 * hour);
-    const service = create();
-    service.onApplicationBootstrap();
-
-    await expect(service.getCachedVolumeSizes(['old'])).resolves.toEqual([
-      expect.objectContaining({ state: 'measuring' }),
-    ]);
-    await settle();
-    expect(measure).toHaveBeenCalledWith(['old', 'recreated']);
-  });
-
-  it('measures bounded batches back to back, oldest first, and reports each batch as it finishes', async () => {
-    const names = Array.from({ length: 10 }, (_, index) => `volume-${index}`);
-    const { repository, measure, create } = await open(names);
-    for (const [index, name] of names.entries()) {
-      await seed(repository, name, 1, 8 * day + index * hour);
-    }
-    let finishSecond: (() => void) | undefined;
-    measure
-      .mockImplementationOnce((batch) => measured(batch))
-      .mockImplementationOnce(
-        (batch) =>
-          new Promise((resolve) => {
-            finishSecond = () => resolve(measured(batch));
-          }),
-      );
-    const service = create();
-
-    await service.getCachedVolumeSizes(names);
-    await settle();
-    expect(measure).toHaveBeenCalledTimes(2);
-    expect(measure.mock.calls[0][0]).toEqual([...names].reverse().slice(0, 8));
-    expect(measure.mock.calls[1][0]).toEqual(['volume-1', 'volume-0']);
-    const sizes = await service.getCachedVolumeSizes(names);
-    expect(sizes.find((size) => size.volumeName === 'volume-9')).toEqual(
-      expect.objectContaining({ bytes: 1_000, state: 'measured' }),
-    );
-    expect(sizes.find((size) => size.volumeName === 'volume-0')).toEqual(
-      expect.objectContaining({ bytes: 1, state: 'measuring' }),
-    );
-
-    finishSecond?.();
-    await settle();
-    await expect(service.getCachedVolumeSizes(names)).resolves.toEqual(
-      names.map(() => expect.objectContaining({ state: 'measured' })),
-    );
-    await settle(hour);
-    expect(measure).toHaveBeenCalledTimes(2);
-  });
-
-  it('stops measuring later batches once the service shuts down', async () => {
-    const names = Array.from({ length: 10 }, (_, index) => `volume-${index}`);
-    const { measure, create } = await open(names);
-    let finishFirst: (() => void) | undefined;
+  it('runs one measurement at a time, in bounded batches, and adds volumes requested meanwhile to it', async () => {
+    const names = Array.from({ length: 10 }, (_, index) => `v${index}`);
+    const { create, measure } = await fixture([...names, 'late']);
+    let release!: () => void;
     measure.mockImplementationOnce(
       (batch) =>
         new Promise((resolve) => {
-          finishFirst = () => resolve(measured(batch));
+          release = () => resolve(measured(batch));
         }),
     );
     const service = create();
 
-    await service.getCachedVolumeSizes(names);
+    await service.requestVolumeSizeMeasurement();
     await settle();
     expect(measure).toHaveBeenCalledTimes(1);
-    service.onModuleDestroy();
-    finishFirst?.();
-    await settle(hour);
-    expect(measure).toHaveBeenCalledTimes(1);
-  });
-
-  it('answers reads from memory once the stored sizes are loaded', async () => {
-    const { repository, create } = await open(['data']);
-    await seed(repository, 'data', 2_048, hour);
-    const service = create();
-    await service.getCachedVolumeSizes(['data']);
-    const find = jest.spyOn(repository, 'find');
-    const findBy = jest.spyOn(repository, 'findBy');
-
-    await expect(service.getCachedVolumeSizes(['data'])).resolves.toEqual([
-      expect.objectContaining({ bytes: 2_048, state: 'measured' }),
-    ]);
-    expect(find).not.toHaveBeenCalled();
-    expect(findBy).not.toHaveBeenCalled();
-  });
-
-  it('keeps sizes across restarts and forgets volumes Docker no longer has', async () => {
-    const { repository, measure, create } = await open(['kept']);
-    await seed(repository, 'kept', 10, 2 * hour);
-    await seed(repository, 'removed', 20, minute);
-    create().requestVolumeSizeRefresh();
-    await settle();
-
-    const restarted = create();
-    await expect(restarted.getCachedVolumeSizes(['kept'])).resolves.toEqual([
-      expect.objectContaining({ bytes: 1_000, state: 'measured' }),
-    ]);
-    await settle();
-    expect(measure).toHaveBeenCalledTimes(1);
-    await expect(repository.findOneBy({ volumeName: 'removed' })).resolves.toBe(
-      null,
-    );
-  });
-
-  it('runs one measurement at a time and starts the next no sooner than a minute later', async () => {
-    const { measure, create } = await open(['data']);
-    let finish: (() => void) | undefined;
-    measure.mockImplementationOnce(
-      (names) =>
-        new Promise((resolve) => {
-          finish = () => resolve(measured(names, 5));
-        }),
-    );
-    const service = create();
-
-    expect(service.requestVolumeSizeRefresh()).toEqual({ queued: true });
-    await settle(1);
-    service.requestVolumeSizeRefresh();
-    service.requestVolumeSizeRefresh();
-    await settle(10_000);
-    expect(measure).toHaveBeenCalledTimes(1);
-    await expect(service.getCachedVolumeSizes(['data'])).resolves.toEqual([
-      expect.objectContaining({ state: 'measuring' }),
+    expect(measure.mock.calls[0][0]).toHaveLength(8);
+    const sizes = await service.getCachedVolumeSizes(['v0', 'v9', 'late']);
+    expect(sizes.map(({ state }) => state)).toEqual([
+      'measuring',
+      'measuring',
+      'measuring',
     ]);
 
-    finish?.();
-    await settle();
-    expect(measure).toHaveBeenCalledTimes(1);
-    await settle(50_000);
-    // The queued refresh measures again even though the size is current.
-    expect(measure).toHaveBeenCalledTimes(2);
-  });
-
-  it('lets an explicit refresh start at once after a sweep found nothing to measure', async () => {
-    const { repository, measure, create } = await open(['data']);
-    await seed(repository, 'data', 1, minute);
-    const service = create();
-    service.onApplicationBootstrap();
-
-    // A zero-delay timer set during a fake tick fires a millisecond later.
-    await settle(30_001);
-    expect(measure).not.toHaveBeenCalled();
-    service.requestVolumeSizeRefresh();
-    await settle();
-    expect(measure).toHaveBeenCalledTimes(1);
-  });
-
-  it('stops retrying automatically when the helper cannot measure, until asked', async () => {
-    const { measure, create } = await open(['opaque']);
-    measure.mockResolvedValue({ helperAvailable: true, sizes: new Map() });
-    const service = create();
-
-    await service.getCachedVolumeSizes(['opaque']);
+    await service.requestVolumeSizeMeasurement(['late', 'v0']);
     await settle();
     expect(measure).toHaveBeenCalledTimes(1);
 
-    await settle(2 * minute);
-    await expect(service.getCachedVolumeSizes(['opaque'])).resolves.toEqual([
-      { volumeName: 'opaque', bytes: null, measuredAt: null, state: 'unknown' },
-    ]);
-    await settle(2 * minute);
-    expect(measure).toHaveBeenCalledTimes(1);
-
-    service.requestVolumeSizeRefresh();
+    release();
     await settle();
     expect(measure).toHaveBeenCalledTimes(2);
+    expect(measure.mock.calls[1][0]).toEqual(['v8', 'v9', 'late']);
+    const after = await service.getCachedVolumeSizes(['v0', 'late']);
+    expect(after.map(({ state }) => state)).toEqual(['measured', 'measured']);
   });
 
-  it('reports sizes as unavailable without a helper image and stops asking until a refresh', async () => {
-    const { repository, measure, create } = await open([
-      'missing',
-      'old',
-      'current',
-    ]);
-    await seed(repository, 'old', 42, 8 * day);
-    await seed(repository, 'current', 7, hour);
-    measure.mockResolvedValue({ helperAvailable: false });
+  it('marks only the volume that failed, with the reason, and keeps its last size', async () => {
+    const { create, measure, repository } = await fixture(['ok', 'broken']);
+    await repository.save({
+      volumeName: 'broken',
+      sizeBytes: 7_000,
+      measuredAt: new Date(now.getTime() - hour),
+    });
+    measure.mockResolvedValueOnce({
+      helperAvailable: true,
+      results: new Map<string, VolumeSizeResult>([
+        ['ok', { status: 'measured', bytes: 2_000 }],
+        [
+          'broken',
+          {
+            status: 'failed',
+            reason: 'Docker could not mount this volume: no such file',
+          },
+        ],
+      ]),
+    });
     const service = create();
 
-    await service.getCachedVolumeSizes(['missing']);
+    await service.requestVolumeSizeMeasurement();
     await settle();
-    expect(measure).toHaveBeenCalledTimes(1);
 
     await expect(
-      service.getCachedVolumeSizes(['missing', 'old', 'current']),
+      service.getCachedVolumeSizes(['ok', 'broken']),
     ).resolves.toEqual([
-      {
-        volumeName: 'missing',
-        bytes: null,
-        measuredAt: null,
-        state: 'unavailable',
-      },
-      expect.objectContaining({ bytes: 42, state: 'unavailable' }),
-      expect.objectContaining({ bytes: 7, state: 'measured' }),
+      expect.objectContaining({
+        bytes: 2_000,
+        state: 'measured',
+        failure: null,
+      }),
+      expect.objectContaining({
+        bytes: 7_000,
+        state: 'failed',
+        failure: {
+          reason: 'Docker could not mount this volume: no such file',
+          failedAt: now.toISOString(),
+        },
+      }),
     ]);
-    await settle(5 * minute);
+
+    // A later successful measurement clears the failure.
+    await service.requestVolumeSizeMeasurement(['broken']);
+    await settle();
+    const [broken] = await service.getCachedVolumeSizes(['broken']);
+    expect(broken).toMatchObject({
+      bytes: 1_000,
+      state: 'measured',
+      failure: null,
+    });
+  });
+
+  it('measures volumes after one that took too long in the next batch', async () => {
+    const { create, measure } = await fixture(['huge', 'after']);
+    measure.mockResolvedValueOnce({
+      helperAvailable: true,
+      results: new Map<string, VolumeSizeResult>([
+        ['huge', { status: 'failed', reason: 'Measuring took too long.' }],
+      ]),
+    });
+    const service = create();
+
+    await service.requestVolumeSizeMeasurement();
+    await settle();
+
+    expect(measure.mock.calls.map(([batch]) => batch)).toEqual([
+      ['huge', 'after'],
+      ['after'],
+    ]);
+    const sizes = await service.getCachedVolumeSizes(['huge', 'after']);
+    expect(sizes.map(({ state }) => state)).toEqual(['failed', 'measured']);
+  });
+
+  it('stops the measurement when Docker does not start the helper, instead of waiting on every batch', async () => {
+    const names = Array.from({ length: 12 }, (_, index) => `v${index}`);
+    const { create, measure } = await fixture(names);
+    measure.mockRejectedValueOnce(new VolumeSizeHelperUnresponsiveError());
+    const service = create();
+
+    await service.requestVolumeSizeMeasurement();
+    await settle();
+
     expect(measure).toHaveBeenCalledTimes(1);
+    const sizes = await service.getCachedVolumeSizes(['v0', 'v11']);
+    expect(sizes[0]).toMatchObject({
+      state: 'failed',
+      failure: {
+        reason: expect.stringContaining('Docker did not start'),
+      },
+    });
+    expect(sizes[1]).toMatchObject({ state: 'unknown', failure: null });
+  });
 
-    service.requestVolumeSizeRefresh();
-    await settle();
-    expect(measure).toHaveBeenCalledTimes(2);
-    await expect(service.getCachedVolumeSizes(['current'])).resolves.toEqual([
-      expect.objectContaining({ bytes: 7, state: 'unavailable' }),
+  it('forgets volumes that no longer exist', async () => {
+    const { create, measure, repository } = await fixture(['kept']);
+    await repository.save([
+      { volumeName: 'kept', sizeBytes: 1, measuredAt: now },
+      { volumeName: 'removed', sizeBytes: 1, measuredAt: now },
+      { volumeName: 'vanished', sizeBytes: 1, measuredAt: now },
     ]);
+    measure.mockResolvedValueOnce({
+      helperAvailable: true,
+      results: new Map<string, VolumeSizeResult>([
+        ['kept', { status: 'missing' }],
+      ]),
+    });
+    const service = create();
 
-    await settle(minute);
-    measure.mockImplementation((names) => measured(names));
-    service.requestVolumeSizeRefresh();
+    await service.requestVolumeSizeMeasurement();
     await settle();
-    expect(measure).toHaveBeenCalledTimes(3);
-    await expect(service.getCachedVolumeSizes(['missing'])).resolves.toEqual([
-      expect.objectContaining({ bytes: 1_000, state: 'measured' }),
+
+    await expect(repository.count()).resolves.toBe(0);
+  });
+
+  it('keeps sizes across restarts', async () => {
+    const { create } = await fixture(['data']);
+    const first = create();
+    await first.requestVolumeSizeMeasurement();
+    await settle();
+
+    const [size] = await create().getCachedVolumeSizes(['data']);
+    expect(size).toMatchObject({ bytes: 1_000, state: 'measured' });
+  });
+
+  it('refuses a measurement without a helper image and reports unknown sizes as unavailable', async () => {
+    const { create, helperAvailable, measure, repository } = await fixture([
+      'old',
+      'new',
+    ]);
+    await repository.save({
+      volumeName: 'old',
+      sizeBytes: 9,
+      measuredAt: now,
+    });
+    helperAvailable.mockResolvedValue(false);
+    const service = create();
+
+    await expect(service.requestVolumeSizeMeasurement()).rejects.toThrow(
+      RequestRejectedError,
+    );
+    expect(measure).not.toHaveBeenCalled();
+    const sizes = await service.getCachedVolumeSizes(['old', 'new']);
+    expect(sizes.map(({ state }) => state)).toEqual([
+      'measured',
+      'unavailable',
     ]);
   });
 
-  it('keeps the last size when a measurement fails', async () => {
-    const { repository, measure, create } = await open(['data']);
-    await seed(repository, 'data', 42, 8 * day);
-    measure.mockRejectedValueOnce(new Error('Docker is unavailable'));
-    const service = create();
+  describe('measureAllVolumeSizes', () => {
+    it('waits for every volume and reports how many it measured', async () => {
+      const { create } = await fixture(['a', 'b']);
 
-    service.requestVolumeSizeRefresh();
-    await settle();
+      await expect(create().measureAllVolumeSizes()).resolves.toEqual({
+        measured: 2,
+      });
+    });
 
-    await expect(service.getCachedVolumeSizes(['data'])).resolves.toEqual([
-      expect.objectContaining({ bytes: 42, state: 'stale' }),
-    ]);
+    it('fails naming the volumes it could not measure, after measuring the rest', async () => {
+      const { create, measure } = await fixture(['ok', 'broken']);
+      measure.mockResolvedValueOnce({
+        helperAvailable: true,
+        results: new Map<string, VolumeSizeResult>([
+          ['ok', { status: 'measured', bytes: 2 }],
+          ['broken', { status: 'failed', reason: 'no such file' }],
+        ]),
+      });
+      const service = create();
+
+      await expect(service.measureAllVolumeSizes()).rejects.toThrow(
+        'Could not measure 1 of 2 Docker volumes: broken. The Volumes page shows why.',
+      );
+      const [ok] = await service.getCachedVolumeSizes(['ok']);
+      expect(ok).toMatchObject({ bytes: 2, state: 'measured' });
+    });
+
+    it('fails when the measurement stopped early', async () => {
+      const { create, measure } = await fixture(['a']);
+      measure.mockRejectedValueOnce(new VolumeSizeHelperUnresponsiveError());
+
+      await expect(create().measureAllVolumeSizes()).rejects.toThrow(
+        'The volume size measurement stopped early: Docker did not start the volume size helper within 60 seconds.',
+      );
+    });
   });
 });

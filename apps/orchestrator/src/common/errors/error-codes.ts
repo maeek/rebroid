@@ -48,6 +48,7 @@ const platformErrorCodes = [
   'container_engine_unavailable',
   'display_sidecar_unavailable',
   'display_sidecar_invalid_response',
+  'volume_helper_unavailable',
 ] as const;
 
 /** External ADB devices. */

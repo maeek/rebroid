@@ -1,6 +1,15 @@
-import { Controller, Get, HttpCode, Inject, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+} from '@nestjs/common';
 import {
   ApiAcceptedResponse,
+  ApiBody,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -10,9 +19,11 @@ import {
   type DockerVolumeSizesPort,
 } from '../../../docker/contracts/docker-volume-sizes.port';
 import {
+  DockerPlatformVolumeDetailsDto,
   DockerPlatformVolumeDto,
   DockerVolumeSizeRefreshResponseDto,
 } from '../../dto/docker-maintenance-response.dto';
+import { MeasureVolumeSizesDto } from '../dto/measure-volume-sizes.dto';
 import { DockerMaintenanceVolumeQueryService } from '../services/docker-maintenance-volume-query.service';
 
 @ApiTags('platform-docker')
@@ -27,7 +38,7 @@ export class DockerMaintenanceVolumesController {
   @Get()
   @ApiOperation({
     summary:
-      'List Docker volumes with cached size estimates. Never waits for a measurement.',
+      'List Docker volumes with their last measured sizes. Never measures.',
   })
   @ApiOkResponse({ type: [DockerPlatformVolumeDto] })
   listVolumes() {
@@ -38,10 +49,21 @@ export class DockerMaintenanceVolumesController {
   @HttpCode(202)
   @ApiOperation({
     summary:
-      'Queue a background measurement of every volume size without waiting for it.',
+      'Measure the sizes of the given volumes, or of every volume, in the background without waiting. Responds 503 when no helper image is available.',
   })
+  @ApiBody({ type: MeasureVolumeSizesDto, required: false })
   @ApiAcceptedResponse({ type: DockerVolumeSizeRefreshResponseDto })
-  refreshSizes() {
-    return this.sizes.requestVolumeSizeRefresh();
+  refreshSizes(@Body() body: MeasureVolumeSizesDto = {}) {
+    return this.sizes.requestVolumeSizeMeasurement(body.volumeNames);
+  }
+
+  @Get(':name')
+  @ApiOperation({
+    summary:
+      'Read a Docker volume with its inspect output, last measured size and the containers that mount it.',
+  })
+  @ApiOkResponse({ type: DockerPlatformVolumeDetailsDto })
+  getVolume(@Param('name') name: string) {
+    return this.volumes.getVolume(name);
   }
 }

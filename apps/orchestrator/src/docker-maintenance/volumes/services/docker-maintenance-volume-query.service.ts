@@ -7,6 +7,7 @@ import {
   DOCKER_PLATFORM_VOLUMES,
   type DockerPlatformVolumesPort,
 } from '../../../docker/contracts/docker-platform-volumes.port';
+import type { PlatformVolume } from '../../../docker/docker.types';
 
 @Injectable()
 export class DockerMaintenanceVolumeQueryService {
@@ -18,7 +19,17 @@ export class DockerMaintenanceVolumeQueryService {
   ) {}
 
   async listVolumes() {
-    const volumes = await this.volumes.listPlatformVolumes();
+    return this.withOrphans(await this.volumes.listPlatformVolumes());
+  }
+
+  async getVolume(volumeName: string) {
+    const details = await this.volumes.getPlatformVolumeDetails(volumeName);
+    const [volume] = await this.withOrphans([details.volume]);
+    return { ...details, volume };
+  }
+
+  /** Marks Rebroid volumes whose device no longer exists. */
+  private async withOrphans(volumes: PlatformVolume[]) {
     const applicationIds = [
       ...new Set(
         volumes.flatMap((volume) =>

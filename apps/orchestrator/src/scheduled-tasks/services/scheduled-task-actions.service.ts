@@ -12,6 +12,10 @@ import {
   type DockerPlatformPrunePort,
 } from '../../docker/contracts/docker-platform-prune.port';
 import {
+  DOCKER_VOLUME_SIZES,
+  type DockerVolumeSizesPort,
+} from '../../docker/contracts/docker-volume-sizes.port';
+import {
   CONTAINER_IMAGE_BUILD_MAINTENANCE,
   type ContainerImageBuildMaintenancePort,
 } from '../../container-images/contracts/container-image-build-maintenance.port';
@@ -82,6 +86,8 @@ export class ScheduledTaskActionsService {
     private readonly workflowHistory: WorkflowHistoryMaintenancePort,
     @Inject(CONTAINER_IMAGE_BUILD_MAINTENANCE)
     private readonly imageBuilds: ContainerImageBuildMaintenancePort,
+    @Inject(DOCKER_VOLUME_SIZES)
+    private readonly volumeSizes: DockerVolumeSizesPort,
   ) {}
 
   listActions(): ScheduledTaskActionDto[] {
@@ -183,6 +189,13 @@ export class ScheduledTaskActionsService {
       ...withRetention(30, (days) =>
         this.imageBuilds.pruneBuildHistory(cutoffDaysAgo(days)),
       ),
+    },
+    {
+      type: ScheduledTaskActionType.MeasureVolumeSizes,
+      label: 'Measure Docker volume sizes',
+      description:
+        'Measure how much space every Docker volume uses, one batch at a time. Reads every file, so schedule it when the host is quiet.',
+      run: () => this.volumeSizes.measureAllVolumeSizes(),
     },
   ];
 }

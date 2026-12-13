@@ -17,6 +17,7 @@ export enum ScheduledTaskActionType {
   CleanWorkflowHistory = 'clean_workflow_history',
   CleanInterruptedImageBuilds = 'clean_interrupted_image_builds',
   CleanImageBuildHistory = 'clean_image_build_history',
+  MeasureVolumeSizes = 'measure_volume_sizes',
 }
 
 export enum ScheduledTaskLastStatus {

@@ -19,6 +19,7 @@ const volume = (patch: Partial<PlatformVolume> = {}): PlatformVolume => ({
     bytes: null,
     measuredAt: null,
     state: 'unknown',
+    failure: null,
   },
   ...patch,
 });
@@ -68,5 +69,28 @@ describe('DockerMaintenanceVolumeQueryService', () => {
       applications,
     ).listVolumes();
     expect(applications.findExistingIds).not.toHaveBeenCalled();
+  });
+
+  it("marks a volume's details orphaned when its device no longer exists", async () => {
+    const volumes = {
+      getPlatformVolumeDetails: jest.fn().mockResolvedValue({
+        volume: volume(),
+        inspect: { Name: 'rebroid-data-1' },
+        relatedContainers: [],
+      }),
+    } as unknown as DockerPlatformVolumesPort;
+    const applications = {
+      findExistingIds: jest.fn().mockResolvedValue(new Set()),
+    } as unknown as AndroidAppsRuntimeInventoryPort;
+
+    await expect(
+      new DockerMaintenanceVolumeQueryService(volumes, applications).getVolume(
+        'rebroid-data-1',
+      ),
+    ).resolves.toEqual({
+      volume: expect.objectContaining({ orphaned: true }),
+      inspect: { Name: 'rebroid-data-1' },
+      relatedContainers: [],
+    });
   });
 });

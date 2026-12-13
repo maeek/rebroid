@@ -11230,7 +11230,7 @@
             }
           }
         },
-        "summary": "List Docker volumes with cached size estimates. Never waits for a measurement.",
+        "summary": "List Docker volumes with their last measured sizes. Never measures.",
         "tags": [
           "platform-docker"
         ]
@@ -11240,6 +11240,16 @@
       "post": {
         "operationId": "DockerMaintenanceVolumesController_refreshSizes",
         "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeasureVolumeSizesDto"
+              }
+            }
+          }
+        },
         "responses": {
           "202": {
             "description": "",
@@ -11252,7 +11262,38 @@
             }
           }
         },
-        "summary": "Queue a background measurement of every volume size without waiting for it.",
+        "summary": "Measure the sizes of the given volumes, or of every volume, in the background without waiting. Responds 503 when no helper image is available.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/volumes/{name}": {
+      "get": {
+        "operationId": "DockerMaintenanceVolumesController_getVolume",
+        "parameters": [
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerPlatformVolumeDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read a Docker volume with its inspect output, last measured size and the containers that mount it.",
         "tags": [
           "platform-docker"
         ]
@@ -19384,6 +19425,38 @@
           "passphrase"
         ]
       },
+      "RestorePreflightProgressDto": {
+        "type": "object",
+        "properties": {
+          "phase": {
+            "type": "string",
+            "enum": [
+              "starting",
+              "opening_secrets",
+              "checking_compatibility",
+              "verifying",
+              "preparing_web",
+              "preparing_orchestrator",
+              "recording",
+              "reporting"
+            ]
+          },
+          "bytesVerified": {
+            "type": "number",
+            "description": "Archive bytes checked so far."
+          },
+          "totalBytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Archive bytes to check, once known."
+          }
+        },
+        "required": [
+          "phase",
+          "bytesVerified",
+          "totalBytes"
+        ]
+      },
       "RestorePreflightErrorDto": {
         "type": "object",
         "properties": {
@@ -19720,38 +19793,6 @@
           "runningDevices",
           "space",
           "warnings"
-        ]
-      },
-      "RestorePreflightProgressDto": {
-        "type": "object",
-        "properties": {
-          "phase": {
-            "type": "string",
-            "enum": [
-              "starting",
-              "opening_secrets",
-              "checking_compatibility",
-              "verifying",
-              "preparing_web",
-              "preparing_orchestrator",
-              "recording",
-              "reporting"
-            ]
-          },
-          "bytesVerified": {
-            "type": "number",
-            "description": "Archive bytes checked so far."
-          },
-          "totalBytes": {
-            "type": "number",
-            "nullable": true,
-            "description": "Archive bytes to check, once known."
-          }
-        },
-        "required": [
-          "phase",
-          "bytesVerified",
-          "totalBytes"
         ]
       },
       "RestorePreflightDto": {
@@ -21397,6 +21438,22 @@
           "name"
         ]
       },
+      "DockerVolumeSizeFailureDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why the size helper could not measure the volume."
+          },
+          "failedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "failedAt"
+        ]
+      },
       "DockerVolumeSizeEstimateDto": {
         "type": "object",
         "properties": {
@@ -21417,18 +21474,28 @@
             "enum": [
               "measured",
               "measuring",
-              "stale",
+              "failed",
               "unavailable",
               "unknown"
             ],
-            "description": "measured: current; measuring: queued or in progress, keeping any older size; stale: may have changed since it was measured (in use by a running container, or older than the cache lifetime); unavailable: needs measuring but no volume helper image is available (the orchestrator runs outside a container and BACKUP_HELPER_IMAGE is unset), keeping any older size; unknown: never measured."
+            "description": "Sizes are measured only on request or by a scheduled maintenance task. measured: measured at measuredAt; measuring: waiting for or in the running measurement, keeping any older size; failed: the last attempt failed (see failure), keeping any older size; unavailable: never measured, and no volume helper image is available (the orchestrator runs outside a container and BACKUP_HELPER_IMAGE is unset); unknown: never measured."
+          },
+          "failure": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DockerVolumeSizeFailureDto"
+              }
+            ]
           }
         },
         "required": [
           "volumeName",
           "bytes",
           "measuredAt",
-          "state"
+          "state",
+          "failure"
         ]
       },
       "DockerPlatformVolumeDto": {
@@ -21491,6 +21558,19 @@
           "size"
         ]
       },
+      "MeasureVolumeSizesDto": {
+        "type": "object",
+        "properties": {
+          "volumeNames": {
+            "description": "Volumes to measure. Leave out to measure every volume.",
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "DockerVolumeSizeRefreshResponseDto": {
         "type": "object",
         "properties": {
@@ -21499,10 +21579,38 @@
             "enum": [
               true
             ]
+          },
+          "volumeCount": {
+            "type": "number",
+            "description": "Existing volumes added to the measurement; volumes that no longer exist are left out."
           }
         },
         "required": [
-          "queued"
+          "queued",
+          "volumeCount"
+        ]
+      },
+      "DockerPlatformVolumeDetailsDto": {
+        "type": "object",
+        "properties": {
+          "volume": {
+            "$ref": "#/components/schemas/DockerPlatformVolumeDto"
+          },
+          "inspect": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "relatedContainers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DockerPlatformContainerDto"
+            }
+          }
+        },
+        "required": [
+          "volume",
+          "inspect",
+          "relatedContainers"
         ]
       },
       "SchedulePreviewDto": {
@@ -21537,7 +21645,8 @@
               "clean_runtime_logs",
               "clean_workflow_history",
               "clean_interrupted_image_builds",
-              "clean_image_build_history"
+              "clean_image_build_history",
+              "measure_volume_sizes"
             ]
           },
           "label": {
@@ -21608,7 +21717,8 @@
               "clean_runtime_logs",
               "clean_workflow_history",
               "clean_interrupted_image_builds",
-              "clean_image_build_history"
+              "clean_image_build_history",
+              "measure_volume_sizes"
             ]
           },
           "payload": {
@@ -21692,7 +21802,8 @@
               "clean_runtime_logs",
               "clean_workflow_history",
               "clean_interrupted_image_builds",
-              "clean_image_build_history"
+              "clean_image_build_history",
+              "measure_volume_sizes"
             ]
           },
           "payload": {
@@ -21739,7 +21850,8 @@
               "clean_runtime_logs",
               "clean_workflow_history",
               "clean_interrupted_image_builds",
-              "clean_image_build_history"
+              "clean_image_build_history",
+              "measure_volume_sizes"
             ]
           },
           "payload": {
@@ -21961,6 +22073,7 @@
               "container_engine_unavailable",
               "display_sidecar_unavailable",
               "display_sidecar_invalid_response",
+              "volume_helper_unavailable",
               "external_adb_already_registered",
               "external_adb_attachment_changed",
               "external_adb_attempt_conflict",

@@ -202,8 +202,8 @@ async function setup(
         bytes: overrides.volumeBytes ?? 1024,
         measuredAt: '2026-12-13T00:00:00.000Z',
         state: 'measured',
+        failure: null,
       })),
-    requestVolumeSizeRefresh: () => ({ queued: true as const }),
   };
   const apks = {
     listStoredApks: async () => [

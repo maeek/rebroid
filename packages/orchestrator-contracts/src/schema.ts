@@ -3041,7 +3041,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Docker volumes with cached size estimates. Never waits for a measurement. */
+        /** List Docker volumes with their last measured sizes. Never measures. */
         get: operations["DockerMaintenanceVolumesController_listVolumes"];
         put?: never;
         post?: never;
@@ -3060,8 +3060,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Queue a background measurement of every volume size without waiting for it. */
+        /** Measure the sizes of the given volumes, or of every volume, in the background without waiting. Responds 503 when no helper image is available. */
         post: operations["DockerMaintenanceVolumesController_refreshSizes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/volumes/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a Docker volume with its inspect output, last measured size and the containers that mount it. */
+        get: operations["DockerMaintenanceVolumesController_getVolume"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5462,6 +5479,14 @@ export interface components {
             /** @description Recorded as the actor of the restore in the restored audit log. */
             requestedBy?: components["schemas"]["BackupRequesterDto"] | null;
         };
+        RestorePreflightProgressDto: {
+            /** @enum {string} */
+            phase: "starting" | "opening_secrets" | "checking_compatibility" | "verifying" | "preparing_web" | "preparing_orchestrator" | "recording" | "reporting";
+            /** @description Archive bytes checked so far. */
+            bytesVerified: number;
+            /** @description Archive bytes to check, once known. */
+            totalBytes: number | null;
+        };
         RestorePreflightErrorDto: {
             /** @description archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, environment_keys, backup_newer, insufficient_space, preparer_failed or internal. */
             code: string;
@@ -5556,14 +5581,6 @@ export interface components {
             runningDevices: components["schemas"]["RestoreRunningDeviceDto"][];
             space: components["schemas"]["RestorePreflightSpaceDto"];
             warnings: components["schemas"]["RestorePreflightWarningsDto"];
-        };
-        RestorePreflightProgressDto: {
-            /** @enum {string} */
-            phase: "starting" | "opening_secrets" | "checking_compatibility" | "verifying" | "preparing_web" | "preparing_orchestrator" | "recording" | "reporting";
-            /** @description Archive bytes checked so far. */
-            bytesVerified: number;
-            /** @description Archive bytes to check, once known. */
-            totalBytes: number | null;
         };
         RestorePreflightDto: {
             /** Format: uuid */
@@ -6017,16 +6034,22 @@ export interface components {
             id: string;
             name: string;
         };
+        DockerVolumeSizeFailureDto: {
+            /** @description Why the size helper could not measure the volume. */
+            reason: string;
+            failedAt: string;
+        };
         DockerVolumeSizeEstimateDto: {
             volumeName: string;
             /** @description Bytes the volume used when last measured. */
             bytes: number | null;
             measuredAt: string | null;
             /**
-             * @description measured: current; measuring: queued or in progress, keeping any older size; stale: may have changed since it was measured (in use by a running container, or older than the cache lifetime); unavailable: needs measuring but no volume helper image is available (the orchestrator runs outside a container and BACKUP_HELPER_IMAGE is unset), keeping any older size; unknown: never measured.
+             * @description Sizes are measured only on request or by a scheduled maintenance task. measured: measured at measuredAt; measuring: waiting for or in the running measurement, keeping any older size; failed: the last attempt failed (see failure), keeping any older size; unavailable: never measured, and no volume helper image is available (the orchestrator runs outside a container and BACKUP_HELPER_IMAGE is unset); unknown: never measured.
              * @enum {string}
              */
-            state: "measured" | "measuring" | "stale" | "unavailable" | "unknown";
+            state: "measured" | "measuring" | "failed" | "unavailable" | "unknown";
+            failure: components["schemas"]["DockerVolumeSizeFailureDto"] | null;
         };
         DockerPlatformVolumeDto: {
             name: string;
@@ -6043,9 +6066,22 @@ export interface components {
             containers: components["schemas"]["DockerPlatformVolumeContainerDto"][];
             size: components["schemas"]["DockerVolumeSizeEstimateDto"];
         };
+        MeasureVolumeSizesDto: {
+            /** @description Volumes to measure. Leave out to measure every volume. */
+            volumeNames?: string[];
+        };
         DockerVolumeSizeRefreshResponseDto: {
             /** @enum {boolean} */
             queued: true;
+            /** @description Existing volumes added to the measurement; volumes that no longer exist are left out. */
+            volumeCount: number;
+        };
+        DockerPlatformVolumeDetailsDto: {
+            volume: components["schemas"]["DockerPlatformVolumeDto"];
+            inspect: {
+                [key: string]: unknown;
+            };
+            relatedContainers: components["schemas"]["DockerPlatformContainerDto"][];
         };
         SchedulePreviewDto: {
             /** @example Europe/Warsaw */
@@ -6055,7 +6091,7 @@ export interface components {
         };
         ScheduledTaskActionDto: {
             /** @enum {string} */
-            type: "clean_orphaned_apk_files" | "prune_images" | "prune_containers" | "prune_networks" | "prune_volumes" | "prune_all" | "clean_runtime_logs" | "clean_workflow_history" | "clean_interrupted_image_builds" | "clean_image_build_history";
+            type: "clean_orphaned_apk_files" | "prune_images" | "prune_containers" | "prune_networks" | "prune_volumes" | "prune_all" | "clean_runtime_logs" | "clean_workflow_history" | "clean_interrupted_image_builds" | "clean_image_build_history" | "measure_volume_sizes";
             label: string;
             description: string;
         };
@@ -6080,7 +6116,7 @@ export interface components {
             predefinedKey: string | null;
             cronExpression: string;
             /** @enum {string} */
-            actionType: "clean_orphaned_apk_files" | "prune_images" | "prune_containers" | "prune_networks" | "prune_volumes" | "prune_all" | "clean_runtime_logs" | "clean_workflow_history" | "clean_interrupted_image_builds" | "clean_image_build_history";
+            actionType: "clean_orphaned_apk_files" | "prune_images" | "prune_containers" | "prune_networks" | "prune_volumes" | "prune_all" | "clean_runtime_logs" | "clean_workflow_history" | "clean_interrupted_image_builds" | "clean_image_build_history" | "measure_volume_sizes";
             payload: components["schemas"]["ScheduledTaskPayloadDto"] | null;
             lastRunAt: string | null;
             nextRunAt: string | null;
@@ -6101,7 +6137,7 @@ export interface components {
             /** @example 0 3 * * 0 */
             cronExpression: string;
             /** @enum {string} */
-            actionType: "clean_orphaned_apk_files" | "prune_images" | "prune_containers" | "prune_networks" | "prune_volumes" | "prune_all" | "clean_runtime_logs" | "clean_workflow_history" | "clean_interrupted_image_builds" | "clean_image_build_history";
+            actionType: "clean_orphaned_apk_files" | "prune_images" | "prune_containers" | "prune_networks" | "prune_volumes" | "prune_all" | "clean_runtime_logs" | "clean_workflow_history" | "clean_interrupted_image_builds" | "clean_image_build_history" | "measure_volume_sizes";
             payload?: components["schemas"]["ScheduledTaskPayloadDto"] | null;
         };
         UpdateScheduledTaskDto: {
@@ -6115,7 +6151,7 @@ export interface components {
             /** @example 0 3 * * 0 */
             cronExpression?: string;
             /** @enum {string} */
-            actionType?: "clean_orphaned_apk_files" | "prune_images" | "prune_containers" | "prune_networks" | "prune_volumes" | "prune_all" | "clean_runtime_logs" | "clean_workflow_history" | "clean_interrupted_image_builds" | "clean_image_build_history";
+            actionType?: "clean_orphaned_apk_files" | "prune_images" | "prune_containers" | "prune_networks" | "prune_volumes" | "prune_all" | "clean_runtime_logs" | "clean_workflow_history" | "clean_interrupted_image_builds" | "clean_image_build_history" | "measure_volume_sizes";
             payload?: components["schemas"]["ScheduledTaskPayloadDto"] | null;
         };
         SystemResourceCapacityDto: {
@@ -6163,7 +6199,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -12177,7 +12213,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MeasureVolumeSizesDto"];
+            };
+        };
         responses: {
             202: {
                 headers: {
@@ -12185,6 +12225,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DockerVolumeSizeRefreshResponseDto"];
+                };
+            };
+        };
+    };
+    DockerMaintenanceVolumesController_getVolume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerPlatformVolumeDetailsDto"];
                 };
             };
         };

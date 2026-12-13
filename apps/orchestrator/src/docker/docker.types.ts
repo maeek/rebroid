@@ -131,6 +131,12 @@ export interface PlatformNetwork {
   gateways: string[];
 }
 
+export interface PlatformVolumeDetails {
+  volume: PlatformVolume;
+  inspect: unknown;
+  relatedContainers: PlatformContainer[];
+}
+
 export interface PlatformNetworkDetails {
   network: PlatformNetwork;
   inspect: unknown;
@@ -171,21 +177,27 @@ export type ContainerCommandResult = GuestCommandResult;
 /** A container command that exited non-zero. */
 export class ContainerCommandFailedException extends GuestCommandFailedException {}
 
-/** How current a cached volume size is. */
+/**
+ * What Rebroid knows about a volume's size. Sizes are measured only when an
+ * administrator asks or a scheduled maintenance task runs, never on a read.
+ */
 export type VolumeSizeState =
-  /** Measured, and nothing has written to the volume since. */
+  /** Measured at `measuredAt`; the volume may have changed since. */
   | 'measured'
-  /** Queued for or in a background measurement; any older estimate is kept. */
+  /** Waiting for or in the running measurement; any older size is kept. */
   | 'measuring'
-  /**
-   * Measured once, but the volume may have changed since (a running container
-   * writes to it) or the size is older than the cache lifetime; not queued.
-   */
-  | 'stale'
-  /** Needs a measurement, but no helper image is available to run one; any older estimate is kept. */
+  /** The last attempt failed (see `failure`); any older size is kept. */
+  | 'failed'
+  /** Never measured, and no helper image is available to measure with. */
   | 'unavailable'
-  /** Never measured, and no measurement is queued. */
+  /** Never measured. */
   | 'unknown';
+
+interface VolumeSizeFailure {
+  /** Why the size helper could not measure the volume. */
+  reason: string;
+  failedAt: string;
+}
 
 export interface VolumeSizeEstimate {
   volumeName: string;
@@ -193,6 +205,14 @@ export interface VolumeSizeEstimate {
   bytes: number | null;
   measuredAt: string | null;
   state: VolumeSizeState;
+  /** Set while the state is `failed`. */
+  failure: VolumeSizeFailure | null;
+}
+
+/** The outcome of a requested measurement, counted in volumes. */
+export interface VolumeSizeMeasurementRequest {
+  queued: true;
+  volumeCount: number;
 }
 
 export interface PlatformVolumeContainer {

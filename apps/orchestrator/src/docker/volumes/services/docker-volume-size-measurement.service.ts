@@ -6,22 +6,59 @@ import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { volumeSizeHelperComponent } from '../../utils/platform-volume.utils';
 import { DockerHelperImageService } from './docker-helper-image.service';
 
-/** Bounds a helper run; a volume removal waits for it. */
-const helperTimeoutMs = 60_000;
+/** Bounds waiting for the Docker queue, then creating and starting the helper. */
+export const helperStartTimeoutMs = 60_000;
+/**
+ * Bounds one `du` run. A large volume, such as a photo library on a slow
+ * disk, can take minutes; the volumes it finished keep their sizes.
+ */
+export const helperRunTimeoutMs = 10 * 60_000;
+/** Time to stop the helper, read its output and remove it. */
+const helperCleanupTimeoutMs = 30_000;
 /** Volumes one helper run mounts; the cache measures the rest in later runs. */
 export const volumeSizeBatchLimit = 8;
 const helperOutputLine = /^(\d+)\s+\/v\/(\d+)$/;
 
-/** Sizes in bytes of the volumes the helper measured, or no helper image to measure with. */
+/** What one helper run found out about a volume. */
+export type VolumeSizeResult =
+  | { status: 'measured'; bytes: number }
+  | { status: 'failed'; reason: string }
+  /** The volume no longer exists. */
+  | { status: 'missing' };
+
+/**
+ * Results by volume name, or no helper image to measure with. A volume missing
+ * from the results was not attempted, because an earlier one in the batch took
+ * too long; measure it again in a later run.
+ */
 export type VolumeSizeMeasurement =
   | { helperAvailable: false }
-  | { helperAvailable: true; sizes: Map<string, number> };
+  | { helperAvailable: true; results: Map<string, VolumeSizeResult> };
 
-/** A container and the volumes it mounts read-write, so it can change their data. */
-export type VolumeWriter = {
-  id: string;
-  running: boolean;
-  volumes: string[];
+/** Docker did not create and start the helper in time; later runs would wait as long. */
+export class VolumeSizeHelperUnresponsiveError extends Error {
+  constructor() {
+    super(
+      `Docker did not start the volume size helper within ${helperStartTimeoutMs / 1000} seconds.`,
+    );
+    this.name = 'VolumeSizeHelperUnresponsiveError';
+  }
+}
+
+/** Docker refused to create or start the helper, for example because a volume could not be mounted. */
+class HelperStartError extends Error {
+  constructor(cause: unknown) {
+    super('The volume size helper did not start.', { cause });
+    this.name = 'HelperStartError';
+  }
+}
+
+type HelperRun = {
+  sizes: Map<string, number>;
+  /** Volumes the helper mounted, in its argument order. */
+  mounted: string[];
+  /** `du` was stopped after `helperRunTimeoutMs`; volumes after the last size were not finished. */
+  timedOut: boolean;
 };
 
 /**
@@ -39,52 +76,91 @@ export class DockerVolumeSizeMeasurementService {
     private readonly helperImages: DockerHelperImageService,
   ) {}
 
+  /** Whether a helper image is available to measure with. */
+  async helperAvailable() {
+    return (await this.helperImages.resolve()) !== null;
+  }
+
   /**
    * Measures at most `volumeSizeBatchLimit` volumes, in the order given. A
-   * failing helper leaves its volumes out of the sizes.
+   * volume Docker cannot mount fails alone: the others are measured without
+   * it. Throws `VolumeSizeHelperUnresponsiveError` when Docker does not start
+   * the helper in time.
    */
   async measure(
     volumeNames: readonly string[],
   ): Promise<VolumeSizeMeasurement> {
     const image = await this.helperImages.resolve();
     if (!image) return { helperAvailable: false };
-    const sizes = new Map<string, number>();
+    const results = new Map<string, VolumeSizeResult>();
     const batch = volumeNames.slice(0, volumeSizeBatchLimit);
-    if (batch.length === 0) return { helperAvailable: true, sizes };
+    if (batch.length === 0) return { helperAvailable: true, results };
     try {
       await this.removeLeftoverHelpers();
-      for (const [name, size] of await this.measureWithHelper(image, batch)) {
-        sizes.set(name, size);
-      }
     } catch (error) {
       this.logger.warn(
-        `Could not measure volumes with the helper: ${this.engine.errorMessage(error)}`,
+        `Could not remove leftover volume size helpers: ${this.engine.errorMessage(error)}`,
       );
     }
-    return { helperAvailable: true, sizes };
+    await this.measureBatch(image, batch, results);
+    return { helperAvailable: true, results };
   }
 
-  /** Containers that mount volumes read-write; read-only mounts such as the size helper's cannot change data. */
-  async listVolumeWriters(): Promise<VolumeWriter[]> {
-    const containers = await this.engine.read(
-      (signal) =>
-        this.engine.docker.listContainers({ all: true, abortSignal: signal }),
-      'List volume mounts',
-    );
-    return containers.flatMap((container) => {
-      const volumes = (container.Mounts ?? [])
-        .filter((mount) => mount.Type === 'volume' && mount.Name && mount.RW)
-        .map((mount) => mount.Name as string);
-      return volumes.length
-        ? [
-            {
-              id: container.Id,
-              running: container.State === 'running',
-              volumes,
-            },
-          ]
-        : [];
-    });
+  private async measureBatch(
+    image: string,
+    batch: string[],
+    results: Map<string, VolumeSizeResult>,
+  ) {
+    let run: HelperRun;
+    try {
+      run = await this.measureWithHelper(image, batch);
+    } catch (error) {
+      if (error instanceof VolumeSizeHelperUnresponsiveError) throw error;
+      if (error instanceof HelperStartError && batch.length > 1) {
+        // One volume Docker cannot mount, such as a bind-backed volume whose
+        // host folder is gone, stops the whole helper. Measure each volume
+        // alone so only that one fails.
+        for (const volumeName of batch) {
+          await this.measureBatch(image, [volumeName], results);
+        }
+        return;
+      }
+      const reason = this.failureReason(
+        error instanceof HelperStartError ? error.cause : error,
+      );
+      this.logger.warn(
+        `Could not measure Docker volume ${batch.length === 1 ? batch[0] : `sizes (${batch.join(', ')})`}: ${reason}`,
+      );
+      for (const volumeName of batch) {
+        results.set(volumeName, { status: 'failed', reason });
+      }
+      return;
+    }
+
+    const mounted = new Set(run.mounted);
+    for (const volumeName of batch) {
+      if (!mounted.has(volumeName))
+        results.set(volumeName, { status: 'missing' });
+    }
+    let unfinished = false;
+    for (const volumeName of run.mounted) {
+      const bytes = run.sizes.get(volumeName);
+      if (bytes !== undefined) {
+        results.set(volumeName, { status: 'measured', bytes });
+      } else if (!run.timedOut) {
+        results.set(volumeName, {
+          status: 'failed',
+          reason: 'The size helper finished without a size for this volume.',
+        });
+      } else if (!unfinished) {
+        // du walks its arguments in order: this is the one it was still reading.
+        unfinished = true;
+        results.set(volumeName, {
+          status: 'failed',
+          reason: `Measuring took longer than ${helperRunTimeoutMs / 60_000} minutes. The volume may hold very many files, or its storage is slow.`,
+        });
+      }
+    }
   }
 
   /** A helper left by an interrupted run would keep its volumes mounted and in use. */
@@ -121,14 +197,15 @@ export class DockerVolumeSizeMeasurementService {
    * helper, so it never recreates a removed volume and a prune cannot take the
    * stopped helper first. While `du` runs, device starts and other Docker
    * changes go ahead; the helper keeps its volumes in use, and Rebroid's own
-   * removals wait for it through the engine's volume holds.
+   * removals wait for it through the engine's volume holds. The run holds one
+   * long-operation slot, and only one measurement runs at a time.
    */
   private measureWithHelper(image: string, volumeNames: string[]) {
     return this.engine.longOperation(
       'docker_volume_size_helper',
       `Measure ${volumeNames.length} Docker volumes`,
       (docker, signal) => this.runHelper(docker, image, volumeNames, signal),
-      helperTimeoutMs,
+      helperStartTimeoutMs + helperRunTimeoutMs + 2 * helperCleanupTimeoutMs,
       { waitForCleanup: true, changesInventory: true },
     );
   }
@@ -156,60 +233,99 @@ export class DockerVolumeSizeMeasurementService {
     return found.filter((name): name is string => name !== null);
   }
 
-  private async runHelper(
+  private async startHelper(
     docker: Dockerode,
     image: string,
     volumeNames: string[],
     signal: AbortSignal,
   ) {
     const name = `${this.engine.resourcePrefix}-${volumeSizeHelperComponent}-${randomUUID().slice(0, 8)}`;
+    const start = timeoutSignal(signal, helperStartTimeoutMs);
     let finished!: () => void;
-    const started = await this.engine.mutate(
-      async () => {
-        const existing = await this.existingVolumes(volumeNames);
-        if (existing.length === 0) return null;
-        const container = await docker.createContainer(
-          helperOptions(
-            this.engine.resourcePrefix,
-            image,
-            name,
-            existing,
-            signal,
-          ),
-        );
-        try {
-          await container.start({ abortSignal: signal });
-        } catch (error) {
-          await this.removeHelper(container);
-          throw error;
-        }
-        this.engine.volumeHolds.hold(
-          existing,
-          new Promise<void>((resolve) => (finished = resolve)),
-        );
-        return { container, existing };
-      },
-      `Measure ${volumeNames.length} Docker volumes`,
-      {
-        resources: [
-          ...volumeNames.map((volume) => dockerResource.volume(volume)),
-          dockerResource.container(name),
-        ],
-        signal,
-      },
-    );
-    if (!started) return new Map<string, number>();
-    const { container, existing } = started;
     try {
-      // du exits non-zero when an entry is unreadable but still prints totals.
-      await container.wait({ abortSignal: signal });
+      const started = await this.engine.mutate(
+        async () => {
+          const existing = await this.existingVolumes(volumeNames);
+          if (existing.length === 0) return null;
+          let container: Dockerode.Container;
+          try {
+            container = await docker.createContainer(
+              helperOptions(
+                this.engine.resourcePrefix,
+                image,
+                name,
+                existing,
+                start.signal,
+              ),
+            );
+          } catch (error) {
+            throw start.timedOut() ? error : new HelperStartError(error);
+          }
+          try {
+            await container.start({ abortSignal: start.signal });
+          } catch (error) {
+            await this.removeHelper(container);
+            throw start.timedOut() ? error : new HelperStartError(error);
+          }
+          this.engine.volumeHolds.hold(
+            existing,
+            new Promise<void>((resolve) => (finished = resolve)),
+          );
+          return { container, existing };
+        },
+        `Measure ${volumeNames.length} Docker volumes`,
+        {
+          resources: [
+            ...volumeNames.map((volume) => dockerResource.volume(volume)),
+            dockerResource.container(name),
+          ],
+          signal: start.signal,
+        },
+      );
+      return started && { ...started, finished };
+    } catch (error) {
+      if (start.timedOut()) throw new VolumeSizeHelperUnresponsiveError();
+      throw error;
+    } finally {
+      start.dispose();
+    }
+  }
+
+  private async runHelper(
+    docker: Dockerode,
+    image: string,
+    volumeNames: string[],
+    signal: AbortSignal,
+  ): Promise<HelperRun> {
+    const started = await this.startHelper(docker, image, volumeNames, signal);
+    if (!started) return { sizes: new Map(), mounted: [], timedOut: false };
+    const { container, existing, finished } = started;
+    const run = timeoutSignal(signal, helperRunTimeoutMs);
+    try {
+      let timedOut = false;
+      try {
+        // du exits non-zero when an entry is unreadable but still prints totals.
+        await container.wait({ abortSignal: run.signal });
+      } catch (error) {
+        if (!run.timedOut()) throw error;
+        timedOut = true;
+        await container
+          .kill({ abortSignal: AbortSignal.timeout(helperCleanupTimeoutMs) })
+          .catch(() => undefined);
+      }
+      // du prints each volume's total as soon as it finishes it, so a stopped run keeps those.
       const output = (await container.logs({
         stdout: true,
         stderr: false,
-        abortSignal: signal,
+        abortSignal: AbortSignal.timeout(helperCleanupTimeoutMs),
       })) as unknown as Buffer;
-      return parseHelperOutput(output.toString('utf8'), existing);
+      return {
+        sizes: parseHelperOutput(output.toString('utf8'), existing),
+        mounted: existing,
+        timedOut,
+      };
     } finally {
+      run.dispose();
       await this.removeHelper(container);
       finished();
     }
@@ -220,7 +336,7 @@ export class DockerVolumeSizeMeasurementService {
       .remove({
         force: true,
         v: false,
-        abortSignal: AbortSignal.timeout(30_000),
+        abortSignal: AbortSignal.timeout(helperCleanupTimeoutMs),
       })
       .catch((error: unknown) => {
         if (this.engine.isDockerNotFound(error)) return;
@@ -229,6 +345,42 @@ export class DockerVolumeSizeMeasurementService {
         );
       });
   }
+
+  /** A short reason for administrators, without resource IDs. */
+  private failureReason(error: unknown) {
+    const detail = this.engine
+      .errorMessage(error)
+      // Dockerode prefixes daemon errors with the status, which says nothing to an operator.
+      .replace(/^\(HTTP code \d+\)\s*[\w ]*-\s*/i, '')
+      .replace(/\b[0-9a-f]{32,64}\b/gi, '<id>')
+      .trim()
+      .slice(0, 400);
+    if (/mount/i.test(detail))
+      return `Docker could not mount this volume: ${detail}`;
+    return `The size helper failed: ${detail}`;
+  }
+}
+
+/** A signal that aborts with its parent or after `ms`, telling the two apart. */
+function timeoutSignal(parent: AbortSignal, ms: number) {
+  const controller = new AbortController();
+  let expired = false;
+  const timer = setTimeout(() => {
+    expired = true;
+    controller.abort(new Error(`Timed out after ${ms}ms.`));
+  }, ms);
+  timer.unref?.();
+  const onAbort = () => controller.abort(parent.reason);
+  if (parent.aborted) onAbort();
+  else parent.addEventListener('abort', onAbort, { once: true });
+  return {
+    signal: controller.signal,
+    timedOut: () => expired,
+    dispose: () => {
+      clearTimeout(timer);
+      parent.removeEventListener('abort', onAbort);
+    },
+  };
 }
 
 /** Root only to read every file: no other capability, no network, no secrets, no socket, read-only mounts. */

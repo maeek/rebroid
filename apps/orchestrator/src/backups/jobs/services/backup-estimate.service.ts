@@ -43,7 +43,8 @@ export interface BackupEstimate {
 /**
  * Estimates a backup's size from cached volume sizes (uncompressed, so an
  * upper bound), the database and settings files, runtime snapshots and APKs.
- * Reads never measure volumes; stale sizes are refreshed in the background.
+ * Reads never measure volumes: sizes are as recent as the last measurement an
+ * administrator ran or scheduled.
  */
 @Injectable()
 export class BackupEstimateService {

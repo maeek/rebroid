@@ -3,12 +3,14 @@ import { ScheduledTaskActionsService } from './scheduled-task-actions.service';
 
 const cleanup = jest.fn();
 const pruneImages = jest.fn();
+const measureAllVolumeSizes = jest.fn(() => Promise.resolve({ measured: 3 }));
 const service = new ScheduledTaskActionsService(
   {} as never,
   { cleanup } as never,
   { pruneImages } as never,
   {} as never,
   {} as never,
+  { measureAllVolumeSizes } as never,
 );
 
 it.each([true, [1], -1, 3651])(
@@ -31,4 +33,20 @@ it('rejects an invalid stored image prune flag before running the adapter', asyn
     service.run(ScheduledTaskActionType.PruneImages, { danglingOnly: 0 }),
   ).rejects.toThrow('danglingOnly must be a boolean');
   expect(pruneImages).not.toHaveBeenCalled();
+});
+
+it('offers a Docker volume size measurement that waits for every volume', async () => {
+  expect(service.listActions()).toContainEqual(
+    expect.objectContaining({
+      type: ScheduledTaskActionType.MeasureVolumeSizes,
+      label: 'Measure Docker volume sizes',
+    }),
+  );
+  expect(
+    service.normalizePayload(ScheduledTaskActionType.MeasureVolumeSizes, {}),
+  ).toBeNull();
+  await expect(
+    service.run(ScheduledTaskActionType.MeasureVolumeSizes, null),
+  ).resolves.toEqual({ measured: 3 });
+  expect(measureAllVolumeSizes).toHaveBeenCalledTimes(1);
 });
