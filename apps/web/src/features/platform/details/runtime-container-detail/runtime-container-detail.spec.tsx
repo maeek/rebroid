@@ -72,6 +72,9 @@ vi.mock('next/navigation', async importOriginal => ({
 vi.mock('@/server/orchestrator/platform/container-actions', () => ({
   startPlatformContainerAction: vi.fn()
 }))
+vi.mock('@/server/orchestrator/platform/network-actions', () => ({
+  detachPlatformNetworkContainerAction: vi.fn()
+}))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions', () => ({
   requestApplicationStartAction: vi.fn(),
@@ -103,6 +106,15 @@ describe('container resource details', () => {
         )}
       </QueryClientProvider>
     )
+
+  it('explains why a Rebroid-managed container cannot be detached from its network', () => {
+    page()
+    fireEvent.click(screen.getByRole('button', { name: 'Detach from private-network' }))
+    const dialog = screen.getByRole('dialog', { name: 'Detach “runtime” from “private-network”?' })
+    expect(dialog).toHaveTextContent('Rebroid manages this container and its networks')
+    expect(within(dialog).getByRole('button', { name: 'Detach' })).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toBeEnabled()
+  })
 
   it('explains a stopped container and links related resources in their panels', () => {
     page()

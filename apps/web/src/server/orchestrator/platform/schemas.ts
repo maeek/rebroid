@@ -239,6 +239,14 @@ export const platformRemovalResponseSchema = contractObject<
   removed: z.boolean()
 })
 
+export const platformNetworkDetachResponseSchema = contractObject<
+  OrchestratorApiSchemas['DockerPlatformNetworkDetachResponseDto']
+>()({
+  networkId: z.string(),
+  containerId: z.string(),
+  detached: z.boolean()
+})
+
 export const gappsCacheClearedSchema = contractObject<{ androidVersion: string; cleared: boolean }>()({
   androidVersion: z.string(),
   cleared: z.boolean()

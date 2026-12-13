@@ -16,6 +16,7 @@ import {
   platformImageDetailsSchema,
   platformImagePullSchema,
   platformImageSchema,
+  platformNetworkDetachResponseSchema,
   platformNetworkDetailsSchema,
   platformNetworkSchema,
   platformRemovalResponseSchema,
@@ -174,6 +175,14 @@ export const orchestratorPlatformClient = {
     return emptyRequest(`/platform/docker/networks/${encodePathSegment(id)}`, platformRemovalResponseSchema, {
       method: 'DELETE'
     })
+  },
+
+  detachPlatformNetworkContainer(networkId: string, containerId: string) {
+    return emptyRequest(
+      `/platform/docker/networks/${encodePathSegment(networkId)}/containers/${encodePathSegment(containerId)}`,
+      platformNetworkDetachResponseSchema,
+      { method: 'DELETE' }
+    )
   },
 
   listPlatformVolumes(signal?: AbortSignal) {

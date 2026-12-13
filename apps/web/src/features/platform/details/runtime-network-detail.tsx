@@ -1,11 +1,12 @@
 'use client'
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { IconTrash } from '@tabler/icons-react'
+import { IconPlugConnectedX, IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { toast } from '@/hooks/use-toast'
@@ -24,6 +25,7 @@ import { StateView } from '@/shared/ui/state-view'
 import { readNetworkInspect } from './inspect/docker-inspect'
 import { DockerInspectView } from './inspect/docker-inspect-view'
 import { InspectTabLink } from './inspect-tab-link'
+import { DetachNetworkDialog, type NetworkDetachTarget } from './network-detach/detach-network-dialog'
 import { NetworkTopology } from './network-topology/network-topology'
 import { buildNetworkTopology } from './network-topology/network-topology-model'
 import { PlatformResourceViewNavigation } from './platform-resource-view-navigation'
@@ -125,6 +127,7 @@ const NetworkOverview = ({
   egress: FirewallPolicyApplication | null
 }) => {
   const { network, relatedContainers } = details
+  const [detachTarget, setDetachTarget] = useState<NetworkDetachTarget | null>(null)
   const inspect = useMemo(() => readNetworkInspect(details.inspect), [details.inspect])
   const applicationId = network.labels['com.rebroid.application-id']
   const networkPath = `/runtime/networks/${encodeURIComponent(network.id)}`
@@ -201,6 +204,20 @@ const NetworkOverview = ({
             containers={relatedContainers}
             relation='application'
             addresses={addresses}
+            rowMenuItems={container => (
+              <ContextMenuItem
+                onSelect={() =>
+                  setDetachTarget({
+                    network,
+                    container,
+                    remainingOnNetwork: Math.max(network.containers.length - 1, 0)
+                  })
+                }
+              >
+                <IconPlugConnectedX className='size-4' />
+                Detach from network
+              </ContextMenuItem>
+            )}
           />
         ) : (
           <StateView
@@ -288,6 +305,12 @@ const NetworkOverview = ({
         resource='network'
       />
       <InspectTabLink href={platformResourceViewHref(networkPath, 'inspect')} />
+      <DetachNetworkDialog
+        target={detachTarget}
+        onOpenChange={open => {
+          if (!open) setDetachTarget(null)
+        }}
+      />
     </>
   )
 }

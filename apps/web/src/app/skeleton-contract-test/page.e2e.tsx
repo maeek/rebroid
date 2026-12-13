@@ -54,6 +54,7 @@ import {
   type RuntimeVolumesPreviewState
 } from '@/features/platform/components/runtime-volumes-preview'
 import { SkeletonContractFixture } from '@/features/platform/components/skeleton-contract-fixture'
+import { NetworkDetachPreview } from '@/features/platform/details/network-detach/network-detach-preview'
 import { EgressGatewaysPreview } from '@/features/platform/pages/egress-gateways/egress-gateways-preview'
 import { FirewallPageClient } from '@/features/platform/pages/firewall/page-client'
 import { FirewallPageLoading } from '@/features/platform/pages/firewall/page-loading'
@@ -392,6 +393,12 @@ export default async function SkeletonContractPage({
           canUse
           owned
         />
+      </ConsoleShellPreview>
+    )
+  if (editor === 'network-detach')
+    return (
+      <ConsoleShellPreview>
+        <NetworkDetachPreview state={params.view === 'container' ? 'container' : 'network'} />
       </ConsoleShellPreview>
     )
   if (editor === 'volumes')

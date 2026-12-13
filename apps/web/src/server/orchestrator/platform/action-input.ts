@@ -19,6 +19,7 @@ import type {
 /** A Docker container, image, network or build context file. */
 export const platformResourceTarget = z.object({ id: actionId })
 export const platformRemoveInput = platformResourceTarget.extend({ force: z.boolean() })
+export const platformNetworkDetachInput = z.object({ networkId: actionId, containerId: actionId })
 
 const gridText = z.string().max(512).optional()
 const gridQuery = {

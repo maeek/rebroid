@@ -3,7 +3,7 @@
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
-import { networksGridQuery, platformResourceTarget } from './action-input'
+import { networksGridQuery, platformNetworkDetachInput, platformResourceTarget } from './action-input'
 import { orchestratorPlatformClient } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
 import { runAuditedPlatformAction } from './platform-audit'
@@ -37,4 +37,19 @@ export const removePlatformNetworkAction = async (networkId: string) =>
       })
     },
     { fallbackMessage: 'Could not remove network.', logLabel: 'removePlatformNetworkAction failed' }
+  )
+
+export const detachPlatformNetworkContainerAction = async (networkId: string, containerId: string) =>
+  runSafeAction(
+    () => {
+      const input = parseActionInput(platformNetworkDetachInput, { networkId, containerId })
+      return runAuditedPlatformAction({
+        action: 'docker.network.detach',
+        details: { containerId: input.containerId },
+        operation: () => orchestratorPlatformClient.detachPlatformNetworkContainer(input.networkId, input.containerId),
+        resourceType: 'docker_network',
+        resourceId: input.networkId
+      })
+    },
+    { fallbackMessage: 'Could not detach the container.', logLabel: 'detachPlatformNetworkContainerAction failed' }
   )

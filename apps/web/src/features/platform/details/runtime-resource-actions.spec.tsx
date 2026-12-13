@@ -2,21 +2,27 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { pullPlatformImageAction, removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
-import { removePlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
+import {
+  detachPlatformNetworkContainerAction,
+  removePlatformNetworkAction
+} from '@/server/orchestrator/platform/network-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { RuntimeImageDetail } from './runtime-image-detail'
 import { RuntimeNetworkDetail } from './runtime-network-detail'
-import type { PlatformImageDetails, PlatformNetworkDetails } from '@/shared/contracts/platform'
+import type { PlatformContainer, PlatformImageDetails, PlatformNetworkDetails } from '@/shared/contracts/platform'
 
-const { replace } = vi.hoisted(() => ({ replace: vi.fn() }))
+const { refresh, replace } = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh, replace }) }))
 vi.mock('@/server/orchestrator/platform/image-actions', () => ({
   pullPlatformImageAction: vi.fn(),
   removePlatformImageAction: vi.fn()
 }))
-vi.mock('@/server/orchestrator/platform/network-actions', () => ({ removePlatformNetworkAction: vi.fn() }))
+vi.mock('@/server/orchestrator/platform/network-actions', () => ({
+  detachPlatformNetworkContainerAction: vi.fn(),
+  removePlatformNetworkAction: vi.fn()
+}))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 
 const imageDetails: PlatformImageDetails = {
@@ -123,5 +129,49 @@ describe('runtime resource header actions', () => {
     expect(screen.getByRole('button', { name: 'Remove' })).toHaveAccessibleDescription(
       'Detach 1 container to remove this network'
     )
+  })
+
+  it('detaches an attached container from its row menu after confirmation', async () => {
+    const attached: PlatformContainer = {
+      id: 'container-id',
+      shortId: 'container',
+      names: ['jellyfin'],
+      image: 'jellyfin/jellyfin:latest',
+      imageId: 'image-id',
+      command: '',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      state: 'running',
+      status: 'Up 2 hours',
+      labels: {},
+      managed: false,
+      orphaned: false,
+      applicationId: null,
+      component: null,
+      ports: [],
+      networks: ['Private network', 'bridge']
+    }
+    vi.mocked(detachPlatformNetworkContainerAction).mockResolvedValueOnce(
+      actionOk({ networkId: 'network-id', containerId: 'container-id', detached: true })
+    )
+    render(
+      <RuntimeNetworkDetail
+        details={{
+          ...networkDetails,
+          network: { ...networkDetails.network, managed: false, containers: ['container-id'] },
+          relatedContainers: [attached]
+        }}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open row actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Detach from network' }))
+    const dialog = screen.getByRole('dialog', { name: 'Detach “jellyfin” from “Private network”?' })
+    expect(dialog).toHaveTextContent('Processes inside keep running')
+    expect(dialog).toHaveTextContent('you can remove it afterwards')
+    expect(detachPlatformNetworkContainerAction).not.toHaveBeenCalled()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Detach' }))
+    await waitFor(() => expect(detachPlatformNetworkContainerAction).toHaveBeenCalledWith('network-id', 'container-id'))
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
   })
 })

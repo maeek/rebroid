@@ -1,6 +1,8 @@
 'use client'
 
-import { Fragment, useMemo } from 'react'
+import { Fragment, useMemo, useState } from 'react'
+import { IconPlugConnectedX } from '@tabler/icons-react'
+import { Button } from '@/components/ui/button'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { CappedCodeBlock } from '@/shared/ui/platform/capped-code-block'
@@ -10,6 +12,7 @@ import { PlatformLabelsSection } from '@/shared/ui/platform/platform-labels-sect
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { readContainerInspect, type ContainerInspect } from '../inspect/docker-inspect'
 import { InspectTabLink } from '../inspect-tab-link'
+import { DetachNetworkDialog, type NetworkDetachTarget } from '../network-detach/detach-network-dialog'
 import { NetworkTopology } from '../network-topology/network-topology'
 import { buildContainerTopology, networkMembers } from '../network-topology/network-topology-model'
 import { formatContainerPort } from './container-detail-utils'
@@ -153,6 +156,7 @@ const NetworkPanel = ({
   egress: FirewallPolicyApplication | null
 }) => {
   const { container, relatedNetworks } = details
+  const [detachTarget, setDetachTarget] = useState<NetworkDetachTarget | null>(null)
   const ports = container.ports.map(formatContainerPort)
   const unpublished = container.ports.length > 0 && container.ports.every(port => !port.publicPort)
   const firstAddress = inspect.endpoints.find(endpoint => endpoint.ipAddress)?.ipAddress
@@ -200,12 +204,30 @@ const NetworkPanel = ({
               {
                 label: 'Network',
                 value: related ? (
-                  <ResourceLink
-                    className='whitespace-normal break-words'
-                    href={`/runtime/networks/${encodeURIComponent(related.id)}`}
-                  >
-                    {endpoint.network}
-                  </ResourceLink>
+                  <span className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+                    <ResourceLink
+                      className='whitespace-normal break-words'
+                      href={`/runtime/networks/${encodeURIComponent(related.id)}`}
+                    >
+                      {endpoint.network}
+                    </ResourceLink>
+                    <Button
+                      type='button'
+                      variant='ghost'
+                      size='sm'
+                      aria-label={`Detach from ${endpoint.network}`}
+                      onClick={() =>
+                        setDetachTarget({
+                          network: related,
+                          container,
+                          remainingOnNetwork: Math.max(related.containers.length - 1, 0)
+                        })
+                      }
+                    >
+                      <IconPlugConnectedX className='size-4' />
+                      Detach
+                    </Button>
+                  </span>
                 ) : (
                   endpoint.network
                 ),
@@ -239,6 +261,12 @@ const NetworkPanel = ({
             fullWidth: true
           }
         ]}
+      />
+      <DetachNetworkDialog
+        target={detachTarget}
+        onOpenChange={open => {
+          if (!open) setDetachTarget(null)
+        }}
       />
     </PlatformDetailPanel>
   )

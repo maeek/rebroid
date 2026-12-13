@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { IconEye } from '@tabler/icons-react'
 import Link from 'next/link'
 import { ContextMenuItem } from '@/components/ui/context-menu'
@@ -21,13 +21,16 @@ export const RelatedContainersGrid = ({
   containers,
   relation,
   addresses,
-  loading = false
+  loading = false,
+  rowMenuItems
 }: {
   containers: PlatformContainer[]
   relation: 'application' | 'image'
   /** Network endpoint addresses by container ID, shown in their own column. */
   addresses?: Record<string, RelatedContainerAddress>
   loading?: boolean
+  /** Extra row menu items after Details. */
+  rowMenuItems?: (container: PlatformContainer) => ReactNode
 }) => {
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
@@ -156,12 +159,15 @@ export const RelatedContainersGrid = ({
           />
         }
         rowContextMenu={row => (
-          <ContextMenuItem asChild>
-            <Link href={`/runtime/containers/${row.original.id}`}>
-              <IconEye className='size-4' />
-              Details
-            </Link>
-          </ContextMenuItem>
+          <>
+            <ContextMenuItem asChild>
+              <Link href={`/runtime/containers/${row.original.id}`}>
+                <IconEye className='size-4' />
+                Details
+              </Link>
+            </ContextMenuItem>
+            {rowMenuItems?.(row.original)}
+          </>
         )}
       />
     </DataGridWorkspace>
