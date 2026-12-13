@@ -18,6 +18,7 @@ import {
   stopPlatformContainerAction
 } from '@/server/orchestrator/platform/container-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { waitForApplicationStop } from '@/shared/model/applications/wait-for-application-stop'
 import type { PlatformContainerSummary } from '@/shared/contracts/platform'
 
 export const useContainerDetailController = (container: PlatformContainerSummary['container']) => {
@@ -40,7 +41,10 @@ export const useContainerDetailController = (container: PlatformContainerSummary
       restart: async () => {
         const { applicationId } = container
         if (!applicationId) throw new Error('Only device runtimes can be restarted here.')
-        unwrapActionResult(await requestApplicationStopAction(applicationId))
+        await waitForApplicationStop(
+          applicationId,
+          unwrapActionResult(await requestApplicationStopAction(applicationId))
+        )
         unwrapActionResult(await requestApplicationStartAction(applicationId))
         toast({ title: 'Device restarted' })
         router.refresh()

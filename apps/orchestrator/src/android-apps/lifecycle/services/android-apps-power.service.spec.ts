@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
 import { AndroidAppsRemovalCleanupService } from './android-apps-removal-cleanup.service';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
@@ -205,7 +206,11 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
       releaseCreate.release();
       if (removeRuntimeOnStop) {
         docker.removeNetwork.mockRejectedValueOnce(new Error('network busy'));
-        await expect(stop).rejects.toThrow('network busy');
+        // Stop answers once the app is stopping; Docker work and its failure follow in the background.
+        await expect(stop).resolves.toMatchObject({
+          lifecycleStage: AndroidApplicationLifecycleStage.Stopping,
+        });
+        await runner.settled(app.id);
         await expect(queries.getStored(app.id)).resolves.toMatchObject({
           status: AndroidApplicationStatus.Error,
           containerId: null,
@@ -222,6 +227,12 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
       }
       await expect(stop).resolves.toMatchObject({
         status: AndroidApplicationStatus.Stopped,
+        lifecycleStage: AndroidApplicationLifecycleStage.Stopping,
+      });
+      await runner.settled(app.id);
+      await expect(queries.getStored(app.id)).resolves.toMatchObject({
+        status: AndroidApplicationStatus.Stopped,
+        lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
       });
       expect(docker.stopContainer).toHaveBeenCalledWith(
         'container-created-during-stop',
@@ -276,5 +287,101 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
       await stop?.catch(() => undefined);
       await db.destroy();
     }
+  });
+});
+
+describe('background stop', () => {
+  const setup = (stopContainer: jest.Mock) => {
+    let stored = {
+      id: 'app-1',
+      status: AndroidApplicationStatus.Running,
+      lifecycleStage: AndroidApplicationLifecycleStage.Ready,
+      containerId: 'container-1',
+      containerName: 'fixture',
+      recreateContainerOnNextStart: false,
+    } as AndroidApplication;
+    const apply = async (_id: string, patch: Partial<AndroidApplication>) => {
+      stored = { ...stored, ...patch } as AndroidApplication;
+    };
+    const queries = {
+      getStored: jest.fn(async () => ({ ...stored }) as AndroidApplication),
+      decorate: (app: AndroidApplication) => app,
+    };
+    const transitions = {
+      assertNoRecreation: jest.fn(),
+      cancelActiveJob: jest.fn(apply),
+      markState: jest.fn(apply),
+    };
+    const runner = new LifecycleBackgroundJobRunner(
+      { maxConcurrentJobs: 1 } as never,
+      new AndroidAppsProvisioningTrackerService(),
+    );
+    const power = new AndroidAppsPowerService(
+      { stopContainer } as never,
+      {} as never,
+      runner,
+      { append: jest.fn() } as never,
+      queries as never,
+      { reconcileBeforeStop: queries.getStored } as never,
+      { releaseDisplaySessions: jest.fn() } as never,
+      { recoverAfterFailedStop: jest.fn(async () => false) } as never,
+      {} as never,
+      transitions as never,
+      {} as never,
+      { getSettings: async () => ({ removeRuntimeOnStop: false }) } as never,
+      { findRuntimeId: jest.fn() } as never,
+    );
+    return { power, runner, transitions, current: () => stored };
+  };
+
+  beforeEach(() => {
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('answers once the app is stopping and finishes the Docker stop in the background', async () => {
+    const docker = deferred();
+    const stopContainer = jest.fn<Promise<void>, [string, number]>(
+      () => docker.promise,
+    );
+    const { power, runner, transitions, current } = setup(stopContainer);
+
+    await expect(power.stop('app-1')).resolves.toMatchObject({
+      status: AndroidApplicationStatus.Stopped,
+      lifecycleStage: AndroidApplicationLifecycleStage.Stopping,
+    });
+    expect(runner.hasWork('app-1')).toBe(true);
+    // A repeated Stop reports progress instead of waiting for Docker.
+    await expect(power.stop('app-1')).resolves.toMatchObject({
+      lifecycleStage: AndroidApplicationLifecycleStage.Stopping,
+    });
+    expect(transitions.cancelActiveJob).toHaveBeenCalledTimes(1);
+
+    docker.release();
+    await runner.settled('app-1');
+    expect(stopContainer).toHaveBeenCalledTimes(1);
+    expect(stopContainer).toHaveBeenCalledWith('container-1', 0);
+    expect(current()).toMatchObject({
+      status: AndroidApplicationStatus.Stopped,
+      lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
+    });
+  });
+
+  it('records a background stop that Docker refuses on the app', async () => {
+    const { power, runner, current } = setup(
+      jest.fn().mockRejectedValue(new Error('engine timeout')),
+    );
+
+    await power.stop('app-1');
+    await runner.settled('app-1');
+    expect(current()).toMatchObject({
+      status: AndroidApplicationStatus.Error,
+      lifecycleStage: AndroidApplicationLifecycleStage.Error,
+      containerId: 'container-1',
+      failure: expect.objectContaining({ retryable: true }),
+    });
+    // The failed stop no longer blocks the next attempt.
+    expect(runner.hasWork('app-1')).toBe(false);
   });
 });

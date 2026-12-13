@@ -76,6 +76,10 @@ export class AndroidAppsLifecycleController {
   }
 
   @Post(':id/lifecycle/stop')
+  @ApiOperation({
+    summary:
+      'Stop the application. Returns once the app is stopping; the container stop and cleanup finish in the background.',
+  })
   @ApiOkResponse({ type: ApplicationCommandResultDto })
   async stop(@Param('id') id: string) {
     return ApplicationCommandResultDto.fromEntity(

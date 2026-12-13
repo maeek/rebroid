@@ -28,6 +28,15 @@ export class LifecycleBackgroundJobRunner {
     return this.scheduled.has(applicationId);
   }
 
+  /** Resolves when every job scheduled for the app so far has settled. */
+  async settled(applicationId: string) {
+    await Promise.all(
+      [...(this.scheduled.get(applicationId)?.values() ?? [])].map(
+        (job) => job.done,
+      ),
+    );
+  }
+
   async submit(
     reservation: Promise<AndroidAppLifecycleReservation | null>,
     operation: (accepted: AndroidAppLifecycleReservation) => Promise<void>,
@@ -41,8 +50,28 @@ export class LifecycleBackgroundJobRunner {
     reservation: AndroidAppLifecycleReservation,
     operation: () => Promise<void>,
   ) {
-    const { id, applicationId } = reservation;
-    if (this.tracker.isCancelled(applicationId)) return;
+    this.enqueue(reservation, operation, true);
+  }
+
+  /**
+   * Runs short follow-up work, such as finishing a stop, after earlier jobs for
+   * the app and outside the shared job limit, so it never waits behind other
+   * apps' provisioning. It stays visible to `hasWork` and `interrupt`.
+   */
+  track(applicationId: string, key: string, operation: () => Promise<void>) {
+    // Explicitly admitted follow-up work: a pending cancellation does not drop it.
+    this.enqueue({ id: key, applicationId }, operation, false);
+  }
+
+  private enqueue(
+    {
+      id,
+      applicationId,
+    }: Pick<AndroidAppLifecycleReservation, 'id' | 'applicationId'>,
+    operation: () => Promise<void>,
+    limited: boolean,
+  ) {
+    if (limited && this.tracker.isCancelled(applicationId)) return;
     const jobs =
       this.scheduled.get(applicationId) ?? new Map<string, ScheduledJob>();
     if (jobs.has(id)) return;
@@ -53,14 +82,13 @@ export class LifecycleBackgroundJobRunner {
       cancelled: false,
       done: previous,
     };
+    const run = async () => {
+      if (entry.cancelled) return;
+      entry.started = true;
+      await operation();
+    };
     entry.done = previous
-      .then(() =>
-        this.limitBackgroundJob(async () => {
-          if (entry.cancelled) return;
-          entry.started = true;
-          await operation();
-        }),
-      )
+      .then(() => (limited ? this.limitBackgroundJob(run) : run()))
       .catch((error: unknown) => {
         this.logger.error(
           `Lifecycle job ${id} failed: ${getErrorMessage(error)}`,

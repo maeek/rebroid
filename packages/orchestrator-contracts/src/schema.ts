@@ -899,6 +899,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Stop the application. Returns once the app is stopping; the container stop and cleanup finish in the background. */
         post: operations["AndroidAppsLifecycleController_stop"];
         delete?: never;
         options?: never;

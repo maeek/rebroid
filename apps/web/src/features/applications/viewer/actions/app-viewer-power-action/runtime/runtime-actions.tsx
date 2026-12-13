@@ -9,6 +9,7 @@ import {
 } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { rememberApplicationProfile } from '@/shared/model/application-profile/profile-history'
+import { waitForApplicationStop } from '@/shared/model/applications/wait-for-application-stop'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import type {
   PowerActionRuntimeHandlersOptions,
@@ -16,8 +17,9 @@ import type {
 } from '@/features/applications/viewer/actions/app-viewer-power-action/types'
 
 const stopRuntime = async (appId: string) => {
-  unwrapActionResult(await requestApplicationStopAction(appId))
+  const acknowledgement = unwrapActionResult(await requestApplicationStopAction(appId))
   notifyRecentAppsUpdated()
+  return acknowledgement
 }
 
 export const usePowerActionRuntimeHandlers = ({
@@ -75,7 +77,7 @@ export const usePowerActionRuntimeHandlers = ({
 
   const handleRestart = async () => {
     const restarted = await run('restarting', 'Could not restart app', async id => {
-      await stopRuntime(id)
+      await waitForApplicationStop(id, await stopRuntime(id))
       unwrapActionResult(await requestApplicationStartAction(id))
     })
     if (restarted) setRestartDialogOpen(false)

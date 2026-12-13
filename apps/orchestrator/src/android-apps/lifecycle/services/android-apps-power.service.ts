@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
   Inject,
@@ -47,6 +48,8 @@ type StopOptions = { reason?: string; details?: Record<string, unknown> };
 @Injectable()
 export class AndroidAppsPowerService {
   private readonly logger = new Logger(AndroidAppsPowerService.name);
+  /** Apps whose stop is finishing in the background. */
+  private readonly stopping = new Set<string>();
 
   constructor(
     @Inject(DEVICE_RUNTIME_LIFECYCLE)
@@ -201,10 +204,10 @@ export class AndroidAppsPowerService {
   }
 
   async stop(id: string, options: StopOptions = {}) {
-    const app = await this.queries.getStored(id);
+    const stored = await this.queries.getStored(id);
     if (
-      app.status === AndroidApplicationStatus.Removing ||
-      app.status === AndroidApplicationStatus.Removed
+      stored.status === AndroidApplicationStatus.Removing ||
+      stored.status === AndroidApplicationStatus.Removed
     ) {
       throw new ConflictException(
         errorBody(
@@ -214,9 +217,20 @@ export class AndroidAppsPowerService {
       );
     }
     await this.transitions.assertNoRecreation(id);
-    return this.backgroundJobs.interrupt(id, () =>
-      this.stopRuntime(id, options),
+    // A repeated Stop reports the stop in progress instead of waiting for it.
+    if (this.stopping.has(id)) return this.queries.decorate(stored);
+    // Draining admitted work and recording the stopping state stay in this
+    // request; the Docker stop and cleanup finish in the background so a slow
+    // engine never holds the caller. The stopping state refuses Start, and the
+    // tracked job holds off profile changes, recreation and removal until it ends.
+    const app = await this.backgroundJobs.interrupt(id, () =>
+      this.beginStop(id),
     );
+    this.stopping.add(id);
+    this.backgroundJobs.track(id, `stop:${randomUUID()}`, () =>
+      this.completeStop(app, options).finally(() => this.stopping.delete(id)),
+    );
+    return this.queries.decorate(app);
   }
 
   async stopIfInactive(candidate: InactivityCandidate) {
@@ -239,7 +253,7 @@ export class AndroidAppsPowerService {
     });
   }
 
-  private async stopRuntime(id: string, options: StopOptions) {
+  private async beginStop(id: string) {
     const app = await this.reconciler.reconcileBeforeStop(id);
     const needsDiscovery =
       !app.containerId &&
@@ -264,8 +278,28 @@ export class AndroidAppsPowerService {
         await this.transitions.markState(id, { containerId: runtimeId });
       }
     }
-    await this.finishStop(app, options);
-    return this.queries.decorate(await this.queries.getStored(id));
+    return app;
+  }
+
+  private async completeStop(app: AndroidApplication, options: StopOptions) {
+    try {
+      await this.finishStop(app, options);
+    } catch (error) {
+      // Nobody waits on this request any more, so the failure must reach stored state.
+      const current = await this.queries.getStored(app.id).catch(() => null);
+      if (
+        current?.lifecycleStage === AndroidApplicationLifecycleStage.Stopping
+      ) {
+        await this.transitions.markState(app.id, {
+          status: AndroidApplicationStatus.Error,
+          lifecycleStage: AndroidApplicationLifecycleStage.Error,
+          statusMessage: failureStatusMessage('stop'),
+          failure: { ...failureFromError(error, 'stop'), retryable: true },
+          containerId: app.containerId,
+        });
+      }
+      throw error;
+    }
   }
 
   private async finishStop(app: AndroidApplication, options: StopOptions) {
