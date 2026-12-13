@@ -29,8 +29,21 @@ describe('Toast', () => {
     })
     expect(screen.getByText('Could not stop app')).toBeTruthy()
     expect(screen.getByText('This app is being removed.')).toBeTruthy()
-    expect(screen.getByText('Error details')).toBeTruthy()
     expect(screen.getByText('Reference: req-42')).not.toBeVisible()
+
+    fireEvent.click(screen.getByText('Error details'))
+
+    expect(screen.getByText('Code: conflict')).toBeVisible()
+    expect(screen.getByText('Reference: req-42')).toBeVisible()
+  })
+
+  it('leaves out the details disclosure when a failure has no code or reference', () => {
+    render(<Toaster />)
+    act(() => {
+      toast({ title: 'Could not test', description: 'Unreachable.', variant: 'danger', timeout: 0 })
+    })
+    expect(screen.getByText('Unreachable.')).toBeTruthy()
+    expect(screen.queryByText('Error details')).toBeNull()
   })
 
   it('keeps its identity when updated and dismissed', async () => {

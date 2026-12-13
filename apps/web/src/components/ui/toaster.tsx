@@ -56,7 +56,10 @@ function ToastList() {
                 <Visible when={description}>
                   <ToastDescription>{description}</ToastDescription>
                 </Visible>
-                <FailureDetails requestId={currentToast.data?.requestId} />
+                <FailureDetails
+                  requestId={currentToast.data?.requestId}
+                  code={currentToast.data?.errorCode}
+                />
                 <Visible when={actionProps}>
                   <ToastAction />
                 </Visible>

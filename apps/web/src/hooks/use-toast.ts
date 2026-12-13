@@ -15,6 +15,7 @@ type ToastAction = {
 type ToastData = {
   variant?: ToastVariant
   requestId?: string
+  errorCode?: string
 }
 
 type ToastInput = {
@@ -32,6 +33,8 @@ type ToastInput = {
   record?: boolean
   /** Support reference for a failure, shown in the toast's details disclosure. */
   requestId?: string
+  /** The failure's error code, shown in the toast's details disclosure. */
+  errorCode?: string
   data?: ToastData
   onClose?: () => void
   onRemove?: () => void
@@ -74,6 +77,7 @@ function normalizeToastOptions(props: ToastInput, close: () => void) {
     data: {
       ...props.data,
       ...(props.requestId && { requestId: props.requestId }),
+      ...(props.errorCode && { errorCode: props.errorCode }),
       variant
     },
     onClose: props.onClose,

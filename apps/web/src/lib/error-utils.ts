@@ -45,8 +45,9 @@ export function getDisplayErrorMessage(error: unknown, fallback = defaultFailure
   return requestId ? `${message} Reference: ${requestId}` : message
 }
 
-/** Message and support reference for a failure toast; the toast shows the reference in its details. */
+/** Message, error code and support reference for a failure toast; the toast shows the last two in its details. */
 export const failureToastFields = (error: unknown, fallback?: string) => ({
   description: getFailureMessage(error, fallback),
-  requestId: getFailureReference(error)
+  requestId: getFailureReference(error),
+  errorCode: error instanceof ActionResultError ? error.failure.code : undefined
 })
