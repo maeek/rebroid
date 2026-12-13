@@ -1,33 +1,34 @@
 'use client'
 
+import { IconDownload } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
-import { formatBytes } from '@/lib/format-bytes'
-import { backupJobProgress, backupPhaseLabel } from './model/backup-presentation'
-import type { BackupJob } from '@/shared/contracts/backups'
+import { backupDownloadHref, type BackupJob } from '@/shared/contracts/backups'
+import { backupJobProgress, backupJobProgressText } from './model/backup-presentation'
 
-const writtenText = (job: BackupJob) =>
-  job.estimatedBytes
-    ? `${formatBytes(job.bytesWritten)} of about ${formatBytes(job.estimatedBytes)}`
-    : `${formatBytes(job.bytesWritten)} written`
+const stoppedDevicesText = (count: number) =>
+  `${count === 1 ? '1 device was' : `${count} devices were`} stopped for the backup and start${count === 1 ? 's' : ''} again when it ends.`
+
+const runningBackupNextStep = 'You can keep using Rebroid; the file appears in the list when it is done.'
 
 export const ActiveBackupNotice = ({
   job,
+  now,
   cancelling,
   onCancel
 }: {
   job: BackupJob
+  /** When the job was read, for the time left. */
+  now: number
   cancelling: boolean
   onCancel: () => void
 }) => (
   <Notice
     tone='info'
     title='Backup in progress'
-    description={`${backupPhaseLabel(job.phase)} · ${writtenText(job)}${
-      job.stoppedDeviceIds.length ? ' · stopped devices start again when it ends' : ''
-    }`}
+    description={`${backupJobProgressText(job, now)}. ${runningBackupNextStep}`}
     actions={
       <MutationButton
         size='sm'
@@ -45,8 +46,33 @@ export const ActiveBackupNotice = ({
       value={backupJobProgress(job)}
       label='Backup progress'
     />
+    {job.stoppedDeviceIds.length ? (
+      <p className='mt-1 text-foreground-muted'>{stoppedDevicesText(job.stoppedDeviceIds.length)}</p>
+    ) : null}
   </Notice>
 )
+
+/** Downloads the finished file; it also stays in the backups directory on the host. */
+const DownloadBackupButton = ({ fileName }: { fileName: string }) => (
+  <Button
+    asChild
+    size='sm'
+  >
+    <a
+      href={backupDownloadHref(fileName)}
+      download={fileName}
+    >
+      <IconDownload
+        aria-hidden
+        className='size-4'
+      />
+      Download
+    </a>
+  </Button>
+)
+
+const readyText = (fileName: string) =>
+  `${fileName} is saved in the backups directory on the host. Download it to keep a copy somewhere else.`
 
 const deviceMessageList = (devices: ReadonlyArray<{ key: string; name: string; message: string }>) => (
   <ul className='mt-1 grid gap-0.5 text-foreground-muted'>
@@ -108,13 +134,22 @@ export const BackupOutcomeNotice = ({ job, onDismiss }: { job: BackupJob; onDism
         {notRestartedSection(job, true)}
       </Notice>
     )
+  const actions = job.fileName ? (
+    <>
+      <DownloadBackupButton fileName={job.fileName} />
+      {dismiss}
+    </>
+  ) : (
+    dismiss
+  )
+  const description = job.fileName ? readyText(job.fileName) : undefined
   if (job.skippedDevices.length)
     return (
       <Notice
         tone='warning'
         title={`Backup created without ${job.skippedDevices.length === 1 ? '1 device' : `${job.skippedDevices.length} devices`}`}
-        description={job.fileName ?? undefined}
-        actions={dismiss}
+        description={description}
+        actions={actions}
       >
         {skippedList(job)}
         {notRestartedSection(job, true)}
@@ -125,8 +160,8 @@ export const BackupOutcomeNotice = ({ job, onDismiss }: { job: BackupJob; onDism
       <Notice
         tone='warning'
         title={`Backup created; ${notRestartedCount(job.devicesNotRestarted.length)}`}
-        description={job.fileName ? `${job.fileName} is ready to download.` : undefined}
-        actions={dismiss}
+        description={description}
+        actions={actions}
       >
         {notRestartedSection(job, false)}
       </Notice>
@@ -135,8 +170,8 @@ export const BackupOutcomeNotice = ({ job, onDismiss }: { job: BackupJob; onDism
     <Notice
       tone='success'
       title='Backup created'
-      description={job.fileName ? `${job.fileName} is ready to download.` : undefined}
-      actions={dismiss}
+      description={description}
+      actions={actions}
     />
   )
 }

@@ -3,6 +3,7 @@ import {
   backupCreateFormErrors,
   backupOptionsFromForm,
   defaultBackupCreateForm,
+  runningDevicesNote,
   type BackupCreateForm
 } from './backup-create-form'
 import type { BackupEstimate } from '@/shared/contracts/backups'
@@ -72,5 +73,59 @@ describe('backup create form', () => {
     })
     expect(backupOptionsFromForm({ ...chosen, deviceSelection: 'all' }).deviceIds).toBeNull()
     expect(backupOptionsFromForm({ ...chosen, includeDeviceData: false }).deviceIds).toBeNull()
+  })
+})
+
+describe('runningDevicesNote', () => {
+  const devices = (statuses: Array<[string, 'running' | 'stopped']>): BackupEstimate => ({
+    estimatedBytes: 0,
+    freeBytes: null,
+    fits: true,
+    devices: statuses.map(([name, status]) => ({
+      id: name.toLowerCase(),
+      name,
+      status,
+      included: false,
+      sizeBytes: null,
+      measuredAt: null
+    }))
+  })
+  const form = { ...defaultBackupCreateForm, includeDeviceData: true }
+  const fleet = devices([
+    ['Pixel', 'running'],
+    ['Tablet', 'running'],
+    ['Watch', 'stopped']
+  ])
+
+  it('names the running devices a backup leaves out', () => {
+    expect(runningDevicesNote(form, fleet)).toBe(
+      'Pixel and Tablet are running, so their data is left out. Stop them first to include it.'
+    )
+  })
+
+  it('says running devices stop, are copied and start again', () => {
+    expect(runningDevicesNote({ ...form, runningDevices: 'stop' }, fleet)).toBe(
+      'Pixel and Tablet stop once their running work finishes, and start again when their data is copied.'
+    )
+  })
+
+  it('counts only the chosen devices', () => {
+    expect(runningDevicesNote({ ...form, deviceSelection: 'chosen', deviceIds: ['tablet', 'watch'] }, fleet)).toBe(
+      'Tablet is running, so its data is left out. Stop it first to include it.'
+    )
+    expect(runningDevicesNote({ ...form, deviceSelection: 'chosen', deviceIds: ['watch'] }, fleet)).toBe(
+      'No device in this backup is running.'
+    )
+  })
+
+  it('shortens long lists', () => {
+    const many = devices(['A', 'B', 'C', 'D', 'E'].map(name => [name, 'running']))
+    expect(runningDevicesNote({ ...form, runningDevices: 'stop' }, many)).toBe(
+      'A, B, C and 2 more stop once their running work finishes, and start again when their data is copied.'
+    )
+  })
+
+  it('waits for the estimate', () => {
+    expect(runningDevicesNote(form, null)).toBeNull()
   })
 })

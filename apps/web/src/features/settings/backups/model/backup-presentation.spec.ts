@@ -3,6 +3,7 @@ import {
   activeBackupJob,
   backupContentsSummary,
   backupJobProgress,
+  backupJobProgressText,
   backupPhaseLabel,
   recentBackupOutcome
 } from './backup-presentation'
@@ -35,6 +36,39 @@ const job = (overrides: Partial<BackupJob>): BackupJob => ({
   completedAt: null,
   ownerLabel: 'Admin',
   ...overrides
+})
+
+describe('backupJobProgressText', () => {
+  const GiB = 1024 ** 3
+  const startedAt = '2026-12-13T10:00:00.000Z'
+  const at = (seconds: number) => Date.parse(startedAt) + seconds * 1000
+
+  it('shows the phase, the bytes written of the upper estimate and the time left at the current rate', () => {
+    expect(backupJobProgressText(job({ startedAt, bytesWritten: GiB, estimatedBytes: 4 * GiB }), at(100))).toBe(
+      'Copying device data · 1 GB of up to 4 GB written · about 5 min left'
+    )
+  })
+
+  it('waits for a steady rate before showing the time left', () => {
+    expect(backupJobProgressText(job({ startedAt, bytesWritten: GiB, estimatedBytes: 4 * GiB }), at(5))).toBe(
+      'Copying device data · 1 GB of up to 4 GB written'
+    )
+  })
+
+  it('shows only the bytes written without an estimate, and only the phase before the first byte', () => {
+    expect(backupJobProgressText(job({ startedAt, bytesWritten: GiB }), at(100))).toBe(
+      'Copying device data · 1 GB written'
+    )
+    expect(backupJobProgressText(job({ status: 'queued', phase: 'awaiting_web_snapshot' }), at(1))).toBe(
+      'Copying the web database'
+    )
+  })
+
+  it('says when the estimate was passed instead of a negative time', () => {
+    expect(backupJobProgressText(job({ startedAt, bytesWritten: 5 * GiB, estimatedBytes: 4 * GiB }), at(100))).toBe(
+      'Copying device data · 5 GB written · finishing'
+    )
+  })
 })
 
 describe('backup presentation', () => {

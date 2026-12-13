@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { BackupOutcomeNotice } from './backup-job-notices'
+import { ActiveBackupNotice, BackupOutcomeNotice } from './backup-job-notices'
 import type { BackupJob } from '@/shared/contracts/backups'
 
 const job = (overrides: Partial<BackupJob>): BackupJob => ({
@@ -46,7 +46,7 @@ describe('BackupOutcomeNotice', () => {
     expect(screen.getByText(/Open device limit reached \(1\/1\)\./)).toBeInTheDocument()
   })
 
-  it('reports a clean backup as created', () => {
+  it('reports a clean backup as created, says where it is and offers the download', () => {
     render(
       <BackupOutcomeNotice
         job={job({})}
@@ -55,5 +55,35 @@ describe('BackupOutcomeNotice', () => {
     )
 
     expect(screen.getByText('Backup created')).toBeInTheDocument()
+    expect(screen.getByText(/is saved in the backups directory on the host/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute(
+      'href',
+      '/backups/transfer/files/rebroid-backup-20261213T100000Z.zip'
+    )
+  })
+})
+
+describe('ActiveBackupNotice', () => {
+  it('shows progress with the time left and which devices start again', () => {
+    render(
+      <ActiveBackupNotice
+        job={job({
+          status: 'running',
+          phase: 'volumes',
+          completedAt: null,
+          startedAt: '2026-12-13T10:00:00.000Z',
+          bytesWritten: 1024 ** 3,
+          estimatedBytes: 2 * 1024 ** 3,
+          stoppedDeviceIds: ['signal', 'pixel']
+        })}
+        now={Date.parse('2026-12-13T10:01:00.000Z')}
+        cancelling={false}
+        onCancel={vi.fn()}
+      />
+    )
+
+    expect(screen.getByText(/Copying device data · 1 GB of up to 2 GB written · about 1 min left/)).toBeInTheDocument()
+    expect(screen.getByText('2 devices were stopped for the backup and start again when it ends.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancel backup' })).toBeInTheDocument()
   })
 })

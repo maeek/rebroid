@@ -113,6 +113,7 @@ import { ImmediateFeedbackPreview } from '@/shared/testing/immediate-feedback-pr
 import { PageFailurePreview } from '@/shared/testing/page-failure-preview'
 import { ResourceNavigationPreview } from '@/shared/testing/resource-navigation-preview'
 import { SearchMenuLogPreview } from '@/shared/testing/search-menu-log-preview'
+import { BackupsPreview } from './backups-preview'
 import { InteractionPolishPreview } from './interaction-polish-preview'
 import {
   AppActivityPreview,
@@ -198,6 +199,7 @@ export default async function SkeletonContractPage({
         <ApkLibraryPageClient initialData={{ entries: [], canBlock: true, canDelete: true }} />
       </ConsoleShellPreview>
     )
+  if (editor?.startsWith('backups-')) return <BackupsPreview state={editor.slice('backups-'.length)} />
   if (editor === 'action-feedback') return <ActionFeedbackPreview />
   if (editor === 'resource-navigation') return <ResourceNavigationPreview />
   if (editor === 'search-menu-log') return <SearchMenuLogPreview />

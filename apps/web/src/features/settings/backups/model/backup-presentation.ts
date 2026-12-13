@@ -1,3 +1,4 @@
+import { formatBytes } from '@/lib/format-bytes'
 import type { BackupJob, BackupJobPhase, BackupOptions } from '@/shared/contracts/backups'
 
 const phaseLabels: Record<BackupJobPhase, string> = {
@@ -33,6 +34,37 @@ export const backupContentsSummary = (options: BackupOptions) => {
 export const backupJobProgress = (job: BackupJob) => {
   if (!job.estimatedBytes || job.estimatedBytes <= 0 || job.status !== 'running') return null
   return Math.min(99, Math.floor((job.bytesWritten / job.estimatedBytes) * 100))
+}
+
+// The rate settles after a few seconds; before that a time left would jump around.
+const minimumRateWindowMs = 10_000
+
+const formatTimeLeft = (seconds: number) => {
+  if (seconds < 60) return 'less than a minute left'
+  if (seconds < 90 * 60) return `about ${Math.ceil(seconds / 60)} min left`
+  return `about ${Math.round(seconds / 3600)} h left`
+}
+
+const compactBytes = (bytes: number) => formatBytes(bytes, { precision: 'compact' })
+
+/**
+ * The running job in one line: phase, bytes written and the time left at the rate so far. The estimate is
+ * an upper bound (device data is measured uncompressed), so a backup usually finishes before it.
+ */
+export const backupJobProgressText = (job: BackupJob, now: number) => {
+  const parts = [backupPhaseLabel(job.phase)]
+  if (job.bytesWritten <= 0) return parts.join(' · ')
+  const estimate = job.estimatedBytes ?? 0
+  if (estimate <= job.bytesWritten) {
+    parts.push(`${compactBytes(job.bytesWritten)} written`)
+    if (estimate > 0) parts.push('finishing')
+    return parts.join(' · ')
+  }
+  parts.push(`${compactBytes(job.bytesWritten)} of up to ${compactBytes(estimate)} written`)
+  const elapsedMs = job.startedAt ? now - Date.parse(job.startedAt) : 0
+  if (elapsedMs >= minimumRateWindowMs)
+    parts.push(formatTimeLeft(((estimate - job.bytesWritten) / job.bytesWritten) * (elapsedMs / 1000)))
+  return parts.join(' · ')
 }
 
 const newestFirst = (jobs: readonly BackupJob[]) =>

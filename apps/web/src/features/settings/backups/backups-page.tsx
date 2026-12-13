@@ -26,7 +26,8 @@ const loadEstimate: LoadBackupEstimate = (options, signal) =>
 /** After the restart every session is gone; sign-in returns here, where the restore result waits. */
 const signInAfterRestore = () => window.location.assign(authPageHref('/login', '/platform/backups'))
 
-const description = 'Back up accounts, devices, workflows and settings to a file on the host, and download it.'
+const description =
+  'Back up accounts, devices, workflows and settings to a file on the host. To restore a backup, choose Restore in its row actions.'
 
 export function BackupsPage({ loading = false, ...initial }: BackupsOverview & { loading?: boolean }) {
   const controller = useBackupsController(initial)
@@ -113,6 +114,7 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
         {activeJob ? (
           <ActiveBackupNotice
             job={activeJob}
+            now={controller.jobsReadAt}
             cancelling={controller.cancelling}
             onCancel={() => void controller.cancelJob(activeJob)}
           />

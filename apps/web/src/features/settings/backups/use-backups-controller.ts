@@ -24,6 +24,8 @@ export const useBackupsController = (initial: BackupsOverview) => {
   const [files, setFiles] = useState(initial.files)
   const [jobs, setJobs] = useState(initial.jobs)
   const [restoreResult, setRestoreResult] = useState(initial.restoreResult)
+  // When the jobs were last read, for the time left of a running backup.
+  const [jobsReadAt, setJobsReadAt] = useState(() => Date.now())
   const [cancelling, setCancelling] = useState(false)
   const [dismissingRestoreResult, setDismissingRestoreResult] = useState(false)
   const [upload, setUpload] = useState<{ fileName: string; percent: number } | null>(null)
@@ -46,6 +48,7 @@ export const useBackupsController = (initial: BackupsOverview) => {
       const next = await getBff<BackupJob>(jobPath(activeJob.id), signal)
       if (signal.aborted) return
       setJobs(current => mergeJob(current, next))
+      setJobsReadAt(Date.now())
       // Settling stops this poll and aborts its signal, so the follow-up reload runs on its own.
       if (!isActiveBackupJob(next)) void refresh().catch(() => undefined)
     }
@@ -88,7 +91,11 @@ export const useBackupsController = (initial: BackupsOverview) => {
         onProgress: percent => setUpload({ fileName: file.name, percent })
       })
       setFiles(current => [stored, ...current.filter(item => item.fileName !== stored.fileName)])
-      toast({ title: 'Backup uploaded', description: stored.fileName, variant: 'success' })
+      toast({
+        title: 'Backup uploaded',
+        description: `${stored.fileName} is in the list. Choose Restore in its row actions to restore it.`,
+        variant: 'success'
+      })
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError'))
         toast({ title: 'Could not upload the backup', ...failureToastFields(error), variant: 'danger' })
@@ -115,6 +122,7 @@ export const useBackupsController = (initial: BackupsOverview) => {
   return {
     files,
     jobs,
+    jobsReadAt,
     activeJob,
     cancelling,
     upload,

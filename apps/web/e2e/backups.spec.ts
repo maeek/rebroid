@@ -1,0 +1,204 @@
+import { expect, test, type Page } from '@playwright/test'
+import { rowAction } from './row-action'
+
+const GiB = 1024 ** 3
+const ok = (data: unknown) => ({ ok: true, data, requestId: 'backups-preview' })
+const screenshotDir = process.env.BACKUPS_SCREENSHOT_DIR
+
+const capture = async (page: Page, name: string) => {
+  if (screenshotDir) await page.screenshot({ path: `${screenshotDir}/${name}-${test.info().project.name}.png` })
+}
+
+const estimate = {
+  estimatedBytes: 7.5 * GiB,
+  freeBytes: 120 * GiB,
+  fits: true,
+  devices: [
+    { id: 'pixel', name: 'Pixel 8', status: 'running', included: false, sizeBytes: 3 * GiB, measuredAt: null },
+    { id: 'tablet', name: 'Tablet', status: 'stopped', included: false, sizeBytes: 2 * GiB, measuredAt: null }
+  ]
+}
+
+const report = {
+  backup: {
+    fileName: 'rebroid-backup-20261213T091500Z.zip',
+    createdAt: '2026-12-13T09:15:00.000Z',
+    rebroidVersion: 'v0.8.0',
+    options: {
+      includeDeviceData: true,
+      skipUserFiles: true,
+      profiles: 'all',
+      deviceIds: null,
+      runningDevices: 'stop',
+      includeApks: true,
+      includeExternalAdbKey: false
+    }
+  },
+  devices: [{ id: 'pixel', name: 'Pixel 8', dataIncluded: true }],
+  externalDevices: [],
+  devicesOnlyHere: [{ id: 'scratch', name: 'Scratch device', kind: 'managed' }],
+  runningDevices: [{ id: 'pixel', name: 'Pixel 8', status: 'running' }],
+  space: {
+    stagingBytes: 50_000_000,
+    backupsFreeBytes: 120 * GiB,
+    restoredVolumeBytes: 3 * GiB,
+    currentDeviceDataBytes: 4 * GiB,
+    volumesFreeBytes: 80 * GiB,
+    apkBytes: 0,
+    uploadsFreeBytes: 120 * GiB,
+    preRestoreCopyBytes: 30_000_000,
+    fitsKeepingCurrentDeviceData: true,
+    fitsDiscardingCurrentDeviceData: true
+  },
+  warnings: { apiTokens: 2, imagesToRebuild: [], skippedDevices: [], reattachDevices: [] }
+}
+
+const preflightId = '00000000-0000-4000-8000-0000000000d1'
+
+const openBackups = async (page: Page, state: string) => {
+  await page.goto(`/skeleton-contract-test?editor=backups-${state}`)
+  await expect(page.getByRole('heading', { name: 'Backups', exact: true })).toBeVisible()
+}
+
+test('the create dialog says what happens to running devices and where the backup goes', async ({ page }) => {
+  await page.route('**/api/bff/backups/estimate', route => route.fulfill({ json: ok(estimate) }))
+  await openBackups(page, 'list')
+  await page.getByRole('button', { name: 'Create backup' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Create backup' })
+  await expect(dialog.getByText(/saved in the backups directory on the host, ready to download/)).toBeVisible()
+  await dialog.getByRole('switch', { name: /^Device data/ }).click()
+  await expect(
+    dialog.getByText('Pixel 8 is running, so its data is left out. Stop it first to include it.')
+  ).toBeVisible()
+  await dialog.getByRole('radio', { name: 'Stop, then start again' }).click()
+  await expect(
+    dialog.getByText('Pixel 8 stops once its running work finishes, and starts again when its data is copied.')
+  ).toBeVisible()
+  await expect(dialog.getByText(/Estimated size 7\.50 GB/)).toBeVisible()
+  await capture(page, 'create-dialog')
+})
+
+test('a failed estimate explains itself instead of blocking the dialog', async ({ page }) => {
+  await page.route('**/api/bff/backups/estimate', route =>
+    route.fulfill({
+      status: 500,
+      json: {
+        ok: false,
+        requestId: 'backups-preview',
+        error: {
+          code: 'upstream_error',
+          message: 'Rebroid could not measure the data to back up. Check the server logs.',
+          requestId: 'backups-preview'
+        }
+      }
+    })
+  )
+  await openBackups(page, 'list')
+  await page.getByRole('button', { name: 'Create backup' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Create backup' })
+  await expect(dialog.getByText('Could not estimate the backup size')).toBeVisible()
+  await expect(
+    dialog.getByText(
+      /could not measure the data to back up\. Check the server logs\. Rebroid checks the free space again/
+    )
+  ).toBeVisible()
+  await expect(dialog.getByText('Estimating the backup size…')).toHaveCount(0)
+  await capture(page, 'estimate-failed')
+})
+
+test('a running backup shows its progress and time left, then offers the download', async ({ page }) => {
+  let polls = 0
+  const job = (done: boolean) => {
+    const now = Date.now()
+    return {
+      id: '00000000-0000-4000-8000-0000000000b1',
+      status: done ? 'completed' : 'running',
+      phase: done ? 'done' : 'volumes',
+      bytesWritten: done ? 6.4 * GiB : 2.5 * GiB,
+      estimatedBytes: 7.5 * GiB,
+      fileName: 'rebroid-backup-20261213T101500Z.zip',
+      error: null,
+      options: report.backup.options,
+      skippedDevices: [],
+      stoppedDeviceIds: ['pixel'],
+      devicesNotRestarted: [],
+      createdAt: new Date(now - 300_000).toISOString(),
+      startedAt: new Date(now - 300_000).toISOString(),
+      completedAt: done ? new Date(now).toISOString() : null,
+      ownerLabel: 'Admin'
+    }
+  }
+  await page.route('**/api/bff/backups/jobs/*', async route => {
+    polls += 1
+    await route.fulfill({ json: ok(job(polls > 1)) })
+  })
+  await page.route('**/api/bff/backups', route =>
+    route.fulfill({ json: ok({ files: [], jobs: [job(true)], restoreResult: null }) })
+  )
+  await openBackups(page, 'running')
+  await expect(page.getByText('Backup in progress')).toBeVisible()
+  await expect(page.getByText(/Copying device data · .* of up to .* written · about \d+ min left/)).toBeVisible()
+  await expect(page.getByText(/were stopped for the backup and start again when it ends/)).toBeVisible()
+  await capture(page, 'running')
+  await expect(page.getByText('Backup created')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByRole('link', { name: 'Download' })).toHaveAttribute(
+    'href',
+    '/backups/transfer/files/rebroid-backup-20261213T101500Z.zip'
+  )
+  await capture(page, 'completed')
+})
+
+test('a restore check shows its progress, then the report and the confirmation', async ({ page }) => {
+  let polls = 0
+  await page.route('**/api/bff/backups/restore/preflights', route =>
+    route.fulfill({ json: ok({ id: preflightId, status: 'running', fileName: report.backup.fileName }) })
+  )
+  await page.route(`**/api/bff/backups/restore/preflights/${preflightId}`, route => {
+    polls += 1
+    return route.fulfill({
+      json: ok(
+        polls < 3
+          ? {
+              id: preflightId,
+              status: 'running',
+              fileName: report.backup.fileName,
+              progress: { phase: 'verifying', bytesVerified: 2 * GiB, totalBytes: 6 * GiB }
+            }
+          : { id: preflightId, status: 'passed', fileName: report.backup.fileName, report }
+      )
+    })
+  })
+  await openBackups(page, 'list')
+  const row = page.getByRole('row').filter({ has: page.getByText(report.backup.fileName, { exact: true }) })
+  await row.hover()
+  await row.getByRole('button', { name: 'Open row actions' }).click()
+  await rowAction(page, 'Restore').click()
+  const dialog = page.getByRole('dialog', { name: /Restore backup/ })
+  await dialog.getByLabel(/^Passphrase/).fill('correct horse battery')
+  await dialog.getByRole('button', { name: 'Check backup' }).click()
+  await expect(dialog.getByText(/Checking every file in the backup · 33%/)).toBeVisible()
+  await expect(dialog.getByText('2 GB of 6 GB checked')).toBeVisible()
+  await capture(page, 'restore-checking')
+  await expect(dialog.getByText('Scratch device')).toBeVisible({ timeout: 10_000 })
+  await capture(page, 'restore-report')
+  await dialog.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByRole('dialog', { name: /Confirm restore/ }).getByText(/everyone is signed out/)).toBeVisible()
+  await capture(page, 'restore-confirm')
+})
+
+test('the setup screen offers a restore for a moved instance', async ({ page }) => {
+  await page.goto('/skeleton-contract-test?editor=backups-setup')
+  await expect(page.getByRole('heading', { name: 'Moving from another host?' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Restore from backup' })).toBeVisible()
+  await capture(page, 'setup')
+})
+
+for (const state of ['empty', 'failed', 'restored']) {
+  test(`the ${state} state says what to do next`, async ({ page }) => {
+    await openBackups(page, state)
+    if (state === 'empty') await expect(page.getByText('No backups yet')).toBeVisible()
+    if (state === 'failed') await expect(page.getByText('Backup failed')).toBeVisible()
+    if (state === 'restored') await expect(page.getByText('Backup restored with warnings')).toBeVisible()
+    await capture(page, state)
+  })
+}

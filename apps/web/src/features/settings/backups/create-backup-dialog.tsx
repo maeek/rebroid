@@ -26,6 +26,7 @@ import {
   backupCreateFormErrors,
   backupOptionsFromForm,
   defaultBackupCreateForm,
+  runningDevicesNote,
   type BackupCreateForm
 } from './model/backup-create-form'
 import type { BackupEstimate, BackupOptions, CreateBackupInput } from '@/shared/contracts/backups'
@@ -105,6 +106,9 @@ const estimateSummary = (estimate: BackupEstimate | null, current: boolean) => {
   return `Estimated size ${current ? '' : '(updating) '}${formatBytes(estimate.estimatedBytes)} · ${free} in the backups directory`
 }
 
+const estimateFailureNextStep =
+  'Rebroid checks the free space again when the backup starts, and refuses a backup that does not fit.'
+
 export const CreateBackupDialog = ({
   open,
   onOpenChange,
@@ -151,6 +155,7 @@ export const CreateBackupDialog = ({
   }
 
   const devices = estimate?.devices ?? []
+  const runningNote = runningDevicesNote(form, estimate)
   return (
     <Dialog
       open={open}
@@ -160,8 +165,8 @@ export const CreateBackupDialog = ({
         <DialogHeader>
           <DialogTitle>Create backup</DialogTitle>
           <DialogDescription>
-            Writes a backup file to the backups directory. Accounts, devices, workflows and settings are always
-            included.
+            Accounts, devices, workflows and settings are always included. The backup runs in the background and is
+            saved in the backups directory on the host, ready to download.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -208,7 +213,12 @@ export const CreateBackupDialog = ({
                   <FormField
                     label='Running devices'
                     layout='vertical'
-                    description="Devices in the backup can't start while their data is copied."
+                    description={
+                      <>
+                        {runningNote ? <span className='block text-foreground'>{runningNote}</span> : null}
+                        Devices in the backup can&apos;t start while their data is copied.
+                      </>
+                    }
                   >
                     <SegmentedControl
                       value={form.runningDevices}
@@ -334,7 +344,7 @@ export const CreateBackupDialog = ({
               <Notice
                 tone='warning'
                 title='Could not estimate the backup size'
-                description={estimateError}
+                description={`${estimateError} ${estimateFailureNextStep}`}
               />
             ) : null}
             {errors.space ? (

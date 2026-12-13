@@ -57,3 +57,25 @@ export const backupCreateFormErrors = (
     errors.space = 'This backup will not fit in the backups directory. Free some space or include less.'
   return errors
 }
+
+const nameList = (names: string[]) => {
+  const shown = names.length > 4 ? names.slice(0, 3) : names
+  const rest = names.length - shown.length
+  if (rest > 0) return `${shown.join(', ')} and ${rest} more`
+  return shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}` : (shown[0] ?? '')
+}
+
+/** What happens to the devices in the backup that run now, by name. Null until the estimate lists the devices. */
+export const runningDevicesNote = (form: BackupCreateForm, estimate: BackupEstimate | null) => {
+  if (!estimate) return null
+  const running = estimate.devices
+    .filter(device => device.status === 'running')
+    .filter(device => !choosesDevices(form) || form.deviceIds.includes(device.id))
+    .map(device => device.name)
+  if (running.length === 0) return 'No device in this backup is running.'
+  const one = running.length === 1
+  const names = nameList(running)
+  if (form.runningDevices === 'stop')
+    return `${names} ${one ? 'stops' : 'stop'} once ${one ? 'its' : 'their'} running work finishes, and ${one ? 'starts' : 'start'} again when ${one ? 'its' : 'their'} data is copied.`
+  return `${names} ${one ? 'is' : 'are'} running, so ${one ? 'its' : 'their'} data is left out. Stop ${one ? 'it' : 'them'} first to include it.`
+}
