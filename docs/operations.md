@@ -74,7 +74,7 @@ services:
       - /srv/rebroid-backups:/app/backups
 ```
 
-**Keep backup files private.** The passphrase protects only the keys inside. Everything else, including accounts, workflows and device data, can be read by anyone who has the file.
+**Keep backup files private.** A passphrase protects only the keys inside. Everything else, including accounts, workflows and device data, can be read by anyone who has the file. Without a passphrase, the keys can be read too.
 
 ### Create a backup
 
@@ -84,7 +84,7 @@ services:
    - **Running devices**: skip them, or stop them for the copy and start them again afterwards. Devices can't start while their data is being copied. A device whose owner has reached their open-device limit in the meantime stays stopped; the finished backup lists it.
    - **Uploaded APKs** keeps the APK library and reinstalls working.
    - **External ADB key** means phones you already approved won't ask again after a restore.
-3. Enter a passphrase. You need it to restore, and it cannot be recovered.
+3. Optionally enter a passphrase of at least 12 characters to protect the keys. If you set one, you need it to restore, and it cannot be recovered. Without one, the backup list marks the backup **No passphrase**, and restoring it asks for none.
 
 The page shows progress until the backup finishes. Then download it, or copy it from the host:
 
@@ -94,7 +94,7 @@ docker compose cp rebroid:/app/backups/rebroid-backup-20261213T101500Z.zip .
 
 ### Restore a backup
 
-A restore replaces all of Rebroid's state with the backup, and signs everyone out. A newer release can restore a backup from an older one, but not the other way round. Nothing changes until the file and the passphrase have been checked.
+A restore replaces all of Rebroid's state with the backup, and signs everyone out. A newer release can restore a backup from an older one, but not the other way round. Nothing changes until the file, and its passphrase if it has one, have been checked.
 
 After a restore:
 
@@ -119,7 +119,7 @@ docker compose run --rm --no-deps rebroid restore --file rebroid-backup-20261213
 docker compose up -d
 ```
 
-It asks for the passphrase. To restore a file from elsewhere on the host, mount it and pass its path, such as `-v "$PWD/backup.zip:/tmp/backup.zip:ro"` before `rebroid` and `--file /tmp/backup.zip`. Add `--discard-current-device-data` if there isn't space to keep a copy of the current device data. It refuses while devices are running; `--force` skips that check. If a restore was interrupted, for example by a host crash, the next start or `restore` run rolls it back first; run the restore again afterwards. The command exits with `0` when the restore succeeded, `1` when it failed and was rolled back, and `2` when it refused to start and changed nothing.
+It asks for the passphrase if the backup has one; `--passphrase-file <file>` reads it from a file instead. Backups made by this release without a passphrase can't be restored by older releases. To restore a file from elsewhere on the host, mount it and pass its path, such as `-v "$PWD/backup.zip:/tmp/backup.zip:ro"` before `rebroid` and `--file /tmp/backup.zip`. Add `--discard-current-device-data` if there isn't space to keep a copy of the current device data. It refuses while devices are running; `--force` skips that check. If a restore was interrupted, for example by a host crash, the next start or `restore` run rolls it back first; run the restore again afterwards. The command exits with `0` when the restore succeeded, `1` when it failed and was rolled back, and `2` when it refused to start and changed nothing.
 
 ### Manual copy
 
