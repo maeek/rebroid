@@ -326,6 +326,7 @@ export class ContainerImageGappsBuilderService
     );
     if (cached) {
       await this.jobs.updateBuildDetails(id, {
+        phase: 'building_gapps',
         cacheState: 'hit',
         packageSha256: cached.sha256,
       });

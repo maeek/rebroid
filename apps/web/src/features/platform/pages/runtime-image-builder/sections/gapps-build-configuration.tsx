@@ -14,6 +14,7 @@ import type { GappsBuildPresetsResponse } from '@/shared/contracts/platform'
 
 type GappsConfigurationState = Pick<
   GappsBuildController,
+  | 'activeJob'
   | 'preset'
   | 'presets'
   | 'androidVersion'
@@ -48,7 +49,11 @@ export const GappsBuildConfiguration = ({
     <PlatformResourceSection
       surface='plain'
       title='Image configuration'
-      description='Choose the Android base and name the image to create.'
+      collapsible={Boolean(controller.activeJob)}
+      summary={
+        controller.activeJob ? <span className='break-all'>Next build · {controller.targetImage}</span> : undefined
+      }
+      description={controller.activeJob ? undefined : 'Choose the Android base and name the image to create.'}
       contentClassName='gap-6'
     >
       <FormField

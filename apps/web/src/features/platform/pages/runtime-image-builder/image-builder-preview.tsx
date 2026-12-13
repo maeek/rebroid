@@ -1,5 +1,6 @@
 'use client'
 
+import { appendGappsBuildLog } from '@rebroid/core/android/gapps-build-log'
 import { GappsBuilderContent, RuntimeGappsImageBuilderPageLoading } from './gapps-page-client'
 import { useGappsBuildController } from './hooks/use-gapps-build-controller'
 import { useRuntimeImageBuilderController } from './hooks/use-runtime-image-builder-controller'
@@ -39,6 +40,19 @@ const builderPreviewPresets: GappsBuildPresetsResponse = {
     messages: ['Disk and memory requirements met.']
   }
 }
+const previewLog = (status: string, custom: boolean) => {
+  const lines =
+    Array.from({ length: 450 }, (_, i) => 'Updating files ' + (i + 1) + '/450').join('\n') +
+    '\n' +
+    'a'.repeat(1200) +
+    '\nSigning zip…'
+  if (custom) return lines
+  let log = appendGappsBuildLog('', 'queued', 'Build queued.', 60000)
+  log = appendGappsBuildLog(log, 'pulling_base', 'Pulled ReDroid base.', 60000)
+  log = appendGappsBuildLog(log, 'resolving_sources', 'Resolved source revision.', 60000)
+  log = appendGappsBuildLog(log, 'building_gapps', lines, 60000)
+  return status === 'succeeded' ? appendGappsBuildLog(log, 'complete', 'Build succeeded.', 60000) : log
+}
 const builderPreviewJob = (status: ContainerImageBuildJob['status'], custom = false): ContainerImageBuildJob => ({
   ...defaultBuilderValues,
   id: 'preview-build',
@@ -49,9 +63,7 @@ const builderPreviewJob = (status: ContainerImageBuildJob['status'], custom = fa
   cacheState: 'built',
   validationResults: {},
   contextFileIdsJson: '[]',
-  logTail:
-    'Resolving source revision…\nUsing verified package cache.\nBuilding image layer 3/6…\n' +
-    'Long build output '.repeat(60),
+  logTail: previewLog(status, custom),
   imageId: status === 'succeeded' ? 'sha256:preview-image' : null,
   error: status === 'failed' ? 'Image validation failed: required Google packages were not found.' : null,
   createdAt: '2026-11-08T10:00:00Z',

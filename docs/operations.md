@@ -192,6 +192,8 @@ To rotate, add a new random 32-byte key (64 hex digits) at the start of the comm
 
 Under **Administration → Server → Images → Google Play builder** you can build an Android 13, 14, 15 or 16 image with Google Play components. The builder patches the official ReDroid image with [MindTheGapps](https://github.com/MindTheGapps) in an unprivileged worker container. It needs at least 10 GB free disk and 3 GB of memory for Docker. Only one build runs at a time.
 
+The current step opens automatically. Select an earlier step to inspect its output, then select the running step to resume following the build. Only recent output is kept, so earlier steps may become unavailable. Search, copy and download apply to the open log.
+
 Built images stay on your host. Google sign-in, Play Protect certification and Play Integrity are not guaranteed.
 
 If a device with a Google Play image shows a black home screen or fails to start after an update, rebuild the image with the same tag, stop the device and choose **Runtime actions → Recreate runtime**. Profiles are kept.

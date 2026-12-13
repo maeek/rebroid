@@ -1,3 +1,4 @@
+import { appendGappsBuildLog } from '@rebroid/core/android/gapps-build-log';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
@@ -133,7 +134,15 @@ export class ContainerImageBuildJobService {
       this.jobs.create({
         ...definition,
         contextFileIdsJson: JSON.stringify(contextFileIds),
-        logTail: 'Build queued.',
+        logTail:
+          definition.buildKind === 'redroid_gapps_patch'
+            ? appendGappsBuildLog(
+                '',
+                'queued',
+                'Build queued.',
+                logTailMaxLength,
+              )
+            : 'Build queued.',
       }),
     );
   }
@@ -160,11 +169,13 @@ export class ContainerImageBuildJobService {
       >
     >,
   ) {
-    const result = await this.jobs.update(
-      { id, status: 'running' },
+    const updated = await this.updateWithLog(
+      id,
+      ['running'],
+      '',
       details as Parameters<Repository<ContainerImageBuildJob>['update']>[1],
     );
-    if (result.affected !== 1) {
+    if (!updated) {
       throw new Error(`Image build ${id} is no longer running.`);
     }
   }
@@ -228,13 +239,18 @@ export class ContainerImageBuildJobService {
       const repository = manager.getRepository(ContainerImageBuildJob);
       const job = await repository.findOne({
         where: { id },
-        select: { status: true, logTail: true },
+        select: { status: true, logTail: true, phase: true, buildKind: true },
       });
       if (!job || !expectedStatuses.includes(job.status)) return false;
 
+      const phase = typeof patch.phase === 'string' ? patch.phase : job.phase;
+      const logTail =
+        job.buildKind === 'redroid_gapps_patch'
+          ? appendGappsBuildLog(job.logTail, phase, message, logTailMaxLength)
+          : this.nextLogTail(job.logTail, message);
       const result = await repository.update(
         { id, status: job.status },
-        { ...patch, logTail: this.nextLogTail(job.logTail, message) },
+        { ...patch, logTail },
       );
       return result.affected === 1;
     });

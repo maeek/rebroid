@@ -1,3 +1,4 @@
+import { splitGappsBuildLog } from '@rebroid/core/android/gapps-build-log';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { Logger } from '@nestjs/common';
 import type { Repository } from 'typeorm';
@@ -242,6 +243,34 @@ describe('ContainerImageBuildJobService', () => {
       await expect(
         service.findLatestJob('dockerfile_overlay'),
       ).resolves.toMatchObject({ id: 'overlay-49' });
+    } finally {
+      await database.destroy();
+    }
+  });
+
+  it('persists each managed phase with its output between polls', async () => {
+    const database = await openDatabase();
+    try {
+      const service = new ContainerImageBuildJobService(
+        database.getRepository(ContainerImageBuildJob),
+      );
+      await insertJob(database, 'managed', 'queued', 'redroid_gapps_patch');
+      await service.markRunning(await service.getJob('managed'));
+      await service.updateBuildDetails('managed', { phase: 'pulling_base' });
+      service.recordProgress('managed', 'Layer pulled');
+      await service.updateBuildDetails('managed', {
+        phase: 'resolving_sources',
+      });
+      await service.updateBuildDetails('managed', { phase: 'building_gapps' });
+      await service.appendLog('managed', 'Compiling');
+      await service.markFailed(await service.getJob('managed'), 'No space');
+      const job = await service.getJob('managed');
+      expect(Object.fromEntries(splitGappsBuildLog(job.logTail))).toEqual({
+        queued: 'Build queued.\nBuild started.',
+        pulling_base: 'Layer pulled',
+        resolving_sources: '',
+        building_gapps: 'Compiling\nBuild failed: No space',
+      });
     } finally {
       await database.destroy();
     }

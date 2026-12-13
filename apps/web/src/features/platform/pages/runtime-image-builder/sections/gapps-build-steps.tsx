@@ -1,0 +1,115 @@
+import { useMemo, useState } from 'react'
+import { splitGappsBuildLog } from '@rebroid/core/android/gapps-build-log'
+import { IconCheck, IconChevronDown, IconLoader2, IconX } from '@tabler/icons-react'
+import { cn } from '@/lib/utils'
+import { gappsBuildPhases } from '../model/gapps-build'
+import { BuildLogs } from '../ui/build-logs'
+import type { ContainerImageBuildJob } from '@/shared/contracts/platform'
+
+export const GappsBuildSteps = ({
+  job,
+  phaseIndex,
+  running
+}: {
+  job: ContainerImageBuildJob
+  phaseIndex: number
+  running: boolean
+}) => {
+  const output = useMemo(() => splitGappsBuildLog(job.logTail), [job.logTail])
+  // Follow phase changes until the reader chooses an earlier step.
+  const [selection, setSelection] = useState<{ collapsedAt: number } | { inspect: number }>()
+  let expanded = phaseIndex
+  if (selection && 'inspect' in selection && output.has(gappsBuildPhases[selection.inspect].id)) {
+    expanded = selection.inspect
+  }
+  if (selection && 'collapsedAt' in selection && selection.collapsedAt === phaseIndex) expanded = -1
+  const legacy = output.size === 0
+  return (
+    <div className='min-w-0'>
+      <p
+        className='mb-2 text-sm text-foreground-muted'
+        role='status'
+      >
+        Step {phaseIndex + 1} of {gappsBuildPhases.length}
+      </p>
+      <ol className='min-w-0 divide-y divide-surface-border/50'>
+        {gappsBuildPhases.map(({ id, label }, index) => {
+          const current = index === phaseIndex
+          const active = current && running
+          const complete = index < phaseIndex || job.status === 'succeeded'
+          const failed = current && job.status === 'failed'
+          const available = index <= phaseIndex && (output.has(id) || current)
+          const open = available && expanded === index
+          let state = 'Pending'
+          let icon: React.ReactNode = index + 1
+          if (complete) {
+            state = id === 'building_gapps' && job.cacheState === 'hit' ? 'Cached' : 'Done'
+            icon = <IconCheck className='size-4' />
+          } else if (active) {
+            state = job.status === 'queued' ? 'Queued' : 'Running'
+            icon = (
+              <IconLoader2
+                data-testid='active-phase-spinner'
+                className='size-4 motion-safe:animate-spin'
+              />
+            )
+          } else if (current) {
+            state = failed ? 'Failed' : 'Cancelled'
+            icon = <IconX className='size-4' />
+          }
+          return (
+            <li
+              key={id}
+              className='min-w-0'
+              data-testid={active ? 'active-build-phase' : undefined}
+              aria-current={active ? 'step' : undefined}
+            >
+              <button
+                type='button'
+                disabled={!available}
+                aria-expanded={available ? open : undefined}
+                onClick={() => {
+                  if (open) setSelection({ collapsedAt: phaseIndex })
+                  else setSelection(current ? undefined : { inspect: index })
+                }}
+                className={cn(
+                  'flex min-h-11 w-full sm:min-h-10 touch:min-h-12 items-center gap-2 rounded-control px-2 py-2 text-left text-sm text-foreground-muted enabled:hover:bg-foreground/5 sm:gap-3 sm:px-3',
+                  active && 'bg-primary/10 font-medium text-foreground',
+                  failed && 'bg-danger/10 text-danger',
+                  open && 'font-medium'
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    'grid size-6 shrink-0 place-items-center rounded-full border border-current/30 text-xs',
+                    complete && 'border-transparent bg-success/10 text-success',
+                    active && 'border-transparent text-primary'
+                  )}
+                >
+                  {icon}
+                </span>
+                <span className='mr-auto min-w-0 [overflow-wrap:anywhere]'>{label}</span>
+                <span className={cn('text-xs', active && 'text-primary')}>{state}</span>
+                <IconChevronDown
+                  aria-hidden
+                  className={cn('size-4 shrink-0', !available && 'invisible', open && 'rotate-180')}
+                />
+              </button>
+              {open ? (
+                <div className='min-w-0 py-2'>
+                  {legacy ? <p className='mb-2 text-xs text-foreground-muted'>Combined build output</p> : null}
+                  <BuildLogs
+                    job={job}
+                    running={active}
+                    output={legacy ? job.logTail : (output.get(id) ?? '')}
+                  />
+                </div>
+              ) : null}
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}

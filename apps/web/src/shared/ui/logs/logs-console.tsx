@@ -125,6 +125,7 @@ export type LogsConsoleRefresh = {
 export type LogsConsoleOutput = {
   label?: string
   className?: string
+  defaultWrap?: boolean
   follow?: boolean
   lineNumbers?: boolean
   /** File name for the Download button. */
@@ -193,7 +194,7 @@ export const LogsConsole = ({
   const hasTimestamps = useMemo(() => lines.some(line => line.timestamp), [lines])
   const [hiddenStreams, setHiddenStreams] = useState<ReadonlySet<LogStream>>(() => new Set())
   const [showTimestamps, setShowTimestamps] = useState(true)
-  const [wrap, setWrap] = useState(false)
+  const [wrap, setWrap] = useState(output.defaultWrap ?? false)
   const visible = useMemo(
     () => (hiddenStreams.size ? lines.filter(line => !line.stream || !hiddenStreams.has(line.stream)) : lines),
     [lines, hiddenStreams]

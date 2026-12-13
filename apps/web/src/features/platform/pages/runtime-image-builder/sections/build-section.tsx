@@ -1,3 +1,4 @@
+import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { BuildLogs } from '../ui/build-logs'
 import { BuildRunPanel } from '../ui/build-run-panel'
 import type { UploadProgress } from '../model/dockerfile-context-types'
@@ -40,10 +41,15 @@ export const BuildSection = ({
       loading={loading}
     />
     {activeJob && !starting ? (
-      <BuildLogs
-        job={activeJob}
-        running={isActiveJobRunning}
-      />
+      <PlatformResourceSection
+        surface='plain'
+        title='Build logs'
+      >
+        <BuildLogs
+          job={activeJob}
+          running={isActiveJobRunning}
+        />
+      </PlatformResourceSection>
     ) : null}
   </>
 )

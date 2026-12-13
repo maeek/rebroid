@@ -112,7 +112,7 @@ describe('RuntimeGappsImageBuilderPageClient', () => {
     expect(build).toBeEnabled()
   })
 
-  it('shows progress beside a live log that follows the latest output', () => {
+  it('shows progress with a combined legacy log that follows the latest output', () => {
     const scrollHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight')
     Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => 480 })
     const activeJob = {
@@ -141,7 +141,7 @@ describe('RuntimeGappsImageBuilderPageClient', () => {
       expect(activePhase).toHaveAttribute('aria-current', 'step')
       expect(screen.getByTestId('active-phase-spinner')).toHaveClass('motion-safe:animate-spin')
       expect(screen.queryByRole('progressbar')).toBeNull()
-      expect(log).toHaveClass('max-w-full', 'min-w-0', 'overflow-auto', 'whitespace-pre')
+      expect(log).toHaveClass('max-w-full', 'min-w-0', 'overflow-auto', 'whitespace-pre-wrap')
       expect(log.textContent).toContain('Building package')
       expect(log.scrollTop).toBe(480)
     } finally {
@@ -151,6 +151,34 @@ describe('RuntimeGappsImageBuilderPageClient', () => {
         Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight')
       }
     }
+  })
+
+  it('opens the current step, lets readers inspect earlier output and keeps pending steps closed', () => {
+    const job = {
+      id: 'job-phases',
+      status: 'running',
+      phase: 'building_gapps',
+      targetImage: 'local/redroid-gapps:16',
+      logTail: '[Rebroid step: pulling_base]\nPulled base\n[Rebroid step: building_gapps]\nSigning package'
+    } as ContainerImageBuildJob
+    render(
+      <RuntimeGappsImageBuilderPageClient
+        presetResponse={presetResponse}
+        initialJob={job}
+      />
+    )
+    const current = screen.getByRole('button', { name: /Build MindTheGapps package/ })
+    expect(current).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Signing package')).toBeVisible()
+    expect(screen.queryByText('Pulled base')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Pull ReDroid base/ }))
+    expect(current).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByText('Pulled base')).toBeVisible()
+    expect(screen.queryByText('Signing package')).toBeNull()
+    expect(screen.getByRole('button', { name: /Patch image/ })).toBeDisabled()
+    fireEvent.click(current)
+    fireEvent.click(current)
+    expect(screen.queryByLabelText('Build logs')).toBeNull()
   })
 
   it.each(['14', '15', '16'])('starts an Android %s build through the BFF', async androidVersion => {
@@ -187,7 +215,7 @@ describe('RuntimeGappsImageBuilderPageClient', () => {
         targetImage
       })
     })
-    expect(screen.getByRole('button', { name: 'Build in progress' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel build' })).toBeEnabled()
   })
 
   it('shows cancellation progress while the request is pending', async () => {

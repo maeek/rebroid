@@ -27,7 +27,7 @@ describe('BuildSection', () => {
     expect(screen.queryByRole('button', { name: 'Build image' })).toBeNull()
     const log = screen.getByLabelText('Build logs', { selector: 'pre' })
     expect(log).toHaveTextContent(/^Building /)
-    expect(log).toHaveClass('max-w-full', 'min-w-0', 'overflow-auto', 'whitespace-pre')
+    expect(log).toHaveClass('max-w-full', 'min-w-0', 'overflow-auto', 'whitespace-pre-wrap')
   })
 
   it('shows pending cancellation feedback', () => {

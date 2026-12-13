@@ -78,11 +78,12 @@ test('build states keep logs stable and expose result navigation', async ({ page
     for (const state of ['running', 'failed', 'succeeded']) {
       await openBuilder(page, mode, 1440, state)
       const output = page.locator('pre[aria-label="Build logs"]')
-      expect((await output.boundingBox())!.height).toBeGreaterThanOrEqual(288)
+      await expect(output).toBeVisible()
+      if (state === 'running') expect((await output.boundingBox())!.height).toBeGreaterThanOrEqual(288)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
       if (state === 'running') {
         await expect(page.getByRole('button', { name: 'Cancel build' })).toBeEnabled()
-        await expect(page.getByRole('button', { name: 'Build in progress' })).toBeDisabled()
+        if (mode === 'custom') await expect(page.getByRole('button', { name: 'Build in progress' })).toBeDisabled()
       }
       if (state === 'succeeded') {
         await expect(page.getByRole('link', { name: inventoryLabels.create })).toHaveAttribute('href', /image=/)
@@ -117,3 +118,25 @@ test('loading builders reuse the same panels and column geometry', async ({ page
     expect((await page.getByRole('navigation', { name: 'Image builder' }).boundingBox())!.height).toBe(nav!.height)
   }
 })
+
+for (const width of [320, 390, 1440]) {
+  test('step output stays inside the builder at ' + width + 'px', async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await openBuilder(page, 'gapps', width, 'running')
+    const output = page.locator('pre[aria-label="Build logs"]')
+    await expect(output).toContainText('Signing zip')
+    expect(
+      await output.evaluate(node => node.scrollHeight > node.clientHeight && node.scrollWidth <= node.clientWidth)
+    ).toBe(true)
+    const wrap = page.getByRole('button', { name: 'Wrap', exact: true })
+    await wrap.click()
+    expect(await output.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+    await page.getByRole('button', { name: /Pull ReDroid base/ }).click()
+    await expect(output).toHaveText('Pulled ReDroid base.')
+    await expect(page.getByRole('button', { name: /Build MindTheGapps package/ })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
+  })
+}
