@@ -19,13 +19,13 @@ export const ImportDefinitionButton = () => {
     try {
       const result = await readDeviceDefinitionFile(file)
       if (!result.ok) {
-        toast({ title: 'Could not import the file', description: result.error, variant: 'danger' })
+        toast({ title: `Could not import ${file.name}`, description: result.error, variant: 'danger' })
         return
       }
       const key = storeImportDraft({ fileName: result.fileName, text: result.text })
       router.push(`/devices/new?${new URLSearchParams({ kind: 'managed', import: key })}`)
     } catch {
-      toast({ title: 'Could not import the file', description: 'The file could not be read.', variant: 'danger' })
+      toast({ title: `Could not import ${file.name}`, description: 'The file could not be read.', variant: 'danger' })
     } finally {
       setPending(false)
     }

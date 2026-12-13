@@ -2,16 +2,13 @@ import { redroidDefaultContainerArgs, stripManagedRedroidGpuArgs } from '@rebroi
 import { parseAllDocuments, stringify } from 'yaml'
 import { z } from 'zod'
 import { displayValuesFromArgs } from '../components/device-form/display-values'
+import { deviceDefinitionMaxBytes, deviceDefinitionTooLargeMessage } from './device-definition-limits'
 import type { CreateAppFormValues } from '../create/create-app-form.types'
 import type { AndroidApplication } from '@/shared/contracts/application'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 
 const deviceDefinitionApiVersion = 'rebroid.io/device/v1'
 const deviceDefinitionKind = 'ManagedDevice'
-/** Real definitions are well under 2 KB, so anything near this is not one. */
-export const deviceDefinitionMaxBytes = 64 * 1024
-export const deviceDefinitionTooLargeMessage =
-  `The file is larger than ${deviceDefinitionMaxBytes / 1024} KB. ` + 'A device definition is much smaller.'
 const maxAliasCount = 20
 
 const neverTimeout = 'never'
@@ -289,20 +286,28 @@ export const toCreateFormValues = (
 ) => {
   const values: CreateAppFormValues = { ...defaults }
   const notApplied: NotAppliedValue[] = []
+  /** Plain names of the settings the file filled, in form order, for the import notice. */
+  const applied = new Set<string>()
   const reportNotApplied = (setting: string, value: string, reason: string) =>
     notApplied.push({ setting, value, reason })
   const { runtime, network, session } = definition
 
-  if (definition.name !== undefined) values.name = definition.name
+  if (definition.name !== undefined) {
+    values.name = definition.name
+    applied.add('name')
+  }
 
   if (runtime?.image !== undefined) {
-    if (access.canChangeBaseImage) values.containerImage = runtime.image
-    else if (runtime.image !== defaults.containerImage)
+    if (access.canChangeBaseImage) {
+      values.containerImage = runtime.image
+      applied.add('Android image')
+    } else if (runtime.image !== defaults.containerImage)
       reportNotApplied('spec.runtime.image', runtime.image, lockedReasons.image)
   }
   if (runtime?.args !== undefined) {
     if (access.canChangeContainerArgs) {
       Object.assign(values, runtimeArgsValues(runtime.args, isRedroidImage(values.containerImage), defaults))
+      applied.add('runtime arguments')
     } else if (runtime.args.trim()) reportNotApplied('spec.runtime.args', runtime.args, lockedReasons.args)
   }
   for (const [key, field] of [
@@ -311,8 +316,10 @@ export const toCreateFormValues = (
   ] as const) {
     const value = runtime?.resources?.[key]
     if (value === undefined) continue
-    if (access.canChangeResources) values[field] = String(value)
-    else reportNotApplied(`spec.runtime.resources.${key}`, String(value), lockedReasons.resources)
+    if (access.canChangeResources) {
+      values[field] = String(value)
+      applied.add('resource limits')
+    } else reportNotApplied(`spec.runtime.resources.${key}`, String(value), lockedReasons.resources)
   }
 
   if (network) {
@@ -326,12 +333,16 @@ export const toCreateFormValues = (
       const value = network[key]
       if (value === undefined) continue
       const reason = networkReason ?? (access.canUseInternet ? null : lockedReasons.internet)
-      if (!reason) values[field] = value
-      else if (value !== defaults[field]) reportNotApplied(`spec.network.${key}`, String(value), reason)
+      if (!reason) {
+        values[field] = value
+        applied.add('network access')
+      } else if (value !== defaults[field]) reportNotApplied(`spec.network.${key}`, String(value), reason)
     }
     if (network.allowCidrs !== undefined) {
-      if (!networkReason) values.networkPolicyAllowCidrs = network.allowCidrs
-      else if (network.allowCidrs.length)
+      if (!networkReason) {
+        values.networkPolicyAllowCidrs = network.allowCidrs
+        applied.add('network access')
+      } else if (network.allowCidrs.length)
         reportNotApplied('spec.network.allowCidrs', network.allowCidrs.join(', '), networkReason)
     }
     // A gateway that cannot be used never blocks the import: the device starts Direct and the form says so.
@@ -339,17 +350,21 @@ export const toCreateFormValues = (
       const name = network.egressGateway
       const gateway = access.egressGateways?.find(option => option.name === name)
       const reason = egressGatewayReason(access, networkReason) ?? (gateway ? null : lockedReasons.egressUnknown)
-      if (gateway && !reason) values.egressGatewayId = gateway.id
-      else reportNotApplied('spec.network.egressGateway', name, `${reason} The device starts Direct.`)
+      if (gateway && !reason) {
+        values.egressGatewayId = gateway.id
+        applied.add('internet route')
+      } else reportNotApplied('spec.network.egressGateway', name, `${reason} The device starts Direct.`)
     }
   }
 
   const timeout = session?.idleTimeoutSeconds
   if (timeout !== undefined) {
-    if (access.canChangeSessionLimit) values.inactivityTimeoutSeconds = String(timeout)
-    else if (String(timeout) !== defaults.inactivityTimeoutSeconds)
+    if (access.canChangeSessionLimit) {
+      values.inactivityTimeoutSeconds = String(timeout)
+      applied.add('idle timeout')
+    } else if (String(timeout) !== defaults.inactivityTimeoutSeconds)
       reportNotApplied('spec.session.idleTimeout', formatDuration(timeout), lockedReasons.session)
   }
 
-  return { values, notApplied }
+  return { values, notApplied, applied: [...applied] }
 }

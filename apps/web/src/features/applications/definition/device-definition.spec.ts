@@ -305,11 +305,32 @@ const formValues = (definition: DeviceDefinition, access = fullAccess) =>
 
 describe('toCreateFormValues', () => {
   it('keeps the form defaults for missing sections', () => {
-    expect(formValues({})).toEqual({ values: defaults, notApplied: [] })
+    expect(formValues({})).toEqual({ values: defaults, notApplied: [], applied: [] })
     expect(formValues({ name: 'Only a name', runtime: {}, network: {}, session: {} })).toEqual({
       values: { ...defaults, name: 'Only a name' },
-      notApplied: []
+      notApplied: [],
+      applied: ['name']
     })
+  })
+
+  it('names the settings the file filled, leaving out locked ones', () => {
+    const definition: DeviceDefinition = {
+      name: 'Signal',
+      runtime: { image: 'custom/android:14', args: 'ro.foo=bar', resources: { cpus: 2 } },
+      network: { allowCidrs: [], egressGateway: 'Sweden VPN' },
+      session: { idleTimeoutSeconds: 60 }
+    }
+    expect(formValues(definition).applied).toEqual([
+      'name',
+      'Android image',
+      'runtime arguments',
+      'resource limits',
+      'network access',
+      'internet route',
+      'idle timeout'
+    ])
+    const locked = { ...fullAccess, canChangeResources: false, canConfigureEgress: false, canChangeSessionLimit: false }
+    expect(formValues(definition, locked).applied).toEqual(['name', 'Android image', 'runtime arguments'])
   })
 
   it('fills the name, image, resources, idle timeout and network settings', () => {
@@ -449,7 +470,11 @@ describe('egress gateway on import', () => {
   const routed = { network: { egressGateway: 'Netherlands' } }
 
   it('routes the new device through the gateway with that name, whatever its state', () => {
-    expect(formValues(routed)).toEqual({ values: { ...defaults, egressGatewayId: 'gw-nl' }, notApplied: [] })
+    expect(formValues(routed)).toEqual({
+      values: { ...defaults, egressGatewayId: 'gw-nl' },
+      notApplied: [],
+      applied: ['internet route']
+    })
   })
 
   it.each([
@@ -503,6 +528,7 @@ describe('device definition round trip', () => {
     })
     expect(formValues(parsed.definition)).toEqual({
       notApplied: [],
+      applied: ['name', 'Android image', 'runtime arguments', 'resource limits', 'network access', 'idle timeout'],
       values: {
         ...defaults,
         name: 'Signal',

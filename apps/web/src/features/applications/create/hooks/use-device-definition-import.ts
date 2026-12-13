@@ -1,10 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useEgressRouteApi } from '@/features/applications/components/egress-route/egress-route-api'
-import {
-  parseDeviceDefinition,
-  toCreateFormValues,
-  type DeviceDefinition
-} from '@/features/applications/definition/device-definition'
 import { findDefinitionApk } from '@/features/applications/definition/find-definition-apk'
 import {
   readDeviceDefinitionFile,
@@ -18,12 +13,14 @@ import { hasPermission, type PermissionMap } from '@/shared/permissions/permissi
 import { getInitialCreateAppFormValues } from '../create-app-form-model'
 import type { CreateAppFormValues } from '../create-app-form.types'
 import type { CreateAppImport } from '../create-app-import-notice'
+import type { DeviceDefinition } from '@/features/applications/definition/device-definition'
 import type { UploadedApk } from '@/shared/contracts/application'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
 type ImportedDefinition = { values: CreateAppFormValues; notice: CreateAppImport; apk: UploadedApk | null }
+type ReadDefinition = { fileName: string; definition: DeviceDefinition }
 
 const missingDraft: DeviceDefinitionFileResult = {
   ok: false,
@@ -39,7 +36,8 @@ const removeImportKeyFromUrl = () => {
 
 /**
  * Turns a device definition into create form values for this user. Locked fields keep their defaults, and
- * the file's APK is selected only when the user can already see the same APK.
+ * the file's APK is selected only when the user can already see the same APK. The YAML parser loads only
+ * when a file is imported, so the form itself stays light.
  */
 export const useDeviceDefinitionImport = ({
   importKey,
@@ -60,7 +58,10 @@ export const useDeviceDefinitionImport = ({
   const [imported, setImported] = useState<ImportedDefinition | null>(null)
   const [error, setError] = useState<string>()
   const [pending, setPending] = useState(false)
+  /** A valid file that waits for the person to agree to replace what they entered. */
+  const [awaitingReplace, setAwaitingReplace] = useState<ReadDefinition | null>(null)
   const draftRead = useRef(false)
+  const busy = useRef(false)
 
   const egressGatewaysEnabled = isFeatureEnabled('feature.egress-gateways')
   const canUseEgressGateways =
@@ -74,9 +75,15 @@ export const useDeviceDefinitionImport = ({
     return result?.ok ? result.data : null
   }
 
-  const applyDefinition = async (fileName: string, definition: DeviceDefinition) => {
-    const egressGateways = await loadEgressGateways(definition)
-    const { values, notApplied } = toCreateFormValues(definition, {
+  const applyDefinition = async ({ fileName, definition }: ReadDefinition) => {
+    const { apk: expected } = definition
+    // The lookups and the mapping code are independent, so they load together.
+    const [egressGateways, apk, { toCreateFormValues }] = await Promise.all([
+      loadEgressGateways(definition),
+      expected?.sha256 ? findDefinitionApk(expected.sha256) : null,
+      import('@/features/applications/definition/device-definition')
+    ])
+    const { values, notApplied, applied } = toCreateFormValues(definition, {
       defaults: getInitialCreateAppFormValues(settings),
       access: {
         canChangeBaseImage: hasPermission(permissions, 'applications:change-base-image'),
@@ -92,38 +99,48 @@ export const useDeviceDefinitionImport = ({
       },
       isRedroidImage: image => runtimeKindForImageReference(images, image) === 'redroid'
     })
-    const { apk: expected } = definition
-    const apk = expected?.sha256 ? await findDefinitionApk(expected.sha256) : null
     const expectsApk = Boolean(expected?.sha256 || expected?.fileName || expected?.package)
     setImported({
       values,
       apk,
-      notice: { fileName, notApplied, ...(expected && expectsApk && !apk ? { missingApk: expected } : {}) }
+      notice: {
+        fileName,
+        applied: apk ? [...applied, 'APK'] : applied,
+        notApplied,
+        ...(expected && expectsApk && !apk ? { missingApk: expected } : {})
+      }
     })
     setError(undefined)
     onImported()
   }
 
-  const importFrom = async (read: () => Promise<DeviceDefinitionFileResult>) => {
-    if (pending) return
+  /** Reads a file or draft; a valid one is applied now, or held for confirmation when `confirm` is set. */
+  const importFrom = async (read: () => Promise<DeviceDefinitionFileResult>, confirm = false) => {
+    if (busy.current) return
+    busy.current = true
     setPending(true)
     try {
       const result = await read()
-      if (result.ok) await applyDefinition(result.fileName, result.definition)
-      else setError(result.error)
+      if (!result.ok) setError(result.error)
+      else if (confirm) {
+        setError(undefined)
+        setAwaitingReplace(result)
+      } else await applyDefinition(result)
     } catch {
       setError('The file could not be read.')
     } finally {
+      busy.current = false
       setPending(false)
     }
   }
 
   const importDraft = useEffectEvent((key: string) =>
-    importFrom(() => {
+    importFrom(async () => {
       const draft = takeImportDraft(key)
-      if (!draft) return Promise.resolve(missingDraft)
+      if (!draft) return missingDraft
+      const { parseDeviceDefinition } = await import('@/features/applications/definition/device-definition')
       const parsed = parseDeviceDefinition(draft.text)
-      return Promise.resolve(parsed.ok ? { ...parsed, ...draft } : parsed)
+      return parsed.ok ? { ...parsed, ...draft } : parsed
     })
   )
 
@@ -139,7 +156,18 @@ export const useDeviceDefinitionImport = ({
     imported,
     error,
     pending,
-    importFile: (file: File) => importFrom(() => readDeviceDefinitionFile(file)),
+    /** The file waiting for the person to confirm that it replaces what they entered. */
+    awaitingReplace: awaitingReplace?.fileName ?? null,
+    /** Imports a picked file. With `confirmReplace`, a valid file waits for `replace()` before it applies. */
+    importFile: (file: File, { confirmReplace = false } = {}) =>
+      importFrom(() => readDeviceDefinitionFile(file), confirmReplace),
+    replace: () => {
+      const waiting = awaitingReplace
+      setAwaitingReplace(null)
+      if (waiting) return importFrom(() => Promise.resolve({ ok: true, text: '', ...waiting }))
+      return Promise.resolve()
+    },
+    keepEntered: () => setAwaitingReplace(null),
     clear: () => {
       setImported(null)
       setError(undefined)

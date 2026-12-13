@@ -49,4 +49,25 @@ describe('effective runtime argument preview', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(preview.textContent))
     expect(onChange).not.toHaveBeenCalled()
   })
+
+  it('starts open when the form starts with arguments, such as from an imported file', () => {
+    const values = getInitialCreateAppFormValues(defaultOrchestratorUiSettings)
+    const { unmount } = render(
+      <CreateAppRuntimeArguments
+        values={values}
+        onChange={vi.fn()}
+        isRedroidRuntime
+      />
+    )
+    expect(screen.getByRole('group')).not.toHaveAttribute('open')
+    unmount()
+    render(
+      <CreateAppRuntimeArguments
+        values={{ ...values, redroidExtraArgs: 'ro.foo=bar' }}
+        onChange={vi.fn()}
+        isRedroidRuntime
+      />
+    )
+    expect(screen.getByRole('group')).toHaveAttribute('open')
+  })
 })

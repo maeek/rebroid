@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { applyRedroidDisplayContainerArgs } from '@rebroid/core/android/redroid-runtime'
 import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/ui/disclosure'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
@@ -27,9 +27,13 @@ export const CreateAppRuntimeArguments = ({
   argumentsError
 }: CreateAppRuntimeArgumentsProps) => {
   const argumentsSection = useRef<HTMLDetailsElement>(null)
+  // Arguments the form starts with, such as those from an imported file, are worth seeing before Create.
+  const [startsWithArguments] = useState(() =>
+    Boolean(values.redroidExtraArgs.trim() || values.customContainerArgs.trim())
+  )
   useEffect(() => {
-    if (argumentsError && argumentsSection.current) argumentsSection.current.open = true
-  }, [argumentsError])
+    if ((argumentsError || startsWithArguments) && argumentsSection.current) argumentsSection.current.open = true
+  }, [argumentsError, startsWithArguments])
 
   const customDisplayConfig =
     values.redroidDisplayProfileId === 'custom' ? (getCustomDisplayConfig(values) ?? undefined) : undefined

@@ -5,6 +5,7 @@ import { getRedroidDisplayProfile, imageIncludesGooglePlayServices } from '@rebr
 import { useRouter } from 'next/navigation'
 import { useTopLoader } from 'nextjs-toploader'
 import { Button } from '@/components/ui/button'
+import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { Notice } from '@/components/ui/notice'
 import { DeviceApkRow, GooglePlayIncluded } from '@/features/applications/components/device-form/device-apk-row'
@@ -137,7 +138,11 @@ const CreateAppFormContent = ({
   const initialImage = (canChangeBaseImage && initialContainerImage?.trim()) || settings.defaultContainerImage
   const defaultValues = getInitialCreateAppFormValues(settings)
   const [formValues, setFormValues] = useState<CreateAppFormValues>(() => {
-    if (initialValues) return initialValues
+    if (initialValues) {
+      // A file without a name takes the name of the APK it selected, as picking that APK would.
+      if (initialValues.name || !initialUploadedApk) return initialValues
+      return { ...initialValues, name: appNameFromApk(initialUploadedApk.originalName, initialUploadedApk) }
+    }
     const initial = defaultValues
     return {
       ...initial,
@@ -147,7 +152,7 @@ const CreateAppFormContent = ({
   })
   const [creationPhase, setCreationPhase] = useState<'idle' | 'creating' | 'opening'>('idle')
   const isCreating = creationPhase !== 'idle'
-  const [nameEdited, setNameEdited] = useState(Boolean(initialValues))
+  const [nameEdited, setNameEdited] = useState(Boolean(initialValues?.name))
   const [destinationDraft, setDestinationDraft] = useState(
     () => initialValues?.networkPolicyAllowCidrs.join('\n') ?? ''
   )
@@ -434,9 +439,10 @@ const CreateAppFormContent = ({
         description='A separate Android environment. Add an APK now or install apps later.'
         actions={
           <DefinitionFileButton
-            disabled={loading || isCreating}
+            // Importing starts the form over, so it waits for uploads that would be lost.
+            disabled={loading || isCreating || apk.isUploadingApk || icon.pending}
             pending={definitionImport.pending}
-            onFile={file => void definitionImport.importFile(file)}
+            onFile={file => void definitionImport.importFile(file, { confirmReplace: edited })}
           />
         }
       />
@@ -496,7 +502,7 @@ const CreateAppFormContent = ({
                   <Notice
                     tone='danger'
                     title='Could not import the file'
-                    description={definitionImport.error}
+                    description={`${definitionImport.error} The form was not changed.`}
                   />
                 ) : null}
                 {importNotice ? <CreateAppImportNotice notice={importNotice} /> : null}
@@ -601,6 +607,18 @@ const CreateAppFormContent = ({
           </EditorFormContext.Provider>
         </form>
       </PageContent>
+      <ConfirmMutationDialog
+        open={definitionImport.awaitingReplace !== null}
+        tone='warning'
+        title='Replace what you entered?'
+        description={`The form is filled again from ${definitionImport.awaitingReplace ?? 'the file'}. Values you entered or changed here, and the selected APK and icon, are replaced.`}
+        confirmLabel='Replace'
+        cancelLabel='Keep my values'
+        onConfirm={() => void definitionImport.replace()}
+        onOpenChange={open => {
+          if (!open) definitionImport.keepEntered()
+        }}
+      />
     </>
   )
 }

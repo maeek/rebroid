@@ -572,6 +572,7 @@ describe('Create app import', () => {
       },
       importNotice: {
         fileName: 'signal.rebroid.yaml',
+        applied: ['name', 'network access'],
         notApplied: [
           { setting: 'spec.runtime.args', value: 'ro.foo=bar', reason: 'Your account cannot change runtime arguments.' }
         ],
@@ -584,10 +585,64 @@ describe('Create app import', () => {
     const [notice] = screen
       .getAllByRole('status')
       .filter(status => within(status).queryByText('Filled from signal.rebroid.yaml'))
-    expect(notice).toHaveTextContent('Review the runtime arguments and network settings before you create the device.')
+    expect(notice).toHaveTextContent('The file set the name and network access.')
+    expect(notice).toHaveTextContent('Review the runtime arguments and network settings, then create the device.')
     expect(notice).toHaveTextContent('spec.runtime.args (ro.foo=bar): Your account cannot change runtime arguments.')
     expect(notice).toHaveTextContent(
       'The file expects Signal-7.21.apk (org.thoughtcrime.securesms), which is not in your APK library.'
     )
+  })
+
+  const definitionFile = (name: string) =>
+    new File(
+      [`apiVersion: rebroid.io/device/v1\nkind: ManagedDevice\nmetadata:\n  name: ${name}\n`],
+      'signal.rebroid.yaml'
+    )
+  const pickDefinition = (file: File) =>
+    fireEvent.change(screen.getByLabelText('Device definition file'), { target: { files: [file] } })
+
+  it('fills an untouched form from a file without asking', async () => {
+    renderForm(true)
+    pickDefinition(definitionFile('Signal'))
+    await waitFor(() => expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('Signal'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('asks before a file replaces what the user entered', async () => {
+    renderForm(true)
+    const name = () => screen.getByRole('textbox', { name: /Name/ })
+    fireEvent.change(name(), { target: { value: 'Typed' } })
+
+    pickDefinition(definitionFile('Signal'))
+    const dialog = await screen.findByRole('dialog', { name: 'Replace what you entered?' })
+    expect(dialog).toHaveTextContent('signal.rebroid.yaml')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Keep my values' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(name()).toHaveValue('Typed')
+
+    pickDefinition(definitionFile('Signal'))
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Replace what you entered?' })).getByRole('button', {
+        name: 'Replace'
+      })
+    )
+    await waitFor(() => expect(name()).toHaveValue('Signal'))
+  })
+
+  it('selects the file APK with one lookup and names the device after it', async () => {
+    const sha256 = 'ab'.repeat(32)
+    vi.mocked(getBff).mockReset()
+    vi.mocked(getBff).mockResolvedValue({ ...playDependentApk, sha256, originalName: 'Signal-7.21.apk' })
+    renderForm(true)
+    pickDefinition(
+      new File(
+        [`apiVersion: rebroid.io/device/v1\nkind: ManagedDevice\nspec:\n  apk:\n    sha256: ${sha256}\n`],
+        'signal.rebroid.yaml'
+      )
+    )
+    await waitFor(() => expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('Android app'))
+    expect(getBff).toHaveBeenCalledExactlyOnceWith(`/api/bff/apks?sha256=${sha256}`)
+    expect(screen.getByText(/The file set the APK\./)).toBeVisible()
+    expect(screen.queryByText(/APK not found/)).toBeNull()
   })
 })
