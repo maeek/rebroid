@@ -4,6 +4,8 @@ import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
 import { isActionResult, unwrapActionResult } from '@/shared/actions/action-result'
 
+const revokeDelayMs = 60_000
+
 const fileNameFrom = (disposition: string | null, fallback: string) => {
   const encoded = disposition?.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
   if (encoded) {
@@ -37,8 +39,13 @@ export const exportDeviceDefinition = async (deviceId: string) => {
     const anchor = document.createElement('a')
     anchor.href = url
     anchor.download = fileName
+    anchor.hidden = true
+    // Firefox starts downloads only from links in the document, and revoking the URL right away can cancel one.
+    document.body.append(anchor)
     anchor.click()
-    URL.revokeObjectURL(url)
+    anchor.remove()
+    setTimeout(() => URL.revokeObjectURL(url), revokeDelayMs)
+    toast({ title: 'Definition exported', description: `Your browser saves it as ${fileName}.`, variant: 'success' })
   } catch (error) {
     toast({ title: 'Could not export the device', ...failureToastFields(error), variant: 'danger' })
   }
