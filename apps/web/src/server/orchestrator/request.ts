@@ -32,6 +32,8 @@ export class OrchestratorRequestError extends Error {
       fields?: string[]
       allowedMethods?: string[]
       retryable?: boolean
+      /** Devices that keep the request from completing, such as those still routed through an egress gateway. */
+      devices?: { id: string; name: string }[]
       /** The orchestrator never answered: the connection failed or timed out. */
       transport?: boolean
     }
@@ -39,6 +41,19 @@ export class OrchestratorRequestError extends Error {
     super(message)
     this.name = 'OrchestratorRequestError'
   }
+}
+
+const isNamedDevice = (value: unknown): value is { id: string; name: string } =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as Record<string, unknown>).id === 'string' &&
+  typeof (value as Record<string, unknown>).name === 'string'
+
+const blockingDevices = (details: unknown) => {
+  if (!details || typeof details !== 'object') return undefined
+  const devices = (details as Record<string, unknown>).devices
+  if (!Array.isArray(devices)) return undefined
+  return devices.filter(isNamedDevice).map(({ id, name }) => ({ id, name }))
 }
 
 const parseResponseError = (response: Response, text: string, requestId: string) => {
@@ -49,10 +64,12 @@ const parseResponseError = (response: Response, text: string, requestId: string)
     body = null
   }
   const details = body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
+  const devices = blockingDevices(details.details)
   return new OrchestratorRequestError(getErrorMessage(body, response.statusText), response.status, requestId, {
     code: typeof details.code === 'string' ? details.code : undefined,
     fields: Array.isArray(details.fields) ? details.fields.filter(field => typeof field === 'string') : undefined,
     ...(typeof details.retryable === 'boolean' && { retryable: details.retryable }),
+    ...(devices && { devices }),
     ...(Array.isArray(details.allowedMethods) && {
       allowedMethods: details.allowedMethods.filter(method => typeof method === 'string')
     })

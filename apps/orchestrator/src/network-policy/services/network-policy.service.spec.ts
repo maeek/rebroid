@@ -12,6 +12,8 @@ import {
   NetworkPolicyService,
 } from './network-policy.service';
 import type { NetworkPolicyRuntimeService } from './network-policy-runtime.service';
+import type { EgressGatewaysPort } from '../../egress-gateways/contracts/egress-gateways.port';
+import type { DockerEgressNetworksPort } from '../../docker/contracts/docker-egress-networks.port';
 
 describe('disabled firewall policy enforcement', () => {
   const agent = { apply: jest.fn(), remove: jest.fn() };
@@ -23,6 +25,8 @@ describe('disabled firewall policy enforcement', () => {
     {} as DockerSidecarPort,
     agent as unknown as FirewallAgentClientService,
     { isEnabled: () => false } as unknown as FeatureFlagsService,
+    {} as EgressGatewaysPort,
+    {} as DockerEgressNetworksPort,
   );
 
   it.each([false, true])(
@@ -50,6 +54,7 @@ describe('manual firewall reconciliation completeness', () => {
     networkPolicyAllowCidrs: '[]',
     networkPolicyAllowInternet: false,
     networkPolicyRevision: 1,
+    egressGatewayId: null,
   });
 
   const setup = () => {
@@ -65,6 +70,8 @@ describe('manual firewall reconciliation completeness', () => {
       { getSidecarIp: async () => null } as unknown as DockerSidecarPort,
       agent as unknown as FirewallAgentClientService,
       { isEnabled: () => true } as unknown as FeatureFlagsService,
+      {} as EgressGatewaysPort,
+      {} as DockerEgressNetworksPort,
     );
     return { service, agent, observeStartupRuntime };
   };
@@ -120,6 +127,7 @@ describe('stale firewall agent responses', () => {
     networkPolicyAllowCidrs: '[]',
     networkPolicyAllowInternet: false,
     networkPolicyRevision: 2,
+    egressGatewayId: null,
   };
 
   const setup = () => {
@@ -148,6 +156,8 @@ describe('stale firewall agent responses', () => {
         isEnabled: () => true,
         assertEnabled: () => undefined,
       } as unknown as FeatureFlagsService,
+      {} as EgressGatewaysPort,
+      {} as DockerEgressNetworksPort,
     );
     return { service, agent };
   };
@@ -252,6 +262,260 @@ describe('stale firewall agent responses', () => {
     expect(agent.apply).toHaveBeenCalledWith(
       'app-1',
       expect.objectContaining({ generation: 100, revision: 2 }),
+    );
+  });
+});
+
+describe('egress gateway routing', () => {
+  const section = {
+    gatewayId: 'gateway-nl',
+    gatewayIp: '172.30.0.2',
+    egressBridge: 'rbeg0',
+    table: 52000,
+  };
+  const device = (
+    overrides: Partial<NetworkPolicyTarget> = {},
+  ): NetworkPolicyTarget => ({
+    id: 'app-1',
+    containerId: 'container-1',
+    networkName: 'network-1',
+    networkPolicyEnabled: false,
+    networkPolicyAllowCidrs: '["203.0.113.10/32"]',
+    networkPolicyAllowInternet: false,
+    networkPolicyRevision: 3,
+    egressGatewayId: 'gateway-nl',
+    ...overrides,
+  });
+
+  const setup = (
+    options: {
+      firewall?: boolean;
+      section?: typeof section | null;
+      sourceBridge?: string | null;
+      state?: string;
+      fixedIp?: string | null;
+    } = {},
+  ) => {
+    const agent = {
+      reconcile: jest.fn().mockResolvedValue({ status: 'applied' }),
+      apply: jest.fn().mockResolvedValue({ status: 'applied' }),
+      refresh: jest.fn().mockResolvedValue({ status: 'applied' }),
+      remove: jest.fn().mockResolvedValue({ status: 'applied' }),
+    };
+    const runtimes = {
+      observeStartupRuntime: jest
+        .fn()
+        .mockResolvedValue({ state: 'live', address: '10.1.0.2' }),
+      getContainerIp: jest.fn().mockResolvedValue('10.1.0.2'),
+    };
+    const gateways = {
+      resolveEgressSection: jest
+        .fn()
+        .mockResolvedValue(
+          options.section === undefined ? section : options.section,
+        ),
+      describeGateways: jest.fn().mockResolvedValue(
+        new Map([
+          [
+            'gateway-nl',
+            {
+              id: 'gateway-nl',
+              name: 'Netherlands',
+              state: options.state ?? 'connected',
+            },
+          ],
+        ]),
+      ),
+    };
+    const egressNetworks = {
+      getBridgeInterface: jest
+        .fn()
+        .mockResolvedValue(
+          options.sourceBridge === undefined
+            ? 'br-device1'
+            : options.sourceBridge,
+        ),
+    };
+    const firewall = options.firewall ?? true;
+    const service = new NetworkPolicyService(
+      { get: () => undefined } as unknown as ConfigService,
+      runtimes as unknown as NetworkPolicyRuntimeService,
+      {
+        getOrchestratorIp: async () => '10.1.0.3',
+        getNetworkGateway: async () => '10.1.0.1',
+        getManagedIpv4Subnet: async () => '10.1.0.0/24',
+        getDeviceFixedIp: async () =>
+          options.fixedIp === undefined ? '10.1.0.2' : options.fixedIp,
+      } as unknown as DockerNetworkRuntimePort,
+      { getSidecarIp: async () => null } as unknown as DockerSidecarPort,
+      agent as unknown as FirewallAgentClientService,
+      {
+        isEnabled: () => firewall,
+        assertEnabled: () => {
+          if (!firewall) throw new Error('feature.firewall is disabled');
+        },
+      } as unknown as FeatureFlagsService,
+      gateways as unknown as EgressGatewaysPort,
+      egressNetworks as unknown as DockerEgressNetworksPort,
+    );
+    return { service, agent, gateways };
+  };
+
+  const routed = {
+    gatewayIp: '172.30.0.2',
+    egressBridge: 'rbeg0',
+    sourceBridge: 'br-device1',
+    table: 52000,
+  };
+
+  it('sends a routing-only policy for an unrestricted routed device', async () => {
+    const { service, agent } = setup();
+
+    const result = await service.apply(device(), 100);
+
+    expect(result.status).toBe('applied');
+    expect(agent.remove).not.toHaveBeenCalled();
+    expect(agent.apply).toHaveBeenCalledWith('app-1', {
+      containerId: 'container-1',
+      containerIp: '10.1.0.2',
+      enabled: false,
+      allowCidrs: [],
+      generation: 100,
+      revision: 3,
+      egress: routed,
+    });
+  });
+
+  it('keeps the filtering of a restricted routed device and adds the route', async () => {
+    const { service, agent } = setup();
+
+    await service.apply(
+      device({ networkPolicyEnabled: true, networkPolicyAllowInternet: true }),
+      100,
+    );
+
+    expect(agent.apply).toHaveBeenCalledWith(
+      'app-1',
+      expect.objectContaining({
+        enabled: true,
+        allowInternet: true,
+        allowCidrs: ['10.1.0.3/32', '10.1.0.1/32', '203.0.113.10/32'],
+        egress: routed,
+      }),
+    );
+  });
+
+  it.each([
+    ['the gateway has no address', { section: null }],
+    ['the device bridge is unknown', { sourceBridge: null }],
+  ])(
+    'blocks the internet instead of going direct when %s',
+    async (_case, options) => {
+      const { service, agent } = setup(options);
+
+      const result = await service.apply(device(), 100);
+
+      expect(result.status).toBe('applied');
+      expect(result.warning).toEqual(expect.any(String));
+      const [, policy] = agent.apply.mock.calls[0];
+      expect(policy).toMatchObject({
+        enabled: true,
+        allowCidrs: ['10.1.0.3/32', '10.1.0.1/32'],
+      });
+      expect(policy).not.toHaveProperty('allowInternet');
+      expect(policy).not.toHaveProperty('egress');
+    },
+  );
+
+  it('warns, but still routes, when the gateway is down', async () => {
+    const { service, agent } = setup({ state: 'tunnel-down' });
+
+    const result = await service.apply(device(), 100);
+
+    expect(result.warning).toContain(
+      'Egress gateway Netherlands is tunnel down',
+    );
+    expect(agent.apply.mock.calls[0][1]).toMatchObject({ egress: routed });
+  });
+
+  it('refuses to run a routed device while the firewall is off', async () => {
+    const { service, agent } = setup({ firewall: false });
+
+    const result = await service.apply(device(), 100);
+
+    expect(result.status).toBe('error');
+    expect(agent.apply).not.toHaveBeenCalled();
+    expect(agent.remove).not.toHaveBeenCalled();
+  });
+
+  it('removes the policy of a released unrestricted device', async () => {
+    const { service, agent } = setup();
+
+    await service.apply(device({ egressGatewayId: null }), 100);
+
+    expect(agent.apply).not.toHaveBeenCalled();
+    expect(agent.remove).toHaveBeenCalledWith('app-1', 'container-1', 100, 3);
+  });
+
+  it('installs the routed policy at the fixed IP before the container starts', async () => {
+    const { service, agent } = setup();
+
+    const guard = await service.guardStartup(device({ networkIp: '10.1.0.2' }));
+
+    expect(guard.token).toBeNull();
+    expect(agent.apply).toHaveBeenCalledTimes(1);
+    expect(agent.apply).toHaveBeenCalledWith(
+      'app-1',
+      expect.objectContaining({
+        containerId: 'container-1',
+        containerIp: '10.1.0.2',
+        enabled: false,
+        egress: routed,
+      }),
+    );
+    expect(agent.apply.mock.calls[0][1]).not.toHaveProperty('startup');
+  });
+
+  it.each([
+    ['a legacy network', { fixedIp: null }, '10.1.0.2'],
+    ['a network that changed since the container was made', {}, '10.1.0.9'],
+  ])(
+    'guards the whole subnet of a routed device on %s',
+    async (_case, options, networkIp) => {
+      const { service, agent } = setup(options);
+
+      const guard = await service.guardStartup(device({ networkIp }));
+
+      expect(guard.token).toEqual(expect.any(String));
+      expect(agent.apply).toHaveBeenCalledWith(
+        'startup-app-1',
+        expect.objectContaining({
+          containerIp: '10.1.0.0/24',
+          enabled: true,
+          startup: true,
+          allowCidrs: [],
+        }),
+      );
+    },
+  );
+
+  it('includes unrestricted routed devices in a reconciliation snapshot', async () => {
+    const { service, agent } = setup();
+
+    await service.reconcile(
+      [device(), device({ id: 'app-2', egressGatewayId: null })],
+      100,
+    );
+
+    expect(agent.reconcile).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          applicationId: 'app-1',
+          enabled: false,
+          egress: routed,
+        }),
+      ],
+      100,
     );
   });
 });

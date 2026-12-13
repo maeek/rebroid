@@ -11,6 +11,7 @@ import { DeviceApkRow, GooglePlayIncluded } from '@/features/applications/compon
 import { displayKind } from '@/features/applications/components/device-form/device-display-rows'
 import { DeviceNameRow } from '@/features/applications/components/device-form/device-name-row'
 import { getCustomDisplayConfig } from '@/features/applications/components/device-form/display-values'
+import { useEgressGatewayOptions } from '@/features/applications/components/egress-route/egress-route-api'
 import { parseOutboundDestinations } from '@/features/applications/components/outbound-destinations'
 import { DefinitionFileButton } from '@/features/applications/definition/definition-file-button'
 import { useAppRuntimeValidation } from '@/features/applications/hooks/use-app-runtime-validation'
@@ -169,6 +170,12 @@ const CreateAppFormContent = ({
   const canConfigureEgress =
     isFeatureEnabled('feature.firewall') && hasPermission(permissions, 'applications:configure-egress')
   const canUseInternet = hasPermission(permissions, 'applications:use-internet')
+  const canUseEgressGateways =
+    isFeatureEnabled('feature.egress-gateways') &&
+    hasPermission(permissions, 'applications:configure-egress') &&
+    hasPermission(permissions, 'applications:use-egress-gateways')
+  // The loading form keeps the field's shape without asking the server.
+  const egressGateways = useEgressGatewayOptions(canUseEgressGateways && !loading)
   const selectedImage = findPlatformImageByReference(images, formValues.containerImage)
   const selectedImageMetadata = selectedImage ? resolvePlatformImageRuntimeMetadata(selectedImage) : null
   const runtimeKind =
@@ -327,6 +334,7 @@ const CreateAppFormContent = ({
           canChangeSessionLimit,
           canConfigureEgress,
           canUseInternet,
+          canUseEgressGateways,
           customDisplayConfig,
           isRedroidRuntime,
           runtimeKind,
@@ -400,6 +408,9 @@ const CreateAppFormContent = ({
     needsInternetPermission,
     invalidFieldCount: invalidFields.size
   })
+  const selectedGateway = canUseEgressGateways
+    ? egressGateways.options.find(option => option.id === formValues.egressGatewayId)
+    : undefined
   const summaryFacts = [
     [
       androidVersion ? `Android ${androidVersion}` : null,
@@ -407,7 +418,12 @@ const CreateAppFormContent = ({
     ]
       .filter(Boolean)
       .join(' · '),
-    restrictedNetwork ? 'Approved traffic only' : 'Unrestricted traffic'
+    [
+      restrictedNetwork ? 'Approved traffic only' : 'Unrestricted traffic',
+      selectedGateway ? `Through ${selectedGateway.name}` : null
+    ]
+      .filter(Boolean)
+      .join(' · ')
   ]
 
   return (
@@ -545,6 +561,7 @@ const CreateAppFormContent = ({
                   canConfigureEgress={canConfigureEgress}
                   canUseInternet={canUseInternet}
                   networkSummary={networkSummary}
+                  egressGateways={canUseEgressGateways ? egressGateways : undefined}
                   destinations={destinationDraft}
                   onDestinationsChange={text => {
                     setDestinationDraft(text)

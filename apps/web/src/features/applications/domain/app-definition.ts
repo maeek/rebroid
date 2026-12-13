@@ -3,6 +3,7 @@ import type {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
   AndroidApplicationStatusDetail,
+  AndroidEgressRoute,
   AndroidImagePullProgress,
   AndroidNetworkPolicyResult,
   ApplicationProfileMode,
@@ -37,6 +38,8 @@ export interface AppDefinition {
   networkPolicyAllowCidrs: string[]
   networkPolicyResult: AndroidNetworkPolicyResult | null
   networkPolicyAppliedAt: Date | null
+  /** The egress gateway the device reaches the internet through. Null is Direct. */
+  egressRoute: AndroidEgressRoute | null
   apkOriginalName: string | null
   apkPackageName: string | null
   apkFilePath: string | null

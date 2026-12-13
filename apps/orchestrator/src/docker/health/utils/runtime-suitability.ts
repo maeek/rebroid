@@ -33,6 +33,41 @@ const adbProtection = (adbAppRule: boolean | null | undefined) => {
   return null;
 };
 
+const securityOptionsOf = (
+  engine: Record<string, unknown> | null | undefined,
+) =>
+  Array.isArray(engine?.SecurityOptions)
+    ? engine.SecurityOptions.filter(
+        (value): value is string =>
+          typeof value === 'string' && value.trim() !== '',
+      )
+    : [];
+
+const graphRootOf = (engine: Record<string, unknown> | null | undefined) =>
+  stringField(
+    engine?.DockerRootDir,
+    asRecord(engine?.Store)?.GraphRoot,
+    asRecord(engine?.store)?.graphRoot,
+  );
+
+/** Whether Docker or Podman info describes a rootless engine. */
+export const isRootlessEngine = (info: unknown) => {
+  const engine = asRecord(info);
+  const host = asRecord(engine?.host);
+  const hostUpper = asRecord(engine?.Host);
+  return Boolean(
+    booleanField(
+      engine?.Rootless,
+      asRecord(host?.security)?.rootless,
+      asRecord(hostUpper?.Security)?.Rootless,
+    ) ||
+    securityOptionsOf(engine).some((option) =>
+      option.toLowerCase().includes('rootless'),
+    ) ||
+    graphRootOf(engine)?.includes('/.local/share/containers/storage'),
+  );
+};
+
 export const assessRuntimeSuitability = (
   info: unknown,
   observed: { adbAppRule?: boolean | null } = {},
@@ -40,28 +75,9 @@ export const assessRuntimeSuitability = (
   const engine = asRecord(info);
   const host = asRecord(engine?.host);
   const hostUpper = asRecord(engine?.Host);
-  const securityOptions = Array.isArray(engine?.SecurityOptions)
-    ? engine.SecurityOptions.filter(
-        (value): value is string =>
-          typeof value === 'string' && value.trim() !== '',
-      )
-    : [];
-  const graphRoot = stringField(
-    engine?.DockerRootDir,
-    asRecord(engine?.Store)?.GraphRoot,
-    asRecord(engine?.store)?.graphRoot,
-  );
-  const rootless = Boolean(
-    booleanField(
-      engine?.Rootless,
-      asRecord(host?.security)?.rootless,
-      asRecord(hostUpper?.Security)?.Rootless,
-    ) ||
-    securityOptions.some((option) =>
-      option.toLowerCase().includes('rootless'),
-    ) ||
-    graphRoot?.includes('/.local/share/containers/storage'),
-  );
+  const securityOptions = securityOptionsOf(engine);
+  const graphRoot = graphRootOf(engine);
+  const rootless = isRootlessEngine(info);
   const memoryLimit = booleanField(
     engine?.MemoryLimit,
     hostUpper?.MemoryLimit,

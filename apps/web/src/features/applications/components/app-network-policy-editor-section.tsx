@@ -29,14 +29,15 @@ type AppNetworkPolicyEditorSectionProps = {
   destinationsError?: string
 }
 
-const AccessOption = ({
+/** One card of a radio group that chooses how a device connects. */
+export const NetworkOptionCard = <Value extends string>({
   value,
   icon,
   title,
   description,
   disabled
 }: {
-  value: OutboundAccessMode
+  value: Value
   icon: ReactNode
   title: string
   description: string
@@ -129,13 +130,13 @@ export const AppNetworkPolicyEditorSection = ({
             onValueChange={(value: OutboundAccessMode) => onModeChange(value)}
             className='grid gap-2 @min-[48rem]/settings-panel:grid-cols-3'
           >
-            <AccessOption
+            <NetworkOptionCard
               value='approved'
               icon={<IconShieldLock aria-hidden />}
               title={approvedDestinationsLabel}
               description='Rebroid services and the destinations you list below.'
             />
-            <AccessOption
+            <NetworkOptionCard
               value='internet'
               icon={<IconHomeShield aria-hidden />}
               title={internetOnlyLabel}
@@ -145,7 +146,7 @@ export const AppNetworkPolicyEditorSection = ({
               )}
               disabled={!canUseInternet}
             />
-            <AccessOption
+            <NetworkOptionCard
               value='unrestricted'
               icon={<IconWorld aria-hidden />}
               title={unrestrictedAccessLabel}

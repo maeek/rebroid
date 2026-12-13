@@ -1,12 +1,33 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 import {
+  actionInputBindingType,
   buildCommandEditorMetadata,
   normalizeCommandOutputs,
   summaryOutput,
 } from "./command-registry";
 
 describe("automation command registry helpers", () => {
+  it("binds a nullable field like its value type", () => {
+    const nullableString = {
+      anyOf: [{ type: "string", maxLength: 128 }, { type: "null" }],
+    };
+    assert.equal(
+      actionInputBindingType(
+        "container.network.setEgressGateway",
+        "gateway",
+        nullableString,
+      ),
+      "string",
+    );
+    assert.equal(
+      actionInputBindingType("x", "y", {
+        anyOf: [{ type: "string" }, { type: "number" }],
+      }),
+      undefined,
+    );
+  });
+
   it("normalizes outputs and preserves summary precedence", () => {
     const normalized = normalizeCommandOutputs([
       {

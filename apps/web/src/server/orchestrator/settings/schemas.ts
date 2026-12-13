@@ -14,6 +14,7 @@ import type { OrchestratorSettingsResponse } from '@/shared/contracts/ui-setting
 const featureKeySchema = z.enum([
   'feature.ocr',
   'feature.firewall',
+  'feature.egress-gateways',
   'feature.image-builder',
   'feature.display-virtual',
   'feature.ai',

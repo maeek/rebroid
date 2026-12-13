@@ -26,6 +26,7 @@ export type AndroidApplicationLifecyclePatch = Partial<
     | 'lastStoppedAt'
     | 'removeDataOnRemoval'
     | 'containerId'
+    | 'networkIp'
     | 'appliedRendering'
     | 'recreateContainerOnNextStart'
   >
@@ -175,6 +176,14 @@ export class AndroidAppsStateWriter {
       networkPolicyAppliedAt: new Date(),
     });
     return update.affected === 1;
+  }
+
+  async saveEgressRoute(applicationId: string, egressGatewayId: string | null) {
+    const result = await this.applications.updateEgressRoute(
+      applicationId,
+      egressGatewayId,
+    );
+    return result.affected === 1;
   }
 
   async saveNetworkPolicyConfiguration(

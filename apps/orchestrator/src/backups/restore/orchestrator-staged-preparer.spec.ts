@@ -401,6 +401,248 @@ describe('prepareStagedOrchestratorDatabase', () => {
     ).toEqual([{ id: 'recipe-gapps-14' }]);
   });
 
+  const addGateway = (
+    staged: string,
+    gateway: { id: string; name: string; slot: number },
+  ) =>
+    query(
+      staged,
+      `INSERT INTO egress_gateways
+         (id, name, containerName, lastContainerId, egressNetworkName, gatewayIp, routeTableSlot,
+          lastExitIp, lastExitCountry)
+       VALUES ('${gateway.id}', '${gateway.name}', 'vpn-${gateway.slot}', 'container-${gateway.slot}',
+               'rebroid-egress-${gateway.slot}', '172.30.${gateway.slot}.2', ${gateway.slot},
+               '203.0.113.${gateway.slot}', 'NL')`,
+      true,
+    );
+
+  it('keeps routed devices on their gateway and forgets the source host containers and addresses', async () => {
+    const staged = await stage('v0.8.0');
+    await addGateway(staged, {
+      id: 'gateway-nl',
+      name: 'Netherlands',
+      slot: 1,
+    });
+    await query(
+      staged,
+      `UPDATE android_devices SET egressGatewayId = 'gateway-nl', networkIp = '172.18.0.2'
+       WHERE id = '${signal}'`,
+    );
+    await query(
+      staged,
+      `UPDATE android_devices SET networkIp = '172.19.0.2' WHERE id = '${banking}'`,
+    );
+
+    const summary = await prepareStagedOrchestratorDatabase(staged, {
+      resourcePrefix: 'restored',
+      imageExists: () => true,
+    });
+
+    expect(
+      await query(
+        staged,
+        'SELECT id, egressGatewayId, networkIp FROM android_devices ORDER BY name',
+      ),
+    ).toEqual([
+      { id: banking, egressGatewayId: null, networkIp: null },
+      { id: scratch, egressGatewayId: null, networkIp: null },
+      { id: signal, egressGatewayId: 'gateway-nl', networkIp: null },
+    ]);
+    expect(
+      await query(
+        staged,
+        `SELECT id, name, containerName, lastContainerId, egressNetworkName, routeTableSlot,
+                lastExitIp
+         FROM egress_gateways`,
+      ),
+    ).toEqual([
+      {
+        id: 'gateway-nl',
+        name: 'Netherlands',
+        containerName: 'vpn-1',
+        lastContainerId: null,
+        // Named under this host's resource prefix, like the device networks.
+        egressNetworkName: 'restored-egress-gatewaynl',
+        routeTableSlot: 1,
+        lastExitIp: '203.0.113.1',
+      },
+    ]);
+    expect(summary.egressRoutes).toEqual([
+      {
+        id: signal,
+        name: 'Signal',
+        gatewayName: 'Netherlands',
+        containerName: 'vpn-1',
+      },
+    ]);
+  });
+
+  const addEgressRestore = (
+    staged: string,
+    record: {
+      id: string;
+      runId: string;
+      deviceId: string;
+      previousGatewayId: string | null;
+      createdAt: string;
+      applied?: boolean;
+    },
+  ) =>
+    query(
+      staged,
+      `INSERT INTO automation_run_egress_restores
+         (id, runId, deviceId, previousGatewayId, applied, createdAt)
+       VALUES ('${record.id}', '${record.runId}', '${record.deviceId}',
+               ${record.previousGatewayId ? `'${record.previousGatewayId}'` : 'NULL'},
+               ${record.applied ? 1 : 0}, '${record.createdAt}')`,
+    );
+
+  it('puts devices back on the route they had before an interrupted run switched it', async () => {
+    const staged = await stage('v0.8.0');
+    await addGateway(staged, {
+      id: 'gateway-nl',
+      name: 'Netherlands',
+      slot: 1,
+    });
+    await addGateway(staged, {
+      id: 'gateway-us',
+      name: 'United States',
+      slot: 2,
+    });
+    await query(
+      staged,
+      `UPDATE android_devices SET egressGatewayId = CASE id
+         WHEN '${signal}' THEN 'gateway-us'
+         WHEN '${banking}' THEN 'gateway-nl'
+         WHEN '${scratch}' THEN 'gateway-nl'
+       END`,
+    );
+    // Signal was on Netherlands, Banking was Direct.
+    await addEgressRestore(staged, {
+      id: 'restore-signal',
+      runId: 'run-running',
+      deviceId: signal,
+      previousGatewayId: 'gateway-nl',
+      createdAt: '2026-01-01 10:00:00',
+    });
+    await addEgressRestore(staged, {
+      id: 'restore-banking',
+      runId: 'run-running',
+      deviceId: banking,
+      previousGatewayId: null,
+      createdAt: '2026-01-01 10:00:01',
+    });
+    // Scratch: Direct, then a first run moved it to United States, then a second run to Netherlands.
+    await addEgressRestore(staged, {
+      id: 'restore-scratch-first',
+      runId: 'run-queued',
+      deviceId: scratch,
+      previousGatewayId: null,
+      createdAt: '2026-01-01 09:00:00',
+    });
+    await addEgressRestore(staged, {
+      id: 'restore-scratch-second',
+      runId: 'run-running',
+      deviceId: scratch,
+      previousGatewayId: 'gateway-us',
+      createdAt: '2026-01-01 10:00:02',
+    });
+    // Already applied when its run finished: never applied twice.
+    await addEgressRestore(staged, {
+      id: 'restore-done',
+      runId: 'run-completed',
+      deviceId: signal,
+      previousGatewayId: null,
+      createdAt: '2026-01-01 08:00:00',
+      applied: true,
+    });
+
+    const summary = await prepareStagedOrchestratorDatabase(staged, {
+      resourcePrefix: 'restored',
+      imageExists: () => true,
+    });
+
+    expect(
+      await query(
+        staged,
+        'SELECT id, egressGatewayId FROM android_devices ORDER BY name',
+      ),
+    ).toEqual([
+      { id: banking, egressGatewayId: null },
+      { id: scratch, egressGatewayId: null },
+      { id: signal, egressGatewayId: 'gateway-nl' },
+    ]);
+    expect(
+      await query(
+        staged,
+        `SELECT id, applied, appliedAt IS NOT NULL AS stamped
+         FROM automation_run_egress_restores ORDER BY id`,
+      ),
+    ).toEqual([
+      { id: 'restore-banking', applied: 1, stamped: 1 },
+      { id: 'restore-done', applied: 1, stamped: 0 },
+      { id: 'restore-scratch-first', applied: 1, stamped: 1 },
+      { id: 'restore-scratch-second', applied: 1, stamped: 1 },
+      { id: 'restore-signal', applied: 1, stamped: 1 },
+    ]);
+    expect(summary.egressRoutes).toEqual([
+      {
+        id: signal,
+        name: 'Signal',
+        gatewayName: 'Netherlands',
+        containerName: 'vpn-1',
+      },
+    ]);
+  });
+
+  it('keeps a device routed when the gateway it had before the run no longer exists', async () => {
+    const staged = await stage('v0.8.0');
+    await addGateway(staged, {
+      id: 'gateway-us',
+      name: 'United States',
+      slot: 2,
+    });
+    await query(
+      staged,
+      `UPDATE android_devices SET egressGatewayId = 'gateway-us' WHERE id = '${signal}'`,
+    );
+    await addEgressRestore(staged, {
+      id: 'restore-deleted-gateway',
+      runId: 'run-running',
+      deviceId: signal,
+      previousGatewayId: 'gateway-deleted',
+      createdAt: '2026-01-01 10:00:00',
+    });
+    await addEgressRestore(staged, {
+      id: 'restore-deleted-device',
+      runId: 'run-running',
+      deviceId: 'device-deleted',
+      previousGatewayId: null,
+      createdAt: '2026-01-01 10:00:01',
+    });
+
+    await prepareStagedOrchestratorDatabase(staged, {
+      resourcePrefix: 'restored',
+      imageExists: () => true,
+    });
+
+    expect(
+      await query(
+        staged,
+        `SELECT egressGatewayId FROM android_devices WHERE id = '${signal}'`,
+      ),
+    ).toEqual([{ egressGatewayId: 'gateway-us' }]);
+    expect(
+      await query(
+        staged,
+        'SELECT id, applied FROM automation_run_egress_restores ORDER BY id',
+      ),
+    ).toEqual([
+      { id: 'restore-deleted-device', applied: 1 },
+      { id: 'restore-deleted-gateway', applied: 1 },
+    ]);
+  });
+
   it('prepares every committed release fixture', async () => {
     const fixtures = await releaseFixtures();
     expect(fixtures.map(({ label }) => label)).toContain('v0.8.0');
@@ -471,6 +713,14 @@ describe('prepareStagedOrchestratorDatabase', () => {
       expect(summary.externalDevices).toHaveLength(
         (await query(staged, 'SELECT id FROM external_android_devices')).length,
       );
+      expect(
+        await query(
+          staged,
+          `SELECT id FROM android_devices WHERE networkIp IS NOT NULL
+           UNION ALL SELECT id FROM egress_gateways WHERE lastContainerId IS NOT NULL
+           UNION ALL SELECT id FROM automation_run_egress_restores WHERE applied = 0`,
+        ),
+      ).toEqual([]);
     }
   });
 

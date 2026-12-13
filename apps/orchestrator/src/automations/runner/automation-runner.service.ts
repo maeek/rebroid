@@ -45,6 +45,7 @@ import { workflowInputReference } from '../definition/workflow-inputs';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationsRepository } from '../persistence/automations.repository';
 import { MetricsService } from '../../metrics/metrics.service';
+import { AutomationEgressRoutesService } from '../egress/automation-egress-routes.service';
 import { getErrorMessage } from '../../common/error-message';
 import {
   ANDROID_APPS_AUTOMATION,
@@ -93,6 +94,7 @@ export class AutomationRunnerService
     private readonly workflows: AutomationsRepository,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
+    private readonly egressRoutes: AutomationEgressRoutesService,
     @Optional()
     @Inject(ANDROID_APPS_AUTOMATION)
     private readonly devices?: AndroidAppsAutomationPort,
@@ -101,12 +103,20 @@ export class AutomationRunnerService
   async onApplicationBootstrap() {
     const message = 'Automation stopped because the orchestrator restarted.';
     for (const run of await this.runs.listAllActive()) {
+      // Routes go back before the interrupted run releases its device.
+      await this.egressRoutes.restoreRun(run.id);
       await this.events.transitionRun(run.id, {
         status: AutomationRunStatus.Failed,
         completedAt: new Date(),
         error: message,
       });
     }
+    // Runs that ended while a restore failed, for example before a crash.
+    await this.egressRoutes.restorePending().catch((error: unknown) => {
+      this.logger.warn(
+        `Could not restore pending egress routes: ${getErrorMessage(error)}`,
+      );
+    });
   }
 
   onModuleDestroy() {
@@ -336,6 +346,7 @@ export class AutomationRunnerService
       active.abortController.abort();
       // Keep the run's reservation while admitted Android operations settle.
       await Promise.allSettled(active.pendingTargetWork);
+      await this.egressRoutes.restoreRun(runId);
       return this.persistCancellation(runId);
     });
     this.pendingCancellations.set(runId, cancellation);

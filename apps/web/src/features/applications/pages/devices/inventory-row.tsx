@@ -10,6 +10,7 @@ import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
+import { EgressRouteKey } from '@/shared/ui/network/egress-route-key'
 import {
   deviceAction,
   managementLabels,
@@ -66,12 +67,15 @@ export function InventoryRow({
         <ExternalDeviceArtwork />
       )}
       <div className='min-w-0 flex-1'>
-        <Link
-          href={details}
-          className='inline-block max-w-full truncate align-bottom font-medium text-foreground hover:underline'
-        >
-          {device.name}
-        </Link>
+        <div className='flex min-w-0 items-center gap-1.5'>
+          <Link
+            href={details}
+            className='inline-block max-w-full truncate align-bottom font-medium text-foreground hover:underline'
+          >
+            {device.name}
+          </Link>
+          {managed && device.egressRoute ? <EgressRouteKey route={device.egressRoute} /> : null}
+        </div>
         <div className='text-xs leading-5 text-foreground-muted'>
           {managementLabels[device.kind]}
           {secondary ? ` · ${secondary}` : ''} · <span className='font-mono'>{device.id.slice(-8)}</span>

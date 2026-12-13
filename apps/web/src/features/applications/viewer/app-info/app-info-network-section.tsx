@@ -1,4 +1,5 @@
 import { Section } from '@/components/ui/section'
+import { EgressRouteValue } from '@/features/applications/components/egress-route/egress-route-value'
 import { appOutboundAccessLabel } from '@/features/applications/domain/app-outbound-access'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -8,11 +9,13 @@ import type { AppDefinition } from '@/features/applications/domain/app-definitio
 export const AppInfoNetworkSection = ({
   app,
   canConfigureEgress,
-  canViewBackendDetails
+  canViewBackendDetails,
+  showEgressRoute = false
 }: {
   app?: AppDefinition
   canConfigureEgress: boolean
   canViewBackendDetails: boolean
+  showEgressRoute?: boolean
 }) => (
   <Section
     surface='plain'
@@ -26,6 +29,21 @@ export const AppInfoNetworkSection = ({
         value={
           app ? (
             <ResourceLink href={appResourceHref(app.id, 'network')}>{appOutboundAccessLabel(app)}</ResourceLink>
+          ) : (
+            'Loading…'
+          )
+        }
+      />
+    ) : null}
+    {showEgressRoute ? (
+      <AppInfoRow
+        label='Internet route'
+        value={
+          app ? (
+            <EgressRouteValue
+              route={app.egressRoute}
+              href={canConfigureEgress ? appResourceHref(app.id, 'network') : undefined}
+            />
           ) : (
             'Loading…'
           )

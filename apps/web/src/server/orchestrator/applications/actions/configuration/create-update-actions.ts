@@ -14,6 +14,7 @@ import {
 } from '@/shared/contracts/application'
 import { isApplicationId } from '@/shared/model/application-id'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../../../current-user'
 import { loadFeatureFlags } from '../../../features'
@@ -124,6 +125,27 @@ const assertCanConfigureCreateNetworkPolicy = (
   }
 }
 
+/** A device created with a gateway is routed from its first start, so it needs the same access as a later change. */
+const assertCanRouteCreatedDevice = (
+  user: Awaited<ReturnType<typeof getCurrentUserContext>>,
+  input: CreateApplicationActionInput,
+  manifest: Awaited<ReturnType<typeof loadFeatureFlags>>
+) => {
+  if (!input.egressGatewayId) return
+  if (
+    !hasPermission(user.permissions, 'applications:configure-egress') ||
+    !hasPermission(user.permissions, 'applications:use-egress-gateways')
+  ) {
+    throw new PublicActionError('You do not have permission to use egress gateways.', {
+      code: 'forbidden',
+      status: 403
+    })
+  }
+  if (!isFeatureEffective(manifest, 'feature.egress-gateways')) {
+    throw new PublicActionError('The Egress gateways feature is off.', { code: 'conflict', status: 409 })
+  }
+}
+
 export const updateApplicationAction = async (applicationId: string, requested: UpdateAndroidApplicationInput) =>
   runSafeAction(
     async () => {
@@ -178,6 +200,7 @@ export const submitCreateApplicationAction = async (requested: CreateApplication
       assertCanChangeContainerArgs(user, input)
       assertCanConfigureCreateNetworkPolicy(user, input)
       const manifest = await loadFeatureFlags()
+      assertCanRouteCreatedDevice(user, input, manifest)
       const firewall = manifest?.features.find(feature => feature.key === 'feature.firewall')
       const useUnrestrictedDefault =
         input.networkPolicyEnabled === undefined &&

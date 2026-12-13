@@ -28,6 +28,7 @@ import {
 import { AutomationTargetRelease } from './automation-target-release';
 import { AutomationAuthorizationError } from './automation-run-authorization.service';
 import { automationPublicFailure } from './automation-public-failure';
+import { AutomationEgressRoutesService } from '../egress/automation-egress-routes.service';
 import type {
   AdmitAutomationTargetWork,
   AutomationRunTargetOptions,
@@ -62,6 +63,7 @@ export class AutomationRunExecutionService {
     private readonly ephemeralAutomations: EphemeralAutomationRegistryService,
     private readonly metrics: MetricsService,
     private readonly features: FeatureFlagsService,
+    private readonly egressRoutes: AutomationEgressRoutesService,
   ) {}
 
   async execute(input: AutomationRunExecutionInput) {
@@ -81,6 +83,7 @@ export class AutomationRunExecutionService {
       // AI can be turned off, or the workflow edited, after the run was admitted.
       this.assertAiAvailable(runnable);
       await input.targetOptions.assertInputBindings?.();
+      await this.assertEgressRoutesAvailable(input, runnable);
       const { target, release, ...permissions } = await this.prepareTarget(
         input,
         queuedRun,
@@ -89,6 +92,8 @@ export class AutomationRunExecutionService {
       targetRelease.hold(release);
       if (input.abortSignal.aborted) return;
       this.assertAiAvailable(runnable);
+      // Starting the device can take a while; a gateway may be gone by now.
+      await this.assertEgressRoutesAvailable(input, runnable);
 
       const run = await this.startRun(queuedRun, target);
       if (
@@ -171,6 +176,17 @@ export class AutomationRunExecutionService {
   private assertAiAvailable(runnable: RunnableAutomation) {
     if (workflowUsesAi(runnable.definition))
       this.features.assertEnabled('feature.ai');
+  }
+
+  /** Gateways the workflow names must still exist, and egress gateways be on. */
+  private assertEgressRoutesAvailable(
+    input: AutomationRunExecutionInput,
+    runnable: RunnableAutomation,
+  ) {
+    return this.egressRoutes.assertRunRoutesAvailable(
+      runnable.definition,
+      input.targetOptions.inputs,
+    );
   }
 
   private prepareTarget(
@@ -280,6 +296,8 @@ export class AutomationRunExecutionService {
     error: string | null,
     data?: Record<string, unknown>,
   ) {
+    // Routes go back while the run still holds its device.
+    await this.egressRoutes.restoreRun(runId);
     const completed = await this.events.transitionRun(
       runId,
       { status, completedAt: new Date(), error },

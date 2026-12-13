@@ -8,6 +8,7 @@ import {
 import type { ApplicationFailureCode } from '../../android-apps/contracts/application-failure';
 import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
 import { orchestratorMigrations } from '../../database/migrations';
+import { egressNetworkNameFor } from '../../docker/contracts/docker-egress-naming';
 
 export interface PreparedOrchestratorSummary {
   appliedMigrations: string[];
@@ -21,6 +22,16 @@ export interface PreparedOrchestratorSummary {
   }>;
   externalDevices: Array<{ id: string; name: string }>;
   interruptedRuns: number;
+  /**
+   * Devices that keep routing through an egress gateway. They have no internet until the
+   * gateway's container runs on this host.
+   */
+  egressRoutes: Array<{
+    id: string;
+    name: string;
+    gatewayName: string;
+    containerName: string;
+  }>;
 }
 
 interface StagedPreparationOptions {
@@ -107,7 +118,7 @@ const stopDevices = async (
     await manager.query(
       `UPDATE android_devices
        SET status = 'stopped', lifecycleStage = 'stopped', containerId = NULL,
-           appliedRendering = NULL, recreateContainerOnNextStart = 0,
+           appliedRendering = NULL, recreateContainerOnNextStart = 0, networkIp = NULL,
            statusMessage = ?, failure = ?,
            containerName = ?, networkName = ?, volumeName = ?
        WHERE id = ?`,
@@ -205,6 +216,67 @@ const buildFailedLine = `Build failed: ${interruptedBuildMessage}`;
 const buildLogTailMaxLength = 60_000;
 
 /**
+ * Devices keep their gateway so they never fall back to Direct. The gateway's container is found
+ * again by name on this host; until then its devices have no internet. Its egress network is
+ * named under this host's resource prefix, like the device networks.
+ */
+const forgetEgressContainers = async (
+  manager: EntityManager,
+  resourcePrefix: string,
+) => {
+  const gateways = (await manager.query(
+    'SELECT id FROM egress_gateways',
+  )) as Array<{ id: string }>;
+  for (const { id } of gateways) {
+    await manager.query(
+      'UPDATE egress_gateways SET lastContainerId = NULL, egressNetworkName = ? WHERE id = ?',
+      [egressNetworkNameFor(resourcePrefix, id), id],
+    );
+  }
+};
+
+/**
+ * Interrupted runs do not resume after a restore, so the routes they switched go back now, the
+ * way recovery after a restart puts them back: newest record first, so a device ends on the
+ * route it had before its earliest run. A gateway deleted since leaves the device on its
+ * current gateway rather than Direct.
+ */
+const applyPendingEgressRestores = async (manager: EntityManager) => {
+  const records = (await manager.query(
+    `SELECT id, deviceId, previousGatewayId FROM automation_run_egress_restores
+     WHERE applied = 0 ORDER BY createdAt DESC, rowid DESC`,
+  )) as Array<{
+    id: string;
+    deviceId: string;
+    previousGatewayId: string | null;
+  }>;
+  for (const record of records) {
+    await manager.query(
+      `UPDATE android_devices SET egressGatewayId = ?
+       WHERE id = ? AND (? IS NULL OR EXISTS (SELECT 1 FROM egress_gateways WHERE id = ?))`,
+      [
+        record.previousGatewayId,
+        record.deviceId,
+        record.previousGatewayId,
+        record.previousGatewayId,
+      ],
+    );
+    await manager.query(
+      `UPDATE automation_run_egress_restores SET applied = 1, appliedAt = ${now} WHERE id = ?`,
+      [record.id],
+    );
+  }
+};
+
+const routedDevices = async (manager: EntityManager) =>
+  (await manager.query(
+    `SELECT device.id, device.name, gateway.name AS gatewayName, gateway.containerName
+     FROM android_devices device
+     JOIN egress_gateways gateway ON gateway.id = device.egressGatewayId
+     ORDER BY device.name, device.id`,
+  )) as PreparedOrchestratorSummary['egressRoutes'];
+
+/**
  * Caches measured on the source host describe nothing here. Unfinished image builds ran
  * there, so they fail the way a restart fails them; their recipes and history stay.
  */
@@ -246,16 +318,19 @@ export const prepareStagedOrchestratorDatabase = async (
        FROM android_devices ORDER BY name, id`,
     )) as StagedDeviceRow[];
     const missing = await missingImages(devices, options.imageExists);
-    const { interruptedRuns, externalDevices } = await db.transaction(
-      async (manager) => {
+    const { interruptedRuns, externalDevices, egressRoutes } =
+      await db.transaction(async (manager) => {
         await stopDevices(manager, devices, missing, options.resourcePrefix);
         await clearHostLocalState(manager);
+        await forgetEgressContainers(manager, options.resourcePrefix);
+        const interruptedRuns = await interruptActiveRuns(manager);
+        await applyPendingEgressRestores(manager);
         return {
-          interruptedRuns: await interruptActiveRuns(manager),
+          interruptedRuns,
           externalDevices: await detachExternalDevices(manager),
+          egressRoutes: await routedDevices(manager),
         };
-      },
-    );
+      });
     return {
       appliedMigrations: applied.map(({ name }) => name),
       devices: devices.map((device) => {
@@ -274,6 +349,7 @@ export const prepareStagedOrchestratorDatabase = async (
       }),
       externalDevices,
       interruptedRuns,
+      egressRoutes,
     };
   } finally {
     await db.destroy();

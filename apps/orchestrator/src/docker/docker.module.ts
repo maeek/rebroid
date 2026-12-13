@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { DockerContainersModule } from './containers/docker-containers.module';
+import { DockerEgressModule } from './egress/docker-egress.module';
 import { DockerEngineModule } from './engine/docker-engine.module';
 import { DockerHealthService } from './health/services/docker-health.service';
 import { DockerImageRuntimeModule } from './images/docker-image-runtime.module';
@@ -23,6 +24,7 @@ import { RUNTIME_HOST_CAPABILITIES } from '../device-runtime/contracts/runtime-h
     DockerResourcesModule,
     DockerPruneModule,
     DockerSidecarModule,
+    DockerEgressModule,
   ],
   providers: [
     DockerHealthService,
@@ -38,6 +40,7 @@ import { RUNTIME_HOST_CAPABILITIES } from '../device-runtime/contracts/runtime-h
     DockerResourcesModule,
     DockerPruneModule,
     DockerSidecarModule,
+    DockerEgressModule,
     DockerHealthService,
     DOCKER_HEALTH,
     RUNTIME_HOST_CAPABILITIES,

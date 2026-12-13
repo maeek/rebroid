@@ -1,4 +1,4 @@
-import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
+import { orchestratorMigrations } from '../../database/migrations';
 import type { ExternalAttachmentReservationPort } from '../../android-apps/contracts/external-attachment-reservation.port';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { MetricsService } from '../../metrics/metrics.service';
@@ -22,7 +22,7 @@ it('returns each owned run’s latest 80 events and newest summary of each type 
     type: 'better-sqlite3',
     database: ':memory:',
     entities: [AutomationRunEvent],
-    migrations: [InitializeSqliteSchema1800000009000],
+    migrations: orchestratorMigrations,
     migrationsRun: true,
   }).initialize();
   try {
@@ -111,7 +111,7 @@ const createRunPersistence = async (status = AutomationRunStatus.Running) => {
     type: 'better-sqlite3',
     database: ':memory:',
     entities: [AutomationRun, AutomationRunEvent],
-    migrations: [InitializeSqliteSchema1800000009000],
+    migrations: orchestratorMigrations,
     migrationsRun: true,
   }).initialize();
   const queue = new SerialQueue();

@@ -143,6 +143,10 @@ function healthReply(current: FirewallPolicyRecovery, getSecret: () => string) {
     status: error ? "unhealthy" : "healthy",
     adapter: current.adapterName ?? null,
     message: error || "Firewall agent is ready.",
+    egressRouting: current.commands?.egressRouting ?? {
+      supported: false,
+      reason: startupErrorOf(current),
+    },
   });
 }
 

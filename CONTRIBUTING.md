@@ -10,8 +10,9 @@ The `rebroid` service runs edge, web and the orchestrator in one container; the 
 browser ──HTTPS──▶ edge (nginx)
                     ├─▶ web ──────────────▶ orchestrator ──▶ container engine socket
                     │   console + BFF          │                ├─ ReDroid containers
-                    ├─▶ display-sidecar ◀──────┤                └─ gapps-patcher jobs
-                    │   (virtual devices)      ├─▶ firewall-agent (Unix socket, host network)
+                    ├─▶ display-sidecar ◀──────┤                ├─ gapps-patcher jobs
+                    │   (virtual devices)      │                └─ egress-adapter (in VPN containers)
+                    │                          ├─▶ firewall-agent (Unix socket, host network)
                     ├─▶ external-adb ◀─────────┤
                     │   (USB/TCP devices)      └─▶ ocr-sidecar
                     └─▶ orchestrator (workflow events, container terminal)
@@ -25,13 +26,14 @@ browser ──HTTPS──▶ edge (nginx)
 | `apps/firewall-agent`  | Node.js                    | Applies per-device outbound rules with iptables or nftables on the host.                              |
 | `apps/ocr-sidecar`     | Python, FastAPI, PaddleOCR | Text recognition for workflows and the AI agent.                                                      |
 | `apps/gapps-patcher`   | Shell                      | Unprivileged worker that builds Google Play images.                                                   |
+| `apps/egress-adapter`  | Shell                      | Forwards an egress gateway's traffic out of its VPN container's tunnel, never out of Docker networks. |
 | `deploy/edge`          | nginx                      | TLS termination and routing.                                                                          |
 | `deploy/app`           | Dockerfile, Node.js        | The app image and its supervisor: orchestrator, web and edge in one container, or the firewall agent. |
 | `packages/*`           | TypeScript                 | Shared code in `@rebroid/core` and generated, type-only API contracts.                                |
 
 ### Images and services
 
-Three images are published: `app`, `display-sidecar` and `ocr-sidecar`. The `app` image runs the `rebroid` service: [`supervisor.mjs`](deploy/app/supervisor.mjs) starts the orchestrator as root, then web as the unprivileged `rebroid` user and nginx, whose request workers run as that user, each once the previous one is healthy, and stops the container when any of them exits. Before starting them it applies a restore scheduled from the console with `rebroid-app restore --pending`, and `SIGUSR2` restarts all three in place; `pnpm test:supervisor` covers both. They talk over loopback, where web and the orchestrator listen; other containers reach web only through nginx's internal listener on port 3102, which forwards viewer authorization. Web keeps its data in `/app/web-data`; the orchestrator's state stays root-only. The same image runs `firewall-agent` with `rebroid-app firewall-agent`. `external-adb` runs the `display-sidecar` image. The orchestrator builds the `gapps-patcher` worker image from source on first use.
+Three images are published: `app`, `display-sidecar` and `ocr-sidecar`. The `app` image runs the `rebroid` service: [`supervisor.mjs`](deploy/app/supervisor.mjs) starts the orchestrator as root, then web as the unprivileged `rebroid` user and nginx, whose request workers run as that user, each once the previous one is healthy, and stops the container when any of them exits. Before starting them it applies a restore scheduled from the console with `rebroid-app restore --pending`, and `SIGUSR2` restarts all three in place; `pnpm test:supervisor` covers both. They talk over loopback, where web and the orchestrator listen; other containers reach web only through nginx's internal listener on port 3102, which forwards viewer authorization. Web keeps its data in `/app/web-data`; the orchestrator's state stays root-only. The same image runs `firewall-agent` with `rebroid-app firewall-agent`. `external-adb` runs the `display-sidecar` image. The orchestrator builds the `gapps-patcher` worker and `egress-adapter` images from source on first use.
 
 Keep a service separate only when it needs different privileges or networks: the firewall agent needs the host network, devices can reach `display-sidecar`, and `external-adb` reaches the LAN and USB. `firewall-agent`, `external-adb` and `ocr-sidecar` are optional. Each is connected by one environment variable on the `rebroid` service and has no built-in default, so a deployment without the service reports its feature as unsupported. Nothing else may depend on an optional service at start-up; `pnpm test:compose` removes all three and checks that the stack still resolves. Operator settings need no Compose lines: every service reads the optional `deploy/.env` through `env_file`, so `compose.yaml` sets only wiring the defaults cannot cover. The test stack reads that file too.
 
@@ -40,6 +42,20 @@ Services authenticate to each other with a shared secret that the orchestrator g
 ### Shared code
 
 `packages/core` (`@rebroid/core`) holds framework-neutral code shared by the apps, grouped into `android`, `automation` and `firewall`. Import it through public subpaths such as `@rebroid/core/automation/definition`; the package's `exports` map blocks internal modules. Type checks, the web build and the web and orchestrator tests resolve its TypeScript source through the `@rebroid/source` export condition, so they need no package build. Node service builds, the display sidecar and firewall agent tests, and the images run its compiled `dist`, which `pnpm build` produces first.
+
+### Egress gateways
+
+An egress gateway routes a device's internet traffic through a VPN container the operator runs; the [operator guide](docs/egress-gateways.md) describes it from the outside. The device keeps its own per-app network, so ADB, the display sidecar and the firewall still reach it at its own IP. Gateway assignment is a firewall policy change and follows the firewall invariants in [AGENTS.md](AGENTS.md#runtime-invariants).
+
+- **Orchestrator `egress-gateways` module** owns gateway records and exports `EGRESS_GATEWAYS`. Its supervisor finds each VPN container by name through Docker events, creates the gateway's egress network (bridge `rbeg<slot>`, IPv6 off), attaches the container at a fixed IP, runs the adapter in the container's network namespace and polls its health to derive the gateway state. A replaced container is reported to web's internal events route for the audit log. Availability needs both feature flags, the `HOST_BRIDGE_NETWORKING` capability and the firewall agent's `egressRouting` health.
+- **Docker module** exposes `DOCKER_EGRESS_NETWORKS` and `DOCKER_EGRESS_ADAPTER`. Per-app networks are created with a pinned subnet whose dynamic range is the upper half, so the device's fixed IP, the first host, is never taken by other attachments.
+- **Network policy** adds the `egress` section of `@rebroid/core/firewall/policy` (gateway IP, egress and source bridges, route table) to a routed device's policy, also for Unrestricted devices, and fails closed when the gateway can't be resolved. A routed device with a fixed IP gets its full policy before its container starts. `AndroidAppsEgressRouteService` changes a route inside the per-app policy gate.
+- **Firewall agent** installs, per routed policy, two ip rules (priorities 15200 and 15201) and a route table in 52000 to 52999 with a default via the gateway and an unreachable fallback, plus an `RB_EG_` chain that drops traffic not leaving through the egress bridge (local destinations excepted) and DNS to anything but the gateway, an INPUT drop for DNS to the host and an IPv6 drop. A reconcile removes stale routing, commits the iptables rules, then adds routes, so every partial state fails closed; a 30-second check restores routing that something else removed. A missing egress bridge leaves only the unreachable route. The nftables adapter reports routing unsupported on Docker's nftables backend, whose network isolation it can't override.
+- **[`apps/egress-adapter`](apps/egress-adapter/README.md)** forwards from the egress network into the tunnel and never into Docker networks, masquerades, clamps the TCP MSS and keeps its rules in place against the VPN's own firewall.
+- **Automations** switch a route for one run with `container.network.setEgressGateway`. A restore record in `automation_run_egress_restores` is written before the switch and applied on finish, cancel and restart recovery; a backup restore applies unapplied records in the staged database.
+- **Web** has the gateway admin page under Networking, the Internet route section of the device Network tab and the create form, with DTOs in `apps/web/src/shared/contracts/egress-gateways.ts`.
+
+Changes to the adapter's rules, the agent's routing rules, their install and removal order, or the health check need the adapter's [manual verification](apps/egress-adapter/README.md#manual-verification) on a native Linux host.
 
 ### Console design
 
@@ -130,7 +146,7 @@ pnpm check
 
 `pnpm check` runs formatting, lint, type checks, tests, API contract drift, dependency boundaries, package rules, dead code detection and production builds. `pnpm check:static` runs everything except the tests and builds. CI runs the same steps as parallel jobs: the static checks, the web tests, the other workspace tests and the builds, with a `check` job that passes only when all of them do.
 
-`pnpm test:backend-services` runs the OCR tests, Compose wiring checks, the Google Play worker fixture and the volume archive helper check (`pnpm test:volume-archive-helper`, which runs the orchestrator's backup and restore helper commands against throwaway volumes); CI runs it as a separate job. It needs the [OCR test dependencies](apps/ocr-sidecar/README.md#development) and a Compose version that supports `volume.subpath` and `!override`. `CONTAINER_ENGINE` selects the engine binary for these and the reset scripts, and `OCR_TEST_PYTHON` the Python interpreter.
+`pnpm test:backend-services` runs the OCR tests, Compose wiring checks, the Google Play worker fixture, the egress adapter script and the volume archive helper check (`pnpm test:volume-archive-helper`, which runs the orchestrator's backup and restore helper commands against throwaway volumes); CI runs it as a separate job. It needs the [OCR test dependencies](apps/ocr-sidecar/README.md#development) and a Compose version that supports `volume.subpath` and `!override`. `CONTAINER_ENGINE` selects the engine binary for these and the reset scripts, and `OCR_TEST_PYTHON` the Python interpreter.
 
 The web end-to-end suite runs Playwright against a production server on port 3001. The skeleton contract route it tests is compiled only into builds made with `ENABLE_SKELETON_CONTRACT_ROUTE=1`, so build that way first, and do not reuse the build for a release:
 
@@ -142,7 +158,7 @@ pnpm --filter rebroid-web test:e2e
 
 Playwright starts `next start` itself, or reuses a server already listening on port 3001 outside CI.
 
-Changes to ADB or scrcpy startup and cleanup ordering need a [manual ReDroid run](apps/display-sidecar/README.md#protected-scrcpy-lifecycle). Changes to the Google Play builder need `pnpm test:gapps-patcher` and a manual build of each affected Android version.
+Changes to ADB or scrcpy startup and cleanup ordering need a [manual ReDroid run](apps/display-sidecar/README.md#protected-scrcpy-lifecycle). Changes to the Google Play builder need `pnpm test:gapps-patcher` and a manual build of each affected Android version. Changes to egress routing need `pnpm test:egress-adapter`, the firewall agent tests and the [egress manual verification](apps/egress-adapter/README.md#manual-verification).
 
 ### API contracts
 

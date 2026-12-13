@@ -5,6 +5,7 @@ import { detectAdapter } from "./firewall";
 import {
   FirewallPolicyCommands,
   keepRestoringPolicies,
+  keepRoutingInPlace,
 } from "./policy-commands";
 import { FirewallPolicyStore } from "./policy-store";
 import { createFirewallAgentServer } from "./server";
@@ -21,6 +22,17 @@ const recovery = keepRestoringPolicies(
       ),
   },
 );
+
+keepRoutingInPlace(recovery, {
+  onRestored: () =>
+    console.warn(
+      "[firewall-agent] Policy routing for egress gateways had changed and was restored.",
+    ),
+  onFailure: (error) =>
+    console.error(
+      `[firewall-agent] Could not check policy routing: ${error instanceof Error ? error.message : String(error)}`,
+    ),
+});
 
 const server = createFirewallAgentServer({ getSecret, recovery });
 

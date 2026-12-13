@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { AndroidApplication } from './android-apps/android-application.entity';
 import { AutomationRunEventsRepository } from './automations/persistence/automation-run-events.repository';
 import { AutomationRunsRepository } from './automations/persistence/automation-runs.repository';
-import { InitializeSqliteSchema1800000009000 } from './database/migrations/1800000009000-initialize-sqlite-schema';
+import { orchestratorMigrations } from './database/migrations';
 import { knownOrchestratorMigrationNames } from './database/migrations';
 import {
   configureFastifyPlatform,
@@ -91,7 +91,7 @@ describe('AppModule', () => {
     }
     const current = new DataSource({
       ...options,
-      migrations: [InitializeSqliteSchema1800000009000],
+      migrations: orchestratorMigrations,
       migrationsRun: true,
     });
     await expect(current.initialize()).rejects.toThrow(
@@ -285,7 +285,7 @@ describe('AppModule', () => {
     const database = await new DataSource({
       type: 'better-sqlite3',
       database: process.env.DATABASE_PATH!,
-      migrations: [InitializeSqliteSchema1800000009000],
+      migrations: orchestratorMigrations,
       migrationsRun: true,
     }).initialize();
     try {
@@ -336,7 +336,7 @@ describe('AppModule', () => {
     const database = await new DataSource({
       type: 'better-sqlite3',
       database: join(temporaryDirectory, 'orchestrator.sqlite'),
-      migrations: [InitializeSqliteSchema1800000009000],
+      migrations: orchestratorMigrations,
       migrationsRun: true,
     }).initialize();
     try {

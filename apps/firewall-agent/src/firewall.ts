@@ -1,12 +1,21 @@
 import { execFileSync } from "node:child_process";
 import {
+  egressChainName,
   firewallChainName,
   LOCAL_NETWORK_CIDRS,
   type FirewallPolicy,
 } from "@rebroid/core/firewall/policy";
+import {
+  EgressRouting,
+  routedPolicies,
+  type EgressRoutingSupport,
+  type RoutedPolicy,
+} from "./egress-routing";
 
 const ROOT_CHAIN = "REBROID_FW";
-const OWNED_APP_CHAIN = /^-N (RB_APP_[A-Z0-9]{1,16})$/;
+const INPUT_CHAIN = "REBROID_FW_IN";
+const IPV6_CHAIN = "REBROID_FW6";
+const OWNED_APP_CHAIN = /^-N ((?:RB_APP|RB_EG)_[A-Z0-9]{1,16})$/;
 const IPTABLES_LOCK_WAIT = "5";
 const NFT_TABLE = "rebroid_fw";
 
@@ -19,9 +28,63 @@ const startupFirst = (policies: Map<string, FirewallPolicy>) =>
     (a, b) => Number(Boolean(b.startup)) - Number(Boolean(a.startup)),
   );
 
+/**
+ * Fail-closed layer for a routed device: DNS only through the gateway, internet only through the
+ * egress bridge, local addresses direct (filtered by the device's own chain when it has one).
+ */
+const egressChainRules = (chain: string, egressBridge: string) => [
+  ...DNS_PROTOCOLS.map(
+    (protocol) =>
+      `-A ${chain} ! -o ${egressBridge} -p ${protocol} --dport 53 -j DROP`,
+  ),
+  `-A ${chain} -o ${egressBridge} -j RETURN`,
+  ...LOCAL_NETWORK_CIDRS.map((cidr) => `-A ${chain} -d ${cidr} -j RETURN`),
+  `-A ${chain} -j DROP`,
+];
+
+const restrictedChainRules = (chain: string, policy: FirewallPolicy) => {
+  // Allowed traffic returns to the engine's own forwarding rules. ACCEPT here would end FORWARD
+  // and skip Docker's isolation between networks, letting a restricted device reach other devices.
+  const rules = policy.allowCidrs.map(
+    (cidr) => `-A ${chain} -d ${cidr} -j RETURN`,
+  );
+  if (policy.allowInternet) {
+    for (const protocol of DNS_PROTOCOLS) {
+      rules.push(`-A ${chain} -p ${protocol} --dport 53 -j RETURN`);
+    }
+    for (const cidr of LOCAL_NETWORK_CIDRS) {
+      rules.push(`-A ${chain} -d ${cidr} -j REJECT`);
+    }
+  } else {
+    rules.push(`-A ${chain} -j REJECT`);
+  }
+  return rules;
+};
+
+/** Removes every jump from `from` to `to` and, when wanted, inserts one at the top. */
+const replaceJump = (
+  listing: string[],
+  from: string,
+  to: string,
+  wanted: boolean,
+) => [
+  ...listing
+    .filter((rule) => rule === `-A ${from} -j ${to}`)
+    .map((rule) => `-D ${rule.slice(3)}`),
+  ...(wanted ? [`-I ${from} 1 -j ${to}`] : []),
+];
+
 export interface FirewallAdapter {
   name: string;
+  /**
+   * Installs exactly these policies. Throws `PartialFirewallUpdateError` when it failed after
+   * changing the host; any other error left the host as it was.
+   */
   reconcile(policies: Map<string, FirewallPolicy>): void;
+  /** Probes the host; never throws. */
+  egressRoutingSupport(): EgressRoutingSupport;
+  /** Whether the host's policy routing still matches these installed policies. */
+  routingInPlace(policies: Map<string, FirewallPolicy>): boolean;
 }
 
 export interface FirewallCommandRunner {
@@ -58,18 +121,87 @@ class ExecFileFirewallCommandRunner implements FirewallCommandRunner {
 
 const defaultCommandRunner = new ExecFileFirewallCommandRunner();
 
+/**
+ * Thrown when a reconcile failed after it had already changed the host. Installing takes several
+ * steps (routes, forwarding rules, routes again), so the caller must reinstall the committed policies.
+ */
+export class PartialFirewallUpdateError extends Error {
+  constructor(cause: unknown) {
+    super("The firewall update failed after changing the host.", { cause });
+  }
+}
+
+/** Records whether any host change was made or attempted since the last reset. */
+class ChangeTrackingRunner implements FirewallCommandRunner {
+  changed = false;
+
+  constructor(private readonly runner: FirewallCommandRunner) {}
+
+  run(
+    binary: string,
+    args: string[],
+    options?: { ignoreFailure?: boolean; input?: string },
+  ) {
+    // `ip -batch` stops at a failing line but keeps the lines before it.
+    if (binary === "ip" && args[0] === "-batch") this.changed = true;
+    const result = this.runner.run(binary, args, options);
+    // Restore batches and nft scripts are atomic: they change nothing unless they succeed.
+    if (
+      result.ok &&
+      (binary === "iptables-restore" ||
+        binary === "ip6tables-restore" ||
+        (binary === "nft" && args[0] === "-f"))
+    ) {
+      this.changed = true;
+    }
+    return result;
+  }
+
+  track(install: () => void) {
+    this.changed = false;
+    try {
+      install();
+    } catch (error) {
+      if (this.changed) throw new PartialFirewallUpdateError(error);
+      throw error;
+    }
+  }
+}
+
 export class IptablesAdapter implements FirewallAdapter {
   readonly name: string;
 
+  private readonly runner: ChangeTrackingRunner;
+  private readonly routing: EgressRouting;
+
   constructor(
     private readonly anchor: "DOCKER-USER" | "FORWARD",
-    private readonly runner: FirewallCommandRunner = defaultCommandRunner,
+    runner: FirewallCommandRunner = defaultCommandRunner,
   ) {
     this.name =
       anchor === "DOCKER-USER" ? "docker-iptables" : "podman-iptables";
+    this.runner = new ChangeTrackingRunner(runner);
+    this.routing = new EgressRouting(this.runner);
   }
 
   reconcile(policies: Map<string, FirewallPolicy>) {
+    this.runner.track(() => this.install(policies));
+  }
+
+  egressRoutingSupport() {
+    return this.routing.support();
+  }
+
+  routingInPlace(policies: Map<string, FirewallPolicy>) {
+    return this.routing.inPlace(policies.values());
+  }
+
+  private install(policies: Map<string, FirewallPolicy>) {
+    const { routing } = this;
+    const routed = routedPolicies(policies.values());
+    // Fail closed: routes that are no longer wanted go before their drop rules.
+    routing.removeStale(policies.values());
+
     const listing = this.runner.run("iptables", [
       "--wait",
       IPTABLES_LOCK_WAIT,
@@ -79,45 +211,70 @@ export class IptablesAdapter implements FirewallAdapter {
       throw new Error("Could not read the iptables filter table.");
 
     const rules = listing.output.split("\n");
-    const anchorRule = `-A ${this.anchor} -j ${ROOT_CHAIN}`;
     const activeChains = new Set([ROOT_CHAIN]);
     const declarations = [`:${ROOT_CHAIN} - [0:0]`];
     const updates: string[] = [];
-    for (const policy of startupFirst(policies)) {
-      if (!policy.enabled) continue;
-      const chain = firewallChainName(policy.applicationId);
+    const declare = (chain: string) => {
       if (activeChains.has(chain)) {
         throw new Error(`Firewall policies share the iptables chain ${chain}.`);
       }
       activeChains.add(chain);
       declarations.push(`:${chain} - [0:0]`);
-      // Allowed traffic returns to the engine's own forwarding rules. ACCEPT here would end FORWARD
-      // and skip Docker's isolation between networks, letting a restricted device reach other devices.
-      for (const cidr of policy.allowCidrs) {
-        updates.push(`-A ${chain} -d ${cidr} -j RETURN`);
+    };
+    for (const policy of startupFirst(policies)) {
+      // A routed device's rules also match its per-app bridge, like its policy routes.
+      const source = policy.egress
+        ? `-s ${policy.containerIp} -i ${policy.egress.sourceBridge}`
+        : `-s ${policy.containerIp}`;
+      if (policy.egress) {
+        const chain = egressChainName(policy.applicationId);
+        declare(chain);
+        updates.push(
+          ...egressChainRules(chain, policy.egress.egressBridge),
+          `-A ${ROOT_CHAIN} ${source} -j ${chain}`,
+        );
       }
-      if (policy.allowInternet) {
-        for (const protocol of DNS_PROTOCOLS) {
-          updates.push(`-A ${chain} -p ${protocol} --dport 53 -j RETURN`);
-        }
-        for (const cidr of LOCAL_NETWORK_CIDRS) {
-          updates.push(`-A ${chain} -d ${cidr} -j REJECT`);
-        }
-      } else {
-        updates.push(`-A ${chain} -j REJECT`);
+      if (policy.enabled) {
+        const chain = firewallChainName(policy.applicationId);
+        declare(chain);
+        updates.push(
+          ...restrictedChainRules(chain, policy),
+          `-A ${ROOT_CHAIN} ${source} -j ${chain}`,
+        );
       }
-      updates.push(`-A ${ROOT_CHAIN} -s ${policy.containerIp} -j ${chain}`);
+      if (policy.egress) {
+        const { sourceBridge, egressBridge } = policy.egress;
+        // Accept ahead of the engine's isolation between networks, which would drop the hop to the
+        // egress bridge. Destination filtering above has already run.
+        updates.push(
+          `-A ${ROOT_CHAIN} ${source} -o ${egressBridge} -j ACCEPT`,
+          `-A ${ROOT_CHAIN} -d ${policy.containerIp} -i ${egressBridge} -o ${sourceBridge} -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT`,
+        );
+      }
     }
+    updates.push(...replaceJump(rules, this.anchor, ROOT_CHAIN, true));
 
-    for (const rule of rules) {
-      if (rule === anchorRule) {
-        updates.push(`-D ${rule.slice(3)}`);
+    // Routed devices may not use the host's resolvers, which Docker's DNS forwards to.
+    const inputChainExists = rules.includes(`-N ${INPUT_CHAIN}`);
+    if (routed.length || inputChainExists) {
+      declarations.push(`:${INPUT_CHAIN} - [0:0]`);
+      for (const { containerIp, egress } of routed) {
+        for (const protocol of DNS_PROTOCOLS) {
+          updates.push(
+            `-A ${INPUT_CHAIN} -s ${containerIp} -i ${egress.sourceBridge} -p ${protocol} --dport 53 -j DROP`,
+          );
+        }
       }
+      updates.push(
+        ...replaceJump(rules, "INPUT", INPUT_CHAIN, routed.length > 0),
+      );
     }
-    updates.push(`-I ${this.anchor} 1 -j ${ROOT_CHAIN}`);
-    if (!this.restore([...declarations, ...updates]).ok) {
+    if (!this.restore("iptables-restore", [...declarations, ...updates]).ok) {
       throw new Error("Could not commit the iptables firewall rules.");
     }
+    const ipv6ChainUnused = this.commitIpv6(routed);
+
+    routing.install(policies.values());
 
     // Retire obsolete chains only after the new forwarding path is committed.
     // If any chain is still referenced, deletion fails and this batch is discarded.
@@ -127,8 +284,10 @@ export class IptablesAdapter implements FirewallAdapter {
         (chain): chain is string =>
           chain !== undefined && !activeChains.has(chain),
       );
+    if (inputChainExists && !routed.length) staleChains.push(INPUT_CHAIN);
     if (staleChains.length) {
       this.restore(
+        "iptables-restore",
         [
           ...staleChains.map((chain) => `-F ${chain}`),
           ...staleChains.map((chain) => `-X ${chain}`),
@@ -136,11 +295,56 @@ export class IptablesAdapter implements FirewallAdapter {
         true,
       );
     }
+    if (ipv6ChainUnused) {
+      this.restore("ip6tables-restore", [`-X ${IPV6_CHAIN}`], true);
+    }
   }
 
-  private restore(rules: string[], ignoreFailure = false) {
+  /**
+   * Drops IPv6 arriving on routed devices' per-app bridges, since only IPv4 is routed through a
+   * gateway. Returns whether the chain is no longer needed and can be retired.
+   */
+  private commitIpv6(routed: RoutedPolicy[]) {
+    const listing = this.runner.run(
+      "ip6tables",
+      ["--wait", IPTABLES_LOCK_WAIT, "-S"],
+      { ignoreFailure: true },
+    );
+    const rules = listing.ok ? listing.output.split("\n") : [];
+    const exists = rules.includes(`-N ${IPV6_CHAIN}`);
+    if (!routed.length && !exists) return false;
+    if (!listing.ok) {
+      throw new Error("Could not read the ip6tables filter table.");
+    }
+    // Docker creates DOCKER-USER for IPv6 only when its ip6tables support is on.
+    const anchor = rules.includes(`-N ${this.anchor}`)
+      ? this.anchor
+      : "FORWARD";
+    const bridges = new Set(routed.map(({ egress }) => egress.sourceBridge));
+    const update = [
+      `:${IPV6_CHAIN} - [0:0]`,
+      ...[...bridges].map((bridge) => `-A ${IPV6_CHAIN} -i ${bridge} -j DROP`),
+      ...rules
+        .filter(
+          (rule) =>
+            rule.startsWith("-A ") && rule.endsWith(` -j ${IPV6_CHAIN}`),
+        )
+        .map((rule) => `-D ${rule.slice(3)}`),
+      ...(routed.length ? [`-I ${anchor} 1 -j ${IPV6_CHAIN}`] : []),
+    ];
+    if (!this.restore("ip6tables-restore", update).ok) {
+      throw new Error("Could not commit the ip6tables firewall rules.");
+    }
+    return !routed.length;
+  }
+
+  private restore(
+    binary: "iptables-restore" | "ip6tables-restore",
+    rules: string[],
+    ignoreFailure = false,
+  ) {
     return this.runner.run(
-      "iptables-restore",
+      binary,
       ["--noflush", "--wait", IPTABLES_LOCK_WAIT],
       {
         ignoreFailure,
@@ -152,38 +356,103 @@ export class IptablesAdapter implements FirewallAdapter {
 
 class NftablesAdapter implements FirewallAdapter {
   readonly name = "nftables";
+  private readonly runner: ChangeTrackingRunner;
+  private readonly routing: EgressRouting;
 
-  constructor(
-    private readonly runner: FirewallCommandRunner = defaultCommandRunner,
-  ) {}
+  constructor(runner: FirewallCommandRunner = defaultCommandRunner) {
+    this.runner = new ChangeTrackingRunner(runner);
+    this.routing = new EgressRouting(this.runner);
+  }
 
   reconcile(policies: Map<string, FirewallPolicy>) {
+    this.runner.track(() => this.install(policies));
+  }
+
+  /**
+   * An accept in this table can't override a drop in another base chain. Netavark doesn't isolate
+   * networks, but Docker's nftables backend does, so routed traffic would never reach the egress
+   * network there (it fails closed).
+   */
+  egressRoutingSupport(): EgressRoutingSupport {
+    const tables = this.runner.run("nft", ["list", "tables"], {
+      ignoreFailure: true,
+    });
+    if (/^table ip6? docker-bridges$/m.test(tables.output)) {
+      return {
+        supported: false,
+        reason:
+          "Docker's nftables firewall backend isolates networks from each other. Egress gateways need Docker's iptables backend or Podman.",
+      };
+    }
+    return this.routing.support();
+  }
+
+  routingInPlace(policies: Map<string, FirewallPolicy>) {
+    return this.routing.inPlace(policies.values());
+  }
+
+  private install(policies: Map<string, FirewallPolicy>) {
+    const { routing } = this;
+    const routed = routedPolicies(policies.values());
+    // Fail closed: routes that are no longer wanted go before their drop rules.
+    routing.removeStale(policies.values());
+
+    // Accepting here ends only this table's chain; the engine's own chains still run after it.
+    // Podman's netavark does not isolate networks from each other, so unlike the iptables
+    // adapters a routed device needs no accept rule towards its egress bridge.
     const lines = [
       `table inet ${NFT_TABLE} {`,
       " chain forward {",
       "  type filter hook forward priority -1; policy accept;",
     ];
     for (const policy of startupFirst(policies)) {
+      const source = policy.egress
+        ? `ip saddr ${policy.containerIp} iifname "${policy.egress.sourceBridge}"`
+        : `ip saddr ${policy.containerIp}`;
+      if (policy.egress) {
+        const { egressBridge, sourceBridge } = policy.egress;
+        const leaving = `${source} oifname != "${egressBridge}"`;
+        for (const protocol of DNS_PROTOCOLS) {
+          lines.push(`  ${leaving} ${protocol} dport 53 drop`);
+        }
+        lines.push(
+          `  ${leaving} ip daddr != { ${LOCAL_NETWORK_CIDRS.join(", ")} } drop`,
+          `  iifname "${sourceBridge}" meta nfproto ipv6 drop`,
+        );
+      }
       if (!policy.enabled) continue;
       if (policy.allowCidrs.length) {
         lines.push(
-          `  ip saddr ${policy.containerIp} ip daddr { ${policy.allowCidrs.join(", ")} } accept`,
+          `  ${source} ip daddr { ${policy.allowCidrs.join(", ")} } accept`,
         );
       }
       if (policy.allowInternet) {
         for (const protocol of DNS_PROTOCOLS) {
-          lines.push(
-            `  ip saddr ${policy.containerIp} ${protocol} dport 53 accept`,
-          );
+          lines.push(`  ${source} ${protocol} dport 53 accept`);
         }
         lines.push(
-          `  ip saddr ${policy.containerIp} ip daddr { ${LOCAL_NETWORK_CIDRS.join(", ")} } reject`,
+          `  ${source} ip daddr { ${LOCAL_NETWORK_CIDRS.join(", ")} } reject`,
         );
       } else {
-        lines.push(`  ip saddr ${policy.containerIp} reject`);
+        lines.push(`  ${source} reject`);
       }
     }
-    lines.push(" }", "}");
+    lines.push(" }");
+    if (routed.length) {
+      lines.push(
+        " chain input {",
+        "  type filter hook input priority -1; policy accept;",
+      );
+      for (const { containerIp, egress } of routed) {
+        for (const protocol of DNS_PROTOCOLS) {
+          lines.push(
+            `  ip saddr ${containerIp} iifname "${egress.sourceBridge}" ${protocol} dport 53 drop`,
+          );
+        }
+      }
+      lines.push(" }");
+    }
+    lines.push("}");
     const exists = this.runner.run(
       "nft",
       ["list", "table", "inet", NFT_TABLE],
@@ -194,6 +463,8 @@ class NftablesAdapter implements FirewallAdapter {
     this.runner.run("nft", ["-f", "-"], {
       input: `${exists ? `delete table inet ${NFT_TABLE}\n` : ""}${lines.join("\n")}\n`,
     });
+
+    routing.install(policies.values());
   }
 }
 

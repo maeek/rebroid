@@ -6,6 +6,7 @@ import { AppLifecycleFields } from '@/features/applications/components/app-lifec
 import { DefaultTag } from '@/features/applications/components/device-form/default-tag'
 import { DeviceDisplayRows } from '@/features/applications/components/device-form/device-display-rows'
 import { runtimeImageDescription } from '@/features/applications/components/device-form/runtime-image-description'
+import { EgressGatewayPicker } from '@/features/applications/components/egress-route/egress-gateway-picker'
 import {
   outboundAccessMode,
   outboundAccessPolicy,
@@ -16,6 +17,7 @@ import { SettingsBlock, SettingsField, SettingsItem, SettingsSection } from '@/s
 import { CreateAppRuntimeArguments } from './create-app-runtime-arguments'
 import type { CreateAppFormValues } from './create-app-form.types'
 import type { AppRuntimeFieldErrors } from '../model/app-runtime-settings'
+import type { EgressGatewayOptions } from '@/features/applications/components/egress-route/egress-route-api'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { ResourceLimitBounds } from '@/shared/contracts/system-resources'
 
@@ -33,6 +35,8 @@ type CreateAppEnvironmentSectionProps = {
   canConfigureEgress: boolean
   canUseInternet: boolean
   networkSummary: string
+  /** The gateways to choose from; the Internet route field is shown only when set. */
+  egressGateways?: EgressGatewayOptions
   destinations: string
   onDestinationsChange: (text: string) => void
   lifecycle: {
@@ -86,6 +90,12 @@ const resourceSummary = (values: CreateAppFormValues) => {
   return [memory ? `${memory} MB RAM` : 'Default RAM', cpu ? `${cpu} CPU` : 'default CPU'].join(' · ')
 }
 
+// One description while the gateways load and after, so the form keeps its shape.
+const egressRouteFieldDescription = (gateways: EgressGatewayOptions) =>
+  gateways.error
+    ? `${gateways.error} The device starts Direct.`
+    : 'Direct uses the server’s own connection. A gateway sends internet traffic through a VPN container.'
+
 /** Image, display, outbound traffic and limits, each a row set to the platform default until changed. */
 export const CreateAppEnvironmentSection = ({
   values,
@@ -101,6 +111,7 @@ export const CreateAppEnvironmentSection = ({
   canConfigureEgress,
   canUseInternet,
   networkSummary,
+  egressGateways,
   destinations,
   onDestinationsChange,
   lifecycle,
@@ -246,6 +257,28 @@ export const CreateAppEnvironmentSection = ({
             Add
           </Button>
         </SettingsItem>
+      ) : null}
+
+      {egressGateways ? (
+        <SettingsField
+          label={
+            <>
+              Internet route
+              <DefaultTag show={values.egressGatewayId === null} />
+            </>
+          }
+          description={egressRouteFieldDescription(egressGateways)}
+          error={fieldError('egressGatewayId')}
+          modified={values.egressGatewayId !== null}
+        >
+          <EgressGatewayPicker
+            value={values.egressGatewayId}
+            options={egressGateways.options}
+            includeDirect
+            disabled={disabled}
+            onValueChange={egressGatewayId => onChange({ egressGatewayId })}
+          />
+        </SettingsField>
       ) : null}
 
       {showLimits ? (

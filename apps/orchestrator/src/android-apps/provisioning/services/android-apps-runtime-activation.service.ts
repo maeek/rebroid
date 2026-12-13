@@ -242,6 +242,8 @@ export class AndroidAppsRuntimeActivationService {
       statusMessage: 'Preparing application storage and network boundary.',
     });
     await this.network.createRuntimeBoundary(app);
+    // Recomputed for every new container: a re-created network has a new subnet.
+    app.networkIp = await this.network.deviceFixedIp(app);
     this.tracker.ensureActive(app.id);
     await this.transitions.advanceJob(reservation, {
       lifecycleStage: AndroidApplicationLifecycleStage.ContainerCreating,
@@ -283,9 +285,28 @@ export class AndroidAppsRuntimeActivationService {
     this.tracker.ensureActive(app.id);
   }
 
-  private createContainer(
+  private async createContainer(
     app: AndroidApplication,
     configuration: RuntimeConfiguration,
+  ) {
+    const disableIpv6 = Boolean(app.egressGatewayId);
+    try {
+      return await this.createContainerWith(app, configuration, disableIpv6);
+    } catch (error) {
+      // A kernel booted without IPv6 rejects the sysctl; it has no IPv6 to turn off.
+      if (!disableIpv6 || !getErrorMessage(error).includes('disable_ipv6'))
+        throw error;
+      this.logger.warn(
+        `Creating ${app.id} with IPv6 settings left alone: ${getErrorMessage(error)}`,
+      );
+      return this.createContainerWith(app, configuration, false);
+    }
+  }
+
+  private createContainerWith(
+    app: AndroidApplication,
+    configuration: RuntimeConfiguration,
+    disableIpv6: boolean,
   ) {
     return this.containers
       .createApplicationContainer({
@@ -306,6 +327,8 @@ export class AndroidAppsRuntimeActivationService {
         devices: configuration.devices,
         optionalDevices: configuration.optionalDevices,
         requireMatchingConfiguration: configuration.rendering !== null,
+        networkIpv4: app.networkIp,
+        disableIpv6,
       })
       .catch((error: unknown) => {
         throw this.configurations.explainDeviceError(
@@ -330,7 +353,11 @@ export class AndroidAppsRuntimeActivationService {
     app.recreateContainerOnNextStart = false;
     await this.transitions.advanceJob(
       reservation,
-      { containerId, appliedRendering: app.appliedRendering },
+      {
+        containerId,
+        networkIp: app.networkIp,
+        appliedRendering: app.appliedRendering,
+      },
       {
         containerImage: app.containerImage,
         runtimeKind: app.runtimeKind,

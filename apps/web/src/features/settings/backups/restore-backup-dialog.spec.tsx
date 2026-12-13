@@ -110,6 +110,26 @@ describe('RestoreBackupDialog', () => {
     })
   })
 
+  it('warns before restoring that routed devices need their gateway container on this host', async () => {
+    const routed: RestorePreflight = {
+      ...passed,
+      report: {
+        ...report,
+        warnings: {
+          ...report.warnings,
+          egressRoutes: [{ deviceId: 'd', name: 'Signal', gatewayName: 'Netherlands', containerName: 'gluetun-nl' }]
+        }
+      }
+    }
+    renderDialog(fakeApi({ getPreflight: vi.fn().mockResolvedValue(routed) }))
+    await checkBackup()
+    expect(
+      await screen.findByText(
+        'Signal will stay on egress gateway Netherlands and has no internet until container gluetun-nl runs on this host.'
+      )
+    ).toBeInTheDocument()
+  })
+
   it('asks for the passphrase again when it is wrong', async () => {
     const api = fakeApi({
       getPreflight: vi.fn().mockResolvedValue({

@@ -1,0 +1,486 @@
+#!/bin/sh
+# Egress adapter. Runs in a VPN container's network namespace and forwards
+# traffic arriving from Rebroid's egress network out of the tunnel, never out of
+# a Docker-managed interface. It doesn't know which VPN runs or what the tunnel
+# is called: everything not in DOCKER_MACS counts as the tunnel side.
+#
+#   egress-adapter [run]        install the rules, then restore them every interval
+#   egress-adapter reconcile    one check-and-restore pass; prints the status
+#   egress-adapter health       exits 0 only when the last status is fresh and good
+#   egress-adapter exit-ip [url] prints {"ip": ..., "country": ...} as seen through the tunnel
+#
+# Environment: EGRESS_MAC, EGRESS_SUBNET, EGRESS_HOST_IP, DOCKER_MACS,
+# CHECK_INTERVAL_SECONDS (default 5). EGRESS_SYS_CLASS_NET,
+# EGRESS_IP_FORWARD_FILE and EGRESS_RUN_DIR move the host paths for tests.
+set -u
+# Rule specs are split on spaces; never expand them as globs.
+set -f
+
+FILTER_CHAIN=REBROID_EGRESS
+OUTPUT_CHAIN=REBROID_EGRESS_OUT
+NAT_CHAIN=REBROID_EGRESS_NAT
+MSS_CHAIN=REBROID_EGRESS_MSS
+REPLY_RULE_PRIORITY=100
+ROUTE_PROBE=1.1.1.1
+DEFAULT_EXIT_IP_URL=https://ipinfo.io/json
+SYS_CLASS_NET=${EGRESS_SYS_CLASS_NET:-/sys/class/net}
+IP_FORWARD_FILE=${EGRESS_IP_FORWARD_FILE:-/proc/sys/net/ipv4/ip_forward}
+RUN_DIR=${EGRESS_RUN_DIR:-/run/egress-adapter}
+STATUS_FILE=$RUN_DIR/status.json
+
+log() { printf 'egress-adapter: %s\n' "$*" >&2; }
+die() {
+  log "$*"
+  exit 2
+}
+
+lowercase() { printf '%s' "$1" | tr 'A-F' 'a-f'; }
+
+is_mac() {
+  case $1 in
+    [0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+is_octet() {
+  case $1 in
+    '' | *[!0-9]* | 0?*) return 1 ;;
+  esac
+  [ "$1" -le 255 ]
+}
+
+is_ipv4() {
+  case $1 in
+    *.*.*.*.* | *[!0-9.]*) return 1 ;;
+    *.*.*.*) ;;
+    *) return 1 ;;
+  esac
+  ipv4_rest=$1
+  for ipv4_part in 1 2 3 4; do
+    is_octet "${ipv4_rest%%.*}" || return 1
+    ipv4_rest=${ipv4_rest#*.}
+  done
+}
+
+ipv4_to_int() {
+  ipv4_value=0
+  ipv4_rest=$1.
+  while [ -n "$ipv4_rest" ]; do
+    ipv4_value=$((ipv4_value * 256 + ${ipv4_rest%%.*}))
+    ipv4_rest=${ipv4_rest#*.}
+  done
+  printf '%s' "$ipv4_value"
+}
+
+int_to_ipv4() {
+  printf '%s.%s.%s.%s' $(($1 >> 24 & 255)) $(($1 >> 16 & 255)) $(($1 >> 8 & 255)) $(($1 & 255))
+}
+
+# Prints the CIDR with its network address, as iptables lists it.
+normalize_cidr() {
+  cidr_address=${1%/*}
+  cidr_prefix=${1#*/}
+  [ "$cidr_address" != "$1" ] || return 1
+  is_ipv4 "$cidr_address" || return 1
+  case $cidr_prefix in '' | *[!0-9]* | 0?*) return 1 ;; esac
+  [ "$cidr_prefix" -ge 1 ] && [ "$cidr_prefix" -le 32 ] || return 1
+  cidr_mask=$(((0xffffffff << (32 - cidr_prefix)) & 0xffffffff))
+  printf '%s/%s' "$(int_to_ipv4 $(($(ipv4_to_int "$cidr_address") & cidr_mask)))" "$cidr_prefix"
+}
+
+load_interval() {
+  interval=${CHECK_INTERVAL_SECONDS:-5}
+  case $interval in '' | *[!0-9]* | 0*) die "CHECK_INTERVAL_SECONDS must be a positive whole number" ;; esac
+  [ "$interval" -le 3600 ] || die "CHECK_INTERVAL_SECONDS must be at most 3600"
+}
+
+load_config() {
+  load_interval
+  egress_mac=$(lowercase "${EGRESS_MAC:-}")
+  is_mac "$egress_mac" || die "EGRESS_MAC must be a MAC address"
+  egress_subnet=$(normalize_cidr "${EGRESS_SUBNET:-}") || die "EGRESS_SUBNET must be an IPv4 CIDR"
+  egress_host_ip=${EGRESS_HOST_IP:-}
+  is_ipv4 "$egress_host_ip" || die "EGRESS_HOST_IP must be an IPv4 address"
+  docker_macs=,
+  config_rest=$(lowercase "${DOCKER_MACS:-}"),
+  while [ -n "$config_rest" ]; do
+    config_mac=${config_rest%%,*}
+    config_rest=${config_rest#*,}
+    [ -n "$config_mac" ] || continue
+    is_mac "$config_mac" || die "DOCKER_MACS must be a comma-separated list of MAC addresses"
+    docker_macs=$docker_macs$config_mac,
+  done
+  # The egress interface is Docker-managed too: forwarding back out of it is
+  # the hairpin between devices.
+  case $docker_macs in *",$egress_mac,"*) ;; *) docker_macs=$docker_macs$egress_mac, ;; esac
+}
+
+is_interface_name() {
+  case $1 in '' | *[!a-zA-Z0-9_.-]*) return 1 ;; esac
+  [ "${#1}" -le 15 ]
+}
+
+# Sets egress_if (empty unless exactly one interface has EGRESS_MAC) and
+# docker_ifs (every interface with a Docker MAC, egress included).
+resolve_interfaces() {
+  egress_if=
+  egress_matches=0
+  docker_ifs=
+  set +f
+  for interface_path in "$SYS_CLASS_NET"/*; do
+    [ -r "$interface_path/address" ] || continue
+    interface_name=${interface_path##*/}
+    interface_mac=$(lowercase "$(cat "$interface_path/address" 2>/dev/null)")
+    is_mac "$interface_mac" || continue
+    [ "$interface_mac" != 00:00:00:00:00:00 ] || continue
+    case $docker_macs in *",$interface_mac,"*) ;; *) continue ;; esac
+    if ! is_interface_name "$interface_name"; then
+      log "ignoring interface with an unexpected name: $interface_name"
+      continue
+    fi
+    docker_ifs="$docker_ifs $interface_name"
+    if [ "$interface_mac" = "$egress_mac" ]; then
+      egress_if=$interface_name
+      egress_matches=$((egress_matches + 1))
+    fi
+  done
+  set -f
+  docker_ifs=${docker_ifs# }
+  [ "$egress_matches" -eq 1 ] || egress_if=
+}
+
+output_rules() {
+  # The VPN's OUTPUT policy may drop the ICMP errors the kernel sends for
+  # forwarded packets, such as "fragmentation needed" for path MTU discovery.
+  printf -- '-o %s -p icmp -m conntrack --ctstate RELATED -j ACCEPT\n' "$egress_if"
+}
+
+# Devices advertise an MSS that fits the tunnel. Servers advertise one for
+# their own link, so their SYN-ACK is clamped to the tunnel MTU on its way to
+# the device; --clamp-mss-to-pmtu would use the egress interface's MTU there.
+mss_rules() {
+  printf -- '-i %s -p tcp -m tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu\n' "$egress_if"
+  [ -n "$tunnel_mss" ] || return 0
+  printf -- '-o %s -p tcp -m tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss %s\n' "$egress_if" "$tunnel_mss"
+}
+
+filter_rules() {
+  for rule_if in $docker_ifs; do
+    printf -- '-i %s -o %s -j DROP\n' "$egress_if" "$rule_if"
+  done
+  printf -- '-i %s -j ACCEPT\n' "$egress_if"
+  printf -- '-o %s -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n' "$egress_if"
+}
+
+nat_rules() {
+  for rule_if in $docker_ifs; do
+    printf -- '-o %s -j RETURN\n' "$rule_if"
+  done
+  printf -- '-s %s -j MASQUERADE\n' "$egress_subnet"
+}
+
+# Manage every backend that already holds rules or a blocking policy (the VPN's
+# firewall), so our accept rules sit next to its drop policy; nft otherwise.
+detect_backends() {
+  backends=
+  for backend in legacy nft; do
+    command -v "iptables-$backend-save" >/dev/null 2>&1 || continue
+    if "iptables-$backend-save" 2>/dev/null | grep -Eq '^-A |^:[A-Z]+ (DROP|REJECT) '; then
+      backends="$backends $backend"
+    fi
+  done
+  [ -n "$backends" ] || backends=nft
+}
+
+# Counts `-A <parent> -j <chain>` jumps.
+jump_count() {
+  "iptables-$1" -w -t "$2" -S "$3" 2>/dev/null | grep -cxF -- "-A $3 -j $4"
+}
+
+# True when <chain> is jumped once, from position 1 of <parent>, and holds
+# exactly the given rules.
+chain_in_place() {
+  place_ipt=iptables-$1
+  place_first=$("$place_ipt" -w -t "$2" -S "$3" 2>/dev/null | sed -n '/^-A /{p;q;}')
+  [ "$place_first" = "-A $3 -j $4" ] || return 1
+  [ "$(jump_count "$1" "$2" "$3" "$4")" -eq 1 ] || return 1
+  place_listing=$("$place_ipt" -w -t "$2" -S "$4" 2>/dev/null) || return 1
+  place_count=$(printf '%s\n' "$place_listing" | grep -c '^-A ')
+  [ "$place_count" -eq "$(printf '%s\n' "$5" | grep -c .)" ] || return 1
+  while IFS= read -r place_rule; do
+    # shellcheck disable=SC2086 # the rule spec is split into arguments on purpose
+    "$place_ipt" -w -t "$2" -C "$4" $place_rule >/dev/null 2>&1 || return 1
+  done <<EOF
+$5
+EOF
+}
+
+# One table's part of the iptables-restore --noflush payload, for the chains
+# given as <parent> <chain> <rules> triples. Declaring a chain flushes it, so
+# each chain is rebuilt and re-jumped in one commit.
+table_payload() {
+  payload_backend=$1
+  payload_table=$2
+  shift 2
+  printf '*%s\n' "$payload_table"
+  table_declarations "$@"
+  table_chains "$payload_backend" "$payload_table" "$@"
+  printf 'COMMIT\n'
+}
+
+table_declarations() {
+  while [ "$#" -ge 3 ]; do
+    printf ':%s - [0:0]\n' "$2"
+    shift 3
+  done
+}
+
+table_chains() {
+  chains_backend=$1
+  chains_table=$2
+  shift 2
+  while [ "$#" -ge 3 ]; do
+    payload_jumps=$(jump_count "$chains_backend" "$chains_table" "$1" "$2")
+    while [ "${payload_jumps:-0}" -gt 0 ]; do
+      printf -- '-D %s -j %s\n' "$1" "$2"
+      payload_jumps=$((payload_jumps - 1))
+    done
+    printf -- '-I %s 1 -j %s\n' "$1" "$2"
+    while IFS= read -r payload_rule; do
+      printf -- '-A %s %s\n' "$2" "$payload_rule"
+    done <<EOF
+$3
+EOF
+    shift 3
+  done
+}
+
+rules_in_place() {
+  chain_in_place "$1" filter FORWARD "$FILTER_CHAIN" "$wanted_filter" &&
+    chain_in_place "$1" filter OUTPUT "$OUTPUT_CHAIN" "$wanted_output" &&
+    chain_in_place "$1" nat POSTROUTING "$NAT_CHAIN" "$wanted_nat" &&
+    chain_in_place "$1" mangle FORWARD "$MSS_CHAIN" "$wanted_mss"
+}
+
+reply_rule_in_place() {
+  reply_rule_subnet=$(printf '%s' "$egress_subnet" | sed 's/[.]/[.]/g')
+  ip -4 rule show 2>/dev/null |
+    grep -Eq "^$REPLY_RULE_PRIORITY:[[:space:]]+from all to $reply_rule_subnet lookup main([[:space:]]|\$)"
+}
+
+# VPNs that send all unmarked traffic to their tunnel table (wg-quick, gluetun)
+# would send replies to the egress network into the tunnel too.
+reconcile_reply_rule() {
+  reply_rule_in_place && return 0
+  ip rule add to "$egress_subnet" lookup main priority "$REPLY_RULE_PRIORITY" || {
+    log "could not add the reply rule for $egress_subnet"
+    return 1
+  }
+  log "added the reply rule for $egress_subnet"
+}
+
+# Sets rules=true when every managed backend holds the wanted rules, restoring
+# them first where they are missing or changed.
+reconcile_rules() {
+  rules=false
+  if [ -z "$egress_if" ]; then
+    log "no single interface has EGRESS_MAC $egress_mac"
+    return
+  fi
+  reply_rule_ok=true
+  reconcile_reply_rule || reply_rule_ok=false
+  wanted_filter=$(filter_rules)
+  wanted_output=$(output_rules)
+  wanted_nat=$(nat_rules)
+  wanted_mss=$(mss_rules)
+  detect_backends
+  for backend in $backends; do
+    rules_in_place "$backend" && continue
+    {
+      table_payload "$backend" filter FORWARD "$FILTER_CHAIN" "$wanted_filter" \
+        OUTPUT "$OUTPUT_CHAIN" "$wanted_output"
+      table_payload "$backend" nat POSTROUTING "$NAT_CHAIN" "$wanted_nat"
+      table_payload "$backend" mangle FORWARD "$MSS_CHAIN" "$wanted_mss"
+    } | "iptables-$backend-restore" -w --noflush || {
+      log "could not install the egress rules with iptables-$backend"
+      return
+    }
+    log "installed the egress rules with iptables-$backend: from $egress_if, never to $docker_ifs"
+    rules_in_place "$backend" || {
+      log "the egress rules are still missing after installing them with iptables-$backend"
+      return
+    }
+  done
+  rules=$reply_rule_ok
+}
+
+reconcile_forwarding() {
+  forwarding=false
+  forwarding_value=$(cat "$IP_FORWARD_FILE" 2>/dev/null)
+  if [ "$forwarding_value" != 1 ]; then
+    (printf '1\n' >"$IP_FORWARD_FILE") 2>/dev/null
+    forwarding_value=$(cat "$IP_FORWARD_FILE" 2>/dev/null)
+  fi
+  [ "$forwarding_value" != 1 ] || forwarding=true
+}
+
+# Sets route to tunnel, docker (leaves through a Docker interface) or none
+# (unreachable) for traffic forwarded from the egress network, tunnel_if to
+# the tunnel's interface and tunnel_mss to the TCP MSS that fits its MTU.
+check_route() {
+  route=none
+  tunnel_if=
+  tunnel_mss=
+  [ -n "$egress_if" ] || return
+  route_output=$(ip route get "$ROUTE_PROBE" from "$egress_host_ip" iif "$egress_if" 2>/dev/null) || return
+  # shellcheck disable=SC2086 # split the first line into words
+  set -- $route_output
+  case ${1:-} in
+    '' | unreachable | blackhole | prohibit | throw | local | broadcast | multicast | anycast | nat) return ;;
+  esac
+  route_dev=$(printf '%s\n' "$route_output" | sed -n 's/.* dev \([^ ]*\).*/\1/p' | sed -n 1p)
+  case $route_dev in '' | lo) return ;; esac
+  case " $docker_ifs " in
+    *" $route_dev "*) route=docker ;;
+    *) route=tunnel ;;
+  esac
+  [ "$route" = tunnel ] || return
+  is_interface_name "$route_dev" || return
+  tunnel_if=$route_dev
+  tunnel_mtu=$(cat "$SYS_CLASS_NET/$tunnel_if/mtu" 2>/dev/null)
+  case $tunnel_mtu in '' | *[!0-9]* | 0*) return ;; esac
+  [ "$tunnel_mtu" -ge 576 ] && [ "$tunnel_mtu" -le 65535 ] || return
+  # IPv4 and TCP headers without options.
+  tunnel_mss=$((tunnel_mtu - 40))
+}
+
+# Sets reply_route=true when replies from the internet to the egress network
+# leave through the egress interface rather than back into the tunnel.
+check_reply_route() {
+  reply_route=false
+  [ -n "$tunnel_if" ] || return
+  reply_output=$(ip route get "$egress_host_ip" from "$ROUTE_PROBE" iif "$tunnel_if" 2>/dev/null) || return
+  # shellcheck disable=SC2086 # split the first line into words
+  set -- $reply_output
+  case ${1:-} in
+    '' | unreachable | blackhole | prohibit | throw | local | broadcast | multicast | anycast | nat) return ;;
+  esac
+  reply_dev=$(printf '%s\n' "$reply_output" | sed -n 's/.* dev \([^ ]*\).*/\1/p' | sed -n 1p)
+  [ "$reply_dev" != "$egress_if" ] || reply_route=true
+}
+
+write_status() {
+  mkdir -p "$RUN_DIR" || return 1
+  printf '{"rules":%s,"route":"%s","replyRoute":%s,"forwarding":%s,"checkedAt":"%s"}\n' \
+    "$rules" "$route" "$reply_route" "$forwarding" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$STATUS_FILE.tmp" &&
+    mv -f "$STATUS_FILE.tmp" "$STATUS_FILE"
+}
+
+healthy() {
+  [ "$rules" = true ] && [ "$route" = tunnel ] && [ "$reply_route" = true ] && [ "$forwarding" = true ]
+}
+
+reconcile_once() {
+  resolve_interfaces
+  reconcile_forwarding
+  # The route first: the MSS clamp follows the tunnel's MTU.
+  check_route
+  reconcile_rules
+  check_reply_route
+  write_status || log "could not write $STATUS_FILE"
+}
+
+command_reconcile() {
+  load_config
+  reconcile_once
+  cat "$STATUS_FILE" 2>/dev/null
+  healthy
+}
+
+command_run() {
+  load_config
+  # Leave the rules in place on stop: without the adapter the VPN's own
+  # firewall blocks forwarding, and the Docker drop rules keep failing closed.
+  trap 'exit 0' TERM INT
+  last_state=
+  while :; do
+    reconcile_once
+    state="rules=$rules route=$route replyRoute=$reply_route forwarding=$forwarding"
+    if [ "$state" != "$last_state" ]; then
+      if healthy; then log "healthy: $state"; else log "unhealthy: $state"; fi
+      last_state=$state
+    fi
+    sleep "$interval" &
+    wait $!
+  done
+}
+
+command_health() {
+  load_interval
+  [ -f "$STATUS_FILE" ] || {
+    log "no status yet"
+    return 1
+  }
+  cat "$STATUS_FILE"
+  health_age=$(($(date +%s) - $(date -r "$STATUS_FILE" +%s)))
+  [ "$health_age" -le $((interval * 3 + 10)) ] || {
+    log "the status is ${health_age}s old"
+    return 1
+  }
+  grep -q '"rules":true' "$STATUS_FILE" &&
+    grep -q '"route":"tunnel"' "$STATUS_FILE" &&
+    grep -q '"replyRoute":true' "$STATUS_FILE" &&
+    grep -q '"forwarding":true' "$STATUS_FILE"
+}
+
+command_exit_ip() {
+  exit_ip_url=${1:-$DEFAULT_EXIT_IP_URL}
+  case $exit_ip_url in http://?* | https://?*) ;; *) die "exit-ip needs an http or https URL" ;; esac
+  load_config
+  resolve_interfaces
+  check_route
+  # The adapter's own requests follow the VPN's routing; report an exit IP only
+  # when forwarded traffic would leave the same way.
+  [ "$route" = tunnel ] || {
+    log "forwarded traffic doesn't leave through the tunnel (route: $route)"
+    return 1
+  }
+  exit_ip_body=$(curl -fsS --max-time 15 --max-filesize 65536 --proto =http,https \
+    -H 'Accept: application/json' "$exit_ip_url") || {
+    log "could not fetch $exit_ip_url"
+    return 1
+  }
+  exit_ip_json=$(printf '%s' "$exit_ip_body" | jq -c '
+    def address: type == "string" and test("^([0-9]{1,3}\\.){3}[0-9]{1,3}$|^[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*$");
+    def name: type == "string" and length > 0 and length <= 64;
+    if type == "object" and (.ip | address) then
+      { ip: .ip, country: ([.country_code, .country_iso, .countryCode, .country] | map(select(name)) | first) }
+    elif (. | address) then
+      { ip: ., country: null }
+    else empty end' 2>/dev/null)
+  if [ -z "$exit_ip_json" ]; then
+    exit_ip_text=$(printf '%s' "$exit_ip_body" | tr -d ' \t\r\n')
+    exit_ip_json=$(jq -cn --arg ip "$exit_ip_text" '
+      if ($ip | test("^([0-9]{1,3}\\.){3}[0-9]{1,3}$|^[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*$"))
+      then { ip: $ip, country: null } else empty end')
+  fi
+  [ -n "$exit_ip_json" ] || {
+    log "$exit_ip_url returned no IP address"
+    return 1
+  }
+  printf '%s\n' "$exit_ip_json"
+}
+
+subcommand=${1:-run}
+[ "$#" -eq 0 ] || shift
+case $subcommand in
+  run) command_run ;;
+  reconcile) command_reconcile ;;
+  health) command_health ;;
+  exit-ip)
+    [ "$#" -le 1 ] || die "usage: egress-adapter exit-ip [url]"
+    command_exit_ip "$@"
+    ;;
+  *) die "usage: egress-adapter [run | reconcile | health | exit-ip [url]]" ;;
+esac

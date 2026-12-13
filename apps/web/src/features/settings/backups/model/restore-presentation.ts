@@ -82,6 +82,12 @@ export const restoreSpaceShortfall = (
   return deviceDataFits ? 'files' : 'device_data'
 }
 
+type EgressRouteWarning = NonNullable<RestoreResult['warnings']['egressRoutes']>[number]
+
+/** A device that keeps its egress gateway through a restore has no internet until the gateway's container runs here. */
+export const egressRouteWarning = (route: EgressRouteWarning, when: 'before' | 'after') =>
+  `${route.name} ${when === 'before' ? 'will stay' : 'stays'} on egress gateway ${route.gatewayName} and has no internet until container ${route.containerName} runs on this host.`
+
 const plural = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`)
 
 /** What still needs attention after a restore, one line each. */
@@ -96,6 +102,7 @@ export const restoreResultWarnings = (result: RestoreResult) => {
     lines.push(`${device.name} needs its runtime image rebuilt (${device.image}).`)
   for (const device of warnings.skippedDevices) lines.push(`${device.name} was not in the backup: ${device.message}`)
   for (const device of warnings.reattachDevices) lines.push(`${device.name} must be attached again.`)
+  for (const route of warnings.egressRoutes ?? []) lines.push(egressRouteWarning(route, 'after'))
   for (const volume of warnings.untrackedVolumes)
     lines.push(`Rebroid no longer tracks volume ${volume}. It was left in place.`)
   if (result.status === 'succeeded' && !result.deviceDataRollbackAvailable)

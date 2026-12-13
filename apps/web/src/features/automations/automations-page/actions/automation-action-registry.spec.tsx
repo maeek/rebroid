@@ -43,6 +43,7 @@ const knownV1Uses = [
   'container.network.clearAllowedCidrs',
   'container.network.setRestrictions',
   'container.network.resetPolicy',
+  'container.network.setEgressGateway',
   'assert.textExists',
   'assert.textMissing',
   'assert.fileExists',

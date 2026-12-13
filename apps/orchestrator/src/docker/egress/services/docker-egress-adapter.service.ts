@@ -1,0 +1,371 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type Dockerode from 'dockerode';
+import { isIP } from 'node:net';
+import { getErrorMessage } from '../../../common/error-message';
+import { DockerContainerExecService } from '../../containers/services/docker-container-exec.service';
+import type {
+  DockerEgressAdapterHealth,
+  DockerEgressAdapterPort,
+  DockerEgressAdapterRequest,
+  DockerEgressAdapterStatus,
+  DockerEgressExitIp,
+} from '../../contracts/docker-egress-adapter.port';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
+import { dockerResource } from '../../engine/utils/docker-mutation-queue';
+import { DockerImageRuntimeService } from '../../images/services/docker-image-runtime.service';
+import { DockerSidecarBuildContextService } from '../../sidecar/services/docker-sidecar-build-context.service';
+import {
+  componentLabel,
+  egressGatewayIdLabel,
+  egressGatewayShortId,
+  managedLabel,
+  resourcePrefixLabel,
+} from '../utils/egress-resources';
+
+const adapterComponent = 'egress-adapter';
+/** Bump with the adapter's Dockerfile `com.rebroid.egress-adapter.version` label. */
+const adapterImageVersion = '1';
+const adapterVersionLabel = 'com.rebroid.egress-adapter.version';
+const statusFile = '/run/egress-adapter/status.json';
+const imageBuildTimeoutMs = 15 * 60 * 1000;
+const statusReadTimeoutMs = 5_000;
+const defaultExitIpTimeoutMs = 30_000;
+const defaultCheckIntervalSeconds = 5;
+const tmpfsOptions = 'rw,noexec,nosuid,nodev';
+const routes = new Set(['tunnel', 'docker', 'none']);
+const healthStates = new Set(['starting', 'healthy', 'unhealthy']);
+
+const parseJsonLine = (output: string): unknown => {
+  const line = output
+    .split('\n')
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .at(-1);
+  if (!line) return undefined;
+  try {
+    return JSON.parse(line);
+  } catch {
+    return undefined;
+  }
+};
+
+const parseStatus = (output: string): DockerEgressAdapterStatus | null => {
+  const value = parseJsonLine(output);
+  if (!value || typeof value !== 'object') return null;
+  const { rules, route, replyRoute, forwarding, checkedAt } = value as Record<
+    string,
+    unknown
+  >;
+  if (
+    typeof rules !== 'boolean' ||
+    typeof forwarding !== 'boolean' ||
+    typeof replyRoute !== 'boolean' ||
+    typeof route !== 'string' ||
+    !routes.has(route) ||
+    typeof checkedAt !== 'string'
+  ) {
+    return null;
+  }
+  return {
+    rules,
+    route: route as DockerEgressAdapterStatus['route'],
+    replyRoute,
+    forwarding,
+    checkedAt,
+  };
+};
+
+const parseExitIp = (output: string): DockerEgressExitIp => {
+  const value = parseJsonLine(output);
+  const record =
+    value && typeof value === 'object'
+      ? (value as Record<string, unknown>)
+      : undefined;
+  const ip = typeof record?.ip === 'string' ? record.ip.trim() : '';
+  const country =
+    typeof record?.country === 'string' ? record.country.trim() : null;
+  if (!isIP(ip) || (country !== null && country.length > 64)) {
+    throw new Error('The egress adapter returned an unreadable exit IP.');
+  }
+  return { ip, country: country || null };
+};
+
+/** Settles with the promise, or rejects as soon as the signal aborts. */
+const untilAborted = <T>(promise: Promise<T>, signal?: AbortSignal) => {
+  if (!signal) return promise;
+  return new Promise<T>((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    signal.addEventListener('abort', abort, { once: true });
+    promise
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener('abort', abort));
+  });
+};
+
+const assertHttpUrl = (url: string) => {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error('The exit IP service URL is not a valid HTTP URL.');
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('The exit IP service URL must use HTTP or HTTPS.');
+  }
+};
+
+/**
+ * Runs each egress gateway's adapter: a small container in the VPN
+ * container's network namespace that forwards the egress network into the
+ * tunnel. It gets network capabilities only: no mounts, no engine socket, no
+ * secrets and a read-only root filesystem.
+ */
+@Injectable()
+export class DockerEgressAdapterService implements DockerEgressAdapterPort {
+  private readonly logger = new Logger(DockerEgressAdapterService.name);
+  private imageReady?: Promise<void>;
+
+  constructor(
+    private readonly engine: DockerEngineService,
+    private readonly config: ConfigService,
+    private readonly images: DockerImageRuntimeService,
+    private readonly exec: DockerContainerExecService,
+    private readonly buildContext: DockerSidecarBuildContextService,
+  ) {}
+
+  adapterContainerName(gatewayId: string) {
+    return `${this.engine.resourcePrefix}-egress-adapter-${egressGatewayShortId(gatewayId)}`;
+  }
+
+  /**
+   * Checks or builds the image once per process; a failure is retried next
+   * time. The build is shared, so a caller's signal stops only its own wait.
+   */
+  ensureImage(signal?: AbortSignal) {
+    if (signal?.aborted) return Promise.reject(signal.reason as Error);
+    this.imageReady ??= this.buildImageIfOutdated().catch((error: unknown) => {
+      this.imageReady = undefined;
+      throw error;
+    });
+    return untilAborted(this.imageReady, signal);
+  }
+
+  async runAdapter(request: DockerEgressAdapterRequest) {
+    await this.ensureImage(request.signal);
+    request.signal?.throwIfAborted();
+    await this.removeAdapter(request.gatewayId);
+    request.signal?.throwIfAborted();
+    const name = this.adapterContainerName(request.gatewayId);
+    const resources = {
+      resources: [
+        dockerResource.container(name),
+        dockerResource.container(request.vpnContainerId),
+      ],
+    };
+    const container = await this.engine.mutate(
+      () => this.engine.docker.createContainer(this.containerOptions(request)),
+      `Create egress adapter ${name}`,
+      resources,
+    );
+    try {
+      await this.engine.mutate(
+        () => container.start(),
+        `Start egress adapter ${name}`,
+        resources,
+      );
+    } catch (error) {
+      try {
+        await this.engine.mutate(
+          () => container.remove({ force: true }),
+          `Remove egress adapter ${name} after a failed start`,
+          resources,
+        );
+      } catch (cleanupError) {
+        this.logger.warn(
+          `Could not remove egress adapter ${name}: ${getErrorMessage(cleanupError)}`,
+        );
+      }
+      throw error;
+    }
+    return { containerId: container.id };
+  }
+
+  async removeAdapter(gatewayId: string) {
+    const inspect = await this.inspectAdapter(gatewayId);
+    if (!inspect) return;
+    const name = this.adapterContainerName(gatewayId);
+    try {
+      await this.engine.mutate(
+        () => this.engine.docker.getContainer(name).remove({ force: true }),
+        `Remove egress adapter ${name}`,
+        {
+          resources: [
+            dockerResource.container(name),
+            dockerResource.container(inspect.Id),
+          ],
+        },
+      );
+    } catch (error) {
+      if (!this.engine.isDockerNotFound(error)) throw error;
+    }
+  }
+
+  async readHealth(
+    gatewayId: string,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<DockerEgressAdapterHealth> {
+    const inspect = await this.inspectAdapter(gatewayId);
+    if (!inspect) {
+      return {
+        containerId: null,
+        state: 'missing',
+        health: null,
+        status: null,
+        vpnContainerId: null,
+      };
+    }
+    const networkMode = inspect.HostConfig?.NetworkMode ?? '';
+    const vpnContainerId = networkMode.startsWith('container:')
+      ? networkMode.slice('container:'.length)
+      : null;
+    const running = inspect.State?.Running === true;
+    const healthStatus = inspect.State?.Health?.Status;
+    return {
+      containerId: inspect.Id,
+      state: running ? 'running' : 'stopped',
+      health:
+        running && healthStatus && healthStates.has(healthStatus)
+          ? (healthStatus as DockerEgressAdapterHealth['health'])
+          : null,
+      status: running
+        ? await this.readStatus(inspect.Id, options.signal)
+        : null,
+      vpnContainerId,
+    };
+  }
+
+  async testExitIp(
+    gatewayId: string,
+    url: string,
+    options: { timeoutMs?: number; signal?: AbortSignal } = {},
+  ) {
+    assertHttpUrl(url);
+    const inspect = await this.inspectAdapter(gatewayId);
+    if (!inspect?.State?.Running) {
+      throw new Error('The egress adapter is not running.');
+    }
+    const result = await this.exec.execInContainerWithOutput(
+      inspect.Id,
+      ['egress-adapter', 'exit-ip', url],
+      {
+        timeoutMs: options.timeoutMs ?? defaultExitIpTimeoutMs,
+        signal: options.signal,
+      },
+    );
+    return parseExitIp(result.stdout);
+  }
+
+  private async buildImageIfOutdated() {
+    const image = this.config.getOrThrow<string>('app.egressAdapter.image');
+    if (await this.images.imageExists(image)) {
+      const inspect = await this.images.inspectImage(image);
+      if (inspect.Config?.Labels?.[adapterVersionLabel] === adapterImageVersion)
+        return;
+    }
+    const context = await this.buildContext.createTar(
+      this.config.getOrThrow<string>('app.egressAdapter.buildContext'),
+      'Egress adapter',
+    );
+    await this.images.buildImage({
+      context,
+      targetImage: image,
+      operationName: 'egress_adapter_image',
+      description: 'Build egress adapter image',
+      timeoutMs: imageBuildTimeoutMs,
+      onProgress: (message) => this.logger.debug(message),
+    });
+  }
+
+  private containerOptions(
+    request: DockerEgressAdapterRequest,
+  ): Dockerode.ContainerCreateOptions {
+    return {
+      Image: this.config.getOrThrow<string>('app.egressAdapter.image'),
+      name: this.adapterContainerName(request.gatewayId),
+      Env: [
+        `EGRESS_MAC=${request.egressMac}`,
+        `EGRESS_SUBNET=${request.egressSubnet}`,
+        `EGRESS_HOST_IP=${request.egressHostIp}`,
+        `DOCKER_MACS=${request.dockerMacs.join(',')}`,
+        `CHECK_INTERVAL_SECONDS=${request.checkIntervalSeconds ?? defaultCheckIntervalSeconds}`,
+      ],
+      Labels: {
+        [managedLabel]: 'true',
+        [componentLabel]: adapterComponent,
+        [egressGatewayIdLabel]: request.gatewayId,
+        [resourcePrefixLabel]: this.engine.resourcePrefix,
+      },
+      HostConfig: {
+        NetworkMode: `container:${request.vpnContainerId}`,
+        CapDrop: ['ALL'],
+        CapAdd: ['NET_ADMIN', 'NET_RAW'],
+        SecurityOpt: ['no-new-privileges:true'],
+        ReadonlyRootfs: true,
+        // iptables takes its lock under /run; the status file lives in its own tmpfs.
+        Tmpfs: {
+          '/run': `${tmpfsOptions},size=1m`,
+          '/run/egress-adapter': `${tmpfsOptions},size=1m`,
+          '/tmp': `${tmpfsOptions},size=8m`,
+        },
+        // The egress module re-creates the adapter when the VPN container restarts.
+        RestartPolicy: { Name: 'no' },
+        AutoRemove: false,
+        Memory: 64 * 1024 * 1024,
+        PidsLimit: 64,
+      },
+    };
+  }
+
+  /** The gateway's adapter, null when missing; refuses a container it does not own. */
+  private async inspectAdapter(gatewayId: string) {
+    const name = this.adapterContainerName(gatewayId);
+    let inspect: Dockerode.ContainerInspectInfo;
+    try {
+      inspect = await this.engine.read(
+        () => this.engine.docker.getContainer(name).inspect(),
+        `Inspect egress adapter ${name}`,
+      );
+    } catch (error) {
+      if (this.engine.isDockerNotFound(error)) return null;
+      throw error;
+    }
+    const labels = inspect.Config?.Labels ?? {};
+    if (
+      labels[managedLabel] !== 'true' ||
+      labels[componentLabel] !== adapterComponent ||
+      labels[egressGatewayIdLabel] !== gatewayId
+    ) {
+      throw new Error(
+        `Container ${name} is not managed by this egress gateway. Remove or rename it.`,
+      );
+    }
+    return inspect;
+  }
+
+  private async readStatus(containerId: string, signal?: AbortSignal) {
+    try {
+      const result = await this.exec.execInContainerWithOutput(
+        containerId,
+        ['cat', statusFile],
+        { timeoutMs: statusReadTimeoutMs, signal },
+      );
+      return parseStatus(result.stdout);
+    } catch (error) {
+      this.logger.debug(
+        `Could not read egress adapter status: ${getErrorMessage(error)}`,
+      );
+      return null;
+    }
+  }
+}

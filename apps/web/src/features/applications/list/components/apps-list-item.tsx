@@ -58,7 +58,8 @@ export const AppsListItem = ({
         detail: detail ?? app.apkLabel ?? app.apkPackageName,
         canClone,
         canViewSnapshot,
-        displaySize: app.displaySize
+        displaySize: app.displaySize,
+        egressRoute: app.egressRoute
       }}
       disabled={isBulkWorking}
       selection={

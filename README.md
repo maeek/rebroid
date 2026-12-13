@@ -106,15 +106,15 @@ Optional AI can draft a workflow from a description, or operate a device from a 
 
 ## Features
 
-| Area              | Highlights                                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------------------------ |
-| **Devices**       | Virtual Android devices in a few clicks, APK install at first boot, persistent profiles, file transfer |
-| **Live screen**   | Touch, your own keyboard layout, two-way clipboard, sound, mini-player while you browse the console    |
-| **Your phones**   | Connect real phones over USB or Wi-Fi and Android VMs over the network                                 |
-| **Workflows**     | Visual or YAML editor; run on demand, on a schedule or from a webhook; full run timeline               |
-| **AI (optional)** | An agent that operates a device from a text prompt, and AI-drafted workflows                           |
-| **Security**      | Users, groups and permissions, MFA, audit log, per-device outbound firewall, APK review                |
-| **Operations**    | System health, container logs and terminal, Google Play image builds, scheduled maintenance tasks      |
+| Area              | Highlights                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Devices**       | Virtual Android devices in a few clicks, APK install at first boot, persistent profiles, file transfer       |
+| **Live screen**   | Touch, your own keyboard layout, two-way clipboard, sound, mini-player while you browse the console          |
+| **Your phones**   | Connect real phones over USB or Wi-Fi and Android VMs over the network                                       |
+| **Workflows**     | Visual or YAML editor; run on demand, on a schedule or from a webhook; full run timeline                     |
+| **AI (optional)** | An agent that operates a device from a text prompt, and AI-drafted workflows                                 |
+| **Security**      | Users, groups and permissions, MFA, audit log, per-device outbound firewall, VPN egress gateways, APK review |
+| **Operations**    | System health, container logs and terminal, Google Play image builds, scheduled maintenance tasks            |
 
 ## Quick start
 
@@ -242,12 +242,13 @@ Yes. Rebroid migrates its databases when you update. Take a [backup](docs/operat
 
 ## Documentation
 
-| Guide                                  | Read it when you want to…                                                        |
-| -------------------------------------- | -------------------------------------------------------------------------------- |
-| [Deployment](docs/deployment.md)       | Install, set up HTTPS or a reverse proxy, connect phones, enable the GPU         |
-| [Configuration](docs/configuration.md) | Change ports, hostnames or advanced options through environment variables        |
-| [User guide](docs/user-guide.md)       | Learn the console: devices, viewer, workflows, webhooks, network access          |
-| [Operations](docs/operations.md)       | Troubleshoot, back up and restore, build Google Play images, set up AI providers |
+| Guide                                      | Read it when you want to…                                                        |
+| ------------------------------------------ | -------------------------------------------------------------------------------- |
+| [Deployment](docs/deployment.md)           | Install, set up HTTPS or a reverse proxy, connect phones, enable the GPU         |
+| [Configuration](docs/configuration.md)     | Change ports, hostnames or advanced options through environment variables        |
+| [User guide](docs/user-guide.md)           | Learn the console: devices, viewer, workflows, webhooks, network access          |
+| [Egress gateways](docs/egress-gateways.md) | Send device traffic through a VPN container, or set an HTTP proxy                |
+| [Operations](docs/operations.md)           | Troubleshoot, back up and restore, build Google Play images, set up AI providers |
 
 ## Getting help and contributing
 

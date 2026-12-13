@@ -8,3 +8,19 @@ export interface RuntimeHostCapabilitiesPort {
    */
   recordAdbAppRule(available: boolean): void;
 }
+
+export const HOST_BRIDGE_NETWORKING = Symbol('HOST_BRIDGE_NETWORKING');
+
+export interface HostBridgeNetworkingAvailability {
+  available: boolean;
+  /** Why bridge networking is unavailable; null when available. */
+  reason: string | null;
+}
+
+/**
+ * Whether device traffic can be routed between host bridges: a rootful engine
+ * on the host with the bridge driver and resolvable bridge interfaces.
+ */
+export interface HostBridgeNetworkingPort {
+  bridgeNetworking(): Promise<HostBridgeNetworkingAvailability>;
+}

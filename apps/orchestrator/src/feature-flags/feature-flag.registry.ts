@@ -48,6 +48,16 @@ const definitions = {
     disablePolicy: 'block_new',
     supportConfigKey: 'app.firewallAgent.socketPath',
   },
+  'feature.egress-gateways': {
+    ...permanentRuntimeFlag,
+    description:
+      'Route device internet traffic through VPN containers on the host.',
+    owner: 'network-policy',
+    defaultEnabled: true,
+    disablePolicy: 'block_new',
+    supportConfigKey: 'app.firewallAgent.socketPath',
+    dependencies: ['feature.firewall'],
+  },
   'feature.image-builder': {
     ...permanentRuntimeFlag,
     description: 'Custom and managed container image builds.',

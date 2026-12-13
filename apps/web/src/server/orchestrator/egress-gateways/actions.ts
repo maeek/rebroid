@@ -1,0 +1,170 @@
+'use server'
+
+import { z } from 'zod'
+import { runSafeAction } from '@/server/actions/safe-action'
+import { actionId, parseActionInput } from '@/server/actions/validated-action'
+import { recordAuditEvent } from '@/server/audit/events'
+import { requireAdmin } from '@/server/auth/authorization'
+import { PublicActionError } from '@/server/errors/public-action-error'
+import { requireFeature } from '../features'
+import { OrchestratorRequestError } from '../request'
+import { revalidateOrchestratorPages } from '../shared'
+import { orchestratorEgressGatewaysClient } from './client'
+import type { CreateEgressGatewayInput } from '@/shared/contracts/egress-gateways'
+
+const egressGatewaysFeature = 'feature.egress-gateways'
+const gatewayName = z.string().trim().min(1).max(64)
+const gatewayTarget = z.strictObject({ id: actionId.regex(/^[A-Za-z0-9_-]+$/) })
+const createInput = z.strictObject({
+  name: gatewayName,
+  containerName: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/)
+})
+const renameInput = gatewayTarget.extend({ name: gatewayName })
+const nameMessages = { fieldMessages: { name: 'Enter a name of up to 64 characters.' } }
+
+/**
+ * The egress gateway module words its conflicts (a taken name or container, no free routing table) and its
+ * unavailability (the host cannot route, the exit IP check failed) for administrators, so they pass through.
+ */
+const explainedGatewayFailure = (error: unknown) => {
+  if (!(error instanceof OrchestratorRequestError) || error.details?.transport) return error
+  const message = error.message.trim()
+  if (!message) return error
+  if (error.details?.code === 'conflict')
+    return new PublicActionError(message, {
+      code: 'conflict',
+      status: 409,
+      fieldErrors: error.details.fields?.length
+        ? Object.fromEntries(error.details.fields.map(field => [field, [message]]))
+        : undefined
+    })
+  if (error.details?.code === 'unavailable')
+    return new PublicActionError(message, { code: 'upstream_unavailable', status: 503 })
+  return error
+}
+
+/**
+ * Runs a gateway change for a platform administrator and records it in the audit log. Gateways change how
+ * devices reach the internet, and the router they add gets network-admin rights in another container.
+ */
+const runAuditedGatewayAction = async <T>(
+  {
+    action,
+    feature = false,
+    resource,
+    attemptedId
+  }: {
+    action: 'create' | 'rename' | 'delete' | 'test'
+    feature?: boolean
+    resource: (result: T) => { id: string; label?: string; details?: Record<string, unknown> }
+    /** Also records a refused or failed attempt against this gateway, with the failure code only. */
+    attemptedId?: string
+  },
+  operation: () => Promise<T>
+) => {
+  const admin = await requireAdmin()
+  if (feature) await requireFeature(egressGatewaysFeature)
+  const record = (resourceId: string, label: string | undefined, details: Record<string, unknown> | undefined) =>
+    recordAuditEvent({
+      actorUserId: admin.id,
+      actorLabel: admin.name || admin.username || admin.id,
+      category: 'network',
+      action: `egress_gateway.${action}`,
+      resourceType: 'egress_gateway',
+      resourceId,
+      resourceLabel: label,
+      details
+    })
+  const result = await operation().catch((error: unknown) => {
+    if (attemptedId) {
+      const code = error instanceof OrchestratorRequestError ? (error.details?.code ?? 'request_failed') : 'failed'
+      record(attemptedId, undefined, { succeeded: false, failure: code })
+    }
+    throw explainedGatewayFailure(error)
+  })
+  const { id, label, details } = resource(result)
+  record(id, label, details)
+  revalidateOrchestratorPages()
+  return result
+}
+
+export const listEgressGatewaysAction = async () =>
+  runSafeAction(
+    async () => {
+      await requireAdmin()
+      return orchestratorEgressGatewaysClient.list()
+    },
+    { fallbackMessage: 'Could not load egress gateways.', logLabel: 'listEgressGatewaysAction failed' }
+  )
+
+export const listEgressGatewayCandidatesAction = async () =>
+  runSafeAction(
+    async () => {
+      await requireAdmin()
+      await requireFeature(egressGatewaysFeature)
+      return orchestratorEgressGatewaysClient.candidates().catch((error: unknown) => {
+        throw explainedGatewayFailure(error)
+      })
+    },
+    { fallbackMessage: 'Could not list running containers.', logLabel: 'listEgressGatewayCandidatesAction failed' }
+  )
+
+export const createEgressGatewayAction = async (request: CreateEgressGatewayInput) =>
+  runSafeAction(
+    () => {
+      const input = parseActionInput(createInput, request, nameMessages)
+      return runAuditedGatewayAction(
+        {
+          action: 'create',
+          feature: true,
+          resource: gateway => ({
+            id: gateway.id,
+            label: gateway.name,
+            details: { containerName: gateway.containerName }
+          })
+        },
+        () => orchestratorEgressGatewaysClient.create(input)
+      )
+    },
+    { fallbackMessage: 'Could not add the egress gateway.', logLabel: 'createEgressGatewayAction failed' }
+  )
+
+export const renameEgressGatewayAction = async (requestedId: string, requestedName: string) =>
+  runSafeAction(
+    () => {
+      const { id, name } = parseActionInput(renameInput, { id: requestedId, name: requestedName }, nameMessages)
+      return runAuditedGatewayAction(
+        { action: 'rename', resource: gateway => ({ id: gateway.id, label: gateway.name }) },
+        () => orchestratorEgressGatewaysClient.rename(id, { name })
+      )
+    },
+    { fallbackMessage: 'Could not rename the egress gateway.', logLabel: 'renameEgressGatewayAction failed' }
+  )
+
+export const deleteEgressGatewayAction = async (requestedId: string) =>
+  runSafeAction(
+    () => {
+      const { id } = parseActionInput(gatewayTarget, { id: requestedId })
+      return runAuditedGatewayAction({ action: 'delete', resource: () => ({ id }), attemptedId: id }, () =>
+        orchestratorEgressGatewaysClient.remove(id)
+      )
+    },
+    { fallbackMessage: 'Could not delete the egress gateway.', logLabel: 'deleteEgressGatewayAction failed' }
+  )
+
+export const testEgressGatewayAction = async (requestedId: string) =>
+  runSafeAction(
+    () => {
+      const { id } = parseActionInput(gatewayTarget, { id: requestedId })
+      return runAuditedGatewayAction(
+        {
+          action: 'test',
+          feature: true,
+          attemptedId: id,
+          resource: test => ({ id, details: { exitIp: test.exitIp, country: test.country } })
+        },
+        () => orchestratorEgressGatewaysClient.test(id)
+      )
+    },
+    { fallbackMessage: 'Could not test the egress gateway.', logLabel: 'testEgressGatewayAction failed' }
+  )

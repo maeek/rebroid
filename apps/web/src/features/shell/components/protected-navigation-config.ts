@@ -25,7 +25,9 @@ import {
   IconServerSpark,
   IconShield,
   IconToggleLeft,
-  IconUsers
+  IconUsers,
+  IconWorld,
+  IconWorldShare
 } from '@tabler/icons-react'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import type { NavigationHealthId } from './platform-health-context'
@@ -114,13 +116,25 @@ const adminSections: NavigationGroup[] = [
         href: '/platform/external-adb',
         Icon: IconDeviceMobileShare,
         feature: 'feature.external-devices'
-      },
+      }
+    ]
+  },
+  {
+    label: 'Networking',
+    Icon: IconWorld,
+    items: [
       {
         name: 'Firewall',
         href: '/security/firewall',
         Icon: IconShield,
         feature: 'feature.firewall',
         healthId: 'firewall'
+      },
+      {
+        name: 'Egress gateways',
+        href: '/security/egress-gateways',
+        Icon: IconWorldShare,
+        feature: 'feature.egress-gateways'
       }
     ]
   },
@@ -154,10 +168,12 @@ export function administrationSections(
   enabled: (feature: FeatureFlagKey) => boolean
 ): NavigationGroup[] {
   const groups = user.isPlatformAdmin
-    ? adminSections.map(group => ({
-        ...group,
-        items: group.items.filter(item => !item.feature || enabled(item.feature))
-      }))
+    ? adminSections
+        .map(group => ({
+          ...group,
+          items: group.items.filter(item => !item.feature || enabled(item.feature))
+        }))
+        .filter(group => group.items.length > 0)
     : []
   const governance: NavigationItem[] = []
   if (user.canReviewApks) governance.push({ name: 'APK review', Icon: IconFileCheck, href: '/admin/apk-review' })

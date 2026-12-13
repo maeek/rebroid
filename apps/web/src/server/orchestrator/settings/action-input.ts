@@ -8,6 +8,7 @@ import type { FeatureFlagKey, UpdateFeatureFlags } from '@/shared/contracts/feat
 const featureFlagKeyNames: Record<FeatureFlagKey, true> = {
   'feature.ocr': true,
   'feature.firewall': true,
+  'feature.egress-gateways': true,
   'feature.image-builder': true,
   'feature.display-virtual': true,
   'feature.ai': true,

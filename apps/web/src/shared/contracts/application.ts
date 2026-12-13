@@ -36,6 +36,9 @@ export type ApplicationFailureCode = AndroidApplicationFailure['code']
 export type ApplicationFailureOperation = AndroidApplicationFailure['operation']
 export type AndroidImagePullProgress = NonNullable<AndroidApplication['status']['progress']>
 export type AndroidNetworkPolicyResult = NonNullable<AndroidApplication['network']['policy']['result']>
+/** The egress gateway a device reaches the internet through, with its state. Null is Direct. */
+export type AndroidEgressRoute = OrchestratorApiSchemas['AndroidEgressRoute']
+export type DeviceEgressRouteResult = OrchestratorApiSchemas['DeviceEgressRouteDto']
 export type ApplicationProfileMode = AndroidApplication['storage']['profileMode']
 export type ScrcpyTransport = AndroidApplication['runtime']['scrcpyTransport']
 export type UploadedApk = OrchestratorApiSchemas['UploadedApkResponseDto']
@@ -64,6 +67,8 @@ export interface CreateAndroidApplicationInput {
   networkPolicyEnabled?: boolean
   networkPolicyAllowInternet?: boolean
   networkPolicyAllowCidrs?: string[]
+  /** The egress gateway to route the device through from its first start. Omitted or null is Direct. */
+  egressGatewayId?: string | null
 }
 
 export type CreateApplicationActionInput = Omit<CreateAndroidApplicationInput, 'ownerUserId'>

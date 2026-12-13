@@ -17,7 +17,9 @@ import {
   type DeviceFrameState
 } from '@/shared/ui/device-frame/device-frame'
 import { ExternalDeviceFrame, externalDeviceDetail } from '@/shared/ui/device-frame/external-device-frame'
+import { EgressRouteKey } from '@/shared/ui/network/egress-route-key'
 import { getHslColorFromCharCode } from '@/utils/hsl-from-text'
+import type { AndroidEgressRoute } from '@/shared/contracts/application'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 
 export type AppGalleryCardData = Pick<
@@ -30,6 +32,8 @@ export type AppGalleryCardData = Pick<
   detail?: string | null
   /** Configured screen size, which sets the frame shape before the device has run. */
   displaySize?: { width: number; height: number } | null
+  /** The egress gateway a virtual device reaches the internet through; marked with a key. */
+  egressRoute?: AndroidEgressRoute | null
 }
 
 function RecentDeviceArtwork({ app }: { app: AppGalleryCardData }) {
@@ -204,18 +208,33 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
       <DeviceTileCaption
         name={app.name}
         detail={detail}
+        egressRoute={app.egressRoute}
       />
     </div>
   )
 }
 
-function DeviceTileCaption({ name, detail }: { name: string; detail?: string | null }) {
+function DeviceTileCaption({
+  name,
+  detail,
+  egressRoute
+}: {
+  name: string
+  detail?: string | null
+  egressRoute?: AndroidEgressRoute | null
+}) {
   return (
     <>
       <span
         className='mt-2.5 line-clamp-2 w-full text-sm leading-5 font-medium [overflow-wrap:anywhere]'
         title={name}
       >
+        {egressRoute ? (
+          <EgressRouteKey
+            route={egressRoute}
+            className='me-1'
+          />
+        ) : null}
         {name}
       </span>
       <span

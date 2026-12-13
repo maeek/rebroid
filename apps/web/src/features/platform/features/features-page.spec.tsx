@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { updateFeatureFlagsAction } from '@/server/orchestrator/settings/actions'
+import { actionError, actionOk } from '@/shared/actions/action-result'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { getEffectiveFeatureStatus } from './feature-status'
 import { FeaturesPage, FeaturesPageLoading } from './features-page'
@@ -65,6 +66,7 @@ describe('FeaturesPage', () => {
     const keys = [
       'feature.ocr',
       'feature.firewall',
+      'feature.egress-gateways',
       'feature.image-builder',
       'feature.display-virtual',
       'feature.ai',
@@ -89,6 +91,7 @@ describe('FeaturesPage', () => {
       'External devices',
       'Image builder',
       'Firewall enforcement',
+      'Egress gateways',
       'Resource quota'
     ])
   })
@@ -176,7 +179,7 @@ describe('FeaturesPage', () => {
       revision: 8,
       features: [{ ...manifest.features[0], revision: 8, enabled: false, effective: false }]
     }
-    vi.mocked(updateFeatureFlagsAction).mockResolvedValue(updatedManifest)
+    vi.mocked(updateFeatureFlagsAction).mockResolvedValue(actionOk(updatedManifest))
 
     render(<FeaturesPage initialManifest={{ ...manifest, features: [manifest.features[0]] }} />)
 
@@ -197,19 +200,23 @@ describe('FeaturesPage', () => {
   })
 
   it('does not overwrite a completed toggle with an older refreshed manifest', async () => {
-    vi.mocked(updateFeatureFlagsAction).mockResolvedValueOnce({
-      revision: 8,
-      features: [{ ...manifest.features[0], revision: 8, enabled: false, effective: false }]
-    })
+    vi.mocked(updateFeatureFlagsAction).mockResolvedValueOnce(
+      actionOk({
+        revision: 8,
+        features: [{ ...manifest.features[0], revision: 8, enabled: false, effective: false }]
+      })
+    )
     const { rerender } = render(<FeaturesPage initialManifest={{ ...manifest, features: [manifest.features[0]] }} />)
     fireEvent.click(screen.getByRole('switch', { name: 'Disable OCR perception' }))
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Enable OCR perception' })).not.toBeChecked())
     rerender(<FeaturesPage initialManifest={structuredClone(manifest)} />)
     expect(screen.getByRole('switch', { name: 'Enable OCR perception' })).not.toBeChecked()
-    vi.mocked(updateFeatureFlagsAction).mockResolvedValueOnce({
-      revision: 9,
-      features: [{ ...manifest.features[0], revision: 9 }]
-    })
+    vi.mocked(updateFeatureFlagsAction).mockResolvedValueOnce(
+      actionOk({
+        revision: 9,
+        features: [{ ...manifest.features[0], revision: 9 }]
+      })
+    )
     fireEvent.click(screen.getByRole('switch', { name: 'Enable OCR perception' }))
     await waitFor(() =>
       expect(updateFeatureFlagsAction).toHaveBeenLastCalledWith({
@@ -250,11 +257,13 @@ describe('FeaturesPage', () => {
     expect(screen.getByRole('switch', { name: 'Disable OCR perception' })).toBeChecked()
     const fresh = { ...manifest, revision: 8, features: [{ ...manifest.features[0], revision: 8 }] }
     rerender(<FeaturesPage initialManifest={fresh} />)
-    vi.mocked(updateFeatureFlagsAction).mockResolvedValue({
-      ...fresh,
-      revision: 9,
-      features: [{ ...fresh.features[0], enabled: false, effective: false }]
-    })
+    vi.mocked(updateFeatureFlagsAction).mockResolvedValue(
+      actionOk({
+        ...fresh,
+        revision: 9,
+        features: [{ ...fresh.features[0], enabled: false, effective: false }]
+      })
+    )
     fireEvent.click(screen.getByRole('switch', { name: 'Disable OCR perception' }))
     await waitFor(() =>
       expect(updateFeatureFlagsAction).toHaveBeenLastCalledWith({
@@ -263,5 +272,100 @@ describe('FeaturesPage', () => {
       })
     )
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Enable OCR perception' })).not.toBeChecked())
+  })
+
+  describe('feature dependencies', () => {
+    const firewall = createFeature({ key: 'feature.firewall', owner: 'network-policy' })
+    const egress = createFeature({
+      key: 'feature.egress-gateways',
+      owner: 'network-policy',
+      description: 'Route device internet traffic through VPN containers on the host.',
+      dependencies: ['feature.firewall']
+    })
+
+    it('names the feature a dependency needs and keeps it off while that dependency is off', () => {
+      render(
+        <FeaturesPage
+          initialManifest={{
+            ...manifest,
+            features: [
+              { ...firewall, enabled: false, effective: false },
+              { ...egress, enabled: false, effective: false }
+            ]
+          }}
+        />
+      )
+      const platform = within(screen.getByRole('region', { name: 'Platform' }))
+      expect(platform.getByText('Requires Firewall enforcement.')).toBeVisible()
+      const egressSwitch = platform.getByRole('switch', { name: 'Enable Egress gateways' })
+      expect(egressSwitch).toHaveAttribute('aria-disabled', 'true')
+      fireEvent.click(egressSwitch)
+      expect(updateFeatureFlagsAction).not.toHaveBeenCalled()
+      expect(platform.getByRole('switch', { name: 'Enable Firewall enforcement' })).not.toHaveAttribute(
+        'aria-disabled',
+        'true'
+      )
+    })
+
+    it('turns dependent features off together with the feature they need', async () => {
+      vi.mocked(updateFeatureFlagsAction).mockResolvedValue(
+        actionOk({
+          revision: 8,
+          features: [
+            { ...firewall, revision: 8, enabled: false, effective: false },
+            { ...egress, revision: 8, enabled: false, effective: false }
+          ]
+        })
+      )
+      render(<FeaturesPage initialManifest={{ ...manifest, features: [firewall, egress] }} />)
+      expect(screen.queryByText('Requires Firewall enforcement.')).toBeNull()
+
+      fireEvent.click(screen.getByRole('switch', { name: 'Disable Firewall enforcement' }))
+
+      await waitFor(() =>
+        expect(updateFeatureFlagsAction).toHaveBeenCalledWith({
+          revision: 7,
+          changes: [
+            { key: 'feature.firewall', enabled: false },
+            { key: 'feature.egress-gateways', enabled: false }
+          ]
+        })
+      )
+      await waitFor(() =>
+        expect(screen.getByRole('switch', { name: 'Enable Egress gateways' })).toHaveAttribute('aria-disabled', 'true')
+      )
+    })
+
+    it('links an enabled Egress gateways feature to its management page', () => {
+      render(<FeaturesPage initialManifest={{ ...manifest, features: [firewall, egress] }} />)
+      expect(screen.getByRole('link', { name: 'Manage egress gateways' })).toHaveAttribute(
+        'href',
+        '/security/egress-gateways'
+      )
+    })
+
+    it('lists the devices that keep routing features on when turning them off is refused', async () => {
+      vi.mocked(updateFeatureFlagsAction).mockResolvedValue(
+        actionError({
+          code: 'conflict',
+          message: 'Set these devices to Direct first: Signal.',
+          devices: [{ id: 'app-signal', name: 'Signal' }]
+        })
+      )
+      render(<FeaturesPage initialManifest={{ ...manifest, features: [firewall, egress] }} />)
+
+      fireEvent.click(screen.getByRole('switch', { name: 'Disable Firewall enforcement' }))
+
+      const notice = await screen.findByText('Devices still use egress gateways')
+      expect(notice).toBeVisible()
+      expect(screen.getByRole('link', { name: 'Signal' })).toHaveAttribute('href', '/devices/app-signal?view=network')
+      expect(screen.getByRole('switch', { name: 'Disable Firewall enforcement' })).toBeChecked()
+    })
+
+    it('reports that its service is missing when the firewall agent is not installed', () => {
+      expect(getEffectiveFeatureStatus({ ...egress, supported: false }).description).toBe(
+        'Its service is not installed in this deployment.'
+      )
+    })
   })
 })

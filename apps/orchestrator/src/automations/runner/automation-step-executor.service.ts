@@ -192,7 +192,7 @@ export class AutomationStepExecutorService {
         recordOcrExchange,
       };
       const executeCommand = this.nestedCommandExecutor(
-        commandContext,
+        { ...commandContext, runId: state.runId },
         options,
         { dispatch, withTarget },
       );
@@ -229,7 +229,7 @@ export class AutomationStepExecutorService {
     }
   }
 
-  /** Lets a running command, such as an AI step, run further commands on the same target. */
+  /** Lets an AI step's device agent run further commands on the same target. */
   private nestedCommandExecutor(
     commandContext: Pick<
       AutomationCommandContext,
@@ -238,6 +238,7 @@ export class AutomationStepExecutorService {
       | 'networkPolicy'
       | 'privateTextAssertion'
       | 'recordOcrExchange'
+      | 'runId'
     >,
     options: AutomationStepExecutionOptions,
     {
@@ -260,6 +261,7 @@ export class AutomationStepExecutorService {
         this.registry.execute(uses, input, {
           ...commandContext,
           app,
+          aiDriven: true,
           abortSignal: signal,
           deadline,
           visionSnapshot,

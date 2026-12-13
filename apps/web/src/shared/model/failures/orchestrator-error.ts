@@ -90,7 +90,9 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   restore_preflight_unavailable:
     'This restore check has expired or was already used. Check the backup again, then restore.',
   restore_requires_supervisor:
-    'This deployment cannot restore from the console. Use the command-line restore against a stopped stack.'
+    'This deployment cannot restore from the console. Use the command-line restore against a stopped stack.',
+  egress_gateway_in_use: passthrough,
+  egress_gateways_in_use: passthrough
 }
 
 const knownCodes = new Set<string>(Object.keys(orchestratorErrors))

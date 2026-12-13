@@ -47,6 +47,18 @@ describe('safe server actions', () => {
       'The webhook encryption key is unavailable. Check the orchestrator workflow keyring and try again.'
     )
   })
+  it('passes on the devices that block turning off egress routing', async () => {
+    const { toActionError } = await import('./safe-action')
+    const refusal = new OrchestratorRequestError('Set these devices to Direct first: Signal.', 409, 'r', {
+      code: 'egress_gateways_in_use',
+      devices: [{ id: 'app-1', name: 'Signal' }]
+    })
+    expect(toActionError(refusal, 'r')).toMatchObject({
+      code: 'conflict',
+      message: 'Set these devices to Direct first: Signal.',
+      devices: [{ id: 'app-1', name: 'Signal' }]
+    })
+  })
   it('returns successful action data', async () => {
     const { runSafeAction } = await import('./safe-action')
 

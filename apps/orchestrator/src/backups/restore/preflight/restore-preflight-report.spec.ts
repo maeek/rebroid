@@ -42,6 +42,7 @@ const staging = {
     devices: [],
     externalDevices: [],
     interruptedRuns: 0,
+    egressRoutes: [],
   },
   stagedChecksums: {},
 } satisfies RestoreStagingResult;
@@ -106,5 +107,37 @@ describe('buildRestorePreflightReport space', () => {
       preRestoreCopyBytes: null,
       fitsDiscardingCurrentDeviceData: true,
     });
+  });
+});
+
+describe('buildRestorePreflightReport warnings', () => {
+  it('names the routed devices and the gateway container each one needs on this host', () => {
+    const report = buildRestorePreflightReport(
+      'backup.zip',
+      {
+        ...staging,
+        orchestrator: {
+          ...staging.orchestrator,
+          egressRoutes: [
+            {
+              id: 'device-signal',
+              name: 'Signal',
+              gatewayName: 'Netherlands',
+              containerName: 'gluetun-nl',
+            },
+          ],
+        },
+      },
+      current,
+    );
+
+    expect(report.warnings.egressRoutes).toEqual([
+      {
+        deviceId: 'device-signal',
+        name: 'Signal',
+        gatewayName: 'Netherlands',
+        containerName: 'gluetun-nl',
+      },
+    ]);
   });
 });

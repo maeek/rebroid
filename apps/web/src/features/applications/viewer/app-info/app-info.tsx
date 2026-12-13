@@ -23,6 +23,7 @@ export const AppInfo = ({
   const canViewBackendDetails = hasPermission(permissions, 'applications:view-backend-details')
   const canConfigureEgress =
     isFeatureEnabled('feature.firewall') && hasPermission(permissions, 'applications:configure-egress')
+  const showEgressRoute = isFeatureEnabled('feature.egress-gateways') || Boolean(app?.egressRoute)
 
   return (
     <div className={cn('flex w-full flex-col gap-4', className)}>
@@ -31,11 +32,12 @@ export const AppInfo = ({
         app={app}
         canViewBackendDetails={canViewBackendDetails}
       />
-      <Visible when={canConfigureEgress || canViewBackendDetails}>
+      <Visible when={canConfigureEgress || canViewBackendDetails || showEgressRoute}>
         <AppInfoNetworkSection
           app={app}
           canConfigureEgress={canConfigureEgress}
           canViewBackendDetails={canViewBackendDetails}
+          showEgressRoute={showEgressRoute}
         />
       </Visible>
       <AppInfoArtifactsSection app={app} />

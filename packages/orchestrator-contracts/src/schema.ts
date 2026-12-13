@@ -410,6 +410,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/egress-gateways": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List egress gateways with their state and device counts. */
+        get: operations["EgressGatewaysController_list"];
+        put?: never;
+        /** Register a running container as an egress gateway: attach it to a new egress network and start its adapter. */
+        post: operations["EgressGatewaysController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/egress-gateways/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List running containers that can become egress gateways, excluding Rebroid containers and containers already used. */
+        get: operations["EgressGatewaysController_candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/egress-gateways/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an egress gateway and remove its egress network and adapter. */
+        delete: operations["EgressGatewaysController_remove"];
+        options?: never;
+        head?: never;
+        /** Rename an egress gateway. */
+        patch: operations["EgressGatewaysController_rename"];
+        trace?: never;
+    };
+    "/api/v1/egress-gateways/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the exit IP service through the gateway and store the exit IP and country. */
+        post: operations["EgressGatewaysController_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/apk-uploads/library": {
         parameters: {
             query?: never;
@@ -833,6 +903,26 @@ export interface paths {
         put?: never;
         /** Re-apply the stored network policy without restarting the container. */
         post: operations["AndroidAppsNetworkController_applyNetworkPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/{id}/egress-route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Route a managed device through an egress gateway, or send it Direct. Applies immediately to a running device.
+         * @description The web service checks the egress gateway permissions. The orchestrator checks that both the Firewall and Egress gateways features are on when assigning a gateway.
+         */
+        put: operations["AndroidAppsNetworkController_setEgressRoute"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3558,7 +3648,7 @@ export interface components {
              * @example feature.ocr
              * @enum {string}
              */
-            key: "feature.ocr" | "feature.firewall" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc";
+            key: "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc";
             /** @enum {string} */
             owner: "automations" | "network-policy" | "container-images" | "display" | "android-apps";
             /** @example 3 */
@@ -3582,8 +3672,8 @@ export interface components {
             /** @enum {string} */
             lifecycle: "permanent" | "rollout";
             removalCondition: string | null;
-            dependencies: ("feature.ocr" | "feature.firewall" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc")[];
-            conflicts: ("feature.ocr" | "feature.firewall" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc")[];
+            dependencies: ("feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc")[];
+            conflicts: ("feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc")[];
         };
         FeatureFlagManifestDto: {
             /** @example 3 */
@@ -3595,7 +3685,7 @@ export interface components {
              * @example feature.ocr
              * @enum {string}
              */
-            key: "feature.ocr" | "feature.firewall" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc";
+            key: "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc";
             /** @example false */
             enabled: boolean;
         };
@@ -3607,6 +3697,66 @@ export interface components {
         ResetFeatureFlagsDto: {
             /** @example 3 */
             revision: number;
+        };
+        EgressGatewaysAvailabilityDto: {
+            available: boolean;
+            /** @description Why gateways cannot route on this host. */
+            reason: string | null;
+        };
+        EgressGatewayDto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            sourceType: "container";
+            containerName: string;
+            /** @description The container ID last seen for the name. */
+            containerId: string | null;
+            /** @enum {string} */
+            state: "connected" | "reconnecting" | "container-stopped" | "tunnel-down";
+            lastExitIp: string | null;
+            lastExitCountry: string | null;
+            /** Format: date-time */
+            lastTestedAt: string | null;
+            deviceCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        EgressGatewayListDto: {
+            availability: components["schemas"]["EgressGatewaysAvailabilityDto"];
+            gateways: components["schemas"]["EgressGatewayDto"][];
+        };
+        EgressGatewayCandidateDto: {
+            id: string;
+            name: string;
+            image: string;
+            /** @example running */
+            state: string;
+        };
+        EgressGatewayCandidatesDto: {
+            containers: components["schemas"]["EgressGatewayCandidateDto"][];
+        };
+        CreateEgressGatewayDto: {
+            /** @example Sweden VPN */
+            name: string;
+            /**
+             * @description Name of a running container that is not managed by Rebroid.
+             * @example gluetun
+             */
+            containerName: string;
+        };
+        RenameEgressGatewayDto: {
+            /** @example Stockholm */
+            name: string;
+        };
+        EgressGatewayExitIpTestDto: {
+            /** @example 185.65.134.1 */
+            exitIp: string;
+            /** @example SE */
+            country: string | null;
+            /** Format: date-time */
+            testedAt: string;
         };
         ApkLibraryAppDto: {
             id: string;
@@ -3733,6 +3883,8 @@ export interface components {
              * @example true
              */
             networkPolicyAllowInternet?: boolean;
+            /** @description Egress gateway to route the device through from its first start. Omitted or null is Direct. The web service checks the egress gateway permissions. */
+            egressGatewayId?: string | null;
             /** @enum {string} */
             kind: "managed";
         };
@@ -3903,6 +4055,13 @@ export interface components {
             packageName: string | null;
             uploadedApkId: string | null;
         };
+        AndroidEgressRoute: {
+            gatewayId: string;
+            /** @example Netherlands VPN */
+            gatewayName: string;
+            /** @enum {string} */
+            state: "connected" | "reconnecting" | "container-stopped" | "tunnel-down";
+        };
         AndroidApplicationResponseDto: {
             /** @enum {string} */
             kind: "managed";
@@ -3917,6 +4076,8 @@ export interface components {
             storage: components["schemas"]["AndroidApplicationStorageDto"];
             network: components["schemas"]["AndroidApplicationNetworkDto"];
             apk: components["schemas"]["AndroidApplicationApkDto"];
+            /** @description The egress gateway the device reaches the internet through, with its state. Null is Direct. */
+            egressRoute?: components["schemas"]["AndroidEgressRoute"] | null;
             createdAt: string;
             updatedAt: string;
             /** @description Revision of stored app detail, excluding viewer activity. */
@@ -3945,6 +4106,8 @@ export interface components {
             apkLabel?: string | null;
             /** Format: date-time */
             updatedAt: string;
+            /** @description The egress gateway the device reaches the internet through, with its state. Null is Direct. */
+            egressRoute?: components["schemas"]["AndroidEgressRoute"] | null;
         };
         ListAndroidApplicationNavigationDto: {
             /** @example user_123 */
@@ -3985,6 +4148,8 @@ export interface components {
             lifecycleStage: "queued" | "image_checking" | "image_pulling" | "volume_creating" | "network_creating" | "orchestrator_network_connecting" | "container_creating" | "container_starting" | "android_booting" | "apk_installing" | "ready" | "stopping" | "stopped" | "removing" | "removed" | "error";
             detail: components["schemas"]["AndroidApplicationStatusDetail"] | null;
             apkPackageName: string | null;
+            /** @description The egress gateway the device reaches the internet through, with its state. Null is Direct. */
+            egressRoute?: components["schemas"]["AndroidEgressRoute"] | null;
         };
         ReconcileAndroidApplicationsDto: {
             /** @example user_123 */
@@ -4153,6 +4318,15 @@ export interface components {
              * @example true
              */
             networkPolicyAllowInternet?: boolean;
+        };
+        UpdateEgressRouteDto: {
+            /** @description The egress gateway to route the device through, or null for Direct. */
+            gatewayId: string | null;
+        };
+        DeviceEgressRouteDto: {
+            /** @description The route now in effect. Null is Direct. */
+            egressRoute: components["schemas"]["AndroidEgressRoute"] | null;
+            networkPolicy: components["schemas"]["AndroidNetworkPolicyResult"] | null;
         };
         SwitchApplicationProfileDto: {
             /**
@@ -5331,12 +5505,21 @@ export interface components {
             deviceId: string;
             name: string;
         };
+        RestoreEgressRouteDto: {
+            deviceId: string;
+            name: string;
+            gatewayName: string;
+            /** @description The VPN container the gateway uses, found by this name. */
+            containerName: string;
+        };
         RestorePreflightWarningsDto: {
             /** @description API tokens in the backup; tokens revoked since are valid again. */
             apiTokens: number;
             imagesToRebuild: components["schemas"]["RestoreImageToRebuildDto"][];
             skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
             reattachDevices: components["schemas"]["RestoreReattachDeviceDto"][];
+            /** @description Devices that keep their egress gateway. They have no internet until the gateway container runs on this host. */
+            egressRoutes?: components["schemas"]["RestoreEgressRouteDto"][];
         };
         RestorePreflightReportDto: {
             backup: components["schemas"]["RestorePreflightBackupDto"];
@@ -5399,6 +5582,8 @@ export interface components {
             imagesToRebuild: components["schemas"]["RestoreImageToRebuildDto"][];
             skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
             reattachDevices: components["schemas"]["RestoreReattachDeviceDto"][];
+            /** @description Devices that keep their egress gateway. They have no internet until the gateway container runs on this host. */
+            egressRoutes?: components["schemas"]["RestoreEgressRouteDto"][];
             untrackedVolumes: string[];
         };
         RestoreResultDto: {
@@ -5930,7 +6115,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -6634,6 +6819,188 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FeatureFlagManifestDto"];
                 };
+            };
+        };
+    };
+    EgressGatewaysController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EgressGatewayListDto"];
+                };
+            };
+        };
+    };
+    EgressGatewaysController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEgressGatewayDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EgressGatewayDto"];
+                };
+            };
+            /** @description The name or container is already used. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Egress gateways are unavailable on this host. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EgressGatewaysController_candidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EgressGatewayCandidatesDto"];
+                };
+            };
+        };
+    };
+    EgressGatewaysController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such egress gateway. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `egress_gateway_in_use` with `details.devices` while devices use the gateway. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EgressGatewaysController_rename: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameEgressGatewayDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EgressGatewayDto"];
+                };
+            };
+            /** @description No such egress gateway. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Another gateway has the name. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EgressGatewaysController_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EgressGatewayExitIpTestDto"];
+                };
+            };
+            /** @description No such egress gateway. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The gateway could not reach the exit IP service. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -7406,6 +7773,45 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ApplicationCommandResultDto"];
                 };
+            };
+        };
+    };
+    AndroidAppsNetworkController_setEgressRoute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateEgressRouteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceEgressRouteDto"];
+                };
+            };
+            /** @description The gateway does not exist. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A feature is off, or the device is starting or has another policy change in progress. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

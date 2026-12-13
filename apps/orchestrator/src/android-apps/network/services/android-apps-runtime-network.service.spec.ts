@@ -12,14 +12,15 @@ const createService = (
   apply: jest.Mock,
   stopContainer = jest.fn().mockResolvedValue(undefined),
 ) => {
-  const guardStartup = jest.fn().mockResolvedValue('guard-token');
+  const guardStartup = jest
+    .fn()
+    .mockResolvedValue({ token: 'guard-token', warning: null });
   const releaseStartupGuard = jest.fn().mockResolvedValue(undefined);
   const start = jest.fn().mockResolvedValue(undefined);
+  const append = jest.fn().mockResolvedValue(undefined);
   const service = new AndroidAppsRuntimeNetworkService(
     { apply, guardStartup, releaseStartupGuard } as unknown as NetworkPolicyService,
-    {
-      append: jest.fn().mockResolvedValue(undefined),
-    } as unknown as AndroidAppsLogService,
+    { append } as unknown as AndroidAppsLogService,
     {
       save: jest.fn().mockResolvedValue(undefined),
       setNetworkPolicyState: jest.fn().mockResolvedValue(undefined),
@@ -29,13 +30,28 @@ const createService = (
     {} as DockerNetworkRuntimePort,
     {} as DockerResourceRuntimePort,
   );
-  return { service, stopContainer, guardStartup, releaseStartupGuard, start };
+  return {
+    service,
+    stopContainer,
+    guardStartup,
+    releaseStartupGuard,
+    start,
+    append,
+  };
 };
 
 const app = {
   id: 'app-1',
   containerId: 'container-1',
   networkPolicyEnabled: true,
+  egressGatewayId: null,
+} as AndroidApplication;
+
+const routedApp = {
+  ...app,
+  networkPolicyEnabled: false,
+  egressGatewayId: 'gateway-nl',
+  networkIp: '10.1.0.2',
 } as AndroidApplication;
 
 describe('AndroidAppsRuntimeNetworkService', () => {
@@ -116,5 +132,58 @@ describe('AndroidAppsRuntimeNetworkService', () => {
     ).rejects.toThrow('Outbound policy enforcement failed');
     expect(apply).toHaveBeenCalledTimes(1);
     expect(stopContainer).toHaveBeenCalledWith('container-1', 10);
+  });
+
+  it('installs a routed device policy before its container starts', async () => {
+    const { service, stopContainer, start, guardStartup, releaseStartupGuard } =
+      createService(
+        jest.fn().mockResolvedValue({ status: 'applied', message: 'Routed.' }),
+      );
+    guardStartup.mockResolvedValue({ token: null, warning: null });
+
+    await expect(
+      service.startWithPolicy({ ...routedApp }, start, { retryAttempts: 1 }),
+    ).resolves.toMatchObject({ status: 'applied' });
+
+    expect(guardStartup).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'app-1', networkIp: '10.1.0.2' }),
+    );
+    expect(guardStartup.mock.invocationCallOrder[0]).toBeLessThan(
+      start.mock.invocationCallOrder[0],
+    );
+    expect(releaseStartupGuard).not.toHaveBeenCalled();
+    expect(stopContainer).not.toHaveBeenCalled();
+  });
+
+  it('stops an unrestricted routed device whose policy cannot be installed', async () => {
+    const { service, stopContainer, start } = createService(
+      jest.fn().mockResolvedValue({ status: 'error', message: 'Agent down.' }),
+    );
+
+    await expect(
+      service.startWithPolicy({ ...routedApp }, start, { retryAttempts: 1 }),
+    ).rejects.toThrow('Outbound policy enforcement failed: Agent down.');
+    expect(stopContainer).toHaveBeenCalledWith('container-1', 10);
+  });
+
+  it('starts a device whose gateway is down and records a warning', async () => {
+    const warning = 'Egress gateway Netherlands is down.';
+    const { service, stopContainer, start, append } = createService(
+      jest
+        .fn()
+        .mockResolvedValue({ status: 'applied', message: 'Routed.', warning }),
+    );
+
+    await service.startWithPolicy({ ...routedApp }, start, {
+      retryAttempts: 1,
+    });
+
+    expect(start).toHaveBeenCalled();
+    expect(stopContainer).not.toHaveBeenCalled();
+    expect(append).toHaveBeenCalledWith(
+      'app-1',
+      expect.stringContaining('egress gateway'),
+      { message: warning },
+    );
   });
 });

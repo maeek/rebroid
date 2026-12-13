@@ -1,7 +1,7 @@
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { SerialQueue } from '../../common/serial-queue';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
+import { orchestratorMigrations } from '../../database/migrations';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import {
   Automation,
@@ -34,7 +34,7 @@ describe('workflow run summaries', () => {
       type: 'better-sqlite3',
       database: ':memory:',
       entities: [Automation, AutomationRun, AutomationTrigger],
-      migrations: [InitializeSqliteSchema1800000009000],
+      migrations: orchestratorMigrations,
       migrationsRun: true,
     }).initialize();
     runs = new AutomationRunsRepository(

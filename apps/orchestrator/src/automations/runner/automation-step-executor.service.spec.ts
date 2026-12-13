@@ -226,6 +226,35 @@ describe('AutomationStepExecutorService', () => {
     expect(registryExecute).toHaveBeenCalledTimes(3);
   });
 
+  it('marks commands the device agent runs as AI-driven and binds them to the run', async () => {
+    const registryExecute = jest
+      .fn()
+      .mockImplementationOnce(
+        async (_uses, _input, context: AutomationCommandContext) => {
+          expect(context.aiDriven).toBeUndefined();
+          return context.executeCommand!({
+            uses: 'container.network.setEgressGateway',
+            input: { gateway: 'Netherlands' },
+          });
+        },
+      )
+      .mockResolvedValueOnce({ summary: 'Routed.' });
+    const { service } = createService({ registryExecute });
+
+    await service.executeSteps(
+      [{ id: 'agent', uses: 'ai.run', with: { capabilities: [] } }],
+      createState(),
+      createRun(),
+      stepOptions,
+    );
+
+    expect(registryExecute).toHaveBeenLastCalledWith(
+      'container.network.setEgressGateway',
+      { gateway: 'Netherlands' },
+      expect.objectContaining({ aiDriven: true, runId: 'run-1' }),
+    );
+  });
+
   it('stops before executing a step when the run is canceled', async () => {
     const { service, registryExecute } = createService();
 

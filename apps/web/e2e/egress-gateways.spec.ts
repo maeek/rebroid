@@ -1,0 +1,160 @@
+import { expect, test, type Page } from '@playwright/test'
+import { rowAction } from './row-action'
+
+const gatewayRow = (page: Page, name: string) =>
+  page.getByRole('row').filter({ has: page.getByText(name, { exact: true }) })
+
+const openRowActions = async (page: Page, gateway: string) => {
+  const row = gatewayRow(page, gateway)
+  // A mouse reveals row actions on hover; touch screens always show them.
+  await row.hover()
+  await row.getByRole('button', { name: 'Open row actions' }).click()
+}
+
+const openRowAction = async (page: Page, gateway: string, action: string) => {
+  await openRowActions(page, gateway)
+  await rowAction(page, action).click()
+}
+
+const expectNoHorizontalScroll = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+
+test('Networking holds Firewall and Egress gateways while Docker networks stay under Server', async ({ page }) => {
+  await page.route('**/api/bff/shell/recent-devices', route =>
+    route.fulfill({ json: { ok: true, data: [], requestId: 'preview' } })
+  )
+  await page.goto('/skeleton-contract-test?editor=egress-gateways')
+  await expect(page.getByRole('heading', { level: 1, name: 'Egress gateways' })).toBeVisible()
+  const desktop = page.viewportSize()!.width >= 1024
+  let navigation = page.getByRole('complementary', { name: 'Primary navigation' })
+  if (!desktop) {
+    await page.getByRole('button', { name: 'More', exact: true }).click()
+    navigation = page.getByRole('dialog', { name: 'Navigation' })
+  }
+  await navigation.getByRole('button', { name: 'Expand Networking menu' }).click()
+  await expect(navigation.getByRole('link', { name: 'Firewall', exact: true })).toHaveAttribute(
+    'href',
+    '/security/firewall'
+  )
+  await expect(navigation.getByRole('link', { name: 'Egress gateways', exact: true })).toHaveAttribute(
+    'href',
+    '/security/egress-gateways'
+  )
+  await navigation.getByRole('button', { name: 'Expand Device settings menu' }).click()
+  await expect(navigation.getByRole('link', { name: 'Display service' })).toBeVisible()
+  await expect(navigation.getByRole('link', { name: 'Firewall', exact: true })).toHaveCount(1)
+  await navigation.getByRole('button', { name: 'Expand Server menu' }).click()
+  await expect(navigation.getByRole('link', { name: 'Networks', exact: true })).toHaveAttribute(
+    'href',
+    '/runtime/networks'
+  )
+})
+
+test('gateways list their state and exit IP, and a test runs only on request', async ({ page }) => {
+  for (const width of [390, 1440, 2048]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/skeleton-contract-test?editor=egress-gateways')
+    const sweden = gatewayRow(page, 'Sweden VPN')
+    await expect(sweden).toContainText('gluetun-se')
+    await expect(sweden).toContainText('Connected')
+    await expect(sweden).toContainText('185.65.134.1 · Sweden')
+    const netherlands = gatewayRow(page, 'Netherlands')
+    await expect(netherlands).toContainText('Tunnel down')
+    await expect(netherlands).toContainText('Not tested')
+    await expect(page.getByRole('heading', { name: /^(Connected|Tunnel down)$/ })).toHaveCount(0)
+    await expectNoHorizontalScroll(page)
+    for (const theme of ['light', 'dark', 'oled']) {
+      await page.evaluate(value => {
+        document.documentElement.className = value
+      }, theme)
+      await page.screenshot({
+        path: `/tmp/rebroid-egress-gateways-${width}-${theme}-${test.info().project.name}.png`,
+        animations: 'disabled'
+      })
+    }
+  }
+
+  await openRowAction(page, 'Sweden VPN', 'Test connection')
+  await expect(gatewayRow(page, 'Sweden VPN')).toContainText('185.65.134.7 · Sweden')
+  await expect(page.getByText('Exit IP 185.65.134.7 in Sweden.')).toBeVisible()
+
+  await openRowAction(page, 'Netherlands', 'Test connection')
+  await expect(page.getByText(/could not reach the exit IP service/)).toBeVisible()
+  await expect(gatewayRow(page, 'Netherlands')).toContainText('Not tested')
+})
+
+test('adding a gateway explains the container change and lists only running containers', async ({ page }) => {
+  await page.goto('/skeleton-contract-test?editor=egress-gateways')
+  await page.getByRole('button', { name: 'Add gateway' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add egress gateway' })
+  await expect(dialog).toContainText('attaches the container to a new egress network and adds a small router')
+  const add = dialog.getByRole('button', { name: 'Add gateway' })
+  await expect(add).toBeDisabled()
+  await dialog.getByRole('textbox', { name: /^Name/ }).fill('Germany')
+  await dialog.getByRole('combobox', { name: /^Container/ }).click()
+  await expect(page.getByRole('option')).toHaveCount(2)
+  await page.getByRole('option', { name: /gluetun-de/ }).click()
+  await expectNoHorizontalScroll(page)
+  await page.screenshot({
+    path: `/tmp/rebroid-egress-gateway-add-${test.info().project.name}.png`,
+    animations: 'disabled'
+  })
+  await add.click()
+  await expect(dialog).toBeHidden()
+  const germany = gatewayRow(page, 'Germany')
+  await expect(germany).toContainText('gluetun-de')
+  await expect(germany).toContainText('Reconnecting')
+
+  await openRowAction(page, 'Germany', 'Rename…')
+  const rename = page.getByRole('dialog', { name: 'Rename Germany' })
+  await rename.getByRole('textbox', { name: /^Name/ }).fill('Frankfurt')
+  await rename.getByRole('button', { name: 'Save' }).click()
+  await expect(gatewayRow(page, 'Frankfurt')).toContainText('gluetun-de')
+})
+
+test('deleting a gateway that devices use is refused with those devices listed', async ({ page }) => {
+  await page.goto('/skeleton-contract-test?editor=egress-gateways')
+  await openRowAction(page, 'Sweden VPN', 'Delete…')
+  await page.getByRole('dialog', { name: 'Delete Sweden VPN?' }).getByRole('button', { name: 'Delete gateway' }).click()
+  const refusal = page.getByRole('dialog', { name: 'Sweden VPN is still in use' })
+  await expect(refusal.getByRole('link', { name: 'Signal' })).toHaveAttribute(
+    'href',
+    '/devices/preview-signal?view=network'
+  )
+  await expect(refusal.getByRole('link', { name: 'Wallet' })).toBeVisible()
+  await expectNoHorizontalScroll(page)
+  await page.screenshot({
+    path: `/tmp/rebroid-egress-gateway-delete-refused-${test.info().project.name}.png`,
+    animations: 'disabled'
+  })
+  await refusal.getByRole('button', { name: 'Close' }).click()
+  await expect(refusal).toBeHidden()
+  await expect(gatewayRow(page, 'Sweden VPN')).toContainText('Connected')
+
+  await openRowAction(page, 'Netherlands', 'Delete…')
+  await page
+    .getByRole('dialog', { name: 'Delete Netherlands?' })
+    .getByRole('button', { name: 'Delete gateway' })
+    .click()
+  await expect(gatewayRow(page, 'Netherlands')).toHaveCount(0)
+})
+
+test('an unsupported host says why gateways are unavailable', async ({ page }) => {
+  await page.goto('/skeleton-contract-test?editor=egress-gateways-unavailable')
+  await expect(page.getByText('Egress gateways are unavailable')).toBeVisible()
+  await expect(page.getByText(/cannot route through egress gateways on this host/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add gateway' })).toBeDisabled()
+  await openRowActions(page, 'Sweden VPN')
+  await expect(rowAction(page, 'Test connection')).toBeDisabled()
+})
+
+test('feature management shows Egress gateways needing the firewall', async ({ page }) => {
+  await page.goto('/skeleton-contract-test?editor=features')
+  const platform = page.getByRole('region', { name: 'Platform', exact: true })
+  await expect(platform).toContainText('Egress gateways')
+  await expect(platform).toContainText('Requires Firewall enforcement.')
+  await expect(platform.getByRole('switch', { name: 'Enable Egress gateways' })).toHaveAttribute(
+    'aria-disabled',
+    'true'
+  )
+})

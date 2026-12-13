@@ -5,7 +5,10 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { FirewallAgentPolicy } from '@rebroid/core/firewall/policy';
+import type {
+  FirewallAgentPolicy,
+  FirewallPolicyEgress,
+} from '@rebroid/core/firewall/policy';
 import { randomUUID } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import type {
@@ -22,15 +25,26 @@ import {
   type DockerSidecarNetworkPort,
 } from '../../docker/contracts/docker-sidecar-network.port';
 import {
+  DOCKER_EGRESS_NETWORKS,
+  type DockerEgressNetworksPort,
+} from '../../docker/contracts/docker-egress-networks.port';
+import {
+  EGRESS_GATEWAYS,
+  egressGatewayStateLabels,
+  type EgressGatewaysPort,
+} from '../../egress-gateways/contracts/egress-gateways.port';
+import {
   AllowedDestinations,
   AppliedNetworkPolicy,
   ResolvedDefaultDestinations,
+  StartupGuard,
 } from '../types/network-policy.types';
 import {
   normalizeIpv4Cidr,
   parseAllowCidrs,
 } from '@rebroid/core/firewall/policy';
 import { extractHostname, uniqueStrings } from '../utils/network-policy.utils';
+import { requiresFirewallPolicy } from '../contracts/firewall-policy-requirement';
 import {
   FirewallAgentClientService,
   FirewallAgentStaleError,
@@ -49,6 +63,15 @@ type RuntimePolicyObservation =
     };
 
 const POLICY_CONCURRENCY = 4;
+
+/**
+ * How a device reaches the internet. `blocked` is a routed device whose route
+ * cannot be installed: it gets no internet rather than going out directly.
+ */
+type EgressRoute =
+  | { kind: 'direct' }
+  | { kind: 'routed'; egress: FirewallPolicyEgress; warning: string | null }
+  | { kind: 'blocked'; warning: string };
 
 const staleApplicationPolicyMessage =
   'A newer network policy is already enforced for this app. Refresh to see its current state.';
@@ -85,6 +108,10 @@ export class NetworkPolicyService {
     private readonly sidecar: DockerSidecarNetworkPort,
     private readonly agent: FirewallAgentClientService,
     private readonly features: FeatureFlagsService,
+    @Inject(EGRESS_GATEWAYS)
+    private readonly gateways: EgressGatewaysPort,
+    @Inject(DOCKER_EGRESS_NETWORKS)
+    private readonly egressNetworks: DockerEgressNetworksPort,
   ) {}
 
   async apply(
@@ -92,6 +119,13 @@ export class NetworkPolicyService {
     generation = Date.now(),
   ): Promise<AppliedNetworkPolicy> {
     if (!this.features.isEnabled('feature.firewall')) {
+      if (app.egressGatewayId) {
+        return {
+          status: 'error',
+          message:
+            'Egress gateway routing cannot be enforced while feature.firewall is disabled.',
+        };
+      }
       return app.networkPolicyEnabled
         ? {
             status: 'error',
@@ -106,7 +140,7 @@ export class NetworkPolicyService {
         message: 'Container has not been created yet.',
       };
     }
-    if (!app.networkPolicyEnabled) {
+    if (!requiresFirewallPolicy(app)) {
       await this.remove(app, app.containerId, generation);
       return {
         status: 'skipped',
@@ -139,10 +173,8 @@ export class NetworkPolicyService {
       await this.applyAgentPolicy(app.id, policy.agentPolicy, refresh);
       return {
         status: 'applied',
-        message: this.appliedMessage(
-          policy.destinations,
-          app.networkPolicyAllowInternet,
-        ),
+        message: policy.message,
+        ...(policy.warning ? { warning: policy.warning } : {}),
       };
     } catch (error) {
       if (error instanceof FirewallAgentStaleError) {
@@ -171,7 +203,7 @@ export class NetworkPolicyService {
     if (!this.features.isEnabled('feature.firewall')) return;
     const targets = apps.filter(
       (app): app is RestrictedRuntimePolicyTarget =>
-        Boolean(app.containerId) && app.networkPolicyEnabled,
+        Boolean(app.containerId) && requiresFirewallPolicy(app),
     );
     const result = await this.reconcileRestrictedRuntimes(targets, startedAt);
     if (result.superseded) throw new FirewallReconciliationSupersededError();
@@ -311,8 +343,35 @@ export class NetworkPolicyService {
     }
   }
 
-  async guardStartup(app: NetworkPolicyTarget) {
+  /**
+   * Protects a device before its container starts. A routed device whose
+   * container has its fixed IP gets its full policy now, so Android's first
+   * traffic already goes through the gateway. Otherwise the whole per-app
+   * subnet is blocked until the live policy is installed; release that guard
+   * with the returned token.
+   */
+  async guardStartup(app: NetworkPolicyTarget): Promise<StartupGuard> {
     this.features.assertEnabled('feature.firewall');
+    if (app.egressGatewayId && app.containerId && app.networkIp) {
+      const fixedIp = await this.networks.getDeviceFixedIp(
+        app.id,
+        app.networkName,
+      );
+      if (fixedIp === app.networkIp) {
+        const policy = await this.policyForAddress(
+          app,
+          app.containerId,
+          fixedIp,
+          Date.now(),
+        );
+        await this.applyAgentPolicy(app.id, policy.agentPolicy);
+        return { token: null, warning: policy.warning };
+      }
+    }
+    return { token: await this.guardSubnet(app), warning: null };
+  }
+
+  private async guardSubnet(app: NetworkPolicyTarget) {
     const subnet = await this.networks.getManagedIpv4Subnet(
       app.id,
       app.networkName,
@@ -387,22 +446,110 @@ export class NetworkPolicyService {
     containerId: string,
     containerIp: string,
     generation: number,
-  ) {
+  ): Promise<{
+    agentPolicy: FirewallAgentPolicy;
+    message: string;
+    warning: string | null;
+  }> {
+    const route = await this.resolveEgressRoute(app);
+    const base = {
+      containerId,
+      containerIp,
+      generation,
+      revision: app.networkPolicyRevision,
+    };
+    if (route.kind === 'blocked') {
+      // Only Rebroid's own destinations: never the internet without the gateway.
+      const destinations = await this.allowedDestinations(app);
+      return {
+        agentPolicy: {
+          ...base,
+          enabled: true,
+          allowCidrs: destinations.defaultCidrs,
+        },
+        message: `Blocked internet access until the egress gateway can route. ${route.warning}`,
+        warning: route.warning,
+      };
+    }
+    const egress = route.kind === 'routed' ? { egress: route.egress } : {};
+    const warning = route.kind === 'routed' ? route.warning : null;
+    if (!app.networkPolicyEnabled) {
+      return {
+        agentPolicy: { ...base, enabled: false, allowCidrs: [], ...egress },
+        message: this.withWarning(
+          'Applied egress gateway routing without destination filtering.',
+          warning,
+        ),
+        warning,
+      };
+    }
     const destinations = await this.allowedDestinations(app);
     return {
-      destinations,
       agentPolicy: {
-        containerId,
-        containerIp,
+        ...base,
         enabled: true,
         allowCidrs: destinations.cidrs,
         ...(app.networkPolicyAllowInternet
           ? { allowInternet: true as const }
           : {}),
-        generation,
-        revision: app.networkPolicyRevision,
+        ...egress,
       },
+      message: this.withWarning(
+        this.appliedMessage(
+          destinations,
+          app.networkPolicyAllowInternet,
+          route.kind === 'routed',
+        ),
+        warning,
+      ),
+      warning,
     };
+  }
+
+  private async resolveEgressRoute(
+    app: NetworkPolicyTarget,
+  ): Promise<EgressRoute> {
+    const gatewayId = app.egressGatewayId;
+    if (!gatewayId) return { kind: 'direct' };
+    const [section, sourceBridge, gateways] = await Promise.all([
+      this.gateways.resolveEgressSection(gatewayId),
+      this.egressNetworks.getBridgeInterface(app.networkName),
+      this.gateways.describeGateways([gatewayId]),
+    ]);
+    const gateway = gateways.get(gatewayId);
+    const name = gateway
+      ? `Egress gateway ${gateway.name}`
+      : 'The egress gateway';
+    if (!section) {
+      return {
+        kind: 'blocked',
+        warning: `${name} is not available, so the device has no internet.`,
+      };
+    }
+    if (!sourceBridge) {
+      return {
+        kind: 'blocked',
+        warning:
+          'The host does not report the bridge of the device network, so the device has no internet.',
+      };
+    }
+    return {
+      kind: 'routed',
+      egress: {
+        gatewayIp: section.gatewayIp,
+        egressBridge: section.egressBridge,
+        sourceBridge,
+        table: section.table,
+      },
+      warning:
+        gateway && gateway.state !== 'connected'
+          ? `${name} is ${egressGatewayStateLabels[gateway.state]}, so the device has no internet until it connects.`
+          : null,
+    };
+  }
+
+  private withWarning(message: string, warning: string | null) {
+    return warning ? `${message} ${warning}` : message;
   }
 
   private async allowedDestinations(
@@ -412,12 +559,13 @@ export class NetworkPolicyService {
     const defaultDestinations = await this.resolveDefaultDestinations(app);
     const sidecarIp = await this.sidecar.getSidecarIp(app.networkName);
     const sidecarCidrs = sidecarIp ? [`${sidecarIp}/32`] : [];
+    const defaultCidrs = uniqueStrings([
+      ...defaultDestinations.cidrs,
+      ...sidecarCidrs,
+    ]);
     return {
-      cidrs: uniqueStrings([
-        ...defaultDestinations.cidrs,
-        ...sidecarCidrs,
-        ...customCidrs,
-      ]),
+      cidrs: uniqueStrings([...defaultCidrs, ...customCidrs]),
+      defaultCidrs,
       customCidrs,
       defaultCidrsCount: defaultDestinations.cidrs.length + sidecarCidrs.length,
       unresolvedDefaults: defaultDestinations.unresolved,
@@ -521,6 +669,7 @@ export class NetworkPolicyService {
   private appliedMessage(
     destinations: AllowedDestinations,
     allowInternet: boolean,
+    routed: boolean,
   ) {
     const unresolved = destinations.unresolvedDefaults.length
       ? ` Unresolved defaults: ${destinations.unresolvedDefaults.join(', ')}.`
@@ -528,6 +677,7 @@ export class NetworkPolicyService {
     const scope = allowInternet
       ? 'internet-only outbound policy'
       : 'outbound policy';
-    return `Applied ${scope} with ${destinations.defaultCidrsCount} default destination(s) and ${destinations.customCidrs.length} custom CIDR(s).${unresolved}`;
+    const route = routed ? ' through the egress gateway' : '';
+    return `Applied ${scope}${route} with ${destinations.defaultCidrsCount} default destination(s) and ${destinations.customCidrs.length} custom CIDR(s).${unresolved}`;
   }
 }

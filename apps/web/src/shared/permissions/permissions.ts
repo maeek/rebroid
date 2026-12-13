@@ -136,6 +136,12 @@ export const permissionDefinitions = [
     description: 'Allow broad outbound internet ranges such as 0.0.0.0/0.'
   },
   {
+    id: 'applications:use-egress-gateways',
+    category: 'network-access',
+    name: 'Use egress gateways',
+    description: 'Route devices you can configure through an egress gateway.'
+  },
+  {
     id: 'applications:switch-profile',
     category: 'profiles-diagnostics',
     name: 'Switch profiles',

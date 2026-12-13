@@ -69,6 +69,7 @@ export const toActionError = (
     ...(status ? { status } : {}),
     ...(error instanceof OrchestratorRequestError &&
       error.details?.retryable !== undefined && { retryable: error.details.retryable }),
+    ...(error instanceof OrchestratorRequestError && error.details?.devices && { devices: error.details.devices }),
     ...(error instanceof PublicActionError && error.fieldErrors ? { fieldErrors: error.fieldErrors } : {})
   }
 }

@@ -23,11 +23,18 @@ export const featureFlagSettingsCodec = (
     const stored = isRecord(value) ? value : undefined;
     const storedValues = isRecord(stored?.values) ? stored.values : undefined;
     const values = { ...defaults.values };
+    const missing: typeof featureFlagDefinitions = [];
     for (const definition of featureFlagDefinitions) {
       if (definition.control !== 'runtime') continue;
       const storedValue = storedValues?.[definition.key];
       if (typeof storedValue === 'boolean')
         values[definition.key] = storedValue;
+      else missing.push(definition);
+    }
+    // A feature added after the settings were stored must not start on without a dependency the admin turned off.
+    for (const definition of missing) {
+      if (definition.dependencies.some((key) => values[key] === false))
+        values[definition.key] = false;
     }
     const revision = Number.isSafeInteger(stored?.revision)
       ? Math.max(0, Number(stored?.revision))

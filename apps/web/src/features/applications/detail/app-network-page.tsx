@@ -35,6 +35,11 @@ export const AppNetworkPage = () => {
           key={app.id}
           app={app}
           canUseInternet={hasPermission(permissions, 'applications:use-internet')}
+          egressRoute={
+            isFeatureEnabled('feature.egress-gateways') || app.egressRoute
+              ? { editable: hasPermission(permissions, 'applications:use-egress-gateways') }
+              : undefined
+          }
           onUpdated={next => setApp(current => mergeAppConfiguration(next, current))}
         />
       )

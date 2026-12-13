@@ -21,6 +21,7 @@ import {
 import {
   AndroidApplicationFailure,
   AndroidApplicationStatusDetail,
+  AndroidEgressRoute,
   AndroidImagePullProgress,
   AndroidNetworkPolicyResult,
 } from '../../android-application.entity';
@@ -209,6 +210,14 @@ export class AndroidApplicationResponseDto extends ManagedAndroidDeviceDto {
   @ApiProperty({ type: () => AndroidApplicationApkDto })
   apk!: AndroidApplicationApkDto;
 
+  @ApiPropertyOptional({
+    type: () => AndroidEgressRoute,
+    nullable: true,
+    description:
+      'The egress gateway the device reaches the internet through, with its state. Null is Direct.',
+  })
+  egressRoute?: AndroidEgressRoute | null;
+
   @ApiProperty()
   createdAt!: string;
 
@@ -268,6 +277,7 @@ export class AndroidApplicationResponseDto extends ManagedAndroidDeviceDto {
           appliedAt: toIso(app.networkPolicyAppliedAt),
         },
       },
+      egressRoute: app.egressRoute ?? null,
       apk: {
         filePath: app.apkFilePath,
         originalName: app.apkOriginalName,

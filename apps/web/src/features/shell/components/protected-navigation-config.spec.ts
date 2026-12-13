@@ -45,4 +45,27 @@ describe('workspace destinations', () => {
     expect(workspaceDestinationActive('/platform/services', '/admin')).toBe(true)
     expect(adminDestinationActive('/platform/services', '/platform')).toBe(false)
   })
+  it('groups network policy under Networking and keeps Docker networks under Server', () => {
+    const sections = administrationSections({ ...operator, isPlatformAdmin: true }, () => true)
+    const networking = sections.find(group => group.label === 'Networking')
+    expect(networking?.items.map(item => [item.name, item.href])).toEqual([
+      ['Firewall', '/security/firewall'],
+      ['Egress gateways', '/security/egress-gateways']
+    ])
+    expect(sections.find(group => group.label === 'Device settings')?.items.map(item => item.name)).not.toContain(
+      'Firewall'
+    )
+    expect(sections.find(group => group.label === 'Server')?.items.map(item => item.href)).toContain(
+      '/runtime/networks'
+    )
+    const withoutGateways = administrationSections(
+      { ...operator, isPlatformAdmin: true },
+      feature => feature !== 'feature.egress-gateways'
+    )
+    expect(withoutGateways.find(group => group.label === 'Networking')?.items.map(item => item.name)).toEqual([
+      'Firewall'
+    ])
+    const withoutNetworking = administrationSections({ ...operator, isPlatformAdmin: true }, () => false)
+    expect(withoutNetworking.map(group => group.label)).not.toContain('Networking')
+  })
 })

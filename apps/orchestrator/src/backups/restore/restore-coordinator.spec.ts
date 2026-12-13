@@ -370,6 +370,7 @@ describe('RestoreCoordinator', () => {
           reattachDevices: [
             expect.objectContaining({ deviceId: expect.any(String) }),
           ],
+          egressRoutes: [],
           untrackedVolumes: [UNTRACKED],
         },
       }),

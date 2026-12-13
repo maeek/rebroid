@@ -8,7 +8,7 @@ Rebroid ships as a Docker Compose stack for a single Linux host. For settings no
 - A **rootful** Docker Engine, or rootful Podman with Netavark. Rootless engines cannot run ReDroid's privileged containers or manage host firewall rules.
 - Docker Compose 2.24.4 or later.
 - Android binder support and the iptables filter modules in the kernel. See [ReDroid host checks](#redroid-host-checks).
-- For the optional [firewall agent](#components): a host firewall Rebroid can manage, either Docker's `DOCKER-USER` chain (iptables), nftables, or Podman with Netavark.
+- For the optional [firewall agent](#components): a host firewall Rebroid can manage, either Docker's `DOCKER-USER` chain (iptables), nftables, or Podman with Netavark. [Egress gateways](egress-gateways.md#host-requirements) need a little more.
 - Internet access for image pulls or builds, Android images and OCR models. OCR models (about 40 MB) download from Hugging Face on first start, with Baidu AI Studio, ModelScope and Baidu BOS as fallbacks.
 - For Google Play images: at least 10 GB free disk and 3 GB (4 GB recommended) of memory available to Docker.
 
@@ -56,7 +56,7 @@ The first Google Play image build also builds its patch worker image locally, wh
 
 Without an optional service:
 
-- **`firewall-agent`**: devices get unrestricted outbound access, including to your LAN, and the per-device network access choice is unavailable. Only users with the **Use internet** permission can create devices, and devices cannot be cloned. Devices already set to **Approved destinations only** cannot start until you add the service back. Rebroid no longer runs a root container in the host network, and the host needs no manageable firewall.
+- **`firewall-agent`**: devices get unrestricted outbound access, including to your LAN, and the per-device network access choice is unavailable. Only users with the **Use internet** permission can create devices, and devices cannot be cloned. Devices already set to **Approved destinations only** cannot start until you add the service back. [Egress gateways](egress-gateways.md) are unavailable too. Rebroid no longer runs a root container in the host network, and the host needs no manageable firewall.
 - **`external-adb`**: you cannot connect phones or VMs. Rebroid no longer runs a container that reaches your LAN or USB devices.
 - **`ocr-sidecar`**: workflows cannot read text on the screen, and the stack downloads about 1.1 GB less.
 

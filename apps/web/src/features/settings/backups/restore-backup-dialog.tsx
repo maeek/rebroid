@@ -22,6 +22,7 @@ import { formatBytes } from '@/lib/format-bytes'
 import { restoreConfirmationText, type RestorePreflightReport } from '@/shared/contracts/backups'
 import { backupContentsSummary } from './model/backup-presentation'
 import {
+  egressRouteWarning,
   formatBackupTime,
   restoreFits,
   restoreSpaceShortfall,
@@ -96,7 +97,8 @@ const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
       : []),
     ...warnings.imagesToRebuild.map(device => `${device.name} needs its runtime image rebuilt (${device.image}).`),
     ...warnings.skippedDevices.map(device => `${device.name} is not in the backup: ${device.message}`),
-    ...warnings.reattachDevices.map(device => `${device.name} must be attached again.`)
+    ...warnings.reattachDevices.map(device => `${device.name} must be attached again.`),
+    ...(warnings.egressRoutes ?? []).map(route => egressRouteWarning(route, 'before'))
   ]
   return (
     <div className='grid gap-5'>

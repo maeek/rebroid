@@ -1,10 +1,12 @@
 import { z } from 'zod'
+import { egressGatewayStateSchema } from '../egress-gateways/schemas'
 import { contractObject, jsonObject } from '../response-schema'
 import type { ApkChoice, ApkLibraryEntry, ApkLibraryMutationResult } from '@/shared/contracts/apk-library'
 import type {
   AndroidApplication,
   AndroidApplicationDetailState,
   AndroidApplicationSummary,
+  AndroidEgressRoute,
   ApplicationCommandResult,
   ApplicationLog,
   ApplicationRuntimeFile,
@@ -14,6 +16,7 @@ import type {
   ApplicationViewerControlResponse,
   DeleteAndroidApplicationResponse,
   DeleteApplicationRuntimeFileResult,
+  DeviceEgressRouteResult,
   ScrcpySession,
   UploadedApk
 } from '@/shared/contracts/application'
@@ -57,6 +60,12 @@ const androidApplicationStatusSchema = contractObject<OrchestratorApiSchemas['An
   provisioningCompletedAt: z.string().nullable()
 })
 
+const egressRouteSchema = contractObject<AndroidEgressRoute>()({
+  gatewayId: z.string(),
+  gatewayName: z.string(),
+  state: egressGatewayStateSchema
+})
+
 export const androidApplicationSchema = contractObject<AndroidApplication>()({
   kind: z.literal('managed'),
   operations: operationsSchema,
@@ -69,6 +78,7 @@ export const androidApplicationSchema = contractObject<AndroidApplication>()({
   storage: jsonObject,
   network: jsonObject,
   apk: jsonObject,
+  egressRoute: egressRouteSchema.nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
   detailRevision: z.string().optional(),
@@ -84,7 +94,8 @@ export const androidApplicationSummarySchema = contractObject<AndroidApplication
   currentStatus: currentStatusSchema,
   lifecycleStage: lifecycleStageSchema,
   detail: jsonObject.nullable(),
-  apkPackageName: z.string().nullable()
+  apkPackageName: z.string().nullable(),
+  egressRoute: egressRouteSchema.nullable().optional()
 })
 
 export const androidApplicationGalleryRowSchema = contractObject<
@@ -101,7 +112,8 @@ export const androidApplicationGalleryRowSchema = contractObject<
   containerImage: z.string(),
   apkPackageName: z.string().nullable(),
   apkLabel: z.string().nullable().optional(),
-  updatedAt: z.string()
+  updatedAt: z.string(),
+  egressRoute: egressRouteSchema.nullable().optional()
 })
 
 export const androidApplicationNavigationRowSchema = contractObject<
@@ -155,6 +167,11 @@ export const applicationCommandResultSchema = contractObject<ApplicationCommandR
   networkPolicy: jsonObject.optional(),
   profile: jsonObject.optional(),
   apk: jsonObject.optional()
+})
+
+export const deviceEgressRouteSchema = contractObject<DeviceEgressRouteResult>()({
+  egressRoute: egressRouteSchema.nullable(),
+  networkPolicy: jsonObject.nullable()
 })
 
 export const deleteAndroidApplicationResponseSchema = contractObject<DeleteAndroidApplicationResponse>()({

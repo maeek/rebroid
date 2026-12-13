@@ -15,6 +15,7 @@ import { AndroidAppsQueryService } from '../common/services/android-apps-query.s
 import { AndroidAppsRuntimeStateReconciler } from '../common/services/android-apps-runtime-state-reconciler.service';
 import { AndroidAppsStatusService } from '../common/services/android-apps-status.service';
 import { AndroidAppsController } from './android-apps.controller';
+import type { EgressGatewaysPort } from '../../egress-gateways/contracts/egress-gateways.port';
 
 describe('application summary query', () => {
   const listNavigation = jest.fn().mockResolvedValue([]);
@@ -22,6 +23,18 @@ describe('application summary query', () => {
   const getStored = jest.fn<Promise<AndroidApplication>, [string]>();
   const findViewerRuntime = jest.fn<Promise<AndroidApplication>, [string]>();
   const create = jest.fn<Promise<AndroidApplication>, [unknown]>();
+  const gatewayState = { current: 'connected' };
+  const describeGateways = jest.fn(
+    async (ids: string[]) =>
+      new Map(
+        ids
+          .filter((id) => id === 'gateway-nl')
+          .map((id) => [
+            id,
+            { id, name: 'Netherlands', state: gatewayState.current },
+          ]),
+      ),
+  );
   let server: NestFastifyApplication;
 
   beforeAll(async () => {
@@ -39,6 +52,7 @@ describe('application summary query', () => {
               } as unknown as AndroidApplicationsRepository,
               new AndroidAppsStatusService(),
               { displayLabels: async () => new Map<string, string>() },
+              { describeGateways } as unknown as EgressGatewaysPort,
             ),
             { listSummaries, listNavigation },
           ),
@@ -216,5 +230,58 @@ describe('application summary query', () => {
         detailRevision: expect.not.stringMatching(detailRevision) as unknown,
       },
     });
+  });
+
+  it('shows the egress route with its gateway state and refreshes when the state changes', async () => {
+    const app = Object.assign(new AndroidApplication(), {
+      id: 'routed-id',
+      name: 'Routed',
+      ownerUserId: 'owner',
+      status: AndroidApplicationStatus.Running,
+      lifecycleStage: AndroidApplicationLifecycleStage.Ready,
+      savedProfilesJson: '[]',
+      networkPolicyAllowCidrs: '[]',
+      egressGatewayId: 'gateway-nl',
+      updatedAt: new Date('2026-11-01T00:00:00Z'),
+    });
+    getStored.mockResolvedValue(app);
+    gatewayState.current = 'connected';
+
+    const initial = await server.inject({ url: '/devices/routed-id' });
+    expect(initial.json()).toMatchObject({
+      egressRoute: {
+        gatewayId: 'gateway-nl',
+        gatewayName: 'Netherlands',
+        state: 'connected',
+      },
+    });
+
+    gatewayState.current = 'tunnel-down';
+    const { detailRevision } = initial.json<{ detailRevision: string }>();
+    const refreshed = await server.inject({
+      url: `/devices/routed-id/detail?revision=${detailRevision}`,
+    });
+    expect(refreshed.json()).toMatchObject({
+      app: { egressRoute: { state: 'tunnel-down' } },
+    });
+  });
+
+  it('shows a Direct device without an egress route', async () => {
+    getStored.mockResolvedValue(
+      Object.assign(new AndroidApplication(), {
+        id: 'direct-id',
+        name: 'Direct',
+        status: AndroidApplicationStatus.Stopped,
+        lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
+        updatedAt: new Date('2026-11-01T00:00:00Z'),
+        savedProfilesJson: '[]',
+        networkPolicyAllowCidrs: '[]',
+        egressGatewayId: null,
+      }),
+    );
+
+    const detail = await server.inject({ url: '/devices/direct-id' });
+
+    expect(detail.json()).toMatchObject({ egressRoute: null });
   });
 });

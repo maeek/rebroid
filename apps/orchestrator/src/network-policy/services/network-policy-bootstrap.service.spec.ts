@@ -10,6 +10,8 @@ import type { DockerNetworkRuntimePort } from '../../docker/contracts/docker-net
 import type { DockerSidecarNetworkPort as DockerSidecarPort } from '../../docker/contracts/docker-sidecar-network.port';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type { FirewallAgentClientService } from './firewall-agent-client.service';
+import type { DockerEgressNetworksPort } from '../../docker/contracts/docker-egress-networks.port';
+import type { EgressGatewaysPort } from '../../egress-gateways/contracts/egress-gateways.port';
 import { NetworkPolicyBootstrapService } from './network-policy-bootstrap.service';
 import { NetworkPolicyRuntimeService } from './network-policy-runtime.service';
 import { NetworkPolicyService } from './network-policy.service';
@@ -32,6 +34,7 @@ function target(id: string): RestrictedRuntimePolicyTarget {
     networkPolicyRevision: 0,
     networkPolicyAllowCidrs: '["192.0.2.0/24"]',
     networkPolicyAllowInternet: false,
+    egressGatewayId: null,
   };
 }
 
@@ -134,6 +137,8 @@ function setup(...apps: RestrictedRuntimePolicyTarget[]) {
     { getSidecarIp: async () => null } as unknown as DockerSidecarPort,
     agent as unknown as FirewallAgentClientService,
     features,
+    {} as EgressGatewaysPort,
+    {} as DockerEgressNetworksPort,
   );
   const bootstrap = new NetworkPolicyBootstrapService(
     config,

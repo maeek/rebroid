@@ -43,6 +43,7 @@ async function bootstrap() {
     .addTag('apk-uploads')
     .addTag('backups')
     .addTag('network-policies')
+    .addTag('egress-gateways')
     .addTag('platform-docker')
     .addTag('platform-container-images')
     .addTag('platform-display-sidecar')

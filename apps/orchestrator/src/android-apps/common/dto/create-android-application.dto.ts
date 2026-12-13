@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Length,
   MinLength,
 } from 'class-validator';
 import {
@@ -74,6 +75,17 @@ export class CreateAndroidApplicationDto {
 
   @OptionalNetworkPolicyAllowInternet()
   networkPolicyAllowInternet?: boolean;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'Egress gateway to route the device through from its first start. Omitted or null is Direct. The web service checks the egress gateway permissions.',
+  })
+  @IsOptional()
+  @IsString()
+  @Length(1, 64)
+  egressGatewayId?: string | null;
 }
 
 export class CreateManagedAndroidDeviceDto extends CreateAndroidApplicationDto {

@@ -58,15 +58,23 @@ export const actionInputBindingType = (
   if (!isRecord(property)) return undefined;
   if (uses === "ai.run" && key !== "prompt") return undefined;
   if (uses === "android.adbShell" && key === "command") return undefined;
-  if (property.type === "integer") return "number";
-  if (
-    property.type === "number" ||
-    property.type === "boolean" ||
-    property.type === "string"
-  ) {
-    return property.type;
+  const type = nullableValueType(property) ?? property.type;
+  if (type === "integer") return "number";
+  if (type === "number" || type === "boolean" || type === "string") {
+    return type;
   }
   return undefined;
+};
+
+/** The value type of a JSON schema `anyOf: [<type>, { type: "null" }]`. */
+const nullableValueType = (property: Record<string, unknown>) => {
+  const variants = property.anyOf;
+  if (!Array.isArray(variants) || variants.length !== 2) return undefined;
+  const values = variants.filter(
+    (variant) => !isRecord(variant) || variant.type !== "null",
+  );
+  if (values.length !== 1 || !isRecord(values[0])) return undefined;
+  return values[0].type;
 };
 
 export const acceptsWorkflowInput = (

@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { genericFailureMessage } from '../../common/errors/public-failure-message';
 import { MetricsService } from '../../metrics/metrics.service';
 import { AndroidApplicationStatus } from '../../android-apps/contracts/android-application-status';
@@ -53,6 +54,11 @@ const deferred = <T>() => {
   return { promise, resolve };
 };
 
+const egressRoutesFake = () => ({
+  assertRunRoutesAvailable: jest.fn().mockResolvedValue(undefined),
+  restoreRun: jest.fn().mockResolvedValue(true),
+});
+
 const runInput = () => ({
   runId: queuedRun.id,
   automationId: queuedRun.automationId,
@@ -68,6 +74,7 @@ const createExecution = ({
   assertAllowed = jest.fn().mockResolvedValue({ canUseInternet: false }),
   resolve = jest.fn().mockResolvedValue(runnable),
   assertEnabled = jest.fn(),
+  egressRoutes = egressRoutesFake(),
 } = {}) => {
   const runs = {
     findById: jest.fn().mockResolvedValue(queuedRun),
@@ -97,6 +104,7 @@ const createExecution = ({
     ephemeral as never,
     metrics,
     { assertEnabled } as never,
+    egressRoutes as never,
   );
   return {
     service,
@@ -107,6 +115,7 @@ const createExecution = ({
     start,
     executeSteps,
     assertAllowed,
+    egressRoutes,
   };
 };
 
@@ -587,6 +596,7 @@ describe('AutomationRunExecutionService', () => {
       {} as never,
       {} as never,
       new InstanceAdmissionService(),
+      egressRoutesFake() as never,
     );
     const executionFinished = deferred<void>();
     ephemeral.delete.mockImplementation(() => executionFinished.resolve());
@@ -675,6 +685,62 @@ describe('AutomationRunExecutionService', () => {
     expect(events.transitionRun).toHaveBeenCalledWith(
       queuedRun.id,
       expect.objectContaining({ status: AutomationRunStatus.Success }),
+      undefined,
+    );
+  });
+
+  it('restores the egress routes the run changed before it records the finish', async () => {
+    const running = { ...queuedRun, status: AutomationRunStatus.Running };
+    const order: string[] = [];
+    const egressRoutes = egressRoutesFake();
+    egressRoutes.restoreRun.mockImplementation(async (runId: string) => {
+      order.push(`restore ${runId}`);
+      return true;
+    });
+    const { service, events } = createExecution({ egressRoutes });
+    events.transitionRun.mockImplementation(
+      async (_id: string, patch: { status: AutomationRunStatus }) => {
+        order.push(patch.status);
+        return { ...running, status: patch.status };
+      },
+    );
+
+    await service.execute(runInput());
+
+    expect(order).toEqual([
+      AutomationRunStatus.Running,
+      `restore ${queuedRun.id}`,
+      AutomationRunStatus.Success,
+    ]);
+  });
+
+  it('refuses a workflow whose egress gateway was deleted before preparing the device', async () => {
+    const egressRoutes = egressRoutesFake();
+    egressRoutes.assertRunRoutesAvailable.mockRejectedValue(
+      new ConflictException('Egress gateway "Germany" does not exist.'),
+    );
+    const { service, events, start, assertAllowed } = createExecution({
+      egressRoutes,
+      getTarget: jest.fn().mockResolvedValue(stoppedTarget),
+    });
+
+    await service.execute({
+      ...runInput(),
+      targetOptions: { ...startIfNeeded, inputs: { country: 'Germany' } },
+    });
+
+    expect(egressRoutes.assertRunRoutesAvailable).toHaveBeenCalledWith(
+      runnable.definition,
+      { country: 'Germany' },
+    );
+    expect(assertAllowed).not.toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
+    expect(events.transitionRun).toHaveBeenCalledWith(
+      queuedRun.id,
+      expect.objectContaining({
+        status: AutomationRunStatus.Failed,
+        error: 'Egress gateway "Germany" does not exist.',
+      }),
       undefined,
     );
   });
@@ -829,6 +895,7 @@ describe('AutomationRunExecutionService with an offline remembered device', () =
       { delete: jest.fn() } as never,
       new MetricsService(),
       { assertEnabled: jest.fn() } as never,
+      egressRoutesFake() as never,
     );
 
     await service.execute(runInput());
@@ -899,6 +966,7 @@ describe('AutomationRunExecutionService with an offline remembered device', () =
       { delete: jest.fn() } as never,
       new MetricsService(),
       { assertEnabled: jest.fn() } as never,
+      egressRoutesFake() as never,
     );
 
     await service.execute(runInput());

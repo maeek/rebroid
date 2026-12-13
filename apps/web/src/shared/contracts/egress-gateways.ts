@@ -1,0 +1,15 @@
+import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+
+export type EgressGateway = OrchestratorApiSchemas['EgressGatewayDto']
+export type EgressGatewayState = EgressGateway['state']
+export type EgressGatewaysAvailability = OrchestratorApiSchemas['EgressGatewaysAvailabilityDto']
+export type EgressGatewayList = OrchestratorApiSchemas['EgressGatewayListDto']
+export type EgressGatewayCandidate = OrchestratorApiSchemas['EgressGatewayCandidateDto']
+export type EgressGatewayCandidates = OrchestratorApiSchemas['EgressGatewayCandidatesDto']
+export type CreateEgressGatewayInput = OrchestratorApiSchemas['CreateEgressGatewayDto']
+export type EgressGatewayExitIpTest = OrchestratorApiSchemas['EgressGatewayExitIpTestDto']
+
+/** A device the orchestrator names when it refuses a change because the device uses a gateway. */
+export type EgressRoutedDevice = { id: string; name: string }
+
+export type EgressGatewayOption = { id: string; name: string; state: EgressGatewayState }

@@ -47,6 +47,14 @@ import {
 } from '../utils/application-names';
 import { errorBody } from '../../../common/errors/error-body';
 import { assertContainerArgsAccess } from '../utils/application-container-args-access';
+import {
+  EGRESS_GATEWAYS,
+  type EgressGatewaysPort,
+} from '../../../egress-gateways/contracts/egress-gateways.port';
+import {
+  assertEgressRoutingEnabled,
+  unknownEgressGatewayError,
+} from '../../../egress-gateways/contracts/egress-routing';
 
 type ApplicationSettings = Awaited<ReturnType<SettingsService['getSettings']>>;
 
@@ -78,6 +86,8 @@ export class AndroidAppsConfigurationService {
     private readonly writer: AndroidAppsStateWriter,
     private readonly features: FeatureFlagsService,
     private readonly redroidConfig: RedroidRuntimeConfigService,
+    @Inject(EGRESS_GATEWAYS)
+    private readonly gateways: Pick<EgressGatewaysPort, 'describeGateways'>,
   ) {}
 
   async defaultImagePlayServices() {
@@ -101,6 +111,12 @@ export class AndroidAppsConfigurationService {
   ) {
     if (dto.networkPolicyEnabled !== false) {
       this.features.assertEnabled('feature.firewall');
+    }
+    if (dto.egressGatewayId) {
+      assertEgressRoutingEnabled(this.features);
+      const known = await this.gateways.describeGateways([dto.egressGatewayId]);
+      if (!known.has(dto.egressGatewayId))
+        throw unknownEgressGatewayError('egressGatewayId');
     }
     const settings = await this.settings.getSettings();
     const containerImage = resolveContainerImage(

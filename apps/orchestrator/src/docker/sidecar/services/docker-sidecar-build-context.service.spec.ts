@@ -24,6 +24,7 @@ describe('DockerSidecarBuildContextService', () => {
 
     const archive = await new DockerSidecarBuildContextService().createTar(
       directory,
+      'Display sidecar',
     );
     const files: string[] = [];
     const parser = extract.extract();

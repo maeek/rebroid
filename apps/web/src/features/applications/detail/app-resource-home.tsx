@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { editorSectionClassName } from '@/components/ui/surface'
+import { EgressRouteValue } from '@/features/applications/components/egress-route/egress-route-value'
 import { appOutboundAccessLabel } from '@/features/applications/domain/app-outbound-access'
 import { AppManageTechnicalDetails } from '@/features/applications/manage/app-manage-technical-details'
 import { AppViewerActions } from '@/features/applications/viewer/actions/app-viewer-actions'
@@ -92,6 +93,7 @@ export const AppResourceHome = ({
               canReviewApks={hasPermission(permissions, 'apks:review')}
               canViewInfrastructure={canViewInfrastructure}
               canConfigureEgress={canConfigureEgress}
+              showEgressRoute={isFeatureEnabled('feature.egress-gateways') || app.egressRoute !== null}
             />
           }
         />
@@ -149,6 +151,7 @@ export const AppConfigurationSummary = ({
   canReviewApks = false,
   canViewInfrastructure = false,
   canConfigureEgress = false,
+  showEgressRoute = false,
   loading = false
 }: {
   app?: AppDefinition
@@ -156,6 +159,8 @@ export const AppConfigurationSummary = ({
   canReviewApks?: boolean
   canViewInfrastructure?: boolean
   canConfigureEgress?: boolean
+  /** Adds the Internet route line while the Egress gateways feature is on, or the device still uses a gateway. */
+  showEgressRoute?: boolean
   loading?: boolean
 }) => (
   <Section
@@ -216,7 +221,20 @@ export const AppConfigurationSummary = ({
             ) : (
               appOutboundAccessLabel(app)
             ))
-        }
+        },
+        ...(showEgressRoute
+          ? [
+              {
+                label: 'Internet route',
+                value: app && (
+                  <EgressRouteValue
+                    route={app.egressRoute}
+                    href={canConfigureEgress ? appResourceHref(app.id, 'network') : undefined}
+                  />
+                )
+              }
+            ]
+          : [])
       ]}
     />
   </Section>

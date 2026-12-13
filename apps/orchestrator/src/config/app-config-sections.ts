@@ -29,6 +29,11 @@ export const buildAppConfigSections = (
   redroid: redroidSection(env),
   displaySidecar: displaySidecarSection(env, resourcePrefix),
   gappsPatcher: gappsPatcherSection(env),
+  egressAdapter: egressAdapterSection(env),
+  egressGateways: {
+    // Asked only when an admin tests a gateway.
+    exitIpUrl: env.EGRESS_EXIT_IP_URL?.trim() || 'https://ipinfo.io/json',
+  },
   ocr: ocrSection(env),
   backups: backupsSection(env),
 });
@@ -131,6 +136,18 @@ const gappsPatcherSection = (env: Environment) => {
     image: env.GAPPS_PATCHER_IMAGE ?? 'localhost/rebroid/gapps-patcher:local',
     buildContext: resolve(
       env.GAPPS_PATCHER_BUILD_CONTEXT ?? defaultBuildContext,
+    ),
+  };
+};
+
+const egressAdapterSection = (env: Environment) => {
+  const defaultBuildContext = existsSync('/app/egress-adapter')
+    ? '/app/egress-adapter'
+    : '../egress-adapter';
+  return {
+    image: env.EGRESS_ADAPTER_IMAGE ?? 'localhost/rebroid/egress-adapter:local',
+    buildContext: resolve(
+      env.EGRESS_ADAPTER_BUILD_CONTEXT ?? defaultBuildContext,
     ),
   };
 };

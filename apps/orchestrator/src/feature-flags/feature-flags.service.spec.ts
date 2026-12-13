@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import type { StoredOrchestratorSettings } from '../settings/orchestrator-settings-store';
 import type {
   PersistedSettingsSection,
@@ -266,5 +267,184 @@ describe('FeatureFlagsService', () => {
       changes: [{ key: 'feature.ocr', enabled: true }],
     });
     expect(unchanged.revision).toBe(0);
+  });
+
+  it('registers egress gateways as a network policy feature that needs the firewall', async () => {
+    const store = new SettingsStoreStub(settings());
+    const service = new FeatureFlagsService(store as never, config as never);
+    await service.onModuleInit();
+
+    expect(
+      service
+        .getManifest()
+        .features.find(({ key }) => key === 'feature.egress-gateways'),
+    ).toMatchObject({
+      owner: 'network-policy',
+      enabled: true,
+      supported: true,
+      effective: true,
+      disablePolicy: 'block_new',
+      dependencies: ['feature.firewall'],
+    });
+    await expect(
+      service.update({
+        revision: 0,
+        changes: [{ key: 'feature.firewall', enabled: false }],
+      }),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'feature_dependency_conflict',
+        feature: 'feature.egress-gateways',
+        relatedFeature: 'feature.firewall',
+      },
+    });
+    const updated = await service.update({
+      revision: 0,
+      changes: [
+        { key: 'feature.firewall', enabled: false },
+        { key: 'feature.egress-gateways', enabled: false },
+      ],
+    });
+    expect(updated.revision).toBe(1);
+    await expect(
+      service.update({
+        revision: 1,
+        changes: [{ key: 'feature.egress-gateways', enabled: true }],
+      }),
+    ).rejects.toMatchObject({
+      response: { code: 'feature_dependency_conflict' },
+    });
+  });
+
+  it('is unsupported without the firewall agent, like the firewall', async () => {
+    const store = new SettingsStoreStub(settings());
+    const service = new FeatureFlagsService(
+      store as never,
+      {
+        get: () => undefined,
+      } as never,
+    );
+    await service.onModuleInit();
+
+    expect(
+      service
+        .getManifest()
+        .features.find(({ key }) => key === 'feature.egress-gateways'),
+    ).toMatchObject({ supported: false, effective: false });
+  });
+
+  describe('disable blockers', () => {
+    const inUse = new ConflictException({ code: 'egress_gateways_in_use' });
+
+    it('refuses to turn off a guarded feature while its blocker objects and leaves the settings alone', async () => {
+      const store = new SettingsStoreStub(settings());
+      const service = new FeatureFlagsService(store as never, config as never);
+      await service.onModuleInit();
+      service.registerDisableBlocker({
+        features: ['feature.egress-gateways', 'feature.firewall'],
+        assertCanDisable: () => Promise.reject(inUse),
+      });
+
+      await expect(
+        service.update({
+          revision: 0,
+          changes: [{ key: 'feature.egress-gateways', enabled: false }],
+        }),
+      ).rejects.toBe(inUse);
+      await expect(
+        service.update({
+          revision: 0,
+          changes: [
+            { key: 'feature.firewall', enabled: false },
+            { key: 'feature.egress-gateways', enabled: false },
+          ],
+        }),
+      ).rejects.toBe(inUse);
+      expect(store.updateSettings).not.toHaveBeenCalled();
+      expect(service.isEnabled('feature.egress-gateways')).toBe(true);
+      expect(service.isEnabled('feature.firewall')).toBe(true);
+    });
+
+    it('asks blockers only when one of their features is turned off', async () => {
+      const store = new SettingsStoreStub(settings());
+      const service = new FeatureFlagsService(store as never, config as never);
+      await service.onModuleInit();
+      const assertCanDisable = jest.fn(() => Promise.resolve());
+      service.registerDisableBlocker({
+        features: ['feature.egress-gateways', 'feature.firewall'],
+        assertCanDisable,
+      });
+
+      await service.update({
+        revision: 0,
+        changes: [
+          { key: 'feature.ocr', enabled: false },
+          { key: 'feature.firewall', enabled: true },
+        ],
+      });
+      expect(assertCanDisable).not.toHaveBeenCalled();
+
+      const updated = await service.update({
+        revision: 1,
+        changes: [
+          { key: 'feature.firewall', enabled: false },
+          { key: 'feature.egress-gateways', enabled: false },
+        ],
+      });
+      expect(updated.revision).toBe(2);
+      expect(assertCanDisable).toHaveBeenCalledTimes(1);
+    });
+
+    it('holds stable flags across a blocker check and the write, so a guarded change cannot slip between them', async () => {
+      const store = new SettingsStoreStub(settings());
+      const service = new FeatureFlagsService(store as never, config as never);
+      await service.onModuleInit();
+      const routed: string[] = [];
+      let releaseBlocker!: () => void;
+      const blockerStarted = new Promise<void>((started) => {
+        service.registerDisableBlocker({
+          features: ['feature.egress-gateways'],
+          assertCanDisable: () =>
+            new Promise<void>((resolve) => {
+              releaseBlocker = resolve;
+              started();
+            }),
+        });
+      });
+
+      const disabling = service.update({
+        revision: 0,
+        changes: [{ key: 'feature.egress-gateways', enabled: false }],
+      });
+      await blockerStarted;
+      // A route assignment that saw the feature on waits for the flag write.
+      const assigning = service.runWithStableFlags(async () => {
+        service.assertEnabled('feature.egress-gateways');
+        routed.push('device');
+      });
+      releaseBlocker();
+
+      await expect(disabling).resolves.toMatchObject({ revision: 1 });
+      await expect(assigning).rejects.toBeInstanceOf(FeatureDisabledException);
+      expect(routed).toEqual([]);
+    });
+
+    it('stops asking a blocker once it is unregistered', async () => {
+      const store = new SettingsStoreStub(settings());
+      const service = new FeatureFlagsService(store as never, config as never);
+      await service.onModuleInit();
+      const unregister = service.registerDisableBlocker({
+        features: ['feature.egress-gateways'],
+        assertCanDisable: () => Promise.reject(inUse),
+      });
+      unregister();
+
+      await expect(
+        service.update({
+          revision: 0,
+          changes: [{ key: 'feature.egress-gateways', enabled: false }],
+        }),
+      ).resolves.toMatchObject({ revision: 1 });
+    });
   });
 });

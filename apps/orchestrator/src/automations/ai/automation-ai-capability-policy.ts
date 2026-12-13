@@ -153,6 +153,19 @@ const routingHints: Record<
     terms: ['reset', 'restore'],
     context: networkTerms,
   },
+  'container.network.setEgressGateway': {
+    terms: [
+      'gateway',
+      'egress',
+      'vpn',
+      'country',
+      'exit',
+      'route',
+      'direct',
+      'location',
+    ],
+    context: [...networkTerms, 'gateway', 'egress', 'vpn', 'country', 'exit'],
+  },
 };
 
 export const routeCapabilities = ({

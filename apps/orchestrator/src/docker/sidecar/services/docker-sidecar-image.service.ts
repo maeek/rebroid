@@ -19,7 +19,10 @@ export class DockerSidecarImageService {
     this.logger.log(
       `Building missing display sidecar image ${image} from ${buildContextPath}.`,
     );
-    const context = await this.buildContext.createTar(buildContextPath);
+    const context = await this.buildContext.createTar(
+      buildContextPath,
+      'Display sidecar',
+    );
     await this.images.buildImage({
       context,
       targetImage: image,

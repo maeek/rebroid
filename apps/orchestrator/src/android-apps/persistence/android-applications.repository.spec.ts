@@ -1,5 +1,5 @@
 import { DataSource, type Repository } from 'typeorm';
-import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
+import { orchestratorMigrations } from '../../database/migrations';
 import { AndroidApplication } from '../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,
@@ -38,6 +38,7 @@ describe('AndroidApplicationsRepository capability ports', () => {
         networkPolicyEnabled: true,
         networkPolicyAllowCidrs: '["10.0.0.0/8"]',
         networkPolicyRevision: 2,
+        egressGatewayId: null,
         name: 'must not leak',
       },
     ]);
@@ -53,6 +54,7 @@ describe('AndroidApplicationsRepository capability ports', () => {
         networkPolicyEnabled: true,
         networkPolicyAllowCidrs: '["10.0.0.0/8"]',
         networkPolicyRevision: 2,
+        egressGatewayId: null,
       },
     ]);
   });
@@ -81,7 +83,7 @@ describe('Android application runtime observations', () => {
       type: 'better-sqlite3',
       database: ':memory:',
       entities: [AndroidApplication],
-      migrations: [InitializeSqliteSchema1800000009000],
+      migrations: orchestratorMigrations,
       migrationsRun: true,
     }).initialize();
     apps = database.getRepository(AndroidApplication);
@@ -144,9 +146,12 @@ describe('Android application runtime observations', () => {
             .map((id) => [id, 'Warehouse scanner'] as const),
         ),
     );
-    const queries = new AndroidAppsQueryService(repository, status, {
-      displayLabels,
-    });
+    const queries = new AndroidAppsQueryService(
+      repository,
+      status,
+      { displayLabels },
+      { describeGateways: async () => new Map() } as never,
+    );
     const gallery = await queries.listGallery({ ownerUserId: 'owner' });
     expect(gallery).toHaveLength(5);
     expect(displayLabels).toHaveBeenCalledWith(['owned-upload']);
@@ -270,6 +275,7 @@ describe('Android application runtime observations', () => {
       repository,
       new AndroidAppsStatusService(),
       { displayLabels: async () => new Map<string, string>() },
+      { describeGateways: async () => new Map() } as never,
     );
     const result = await query.listSummaries({
       ownerUserId: 'owner',
@@ -319,11 +325,32 @@ describe('Android application runtime observations', () => {
         networkPolicyAllowCidrs: '[]',
         networkPolicyAllowInternet: false,
         networkPolicyRevision: 0,
+        egressGatewayId: null,
       },
     ]);
 
     await apps.update(app.id, { containerId: null });
     expect(await repository.findRestrictedRuntimePolicyTargets()).toEqual([]);
+  });
+
+  it('includes unrestricted containers routed through an egress gateway', async () => {
+    const app = await makeApp();
+    await database.query(
+      `INSERT INTO egress_gateways (id, name, containerName, egressNetworkName, routeTableSlot)
+       VALUES ('gateway-nl', 'Netherlands', 'gluetun', 'rebroid-egress-nl', 0)`,
+    );
+    await apps.update(app.id, {
+      networkPolicyEnabled: false,
+      egressGatewayId: 'gateway-nl',
+    });
+
+    expect(await repository.findRestrictedRuntimePolicyTargets()).toEqual([
+      expect.objectContaining({
+        id: app.id,
+        networkPolicyEnabled: false,
+        egressGatewayId: 'gateway-nl',
+      }),
+    ]);
   });
 
   it('increments the revision with policy settings and preserves it on unrelated saves', async () => {
@@ -391,6 +418,97 @@ describe('Android application runtime observations', () => {
       status: AndroidApplicationStatus.Running,
       lastStartedAt,
     });
+  });
+
+  it('stores a route change as a new policy revision, but not while the device starts', async () => {
+    const app = await makeApp();
+    await database.query(
+      `INSERT INTO egress_gateways (id, name, containerName, egressNetworkName, routeTableSlot)
+       VALUES ('gateway-nl', 'Netherlands', 'gluetun', 'rebroid-egress-nl', 0)`,
+    );
+
+    await expect(
+      repository.updateEgressRoute(app.id, 'gateway-nl'),
+    ).resolves.toMatchObject({ affected: 1 });
+    await expect(apps.findOneByOrFail({ id: app.id })).resolves.toMatchObject({
+      egressGatewayId: 'gateway-nl',
+      networkPolicyRevision: app.networkPolicyRevision + 1,
+    });
+    await expect(
+      repository.findRunningIdsByEgressGateway('gateway-nl'),
+    ).resolves.toEqual([app.id]);
+
+    await apps.update(app.id, {
+      status: AndroidApplicationStatus.Provisioning,
+    });
+    await expect(
+      repository.updateEgressRoute(app.id, null),
+    ).resolves.toMatchObject({ affected: 0 });
+    await expect(
+      repository.findRunningIdsByEgressGateway('gateway-nl'),
+    ).resolves.toEqual([]);
+  });
+
+  it('lists and counts the devices routed through egress gateways by name', async () => {
+    await database.query(
+      `INSERT INTO egress_gateways (id, name, containerName, egressNetworkName, routeTableSlot)
+       VALUES ('nl', 'Netherlands', 'gluetun', 'rebroid-egress-nl', 0),
+              ('se', 'Sweden', 'wireguard', 'rebroid-egress-se', 1)`,
+    );
+    const [shopping, banking, mail] = await apps.save(
+      [
+        ['Shopping', 'nl'],
+        ['Banking', 'nl'],
+        ['Mail', null],
+        ['Maps', 'se'],
+      ].map(([name, egressGatewayId], index) =>
+        apps.create({
+          name: name!,
+          containerImage: 'fixture',
+          containerName: `routed-${index}`,
+          networkName: `routed-${index}`,
+          volumeName: `routed-${index}`,
+          networkPolicyAllowCidrs: '[]',
+          egressGatewayId,
+        }),
+      ),
+    );
+
+    await expect(repository.listEgressRouted('nl')).resolves.toEqual([
+      { id: banking.id, name: 'Banking' },
+      { id: shopping.id, name: 'Shopping' },
+    ]);
+    await expect(repository.listEgressRouted()).resolves.toEqual([
+      { id: banking.id, name: 'Banking' },
+      expect.objectContaining({ name: 'Maps' }),
+      { id: shopping.id, name: 'Shopping' },
+    ]);
+    await expect(repository.countEgressRouted()).resolves.toEqual(
+      new Map([
+        ['nl', 2],
+        ['se', 1],
+      ]),
+    );
+    await expect(
+      repository.findDeviceNames([mail.id, 'removed']),
+    ).resolves.toEqual([{ id: mail.id, name: 'Mail' }]);
+  });
+
+  it('discards a viewer policy result for a changed egress route', async () => {
+    const app = await makeApp();
+    await database.query(
+      `INSERT INTO egress_gateways (id, name, containerName, egressNetworkName, routeTableSlot)
+       VALUES ('gateway-nl', 'Netherlands', 'gluetun', 'rebroid-egress-nl', 0)`,
+    );
+    await apps.update(app.id, { egressGatewayId: 'gateway-nl' });
+
+    await expect(
+      repository.updateViewerNetworkPolicyState(app, {
+        networkPolicyStatus: 'applied',
+        networkPolicyMessage: 'Applied',
+        networkPolicyAppliedAt: new Date(),
+      }),
+    ).resolves.toMatchObject({ affected: 0 });
   });
 
   it('discards a viewer policy result for replaced policy settings or runtime', async () => {

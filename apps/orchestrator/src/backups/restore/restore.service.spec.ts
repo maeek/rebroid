@@ -362,6 +362,7 @@ describe('RestoreService', () => {
         skippedDevices: [],
         imagesToRebuild: [],
         reattachDevices: [],
+        egressRoutes: [],
         untrackedVolumes: [],
       },
     } satisfies RestoreResult;
@@ -375,5 +376,27 @@ describe('RestoreService', () => {
 
     expect(dismissed).toEqual({ ...result, dismissedAt: expect.any(String) });
     await expect(service.result()).resolves.toEqual(dismissed);
+  });
+
+  it('reads a result written before egress routes were reported as having none', async () => {
+    const { service } = setup();
+    await writeFile(
+      join(backupsDir, 'restore-result.json'),
+      JSON.stringify({
+        id: 'restore-1',
+        status: 'succeeded',
+        warnings: {
+          apiTokens: 0,
+          skippedDevices: [],
+          imagesToRebuild: [],
+          reattachDevices: [],
+          untrackedVolumes: [],
+        },
+      }),
+    );
+
+    await expect(service.result()).resolves.toMatchObject({
+      warnings: { egressRoutes: [] },
+    });
   });
 });

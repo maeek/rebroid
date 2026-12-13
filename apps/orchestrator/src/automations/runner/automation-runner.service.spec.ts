@@ -43,8 +43,14 @@ const createService = (
     workflows?: object;
     features?: object;
     admission?: InstanceAdmissionService;
+    egressRoutes?: object;
   } = {},
 ) => {
+  const egressRoutes = {
+    restoreRun: jest.fn().mockResolvedValue(true),
+    restorePending: jest.fn().mockResolvedValue(true),
+    ...overrides.egressRoutes,
+  };
   const runs = {
     listAllActive: jest.fn().mockResolvedValue([]),
     ...overrides.runs,
@@ -69,6 +75,7 @@ const createService = (
     events,
     ephemeral,
     execution,
+    egressRoutes,
     service: new AutomationRunnerService(
       runs,
       events,
@@ -79,6 +86,7 @@ const createService = (
       (overrides.commands ?? {}) as never,
       (overrides.workflows ?? {}) as never,
       overrides.admission ?? new InstanceAdmissionService(),
+      egressRoutes as never,
       overrides.devices as never,
     ),
   };
@@ -773,6 +781,82 @@ describe('AutomationRunnerService', () => {
     );
     await new Promise<void>((resolve) => setImmediate(resolve));
     expect(execution.execute).toHaveBeenCalled();
+  });
+
+  it('restores egress routes after admitted work settles and before the cancellation is written', async () => {
+    const automation = {
+      ...run,
+      definitionJson: JSON.stringify({ spec: { steps: [] } }),
+    } as never;
+    const queued = { ...run, status: AutomationRunStatus.Queued };
+    const order: string[] = [];
+    const switchEntered = deferred();
+    const switchResponse = deferred();
+    const execute = jest.fn(
+      async (
+        input: Parameters<AutomationRunExecutionService['execute']>[0],
+      ) => {
+        await input.admitTargetWork(async () => {
+          switchEntered.resolve();
+          await switchResponse.promise;
+          order.push('switch settled');
+        });
+      },
+    );
+    const { service } = createService({
+      runs: { findMetadataByOwnerAndId: jest.fn(() => queued) },
+      events: {
+        enqueueRun: jest.fn(() => queued),
+        transitionRun: jest.fn(async () => {
+          order.push('canceled');
+          return { ...queued, status: AutomationRunStatus.Canceled };
+        }),
+      },
+      execution: { execute },
+      egressRoutes: {
+        restoreRun: jest.fn(async () => {
+          order.push('restore');
+          return true;
+        }),
+      },
+    });
+    await service.enqueue(automation, AutomationRunTrigger.Manual, {
+      targetDeviceId: queued.targetDeviceId,
+    });
+    await switchEntered.promise;
+
+    const cancellation = service.cancel(queued.ownerUserId, queued.id);
+    switchResponse.resolve();
+    await cancellation;
+
+    expect(order).toEqual(['switch settled', 'restore', 'canceled']);
+  });
+
+  it('restores egress routes of interrupted runs before terminalizing them, then pending ones', async () => {
+    const order: string[] = [];
+    const { service } = createService({
+      runs: { listAllActive: jest.fn().mockResolvedValue([run]) },
+      events: {
+        transitionRun: jest.fn(async () => {
+          order.push('failed');
+          return { ...run, status: AutomationRunStatus.Failed };
+        }),
+      },
+      egressRoutes: {
+        restoreRun: jest.fn(async (id: string) => {
+          order.push(`restore ${id}`);
+          return true;
+        }),
+        restorePending: jest.fn(async () => {
+          order.push('restore pending');
+          return true;
+        }),
+      },
+    });
+
+    await service.onApplicationBootstrap();
+
+    expect(order).toEqual([`restore ${run.id}`, 'failed', 'restore pending']);
   });
 
   it('terminalizes active runs during startup recovery', async () => {

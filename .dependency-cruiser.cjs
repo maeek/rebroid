@@ -25,6 +25,7 @@ const orchestratorDomains = [
   "container-images",
   "docker",
   "docker-maintenance",
+  "egress-gateways",
   "health",
   "metrics",
   "network-policy",

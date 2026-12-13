@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { requiresFirewallPolicy } from '../../../network-policy/contracts/firewall-policy-requirement';
 import {
   ConflictException,
   Inject,
@@ -101,7 +102,7 @@ export class AndroidAppsPowerService {
         ),
       );
     }
-    if (app.networkPolicyEnabled) {
+    if (requiresFirewallPolicy(app)) {
       this.features.assertEnabled('feature.firewall');
     }
 
@@ -178,7 +179,7 @@ export class AndroidAppsPowerService {
         ),
       );
     }
-    if (app.networkPolicyEnabled) {
+    if (requiresFirewallPolicy(app)) {
       this.features.assertEnabled('feature.firewall');
     }
 

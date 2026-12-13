@@ -69,6 +69,13 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
       hostConfig.CpuShares = Math.max(2, Math.trunc(spec.cpuLimitCpus * 1024));
     }
 
+    if (spec.disableIpv6) {
+      hostConfig.Sysctls = {
+        'net.ipv6.conf.all.disable_ipv6': '1',
+        'net.ipv6.conf.default.disable_ipv6': '1',
+      };
+    }
+
     if (spec.securityOptions?.length) {
       hostConfig.SecurityOpt = spec.securityOptions;
     }
@@ -136,7 +143,9 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
           HostConfig: hostConfig,
           NetworkingConfig: {
             EndpointsConfig: {
-              [spec.networkName]: {},
+              [spec.networkName]: spec.networkIpv4
+                ? { IPAMConfig: { IPv4Address: spec.networkIpv4 } }
+                : {},
             },
           },
         }),
@@ -172,7 +181,10 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
           (inspect.HostConfig.Devices ?? []) as DockerDeviceMapping[],
           parseDockerDeviceMappings(spec.devices),
           parseDockerDeviceMappings(spec.optionalDevices),
-        )
+        ) ||
+        (spec.networkIpv4 &&
+          inspect.NetworkSettings?.Networks?.[spec.networkName]?.IPAMConfig
+            ?.IPv4Address !== spec.networkIpv4)
       ) {
         throw new RequestRejectedError(
           'conflict',

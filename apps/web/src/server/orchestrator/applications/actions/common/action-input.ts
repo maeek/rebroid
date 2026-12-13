@@ -48,7 +48,11 @@ export const createApplicationInput = z.strictObject({
   cpuLimitCpus: cpuLimitCpus.optional(),
   containerArgs: containerArgs.optional(),
   uploadedApkId: actionId.optional(),
-  ...networkPolicyInput.shape
+  ...networkPolicyInput.shape,
+  egressGatewayId: actionId
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .nullable()
+    .optional()
 }) satisfies z.ZodType<CreateApplicationActionInput>
 
 export const switchProfileInput = z

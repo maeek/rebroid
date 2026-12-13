@@ -8,6 +8,7 @@ import { AndroidApplication } from '../android-application.entity';
 import { AndroidAppsLifecycleService } from '../lifecycle/services/android-apps-lifecycle.service';
 import { StartAndroidApplicationDto } from '../lifecycle/dto/start-android-application.dto';
 import { AndroidAppsNetworkPolicyService } from '../network/services/android-apps-network-policy.service';
+import { AndroidAppsEgressRouteService } from '../network/services/android-apps-egress-route.service';
 import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
 import { AndroidAppsRuntimeStateReconciler } from '../common/services/android-apps-runtime-state-reconciler.service';
 import { AndroidAppsDisplaySidecarService } from '../viewer/services/android-apps-display-sidecar.service';
@@ -16,6 +17,8 @@ import type {
   AndroidAppsAutomationPort,
   AndroidAutomationAdapters,
   AndroidAutomationApplication,
+  AndroidAutomationEgressRoute,
+  AndroidAutomationEgressRouteChange,
   AndroidAutomationTarget,
 } from '../contracts/android-apps-automation.port';
 import { AndroidAppsRuntimeOperationGate } from '../common/services/android-apps-runtime-operation-gate.service';
@@ -31,6 +34,7 @@ export class AndroidAppsFacadeService implements AndroidAppsAutomationPort {
     private readonly display: AndroidAppsDisplaySidecarService,
     private readonly adb: AndroidAppsSidecarAdbService,
     private readonly runtimeOperations: AndroidAppsRuntimeOperationGate,
+    private readonly egressRoutes: AndroidAppsEgressRouteService,
     @Optional()
     private readonly externalAutomation?: ExternalAutomationDeviceService,
   ) {}
@@ -84,6 +88,19 @@ export class AndroidAppsFacadeService implements AndroidAppsAutomationPort {
       },
       () => controller.abort(),
     );
+  }
+
+  async setEgressRoute(
+    id: string,
+    gatewayId: string | null,
+    change: AndroidAutomationEgressRouteChange = {},
+  ): Promise<AndroidAutomationEgressRoute> {
+    const app = await this.egressRoutes.setEgressRoute(id, gatewayId, change);
+    return {
+      egressGatewayId: app.egressGatewayId,
+      networkPolicyStatus: app.networkPolicyStatus,
+      networkPolicyMessage: app.networkPolicyMessage,
+    };
   }
 
   automationAdapters(

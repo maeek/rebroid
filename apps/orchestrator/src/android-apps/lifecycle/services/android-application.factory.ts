@@ -70,6 +70,8 @@ export class AndroidApplicationFactory {
         dto.networkPolicyAllowCidrs ?? [],
       ),
       networkPolicyAllowInternet: dto.networkPolicyAllowInternet ?? false,
+      egressGatewayId: dto.egressGatewayId ?? null,
+      networkIp: null,
       networkPolicyStatus: null,
       networkPolicyMessage: null,
       networkPolicyAppliedAt: null,

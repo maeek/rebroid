@@ -1,0 +1,404 @@
+import {
+  EGRESS_ROUTE_TABLE_MAX,
+  EGRESS_ROUTE_TABLE_MIN,
+  EGRESS_RULE_PRIORITY_GATEWAY,
+  EGRESS_RULE_PRIORITY_MAIN,
+  EGRESS_RULE_PRIORITY_MAX,
+  EGRESS_RULE_PRIORITY_MIN,
+  EGRESS_UNREACHABLE_METRIC,
+  type FirewallPolicy,
+  type FirewallPolicyEgress,
+} from "@rebroid/core/firewall/policy";
+import type { FirewallCommandRunner } from "./firewall";
+
+export type RoutedPolicy = FirewallPolicy & { egress: FirewallPolicyEgress };
+
+/** Whether devices can be routed through egress gateways on this host, reported by `/v1/health`. */
+export interface EgressRoutingSupport {
+  supported: boolean;
+  /** Why not, for the Egress gateways page; null when supported. */
+  reason: string | null;
+}
+
+const egressRoutingSupported: EgressRoutingSupport = {
+  supported: true,
+  reason: null,
+};
+
+export const routedPolicies = (policies: Iterable<FirewallPolicy>) =>
+  [...policies].filter((policy): policy is RoutedPolicy =>
+    Boolean(policy.egress),
+  );
+
+interface ListedRule {
+  priority?: number;
+  src?: string;
+  srclen?: number;
+  iif?: string;
+  oif?: string;
+  fwmark?: string;
+  table?: string;
+  suppress_prefixlen?: number;
+  [key: string]: unknown;
+}
+
+interface ListedRoute {
+  type?: string;
+  dst?: string;
+  gateway?: string;
+  dev?: string;
+  metric?: number;
+  table?: string;
+}
+
+/** Rule selectors this agent never sets; a rule with any of them is not one it installed. */
+const FOREIGN_RULE_SELECTORS = [
+  "not",
+  "dst",
+  "fwmark",
+  "oif",
+  "tos",
+  "dsfield",
+  "l3mdev",
+  "uid_start",
+  "ipproto",
+  "sport",
+  "dport",
+  "suppress_ifgroup",
+];
+
+const ruleKey = (rule: {
+  priority: number;
+  src: string;
+  iif: string;
+  table: string;
+  suppress?: number;
+}) =>
+  [rule.priority, rule.src, rule.iif, rule.table, rule.suppress ?? ""].join(
+    "|",
+  );
+
+const listedRuleKey = (rule: ListedRule) => {
+  if (
+    rule.priority === undefined ||
+    rule.src === undefined ||
+    rule.iif === undefined ||
+    rule.table === undefined ||
+    (rule.srclen !== undefined && rule.srclen !== 32) ||
+    FOREIGN_RULE_SELECTORS.some((selector) => selector in rule)
+  ) {
+    return null;
+  }
+  return ruleKey({
+    priority: rule.priority,
+    src: rule.src,
+    iif: rule.iif,
+    table: rule.table,
+    suppress: rule.suppress_prefixlen,
+  });
+};
+
+const routeKey = (route: ListedRoute) =>
+  [
+    route.type ?? "unicast",
+    route.dst,
+    route.type && route.type !== "unicast"
+      ? ""
+      : `${route.gateway ?? ""}@${route.dev ?? ""}`,
+    route.metric ?? 0,
+  ].join("|");
+
+const isOwnedRule = ({ priority }: ListedRule) =>
+  priority !== undefined &&
+  priority >= EGRESS_RULE_PRIORITY_MIN &&
+  priority <= EGRESS_RULE_PRIORITY_MAX;
+
+const ownedTable = (table: string | undefined) => {
+  if (!table || !/^\d+$/.test(table)) return null;
+  const id = Number(table);
+  return id >= EGRESS_ROUTE_TABLE_MIN && id <= EGRESS_ROUTE_TABLE_MAX
+    ? id
+    : null;
+};
+
+interface DesiredTable {
+  /** Keys of the routes the table holds, as `routeKey` lists them. */
+  routes: Set<string>;
+  /** `ip -batch` lines that install them. */
+  commands: string[];
+}
+
+interface DesiredRouting {
+  rules: Map<string, string>;
+  tables: Map<number, DesiredTable>;
+  /** Egress bridges that don't exist on the host, whose tables only answer unreachable. */
+  missingBridges: Set<string>;
+}
+
+const unreachableRoute = (table: number) => ({
+  key: routeKey({
+    type: "unreachable",
+    dst: "default",
+    metric: EGRESS_UNREACHABLE_METRIC,
+  }),
+  command: `route replace unreachable default metric ${EGRESS_UNREACHABLE_METRIC} table ${table}`,
+});
+
+/**
+ * A gateway's table holds a default route via the gateway and a higher-metric unreachable default.
+ * While the egress bridge is missing (the engine is re-creating the network, or the gateway is
+ * gone), the route via the gateway can't exist, so only the unreachable default is installed.
+ */
+const desiredTable = (
+  { gatewayIp, egressBridge, table }: FirewallPolicyEgress,
+  bridgePresent: boolean,
+): DesiredTable => {
+  const unreachable = unreachableRoute(table);
+  if (!bridgePresent) {
+    return {
+      routes: new Set([unreachable.key]),
+      commands: [unreachable.command],
+    };
+  }
+  return {
+    routes: new Set([
+      routeKey({ dst: "default", gateway: gatewayIp, dev: egressBridge }),
+      unreachable.key,
+    ]),
+    commands: [
+      `route replace default via ${gatewayIp} dev ${egressBridge} table ${table}`,
+      unreachable.command,
+    ],
+  };
+};
+
+const desiredRouting = (
+  policies: Iterable<FirewallPolicy>,
+  links: ReadonlySet<string>,
+) => {
+  const desired: DesiredRouting = {
+    rules: new Map(),
+    tables: new Map(),
+    missingBridges: new Set(),
+  };
+  for (const { containerIp, egress } of routedPolicies(policies)) {
+    const selector = `from ${containerIp} iif ${egress.sourceBridge}`;
+    const rule = {
+      src: containerIp,
+      iif: egress.sourceBridge,
+    };
+    desired.rules.set(
+      ruleKey({
+        ...rule,
+        priority: EGRESS_RULE_PRIORITY_MAIN,
+        table: "main",
+        suppress: 0,
+      }),
+      `rule add ${selector} priority ${EGRESS_RULE_PRIORITY_MAIN} lookup main suppress_prefixlength 0`,
+    );
+    desired.rules.set(
+      ruleKey({
+        ...rule,
+        priority: EGRESS_RULE_PRIORITY_GATEWAY,
+        table: String(egress.table),
+      }),
+      `rule add ${selector} priority ${EGRESS_RULE_PRIORITY_GATEWAY} lookup ${egress.table}`,
+    );
+    const bridgePresent = links.has(egress.egressBridge);
+    if (!bridgePresent) desired.missingBridges.add(egress.egressBridge);
+    desired.tables.set(egress.table, desiredTable(egress, bridgePresent));
+  }
+  return desired;
+};
+
+const deleteRuleCommand = (rule: ListedRule) =>
+  [
+    `rule del priority ${rule.priority}`,
+    rule.src === undefined
+      ? ""
+      : ` from ${rule.src}${rule.srclen === undefined ? "" : `/${rule.srclen}`}`,
+    rule.iif === undefined ? "" : ` iif ${rule.iif}`,
+    rule.oif === undefined ? "" : ` oif ${rule.oif}`,
+    rule.fwmark === undefined ? "" : ` fwmark ${rule.fwmark}`,
+    rule.table === undefined ? "" : ` lookup ${rule.table}`,
+  ].join("");
+
+const deleteRouteCommand = (route: ListedRoute, table: number) =>
+  [
+    "route del",
+    route.type && route.type !== "unicast" ? ` ${route.type}` : "",
+    ` ${route.dst}`,
+    route.gateway === undefined ? "" : ` via ${route.gateway}`,
+    route.dev === undefined ? "" : ` dev ${route.dev}`,
+    route.metric === undefined ? "" : ` metric ${route.metric}`,
+    ` table ${table}`,
+  ].join("");
+
+const sameKeys = <T>(left: ReadonlySet<T>, right: ReadonlySet<T>) =>
+  left.size === right.size && [...left].every((key) => right.has(key));
+
+const parseJsonArray = <T>(output: string, what: string): T[] => {
+  const parsed: unknown = JSON.parse(output || "[]");
+  if (!Array.isArray(parsed)) throw new Error(`Could not read the ${what}.`);
+  return parsed.filter(
+    (entry): entry is T => typeof entry === "object" && entry !== null,
+  );
+};
+
+/**
+ * Host policy routing for routed devices (iproute2). Two rules per device match its IP and its
+ * per-app bridge: the main table without its default route, then the gateway's table, which holds
+ * a default route via the gateway and a higher-metric unreachable default. The agent owns rule
+ * priorities and table IDs in fixed ranges and removes anything there it did not install.
+ *
+ * Callers commit the forwarding drop rules between `removeStale` and `install`, so every partial
+ * state fails closed: routes go in after the drop rules and come out before them.
+ */
+export class EgressRouting {
+  constructor(private readonly runner: FirewallCommandRunner) {}
+
+  /** Removes owned rules and routes that the policies do not need. */
+  removeStale(policies: Iterable<FirewallPolicy>) {
+    const host = this.read(policies);
+    if (!host) return;
+    const { desired } = host;
+    const commands = host.rules
+      .filter(
+        (rule) =>
+          isOwnedRule(rule) && !desired.rules.has(listedRuleKey(rule) ?? ""),
+      )
+      .map(deleteRuleCommand);
+    const flushed = new Set<number>();
+    for (const route of host.routes) {
+      const table = ownedTable(route.table);
+      if (table === null || flushed.has(table)) continue;
+      const wanted = desired.tables.get(table);
+      if (!wanted) {
+        flushed.add(table);
+        commands.push(`route flush table ${table}`);
+      } else if (!wanted.routes.has(routeKey(route))) {
+        commands.push(deleteRouteCommand(route, table));
+      }
+    }
+    this.batch(commands);
+  }
+
+  /**
+   * Adds the routes and rules the policies need. Reverse-path filtering needs no change, even in
+   * strict mode: the kernel checks a reply arriving on the egress bridge with the forward route's
+   * input interface, which matches the device's gateway rule.
+   */
+  install(policies: Iterable<FirewallPolicy>) {
+    const host = this.read(policies);
+    if (!host?.desired.rules.size) return;
+    const { desired } = host;
+    for (const bridge of desired.missingBridges) {
+      console.warn(
+        `[firewall-agent] Egress bridge ${bridge} is missing. Devices routed through it have no internet until its network is back.`,
+      );
+    }
+    const installed = new Set(
+      host.rules.map(listedRuleKey).filter((key) => key !== null),
+    );
+    // Routes first: a rule pointing at an empty table would fall through to the main default.
+    const commands = [...desired.tables.values()].flatMap(
+      (table) => table.commands,
+    );
+    for (const [key, command] of desired.rules) {
+      if (!installed.has(key)) commands.push(command);
+    }
+    this.batch(commands);
+  }
+
+  /** Policy routing needs iproute2; busybox `ip` has no JSON output, batches or large table IDs. */
+  support(): EgressRoutingSupport {
+    return this.runner.run("ip", ["-j", "-4", "rule", "show"], {
+      ignoreFailure: true,
+    }).ok
+      ? egressRoutingSupported
+      : {
+          supported: false,
+          reason:
+            "The firewall agent can't manage policy routing (iproute2 is missing).",
+        };
+  }
+
+  /**
+   * Whether the host's owned rules and routes are exactly what the policies need. Other tools
+   * (systemd-networkd, NetworkManager, an engine restart) can remove rules they didn't create.
+   */
+  inPlace(policies: Iterable<FirewallPolicy>) {
+    const host = this.read(policies);
+    if (!host) return true;
+    const { desired } = host;
+    const rules = new Set(
+      host.rules.filter(isOwnedRule).map((rule) => listedRuleKey(rule) ?? ""),
+    );
+    if (!sameKeys(rules, new Set(desired.rules.keys()))) return false;
+    const tables = new Map<number, Set<string>>();
+    for (const route of host.routes) {
+      const table = ownedTable(route.table);
+      if (table === null) continue;
+      const routes = tables.get(table) ?? new Set();
+      routes.add(routeKey(route));
+      tables.set(table, routes);
+    }
+    if (!sameKeys(new Set(tables.keys()), new Set(desired.tables.keys()))) {
+      return false;
+    }
+    return [...tables].every(([table, routes]) =>
+      sameKeys(routes, desired.tables.get(table)?.routes ?? new Set()),
+    );
+  }
+
+  /**
+   * Reads the host's rules and routes and what the policies need on this host. Returns null when
+   * no policy is routed and iproute2 can't list them: nothing of ours can be installed then.
+   */
+  private read(policies: Iterable<FirewallPolicy>) {
+    const routed = routedPolicies(policies);
+    const required = routed.length > 0;
+    const rules = this.list<ListedRule>(
+      ["-4", "rule", "show"],
+      "policy routing rules",
+      required,
+    );
+    const routes =
+      rules &&
+      this.list<ListedRoute>(
+        ["-4", "route", "show", "table", "all"],
+        "routing tables",
+        required,
+      );
+    if (!rules || !routes) return null;
+    const links = required
+      ? this.list<{ ifname?: unknown }>(["link", "show"], "interfaces", true)
+      : [];
+    return {
+      rules,
+      routes,
+      desired: desiredRouting(
+        routed,
+        new Set(
+          (links ?? [])
+            .map(({ ifname }) => ifname)
+            .filter((name): name is string => typeof name === "string"),
+        ),
+      ),
+    };
+  }
+
+  private list<T>(args: string[], what: string, required: boolean) {
+    const result = this.runner.run("ip", ["-j", ...args], {
+      ignoreFailure: !required,
+    });
+    return result.ok ? parseJsonArray<T>(result.output, what) : null;
+  }
+
+  private batch(commands: string[]) {
+    if (!commands.length) return;
+    this.runner.run("ip", ["-batch", "-"], {
+      input: `${commands.join("\n")}\n`,
+    });
+  }
+}

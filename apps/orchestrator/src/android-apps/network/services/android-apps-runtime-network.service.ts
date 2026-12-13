@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { setTimeout as delay } from 'node:timers/promises';
 import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
 import { AppliedNetworkPolicy } from '../../../network-policy/types/network-policy.types';
+import { requiresFirewallPolicy } from '../../../network-policy/contracts/firewall-policy-requirement';
 import { getErrorMessage } from '../../../common/error-message';
 import {
   DEVICE_RUNTIME_LIFECYCLE,
@@ -100,7 +101,7 @@ export class AndroidAppsRuntimeNetworkService {
 
     if (
       options.failClosed &&
-      app.networkPolicyEnabled &&
+      requiresFirewallPolicy(app) &&
       result.status !== 'applied'
     ) {
       throw new Error(`Outbound policy enforcement failed: ${result.message}`);
@@ -125,7 +126,19 @@ export class AndroidAppsRuntimeNetworkService {
     }
   }
 
-  /** Block forwarding until the container has an address and its policy is active. */
+  /**
+   * The fixed IPv4 address for the device's runtime container on its pinned
+   * network; null for a network created before subnets were pinned.
+   */
+  deviceFixedIp(app: AndroidApplication) {
+    return this.networks.getDeviceFixedIp(app.id, app.networkName);
+  }
+
+  /**
+   * Block forwarding until the container has an address and its policy is
+   * active. A routed device with a fixed IP gets its full policy before it
+   * starts instead.
+   */
   async startWithPolicy(
     app: AndroidApplication,
     start: () => Promise<void>,
@@ -135,10 +148,10 @@ export class AndroidAppsRuntimeNetworkService {
       retryAttempts?: number;
     } = {},
   ) {
-    let guard: string | undefined;
+    let guard: string | null = null;
     try {
-      if (app.networkPolicyEnabled) {
-        guard = await this.networkPolicy.guardStartup(app);
+      if (requiresFirewallPolicy(app)) {
+        ({ token: guard } = await this.networkPolicy.guardStartup(app));
       }
       await start();
       const result = await this.reconcilePolicy(app, {
@@ -146,6 +159,18 @@ export class AndroidAppsRuntimeNetworkService {
         failClosed: true,
       });
       if (guard) await this.networkPolicy.releaseStartupGuard(app.id, guard);
+      if (result.warning) {
+        // A device whose gateway is down still starts; it just has no internet.
+        await this.logs
+          .append(
+            app.id,
+            'Started without internet through the egress gateway',
+            {
+              message: result.warning,
+            },
+          )
+          .catch(() => undefined);
+      }
       return result;
     } catch (error) {
       await this.stopAfterPolicyFailure(app, error);
@@ -183,7 +208,7 @@ export class AndroidAppsRuntimeNetworkService {
         const result = await this.networkPolicy.apply(app, generation);
         // A stale write is fenced by newer agent state; repeating it cannot succeed.
         if (
-          !app.networkPolicyEnabled ||
+          !requiresFirewallPolicy(app) ||
           result.status === 'applied' ||
           result.stale ||
           attempt === maxAttempts

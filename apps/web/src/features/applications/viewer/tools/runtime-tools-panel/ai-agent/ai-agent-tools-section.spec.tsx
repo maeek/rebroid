@@ -36,6 +36,7 @@ const app: AppDefinition = {
   networkPolicyAllowInternet: false,
   networkPolicyResult: null,
   networkPolicyAppliedAt: null,
+  egressRoute: null,
   apkOriginalName: null,
   apkPackageName: null,
   apkFilePath: null,

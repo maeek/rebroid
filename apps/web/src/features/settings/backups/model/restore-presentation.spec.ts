@@ -113,6 +113,20 @@ describe('restoreResultWarnings', () => {
     ])
   })
 
+  it('says which devices stay on an egress gateway and need its container to run here', () => {
+    expect(
+      restoreResultWarnings({
+        ...result,
+        warnings: {
+          ...result.warnings,
+          egressRoutes: [{ deviceId: 'd', name: 'Signal', gatewayName: 'Netherlands', containerName: 'gluetun-nl' }]
+        }
+      })
+    ).toEqual([
+      'Signal stays on egress gateway Netherlands and has no internet until container gluetun-nl runs on this host.'
+    ])
+  })
+
   it('has nothing to say about a clean restore', () => {
     expect(restoreResultWarnings(result)).toEqual([])
   })

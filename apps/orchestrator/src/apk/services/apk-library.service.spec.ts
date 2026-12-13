@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { DataSource } from 'typeorm';
-import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
+import { orchestratorMigrations } from '../../database/migrations';
 import { ApkBlockRule } from '../entities/apk-block-rule.entity';
 import { UploadedApk } from '../entities/uploaded-apk.entity';
 import { ApkBlockRulesRepository } from '../persistence/apk-block-rules.repository';
@@ -29,7 +29,7 @@ describe('APK library', () => {
     dataSource = await new DataSource({
       type: 'better-sqlite3',
       database: ':memory:',
-      migrations: [InitializeSqliteSchema1800000009000],
+      migrations: orchestratorMigrations,
       migrationsRun: true,
       entities: [UploadedApk, ApkBlockRule],
     }).initialize();

@@ -1,7 +1,7 @@
 import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { ConflictException } from '@nestjs/common';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
-import { InitializeSqliteSchema1800000009000 } from '../../../database/migrations/1800000009000-initialize-sqlite-schema';
+import { orchestratorMigrations } from '../../../database/migrations';
 import { AndroidApplication } from '../../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,
@@ -37,7 +37,7 @@ describe('committed application changes', () => {
       type: 'better-sqlite3',
       database: ':memory:',
       entities: [AndroidApplication, AndroidAppLifecycleJob],
-      migrations: [InitializeSqliteSchema1800000009000],
+      migrations: orchestratorMigrations,
       migrationsRun: true,
     }).initialize();
     const rows = database.getRepository(AndroidApplication);
@@ -309,9 +309,12 @@ describe('committed application changes', () => {
     });
     const status = new AndroidAppsStatusService();
     const applications = new AndroidApplicationsRepository(rows);
-    const queries = new AndroidAppsQueryService(applications, status, {
-      displayLabels: async () => new Map<string, string>(),
-    });
+    const queries = new AndroidAppsQueryService(
+      applications,
+      status,
+      { displayLabels: async () => new Map<string, string>() },
+      { describeGateways: async () => new Map() } as never,
+    );
     const docker = {
       observe: jest
         .fn()
@@ -438,7 +441,7 @@ describe('open application admission', () => {
       type: 'better-sqlite3',
       database: ':memory:',
       entities: [AndroidApplication, AndroidAppLifecycleJob],
-      migrations: [InitializeSqliteSchema1800000009000],
+      migrations: orchestratorMigrations,
       migrationsRun: true,
     }).initialize();
     try {

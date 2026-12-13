@@ -61,7 +61,12 @@ const restoreWarningsSchema = z.looseObject({
   apiTokens: z.number(),
   imagesToRebuild: z.array(z.looseObject({ deviceId: z.string(), name: z.string(), image: z.string() })),
   skippedDevices: z.array(backupSkippedDeviceSchema),
-  reattachDevices: z.array(z.looseObject({ deviceId: z.string(), name: z.string() }))
+  reattachDevices: z.array(z.looseObject({ deviceId: z.string(), name: z.string() })),
+  egressRoutes: z
+    .array(
+      z.looseObject({ deviceId: z.string(), name: z.string(), gatewayName: z.string(), containerName: z.string() })
+    )
+    .optional()
 })
 
 const restorePreflightReportSchema = z.looseObject({

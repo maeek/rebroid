@@ -34,6 +34,8 @@ export interface AutomationCommandContext {
   recordOcrExchange?: AutomationOcrExchangeRecorder;
   executeCommand?: AutomationCommandExecutor;
   withTarget?: AutomationTargetExecutor;
+  /** The device agent of an AI step chose this command. */
+  aiDriven?: boolean;
 }
 
 export type AutomationTargetExecutor = <T>(

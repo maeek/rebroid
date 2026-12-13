@@ -10,6 +10,8 @@ import type {
   DockerNetworkRuntimePort,
 } from '../../contracts/docker-network-runtime.port';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
+import { createPinnedNetwork } from '../utils/create-pinned-network';
+import { pinnedFixedIp } from '../utils/pinned-subnet';
 
 @Injectable()
 export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
@@ -75,6 +77,22 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
       `Inspect container ${containerId} on network ${networkName}`,
     );
     return inspect.NetworkSettings?.Networks?.[networkName]?.IPAddress || null;
+  }
+
+  /**
+   * The device's fixed address on its app network, or null when the network
+   * predates subnet pinning or does not exist.
+   */
+  async getDeviceFixedIp(applicationId: string, networkName: string) {
+    const inspect = await this.inspectNetworkIfPresent(networkName);
+    if (!inspect) return null;
+    if (!this.isManagedAppNetwork(inspect.Labels, applicationId)) {
+      throw new Error(
+        `Docker network ${networkName} is not managed by this application.`,
+      );
+    }
+    if (inspect.EnableIPv6) return null;
+    return pinnedFixedIp(inspect.IPAM?.Config);
   }
 
   async getNetworkGateway(networkName: string) {
@@ -380,18 +398,16 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
     return network ? this.engine.docker.getNetwork(network.Id) : undefined;
   }
 
+  /**
+   * App networks are IPv4 only, with a pinned subnet whose lower half holds
+   * the device's fixed address.
+   */
   private async createNetwork(applicationId: string, networkName: string) {
-    return this.engine.mutate(
-      () =>
-        this.engine.docker.createNetwork({
-          Name: networkName,
-          Internal: false,
-          CheckDuplicate: true,
-          Labels: this.engine.labels(applicationId, 'network'),
-        }),
-      `Create network ${networkName}`,
-      { resources: [dockerResource.network(networkName)] },
-    );
+    return createPinnedNetwork(this.engine, {
+      Name: networkName,
+      Internal: false,
+      Labels: this.engine.labels(applicationId, 'network'),
+    });
   }
 
   private async ensureRoutableNetwork(

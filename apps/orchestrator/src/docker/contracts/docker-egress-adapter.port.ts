@@ -1,0 +1,68 @@
+export const DOCKER_EGRESS_ADAPTER = Symbol('DOCKER_EGRESS_ADAPTER');
+
+export interface DockerEgressAdapterRequest {
+  gatewayId: string;
+  /** The VPN container whose network namespace the adapter joins. */
+  vpnContainerId: string;
+  /** MAC of the VPN container's egress-network interface. */
+  egressMac: string;
+  /** Egress network IPv4 CIDR. */
+  egressSubnet: string;
+  /** Egress network gateway, the host bridge address. */
+  egressHostIp: string;
+  /** MACs of every Docker-managed interface of the VPN container, egress included. */
+  dockerMacs: string[];
+  checkIntervalSeconds?: number;
+  signal?: AbortSignal;
+}
+
+type DockerEgressAdapterRoute = 'tunnel' | 'docker' | 'none';
+
+/** The adapter's `/run/egress-adapter/status.json`. */
+export interface DockerEgressAdapterStatus {
+  rules: boolean;
+  route: DockerEgressAdapterRoute;
+  /** Replies to the egress network leave the tunnel side through the egress interface. */
+  replyRoute: boolean;
+  forwarding: boolean;
+  checkedAt: string;
+}
+
+export interface DockerEgressAdapterHealth {
+  containerId: string | null;
+  state: 'missing' | 'running' | 'stopped';
+  /** The image HEALTHCHECK verdict; null when the engine reports none. */
+  health: 'starting' | 'healthy' | 'unhealthy' | null;
+  /** The status file; null when the adapter is not running or it is unreadable. */
+  status: DockerEgressAdapterStatus | null;
+  /** The container whose network namespace the adapter shares. */
+  vpnContainerId: string | null;
+}
+
+export interface DockerEgressExitIp {
+  ip: string;
+  country: string | null;
+}
+
+export interface DockerEgressAdapterPort {
+  /** `<resource prefix>-egress-adapter-<gateway id short>`. */
+  adapterContainerName(gatewayId: string): string;
+  /** Builds the adapter image from its bundled source when missing or outdated. */
+  ensureImage(signal?: AbortSignal): Promise<void>;
+  /** Replaces the gateway's adapter with one in the VPN container's network namespace. */
+  runAdapter(
+    request: DockerEgressAdapterRequest,
+  ): Promise<{ containerId: string }>;
+  /** Missing is not an error. */
+  removeAdapter(gatewayId: string): Promise<void>;
+  readHealth(
+    gatewayId: string,
+    options?: { signal?: AbortSignal },
+  ): Promise<DockerEgressAdapterHealth>;
+  /** Runs `egress-adapter exit-ip <url>` in the adapter. */
+  testExitIp(
+    gatewayId: string,
+    url: string,
+    options?: { timeoutMs?: number; signal?: AbortSignal },
+  ): Promise<DockerEgressExitIp>;
+}

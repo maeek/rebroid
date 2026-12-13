@@ -3,6 +3,11 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
+import { EgressRouteApiProvider } from '@/features/applications/components/egress-route/egress-route-api'
+import {
+  egressRoutePreviewApi,
+  previewEgressRoute
+} from '@/features/applications/components/egress-route/egress-route-preview-api'
 import { AppManage } from '@/features/applications/manage/app-manage'
 import { AppViewerPowerProvider } from '@/features/applications/viewer/actions/app-viewer-power-action/app-viewer-power-action'
 import { DisplayViewerProvider } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-context'
@@ -28,6 +33,21 @@ import type { DisplayViewerProviderValue } from '@/features/applications/viewer/
 
 // Previews run without a session, so they must not call the image Server Action.
 const loadPreviewRuntimeImages = () => Promise.resolve([])
+
+// Previews run without a session, so gateway reads and route changes are answered locally.
+const previewEgressRouteApi = egressRoutePreviewApi()
+
+/** `?egress=` puts the device on a gateway: `routed`, `unreachable`, or `no-permission` for someone who may not change it. */
+const previewEgressState = (egress: string | null) => {
+  if (egress === 'unreachable') return { route: previewEgressRoute('tunnel-down'), permissions: fullPermissions }
+  if (egress === 'routed') return { route: previewEgressRoute(), permissions: fullPermissions }
+  if (egress === 'no-permission')
+    return {
+      route: previewEgressRoute(),
+      permissions: { ...fullPermissions, 'applications:use-egress-gateways': false }
+    }
+  return { route: null, permissions: fullPermissions }
+}
 
 const previewDisplay: DisplayViewerProviderValue = {
   canClipboard: true,
@@ -165,9 +185,11 @@ const AppResourcePreviewContent = ({ activity, agent = false, docked = false }: 
     return client
   })
   const search = useSearchParams()
+  const [egress] = useState(() => previewEgressState(search.get('egress')))
   const [app, setApp] = useState<AppDefinition | undefined>(() => ({
     ...previewApp,
-    name: search.get('app-name') ?? previewApp.name
+    name: search.get('app-name') ?? previewApp.name,
+    egressRoute: egress.route
   }))
   const [viewerSettings, setViewerSettings] = useState(() => viewerSettingsFromDefaults(defaultOrchestratorUiSettings))
   const selected = search.get('view')
@@ -190,56 +212,58 @@ const AppResourcePreviewContent = ({ activity, agent = false, docked = false }: 
     : 'min-h-screen bg-background pt-(--console-top-inset)'
   return (
     <QueryClientProvider client={queryClient}>
-      <ApplicationViewerContext.Provider
-        value={{
-          app,
-          setApp,
-          permissions: fullPermissions,
-          initialSettings: defaultOrchestratorUiSettings,
-          isForeignOwnedApp: false,
-          canAttach: true,
-          canCaptureScreenshot: true,
-          canControlViewer: true,
-          canViewInfrastructure: true,
-          canViewAuditActivity: true,
-          canStartCurrentApp: true,
-          viewerSettings,
-          setViewerSettings
-        }}
-      >
-        <AppViewerPowerProvider>
-          <Container
-            tabIndex={docked ? undefined : -1}
-            className={docked ? undefined : mainClassName}
-          >
-            <AppDeviceLayout
-              view={layoutView}
-              app={app}
-              liveScreenAvailable={previewLiveViewer || app?.status === 'running'}
-              viewer={
-                previewLiveViewer ? (
-                  <DisplayViewerProvider value={viewer}>
-                    <DisplayViewerShell
-                      className='h-[var(--app-viewer-height)]'
-                      miniPlayerEnabled={!docked}
-                    />
-                  </DisplayViewerProvider>
-                ) : (
-                  <AppViewerPane placement='top' />
-                )
-              }
-              contained={showAgent}
+      <EgressRouteApiProvider value={previewEgressRouteApi}>
+        <ApplicationViewerContext.Provider
+          value={{
+            app,
+            setApp,
+            permissions: egress.permissions,
+            initialSettings: defaultOrchestratorUiSettings,
+            isForeignOwnedApp: false,
+            canAttach: true,
+            canCaptureScreenshot: true,
+            canControlViewer: true,
+            canViewInfrastructure: true,
+            canViewAuditActivity: true,
+            canStartCurrentApp: true,
+            viewerSettings,
+            setViewerSettings
+          }}
+        >
+          <AppViewerPowerProvider>
+            <Container
+              tabIndex={docked ? undefined : -1}
+              className={docked ? undefined : mainClassName}
             >
-              <PreviewWorkspaceContent
-                showAgent={showAgent}
-                selected={selected}
-                view={view}
-                activity={activity}
-              />
-            </AppDeviceLayout>
-          </Container>
-        </AppViewerPowerProvider>
-      </ApplicationViewerContext.Provider>
+              <AppDeviceLayout
+                view={layoutView}
+                app={app}
+                liveScreenAvailable={previewLiveViewer || app?.status === 'running'}
+                viewer={
+                  previewLiveViewer ? (
+                    <DisplayViewerProvider value={viewer}>
+                      <DisplayViewerShell
+                        className='h-[var(--app-viewer-height)]'
+                        miniPlayerEnabled={!docked}
+                      />
+                    </DisplayViewerProvider>
+                  ) : (
+                    <AppViewerPane placement='top' />
+                  )
+                }
+                contained={showAgent}
+              >
+                <PreviewWorkspaceContent
+                  showAgent={showAgent}
+                  selected={selected}
+                  view={view}
+                  activity={activity}
+                />
+              </AppDeviceLayout>
+            </Container>
+          </AppViewerPowerProvider>
+        </ApplicationViewerContext.Provider>
+      </EgressRouteApiProvider>
     </QueryClientProvider>
   )
 }

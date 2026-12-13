@@ -396,3 +396,84 @@ describe('changing the runtime image', () => {
     });
   });
 });
+
+describe('creating a device with an internet route', () => {
+  const setup = (enabled = ['feature.firewall', 'feature.egress-gateways']) => {
+    const service = Object.create(
+      AndroidAppsConfigurationService.prototype,
+    ) as AndroidAppsConfigurationService;
+    const provision = jest.fn(async (input: object) => input);
+    Object.assign(service, {
+      ownerConfiguration: new KeyedSerialQueue<string | null>(),
+      applications: { findOwnerAppNames: async () => [] },
+      settings: {
+        getSettings: async () => ({
+          defaultContainerImage: 'redroid/redroid:latest',
+        }),
+      },
+      redroidConfig: { privileged: true },
+      features: {
+        assertEnabled: (key: string) => {
+          if (!enabled.includes(key)) throw new Error(`${key} is disabled`);
+        },
+      },
+      gateways: {
+        describeGateways: async (ids: string[]) =>
+          new Map(
+            ids
+              .filter((id) => id === 'gateway-nl')
+              .map((id) => [id, { id, name: 'Netherlands' }]),
+          ),
+      },
+      provision,
+    });
+    return { service, provision };
+  };
+
+  it('creates the device routed through the chosen gateway', async () => {
+    const { service, provision } = setup();
+
+    await service.create({
+      name: 'Routed',
+      networkPolicyEnabled: false,
+      egressGatewayId: 'gateway-nl',
+    });
+
+    expect(provision).toHaveBeenCalledWith(
+      expect.objectContaining({ egressGatewayId: 'gateway-nl' }),
+      expect.anything(),
+      expect.anything(),
+      null,
+      undefined,
+    );
+  });
+
+  it('refuses an unknown gateway before provisioning', async () => {
+    const { service, provision } = setup();
+
+    await expect(
+      service.create({ name: 'Routed', egressGatewayId: 'gateway-missing' }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(provision).not.toHaveBeenCalled();
+  });
+
+  it.each(['feature.firewall', 'feature.egress-gateways'])(
+    'refuses a gateway while %s is off',
+    async (feature) => {
+      const { service, provision } = setup(
+        ['feature.firewall', 'feature.egress-gateways'].filter(
+          (key) => key !== feature,
+        ),
+      );
+
+      await expect(
+        service.create({
+          name: 'Routed',
+          networkPolicyEnabled: false,
+          egressGatewayId: 'gateway-nl',
+        }),
+      ).rejects.toThrow(`${feature} is disabled`);
+      expect(provision).not.toHaveBeenCalled();
+    },
+  );
+});

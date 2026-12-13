@@ -37,6 +37,7 @@ const optionalRoutedUses = [
   "container.network.clearAllowedCidrs",
   "container.network.setRestrictions",
   "container.network.resetPolicy",
+  "container.network.setEgressGateway",
 ] as const;
 
 export type RoutedAiCapability =

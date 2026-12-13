@@ -35,6 +35,7 @@ import { FeatureFlagsModule } from '../../feature-flags/feature-flags.module';
   ],
   exports: [
     DockerSidecarService,
+    DockerSidecarBuildContextService,
     DOCKER_SIDECAR_NETWORK,
     DOCKER_SIDECAR_SHELL,
     SIDECAR_FEATURE_SYNC,

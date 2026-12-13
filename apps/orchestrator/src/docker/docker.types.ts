@@ -25,6 +25,10 @@ export interface ApplicationContainerSpec {
   cgroupnsMode?: string | null;
   devices?: string[];
   optionalDevices?: string[];
+  /** Fixed IPv4 address on the app network; a dynamic address when absent. */
+  networkIpv4?: string | null;
+  /** Turns IPv6 off inside the container, for devices routed through an egress gateway. */
+  disableIpv6?: boolean;
 }
 
 interface ManagedContainerResourceUsage {

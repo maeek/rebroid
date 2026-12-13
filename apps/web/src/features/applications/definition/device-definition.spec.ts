@@ -69,6 +69,10 @@ describe('parseDeviceDefinition', () => {
       definition: { network: { allowCidrs: [] } }
     })
     expect(parseDeviceDefinition(`${header}spec:\n  session: {}\n`)).toEqual({ ok: true, definition: { session: {} } })
+    expect(parseDeviceDefinition(`${header}spec:\n  network:\n    egressGateway: Sweden VPN\n`)).toEqual({
+      ok: true,
+      definition: { network: { egressGateway: 'Sweden VPN' } }
+    })
   })
 
   it.each([
@@ -250,6 +254,17 @@ spec:
 `)
   })
 
+  it('names the egress gateway a routed device uses, and nothing for a Direct one', () => {
+    const routed = serializeDeviceDefinition(
+      { ...storedDevice, egressRoute: { gatewayId: 'gw-se', gatewayName: 'Sweden VPN', state: 'tunnel-down' } },
+      null
+    )
+    expect(routed).toContain('    allowCidrs:\n      - 10.20.0.0/16\n    egressGateway: Sweden VPN\n')
+    expect(routed).not.toContain('gw-se')
+    expect(routed).not.toContain('tunnel')
+    expect(serializeDeviceDefinition({ ...storedDevice, egressRoute: null }, null)).not.toContain('egressGateway')
+  })
+
   it.each([
     [0, '0s'],
     [45, '45s'],
@@ -276,7 +291,13 @@ const fullAccess: DeviceDefinitionFieldAccess = {
   canChangeSessionLimit: true,
   firewallEnabled: true,
   canConfigureEgress: true,
-  canUseInternet: true
+  canUseInternet: true,
+  egressGatewaysEnabled: true,
+  canUseEgressGateways: true,
+  egressGateways: [
+    { id: 'gw-se', name: 'Sweden VPN', state: 'connected' },
+    { id: 'gw-nl', name: 'Netherlands', state: 'tunnel-down' }
+  ]
 }
 const isRedroidImage = (image: string) => image.startsWith('redroid/')
 const formValues = (definition: DeviceDefinition, access = fullAccess) =>
@@ -361,12 +382,11 @@ describe('toCreateFormValues', () => {
         session: { idleTimeoutSeconds: 900 }
       },
       {
+        ...fullAccess,
         canChangeBaseImage: false,
         canChangeContainerArgs: false,
         canChangeResources: false,
         canChangeSessionLimit: false,
-        firewallEnabled: true,
-        canConfigureEgress: true,
         canUseInternet: false
       }
     )
@@ -421,6 +441,53 @@ describe('toCreateFormValues', () => {
         value: '10.0.0.0/8',
         reason: 'Your account cannot change network access.'
       }
+    ])
+  })
+})
+
+describe('egress gateway on import', () => {
+  const routed = { network: { egressGateway: 'Netherlands' } }
+
+  it('routes the new device through the gateway with that name, whatever its state', () => {
+    expect(formValues(routed)).toEqual({ values: { ...defaults, egressGatewayId: 'gw-nl' }, notApplied: [] })
+  })
+
+  it.each([
+    [
+      'no gateway has the name',
+      { network: { egressGateway: 'Mars relay' } },
+      fullAccess,
+      'No egress gateway has this name on this server. The device starts Direct.'
+    ],
+    [
+      'the gateways could not be read',
+      routed,
+      { ...fullAccess, egressGateways: null },
+      'Egress gateways could not be loaded. The device starts Direct.'
+    ],
+    [
+      'the feature is off',
+      routed,
+      { ...fullAccess, egressGatewaysEnabled: false },
+      'The Egress gateways feature is off. The device starts Direct.'
+    ],
+    [
+      'the account may not use gateways',
+      routed,
+      { ...fullAccess, canUseEgressGateways: false },
+      'Your account cannot use egress gateways. The device starts Direct.'
+    ],
+    [
+      'the account may not change network access',
+      routed,
+      { ...fullAccess, canConfigureEgress: false },
+      'Your account cannot change network access. The device starts Direct.'
+    ]
+  ])('starts Direct and says so when %s', (_case, definition, access, reason) => {
+    const { values, notApplied } = formValues(definition, access)
+    expect(values.egressGatewayId).toBeNull()
+    expect(notApplied).toEqual([
+      { setting: 'spec.network.egressGateway', value: definition.network.egressGateway, reason }
     ])
   })
 })

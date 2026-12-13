@@ -21,6 +21,10 @@ import {
 } from '@rebroid/core/android/viewer-control';
 import { ApplicationProfileMode } from './contracts/application-profile-mode';
 import {
+  egressGatewayStates,
+  type EgressGatewayState,
+} from '../egress-gateways/contracts/egress-gateways.port';
+import {
   applicationFailureCodes,
   applicationFailureOperations,
   type ApplicationFailureCode,
@@ -104,6 +108,18 @@ export class AndroidApplicationFailure {
 
   @ApiProperty({ type: () => AndroidApplicationFailureCause, nullable: true })
   cause!: AndroidApplicationFailureCause | null;
+}
+
+/** The egress gateway a device's internet traffic goes through, with the gateway's current state. */
+export class AndroidEgressRoute {
+  @ApiProperty()
+  gatewayId!: string;
+
+  @ApiProperty({ example: 'Netherlands VPN' })
+  gatewayName!: string;
+
+  @ApiProperty({ enum: egressGatewayStates })
+  state!: EgressGatewayState;
 }
 
 export class AndroidNetworkPolicyResult {
@@ -352,6 +368,17 @@ export class AndroidApplication {
   @ApiPropertyOptional({ example: '2026-05-16T20:40:00.000Z', nullable: true })
   @Column({ type: 'datetime', nullable: true })
   networkPolicyAppliedAt!: Date | null;
+
+  /** The egress gateway the device's internet traffic goes through; null is Direct. */
+  @Column({ type: 'varchar', nullable: true })
+  egressGatewayId!: string | null;
+
+  /** Read model: the route with its gateway's name and state, set by the query service. */
+  egressRoute?: AndroidEgressRoute | null;
+
+  /** The device's fixed IPv4 address on its per-app network, when that network is pinned. */
+  @Column({ type: 'text', nullable: true })
+  networkIp!: string | null;
 
   @ApiPropertyOptional({
     example: '/app/uploads/98a530d6-a45d-466a-9cb4-c023067c4971.apk',

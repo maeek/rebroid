@@ -1,6 +1,7 @@
 'use server'
 
 import { z } from 'zod'
+import { runSafeAction } from '@/server/actions/safe-action'
 import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
@@ -37,27 +38,32 @@ export const getOrchestratorSettingsAction = async () => {
   return orchestratorSettingsClient.getSettings()
 }
 
-export const updateFeatureFlagsAction = async (request: UpdateFeatureFlags) => {
-  const input = parseActionInput(featureFlagsInput, request)
-  const admin = await requireAdmin()
-  const before = await orchestratorSettingsClient.getFeatures()
-  const result = await orchestratorSettingsClient.updateFeatures(input)
-  const previous = new Map(before.features.map(feature => [feature.key, feature.enabled]))
-  const changes = result.features
-    .filter(feature => previous.get(feature.key) !== feature.enabled)
-    .map(feature => ({ key: feature.key, from: previous.get(feature.key), to: feature.enabled }))
+/** Returns a result so a refusal keeps its message and the devices that cause it in production builds. */
+export const updateFeatureFlagsAction = async (request: UpdateFeatureFlags) =>
+  runSafeAction(
+    async () => {
+      const input = parseActionInput(featureFlagsInput, request)
+      const admin = await requireAdmin()
+      const before = await orchestratorSettingsClient.getFeatures()
+      const result = await orchestratorSettingsClient.updateFeatures(input)
+      const previous = new Map(before.features.map(feature => [feature.key, feature.enabled]))
+      const changes = result.features
+        .filter(feature => previous.get(feature.key) !== feature.enabled)
+        .map(feature => ({ key: feature.key, from: previous.get(feature.key), to: feature.enabled }))
 
-  recordAuditEvent({
-    actorUserId: admin.id,
-    actorLabel: admin.name || admin.username || admin.id,
-    category: 'settings',
-    action: 'settings.features.update',
-    resourceType: 'feature_flags',
-    details: { changes }
-  })
-  revalidateOrchestratorSettingsPage()
-  return result
-}
+      recordAuditEvent({
+        actorUserId: admin.id,
+        actorLabel: admin.name || admin.username || admin.id,
+        category: 'settings',
+        action: 'settings.features.update',
+        resourceType: 'feature_flags',
+        details: { changes }
+      })
+      revalidateOrchestratorSettingsPage()
+      return result
+    },
+    { fallbackMessage: 'Could not update the feature.', logLabel: 'updateFeatureFlagsAction failed' }
+  )
 
 export const listAutomationAiProvidersAction = async () => {
   await requireAdmin()

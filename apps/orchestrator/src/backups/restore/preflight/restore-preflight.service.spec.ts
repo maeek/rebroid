@@ -371,6 +371,7 @@ describe('RestorePreflightService', () => {
         ],
         skippedDevices: manifest.skippedDevices,
         reattachDevices: [{ deviceId: 'external-pixel-8', name: 'Pixel 8' }],
+        egressRoutes: [],
       },
     });
     // The current state is unchanged: only the preflight's own staging was added.

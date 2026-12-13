@@ -10,6 +10,7 @@ export interface DockerImageBuildRequest {
     | 'container_image_build'
     | 'container_image_gapps_patch'
     | 'container_image_gapps_worker_image'
+    | 'egress_adapter_image'
     | 'sidecar_build';
   description: string;
   timeoutMs?: number;

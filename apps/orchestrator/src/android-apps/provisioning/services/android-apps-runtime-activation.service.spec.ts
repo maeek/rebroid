@@ -57,6 +57,7 @@ describe('AndroidAppsRuntimeActivationService', () => {
     const network = {
       attachRuntimeSupport: jest.fn(),
       createRuntimeBoundary,
+      deviceFixedIp: jest.fn().mockResolvedValue(null),
       startWithPolicy: jest.fn(
         (_app: AndroidApplication, start: () => Promise<void>) => start(),
       ),
@@ -466,5 +467,76 @@ describe('AndroidAppsRuntimeActivationService', () => {
       error,
     );
     expect(createApplicationContainer).not.toHaveBeenCalled();
+  });
+
+  it('creates a routed container at its fixed IP without IPv6 and records the IP with the container', async () => {
+    const {
+      app,
+      service,
+      network,
+      createApplicationContainer,
+      updateProgress,
+    } = setup(true, false);
+    app.containerId = null;
+    app.egressGatewayId = 'gateway-nl';
+    app.networkIp = '10.9.0.2';
+    network.deviceFixedIp.mockResolvedValue('10.1.0.2');
+
+    await service.activate(app, reservation, 'start');
+
+    expect(createApplicationContainer).toHaveBeenCalledWith(
+      expect.objectContaining({ networkIpv4: '10.1.0.2', disableIpv6: true }),
+    );
+    expect(updateProgress).toHaveBeenCalledWith(
+      reservation,
+      expect.objectContaining({
+        containerId: 'replacement',
+        networkIp: '10.1.0.2',
+      }),
+      expect.anything(),
+    );
+    expect(network.startWithPolicy).toHaveBeenCalledWith(
+      expect.objectContaining({ networkIp: '10.1.0.2' }),
+      expect.any(Function),
+      expect.anything(),
+    );
+  });
+
+  it('keeps IPv6 for a direct device and clears the IP on a legacy network', async () => {
+    const { app, service, createApplicationContainer, updateProgress } = setup(
+      true,
+      false,
+    );
+    app.containerId = null;
+    app.egressGatewayId = null;
+    app.networkIp = '10.9.0.2';
+
+    await service.activate(app, reservation, 'start');
+
+    expect(createApplicationContainer).toHaveBeenCalledWith(
+      expect.objectContaining({ networkIpv4: null, disableIpv6: false }),
+    );
+    expect(updateProgress).toHaveBeenCalledWith(
+      reservation,
+      expect.objectContaining({ networkIp: null }),
+      expect.anything(),
+    );
+  });
+
+  it('creates a routed container with IPv6 on when the host kernel has no IPv6', async () => {
+    const { app, service, createApplicationContainer } = setup(true, false);
+    app.containerId = null;
+    app.egressGatewayId = 'gateway-nl';
+    createApplicationContainer.mockRejectedValueOnce(
+      new Error(
+        'open /proc/sys/net/ipv6/conf/all/disable_ipv6: no such file or directory',
+      ),
+    );
+
+    await service.activate(app, reservation, 'start');
+
+    expect(createApplicationContainer).toHaveBeenLastCalledWith(
+      expect.objectContaining({ disableIpv6: false }),
+    );
   });
 });

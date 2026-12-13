@@ -38,6 +38,7 @@ import { allowCidrAction } from './network/allow-cidr.action'
 import { clearAllowedCidrsAction } from './network/clear-allowed-cidrs.action'
 import { removeAllowedCidrAction } from './network/remove-allowed-cidr.action'
 import { resetPolicyAction } from './network/reset-policy.action'
+import { setEgressGatewayAction } from './network/set-egress-gateway.action'
 import { setRestrictionsAction } from './network/set-restrictions.action'
 import { SchemaActionFields } from './shared/schema-action-fields'
 import { visionLocateAction } from './vision/locate.action'
@@ -77,6 +78,7 @@ const actionDefinitions = [
   clearAllowedCidrsAction,
   setRestrictionsAction,
   resetPolicyAction,
+  setEgressGatewayAction,
   textExistsAction,
   textMissingAction,
   assertFileExistsAction,

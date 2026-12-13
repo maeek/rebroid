@@ -8,24 +8,32 @@ import { StatusBadge } from '@/components/ui/status-badge'
 import { cn } from '@/lib/utils'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
+import { missingFeatureDependency } from './feature-dependencies'
 import { featureDestination, featureIcon, featureLabel, groupFeaturesForDisplay } from './feature-presentation'
 import { getEffectiveFeatureStatus } from './feature-status'
 import type { FeatureFlagKey, FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 type FeatureRowProps = {
   feature: FeatureFlagState
+  missingDependency: FeatureFlagKey | null
   pendingKey: string | null
   savedKey?: string | null
   loading: boolean
   onUpdate: (key: FeatureFlagKey, enabled: boolean) => Promise<void>
 }
 
-const FeatureRow = ({ feature, pendingKey, savedKey, loading, onUpdate }: FeatureRowProps) => {
+const FeatureRow = ({ feature, missingDependency, pendingKey, savedKey, loading, onUpdate }: FeatureRowProps) => {
   const label = featureLabel(feature.key)
   const status = getEffectiveFeatureStatus(feature)
   // Healthy states need no badge; only exceptions are called out.
   const exceptional = status.kind !== 'active' && status.kind !== 'off'
   const destination = featureDestination(feature)
+  const description = (() => {
+    if (loading) return feature.description
+    if (exceptional) return status.description
+    if (missingDependency) return `Requires ${featureLabel(missingDependency)}.`
+    return feature.description
+  })()
   return (
     <div
       id={feature.key}
@@ -55,7 +63,7 @@ const FeatureRow = ({ feature, pendingKey, savedKey, loading, onUpdate }: Featur
           {!loading && exceptional ? <StatusBadge tone={status.tone}>{status.label}</StatusBadge> : null}
         </div>
         <p className='text-xs leading-5 text-foreground-muted touch:text-sm/5'>
-          {!loading && exceptional ? status.description : feature.description}
+          {description}
           {!loading && !feature.mutable && feature.supported ? ' Set by the deployment.' : null}
         </p>
       </div>
@@ -76,7 +84,7 @@ const FeatureRow = ({ feature, pendingKey, savedKey, loading, onUpdate }: Featur
         {!loading && feature.supported ? (
           <MutationSwitch
             checked={feature.enabled}
-            disabled={!feature.mutable || pendingKey !== null}
+            disabled={!feature.mutable || pendingKey !== null || (!feature.enabled && missingDependency !== null)}
             pending={pendingKey === feature.key}
             success={savedKey === feature.key}
             aria-label={`${feature.enabled ? 'Disable' : 'Enable'} ${label}`}
@@ -112,6 +120,7 @@ export const FeaturesList = ({
           <FeatureRow
             key={feature.key}
             feature={feature}
+            missingDependency={missingFeatureDependency(feature, features)}
             pendingKey={pendingKey}
             savedKey={savedKey}
             loading={loading}

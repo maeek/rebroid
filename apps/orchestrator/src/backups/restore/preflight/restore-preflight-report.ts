@@ -53,7 +53,7 @@ export interface RestorePreflightReport {
   space: RestorePreflightSpace;
   warnings: Pick<
     RestoreResult['warnings'],
-    'skippedDevices' | 'imagesToRebuild' | 'reattachDevices'
+    'skippedDevices' | 'imagesToRebuild' | 'reattachDevices' | 'egressRoutes'
   > & { apiTokens: number };
 }
 
@@ -206,6 +206,10 @@ export const buildRestorePreflightReport = (
       reattachDevices: orchestrator.externalDevices.map(({ id, name }) => ({
         deviceId: id,
         name,
+      })),
+      egressRoutes: orchestrator.egressRoutes.map(({ id, ...route }) => ({
+        deviceId: id,
+        ...route,
       })),
     },
   };

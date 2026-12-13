@@ -29,6 +29,9 @@ test("a failed iptables restore leaves the previously committed rules alone", ()
   const runner: FirewallCommandRunner = {
     run(binary, args, options) {
       calls.push(binary);
+      if (binary === "ip" && args.includes("show")) {
+        return { ok: true, output: "[]" };
+      }
       if (binary === "iptables" && args.includes("-S")) {
         return { ok: true, output: installed };
       }
@@ -53,16 +56,20 @@ test("a failed iptables restore leaves the previously committed rules alone", ()
     /restore rejected/,
   );
   assert.equal(installed, previous);
-  assert.deepEqual(calls, ["iptables", "iptables-restore"]);
+  assert.deepEqual(calls, ["ip", "ip", "iptables", "iptables-restore"]);
 });
 
 function recordIptablesRestores(listing = "") {
   const batches: Array<{ rules: string[]; ignoreFailure: boolean }> = [];
   const runner: FirewallCommandRunner = {
     run(binary, args, options) {
-      if (binary === "iptables") {
+      // No routed policies and nothing left over: routing and IPv6 are only read.
+      if (binary === "ip" && args.includes("show")) {
+        return { ok: true, output: "[]" };
+      }
+      if (binary === "iptables" || binary === "ip6tables") {
         assert.ok(args.includes("-S"));
-        return { ok: true, output: listing };
+        return { ok: true, output: binary === "iptables" ? listing : "" };
       }
       assert.equal(binary, "iptables-restore");
       assert.ok(args.includes("--noflush"));
@@ -120,6 +127,9 @@ test("internet-only nftables rules reject local networks without a catch-all rej
   const inputs: string[] = [];
   const runner: FirewallCommandRunner = {
     run(binary, args, options) {
+      if (binary === "ip" && args.includes("show")) {
+        return { ok: true, output: "[]" };
+      }
       assert.equal(binary, "nft");
       if (args[0] === "list") return { ok: false, output: "" };
       inputs.push(options?.input ?? "");
@@ -297,6 +307,8 @@ test("retrying a bulk operation preserves the caller's original policy inventory
     reconcile() {
       if (reject) throw new Error("adapter unavailable");
     },
+    egressRoutingSupport: () => ({ supported: true, reason: null }),
+    routingInPlace: () => true,
   }));
   assert.ok(commands);
   const policy: FirewallPolicy = {

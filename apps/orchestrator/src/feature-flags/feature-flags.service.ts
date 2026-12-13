@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { errorBody } from '../common/errors/error-body';
+import { SerialQueue } from '../common/serial-queue';
 import { SettingsSubscribers } from '../settings/settings-subscribers';
 import {
   FEATURE_FLAG_SETTINGS,
@@ -17,6 +18,7 @@ import {
   featureFlagSettingsCodec,
   type PersistedFeatureFlags,
 } from './feature-flag-settings';
+import type { FeatureDisableBlocker } from './contracts/feature-disable-blocker';
 import type {
   FeatureFlagManifestDto,
   FeatureFlagStateDto,
@@ -55,6 +57,9 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
     FeatureFlagsService.name,
   );
   private readonly settings: PersistedSettingsSection<PersistedFeatureFlags>;
+  private readonly disableBlockers = new Set<FeatureDisableBlocker>();
+  /** Flag writes, with their disable blockers, and the work that must not slip between them. */
+  private readonly stableFlags = new SerialQueue();
 
   constructor(
     @Inject(FEATURE_FLAG_SETTINGS) storage: FeatureFlagSettingsStorage,
@@ -116,6 +121,24 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
     return this.subscribers.subscribe(subscriber);
   }
 
+  /**
+   * Runs the operation while no flag write is in progress. A change that a
+   * disable blocker guards (for example routing a device through an egress
+   * gateway) checks its feature and saves inside, so a blocker cannot pass
+   * between that check and the save.
+   */
+  runWithStableFlags<T>(operation: () => Promise<T>): Promise<T> {
+    return this.stableFlags.run(operation);
+  }
+
+  /** Adds a check that runs before any of its features is turned off. Returns a function that removes it. */
+  registerDisableBlocker(blocker: FeatureDisableBlocker) {
+    this.disableBlockers.add(blocker);
+    return () => {
+      this.disableBlockers.delete(blocker);
+    };
+  }
+
   markSynchronization(
     key: FeatureFlagKey,
     revision: number,
@@ -139,7 +162,11 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  async update(dto: UpdateFeatureFlagsDto) {
+  update(dto: UpdateFeatureFlagsDto) {
+    return this.stableFlags.run(() => this.applyUpdate(dto));
+  }
+
+  private async applyUpdate(dto: UpdateFeatureFlagsDto) {
     const seen = new Set<FeatureFlagKey>();
     for (const change of dto.changes) {
       if (!isFeatureFlagKey(change.key)) {
@@ -161,6 +188,14 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
       }
       seen.add(change.key);
     }
+    await this.assertCanDisable(
+      dto.changes
+        .filter(
+          (change) =>
+            !change.enabled && this.snapshot.states[change.key].enabled,
+        )
+        .map((change) => change.key),
+    );
 
     await this.settings.update((persisted) => {
       if (persisted.revision !== dto.revision) {
@@ -227,6 +262,14 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
           enabled: defaults[definition.key] ?? false,
         })),
     });
+  }
+
+  private async assertCanDisable(keys: readonly FeatureFlagKey[]) {
+    if (!keys.length) return;
+    for (const blocker of this.disableBlockers) {
+      if (blocker.features.some((key) => keys.includes(key)))
+        await blocker.assertCanDisable();
+    }
   }
 
   private buildSnapshot(featureFlags: PersistedFeatureFlags): FeatureSnapshot {

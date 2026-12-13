@@ -1,5 +1,5 @@
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
+import { orchestratorMigrations } from '../../database/migrations';
 import { SerialQueue } from '../../common/serial-queue';
 import { Automation } from '../entities/automation.entity';
 import { hashWebhookValue } from '../webhooks/workflow-webhook';
@@ -17,7 +17,7 @@ beforeEach(async () => {
     type: 'better-sqlite3',
     database: ':memory:',
     entities: [Automation],
-    migrations: [InitializeSqliteSchema1800000009000],
+    migrations: orchestratorMigrations,
     migrationsRun: true,
   }).initialize();
   repo = new WorkflowWebhooksRepository(db, new SerialQueue());

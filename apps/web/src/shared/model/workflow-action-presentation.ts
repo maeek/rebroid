@@ -54,6 +54,7 @@ export const automationActionPresentation: Readonly<Partial<Record<string, Prese
   'container.network.clearAllowedCidrs': ['Network', 'Clear custom allowlist', 'CIDR'],
   'container.network.setRestrictions': ['Network', 'Set network restrictions', 'firewall internet'],
   'container.network.resetPolicy': ['Network', 'Reset network policy', 'firewall CIDR'],
+  'container.network.setEgressGateway': ['Network', 'Set egress gateway', 'VPN exit country IP route direct'],
   'debug.log': ['Debugging', 'Write to run log', 'message trace'],
   'artifact.saveScreenshot': ['Debugging', 'Save screenshot in run', 'artifact screen image'],
   'ai.run': ['AI', 'Run a device agent task', 'AI prompt model']

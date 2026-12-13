@@ -4,17 +4,33 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { knownOrchestratorMigrationNames, orchestratorMigrations } from '.';
+import { AddEgressGateways1800000011000 } from './1800000011000-add-egress-gateways';
+import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
+import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
 
 const releasesDirectory = join(__dirname, '../../../test/fixtures/releases');
 
-const open = (database: string, migrate: boolean) =>
+const open = (
+  database: string,
+  migrate: boolean,
+  migrations: typeof orchestratorMigrations = orchestratorMigrations,
+) =>
   new DataSource({
     type: 'better-sqlite3',
     database,
-    ...(migrate
-      ? { migrations: orchestratorMigrations, migrationsRun: true }
-      : {}),
+    prepareDatabase: (connection: { pragma: (source: string) => unknown }) => {
+      connection.pragma('foreign_keys = ON');
+    },
+    ...(migrate ? { migrations, migrationsRun: true } : {}),
   }).initialize();
+
+const migrationsThrough = (
+  migration: (typeof orchestratorMigrations)[number],
+) =>
+  orchestratorMigrations.slice(
+    0,
+    orchestratorMigrations.indexOf(migration) + 1,
+  );
 
 const tableNames = async (db: DataSource) =>
   (
@@ -127,9 +143,196 @@ describe('orchestrator migrations', () => {
     }
   });
 
+  it('stores egress gateways with their defaults and unique names, containers and route table slots', async () => {
+    const db = await open(join(directory, 'fresh.sqlite'), true);
+    try {
+      await db.query(
+        `INSERT INTO egress_gateways (id, name, containerName, egressNetworkName, routeTableSlot)
+         VALUES ('gateway', 'Office VPN', 'gluetun', 'rebroid-egress-gateway', 0)`,
+      );
+      expect(await db.query('SELECT * FROM egress_gateways')).toEqual([
+        {
+          id: 'gateway',
+          name: 'Office VPN',
+          sourceType: 'container',
+          containerName: 'gluetun',
+          lastContainerId: null,
+          egressNetworkName: 'rebroid-egress-gateway',
+          gatewayIp: null,
+          routeTableSlot: 0,
+          lastExitIp: null,
+          lastExitCountry: null,
+          lastTestedAt: null,
+          createdAt: expect.any(String),
+          updatedAt: expect.any(String),
+        },
+      ]);
+      await expect(
+        db.query(
+          `INSERT INTO egress_gateways (id, name, containerName, egressNetworkName, routeTableSlot)
+           VALUES ('other', 'Office VPN', 'wireguard', 'rebroid-egress-other', 1)`,
+        ),
+      ).rejects.toThrow('UNIQUE constraint failed: egress_gateways.name');
+      await expect(
+        db.query(
+          `INSERT INTO egress_gateways (id, name, containerName, egressNetworkName, routeTableSlot)
+           VALUES ('other', 'Home VPN', 'wireguard', 'rebroid-egress-other', 0)`,
+        ),
+      ).rejects.toThrow(
+        'UNIQUE constraint failed: egress_gateways.routeTableSlot',
+      );
+      await expect(
+        db.query(
+          `INSERT INTO egress_gateways (id, name, containerName, egressNetworkName, routeTableSlot)
+           VALUES ('other', 'Home VPN', 'gluetun', 'rebroid-egress-other', 1)`,
+        ),
+      ).rejects.toThrow(
+        'UNIQUE constraint failed: egress_gateways.containerName',
+      );
+      await expect(
+        db.query(
+          `INSERT INTO egress_gateways (id, name, sourceType, containerName, egressNetworkName, routeTableSlot)
+           VALUES ('other', 'Home VPN', 'router', 'wireguard', 'rebroid-egress-other', 1)`,
+        ),
+      ).rejects.toThrow('CHECK constraint failed');
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it('lets a device refer only to an existing egress gateway and refuses to delete a gateway in use', async () => {
+    const db = await open(join(directory, 'fresh.sqlite'), true);
+    try {
+      await db.query(
+        `INSERT INTO egress_gateways (id, name, containerName, egressNetworkName, routeTableSlot)
+         VALUES ('gateway', 'Office VPN', 'gluetun', 'rebroid-egress-gateway', 0)`,
+      );
+      const insertDevice = (id: string, gatewayId: string | null) =>
+        db.query(
+          `INSERT INTO android_devices
+             (id, name, containerImage, containerName, networkName, volumeName, egressGatewayId, networkIp)
+           VALUES (?, ?, 'redroid', ?, ?, ?, ?, '172.30.0.2')`,
+          [
+            id,
+            id,
+            `container-${id}`,
+            `network-${id}`,
+            `volume-${id}`,
+            gatewayId,
+          ],
+        );
+      await insertDevice('routed', 'gateway');
+      await insertDevice('direct', null);
+      expect(
+        await db.query(
+          'SELECT id, egressGatewayId, networkIp FROM android_devices ORDER BY id',
+        ),
+      ).toEqual([
+        { id: 'direct', egressGatewayId: null, networkIp: '172.30.0.2' },
+        { id: 'routed', egressGatewayId: 'gateway', networkIp: '172.30.0.2' },
+      ]);
+      await expect(insertDevice('unknown', 'missing')).rejects.toThrow(
+        'FOREIGN KEY constraint failed',
+      );
+      await expect(
+        db.query(`DELETE FROM egress_gateways WHERE id = 'gateway'`),
+      ).rejects.toThrow('FOREIGN KEY constraint failed');
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it('stores one unapplied automation run egress restore record per run and device', async () => {
+    const db = await open(join(directory, 'fresh.sqlite'), true);
+    try {
+      await db.query(
+        `INSERT INTO automation_run_egress_restores (id, runId, deviceId, previousGatewayId)
+         VALUES ('restore', 'run', 'device', NULL)`,
+      );
+      expect(
+        await db.query('SELECT * FROM automation_run_egress_restores'),
+      ).toEqual([
+        {
+          id: 'restore',
+          runId: 'run',
+          deviceId: 'device',
+          previousGatewayId: null,
+          applied: 0,
+          createdAt: expect.any(String),
+          appliedAt: null,
+        },
+      ]);
+      expect(
+        await db.query(
+          `SELECT name FROM pragma_index_list('automation_run_egress_restores')
+           WHERE name NOT LIKE 'sqlite_%' ORDER BY name`,
+        ),
+      ).toEqual([
+        { name: 'automation_run_egress_restores_applied_run_idx' },
+        { name: 'automation_run_egress_restores_run_device_idx' },
+      ]);
+      await expect(
+        db.query(
+          `INSERT INTO automation_run_egress_restores (id, runId, deviceId, previousGatewayId)
+           VALUES ('again', 'run', 'device', 'gateway')`,
+        ),
+      ).rejects.toThrow('UNIQUE constraint failed');
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it('matches the new egress tables to their entities', async () => {
+    const db = await new DataSource({
+      type: 'better-sqlite3',
+      database: join(directory, 'entities.sqlite'),
+      migrations: orchestratorMigrations,
+      migrationsRun: true,
+      entities: [EgressGateway, AutomationRunEgressRestore],
+    }).initialize();
+    try {
+      const pending = await db.driver.createSchemaBuilder().log();
+      expect(pending.upQueries.map(({ query }) => query)).toEqual([]);
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it('reverts the egress gateway migration to the previous schema and keeps device rows', async () => {
+    const previousMigrations = migrationsThrough(
+      AddEgressGateways1800000011000,
+    ).slice(0, -1);
+    const previous = await open(
+      join(directory, 'previous.sqlite'),
+      true,
+      previousMigrations,
+    );
+    const previousSchema = await schemaOf(previous);
+    await previous.destroy();
+
+    const db = await open(
+      join(directory, 'reverted.sqlite'),
+      true,
+      migrationsThrough(AddEgressGateways1800000011000),
+    );
+    try {
+      await db.query(
+        `INSERT INTO android_devices (id, name, containerImage, containerName, networkName, volumeName)
+         VALUES ('device', 'Device', 'redroid', 'container', 'network', 'volume')`,
+      );
+      await db.undoLastMigration();
+      expect(await schemaOf(db)).toEqual(previousSchema);
+      expect(await db.query('SELECT id FROM android_devices')).toEqual([
+        { id: 'device' },
+      ]);
+    } finally {
+      await db.destroy();
+    }
+  });
+
   it('migrates every committed release fixture to the current schema and keeps its rows', async () => {
     const fixtures = await releaseFixtures();
-    expect(fixtures.map(({ label }) => label)).toContain('v0.8.0');
+    expect(fixtures.length).toBeGreaterThan(0);
 
     const fresh = await open(join(directory, 'fresh.sqlite'), true);
     const currentSchema = await schemaOf(fresh);

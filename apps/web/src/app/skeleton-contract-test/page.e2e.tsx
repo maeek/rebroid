@@ -50,6 +50,7 @@ import {
 } from '@/features/platform/components/platform-page-skeletons/platform-resource-detail-page-skeleton'
 import { RuntimeContainersPageClient } from '@/features/platform/components/runtime-containers-page-client'
 import { SkeletonContractFixture } from '@/features/platform/components/skeleton-contract-fixture'
+import { EgressGatewaysPreview } from '@/features/platform/pages/egress-gateways/egress-gateways-preview'
 import { FirewallPageClient } from '@/features/platform/pages/firewall/page-client'
 import { FirewallPageLoading } from '@/features/platform/pages/firewall/page-loading'
 import { ImageBuilderPreview } from '@/features/platform/pages/runtime-image-builder/image-builder-preview'
@@ -625,6 +626,16 @@ export default async function SkeletonContractPage({
           <AppResourcePreview docked />
         </ConsoleShellPreview>
       </PinnedViewerProvider>
+    )
+  }
+  if (editor?.startsWith('egress-gateways')) {
+    const variant = editor.slice('egress-gateways-'.length)
+    return (
+      <ConsoleShellPreview manifest={servicesPreviewManifest(true)}>
+        <EgressGatewaysPreview
+          variant={variant === 'unavailable' || variant === 'empty' || variant === 'loading' ? variant : 'ready'}
+        />
+      </ConsoleShellPreview>
     )
   }
   if (editor === 'triggers') return <AutomationTriggersPreview />

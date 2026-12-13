@@ -3,8 +3,10 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Automation } from '../entities/automation.entity';
 import { AutomationRun } from '../entities/automation-run.entity';
 import { AutomationRunEvent } from '../entities/automation-run-event.entity';
+import { AutomationRunEgressRestore } from '../entities/automation-run-egress-restore.entity';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
 import { AutomationRunEventsRepository } from './automation-run-events.repository';
+import { AutomationRunEgressRestoresRepository } from './automation-run-egress-restores.repository';
 import { AutomationRunsRepository } from './automation-runs.repository';
 import { AutomationTriggersRepository } from './automation-triggers.repository';
 import { AutomationsRepository } from './automations.repository';
@@ -21,6 +23,7 @@ import { WORKFLOW_INVENTORY } from '../contracts/workflow-inventory.port';
       Automation,
       AutomationRun,
       AutomationRunEvent,
+      AutomationRunEgressRestore,
       AutomationTrigger,
     ]),
     MetricsModule,
@@ -30,6 +33,7 @@ import { WORKFLOW_INVENTORY } from '../contracts/workflow-inventory.port';
     automationWriteQueueProvider,
     AutomationsRepository,
     AutomationRunEventsRepository,
+    AutomationRunEgressRestoresRepository,
     AutomationRunsRepository,
     {
       provide: WORKFLOW_HISTORY_MAINTENANCE,
@@ -42,6 +46,7 @@ import { WORKFLOW_INVENTORY } from '../contracts/workflow-inventory.port';
   exports: [
     AutomationsRepository,
     AutomationRunEventsRepository,
+    AutomationRunEgressRestoresRepository,
     AutomationRunsRepository,
     WORKFLOW_HISTORY_MAINTENANCE,
     WORKFLOW_INVENTORY,

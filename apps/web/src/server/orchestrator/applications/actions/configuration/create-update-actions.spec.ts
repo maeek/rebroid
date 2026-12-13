@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../../../current-user'
+import { loadFeatureFlags } from '../../../features'
 import { orchestratorAppCatalogClient } from '../../catalog-client'
+import { getEnforcedResourceQuota } from '../../resource-quota'
 import { submitCreateApplicationAction, updateApplicationAction } from './create-update-actions'
 import type { CreateApplicationActionInput, UpdateAndroidApplicationInput } from '@/shared/contracts/application'
+import type { FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => 'request-id' }))
 vi.mock('@/server/audit/application-event', () => ({ recordApplicationAudit: vi.fn() }))
@@ -87,6 +90,79 @@ describe('internet-only network access on creation', () => {
     expect(result).toMatchObject({
       ok: false,
       error: { code: 'forbidden', message: 'You do not have permission to allow broad internet access.' }
+    })
+    expect(orchestratorAppCatalogClient.createApplication).not.toHaveBeenCalled()
+  })
+})
+
+const effectiveFeature = (key: FeatureFlagState['key'], effective = true): FeatureFlagState => ({
+  key,
+  owner: 'network-policy',
+  description: '',
+  revision: 1,
+  control: 'runtime',
+  mutable: true,
+  enabled: effective,
+  supported: true,
+  effective,
+  syncStatus: 'applied',
+  disablePolicy: 'block_new',
+  lifecycle: 'permanent',
+  removalCondition: null,
+  dependencies: [],
+  conflicts: []
+})
+
+const egressManifest = (effective: boolean): FeatureFlagManifest => ({
+  revision: 1,
+  features: [effectiveFeature('feature.firewall'), effectiveFeature('feature.egress-gateways', effective)]
+})
+
+describe('internet route on creation', () => {
+  const createWithGateway = () =>
+    submitCreateApplicationAction({ name: 'Signal', networkPolicyEnabled: true, egressGatewayId: 'gw-se' })
+
+  it('sends the chosen gateway to the orchestrator', async () => {
+    vi.mocked(loadFeatureFlags).mockResolvedValueOnce(egressManifest(true))
+    vi.mocked(getEnforcedResourceQuota).mockResolvedValueOnce({
+      maxOpenApps: null,
+      maxSessionSeconds: null,
+      maxMemoryMb: null,
+      maxCpuCpus: null
+    })
+    vi.mocked(orchestratorAppCatalogClient.createApplication).mockResolvedValue({ id: appId } as never)
+
+    await expect(createWithGateway()).resolves.toMatchObject({ ok: true, data: { id: appId } })
+    expect(orchestratorAppCatalogClient.createApplication).toHaveBeenCalledWith(
+      expect.objectContaining({ egressGatewayId: 'gw-se' }),
+      expect.anything(),
+      null,
+      expect.anything()
+    )
+  })
+
+  it('needs permission to use egress gateways', async () => {
+    vi.mocked(loadFeatureFlags).mockResolvedValueOnce(egressManifest(true))
+    vi.mocked(getCurrentUserContext).mockResolvedValue({
+      ownerUserId: 'owner',
+      isPlatformAdmin: false,
+      permissions: { ...fullPermissions, 'applications:use-egress-gateways': false },
+      quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
+    } as Awaited<ReturnType<typeof getCurrentUserContext>>)
+
+    await expect(createWithGateway()).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'forbidden', message: 'You do not have permission to use egress gateways.' }
+    })
+    expect(orchestratorAppCatalogClient.createApplication).not.toHaveBeenCalled()
+  })
+
+  it('refuses a gateway while the feature is off', async () => {
+    vi.mocked(loadFeatureFlags).mockResolvedValueOnce(egressManifest(false))
+
+    await expect(createWithGateway()).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'conflict', message: 'The Egress gateways feature is off.' }
     })
     expect(orchestratorAppCatalogClient.createApplication).not.toHaveBeenCalled()
   })

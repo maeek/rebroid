@@ -1,3 +1,15 @@
+/** Routes a device's internet-bound traffic through an egress gateway with host policy routing. */
+export interface FirewallPolicyEgress {
+  /** IPv4 address of the gateway container on its egress network. */
+  gatewayIp: string;
+  /** Host bridge interface of the egress network. */
+  egressBridge: string;
+  /** Host bridge interface of the device's per-app network. */
+  sourceBridge: string;
+  /** Gateway route table, from `EGRESS_ROUTE_TABLE_MIN` to `EGRESS_ROUTE_TABLE_MAX`. */
+  table: number;
+}
+
 export interface FirewallPolicy {
   applicationId: string;
   containerId: string;
@@ -12,6 +24,11 @@ export interface FirewallPolicy {
   generation: number;
   revision?: number;
   startup?: true;
+  /**
+   * Installed whether or not `enabled` is set: a disabled (unrestricted) policy with an egress
+   * section gets the routing and its fail-closed rules without destination filtering.
+   */
+  egress?: FirewallPolicyEgress;
 }
 
 export type FirewallAgentPolicy = Omit<FirewallPolicy, "applicationId">;
@@ -34,13 +51,47 @@ export const LOCAL_NETWORK_CIDRS = [
   "224.0.0.0/4",
   "240.0.0.0/4",
 ] as const;
+/** Rule 1 of a routed device: the main table without its default route. */
+export const EGRESS_RULE_PRIORITY_MAIN = 15200;
+/** Rule 2 of a routed device: the gateway table. */
+export const EGRESS_RULE_PRIORITY_GATEWAY = 15201;
+/** The firewall agent removes any rule in this priority range that it did not install. */
+export const EGRESS_RULE_PRIORITY_MIN = 15200;
+export const EGRESS_RULE_PRIORITY_MAX = 15299;
+/** The firewall agent removes any route in this table range that it did not install. */
+export const EGRESS_ROUTE_TABLE_MIN = 52000;
+export const EGRESS_ROUTE_TABLE_MAX = 52999;
+/** Metric of the unreachable default that keeps a gateway table closed without its gateway route. */
+export const EGRESS_UNREACHABLE_METRIC = 4278198272;
+
+export const egressRouteTable = (slot: number) => {
+  const table = EGRESS_ROUTE_TABLE_MIN + slot;
+  if (
+    !Number.isSafeInteger(slot) ||
+    slot < 0 ||
+    table > EGRESS_ROUTE_TABLE_MAX
+  ) {
+    throw new RangeError("Egress route table slot is out of range.");
+  }
+  return table;
+};
+
 const APPLICATION_ID = /^[a-zA-Z0-9][a-zA-Z0-9-]{0,63}$/;
 const CONTAINER_ID = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/;
 const IPV4_ADDRESS =
   /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+// Linux interface names; "." and ".." are reserved.
+const INTERFACE_NAME = /^(?!\.{1,2}$)[a-zA-Z0-9_.-]{1,15}$/;
+
+const chainSuffix = (applicationId: string) =>
+  applicationId.replace(/-/g, "").slice(0, 16).toUpperCase();
 
 export const firewallChainName = (applicationId: string) =>
-  `RB_APP_${applicationId.replace(/-/g, "").slice(0, 16).toUpperCase()}`;
+  `RB_APP_${chainSuffix(applicationId)}`;
+
+/** The fail-closed chain a routed device's forwarded traffic passes first. */
+export const egressChainName = (applicationId: string) =>
+  `RB_EG_${chainSuffix(applicationId)}`;
 
 export const normalizeIpv4Cidr = (value: string) => {
   const [address, prefix = "32", extra] = value.trim().split("/");
@@ -137,6 +188,56 @@ const isNonnegativeInteger = (value: unknown): value is number =>
 export const isFirewallApplicationId = (value: unknown): value is string =>
   typeof value === "string" && APPLICATION_ID.test(value);
 
+const validateEgress = (
+  value: unknown,
+  containerIp: string,
+): FirewallPolicyEgress => {
+  const invalid = () => new InvalidFirewallPolicyError("Invalid egress route.");
+  if (!isRecord(value)) throw invalid();
+  const { gatewayIp, egressBridge, sourceBridge, table } = value;
+  if (
+    typeof gatewayIp !== "string" ||
+    !IPV4_ADDRESS.test(gatewayIp) ||
+    gatewayIp === containerIp ||
+    typeof egressBridge !== "string" ||
+    !INTERFACE_NAME.test(egressBridge) ||
+    typeof sourceBridge !== "string" ||
+    !INTERFACE_NAME.test(sourceBridge) ||
+    sourceBridge === egressBridge ||
+    typeof table !== "number" ||
+    !Number.isSafeInteger(table) ||
+    table < EGRESS_ROUTE_TABLE_MIN ||
+    table > EGRESS_ROUTE_TABLE_MAX
+  ) {
+    throw invalid();
+  }
+  return { gatewayIp, egressBridge, sourceBridge, table };
+};
+
+/**
+ * Rejects policies that would install different routes into one gateway table, or route one
+ * egress bridge through more than one table.
+ */
+export const assertCompatibleEgress = (policies: Iterable<FirewallPolicy>) => {
+  const byTable = new Map<number, FirewallPolicyEgress>();
+  const tableByBridge = new Map<string, number>();
+  for (const { egress } of policies) {
+    if (!egress) continue;
+    const sharedTable = byTable.get(egress.table);
+    const bridgeTable = tableByBridge.get(egress.egressBridge);
+    if (
+      (sharedTable &&
+        (sharedTable.gatewayIp !== egress.gatewayIp ||
+          sharedTable.egressBridge !== egress.egressBridge)) ||
+      (bridgeTable !== undefined && bridgeTable !== egress.table)
+    ) {
+      throw new InvalidFirewallPolicyError("Conflicting egress route.");
+    }
+    byTable.set(egress.table, egress);
+    tableByBridge.set(egress.egressBridge, egress.table);
+  }
+};
+
 export const validatePolicy = (
   applicationId: unknown,
   body: unknown,
@@ -191,9 +292,19 @@ export const validatePolicy = (
       throw new InvalidFirewallPolicyError("Only IPv4 CIDRs are supported.");
     allowCidrs.add(cidr);
   }
-  if (startup && (enabled === false || allowCidrs.size > 0 || allowInternet)) {
+  if (
+    startup &&
+    (enabled === false ||
+      allowCidrs.size > 0 ||
+      allowInternet ||
+      body.egress !== undefined)
+  ) {
     throw new InvalidFirewallPolicyError("Invalid startup policy.");
   }
+  const egress =
+    body.egress === undefined
+      ? undefined
+      : validateEgress(body.egress, source.trim());
   return {
     applicationId,
     containerId,
@@ -204,6 +315,7 @@ export const validatePolicy = (
     generation,
     ...(revision !== undefined ? { revision } : {}),
     ...(startup ? { startup: true } : {}),
+    ...(egress ? { egress } : {}),
   };
 };
 
@@ -217,5 +329,6 @@ export const validatePolicies = (body: unknown) => {
     const policy = validatePolicy(row.applicationId, row);
     desired.set(policy.applicationId, policy);
   }
+  assertCompatibleEgress(desired.values());
   return desired;
 };

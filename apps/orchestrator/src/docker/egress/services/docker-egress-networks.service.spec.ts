@@ -1,0 +1,529 @@
+import { PassThrough } from 'node:stream';
+import type { DockerContainerWatchEvent } from '../../contracts/docker-egress-networks.port';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
+import { DockerErrorClassifier } from '../../engine/services/docker-error-classifier.service';
+import { DockerNetworkRuntimeService } from '../../networks/services/docker-network-runtime.service';
+import { DockerEgressNetworksService } from './docker-egress-networks.service';
+
+const gatewayId = '7d0c1e2f-3a4b-4c5d-8e9f-0a1b2c3d4e5f';
+
+const egressLabels = (id = gatewayId) => ({
+  'com.rebroid.managed': 'true',
+  'com.rebroid.component': 'egress-network',
+  'com.rebroid.egress-gateway-id': id,
+  'com.rebroid.resource-prefix': 'rebroid',
+});
+
+const pinnedIpam = {
+  Config: [
+    {
+      Subnet: '172.30.0.0/16',
+      Gateway: '172.30.0.1',
+      IPRange: '172.30.128.0/17',
+    },
+  ],
+};
+
+const createEngine = () => {
+  const errors = new DockerErrorClassifier();
+  const docker = {
+    getContainer: jest.fn(),
+    listContainers: jest.fn(),
+    listNetworks: jest.fn(),
+    getNetwork: jest.fn(),
+    createNetwork: jest.fn(),
+    version: jest.fn().mockResolvedValue({ Components: [{ Name: 'Engine' }] }),
+  };
+  const streamDocker = { getEvents: jest.fn() };
+  return {
+    docker,
+    streamDocker,
+    resourcePrefix: 'rebroid',
+    orchestratorHostname: 'a1b2c3d4e5f6',
+    transport: 'local-socket',
+    coalesceRead: jest.fn((_key: string, operation: () => Promise<unknown>) =>
+      operation(),
+    ),
+    read: jest.fn((operation: () => Promise<unknown>) => operation()),
+    mutate: jest.fn((operation: () => Promise<unknown>) => operation()),
+    isResourceAlreadyExists: (error: unknown) =>
+      errors.isResourceAlreadyExists(error),
+    isDockerConflict: (error: unknown) => errors.isDockerConflict(error),
+    isDockerNotFound: (error: unknown) => errors.isDockerNotFound(error),
+    isContainerAlreadyConnectedToNetwork: (error: unknown) =>
+      errors.isContainerAlreadyConnectedToNetwork(error),
+    isContainerAlreadyDisconnectedFromNetwork: (error: unknown) =>
+      errors.isContainerAlreadyDisconnectedFromNetwork(error),
+    isTransientDockerTransportError: (error: unknown) =>
+      errors.isTransientDockerTransportError(error),
+    errorMessage: (error: unknown) => errors.errorMessage(error),
+  } as unknown as DockerEngineService & {
+    docker: typeof docker;
+    streamDocker: typeof streamDocker;
+  };
+};
+
+const createService = (engine = createEngine()) => ({
+  engine,
+  service: new DockerEgressNetworksService(
+    engine,
+    new DockerNetworkRuntimeService(engine),
+  ),
+});
+
+const notFound = Object.assign(new Error('no such network'), {
+  statusCode: 404,
+});
+
+describe('DockerEgressNetworksService', () => {
+  it('names egress networks and bridges from the gateway', () => {
+    const { service } = createService();
+    expect(service.egressNetworkName(gatewayId)).toBe(
+      'rebroid-egress-7d0c1e2f3a4b',
+    );
+    expect(service.egressBridgeName(999)).toBe('rbeg999');
+    expect(() => service.egressBridgeName(1000)).toThrow();
+  });
+
+  it('creates an IPv4-only egress network with a pinned subnet and a named bridge', async () => {
+    const { engine, service } = createService();
+    const probe = {
+      inspect: jest.fn().mockResolvedValue({
+        IPAM: { Config: [{ Subnet: '172.30.0.0/16', Gateway: '172.30.0.1' }] },
+      }),
+      remove: jest.fn(),
+    };
+    const created = {
+      inspect: jest.fn().mockResolvedValue({
+        Id: 'egress-network-id',
+        Name: 'rebroid-egress-7d0c1e2f3a4b',
+        Driver: 'bridge',
+        EnableIPv6: false,
+        Labels: egressLabels(),
+        Options: { 'com.docker.network.bridge.name': 'rbeg3' },
+        IPAM: pinnedIpam,
+      }),
+    };
+    engine.docker.getNetwork.mockReturnValue({
+      inspect: jest.fn().mockRejectedValue(notFound),
+    });
+    engine.docker.createNetwork
+      .mockResolvedValueOnce(probe)
+      .mockResolvedValueOnce(created);
+
+    await expect(
+      service.createEgressNetwork({
+        gatewayId,
+        networkName: 'rebroid-egress-7d0c1e2f3a4b',
+        bridgeName: 'rbeg3',
+      }),
+    ).resolves.toEqual({
+      id: 'egress-network-id',
+      name: 'rebroid-egress-7d0c1e2f3a4b',
+      subnet: '172.30.0.0/16',
+      hostIp: '172.30.0.1',
+      vpnContainerIp: '172.30.0.2',
+      bridgeInterface: 'rbeg3',
+    });
+    expect(engine.docker.createNetwork).toHaveBeenLastCalledWith({
+      Name: 'rebroid-egress-7d0c1e2f3a4b',
+      Driver: 'bridge',
+      Internal: false,
+      CheckDuplicate: true,
+      EnableIPv6: false,
+      Options: { 'com.docker.network.bridge.name': 'rbeg3' },
+      Labels: egressLabels(),
+      IPAM: { Driver: 'default', Config: pinnedIpam.Config },
+    });
+  });
+
+  it("reuses the gateway's existing network and refuses one it does not own", async () => {
+    const { engine, service } = createService();
+    const inspect = jest.fn().mockResolvedValue({
+      Id: 'egress-network-id',
+      Name: 'rebroid-egress-7d0c1e2f3a4b',
+      Driver: 'bridge',
+      Labels: egressLabels(),
+      Options: { 'com.docker.network.bridge.name': 'rbeg3' },
+      IPAM: pinnedIpam,
+    });
+    engine.docker.getNetwork.mockReturnValue({ inspect });
+    const request = {
+      gatewayId,
+      networkName: 'rebroid-egress-7d0c1e2f3a4b',
+      bridgeName: 'rbeg3',
+    };
+
+    await expect(service.createEgressNetwork(request)).resolves.toMatchObject({
+      vpnContainerIp: '172.30.0.2',
+    });
+    expect(engine.docker.createNetwork).not.toHaveBeenCalled();
+
+    inspect.mockResolvedValue({
+      Id: 'egress-network-id',
+      Labels: egressLabels('another-gateway'),
+      IPAM: pinnedIpam,
+    });
+    await expect(service.createEgressNetwork(request)).rejects.toThrow(
+      'not managed',
+    );
+    expect(engine.docker.createNetwork).not.toHaveBeenCalled();
+  });
+
+  it('removes only its own egress network, after detaching its containers', async () => {
+    const { engine, service } = createService();
+    const remove = jest.fn();
+    const disconnect = jest.fn();
+    const inspect = jest.fn().mockResolvedValue({
+      Id: 'egress-network-id',
+      Labels: egressLabels('another-gateway'),
+      Containers: { 'vpn-id': {} },
+    });
+    engine.docker.getNetwork.mockReturnValue({ inspect, remove, disconnect });
+
+    await expect(
+      service.removeEgressNetwork('rebroid-egress-7d0c1e2f3a4b', gatewayId),
+    ).rejects.toThrow('not managed');
+    expect(remove).not.toHaveBeenCalled();
+
+    inspect.mockResolvedValue({
+      Id: 'egress-network-id',
+      Labels: egressLabels(),
+      Containers: { 'vpn-id': {} },
+    });
+    await service.removeEgressNetwork('rebroid-egress-7d0c1e2f3a4b', gatewayId);
+    expect(disconnect).toHaveBeenCalledWith({
+      Container: 'vpn-id',
+      Force: true,
+    });
+    expect(remove).toHaveBeenCalledTimes(1);
+
+    inspect.mockRejectedValue(notFound);
+    await expect(
+      service.removeEgressNetwork('rebroid-egress-7d0c1e2f3a4b', gatewayId),
+    ).resolves.toBeUndefined();
+  });
+
+  describe('attachContainer', () => {
+    const attachedAs = (address: string | null) => ({
+      Id: 'vpn-id',
+      NetworkSettings: {
+        Networks: address
+          ? {
+              'rebroid-egress-7d0c1e2f3a4b': {
+                IPAMConfig: { IPv4Address: address },
+                IPAddress: address,
+              },
+            }
+          : { bridge: { IPAddress: '172.17.0.5' } },
+      },
+    });
+
+    it('attaches the container with its fixed address', async () => {
+      const { engine, service } = createService();
+      const connect = jest.fn();
+      engine.docker.getContainer.mockReturnValue({
+        inspect: jest.fn().mockResolvedValue(attachedAs(null)),
+      });
+      engine.docker.getNetwork.mockReturnValue({ connect });
+
+      await service.attachContainer(
+        'vpn-id',
+        'rebroid-egress-7d0c1e2f3a4b',
+        '172.30.0.2',
+      );
+      expect(connect).toHaveBeenCalledWith({
+        Container: 'vpn-id',
+        EndpointConfig: { IPAMConfig: { IPv4Address: '172.30.0.2' } },
+      });
+    });
+
+    it('leaves a container already on its fixed address alone', async () => {
+      const { engine, service } = createService();
+      engine.docker.getContainer.mockReturnValue({
+        inspect: jest.fn().mockResolvedValue(attachedAs('172.30.0.2')),
+      });
+      await service.attachContainer(
+        'vpn-id',
+        'rebroid-egress-7d0c1e2f3a4b',
+        '172.30.0.2',
+      );
+      expect(engine.docker.getNetwork).not.toHaveBeenCalled();
+    });
+
+    it('re-attaches a container that holds another address', async () => {
+      const { engine, service } = createService();
+      const connect = jest.fn();
+      const disconnect = jest.fn();
+      engine.docker.getContainer.mockReturnValue({
+        inspect: jest.fn().mockResolvedValue(attachedAs('172.30.128.4')),
+      });
+      engine.docker.getNetwork.mockReturnValue({ connect, disconnect });
+
+      await service.attachContainer(
+        'vpn-id',
+        'rebroid-egress-7d0c1e2f3a4b',
+        '172.30.0.2',
+      );
+      expect(disconnect).toHaveBeenCalledWith({
+        Container: 'vpn-id',
+        Force: true,
+      });
+      expect(connect).toHaveBeenCalledWith({
+        Container: 'vpn-id',
+        EndpointConfig: { IPAMConfig: { IPv4Address: '172.30.0.2' } },
+      });
+      expect(disconnect.mock.invocationCallOrder[0]).toBeLessThan(
+        connect.mock.invocationCallOrder[0],
+      );
+    });
+  });
+
+  it("lists the container's Docker-managed interfaces", async () => {
+    const { engine, service } = createService();
+    engine.docker.getContainer.mockReturnValue({
+      inspect: jest.fn().mockResolvedValue({
+        NetworkSettings: {
+          Networks: {
+            bridge: {
+              MacAddress: '02:42:AC:11:00:05',
+              IPAddress: '172.17.0.5',
+            },
+            'rebroid-egress-7d0c1e2f3a4b': {
+              MacAddress: '02:42:ac:1e:00:02',
+              IPAddress: '172.30.0.2',
+            },
+            starting: { MacAddress: '', IPAddress: '' },
+          },
+        },
+      }),
+    });
+
+    await expect(service.getContainerInterfaces('vpn-id')).resolves.toEqual([
+      { networkName: 'bridge', mac: '02:42:ac:11:00:05', ip: '172.17.0.5' },
+      {
+        networkName: 'rebroid-egress-7d0c1e2f3a4b',
+        mac: '02:42:ac:1e:00:02',
+        ip: '172.30.0.2',
+      },
+    ]);
+  });
+
+  it('resolves bridge interfaces by engine and returns null for a missing network', async () => {
+    const { engine, service } = createService();
+    const inspect = jest
+      .fn()
+      .mockResolvedValueOnce({
+        Id: 'abcdef123456'.padEnd(64, '0'),
+        Driver: 'bridge',
+      })
+      .mockRejectedValueOnce(notFound);
+    engine.docker.getNetwork.mockReturnValue({ inspect });
+
+    await expect(service.getBridgeInterface('rebroid-net-app')).resolves.toBe(
+      'br-abcdef123456',
+    );
+    await expect(service.getBridgeInterface('gone')).resolves.toBeNull();
+  });
+
+  it('finds a container by its exact name', async () => {
+    const { engine, service } = createService();
+    engine.docker.listContainers.mockResolvedValue([
+      { Id: 'other', Names: ['/gluetun-2'], Image: 'x', State: 'running' },
+      {
+        Id: 'vpn-id',
+        Names: ['/gluetun'],
+        Image: 'qmcgaw/gluetun',
+        State: 'exited',
+      },
+    ]);
+
+    await expect(service.findContainerByName('gluetun')).resolves.toEqual({
+      id: 'vpn-id',
+      name: 'gluetun',
+      image: 'qmcgaw/gluetun',
+      state: 'exited',
+      running: false,
+    });
+    await expect(service.findContainerByName('wireguard')).resolves.toBeNull();
+  });
+
+  it('lists running containers that are not Rebroid resources as candidates', async () => {
+    const { engine, service } = createService();
+    const container = (
+      id: string,
+      name: string,
+      image: string,
+      extra: Record<string, unknown> = {},
+    ) => ({
+      Id: id,
+      Names: [`/${name}`],
+      Image: image,
+      State: 'running',
+      Labels: {},
+      HostConfig: { NetworkMode: 'bridge' },
+      ...extra,
+    });
+    engine.docker.listContainers.mockResolvedValue([
+      container('vpn-id', 'gluetun', 'qmcgaw/gluetun:latest'),
+      container('device-id', 'rebroid-app-1', 'redroid/redroid:14', {
+        Labels: { 'com.rebroid.managed': 'true' },
+      }),
+      container('a1b2c3d4e5f6'.padEnd(64, '9'), 'rebroid-rebroid-1', 'x'),
+      container(
+        'sidecar-id',
+        'display',
+        'ghcr.io/maeek/rebroid/display-sidecar:latest',
+      ),
+      container('local-id', 'local', 'localhost/rebroid/egress-adapter:local'),
+      container('host-id', 'host-vpn', 'wg', {
+        HostConfig: { NetworkMode: 'host' },
+      }),
+      container('shared-id', 'shared', 'wg', {
+        HostConfig: { NetworkMode: 'container:vpn-id' },
+      }),
+      container('stopped-id', 'stopped', 'wg', { State: 'exited' }),
+    ]);
+
+    await expect(service.listCandidateContainers()).resolves.toEqual([
+      {
+        id: 'vpn-id',
+        name: 'gluetun',
+        image: 'qmcgaw/gluetun:latest',
+        state: 'running',
+      },
+    ]);
+  });
+
+  describe('watchContainerEvents', () => {
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+    const event = (body: Record<string, unknown>) =>
+      `${JSON.stringify({ time: 1_800_000_000, ...body })}\n`;
+
+    it('subscribes to container and network events and reports those of the named container', async () => {
+      const { engine, service } = createService();
+      const stream = new PassThrough();
+      engine.streamDocker.getEvents.mockResolvedValue(stream);
+      engine.docker.listContainers.mockResolvedValue([
+        { Id: 'old-id', Names: ['/gluetun'], Image: 'x', State: 'running' },
+      ]);
+      const events: DockerContainerWatchEvent[] = [];
+
+      const unsubscribe = service.watchContainerEvents('gluetun', (item) =>
+        events.push(item),
+      );
+      await flush();
+      expect(engine.streamDocker.getEvents).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filters: {
+            type: ['container', 'network'],
+            event: [
+              'create',
+              'start',
+              'die',
+              'destroy',
+              'connect',
+              'disconnect',
+            ],
+          },
+        }),
+      );
+
+      stream.write(
+        event({
+          Type: 'container',
+          Action: 'die',
+          Actor: { ID: 'unrelated', Attributes: { name: 'gluetun-2' } },
+        }),
+      );
+      stream.write(
+        event({
+          Type: 'network',
+          Action: 'disconnect',
+          Actor: {
+            ID: 'net-id',
+            Attributes: { container: 'old-id', name: 'rebroid-egress-x' },
+          },
+        }),
+      );
+      stream.write(
+        event({
+          Type: 'container',
+          Action: 'create',
+          Actor: { ID: 'new-id', Attributes: { name: 'gluetun' } },
+        }),
+      );
+      stream.write(
+        event({
+          Type: 'network',
+          Action: 'connect',
+          Actor: {
+            ID: 'net-id',
+            Attributes: { container: 'new-id', name: 'rebroid-egress-x' },
+          },
+        }),
+      );
+      stream.write(
+        event({
+          Type: 'network',
+          Action: 'connect',
+          Actor: { ID: 'net-id', Attributes: { container: 'someone-else' } },
+        }),
+      );
+      await flush();
+
+      const at = new Date(1_800_000_000_000).toISOString();
+      expect(events).toEqual([
+        { type: 'resync', at: expect.any(String) },
+        {
+          type: 'network',
+          action: 'disconnect',
+          containerId: 'old-id',
+          networkId: 'net-id',
+          networkName: 'rebroid-egress-x',
+          at,
+        },
+        { type: 'container', action: 'create', containerId: 'new-id', at },
+        {
+          type: 'network',
+          action: 'connect',
+          containerId: 'new-id',
+          networkId: 'net-id',
+          networkName: 'rebroid-egress-x',
+          at,
+        },
+      ]);
+
+      unsubscribe();
+      expect(stream.destroyed).toBe(true);
+    });
+
+    it('resubscribes after the stream ends and reports a resync', async () => {
+      jest.useFakeTimers();
+      try {
+        const { engine, service } = createService();
+        const first = new PassThrough();
+        const second = new PassThrough();
+        engine.streamDocker.getEvents
+          .mockResolvedValueOnce(first)
+          .mockResolvedValueOnce(second);
+        engine.docker.listContainers.mockResolvedValue([]);
+        const events: DockerContainerWatchEvent[] = [];
+        const unsubscribe = service.watchContainerEvents('gluetun', (item) =>
+          events.push(item),
+        );
+        await jest.advanceTimersByTimeAsync(0);
+        first.end();
+        await jest.advanceTimersByTimeAsync(1_000);
+
+        expect(engine.streamDocker.getEvents).toHaveBeenCalledTimes(2);
+        expect(events.map(({ type }) => type)).toEqual(['resync', 'resync']);
+        unsubscribe();
+        await jest.advanceTimersByTimeAsync(60_000);
+        expect(engine.streamDocker.getEvents).toHaveBeenCalledTimes(2);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
+});

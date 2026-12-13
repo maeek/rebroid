@@ -49,6 +49,10 @@ df -h /var/lib/docker
 
 Slow or failing engine requests usually come from a full disk, an engine restart, memory pressure or heavy image builds on the same host.
 
+### No internet through an egress gateway
+
+Check the gateway's state under **Administration → Networking → Egress gateways**, then see [Troubleshooting](egress-gateways.md#troubleshooting) in the egress gateways guide.
+
 ### APK uploads fail
 
 Check **Max APK size** in platform settings and the request body limit on any reverse proxy (at least 513 MiB for 512 MB APKs). The error shown in the console includes a request ID you can search for in the `rebroid` logs.
@@ -95,6 +99,7 @@ A restore replaces all of Rebroid's state with the backup, and signs everyone ou
 After a restore:
 
 - Every device is stopped. Devices whose Android image is not on this host, such as a Google Play image built on the old host, must have the image built again before they start. Phones and VMs must be connected and verified again.
+- Devices keep their egress gateway. Rebroid looks for each gateway's VPN container by name on this host. Until a container with that name runs, the gateway shows **Container stopped** and its devices have no internet. Start the VPN container under the same name, or set the devices to **Direct**. A route that an interrupted automation changed goes back to what it was before the run.
 - API tokens revoked after the backup was made work again. Revoke them again.
 - If the backup included the external ADB key and you restored from the console or the setup screen, restart the broker so it uses the restored key: `docker compose restart external-adb`.
 - The replaced state is kept in a `pre-restore-<time>` folder in the backups volume, and replaced device data in volumes labelled `com.rebroid.component=pre-restore`. Delete them once you no longer need them.

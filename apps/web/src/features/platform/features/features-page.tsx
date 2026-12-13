@@ -8,12 +8,16 @@ import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
 import { failureToastFields } from '@/lib/error-utils'
 import { updateFeatureFlagsAction } from '@/server/orchestrator/settings/actions'
+import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
+import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { featureChanges } from './feature-dependencies'
 import { getEffectiveFeatureStatus } from './feature-status'
 import { FeaturesList } from './features-list'
+import type { EgressRoutedDevice } from '@/shared/contracts/egress-gateways'
 import type { FeatureFlagKey, FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 const FeaturesPageLayout = ({ children }: { children: ReactNode }) => (
@@ -44,9 +48,29 @@ const DisplayServiceWaitingNotice = ({ features }: { features: FeatureFlagState[
   )
 }
 
+const RoutedDevicesNotice = ({ devices }: { devices: EgressRoutedDevice[] }) => (
+  <Notice
+    tone='warning'
+    title='Devices still use egress gateways'
+    description='Turning this off would send their traffic out directly. Set each device to Direct on its Network tab first.'
+  >
+    <ul
+      aria-label='Devices using egress gateways'
+      className='mt-2 flex flex-wrap gap-x-4 gap-y-1'
+    >
+      {devices.map(device => (
+        <li key={device.id}>
+          <ResourceLink href={appResourceHref(device.id, 'network')}>{device.name}</ResourceLink>
+        </li>
+      ))}
+    </ul>
+  </Notice>
+)
+
 export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlagManifest }) => {
   const router = useRouter()
   const [manifest, setManifest] = useState(initialManifest)
+  const [routedDevices, setRoutedDevices] = useState<EgressRoutedDevice[]>([])
   const { pendingId: pendingKey, savedId, save } = useImmediateSave()
   const changing = useRef(false)
   useValueChange([initialManifest], () =>
@@ -58,12 +82,23 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
       changing.current = true
       try {
         await save(key, async () => {
-          const updated = await updateFeatureFlagsAction({ revision: manifest.revision, changes: [{ key, enabled }] })
+          const updated = unwrapActionResult(
+            await updateFeatureFlagsAction({
+              revision: manifest.revision,
+              changes: featureChanges(manifest.features, key, enabled)
+            })
+          )
           setManifest(updated)
+          setRoutedDevices([])
           router.refresh()
         })
       } catch (error) {
         router.refresh()
+        const devices = error instanceof ActionResultError ? error.failure.devices : undefined
+        if (devices?.length) {
+          setRoutedDevices(devices)
+          return
+        }
         toast({
           title: 'Could not update feature',
           ...failureToastFields(error, 'Refresh to check the current feature setting.'),
@@ -73,11 +108,12 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
         changing.current = false
       }
     },
-    [manifest.revision, router, save]
+    [manifest.features, manifest.revision, router, save]
   )
   return (
     <FeaturesPageLayout>
       <DisplayServiceWaitingNotice features={manifest.features} />
+      {routedDevices.length ? <RoutedDevicesNotice devices={routedDevices} /> : null}
       <FeaturesList
         features={manifest.features}
         pendingKey={pendingKey}

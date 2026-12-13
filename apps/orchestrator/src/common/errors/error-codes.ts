@@ -92,6 +92,12 @@ const backupErrorCodes = [
   'restore_requires_supervisor',
 ] as const;
 
+/** Egress gateways and the devices routed through them. */
+const egressGatewayErrorCodes = [
+  'egress_gateway_in_use',
+  'egress_gateways_in_use',
+] as const;
+
 export const orchestratorErrorCodes = [
   ...statusErrorCodes,
   ...applicationErrorCodes,
@@ -100,6 +106,7 @@ export const orchestratorErrorCodes = [
   ...featureErrorCodes,
   ...workflowErrorCodes,
   ...backupErrorCodes,
+  ...egressGatewayErrorCodes,
 ] as const;
 
 export type OrchestratorErrorCode = (typeof orchestratorErrorCodes)[number];

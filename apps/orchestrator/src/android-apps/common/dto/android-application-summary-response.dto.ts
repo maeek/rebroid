@@ -1,11 +1,14 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ManagedAndroidDeviceDto } from './managed-android-device.dto';
 import { AndroidApplication } from '../../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
-import { AndroidApplicationStatusDetail } from '../../android-application.entity';
+import {
+  AndroidApplicationStatusDetail,
+  AndroidEgressRoute,
+} from '../../android-application.entity';
 
 export class AndroidApplicationSummaryResponseDto extends ManagedAndroidDeviceDto {
   @ApiProperty()
@@ -32,6 +35,14 @@ export class AndroidApplicationSummaryResponseDto extends ManagedAndroidDeviceDt
   @ApiProperty({ type: String, nullable: true })
   apkPackageName!: string | null;
 
+  @ApiPropertyOptional({
+    type: () => AndroidEgressRoute,
+    nullable: true,
+    description:
+      'The egress gateway the device reaches the internet through, with its state. Null is Direct.',
+  })
+  egressRoute?: AndroidEgressRoute | null;
+
   static fromEntity(
     app: AndroidApplication,
   ): AndroidApplicationSummaryResponseDto {
@@ -44,6 +55,7 @@ export class AndroidApplicationSummaryResponseDto extends ManagedAndroidDeviceDt
       lifecycleStage: app.lifecycleStage,
       detail: app.statusDetail,
       apkPackageName: app.apkPackageName,
+      egressRoute: app.egressRoute ?? null,
     };
   }
 }

@@ -27,6 +27,7 @@ import { AndroidAppsLifecycleService } from '../../lifecycle/services/android-ap
 import { AndroidAppsNetworkPolicyService } from '../services/android-apps-network-policy.service';
 import { AndroidAppsRuntimeNetworkService } from '../services/android-apps-runtime-network.service';
 import { AndroidAppsNetworkController } from './android-apps-network.controller';
+import { AndroidAppsEgressRouteService } from '../services/android-apps-egress-route.service';
 
 describe('application network policy', () => {
   let server: NestFastifyApplication;
@@ -35,6 +36,7 @@ describe('application network policy', () => {
   const save = jest.fn();
   const reconcilePolicy = jest.fn();
   const reapplyRunningPolicy = jest.fn();
+  const setEgressRoute = jest.fn();
 
   beforeEach(async () => {
     firewallEnabled = false;
@@ -66,6 +68,15 @@ describe('application network policy', () => {
             } as never,
             new AndroidAppsStatusService(),
             { displayLabels: async () => new Map<string, string>() },
+            {
+              describeGateways: async (ids: string[]) =>
+                new Map(
+                  ids.map((id) => [
+                    id,
+                    { id, name: 'Netherlands', state: 'reconnecting' },
+                  ]),
+                ),
+            } as never,
           ),
         },
         { provide: AndroidAppsLifecycleService, useValue: {} },
@@ -91,6 +102,10 @@ describe('application network policy', () => {
           useValue: { saveNetworkPolicyConfiguration: save },
         },
         { provide: NetworkPolicyService, useValue: {} },
+        {
+          provide: AndroidAppsEgressRouteService,
+          useValue: { setEgressRoute },
+        },
       ],
     }).compile();
     server = module.createNestApplication<NestFastifyApplication>(
@@ -255,5 +270,55 @@ describe('application network policy', () => {
       expect.any(Number),
     );
     expect(reconcilePolicy).not.toHaveBeenCalled();
+  });
+
+  it('assigns an egress route and answers with the route and the policy result', async () => {
+    setEgressRoute.mockImplementation(
+      async (_id, gatewayId: string | null) => ({
+        ...app,
+        egressGatewayId: gatewayId,
+        containerId: 'container-1',
+        networkPolicyStatus: 'applied',
+        networkPolicyMessage: 'Applied egress gateway routing.',
+      }),
+    );
+
+    const routed = await server.inject({
+      method: 'PUT',
+      url: '/devices/app-1/egress-route',
+      payload: { gatewayId: 'gateway-nl' },
+    });
+    expect(routed.statusCode).toBe(200);
+    expect(setEgressRoute).toHaveBeenCalledWith('app-1', 'gateway-nl');
+    expect(routed.json()).toEqual({
+      egressRoute: {
+        gatewayId: 'gateway-nl',
+        gatewayName: 'Netherlands',
+        state: 'reconnecting',
+      },
+      networkPolicy: expect.objectContaining({ status: 'applied' }),
+    });
+
+    const direct = await server.inject({
+      method: 'PUT',
+      url: '/devices/app-1/egress-route',
+      payload: { gatewayId: null },
+    });
+    expect(direct.statusCode).toBe(200);
+    expect(setEgressRoute).toHaveBeenLastCalledWith('app-1', null);
+    expect(direct.json()).toMatchObject({ egressRoute: null });
+  });
+
+  it('requires an explicit gateway id or null', async () => {
+    setEgressRoute.mockClear();
+    for (const payload of [{}, { gatewayId: 7 }, { gatewayId: '' }]) {
+      const response = await server.inject({
+        method: 'PUT',
+        url: '/devices/app-1/egress-route',
+        payload,
+      });
+      expect(response.statusCode).toBe(400);
+    }
+    expect(setEgressRoute).not.toHaveBeenCalled();
   });
 });

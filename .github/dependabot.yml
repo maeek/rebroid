@@ -59,9 +59,10 @@ updates:
         patterns:
           - "*"
   - package-ecosystem: docker
-    # Base images for each image, including the patch worker the orchestrator builds.
+    # Base images for each image, including the workers the orchestrator builds.
     directories:
       - /apps/display-sidecar
+      - /apps/egress-adapter
       - /apps/gapps-patcher
       - /apps/ocr-sidecar
       - /deploy/app

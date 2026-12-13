@@ -935,6 +935,198 @@
         ]
       }
     },
+    "/api/v1/egress-gateways": {
+      "get": {
+        "operationId": "EgressGatewaysController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EgressGatewayListDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List egress gateways with their state and device counts.",
+        "tags": [
+          "egress-gateways"
+        ]
+      },
+      "post": {
+        "operationId": "EgressGatewaysController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEgressGatewayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EgressGatewayDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The name or container is already used."
+          },
+          "503": {
+            "description": "Egress gateways are unavailable on this host."
+          }
+        },
+        "summary": "Register a running container as an egress gateway: attach it to a new egress network and start its adapter.",
+        "tags": [
+          "egress-gateways"
+        ]
+      }
+    },
+    "/api/v1/egress-gateways/candidates": {
+      "get": {
+        "operationId": "EgressGatewaysController_candidates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EgressGatewayCandidatesDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List running containers that can become egress gateways, excluding Rebroid containers and containers already used.",
+        "tags": [
+          "egress-gateways"
+        ]
+      }
+    },
+    "/api/v1/egress-gateways/{id}": {
+      "patch": {
+        "operationId": "EgressGatewaysController_rename",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameEgressGatewayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EgressGatewayDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such egress gateway."
+          },
+          "409": {
+            "description": "Another gateway has the name."
+          }
+        },
+        "summary": "Rename an egress gateway.",
+        "tags": [
+          "egress-gateways"
+        ]
+      },
+      "delete": {
+        "operationId": "EgressGatewaysController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "No such egress gateway."
+          },
+          "409": {
+            "description": "`egress_gateway_in_use` with `details.devices` while devices use the gateway."
+          }
+        },
+        "summary": "Delete an egress gateway and remove its egress network and adapter.",
+        "tags": [
+          "egress-gateways"
+        ]
+      }
+    },
+    "/api/v1/egress-gateways/{id}/test": {
+      "post": {
+        "operationId": "EgressGatewaysController_test",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EgressGatewayExitIpTestDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such egress gateway."
+          },
+          "503": {
+            "description": "The gateway could not reach the exit IP service."
+          }
+        },
+        "summary": "Ask the exit IP service through the gateway and store the exit IP and country.",
+        "tags": [
+          "egress-gateways"
+        ]
+      }
+    },
     "/api/v1/apk-uploads/library": {
       "get": {
         "operationId": "ApkController_listLibrary",
@@ -2253,6 +2445,54 @@
           }
         },
         "summary": "Re-apply the stored network policy without restarting the container.",
+        "tags": [
+          "network-policies"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}/egress-route": {
+      "put": {
+        "description": "The web service checks the egress gateway permissions. The orchestrator checks that both the Firewall and Egress gateways features are on when assigning a gateway.",
+        "operationId": "AndroidAppsNetworkController_setEgressRoute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEgressRouteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceEgressRouteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The gateway does not exist."
+          },
+          "409": {
+            "description": "A feature is off, or the device is starting or has another policy change in progress."
+          }
+        },
+        "summary": "Route a managed device through an egress gateway, or send it Direct. Applies immediately to a running device.",
         "tags": [
           "network-policies"
         ]
@@ -11394,6 +11634,10 @@
       "description": ""
     },
     {
+      "name": "egress-gateways",
+      "description": ""
+    },
+    {
       "name": "platform-docker",
       "description": ""
     },
@@ -12732,6 +12976,7 @@
             "enum": [
               "feature.ocr",
               "feature.firewall",
+              "feature.egress-gateways",
               "feature.image-builder",
               "feature.display-virtual",
               "feature.ai",
@@ -12820,6 +13065,7 @@
               "enum": [
                 "feature.ocr",
                 "feature.firewall",
+                "feature.egress-gateways",
                 "feature.image-builder",
                 "feature.display-virtual",
                 "feature.ai",
@@ -12837,6 +13083,7 @@
               "enum": [
                 "feature.ocr",
                 "feature.firewall",
+                "feature.egress-gateways",
                 "feature.image-builder",
                 "feature.display-virtual",
                 "feature.ai",
@@ -12894,6 +13141,7 @@
             "enum": [
               "feature.ocr",
               "feature.firewall",
+              "feature.egress-gateways",
               "feature.image-builder",
               "feature.display-virtual",
               "feature.ai",
@@ -12947,6 +13195,210 @@
         },
         "required": [
           "revision"
+        ]
+      },
+      "EgressGatewaysAvailabilityDto": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why gateways cannot route on this host."
+          }
+        },
+        "required": [
+          "available",
+          "reason"
+        ]
+      },
+      "EgressGatewayDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sourceType": {
+            "type": "string",
+            "enum": [
+              "container"
+            ]
+          },
+          "containerName": {
+            "type": "string"
+          },
+          "containerId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The container ID last seen for the name."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "reconnecting",
+              "container-stopped",
+              "tunnel-down"
+            ]
+          },
+          "lastExitIp": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastExitCountry": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastTestedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "deviceCount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sourceType",
+          "containerName",
+          "containerId",
+          "state",
+          "lastExitIp",
+          "lastExitCountry",
+          "lastTestedAt",
+          "deviceCount",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "EgressGatewayListDto": {
+        "type": "object",
+        "properties": {
+          "availability": {
+            "$ref": "#/components/schemas/EgressGatewaysAvailabilityDto"
+          },
+          "gateways": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EgressGatewayDto"
+            }
+          }
+        },
+        "required": [
+          "availability",
+          "gateways"
+        ]
+      },
+      "EgressGatewayCandidateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "example": "running"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "image",
+          "state"
+        ]
+      },
+      "EgressGatewayCandidatesDto": {
+        "type": "object",
+        "properties": {
+          "containers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EgressGatewayCandidateDto"
+            }
+          }
+        },
+        "required": [
+          "containers"
+        ]
+      },
+      "CreateEgressGatewayDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "Sweden VPN"
+          },
+          "containerName": {
+            "type": "string",
+            "description": "Name of a running container that is not managed by Rebroid.",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$",
+            "example": "gluetun"
+          }
+        },
+        "required": [
+          "name",
+          "containerName"
+        ]
+      },
+      "RenameEgressGatewayDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "Stockholm"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "EgressGatewayExitIpTestDto": {
+        "type": "object",
+        "properties": {
+          "exitIp": {
+            "type": "string",
+            "example": "185.65.134.1"
+          },
+          "country": {
+            "type": "string",
+            "nullable": true,
+            "example": "SE"
+          },
+          "testedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "exitIp",
+          "country",
+          "testedAt"
         ]
       },
       "ApkLibraryAppDto": {
@@ -13358,6 +13810,11 @@
             "type": "boolean",
             "example": true,
             "description": "When the network policy is enabled, also allow public internet destinations. Local and private networks, such as your LAN, stay blocked except for the allowlist and DNS. Needs permission to use the internet."
+          },
+          "egressGatewayId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Egress gateway to route the device through from its first start. Omitted or null is Direct. The web service checks the egress gateway permissions."
           },
           "kind": {
             "type": "string",
@@ -14116,6 +14573,32 @@
           "uploadedApkId"
         ]
       },
+      "AndroidEgressRoute": {
+        "type": "object",
+        "properties": {
+          "gatewayId": {
+            "type": "string"
+          },
+          "gatewayName": {
+            "type": "string",
+            "example": "Netherlands VPN"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "reconnecting",
+              "container-stopped",
+              "tunnel-down"
+            ]
+          }
+        },
+        "required": [
+          "gatewayId",
+          "gatewayName",
+          "state"
+        ]
+      },
       "AndroidApplicationResponseDto": {
         "type": "object",
         "properties": {
@@ -14171,6 +14654,16 @@
           },
           "apk": {
             "$ref": "#/components/schemas/AndroidApplicationApkDto"
+          },
+          "egressRoute": {
+            "nullable": true,
+            "description": "The egress gateway the device reaches the internet through, with its state. Null is Direct.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AndroidEgressRoute"
+              }
+            ]
           },
           "createdAt": {
             "type": "string"
@@ -14310,6 +14803,16 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "egressRoute": {
+            "nullable": true,
+            "description": "The egress gateway the device reaches the internet through, with its state. Null is Direct.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AndroidEgressRoute"
+              }
+            ]
           }
         },
         "required": [
@@ -14539,6 +15042,16 @@
           "apkPackageName": {
             "type": "string",
             "nullable": true
+          },
+          "egressRoute": {
+            "nullable": true,
+            "description": "The egress gateway the device reaches the internet through, with its state. Null is Direct.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AndroidEgressRoute"
+              }
+            ]
           }
         },
         "required": [
@@ -15133,6 +15646,47 @@
             "description": "When the network policy is enabled, also allow public internet destinations. Local and private networks, such as your LAN, stay blocked except for the allowlist and DNS. Needs permission to use the internet."
           }
         }
+      },
+      "UpdateEgressRouteDto": {
+        "type": "object",
+        "properties": {
+          "gatewayId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The egress gateway to route the device through, or null for Direct."
+          }
+        },
+        "required": [
+          "gatewayId"
+        ]
+      },
+      "DeviceEgressRouteDto": {
+        "type": "object",
+        "properties": {
+          "egressRoute": {
+            "nullable": true,
+            "description": "The route now in effect. Null is Direct.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AndroidEgressRoute"
+              }
+            ]
+          },
+          "networkPolicy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AndroidNetworkPolicyResult"
+              }
+            ]
+          }
+        },
+        "required": [
+          "egressRoute",
+          "networkPolicy"
+        ]
       },
       "SwitchApplicationProfileDto": {
         "type": "object",
@@ -18988,6 +19542,30 @@
           "name"
         ]
       },
+      "RestoreEgressRouteDto": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "gatewayName": {
+            "type": "string"
+          },
+          "containerName": {
+            "type": "string",
+            "description": "The VPN container the gateway uses, found by this name."
+          }
+        },
+        "required": [
+          "deviceId",
+          "name",
+          "gatewayName",
+          "containerName"
+        ]
+      },
       "RestorePreflightWarningsDto": {
         "type": "object",
         "properties": {
@@ -19011,6 +19589,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RestoreReattachDeviceDto"
+            }
+          },
+          "egressRoutes": {
+            "description": "Devices that keep their egress gateway. They have no internet until the gateway container runs on this host.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreEgressRouteDto"
             }
           }
         },
@@ -19243,6 +19828,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RestoreReattachDeviceDto"
+            }
+          },
+          "egressRoutes": {
+            "description": "Devices that keep their egress gateway. They have no internet until the gateway container runs on this host.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreEgressRouteDto"
             }
           },
           "untrackedVolumes": {
@@ -21240,7 +21832,9 @@
               "backup_setup_ineligible",
               "insufficient_space",
               "restore_preflight_unavailable",
-              "restore_requires_supervisor"
+              "restore_requires_supervisor",
+              "egress_gateway_in_use",
+              "egress_gateways_in_use"
             ]
           },
           "message": {

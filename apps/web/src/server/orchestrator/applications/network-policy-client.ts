@@ -1,7 +1,7 @@
 import { allowBroadEgressHeader } from '@rebroid/core/access/headers'
 import { emptyRequest, jsonRequest } from '../request'
 import { applicationPath } from './application-path'
-import { applicationCommandResultSchema, networkPolicyReconciliationSchema } from './schemas'
+import { applicationCommandResultSchema, deviceEgressRouteSchema, networkPolicyReconciliationSchema } from './schemas'
 import type { UpdateNetworkPolicyInput } from '@/shared/contracts/application'
 
 export const orchestratorAppNetworkPolicyClient = {
@@ -15,6 +15,11 @@ export const orchestratorAppNetworkPolicyClient = {
     return emptyRequest(`${applicationPath(id)}/network-policy/apply`, applicationCommandResultSchema, {
       method: 'POST'
     })
+  },
+
+  /** Routes a device through a gateway, or Direct with null. Applies to a running device straight away. */
+  setEgressRoute(id: string, gatewayId: string | null) {
+    return jsonRequest(`${applicationPath(id)}/egress-route`, 'PUT', { gatewayId }, deviceEgressRouteSchema)
   },
 
   reconcileNetworkPolicies() {

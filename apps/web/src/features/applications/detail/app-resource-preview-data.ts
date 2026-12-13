@@ -25,6 +25,7 @@ export const appResourcePreviewFeatures: FeatureFlagManifest = {
     enabledPreviewFeature('feature.ai', 'automations'),
     enabledPreviewFeature('feature.workflows', 'automations'),
     enabledPreviewFeature('feature.firewall', 'network-policy'),
+    enabledPreviewFeature('feature.egress-gateways', 'network-policy'),
     enabledPreviewFeature('feature.display-webrtc', 'display')
   ]
 }
@@ -61,6 +62,7 @@ export const previewApp: AppDefinition = {
   networkPolicyAllowInternet: false,
   networkPolicyResult: null,
   networkPolicyAppliedAt: null,
+  egressRoute: null,
   apkOriginalName: 'inventory.apk',
   apkPackageName: 'com.example.inventory',
   apkFilePath: null,

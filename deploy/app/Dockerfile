@@ -61,12 +61,14 @@ RUN pnpm build
 FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS runner
 ENV NODE_ENV=production
 # tini reaps processes. web: openssl makes the self-signed certificate and
-# su-exec drops root. edge: nginx and envsubst. firewall-agent: iptables and
-# nftables, which do nothing without the NET_ADMIN capability only that
-# service gets. Volume backup helpers run this image with GNU tar and zstd.
+# su-exec drops root. edge: nginx and envsubst. firewall-agent: iptables,
+# nftables and iproute2 (egress policy routing), which do nothing without the
+# NET_ADMIN capability only that service gets. Volume backup helpers run this
+# image with GNU tar and zstd.
 RUN apk add --no-cache \
   gettext-envsubst \
   ip6tables \
+  iproute2 \
   iptables \
   libc6-compat \
   nftables \
@@ -88,6 +90,8 @@ COPY --from=orchestrator-build /workspace/apps/orchestrator/dist/src ./orchestra
 COPY --chmod=755 apps/orchestrator/docker-entrypoint.sh ./orchestrator/docker-entrypoint.sh
 # The orchestrator builds the Google Play patch worker image from these on first use.
 COPY apps/gapps-patcher/Dockerfile apps/gapps-patcher/run.sh /app/gapps-patcher/
+# It builds the egress gateway adapter image from these the same way.
+COPY apps/egress-adapter/Dockerfile apps/egress-adapter/egress-adapter /app/egress-adapter/
 
 COPY --from=web-build /workspace/apps/web/.next/standalone ./web/
 COPY --from=web-build /workspace/apps/web/.next/static ./web/apps/web/.next/static

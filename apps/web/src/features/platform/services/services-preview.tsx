@@ -51,6 +51,14 @@ export const servicesPreviewManifest = (all = false): FeatureFlagManifest => ({
       effective: all
     },
     {
+      ...previewFeature('feature.egress-gateways'),
+      owner: 'network-policy',
+      description: 'Route device internet traffic through VPN containers on the host.',
+      enabled: all,
+      effective: all,
+      dependencies: ['feature.firewall']
+    },
+    {
       ...previewFeature('feature.image-builder'),
       owner: 'container-images',
       description: 'Custom managed container image builds.'

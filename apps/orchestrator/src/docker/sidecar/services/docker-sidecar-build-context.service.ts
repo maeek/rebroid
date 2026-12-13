@@ -8,12 +8,13 @@ import { RequestRejectedError } from '../../../common/errors/request-rejected.er
 
 @Injectable()
 export class DockerSidecarBuildContextService {
-  async createTar(directory: string) {
+  /** Packs a build context directory; `label` names the image in errors. */
+  async createTar(directory: string, label: string) {
     const directoryStat = await stat(directory);
     if (!directoryStat.isDirectory()) {
       throw new RequestRejectedError(
         'conflict',
-        `Display sidecar build context is not a directory: ${directory}`,
+        `${label} build context is not a directory: ${directory}`,
       );
     }
 

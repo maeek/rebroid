@@ -1,0 +1,68 @@
+'use client'
+
+import { createContext, useContext, useEffect, useState } from 'react'
+import { setEgressRouteAction } from '@/server/orchestrator/applications/actions/configuration/egress-route-actions'
+import { listEgressGatewayOptionsAction } from '@/server/orchestrator/egress-gateways/options-actions'
+import type { ActionResult } from '@/shared/actions/action-result'
+import type { AndroidApplication } from '@/shared/contracts/application'
+import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
+
+/** What device route controls ask of the server; e2e fixtures swap in a local fake. */
+export type EgressRouteApi = {
+  listOptions: () => Promise<ActionResult<EgressGatewayOption[]>>
+  setRoute: (deviceId: string, gatewayId: string | null) => Promise<ActionResult<AndroidApplication>>
+}
+
+const egressRouteServerApi: EgressRouteApi = {
+  listOptions: listEgressGatewayOptionsAction,
+  setRoute: setEgressRouteAction
+}
+
+const EgressRouteApiContext = createContext<EgressRouteApi>(egressRouteServerApi)
+
+export const EgressRouteApiProvider = EgressRouteApiContext.Provider
+
+export const useEgressRouteApi = () => useContext(EgressRouteApiContext)
+
+export type EgressGatewayOptions = {
+  options: EgressGatewayOption[]
+  loading: boolean
+  error?: string
+  retry: () => void
+}
+
+/** The gateways a person may route a device through, read once the picker is shown. */
+export const useEgressGatewayOptions = (enabled: boolean): EgressGatewayOptions => {
+  const api = useEgressRouteApi()
+  const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState<{ attempt: number; options: EgressGatewayOption[]; error?: string }>()
+
+  useEffect(() => {
+    if (!enabled) return
+    let active = true
+    void api
+      .listOptions()
+      .catch(() => null)
+      .then(response => {
+        if (!active) return
+        if (response?.ok) setResult({ attempt, options: response.data })
+        else
+          setResult({
+            attempt,
+            options: [],
+            error: response?.error.message ?? 'Could not load egress gateways.'
+          })
+      })
+    return () => {
+      active = false
+    }
+  }, [api, attempt, enabled])
+
+  const current = result?.attempt === attempt ? result : undefined
+  return {
+    options: current?.options ?? result?.options ?? [],
+    loading: enabled && !current,
+    error: current?.error,
+    retry: () => setAttempt(count => count + 1)
+  }
+}

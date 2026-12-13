@@ -56,13 +56,15 @@ The orchestrator, the web console and nginx.
 
 ### Devices
 
-| Variable                             | Default                                 | Values                                                       | Description                                                                                                                       |
-| ------------------------------------ | --------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `CONTAINER_IMAGE`                    | `redroid/redroid:14.0.0-latest`         | Image reference                                              | **UI.** Android image for new virtual devices.                                                                                    |
-| `DEFAULT_INACTIVITY_TIMEOUT_SECONDS` | `900`                                   | `-1` to `86400`                                              | **UI.** Stop idle devices after this many seconds. `-1` never stops them.                                                         |
-| `MAX_APK_UPLOAD_SIZE_MB`             | `100`                                   | `1` to `512`                                                 | **UI.** Largest APK accepted.                                                                                                     |
-| `EXTERNAL_ADB_TCP_ENDPOINTS`         | empty                                   | `IP:port` entries and IPv4 CIDRs, comma-separated, up to 128 | **UI.** Network addresses external devices may be connected from. Also read by `external-adb`.                                    |
-| `GAPPS_PATCHER_IMAGE`                | `localhost/rebroid/gapps-patcher:local` | Image reference                                              | Worker image for [Google Play images](operations.md#google-play-images). Built from the bundled source on first use when missing. |
+| Variable                             | Default                                  | Values                                                       | Description                                                                                                                       |
+| ------------------------------------ | ---------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `CONTAINER_IMAGE`                    | `redroid/redroid:14.0.0-latest`          | Image reference                                              | **UI.** Android image for new virtual devices.                                                                                    |
+| `DEFAULT_INACTIVITY_TIMEOUT_SECONDS` | `900`                                    | `-1` to `86400`                                              | **UI.** Stop idle devices after this many seconds. `-1` never stops them.                                                         |
+| `MAX_APK_UPLOAD_SIZE_MB`             | `100`                                    | `1` to `512`                                                 | **UI.** Largest APK accepted.                                                                                                     |
+| `EXTERNAL_ADB_TCP_ENDPOINTS`         | empty                                    | `IP:port` entries and IPv4 CIDRs, comma-separated, up to 128 | **UI.** Network addresses external devices may be connected from. Also read by `external-adb`.                                    |
+| `GAPPS_PATCHER_IMAGE`                | `localhost/rebroid/gapps-patcher:local`  | Image reference                                              | Worker image for [Google Play images](operations.md#google-play-images). Built from the bundled source on first use when missing. |
+| `EGRESS_ADAPTER_IMAGE`               | `localhost/rebroid/egress-adapter:local` | Image reference                                              | Adapter image for egress gateways. Built from the bundled source on first use when missing.                                       |
+| `EGRESS_EXIT_IP_URL`                 | `https://ipinfo.io/json`                 | HTTP or HTTPS URL                                            | Asked for a gateway's exit IP and country, only when an admin tests it.                                                           |
 
 ### Android runtime
 

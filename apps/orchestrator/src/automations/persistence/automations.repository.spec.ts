@@ -1,4 +1,4 @@
-import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
+import { orchestratorMigrations } from '../../database/migrations';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { Automation } from '../entities/automation.entity';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
@@ -20,7 +20,7 @@ beforeEach(async () => {
     type: 'better-sqlite3',
     database: ':memory:',
     entities: [Automation, AutomationTrigger],
-    migrations: [InitializeSqliteSchema1800000009000],
+    migrations: orchestratorMigrations,
     migrationsRun: true,
   }).initialize();
   automations = new AutomationsRepository(db.getRepository(Automation));

@@ -44,7 +44,11 @@ const actionLabels: Record<string, string> = {
   'backup.uploaded': 'Upload backup',
   'backup.deleted': 'Delete backup',
   'backup.restore.requested': 'Request restore',
-  'backup.restored': 'Restore backup'
+  'backup.restored': 'Restore backup',
+  'egress_gateway.rename': 'Rename egress gateway',
+  'egress_gateway.test': 'Test egress gateway',
+  'egress_gateway.container_replaced': 'Replace egress gateway container',
+  'application.network.route': 'Change internet route'
 }
 
 const actionObjects: Record<string, string> = {
@@ -57,7 +61,8 @@ const actionObjects: Record<string, string> = {
   group: 'group',
   'docker.container': 'container',
   'docker.image': 'image',
-  'docker.network': 'network'
+  'docker.network': 'network',
+  egress_gateway: 'egress gateway'
 }
 
 const actionVerbs = ['create', 'update', 'delete', 'start', 'stop', 'clone', 'remove']

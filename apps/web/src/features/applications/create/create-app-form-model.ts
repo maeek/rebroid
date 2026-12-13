@@ -27,7 +27,8 @@ export const getInitialCreateAppFormValues = (settings: OrchestratorUiSettings):
   redroidExtraArgs: '',
   networkPolicyEnabled: true,
   networkPolicyAllowInternet: false,
-  networkPolicyAllowCidrs: []
+  networkPolicyAllowCidrs: [],
+  egressGatewayId: null
 })
 
 export const appNameFromApk = (fileName: string, uploaded?: Pick<UploadedApk, 'displayName'> | null) =>
@@ -58,6 +59,7 @@ export const buildCreateApplicationInput = ({
   canChangeSessionLimit,
   canConfigureEgress,
   canUseInternet,
+  canUseEgressGateways = false,
   customDisplayConfig,
   isRedroidRuntime,
   runtimeKind,
@@ -71,6 +73,8 @@ export const buildCreateApplicationInput = ({
   canChangeSessionLimit: boolean
   canConfigureEgress: boolean
   canUseInternet: boolean
+  /** The Egress gateways feature is on and the account may configure and use them. */
+  canUseEgressGateways?: boolean
   customDisplayConfig: ReturnType<typeof getCustomDisplayConfig> | undefined
   isRedroidRuntime: boolean
   runtimeKind?: RuntimeImageKind
@@ -103,5 +107,7 @@ export const buildCreateApplicationInput = ({
         networkPolicyAllowInternet: canUseInternet && values.networkPolicyEnabled && values.networkPolicyAllowInternet,
         networkPolicyAllowCidrs: values.networkPolicyAllowCidrs
       }
-    : {})
+    : {}),
+  // Direct is the default, so only a chosen gateway is sent.
+  ...(canUseEgressGateways && values.egressGatewayId ? { egressGatewayId: values.egressGatewayId } : {})
 })

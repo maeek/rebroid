@@ -7,7 +7,8 @@ import {
   IconGauge,
   IconSchema,
   IconTextRecognition,
-  IconVideo
+  IconVideo,
+  IconWorldShare
 } from '@tabler/icons-react'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import type { FeatureFlagKey, FeatureFlagState } from '@/shared/contracts/feature-flags'
@@ -21,6 +22,7 @@ const featureLabelsInDisplayOrder = {
   'feature.external-devices': 'External devices',
   'feature.image-builder': 'Image builder',
   'feature.firewall': 'Firewall enforcement',
+  'feature.egress-gateways': 'Egress gateways',
   'feature.resource-quota': 'Resource quota'
 } satisfies Record<FeatureFlagKey, string>
 
@@ -41,7 +43,7 @@ const featureGroups = [
     id: 'platform',
     title: 'Platform',
     description: 'Images, network policy and per-user limits.',
-    keys: ['feature.image-builder', 'feature.firewall', 'feature.resource-quota']
+    keys: ['feature.image-builder', 'feature.firewall', 'feature.egress-gateways', 'feature.resource-quota']
   }
 ] as const satisfies readonly { id: string; title: string; description: string; keys: readonly FeatureFlagKey[] }[]
 
@@ -54,6 +56,7 @@ const featureIcons = {
   'feature.external-devices': IconDeviceMobileShare,
   'feature.image-builder': IconBrandDocker,
   'feature.firewall': IconShield,
+  'feature.egress-gateways': IconWorldShare,
   'feature.resource-quota': IconGauge
 } satisfies Record<FeatureFlagKey, ComponentType<{ className?: string }>>
 
@@ -91,6 +94,8 @@ export const featureDestination = (feature: FeatureFlagState) => {
   if (feature.key === 'feature.ocr' && feature.enabled) return { label: 'Connection settings', href: '/platform/ocr' }
   if (feature.key === 'feature.firewall' && feature.enabled)
     return { label: 'Open firewall', href: '/security/firewall' }
+  if (feature.key === 'feature.egress-gateways' && feature.enabled)
+    return { label: 'Manage egress gateways', href: '/security/egress-gateways' }
   if (feature.key === 'feature.display-virtual' || feature.key === 'feature.display-webrtc')
     return { label: 'View sessions', href: '/platform/casting' }
   if (feature.key === 'feature.ai' && feature.enabled) return { label: 'Manage AI providers', href: '/platform/ai' }

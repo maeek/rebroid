@@ -12,4 +12,6 @@ export type CreateAppFormValues = AppRuntimeSettingsDraft & {
   networkPolicyEnabled: boolean
   networkPolicyAllowInternet: boolean
   networkPolicyAllowCidrs: string[]
+  /** The egress gateway to route the device through from its first start; null is Direct. */
+  egressGatewayId: string | null
 }

@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEgressRouteApi } from '@/features/applications/components/egress-route/egress-route-api'
 import {
   parseDeviceDefinition,
   toCreateFormValues,
@@ -18,6 +19,7 @@ import { getInitialCreateAppFormValues } from '../create-app-form-model'
 import type { CreateAppFormValues } from '../create-app-form.types'
 import type { CreateAppImport } from '../create-app-import-notice'
 import type { UploadedApk } from '@/shared/contracts/application'
+import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
@@ -54,12 +56,26 @@ export const useDeviceDefinitionImport = ({
 }) => {
   const settings = useOrchestratorUiSettings(initialSettings)
   const { isFeatureEnabled } = useFeatureFlags()
+  const egressRouteApi = useEgressRouteApi()
   const [imported, setImported] = useState<ImportedDefinition | null>(null)
   const [error, setError] = useState<string>()
   const [pending, setPending] = useState(false)
   const draftRead = useRef(false)
 
+  const egressGatewaysEnabled = isFeatureEnabled('feature.egress-gateways')
+  const canUseEgressGateways =
+    hasPermission(permissions, 'applications:configure-egress') &&
+    hasPermission(permissions, 'applications:use-egress-gateways')
+
+  /** The gateways a file's name is matched against: read only when the file names one and it could apply. */
+  const loadEgressGateways = async (definition: DeviceDefinition): Promise<EgressGatewayOption[] | null> => {
+    if (!definition.network?.egressGateway || !egressGatewaysEnabled || !canUseEgressGateways) return []
+    const result = await egressRouteApi.listOptions().catch(() => null)
+    return result?.ok ? result.data : null
+  }
+
   const applyDefinition = async (fileName: string, definition: DeviceDefinition) => {
+    const egressGateways = await loadEgressGateways(definition)
     const { values, notApplied } = toCreateFormValues(definition, {
       defaults: getInitialCreateAppFormValues(settings),
       access: {
@@ -69,7 +85,10 @@ export const useDeviceDefinitionImport = ({
         canChangeSessionLimit: hasPermission(permissions, 'applications:change-session-limit'),
         firewallEnabled: isFeatureEnabled('feature.firewall'),
         canConfigureEgress: hasPermission(permissions, 'applications:configure-egress'),
-        canUseInternet: hasPermission(permissions, 'applications:use-internet')
+        canUseInternet: hasPermission(permissions, 'applications:use-internet'),
+        egressGatewaysEnabled,
+        canUseEgressGateways: hasPermission(permissions, 'applications:use-egress-gateways'),
+        egressGateways
       },
       isRedroidImage: image => runtimeKindForImageReference(images, image) === 'redroid'
     })

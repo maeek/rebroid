@@ -190,6 +190,22 @@ class RestoreReattachDeviceDto {
   name!: string;
 }
 
+class RestoreEgressRouteDto {
+  @ApiProperty()
+  deviceId!: string;
+
+  @ApiProperty()
+  name!: string;
+
+  @ApiProperty()
+  gatewayName!: string;
+
+  @ApiProperty({
+    description: 'The VPN container the gateway uses, found by this name.',
+  })
+  containerName!: string;
+}
+
 class RestorePreflightWarningsDto {
   @ApiProperty({
     description:
@@ -205,6 +221,14 @@ class RestorePreflightWarningsDto {
 
   @ApiProperty({ type: [RestoreReattachDeviceDto] })
   reattachDevices!: RestoreReattachDeviceDto[];
+
+  @ApiProperty({
+    type: [RestoreEgressRouteDto],
+    required: false,
+    description:
+      'Devices that keep their egress gateway. They have no internet until the gateway container runs on this host.',
+  })
+  egressRoutes?: RestoreEgressRouteDto[];
 }
 
 export class RestorePreflightReportDto {

@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { SerialQueue } from '../../common/serial-queue';
 import { DataSource } from 'typeorm';
-import { InitializeSqliteSchema1800000009000 } from '../../database/migrations/1800000009000-initialize-sqlite-schema';
+import { orchestratorMigrations } from '../../database/migrations';
 import {
   AutomationRun,
   AutomationRunStatus,
@@ -20,7 +20,7 @@ it('pages and clears the selected attachment across interleaved conversation his
     type: 'better-sqlite3',
     database: ':memory:',
     entities: [AutomationRun, AutomationRunEvent],
-    migrations: [InitializeSqliteSchema1800000009000],
+    migrations: orchestratorMigrations,
     migrationsRun: true,
   }).initialize();
   try {

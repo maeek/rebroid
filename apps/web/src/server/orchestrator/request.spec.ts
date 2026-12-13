@@ -218,6 +218,25 @@ describe('orchestrator request helpers', () => {
     })
   })
 
+  it('keeps the devices an egress gateway refusal names and drops malformed entries', async () => {
+    vi.mocked(global.fetch).mockResolvedValue(
+      errorResponse(
+        {
+          code: 'egress_gateway_in_use',
+          message: 'Set these devices to Direct first: Signal.',
+          details: { devices: [{ id: 'app-1', name: 'Signal' }, { id: 7 }, 'Other'] }
+        },
+        409
+      )
+    )
+    const { requestVoid } = await import('./request')
+
+    await expect(requestVoid('/egress-gateways/gw-1', { method: 'DELETE' })).rejects.toMatchObject({
+      status: 409,
+      details: { code: 'egress_gateway_in_use', devices: [{ id: 'app-1', name: 'Signal' }] }
+    })
+  })
+
   it('rejects orchestrator API paths outside the API root', async () => {
     const { getOrchestratorApiUrl } = await import('./config')
 

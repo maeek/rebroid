@@ -19,7 +19,9 @@ export const deriveNetworkPolicyResult = (
       status,
       code: 'applied',
       message,
-      hint: 'Outbound access is restricted to the API, the display sidecar, and any CIDR ranges in the allowlist.',
+      hint: app.networkPolicyEnabled
+        ? 'Outbound access is restricted to the API, the display sidecar, and any CIDR ranges in the allowlist.'
+        : 'Internet traffic goes through the egress gateway. Rebroid services and local addresses connect directly.',
     };
   }
 

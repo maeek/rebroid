@@ -9,6 +9,7 @@ import { AppConfigModule } from './config/app-config.module';
 import { DatabaseModule } from './database/database.module';
 import { DockerModule } from './docker/docker.module';
 import { DockerMaintenanceModule } from './docker-maintenance/docker-maintenance.module';
+import { EgressGatewaysModule } from './egress-gateways/egress-gateways.module';
 import { HealthModule } from './health/health.module';
 import { InstanceAdmissionModule } from './instance-admission/instance-admission.module';
 import { MetricsModule } from './metrics/metrics.module';
@@ -27,6 +28,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     ScheduleModule.forRoot(),
     DockerModule,
     NetworkPolicyModule,
+    EgressGatewaysModule,
     ApkModule,
     AndroidAppsModule,
     AutomationsModule,

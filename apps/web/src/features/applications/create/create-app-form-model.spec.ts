@@ -116,4 +116,26 @@ describe('create app form model', () => {
 
     expect(input).toEqual({ name: 'App', uploadedApkId: undefined })
   })
+
+  it('sends the chosen egress gateway only when the person may use gateways', () => {
+    const create = (canUseEgressGateways: boolean, egressGatewayId: string | null) =>
+      buildCreateApplicationInput({
+        canChangeBaseImage: false,
+        canChangeContainerArgs: false,
+        canChangeResources: false,
+        canChangeSessionLimit: false,
+        canConfigureEgress: false,
+        canUseInternet: false,
+        canUseEgressGateways,
+        customDisplayConfig: undefined,
+        isRedroidRuntime: false,
+        trimmedName: 'App',
+        uploadedApk: null,
+        values: values({ egressGatewayId })
+      })
+
+    expect(create(true, 'gw-se')).toEqual({ name: 'App', uploadedApkId: undefined, egressGatewayId: 'gw-se' })
+    expect(create(true, null)).not.toHaveProperty('egressGatewayId')
+    expect(create(false, 'gw-se')).not.toHaveProperty('egressGatewayId')
+  })
 })

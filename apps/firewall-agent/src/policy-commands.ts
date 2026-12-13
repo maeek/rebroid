@@ -1,5 +1,9 @@
-import type { FirewallPolicy } from "@rebroid/core/firewall/policy";
-import type { FirewallAdapter } from "./firewall";
+import {
+  assertCompatibleEgress,
+  type FirewallPolicy,
+} from "@rebroid/core/firewall/policy";
+import type { EgressRoutingSupport } from "./egress-routing";
+import { PartialFirewallUpdateError, type FirewallAdapter } from "./firewall";
 import type { FirewallPolicyState, FirewallPolicyStore } from "./policy-store";
 
 // Policy IDs cannot contain JSON punctuation, so scoped and app-wide removals share the store.
@@ -50,17 +54,55 @@ export const keepRestoringPolicies = (
   return () => recovery;
 };
 
+/**
+ * Checks the host's policy routing against the committed policies every interval and restores it
+ * when something else removed or changed it.
+ */
+export const keepRoutingInPlace = (
+  current: () => FirewallPolicyRecovery,
+  {
+    intervalMs = 30_000,
+    onRestored = () => {
+      // Callers that report restores pass their own handler.
+    },
+    onFailure = (_error: unknown) => {
+      // Callers that report failures pass their own handler.
+    },
+    schedule = (check: () => void, delayMs: number) => {
+      setInterval(check, delayMs).unref();
+    },
+  } = {},
+) => {
+  schedule(() => {
+    const { commands } = current();
+    if (!commands) return;
+    try {
+      if (commands.checkRouting() === "restored") onRestored();
+    } catch (error) {
+      onFailure(error);
+    }
+  }, intervalMs);
+};
+
 export class FirewallPolicyCommands {
   private needsRecovery = false;
+  private routingSupport: EgressRoutingSupport;
 
   get recoveryPending() {
     return this.needsRecovery;
   }
 
+  /** As of startup or the last routing check. */
+  get egressRouting() {
+    return this.routingSupport;
+  }
+
   private constructor(
     private readonly adapter: FirewallAdapter,
     private readonly store: FirewallPolicyStore,
-  ) {}
+  ) {
+    this.routingSupport = adapter.egressRoutingSupport();
+  }
 
   static restore(
     store: FirewallPolicyStore,
@@ -124,6 +166,8 @@ export class FirewallPolicyCommands {
       if (removedAt < startedAt) state.removals.delete(id);
     }
 
+    // Policies kept from the current state must still agree with the desired ones.
+    assertCompatibleEgress(policies.values());
     state.policies = policies;
     for (const { applicationId, revision } of policies.values()) {
       if (revision !== undefined) {
@@ -135,6 +179,21 @@ export class FirewallPolicyCommands {
     }
     this.commit(state);
     return "applied";
+  }
+
+  /** Restores the committed policies when the host's policy routing drifted from them. */
+  checkRouting() {
+    this.routingSupport = this.adapter.egressRoutingSupport();
+    const { policies } = this.currentState();
+    if (this.adapter.routingInPlace(policies)) return "unchanged";
+    try {
+      this.adapter.reconcile(policies);
+    } catch (error) {
+      if (error instanceof PartialFirewallUpdateError)
+        this.needsRecovery = true;
+      throw error;
+    }
+    return "restored";
   }
 
   apply(policy: FirewallPolicy) {
@@ -224,6 +283,12 @@ export class FirewallPolicyCommands {
       return "stale";
     }
 
+    assertCompatibleEgress([
+      ...[...state.policies.values()].filter(
+        (held) => held.applicationId !== id,
+      ),
+      policy,
+    ]);
     state.policies.set(id, policy);
     if (policy.revision !== undefined) state.revisions.set(id, policy.revision);
     state.removals.delete(id);
@@ -252,7 +317,8 @@ export class FirewallPolicyCommands {
         installed = true;
       });
     } catch (error) {
-      if (installed) {
+      // A failure part way through installing is rolled back to the committed policies as well.
+      if (installed || error instanceof PartialFirewallUpdateError) {
         try {
           this.adapter.reconcile(this.store.snapshot().policies);
         } catch (rollbackError) {

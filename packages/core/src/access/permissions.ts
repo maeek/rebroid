@@ -24,6 +24,7 @@ export const permissionIds = [
   "applications:change-container-args",
   "applications:configure-egress",
   "applications:use-internet",
+  "applications:use-egress-gateways",
   "applications:switch-profile",
   "applications:view-logs",
   "applications:transfer-files",

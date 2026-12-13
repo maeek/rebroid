@@ -12,7 +12,7 @@ Press **⌘K** (**Ctrl+K** on Windows and Linux) on any page to search pages, de
 
 To start from an APK you already uploaded, open **APK library**, select it and choose **Create device with this APK**.
 
-**Export and import.** To keep a device's setup in a file, choose **Export definition** from the device's menu on **Devices** or from **Configuration → (…)**. The YAML file holds the name, Android image, runtime arguments, resource limits, network access, idle timeout and which APK the device uses. It holds no APK file, icon, profile data or runtime state, so you can edit it, keep it in git or share it. To use one, choose **Import from file** on **Devices** or on the create page. It fills the create form; review it, especially runtime arguments and network access, and choose **Create device**. Values your account cannot change keep their defaults, and the form lists them. If the APK is not in your APK library, the form names it so you can upload it or create the device without it.
+**Export and import.** To keep a device's setup in a file, choose **Export definition** from the device's menu on **Devices** or from **Configuration → (…)**. The YAML file holds the name, Android image, runtime arguments, resource limits, network access, egress gateway, idle timeout and which APK the device uses. It holds no APK file, icon, profile data or runtime state, so you can edit it, keep it in git or share it. To use one, choose **Import from file** on **Devices** or on the create page. It fills the create form; review it, especially runtime arguments and network access, and choose **Create device**. Values your account cannot change keep their defaults, and the form lists them. If the APK is not in your APK library, the form names it so you can upload it or create the device without it. The egress gateway is named in `spec.network.egressGateway`; if this server has no gateway with that name, or you cannot use gateways, the device starts Direct and the form says so.
 
 **Profiles.** A device keeps its Android data in a profile. Persistent profiles survive stops; temporary profiles are discarded. The stop confirmation tells you which data will be lost.
 
@@ -124,7 +124,9 @@ Each device's **Network** tab controls where Android can connect. It needs the f
 
 The firewall does not filter traffic to the Docker host itself, so a device can still reach services listening on the host's own addresses.
 
-**Save network access** applies the policy to a running device immediately. If enforcement cannot be confirmed, use **Retry enforcement**. Administrators see every device's policy under **Administration → Device settings → Firewall**, where **Sync all rules** reapplies them.
+**Save changes** applies the policy to a running device immediately. If enforcement cannot be confirmed, use **Retry enforcement**. Administrators see every device's policy under **Administration → Networking → Firewall**, where **Sync all rules** reapplies them.
+
+**Internet route** sends the device's internet traffic directly or through an [egress gateway](egress-gateways.md), a VPN container your administrator registered. It needs the **Use egress gateways** permission.
 
 ## Container terminal
 

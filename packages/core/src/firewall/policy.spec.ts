@@ -2,6 +2,11 @@ import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 import {
   allowsBroadInternetAccess,
+  assertCompatibleEgress,
+  EGRESS_ROUTE_TABLE_MAX,
+  EGRESS_ROUTE_TABLE_MIN,
+  egressChainName,
+  egressRouteTable,
   firewallChainName,
   normalizeIpv4Cidr,
   parseAllowCidrs,
@@ -132,5 +137,133 @@ describe("firewall policy core", () => {
       allowsBroadInternetAccess(["1.0.0.0/17", "1.0.0.0/18"]),
       false,
     );
+  });
+
+  describe("egress routing", () => {
+    const routed = (applicationId: string, egress: Record<string, unknown>) =>
+      ({
+        applicationId,
+        containerId: `${applicationId}-container`,
+        containerIp: "172.18.0.2",
+        allowCidrs: [],
+        generation: 1,
+        egress: {
+          gatewayIp: "172.30.0.2",
+          egressBridge: "rbeg0",
+          sourceBridge: `br-${applicationId}`,
+          table: 52000,
+          ...egress,
+        },
+      }) as const;
+
+    it("keeps a valid egress section, also for an unrestricted policy", () => {
+      const { applicationId, ...body } = routed("app-1", {});
+      const policy = validatePolicy(applicationId, {
+        ...body,
+        enabled: false,
+      });
+      assert.equal(policy.enabled, false);
+      assert.deepEqual(policy.egress, {
+        gatewayIp: "172.30.0.2",
+        egressBridge: "rbeg0",
+        sourceBridge: "br-app-1",
+        table: 52000,
+      });
+      const { egress: _egress, ...direct } = body;
+      assert.equal("egress" in validatePolicy(applicationId, direct), false);
+    });
+
+    it("rejects malformed egress sections", () => {
+      for (const egress of [
+        { gatewayIp: "172.30.0.2/32" },
+        { gatewayIp: "300.1.1.1" },
+        { gatewayIp: 1 },
+        { egressBridge: "bridge-name-too-long" },
+        { egressBridge: "br 0" },
+        { sourceBridge: ".." },
+        { sourceBridge: "rbeg0" },
+        { table: EGRESS_ROUTE_TABLE_MIN - 1 },
+        { table: EGRESS_ROUTE_TABLE_MAX + 1 },
+        { table: 52000.5 },
+        { table: "52000" },
+      ]) {
+        const { applicationId, ...body } = routed("app-1", egress);
+        assert.throws(
+          () => validatePolicy(applicationId, body),
+          /Invalid egress route/,
+          JSON.stringify(egress),
+        );
+      }
+      assert.throws(
+        () =>
+          validatePolicy("app-1", {
+            ...routed("app-1", {}),
+            egress: "rbeg0",
+          }),
+        /Invalid egress route/,
+      );
+    });
+
+    it("never routes a startup guard", () => {
+      assert.throws(
+        () =>
+          validatePolicy("startup-app-1", {
+            ...routed("startup-app-1", {}),
+            containerIp: "172.18.0.0/24",
+            startup: true,
+          }),
+        /Invalid startup policy/,
+      );
+    });
+
+    it("rejects policies whose gateway tables or bridges disagree", () => {
+      const list = (...egress: Record<string, unknown>[]) => ({
+        policies: egress.map((section, index) =>
+          routed(`app-${index}`, section),
+        ),
+      });
+      assert.equal(validatePolicies(list({}, {})).size, 2);
+      assert.equal(
+        validatePolicies(
+          list(
+            {},
+            { table: 52001, egressBridge: "rbeg1", gatewayIp: "172.31.0.2" },
+          ),
+        ).size,
+        2,
+      );
+      for (const conflicting of [
+        { gatewayIp: "172.30.0.3" },
+        { egressBridge: "rbeg1" },
+        { table: 52001 },
+      ]) {
+        assert.throws(
+          () => validatePolicies(list({}, conflicting)),
+          /Conflicting egress route/,
+          JSON.stringify(conflicting),
+        );
+      }
+    });
+
+    it("lets devices share a gateway but not a table with another gateway", () => {
+      const held = validatePolicy("app-1", routed("app-1", {}));
+      const sharing = validatePolicy("app-2", routed("app-2", {}));
+      assert.doesNotThrow(() => assertCompatibleEgress([held, sharing]));
+      const other = validatePolicy("app-2", routed("app-2", { table: 52001 }));
+      assert.throws(
+        () => assertCompatibleEgress([held, other]),
+        /Conflicting egress route/,
+      );
+    });
+
+    it("names gateway tables and per-device egress chains in the owned ranges", () => {
+      assert.equal(egressRouteTable(0), 52000);
+      assert.equal(egressRouteTable(999), 52999);
+      assert.throws(() => egressRouteTable(1000), RangeError);
+      assert.equal(
+        egressChainName("12345678-1234-1234-1234-123456789abc"),
+        "RB_EG_1234567812341234",
+      );
+    });
   });
 });

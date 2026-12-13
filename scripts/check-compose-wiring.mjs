@@ -554,6 +554,20 @@ const sidecarDockerfile = readFileSync(
 );
 assert.match(sidecarDockerfile, /^HEALTHCHECK .*\/health\/ready/m);
 assert.match(sidecarDockerfile, /^USER node$/m);
+// The orchestrator builds the egress adapter from the copy in the app image.
+assert.match(
+  appDockerfile,
+  /^COPY apps\/egress-adapter\/Dockerfile apps\/egress-adapter\/egress-adapter \/app\/egress-adapter\/$/m,
+);
+const egressAdapterDockerfile = readFileSync(
+  new URL("../apps/egress-adapter/Dockerfile", import.meta.url),
+  "utf8",
+);
+assert.match(
+  egressAdapterDockerfile,
+  /^HEALTHCHECK [^\n]*\\\n\s+CMD \["egress-adapter", "health"\]$/m,
+);
+assert.match(egressAdapterDockerfile, /^ENTRYPOINT \["egress-adapter"\]$/m);
 const orchestratorEntrypoint = readFileSync(
   new URL("../apps/orchestrator/docker-entrypoint.sh", import.meta.url),
   "utf8",

@@ -1,6 +1,11 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Optional } from '@nestjs/common';
 import { z } from 'zod';
 import { normalizeIpv4Cidr } from '@rebroid/core/firewall/policy';
+import { errorBody } from '../../common/errors/error-body';
+import {
+  AutomationEgressRoutesService,
+  setEgressGatewayCommand,
+} from '../egress/automation-egress-routes.service';
 import {
   AutomationCommandContext,
   AutomationCommandDefinition,
@@ -29,14 +34,44 @@ const restrictionsSchema = z.object({
   enabled: z.boolean(),
 });
 
+const egressGatewaySchema = z
+  .object({
+    gateway: z
+      .string()
+      .trim()
+      .min(1, 'Choose an egress gateway or Direct.')
+      .max(128)
+      .nullable()
+      .describe('Egress gateway name or ID. null routes the device Direct.'),
+    waitForExitIpChange: z
+      .boolean()
+      .default(false)
+      .describe(
+        'Wait until the exit IP differs from the one before the switch.',
+      ),
+  })
+  .refine((input) => !(input.waitForExitIpChange && input.gateway === null), {
+    message: 'Waiting for a new exit IP needs an egress gateway.',
+    path: ['waitForExitIpChange'],
+  });
+
 const requireManagedApp = (app: AutomationCommandContext['app']) => {
   if (app.kind === 'external')
-    throw new ConflictException('This operation requires a managed device.');
+    throw new ConflictException(
+      errorBody('conflict', 'This operation requires a managed device.', {
+        statusCode: 409,
+      }),
+    );
   return app;
 };
 
 @Injectable()
 export class ContainerNetworkAutomationCommandsService {
+  constructor(
+    @Optional()
+    private readonly egressRoutes?: AutomationEgressRoutesService,
+  ) {}
+
   list(): AutomationCommandDefinition[] {
     return [
       defineAutomationCommand({
@@ -125,6 +160,73 @@ export class ContainerNetworkAutomationCommandsService {
           managed.networkPolicyAllowCidrs = '[]';
           managed.networkPolicyAllowInternet = false;
           return { summary: 'Network policy reset.' };
+        },
+      }),
+      defineAutomationCommand({
+        uses: setEgressGatewayCommand,
+        label: 'Set egress gateway',
+        description:
+          'Routes the selected app container through an egress gateway, or Direct, until the run ends. The previous route is restored when the run finishes, is canceled or is recovered after a restart.',
+        requiredPermissions: [
+          'automations:manage-network',
+          'applications:use-egress-gateways',
+        ],
+        schema: egressGatewaySchema,
+        outputs: [
+          {
+            key: 'gatewayName',
+            label: 'Gateway',
+            type: 'string',
+            description: 'Name of the gateway, or an empty value for Direct.',
+          },
+          {
+            key: 'exitIp',
+            label: 'Exit IP',
+            type: 'string',
+            description:
+              'Exit IP through the gateway, when the step waited for it to change.',
+          },
+        ],
+        editor: {
+          inputDefaults: { gateway: null, waitForExitIpChange: false },
+        },
+        execute: async (
+          { gateway, waitForExitIpChange },
+          { app, runId, abortSignal, aiDriven },
+        ) => {
+          const managed = requireManagedApp(app);
+          if (!this.egressRoutes || !runId)
+            throw new ConflictException(
+              errorBody(
+                'conflict',
+                'Egress gateway switches run only inside a workflow run.',
+                { statusCode: 409 },
+              ),
+            );
+          const route = await this.egressRoutes.setRunRoute({
+            runId,
+            deviceId: managed.id,
+            gateway,
+            waitForExitIpChange,
+            aiDriven: aiDriven === true,
+            signal: abortSignal,
+          });
+          managed.egressGatewayId = route.gatewayId;
+          const exit = route.exitIp
+            ? ` Exit IP ${route.exitIp}${route.exitCountry ? ` (${route.exitCountry})` : ''}.`
+            : '';
+          return {
+            summary: route.gatewayName
+              ? `Routed through ${route.gatewayName}.${exit}`
+              : 'Routed Direct.',
+            data: {
+              gatewayId: route.gatewayId,
+              gatewayName: route.gatewayName,
+              state: route.state,
+              exitIp: route.exitIp,
+              exitCountry: route.exitCountry,
+            },
+          };
         },
       }),
     ];

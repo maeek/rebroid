@@ -13,7 +13,10 @@ export const inventoryPreviewManaged = {
       apkPackageName: index === 0 ? 'org.warehouse.stocktake' : null,
       status: index === 0 ? 'running' : 'stopped',
       lifecycleStage: index === 0 ? 'ready' : 'stopped',
-      ...(index === 2 ? ({ status: 'error', lifecycleStage: 'error' } as const) : {})
+      ...(index === 2 ? ({ status: 'error', lifecycleStage: 'error' } as const) : {}),
+      // One device per gateway state the grid tells apart: carrying traffic, and down.
+      ...(index === 3 ? { egressRoute: { gatewayId: 'gw-se', gatewayName: 'Sweden VPN', state: 'connected' } } : {}),
+      ...(index === 4 ? { egressRoute: { gatewayId: 'gw-nl', gatewayName: 'Netherlands', state: 'tunnel-down' } } : {})
     })
   ),
   currentOwnerUserId: owner,

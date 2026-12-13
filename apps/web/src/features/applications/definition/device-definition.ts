@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { displayValuesFromArgs } from '../components/device-form/display-values'
 import type { CreateAppFormValues } from '../create/create-app-form.types'
 import type { AndroidApplication } from '@/shared/contracts/application'
+import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 
 const deviceDefinitionApiVersion = 'rebroid.io/device/v1'
 const deviceDefinitionKind = 'ManagedDevice'
@@ -69,7 +70,9 @@ const specSections = {
   network: z.strictObject({
     firewall: z.boolean().optional(),
     allowInternet: z.boolean().optional(),
-    allowCidrs: z.array(z.string()).optional()
+    allowCidrs: z.array(z.string()).optional(),
+    /** By name: gateway ids differ between servers, names are what administrators share. */
+    egressGateway: z.string().optional()
   }),
   session: z.strictObject({
     idleTimeout: duration.optional()
@@ -196,7 +199,8 @@ export const serializeDeviceDefinition = (device: AndroidApplication, apkSha256:
       network: {
         firewall: network.policy.enabled,
         allowInternet: network.policy.allowInternet,
-        allowCidrs: network.policy.allowCidrs
+        allowCidrs: network.policy.allowCidrs,
+        ...(device.egressRoute ? { egressGateway: device.egressRoute.gatewayName } : {})
       },
       session: { idleTimeout: formatDuration(runtime.inactivityTimeoutSeconds) }
     })
@@ -215,6 +219,11 @@ export type DeviceDefinitionFieldAccess = {
   /** Whether the account may change network access, regardless of the feature. */
   canConfigureEgress: boolean
   canUseInternet: boolean
+  /** Whether the Egress gateways feature is on. */
+  egressGatewaysEnabled: boolean
+  canUseEgressGateways: boolean
+  /** The gateways on this server, or null when they could not be read. */
+  egressGateways: EgressGatewayOption[] | null
 }
 
 /** A value from the file that the form did not take, with the reason. */
@@ -227,7 +236,20 @@ const lockedReasons = {
   session: 'Your account cannot change the idle timeout.',
   firewallOff: 'The Firewall feature is off.',
   network: 'Your account cannot change network access.',
-  internet: 'Your account cannot allow unrestricted internet access.'
+  internet: 'Your account cannot allow unrestricted internet access.',
+  egressOff: 'The Egress gateways feature is off.',
+  egress: 'Your account cannot use egress gateways.',
+  egressUnread: 'Egress gateways could not be loaded.',
+  egressUnknown: 'No egress gateway has this name on this server.'
+}
+
+/** Why the file's gateway could not be used, or null when the person may route the device through it. */
+const egressGatewayReason = (access: DeviceDefinitionFieldAccess, networkReason: string | null) => {
+  if (networkReason) return networkReason
+  if (!access.egressGatewaysEnabled) return lockedReasons.egressOff
+  if (!access.canUseEgressGateways) return lockedReasons.egress
+  if (!access.egressGateways) return lockedReasons.egressUnread
+  return null
 }
 
 const displayArgPattern = /^androidboot\.redroid_(?:width|height|dpi)=/
@@ -311,6 +333,14 @@ export const toCreateFormValues = (
       if (!networkReason) values.networkPolicyAllowCidrs = network.allowCidrs
       else if (network.allowCidrs.length)
         reportNotApplied('spec.network.allowCidrs', network.allowCidrs.join(', '), networkReason)
+    }
+    // A gateway that cannot be used never blocks the import: the device starts Direct and the form says so.
+    if (network.egressGateway !== undefined) {
+      const name = network.egressGateway
+      const gateway = access.egressGateways?.find(option => option.name === name)
+      const reason = egressGatewayReason(access, networkReason) ?? (gateway ? null : lockedReasons.egressUnknown)
+      if (gateway && !reason) values.egressGatewayId = gateway.id
+      else reportNotApplied('spec.network.egressGateway', name, `${reason} The device starts Direct.`)
     }
   }
 

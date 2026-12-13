@@ -1,0 +1,420 @@
+import { Readable } from 'node:stream';
+import { ContainerCommandFailedException } from '../../docker.types';
+import { DockerErrorClassifier } from '../../engine/services/docker-error-classifier.service';
+import { DockerEgressAdapterService } from './docker-egress-adapter.service';
+
+const gatewayId = '7d0c1e2f-3a4b-4c5d-8e9f-0a1b2c3d4e5f';
+const adapterName = 'rebroid-egress-adapter-7d0c1e2f3a4b';
+const image = 'localhost/rebroid/egress-adapter:local';
+
+const adapterLabels = (id = gatewayId) => ({
+  'com.rebroid.managed': 'true',
+  'com.rebroid.component': 'egress-adapter',
+  'com.rebroid.egress-gateway-id': id,
+  'com.rebroid.resource-prefix': 'rebroid',
+});
+
+const notFound = Object.assign(new Error('No such container'), {
+  statusCode: 404,
+});
+
+const setup = () => {
+  const errors = new DockerErrorClassifier();
+  const containers = new Map<string, Record<string, jest.Mock>>();
+  const docker = {
+    createContainer: jest.fn(),
+    getContainer: jest.fn(
+      (id: string) =>
+        containers.get(id) ?? {
+          inspect: jest.fn().mockRejectedValue(notFound),
+          remove: jest.fn().mockRejectedValue(notFound),
+        },
+    ),
+  };
+  const engine = {
+    docker,
+    resourcePrefix: 'rebroid',
+    read: jest.fn((operation: () => Promise<unknown>) => operation()),
+    mutate: jest.fn((operation: () => Promise<unknown>) => operation()),
+    isDockerNotFound: (error: unknown) => errors.isDockerNotFound(error),
+    errorMessage: (error: unknown) => errors.errorMessage(error),
+  };
+  const config = {
+    getOrThrow: jest.fn(
+      (key: string) =>
+        ({
+          'app.egressAdapter.image': image,
+          'app.egressAdapter.buildContext': '/app/egress-adapter',
+        })[key],
+    ),
+  };
+  const images = {
+    imageExists: jest.fn().mockResolvedValue(true),
+    inspectImage: jest.fn().mockResolvedValue({
+      Config: { Labels: { 'com.rebroid.egress-adapter.version': '1' } },
+    }),
+    buildImage: jest.fn().mockResolvedValue(undefined),
+  };
+  const exec = { execInContainerWithOutput: jest.fn() };
+  const buildContext = {
+    createTar: jest.fn().mockResolvedValue(Readable.from([])),
+  };
+  const service = new DockerEgressAdapterService(
+    engine as never,
+    config as never,
+    images as never,
+    exec as never,
+    buildContext as never,
+  );
+  return { service, docker, containers, images, exec, buildContext };
+};
+
+const request = {
+  gatewayId,
+  vpnContainerId: 'vpn-id',
+  egressMac: '02:42:ac:1e:00:02',
+  egressSubnet: '172.30.0.0/16',
+  egressHostIp: '172.30.0.1',
+  dockerMacs: ['02:42:ac:11:00:05', '02:42:ac:1e:00:02'],
+};
+
+describe('DockerEgressAdapterService', () => {
+  it('names the adapter after the gateway', () => {
+    expect(setup().service.adapterContainerName(gatewayId)).toBe(adapterName);
+  });
+
+  it("runs the adapter in the VPN container's network namespace with only network capabilities", async () => {
+    const { service, docker, images } = setup();
+    const start = jest.fn();
+    docker.createContainer.mockResolvedValue({ id: 'adapter-id', start });
+
+    await expect(service.runAdapter(request)).resolves.toEqual({
+      containerId: 'adapter-id',
+    });
+    expect(images.buildImage).not.toHaveBeenCalled();
+    expect(docker.createContainer).toHaveBeenCalledWith({
+      Image: image,
+      name: adapterName,
+      Env: [
+        'EGRESS_MAC=02:42:ac:1e:00:02',
+        'EGRESS_SUBNET=172.30.0.0/16',
+        'EGRESS_HOST_IP=172.30.0.1',
+        'DOCKER_MACS=02:42:ac:11:00:05,02:42:ac:1e:00:02',
+        'CHECK_INTERVAL_SECONDS=5',
+      ],
+      Labels: adapterLabels(),
+      HostConfig: {
+        NetworkMode: 'container:vpn-id',
+        CapDrop: ['ALL'],
+        CapAdd: ['NET_ADMIN', 'NET_RAW'],
+        SecurityOpt: ['no-new-privileges:true'],
+        ReadonlyRootfs: true,
+        Tmpfs: {
+          '/run': 'rw,noexec,nosuid,nodev,size=1m',
+          '/run/egress-adapter': 'rw,noexec,nosuid,nodev,size=1m',
+          '/tmp': 'rw,noexec,nosuid,nodev,size=8m',
+        },
+        RestartPolicy: { Name: 'no' },
+        AutoRemove: false,
+        Memory: 64 * 1024 * 1024,
+        PidsLimit: 64,
+      },
+    });
+    const [options] = docker.createContainer.mock.calls[0] as [
+      { HostConfig: Record<string, unknown> },
+    ];
+    expect(options.HostConfig).not.toHaveProperty('Mounts');
+    expect(options.HostConfig).not.toHaveProperty('Binds');
+    expect(options.HostConfig).not.toHaveProperty('Privileged');
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it("replaces the gateway's previous adapter", async () => {
+    const { service, docker, containers } = setup();
+    const remove = jest.fn();
+    containers.set(adapterName, {
+      inspect: jest.fn().mockResolvedValue({
+        Id: 'old-adapter',
+        Config: { Labels: adapterLabels() },
+      }),
+      remove,
+    });
+    const start = jest.fn();
+    docker.createContainer.mockResolvedValue({ id: 'adapter-id', start });
+
+    await service.runAdapter(request);
+    expect(remove).toHaveBeenCalledWith({ force: true });
+    expect(remove.mock.invocationCallOrder[0]).toBeLessThan(
+      docker.createContainer.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('removes an adapter that fails to start', async () => {
+    const { service, docker } = setup();
+    const remove = jest.fn();
+    docker.createContainer.mockResolvedValue({
+      id: 'adapter-id',
+      start: jest.fn().mockRejectedValue(new Error('cannot join namespace')),
+      remove,
+    });
+    await expect(service.runAdapter(request)).rejects.toThrow(
+      'cannot join namespace',
+    );
+    expect(remove).toHaveBeenCalledWith({ force: true });
+  });
+
+  it('never removes a container of the same name it does not own', async () => {
+    const { service, containers } = setup();
+    const remove = jest.fn();
+    containers.set(adapterName, {
+      inspect: jest.fn().mockResolvedValue({
+        Id: 'foreign',
+        Config: { Labels: adapterLabels('another-gateway') },
+      }),
+      remove,
+    });
+    await expect(service.removeAdapter(gatewayId)).rejects.toThrow(
+      'not managed',
+    );
+    expect(remove).not.toHaveBeenCalled();
+    containers.delete(adapterName);
+    await expect(service.removeAdapter(gatewayId)).resolves.toBeUndefined();
+  });
+
+  describe('ensureImage', () => {
+    it('builds the image from its bundled source once when it is missing', async () => {
+      const { service, images, buildContext } = setup();
+      images.imageExists.mockResolvedValue(false);
+
+      await Promise.all([service.ensureImage(), service.ensureImage()]);
+      await service.ensureImage();
+
+      expect(buildContext.createTar).toHaveBeenCalledWith(
+        '/app/egress-adapter',
+        'Egress adapter',
+      );
+      expect(images.buildImage).toHaveBeenCalledTimes(1);
+      expect(images.buildImage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          targetImage: image,
+          operationName: 'egress_adapter_image',
+        }),
+      );
+    });
+
+    it('rebuilds an image from an older adapter version', async () => {
+      const { service, images } = setup();
+      images.inspectImage.mockResolvedValue({
+        Config: { Labels: { 'com.rebroid.egress-adapter.version': '0' } },
+      });
+      await service.ensureImage();
+      expect(images.buildImage).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps building for other callers when the first caller gives up', async () => {
+      const { service, images } = setup();
+      images.imageExists.mockResolvedValue(false);
+      let finishBuild!: () => void;
+      images.buildImage.mockImplementationOnce(
+        ({ signal }: { signal?: AbortSignal }) =>
+          new Promise<void>((resolve, reject) => {
+            signal?.addEventListener('abort', () => reject(signal.reason));
+            finishBuild = resolve;
+          }),
+      );
+      const first = new AbortController();
+
+      const abandoned = service.ensureImage(first.signal);
+      const waiting = service.ensureImage();
+      await new Promise((resolve) => setImmediate(resolve));
+      first.abort(new Error('run canceled'));
+
+      await expect(abandoned).rejects.toThrow('run canceled');
+      finishBuild();
+      await expect(waiting).resolves.toBeUndefined();
+      expect(images.buildImage).toHaveBeenCalledTimes(1);
+    });
+
+    it('tries again after a failed build', async () => {
+      const { service, images } = setup();
+      images.imageExists.mockResolvedValue(false);
+      images.buildImage.mockRejectedValueOnce(new Error('build failed'));
+      await expect(service.ensureImage()).rejects.toThrow('build failed');
+      await service.ensureImage();
+      expect(images.buildImage).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('readHealth', () => {
+    const running = (health?: string) => ({
+      Id: 'adapter-id',
+      Config: { Labels: adapterLabels() },
+      HostConfig: { NetworkMode: 'container:vpn-id' },
+      State: {
+        Running: true,
+        Status: 'running',
+        ...(health ? { Health: { Status: health } } : {}),
+      },
+    });
+
+    it('reports a missing adapter', async () => {
+      await expect(setup().service.readHealth(gatewayId)).resolves.toEqual({
+        containerId: null,
+        state: 'missing',
+        health: null,
+        status: null,
+        vpnContainerId: null,
+      });
+    });
+
+    it('combines the HEALTHCHECK verdict with the status file', async () => {
+      const { service, containers, exec } = setup();
+      containers.set(adapterName, {
+        inspect: jest.fn().mockResolvedValue(running('healthy')),
+      });
+      const status = {
+        rules: true,
+        route: 'tunnel',
+        replyRoute: true,
+        forwarding: true,
+        checkedAt: '2026-12-13T10:00:00.000Z',
+      };
+      exec.execInContainerWithOutput.mockResolvedValue({
+        stdout: JSON.stringify(status),
+        stderr: '',
+        exitCode: 0,
+      });
+
+      await expect(service.readHealth(gatewayId)).resolves.toEqual({
+        containerId: 'adapter-id',
+        state: 'running',
+        health: 'healthy',
+        status,
+        vpnContainerId: 'vpn-id',
+      });
+      expect(exec.execInContainerWithOutput).toHaveBeenCalledWith(
+        'adapter-id',
+        ['cat', '/run/egress-adapter/status.json'],
+        expect.objectContaining({ timeoutMs: expect.any(Number) }),
+      );
+    });
+
+    it.each([
+      ['malformed', { stdout: '{"rules":"yes"}', stderr: '', exitCode: 0 }],
+      ['not JSON', { stdout: 'starting', stderr: '', exitCode: 0 }],
+    ])('ignores a %s status file', async (_case, output) => {
+      const { service, containers, exec } = setup();
+      containers.set(adapterName, {
+        inspect: jest.fn().mockResolvedValue(running('starting')),
+      });
+      exec.execInContainerWithOutput.mockResolvedValue(output);
+      await expect(service.readHealth(gatewayId)).resolves.toMatchObject({
+        state: 'running',
+        health: 'starting',
+        status: null,
+      });
+    });
+
+    it('reports a stopped adapter without reading its status', async () => {
+      const { service, containers, exec } = setup();
+      containers.set(adapterName, {
+        inspect: jest.fn().mockResolvedValue({
+          ...running(),
+          State: { Running: false, Status: 'exited' },
+        }),
+      });
+      await expect(service.readHealth(gatewayId)).resolves.toMatchObject({
+        state: 'stopped',
+        health: null,
+        status: null,
+      });
+      expect(exec.execInContainerWithOutput).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('testExitIp', () => {
+    const withRunningAdapter = () => {
+      const context = setup();
+      context.containers.set(adapterName, {
+        inspect: jest.fn().mockResolvedValue({
+          Id: 'adapter-id',
+          Config: { Labels: adapterLabels() },
+          State: { Running: true, Status: 'running' },
+        }),
+      });
+      return context;
+    };
+
+    it('runs exit-ip in the adapter and returns its answer', async () => {
+      const { service, exec } = withRunningAdapter();
+      exec.execInContainerWithOutput.mockResolvedValue({
+        stdout: '{"ip":"203.0.113.7","country":"NL"}\n',
+        stderr: '',
+        exitCode: 0,
+      });
+
+      await expect(
+        service.testExitIp(gatewayId, 'https://ipinfo.io/json'),
+      ).resolves.toEqual({ ip: '203.0.113.7', country: 'NL' });
+      expect(exec.execInContainerWithOutput).toHaveBeenCalledWith(
+        'adapter-id',
+        ['egress-adapter', 'exit-ip', 'https://ipinfo.io/json'],
+        expect.objectContaining({ timeoutMs: expect.any(Number) }),
+      );
+    });
+
+    it('accepts an unknown country', async () => {
+      const { service, exec } = withRunningAdapter();
+      exec.execInContainerWithOutput.mockResolvedValue({
+        stdout: '{"ip":"2001:db8::1","country":null}',
+        stderr: '',
+        exitCode: 0,
+      });
+      await expect(
+        service.testExitIp(gatewayId, 'https://ipinfo.io/json'),
+      ).resolves.toEqual({ ip: '2001:db8::1', country: null });
+    });
+
+    it.each([
+      ['an invalid address', '{"ip":"not-an-ip","country":"NL"}'],
+      ['no JSON', 'curl: (6) Could not resolve host'],
+    ])('rejects %s', async (_case, stdout) => {
+      const { service, exec } = withRunningAdapter();
+      exec.execInContainerWithOutput.mockResolvedValue({
+        stdout,
+        stderr: '',
+        exitCode: 0,
+      });
+      await expect(
+        service.testExitIp(gatewayId, 'https://ipinfo.io/json'),
+      ).rejects.toThrow('exit IP');
+    });
+
+    it('surfaces a failed lookup', async () => {
+      const { service, exec } = withRunningAdapter();
+      exec.execInContainerWithOutput.mockRejectedValue(
+        new ContainerCommandFailedException({
+          message: 'exit-ip failed',
+          command: ['egress-adapter'],
+          exitCode: 1,
+          stdout: '',
+          stderr: 'timeout',
+        }),
+      );
+      await expect(
+        service.testExitIp(gatewayId, 'https://ipinfo.io/json'),
+      ).rejects.toThrow('exit-ip failed');
+    });
+
+    it('refuses a URL that is not HTTP and an adapter that is not running', async () => {
+      const { service, exec } = withRunningAdapter();
+      await expect(
+        service.testExitIp(gatewayId, 'file:///etc/passwd'),
+      ).rejects.toThrow('HTTP');
+      await expect(
+        setup().service.testExitIp(gatewayId, 'https://ipinfo.io/json'),
+      ).rejects.toThrow('not running');
+      expect(exec.execInContainerWithOutput).not.toHaveBeenCalled();
+    });
+  });
+});

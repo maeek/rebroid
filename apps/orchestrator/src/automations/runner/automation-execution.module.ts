@@ -7,6 +7,7 @@ import { AutomationAiModule } from '../ai/automation-ai.module';
 import { AutomationCommandsModule } from '../commands/automation-commands.module';
 import { AutomationDefinitionModule } from '../definition/automation-definition.module';
 import { AutomationEventsModule } from '../events/automation-events.module';
+import { AutomationEgressModule } from '../egress/automation-egress.module';
 import { AutomationsPersistenceModule } from '../persistence/automations-persistence.module';
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import { AutomationRunnableResolverService } from './automation-runnable-resolver.service';
@@ -25,6 +26,7 @@ import { EphemeralAutomationRegistryService } from './ephemeral-automation-regis
     AutomationCommandsModule,
     AutomationDefinitionModule,
     AutomationEventsModule,
+    AutomationEgressModule,
     AutomationsPersistenceModule,
   ],
   providers: [

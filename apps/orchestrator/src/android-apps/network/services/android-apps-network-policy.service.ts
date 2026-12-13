@@ -23,6 +23,7 @@ import {
   NetworkPolicyService,
 } from '../../../network-policy/services/network-policy.service';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
+import { requiresFirewallPolicy } from '../../../network-policy/contracts/firewall-policy-requirement';
 
 @Injectable()
 export class AndroidAppsNetworkPolicyService {
@@ -78,7 +79,7 @@ export class AndroidAppsNetworkPolicyService {
     const restricted = dto.networkPolicyEnabled ?? app.networkPolicyEnabled;
     const allowInternet =
       dto.networkPolicyAllowInternet ?? app.networkPolicyAllowInternet;
-    if (restricted) {
+    if (restricted || app.egressGatewayId) {
       this.features.assertEnabled('feature.firewall');
     }
     if (
@@ -127,16 +128,18 @@ export class AndroidAppsNetworkPolicyService {
     return this.policyGate.run(id, () => this.applyStoredPolicy(id));
   }
 
-  private async applyStoredPolicy(id: string) {
+  /**
+   * Applies the stored restriction and egress route. A running device whose
+   * policy cannot be installed is stopped. The caller holds the policy gate.
+   */
+  async applyStoredPolicy(id: string) {
     const generation = Date.now();
     const app = await this.reconciler.reconcileById(id);
-    if (app.networkPolicyEnabled) {
+    const enforced = requiresFirewallPolicy(app);
+    if (enforced) {
       this.features.assertEnabled('feature.firewall');
     }
-    if (
-      app.status === AndroidApplicationStatus.Running &&
-      app.networkPolicyEnabled
-    ) {
+    if (app.status === AndroidApplicationStatus.Running && enforced) {
       await this.runtimeNetwork.reapplyRunningPolicy(app, generation);
     } else {
       await this.runtimeNetwork.reconcilePolicy(app, { generation });

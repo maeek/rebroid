@@ -2,7 +2,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { DataSource, Repository } from 'typeorm';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
-import { InitializeSqliteSchema1800000009000 } from '../../../database/migrations/1800000009000-initialize-sqlite-schema';
+import { orchestratorMigrations } from '../../../database/migrations';
 import type { ExternalAutomationApplication } from '../../contracts/android-apps-automation.port';
 import type { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { ExternalAndroidDevice } from './external-android-device.entity';
@@ -57,7 +57,7 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
       type: 'better-sqlite3',
       database: ':memory:',
       entities: [ExternalAndroidDevice],
-      migrations: [InitializeSqliteSchema1800000009000],
+      migrations: orchestratorMigrations,
       migrationsRun: true,
     }).initialize();
     devices = db.getRepository(ExternalAndroidDevice);

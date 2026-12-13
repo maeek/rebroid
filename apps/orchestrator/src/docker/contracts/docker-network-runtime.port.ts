@@ -30,6 +30,15 @@ export interface DockerNetworkRuntimePort {
     containerId: string,
     networkName: string,
   ): Promise<string | null>;
+  /**
+   * The fixed IPv4 address reserved for the device on its pinned app network:
+   * the first host after the gateway, outside the dynamic `IPRange`. Null for a
+   * legacy network created without a pinned subnet, or a missing network.
+   */
+  getDeviceFixedIp(
+    applicationId: string,
+    networkName: string,
+  ): Promise<string | null>;
   getNetworkGateway(networkName: string): Promise<string | null>;
   getManagedIpv4Subnet(
     applicationId: string,

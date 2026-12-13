@@ -22,6 +22,11 @@ import {
 } from '../utils/android-apps-inactivity.utils';
 import { deriveStatusDetail } from '../utils/android-apps-status-detail.utils';
 import { AndroidAppsStatusService } from './android-apps-status.service';
+import {
+  EGRESS_GATEWAYS,
+  type EgressGatewayRouteSummary,
+  type EgressGatewaysPort,
+} from '../../../egress-gateways/contracts/egress-gateways.port';
 
 @Injectable()
 export class AndroidAppsQueryService {
@@ -30,15 +35,44 @@ export class AndroidAppsQueryService {
     private readonly status: AndroidAppsStatusService,
     @Inject(APK_CATALOG)
     private readonly apkCatalog: Pick<ApkCatalogPort, 'displayLabels'>,
+    @Inject(EGRESS_GATEWAYS)
+    private readonly gateways: Pick<EgressGatewaysPort, 'describeGateways'>,
   ) {}
 
   async listStored(query: ListAndroidApplicationsDto) {
-    const apps = await this.listStoredEntities(query);
+    const apps = await this.withEgressRoutes(
+      await this.listStoredEntities(query),
+    );
     return apps.map((app) => this.status.decorateApplication(app));
   }
 
+  /** Sets each device's `egressRoute` from its gateway's current name and state. */
+  async withEgressRoutes<T extends AndroidApplication>(apps: T[]) {
+    const ids = apps.flatMap((app) =>
+      app.egressGatewayId ? [app.egressGatewayId] : [],
+    );
+    const gateways = ids.length
+      ? await this.gateways.describeGateways(ids)
+      : new Map<string, EgressGatewayRouteSummary>();
+    for (const app of apps) {
+      const id = app.egressGatewayId;
+      const gateway = id ? gateways.get(id) : null;
+      app.egressRoute = id
+        ? {
+            gatewayId: id,
+            gatewayName: gateway?.name ?? id,
+            // Without a gateway record the device has no route out at all.
+            state: gateway?.state ?? 'container-stopped',
+          }
+        : null;
+    }
+    return apps;
+  }
+
   async listGallery(query: ListAndroidApplicationsDto) {
-    const apps = await this.applications.findForGallery(query);
+    const apps = await this.withEgressRoutes(
+      await this.applications.findForGallery(query),
+    );
     const ids = [
       ...new Set(
         apps.flatMap((app) => (app.uploadedApkId ? [app.uploadedApkId] : [])),
@@ -93,7 +127,9 @@ export class AndroidAppsQueryService {
   }
 
   async listSummaries(query: ListAndroidApplicationSummariesDto) {
-    const apps = await this.applications.findForSummaries(query);
+    const apps = await this.withEgressRoutes(
+      await this.applications.findForSummaries(query),
+    );
     return apps.map((app) => {
       app.statusDetail = deriveStatusDetail(app);
       return app;
@@ -122,7 +158,7 @@ export class AndroidAppsQueryService {
   }
 
   async getDetail(id: string): Promise<AndroidApplicationResponseDto> {
-    const app = await this.getStored(id);
+    const [app] = await this.withEgressRoutes([await this.getStored(id)]);
     return this.presentDetail(app, androidAppDetailRevision(app));
   }
 
@@ -130,7 +166,8 @@ export class AndroidAppsQueryService {
     id: string,
     knownRevision?: string,
   ): Promise<AndroidApplicationDetailRefreshDto> {
-    const app = await this.getStored(id);
+    // The route's gateway state is part of the revision, so a state change refreshes the detail.
+    const [app] = await this.withEgressRoutes([await this.getStored(id)]);
     const revision = androidAppDetailRevision(app);
     if (revision === knownRevision) {
       return {

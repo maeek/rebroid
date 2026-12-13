@@ -21,6 +21,8 @@ export interface ManagedAutomationApplication {
   networkPolicyEnabled: boolean;
   networkPolicyAllowCidrs: string;
   networkPolicyAllowInternet: boolean;
+  /** The egress gateway the device's internet goes through; null is Direct. */
+  egressGatewayId?: string | null;
 }
 
 export interface ExternalAutomationApplication {
@@ -219,8 +221,32 @@ export interface AndroidAutomationAdapters {
   networkPolicy: AndroidAutomationNetworkPolicyPort;
 }
 
+export interface AndroidAutomationEgressRouteChange {
+  /**
+   * Runs in the per-app policy gate with the device's current gateway (null
+   * for Direct) before the route is saved. A failure leaves the route as it was.
+   */
+  beforeChange?: (previousGatewayId: string | null) => Promise<void>;
+}
+
+export interface AndroidAutomationEgressRoute {
+  egressGatewayId: string | null;
+  /** `applied` once the device's firewall policy is installed. */
+  networkPolicyStatus: string | null;
+  networkPolicyMessage: string | null;
+}
+
 export interface AndroidAppsAutomationPort {
   get(id: string): Promise<ManagedAutomationApplication>;
+  /**
+   * Routes a managed device through an egress gateway, or Direct with null,
+   * in the per-app policy gate. Callers authorize.
+   */
+  setEgressRoute(
+    id: string,
+    gatewayId: string | null,
+    change?: AndroidAutomationEgressRouteChange,
+  ): Promise<AndroidAutomationEgressRoute>;
   getAutomationDevice?(id: string): Promise<AndroidAutomationApplication>;
   start(
     id: string,

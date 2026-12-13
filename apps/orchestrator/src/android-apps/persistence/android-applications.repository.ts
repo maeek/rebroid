@@ -191,12 +191,14 @@ export class AndroidApplicationsRepository
         | 'networkPolicyAllowInternet'
         | 'networkPolicyRevision'
         | 'networkName'
+        | 'egressGatewayId'
       >,
     patch: NetworkPolicyState,
   ) {
     return this.applications.update(
       {
         ...this.runningViewerRuntime(runtime),
+        egressGatewayId: runtime.egressGatewayId ?? IsNull(),
         networkPolicyEnabled: runtime.networkPolicyEnabled,
         networkPolicyAllowCidrs: runtime.networkPolicyAllowCidrs,
         networkPolicyAllowInternet: runtime.networkPolicyAllowInternet,
@@ -214,6 +216,67 @@ export class AndroidApplicationsRepository
       containerId: runtime.containerId ?? IsNull(),
       lastStartedAt: runtime.lastStartedAt ?? IsNull(),
     };
+  }
+
+  /** Sets the device's egress gateway (null is Direct) as a policy change; refused while it is starting. */
+  updateEgressRoute(applicationId: string, egressGatewayId: string | null) {
+    return this.applications.update(
+      { id: applicationId, status: Not(AndroidApplicationStatus.Provisioning) },
+      {
+        egressGatewayId,
+        networkPolicyRevision: () => '"networkPolicyRevision" + 1',
+        networkPolicyStatus: null,
+        networkPolicyMessage: null,
+        networkPolicyAppliedAt: null,
+      },
+    );
+  }
+
+  /** Running devices routed through the gateway. */
+  async findRunningIdsByEgressGateway(egressGatewayId: string) {
+    const rows = await this.applications.find({
+      select: { id: true },
+      where: {
+        egressGatewayId,
+        status: AndroidApplicationStatus.Running,
+        containerId: Not(IsNull()),
+      },
+      order: { id: 'ASC' },
+    });
+    return rows.map(({ id }) => id);
+  }
+
+  /** Devices routed through the gateway, or through any gateway when none is given, by name. */
+  async listEgressRouted(egressGatewayId?: string) {
+    const rows = await this.applications.find({
+      select: { id: true, name: true },
+      where: { egressGatewayId: egressGatewayId ?? Not(IsNull()) },
+      order: { name: 'ASC', id: 'ASC' },
+    });
+    return rows.map(({ id, name }) => ({ id, name }));
+  }
+
+  /** Routed device counts by gateway id; gateways without devices are absent. */
+  async countEgressRouted() {
+    const rows = await this.applications
+      .createQueryBuilder('app')
+      .select('app.egressGatewayId', 'gatewayId')
+      .addSelect('COUNT(*)', 'count')
+      .where('app.egressGatewayId IS NOT NULL')
+      .groupBy('app.egressGatewayId')
+      .getRawMany<{ gatewayId: string; count: number | string }>();
+    return new Map(rows.map((row) => [row.gatewayId, Number(row.count)]));
+  }
+
+  /** Ids and names of the devices that still exist. */
+  async findDeviceNames(ids: readonly string[]) {
+    if (!ids.length) return [];
+    const rows = await this.applications.find({
+      select: { id: true, name: true },
+      where: { id: In([...ids]) },
+      order: { name: 'ASC', id: 'ASC' },
+    });
+    return rows.map(({ id, name }) => ({ id, name }));
   }
 
   updateNetworkPolicyConfiguration(
@@ -292,6 +355,7 @@ export class AndroidApplicationsRepository
         uploadedApkId: true,
         apkOriginalName: true,
         updatedAt: true,
+        egressGatewayId: true,
       },
       where: query.ownerUserId ? { ownerUserId: query.ownerUserId } : {},
       order: { createdAt: 'DESC' },
@@ -350,6 +414,7 @@ export class AndroidApplicationsRepository
         provisioningStartedAt: true,
         provisioningCompletedAt: true,
         lastStartedAt: true,
+        egressGatewayId: true,
       },
       where: candidates.length ? candidates : owner,
       order: { createdAt: 'DESC' },
@@ -408,12 +473,21 @@ export class AndroidApplicationsRepository
         networkPolicyAllowCidrs: true,
         networkPolicyAllowInternet: true,
         networkPolicyRevision: true,
+        egressGatewayId: true,
       },
-      where: {
-        ...(applicationIds ? { id: In(applicationIds) } : {}),
-        containerId: Not(IsNull()),
-        networkPolicyEnabled: true,
-      },
+      // Restricted devices, and devices routed through an egress gateway in any access mode.
+      where: [
+        {
+          ...(applicationIds ? { id: In(applicationIds) } : {}),
+          containerId: Not(IsNull()),
+          networkPolicyEnabled: true,
+        },
+        {
+          ...(applicationIds ? { id: In(applicationIds) } : {}),
+          containerId: Not(IsNull()),
+          egressGatewayId: Not(IsNull()),
+        },
+      ],
     });
     return applications.flatMap((app) =>
       app.containerId === null
@@ -427,6 +501,7 @@ export class AndroidApplicationsRepository
               networkPolicyAllowCidrs: app.networkPolicyAllowCidrs,
               networkPolicyAllowInternet: app.networkPolicyAllowInternet,
               networkPolicyRevision: app.networkPolicyRevision,
+              egressGatewayId: app.egressGatewayId,
             },
           ],
     );

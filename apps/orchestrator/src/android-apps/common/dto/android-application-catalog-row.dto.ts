@@ -1,7 +1,10 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/core/android/redroid-runtime';
 import { ManagedAndroidDeviceDto } from './managed-android-device.dto';
-import type { AndroidApplication } from '../../android-application.entity';
+import {
+  AndroidEgressRoute,
+  type AndroidApplication,
+} from '../../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
@@ -78,6 +81,14 @@ export class AndroidApplicationGalleryRowDto extends AndroidApplicationNavigatio
   @ApiProperty({ format: 'date-time' })
   updatedAt!: string;
 
+  @ApiPropertyOptional({
+    type: () => AndroidEgressRoute,
+    nullable: true,
+    description:
+      'The egress gateway the device reaches the internet through, with its state. Null is Direct.',
+  })
+  egressRoute?: AndroidEgressRoute | null;
+
   static override fromEntity(
     app: AndroidApplication & { apkLabel?: string | null },
   ): AndroidApplicationGalleryRowDto {
@@ -87,6 +98,7 @@ export class AndroidApplicationGalleryRowDto extends AndroidApplicationNavigatio
       apkPackageName: app.apkPackageName,
       apkLabel: app.apkLabel ?? null,
       updatedAt: app.updatedAt.toISOString(),
+      egressRoute: app.egressRoute ?? null,
     };
   }
 }

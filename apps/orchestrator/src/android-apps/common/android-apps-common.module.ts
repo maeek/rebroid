@@ -4,6 +4,7 @@ import { Module } from '@nestjs/common';
 import { AppConfigModule } from '../../config/app-config.module';
 import { DockerModule } from '../../docker/docker.module';
 import { NetworkPolicyModule } from '../../network-policy/network-policy.module';
+import { EgressGatewaysModule } from '../../egress-gateways/egress-gateways.module';
 import { AndroidAppsPersistenceModule } from '../persistence/android-apps-persistence.module';
 import { ANDROID_APPS_RUNTIME_LOG_MAINTENANCE } from '../contracts/android-apps-runtime-log-maintenance.port';
 import { LifecycleBackgroundJobRunner } from './services/lifecycle-background-job-runner.service';
@@ -27,6 +28,7 @@ import { AndroidAppsTcpAdbService } from './services/android-apps-tcp-adb.servic
     AndroidAppsPersistenceModule,
     DockerModule,
     NetworkPolicyModule,
+    EgressGatewaysModule,
   ],
   providers: [
     AndroidAppsLogService,

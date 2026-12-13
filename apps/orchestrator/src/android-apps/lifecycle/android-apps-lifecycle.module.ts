@@ -5,6 +5,7 @@ import { DockerModule } from '../../docker/docker.module';
 import { NetworkPolicyModule } from '../../network-policy/network-policy.module';
 import { SettingsModule } from '../../settings/settings.module';
 import { FeatureFlagsModule } from '../../feature-flags/feature-flags.module';
+import { EgressGatewaysModule } from '../../egress-gateways/egress-gateways.module';
 import { AndroidAppsCommonModule } from '../common/android-apps-common.module';
 import { AndroidAppsPersistenceModule } from '../persistence/android-apps-persistence.module';
 import { AndroidAppsLifecycleController } from './controllers/android-apps-lifecycle.controller';
@@ -26,6 +27,7 @@ import { AndroidRuntimeImageResolverService } from './services/android-runtime-i
 @Module({
   imports: [
     AppConfigModule,
+    EgressGatewaysModule,
     AndroidAppsPersistenceModule,
     ApkModule,
     DockerModule,

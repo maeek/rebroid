@@ -19,7 +19,11 @@ import { createFirewallAgentServer } from "./server";
 const adapter: FirewallAdapter = {
   name: "test",
   reconcile() {},
+  egressRoutingSupport: () => ({ supported: true, reason: null }),
+  routingInPlace: () => true,
 };
+
+const egressRoutingSupported = { supported: true, reason: null };
 
 test("startup recovery reinstalls saved policies without rewriting state", (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
@@ -257,7 +261,13 @@ test("server reports failed recovery and rejects authenticated policy commands",
   const message = "Firewall backend is unavailable: host rejected recovery";
   assert.deepEqual(await requestAgent(server, "GET", "/v1/health"), {
     status: 503,
-    body: { ok: false, status: "unhealthy", adapter: "test", message },
+    body: {
+      ok: false,
+      status: "unhealthy",
+      adapter: "test",
+      message,
+      egressRouting: { supported: false, reason: message },
+    },
   });
   assert.deepEqual(await requestAgent(server, "PUT", "/v1/reconcile"), {
     status: 503,
@@ -302,6 +312,7 @@ test("startup restoration retries with backoff and the server becomes ready once
       status: "healthy",
       adapter: "test",
       message: "Firewall agent is ready.",
+      egressRouting: egressRoutingSupported,
     },
   });
 });
@@ -348,6 +359,7 @@ test("server restores saved rules before the generated shared secret is availabl
       adapter: "test",
       message:
         "Firewall agent shared secret is not configured; policy operations are disabled.",
+      egressRouting: egressRoutingSupported,
     },
   });
   assert.equal(
@@ -659,6 +671,7 @@ test("failed policy rollback degrades health until committed rules can be restor
       adapter: "test",
       message:
         "Firewall rules could not be restored from committed policy state.",
+      egressRouting: egressRoutingSupported,
     },
   });
   assert.deepEqual(installAttempts, [

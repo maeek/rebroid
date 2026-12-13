@@ -42,6 +42,13 @@ export interface RestoreResult {
     skippedDevices: BackupManifest['skippedDevices'];
     imagesToRebuild: Array<{ deviceId: string; name: string; image: string }>;
     reattachDevices: Array<{ deviceId: string; name: string }>;
+    /** Routed devices, with the gateway container they need on this host. */
+    egressRoutes: Array<{
+      deviceId: string;
+      name: string;
+      gatewayName: string;
+      containerName: string;
+    }>;
     untrackedVolumes: string[];
   };
   error?: string;
@@ -101,7 +108,13 @@ export const readRestoreStaging = async (stagingDir: string) => {
   const record = await readJson<RestoreStagingRecord>(
     join(stagingDir, RESTORE_STAGING_FILE),
   );
-  return record && { ...record, stagingDir };
+  if (!record) return null;
+  // Staged before an upgrade that added egress routes: an older release had none.
+  const orchestrator = {
+    ...record.orchestrator,
+    egressRoutes: record.orchestrator.egressRoutes ?? [],
+  };
+  return { ...record, orchestrator, stagingDir };
 };
 
 export const writeRestoreStaging = (record: RestoreStagingRecord) =>
@@ -110,8 +123,18 @@ export const writeRestoreStaging = (record: RestoreStagingRecord) =>
     JSON.stringify(record, null, 2),
   );
 
-export const readRestoreResult = (backupsDir: string) =>
-  readJson<RestoreResult>(join(backupsDir, RESTORE_RESULT_FILE));
+export const readRestoreResult = async (backupsDir: string) => {
+  const result = await readJson<RestoreResult>(
+    join(backupsDir, RESTORE_RESULT_FILE),
+  );
+  if (!result) return null;
+  // Written by a release that did not report egress routes.
+  const warnings = {
+    ...result.warnings,
+    egressRoutes: result.warnings.egressRoutes ?? [],
+  };
+  return { ...result, warnings };
+};
 
 export const writeRestoreResult = (backupsDir: string, result: RestoreResult) =>
   writePrivateFile(

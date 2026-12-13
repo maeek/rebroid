@@ -862,6 +862,9 @@ export class RestoreCoordinator {
       reattachDevices: staging.orchestrator.externalDevices.map(
         ({ id, name }) => ({ deviceId: id, name }),
       ),
+      egressRoutes: staging.orchestrator.egressRoutes.map(
+        ({ id, ...route }) => ({ deviceId: id, ...route }),
+      ),
       untrackedVolumes,
     };
   }
@@ -921,6 +924,7 @@ const emptyWarnings = (
   skippedDevices,
   imagesToRebuild: [],
   reattachDevices: [],
+  egressRoutes: [],
   untrackedVolumes: [],
 });
 

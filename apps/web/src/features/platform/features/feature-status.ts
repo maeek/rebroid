@@ -13,6 +13,7 @@ type EffectiveFeatureStatus = {
 const optionalServiceFeatures = new Set<FeatureFlagState['key']>([
   'feature.ocr',
   'feature.firewall',
+  'feature.egress-gateways',
   'feature.external-devices'
 ])
 

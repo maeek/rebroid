@@ -36,6 +36,7 @@ const createEngine = () => {
       'com.rebroid.resource-prefix': 'rebroid',
     })),
     isResourceAlreadyExists: jest.fn(() => false),
+    errorMessage: (error: unknown) => errors.errorMessage(error),
     isDockerConflict: (error: unknown) => errors.isDockerConflict(error),
     isDockerNotFound: (error: unknown) => errors.isDockerNotFound(error),
     isContainerAlreadyConnectedToNetwork: (error: unknown) =>
@@ -337,22 +338,145 @@ describe('DockerNetworkRuntimeService', () => {
     expect(engine.docker.getNetwork).toHaveBeenLastCalledWith('network-id');
   });
 
-  it('creates app networks with normal Docker egress', async () => {
+  const allocatedProbe = (subnet: string, gateway: string) => ({
+    inspect: jest.fn().mockResolvedValue({
+      Id: 'probe-id',
+      IPAM: { Config: [{ Subnet: subnet, Gateway: gateway }] },
+    }),
+    remove: jest.fn().mockResolvedValue(undefined),
+  });
+
+  it('creates app networks with normal Docker egress, IPv6 off and a pinned subnet', async () => {
     const engine = createEngine();
     const service = new DockerNetworkRuntimeService(engine);
+    const probe = allocatedProbe('172.18.0.0/16', '172.18.0.1');
     const network = { id: 'created-network' };
     engine.docker.listNetworks.mockResolvedValue([]);
-    engine.docker.createNetwork.mockResolvedValue(network);
+    engine.docker.createNetwork
+      .mockResolvedValueOnce(probe)
+      .mockResolvedValueOnce(network);
 
     await expect(
       service.createIsolatedNetwork('app-1', 'rebroid-net-app-1'),
     ).resolves.toBe(network);
-    expect(engine.docker.createNetwork).toHaveBeenCalledWith({
+    expect(engine.docker.createNetwork).toHaveBeenNthCalledWith(1, {
       Name: 'rebroid-net-app-1',
       Internal: false,
       CheckDuplicate: true,
+      EnableIPv6: false,
       Labels: managedLabels('app-1'),
     });
+    expect(probe.remove).toHaveBeenCalledTimes(1);
+    expect(engine.docker.createNetwork).toHaveBeenNthCalledWith(2, {
+      Name: 'rebroid-net-app-1',
+      Internal: false,
+      CheckDuplicate: true,
+      EnableIPv6: false,
+      Labels: managedLabels('app-1'),
+      IPAM: {
+        Driver: 'default',
+        Config: [
+          {
+            Subnet: '172.18.0.0/16',
+            Gateway: '172.18.0.1',
+            IPRange: '172.18.128.0/17',
+          },
+        ],
+      },
+    });
+  });
+
+  it('allocates a subnet again when another network took the pinned one first', async () => {
+    const engine = createEngine();
+    const service = new DockerNetworkRuntimeService(engine);
+    const overlap = Object.assign(
+      new Error('Pool overlaps with other one on this address space'),
+      { statusCode: 403 },
+    );
+    const network = { id: 'created-network' };
+    engine.docker.listNetworks.mockResolvedValue([]);
+    engine.docker.createNetwork
+      .mockResolvedValueOnce(allocatedProbe('172.18.0.0/16', '172.18.0.1'))
+      .mockRejectedValueOnce(overlap)
+      .mockResolvedValueOnce(allocatedProbe('172.19.0.0/16', '172.19.0.1'))
+      .mockResolvedValueOnce(network);
+
+    await expect(
+      service.createIsolatedNetwork('app-1', 'rebroid-net-app-1'),
+    ).resolves.toBe(network);
+    expect(engine.docker.createNetwork).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        IPAM: {
+          Driver: 'default',
+          Config: [
+            {
+              Subnet: '172.19.0.0/16',
+              Gateway: '172.19.0.1',
+              IPRange: '172.19.128.0/17',
+            },
+          ],
+        },
+      }),
+    );
+  });
+
+  it('reports the fixed device IP of a pinned network and none for a legacy one', async () => {
+    const engine = createEngine();
+    const service = new DockerNetworkRuntimeService(engine);
+    const inspect = jest
+      .fn()
+      .mockResolvedValueOnce({
+        Labels: managedLabels('app-1'),
+        IPAM: {
+          Config: [
+            {
+              Subnet: '172.18.0.0/16',
+              Gateway: '172.18.0.1',
+              IPRange: '172.18.128.0/17',
+            },
+          ],
+        },
+      })
+      .mockResolvedValueOnce({
+        Labels: managedLabels('app-1'),
+        IPAM: { Config: [{ Subnet: '172.18.0.0/16', Gateway: '172.18.0.1' }] },
+      })
+      .mockRejectedValueOnce(notFound);
+    engine.docker.getNetwork.mockReturnValue({ inspect });
+
+    await expect(
+      service.getDeviceFixedIp('app-1', 'rebroid-net-app-1'),
+    ).resolves.toBe('172.18.0.2');
+    await expect(
+      service.getDeviceFixedIp('app-1', 'rebroid-net-app-1'),
+    ).resolves.toBeNull();
+    await expect(
+      service.getDeviceFixedIp('app-1', 'rebroid-net-app-1'),
+    ).resolves.toBeNull();
+  });
+
+  it('never reports a fixed IP on a network another app owns', async () => {
+    const engine = createEngine();
+    engine.docker.getNetwork.mockReturnValue({
+      inspect: jest.fn().mockResolvedValue({
+        Labels: managedLabels('app-2'),
+        IPAM: {
+          Config: [
+            {
+              Subnet: '172.18.0.0/16',
+              Gateway: '172.18.0.1',
+              IPRange: '172.18.128.0/17',
+            },
+          ],
+        },
+      }),
+    });
+    await expect(
+      new DockerNetworkRuntimeService(engine).getDeviceFixedIp(
+        'app-1',
+        'rebroid-net-app-1',
+      ),
+    ).rejects.toThrow('not managed');
   });
 
   it('recreates stale managed internal networks when no containers are attached', async () => {
@@ -371,14 +495,20 @@ describe('DockerNetworkRuntimeService', () => {
       { Name: 'rebroid-net-app-1', Id: 'network-id' },
     ]);
     engine.docker.getNetwork.mockReturnValue(staleNetwork);
-    engine.docker.createNetwork.mockResolvedValue(createdNetwork);
+    engine.docker.createNetwork
+      .mockResolvedValueOnce(allocatedProbe('172.18.0.0/16', '172.18.0.1'))
+      .mockResolvedValueOnce(createdNetwork);
 
     await expect(
       service.createIsolatedNetwork('app-1', 'rebroid-net-app-1'),
     ).resolves.toBe(createdNetwork);
     expect(staleNetwork.remove).toHaveBeenCalledTimes(1);
-    expect(engine.docker.createNetwork).toHaveBeenCalledWith(
-      expect.objectContaining({ Internal: false }),
+    expect(engine.docker.createNetwork).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        Internal: false,
+        EnableIPv6: false,
+        IPAM: expect.objectContaining({ Driver: 'default' }),
+      }),
     );
   });
 

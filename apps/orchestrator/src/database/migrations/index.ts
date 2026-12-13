@@ -1,5 +1,6 @@
 import { InitializeSqliteSchema1800000009000 } from './1800000009000-initialize-sqlite-schema';
 import { AddBackupJobs1800000010000 } from './1800000010000-add-backup-jobs';
+import { AddEgressGateways1800000011000 } from './1800000011000-add-egress-gateways';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -8,6 +9,7 @@ import { AddBackupJobs1800000010000 } from './1800000010000-add-backup-jobs';
 export const orchestratorMigrations = [
   InitializeSqliteSchema1800000009000,
   AddBackupJobs1800000010000,
+  AddEgressGateways1800000011000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */
