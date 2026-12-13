@@ -5,6 +5,7 @@ import {
   type DockerPlatformNetworksPort,
 } from '../../../docker/contracts/docker-platform-networks.port';
 import {
+  DockerPlatformNetworkDetachResponseDto,
   DockerPlatformNetworkDetailsDto,
   DockerPlatformNetworkDto,
   DockerPlatformRemovalResponseDto,
@@ -30,6 +31,19 @@ export class DockerMaintenanceNetworksController {
   @ApiOkResponse({ type: DockerPlatformNetworkDetailsDto })
   getNetwork(@Param('id') id: string) {
     return this.networks.getPlatformNetworkDetails(id);
+  }
+
+  @Delete(':id/containers/:containerId')
+  @ApiOperation({
+    summary:
+      "Detach a container from a Docker network. Refuses Rebroid's device and egress networks and its own services.",
+  })
+  @ApiOkResponse({ type: DockerPlatformNetworkDetachResponseDto })
+  detachContainer(
+    @Param('id') id: string,
+    @Param('containerId') containerId: string,
+  ) {
+    return this.networks.detachPlatformNetworkContainer(id, containerId);
   }
 
   @Delete(':id')

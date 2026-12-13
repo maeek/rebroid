@@ -364,6 +364,17 @@ export class DockerPlatformRemovalResponseDto {
   removed!: boolean;
 }
 
+export class DockerPlatformNetworkDetachResponseDto {
+  @ApiProperty()
+  networkId!: string;
+
+  @ApiProperty()
+  containerId!: string;
+
+  @ApiProperty()
+  detached!: boolean;
+}
+
 export class DockerPlatformStartResponseDto {
   @ApiProperty()
   id!: string;

@@ -8,4 +8,9 @@ export interface DockerPlatformNetworksPort {
     networkId: string,
   ): Promise<{ id: string; removed: boolean }>;
   getPlatformNetworkDetails(networkId: string): Promise<PlatformNetworkDetails>;
+  /** Refuses Rebroid's device and egress wiring and its own services. */
+  detachPlatformNetworkContainer(
+    networkId: string,
+    containerId: string,
+  ): Promise<{ networkId: string; containerId: string; detached: boolean }>;
 }

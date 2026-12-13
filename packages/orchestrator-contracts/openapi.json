@@ -11051,6 +11051,45 @@
         ]
       }
     },
+    "/api/v1/platform/docker/networks/{id}/containers/{containerId}": {
+      "delete": {
+        "operationId": "DockerMaintenanceNetworksController_detachContainer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "containerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerPlatformNetworkDetachResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Detach a container from a Docker network. Refuses Rebroid's device and egress networks and its own services.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
     "/api/v1/platform/docker/prune/images": {
       "post": {
         "operationId": "DockerMaintenancePruneController_pruneImages",
@@ -21171,6 +21210,25 @@
         "required": [
           "id",
           "removed"
+        ]
+      },
+      "DockerPlatformNetworkDetachResponseDto": {
+        "type": "object",
+        "properties": {
+          "networkId": {
+            "type": "string"
+          },
+          "containerId": {
+            "type": "string"
+          },
+          "detached": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "networkId",
+          "containerId",
+          "detached"
         ]
       },
       "DockerPlatformImageDetailsDto": {

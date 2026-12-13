@@ -119,7 +119,11 @@ function fixture() {
     metadata as never,
     inventory,
   );
-  const networks = new DockerPlatformNetworksService(engine, inventory);
+  const networks = new DockerPlatformNetworksService(
+    engine,
+    inventory,
+    {} as ConfigService,
+  );
   return {
     engine,
     inventory,

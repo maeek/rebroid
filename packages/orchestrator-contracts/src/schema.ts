@@ -2932,6 +2932,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/docker/networks/{id}/containers/{containerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Detach a container from a Docker network. Refuses Rebroid's device and egress networks and its own services. */
+        delete: operations["DockerMaintenanceNetworksController_detachContainer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/docker/prune/images": {
         parameters: {
             query?: never;
@@ -5947,6 +5964,11 @@ export interface components {
         DockerPlatformRemovalResponseDto: {
             id: string;
             removed: boolean;
+        };
+        DockerPlatformNetworkDetachResponseDto: {
+            networkId: string;
+            containerId: string;
+            detached: boolean;
         };
         DockerPlatformImageDetailsDto: {
             image: components["schemas"]["DockerPlatformImageDto"];
@@ -12005,6 +12027,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DockerPlatformRemovalResponseDto"];
+                };
+            };
+        };
+    };
+    DockerMaintenanceNetworksController_detachContainer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                containerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerPlatformNetworkDetachResponseDto"];
                 };
             };
         };
