@@ -1,6 +1,6 @@
 # Egress adapter
 
-Runs in a VPN container's network namespace and forwards traffic from an egress gateway's network out of the tunnel. The orchestrator builds the image from this directory and runs one adapter per gateway. It doesn't know which VPN runs: every interface that isn't Docker-managed counts as the tunnel side. The [operator guide](../../docs/egress-gateways.md) covers setup, and [Egress gateways](../../CONTRIBUTING.md#egress-gateways) in the contributing guide the architecture.
+Runs in a VPN container's network namespace and forwards traffic from an egress gateway's network out of the tunnel. Releases publish the image as `ghcr.io/maeek/rebroid/egress-adapter`; the orchestrator pulls it and runs one adapter per gateway. Bump the `com.rebroid.egress-adapter.version` label together with `adapterImageVersion` in the orchestrator when the script's interface changes. It doesn't know which VPN runs: every interface that isn't Docker-managed counts as the tunnel side. The [operator guide](../../docs/egress-gateways.md) covers setup, and [Egress gateways](../../CONTRIBUTING.md#egress-gateways) in the contributing guide the architecture.
 
 ## Image
 

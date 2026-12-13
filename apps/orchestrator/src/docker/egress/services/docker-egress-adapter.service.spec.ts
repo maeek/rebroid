@@ -1,11 +1,10 @@
-import { Readable } from 'node:stream';
 import { ContainerCommandFailedException } from '../../docker.types';
 import { DockerErrorClassifier } from '../../engine/services/docker-error-classifier.service';
 import { DockerEgressAdapterService } from './docker-egress-adapter.service';
 
 const gatewayId = '7d0c1e2f-3a4b-4c5d-8e9f-0a1b2c3d4e5f';
 const adapterName = 'rebroid-egress-adapter-7d0c1e2f3a4b';
-const image = 'localhost/rebroid/egress-adapter:local';
+const image = 'ghcr.io/maeek/rebroid/egress-adapter:latest';
 
 const adapterLabels = (id = gatewayId) => ({
   'com.rebroid.managed': 'true',
@@ -44,7 +43,6 @@ const setup = () => {
       (key: string) =>
         ({
           'app.egressAdapter.image': image,
-          'app.egressAdapter.buildContext': '/app/egress-adapter',
         })[key],
     ),
   };
@@ -53,20 +51,16 @@ const setup = () => {
     inspectImage: jest.fn().mockResolvedValue({
       Config: { Labels: { 'com.rebroid.egress-adapter.version': '1' } },
     }),
-    buildImage: jest.fn().mockResolvedValue(undefined),
+    pullImage: jest.fn().mockResolvedValue(undefined),
   };
   const exec = { execInContainerWithOutput: jest.fn() };
-  const buildContext = {
-    createTar: jest.fn().mockResolvedValue(Readable.from([])),
-  };
   const service = new DockerEgressAdapterService(
     engine as never,
     config as never,
     images as never,
     exec as never,
-    buildContext as never,
   );
-  return { service, docker, containers, images, exec, buildContext };
+  return { service, docker, containers, images, exec };
 };
 
 const request = {
@@ -91,7 +85,7 @@ describe('DockerEgressAdapterService', () => {
     await expect(service.runAdapter(request)).resolves.toEqual({
       containerId: 'adapter-id',
     });
-    expect(images.buildImage).not.toHaveBeenCalled();
+    expect(images.pullImage).not.toHaveBeenCalled();
     expect(docker.createContainer).toHaveBeenCalledWith({
       Image: image,
       name: adapterName,
@@ -182,44 +176,88 @@ describe('DockerEgressAdapterService', () => {
   });
 
   describe('ensureImage', () => {
-    it('builds the image from its bundled source once when it is missing', async () => {
-      const { service, images, buildContext } = setup();
-      images.imageExists.mockResolvedValue(false);
+    const missingUntilPulled = (
+      images: ReturnType<typeof setup>['images'],
+      pulledVersion = '1',
+    ) => {
+      let present = false;
+      images.imageExists.mockImplementation(() => Promise.resolve(present));
+      images.inspectImage.mockImplementation(() =>
+        Promise.resolve({
+          Config: {
+            Labels: { 'com.rebroid.egress-adapter.version': pulledVersion },
+          },
+        }),
+      );
+      images.pullImage.mockImplementation(() => {
+        present = true;
+        return Promise.resolve();
+      });
+    };
+
+    it('uses the local image when it is the expected adapter version', async () => {
+      const { service, images } = setup();
+      await service.ensureImage();
+      expect(images.pullImage).not.toHaveBeenCalled();
+    });
+
+    it('pulls the published image once when it is missing, without managing it', async () => {
+      const { service, images } = setup();
+      missingUntilPulled(images);
 
       await Promise.all([service.ensureImage(), service.ensureImage()]);
       await service.ensureImage();
 
-      expect(buildContext.createTar).toHaveBeenCalledWith(
-        '/app/egress-adapter',
-        'Egress adapter',
-      );
-      expect(images.buildImage).toHaveBeenCalledTimes(1);
-      expect(images.buildImage).toHaveBeenCalledWith(
-        expect.objectContaining({
-          targetImage: image,
-          operationName: 'egress_adapter_image',
-        }),
+      expect(images.pullImage).toHaveBeenCalledTimes(1);
+      expect(images.pullImage).toHaveBeenCalledWith(
+        image,
+        undefined,
+        undefined,
+        expect.objectContaining({ managed: false }),
       );
     });
 
-    it('rebuilds an image from an older adapter version', async () => {
+    it('pulls again over an image from an older adapter version', async () => {
       const { service, images } = setup();
-      images.inspectImage.mockResolvedValue({
-        Config: { Labels: { 'com.rebroid.egress-adapter.version': '0' } },
-      });
+      images.inspectImage
+        .mockResolvedValueOnce({
+          Config: { Labels: { 'com.rebroid.egress-adapter.version': '0' } },
+        })
+        .mockResolvedValue({
+          Config: { Labels: { 'com.rebroid.egress-adapter.version': '1' } },
+        });
       await service.ensureImage();
-      expect(images.buildImage).toHaveBeenCalledTimes(1);
+      expect(images.pullImage).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps building for other callers when the first caller gives up', async () => {
+    it('refuses a pulled image of another adapter version', async () => {
+      const { service, images } = setup();
+      missingUntilPulled(images, '2');
+      await expect(service.ensureImage()).rejects.toThrow(
+        `The egress adapter image ${image} is adapter version 2, but this Rebroid needs version 1. Set EGRESS_ADAPTER_IMAGE to a matching image.`,
+      );
+    });
+
+    it('says how to supply the image when the pull fails', async () => {
       const { service, images } = setup();
       images.imageExists.mockResolvedValue(false);
-      let finishBuild!: () => void;
-      images.buildImage.mockImplementationOnce(
-        ({ signal }: { signal?: AbortSignal }) =>
-          new Promise<void>((resolve, reject) => {
-            signal?.addEventListener('abort', () => reject(signal.reason));
-            finishBuild = resolve;
+      images.pullImage.mockRejectedValueOnce(new Error('registry unreachable'));
+      await expect(service.ensureImage()).rejects.toThrow(
+        `Could not pull the egress adapter image ${image}: registry unreachable. Load it on the host or set EGRESS_ADAPTER_IMAGE.`,
+      );
+    });
+
+    it('keeps pulling for other callers when the first caller gives up', async () => {
+      const { service, images } = setup();
+      missingUntilPulled(images);
+      let finishPull!: () => void;
+      images.pullImage.mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            finishPull = () => {
+              images.imageExists.mockResolvedValue(true);
+              resolve();
+            };
           }),
       );
       const first = new AbortController();
@@ -230,18 +268,18 @@ describe('DockerEgressAdapterService', () => {
       first.abort(new Error('run canceled'));
 
       await expect(abandoned).rejects.toThrow('run canceled');
-      finishBuild();
+      finishPull();
       await expect(waiting).resolves.toBeUndefined();
-      expect(images.buildImage).toHaveBeenCalledTimes(1);
+      expect(images.pullImage).toHaveBeenCalledTimes(1);
     });
 
-    it('tries again after a failed build', async () => {
+    it('tries again after a failed pull', async () => {
       const { service, images } = setup();
-      images.imageExists.mockResolvedValue(false);
-      images.buildImage.mockRejectedValueOnce(new Error('build failed'));
-      await expect(service.ensureImage()).rejects.toThrow('build failed');
+      missingUntilPulled(images);
+      images.pullImage.mockRejectedValueOnce(new Error('pull failed'));
+      await expect(service.ensureImage()).rejects.toThrow('pull failed');
       await service.ensureImage();
-      expect(images.buildImage).toHaveBeenCalledTimes(2);
+      expect(images.pullImage).toHaveBeenCalledTimes(2);
     });
   });
 

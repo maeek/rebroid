@@ -1,4 +1,5 @@
-# Rebroid. Every service below runs by default.
+# Rebroid. Every service below runs by default, except egress-adapter at the
+# end, which only names an image the orchestrator uses.
 #
 # Services marked OPTIONAL can be removed: delete the service and the
 # environment line named in its comment. Its feature then shows as
@@ -143,6 +144,16 @@ services:
       external-adb:
         # The edge's name for it, which your LAN's DNS cannot answer.
         aliases: [external-adb.rebroid.internal]
+
+  # Not a running service: the orchestrator pulls this image and starts one
+  # adapter per egress gateway. The profile keeps `up` from starting it;
+  # `docker compose --profile egress-adapter pull` downloads it ahead of time,
+  # and `--profile egress-adapter build` builds it from this checkout.
+  egress-adapter:
+    platform: linux/amd64
+    image: ghcr.io/maeek/rebroid/egress-adapter:latest
+    build: ../apps/egress-adapter
+    profiles: [egress-adapter]
 
 volumes:
   orchestrator-data:

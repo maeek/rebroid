@@ -140,15 +140,19 @@ const gappsPatcherSection = (env: Environment) => {
   };
 };
 
+const releaseTag = /^v\d+\.\d+\.\d+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$/;
+
+/**
+ * The published adapter image: a release uses its own tag, any other build
+ * (dev, or images built from a checkout) uses latest.
+ */
 const egressAdapterSection = (env: Environment) => {
-  const defaultBuildContext = existsSync('/app/egress-adapter')
-    ? '/app/egress-adapter'
-    : '../egress-adapter';
+  const version = env.REBROID_VERSION?.trim() ?? '';
+  const tag = releaseTag.test(version) ? version : 'latest';
   return {
-    image: env.EGRESS_ADAPTER_IMAGE ?? 'localhost/rebroid/egress-adapter:local',
-    buildContext: resolve(
-      env.EGRESS_ADAPTER_BUILD_CONTEXT ?? defaultBuildContext,
-    ),
+    image:
+      env.EGRESS_ADAPTER_IMAGE?.trim() ||
+      `ghcr.io/maeek/rebroid/egress-adapter:${tag}`,
   };
 };
 

@@ -202,9 +202,10 @@ jobs:
           OCR_TEST_PYTHON: python
         run: pnpm test:backend-services
 
-  # Builds the three release images (app, display-sidecar, ocr-sidecar) from
-  # the same bake group the publish workflow pushes, then starts the stack from
-  # them, so a broken image fails here before a release tag publishes anything.
+  # Builds the four release images (app, display-sidecar, ocr-sidecar,
+  # egress-adapter) from the same bake group the publish workflow pushes, then
+  # starts the stack from them, so a broken image fails here before a release
+  # tag publishes anything.
   # Layers come from the GitHub Actions cache; pull requests only read it, and
   # the publish job reads what this job saved for the tag.
   release-images:
@@ -265,7 +266,8 @@ jobs:
           skip-extraction: ${{ github.event_name == 'pull_request' }}
 
       # Untagged release names are latest, which compose.yaml runs. The app and
-      # display images are loaded for the stack test; ocr-sidecar is only built.
+      # display images are loaded for the stack test; ocr-sidecar and
+      # egress-adapter are only built.
       - name: Build the release images
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
@@ -276,6 +278,7 @@ jobs:
           targets: release
           set: |
             image-ocr-sidecar.output=type=cacheonly
+            image-egress-adapter.output=type=cacheonly
             image-app.output=type=docker
             image-display-sidecar.output=type=docker
 

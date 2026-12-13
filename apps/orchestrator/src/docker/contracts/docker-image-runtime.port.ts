@@ -10,7 +10,6 @@ export interface DockerImageBuildRequest {
     | 'container_image_build'
     | 'container_image_gapps_patch'
     | 'container_image_gapps_worker_image'
-    | 'egress_adapter_image'
     | 'sidecar_build';
   description: string;
   timeoutMs?: number;
@@ -21,6 +20,15 @@ export interface DockerImageBuildRequest {
 export type DockerImagePullPhase =
   'contacting-registry' | 'transferring-layers' | 'registering';
 
+export interface DockerImagePullOptions {
+  /**
+   * Tag the image as one Rebroid manages, so it shows in the image library.
+   * Default true; images Rebroid runs for itself pass false.
+   */
+  managed?: boolean;
+  timeoutMs?: number;
+}
+
 export interface DockerImageRuntimePort {
   imageExists(image: string): Promise<boolean>;
   inspectImage(image: string): Promise<Dockerode.ImageInspectInfo>;
@@ -29,6 +37,7 @@ export interface DockerImageRuntimePort {
     image: string,
     onProgress?: (message: string) => void,
     onPhase?: (phase: DockerImagePullPhase) => void,
+    options?: DockerImagePullOptions,
   ): Promise<void>;
   buildImage(request: DockerImageBuildRequest): Promise<void>;
   removeImage(

@@ -2,8 +2,9 @@
 # BUILDX_BAKE_FILE_RELATIVE_PATHS=1. This matrix is the one list of images:
 # the release workflow, save-docker-images.sh and the Compose wiring check read
 # it. The rebroid and firewall-agent services run the app image; external-adb
-# runs the display-sidecar image. The orchestrator builds the
-# Google Play patch worker itself on first use, so it is not published.
+# runs the display-sidecar image. The orchestrator pulls the egress-adapter
+# image for each egress gateway. It builds the Google Play patch worker itself
+# on first use, so that one is not published.
 
 variable "REBROID_IMAGE_PREFIX" {
   default = "ghcr.io/maeek/rebroid"
@@ -40,7 +41,7 @@ target "app" {
 
 target "images" {
   matrix = {
-    image = ["app", "display-sidecar", "ocr-sidecar"]
+    image = ["app", "display-sidecar", "ocr-sidecar", "egress-adapter"]
   }
 
   name      = "image-${image}"

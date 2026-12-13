@@ -5,6 +5,7 @@ import { managedImageTag } from '../../docker.utils';
 import type {
   DockerImageBuildRequest,
   DockerImageRuntimePort,
+  DockerImagePullOptions,
   DockerImagePullPhase,
 } from '../../contracts/docker-image-runtime.port';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
@@ -60,6 +61,7 @@ export class DockerImageRuntimeService implements DockerImageRuntimePort {
     image: string,
     onProgress?: (message: string) => void,
     onPhase?: (phase: DockerImagePullPhase) => void,
+    options: DockerImagePullOptions = {},
   ) {
     await this.engine.longOperation(
       'image_pull',
@@ -117,9 +119,10 @@ export class DockerImageRuntimeService implements DockerImageRuntimePort {
           );
         });
       },
-      undefined,
+      options.timeoutMs,
       { changesInventory: true, waitForCleanup: true },
     );
+    if (options.managed === false) return;
     onPhase?.('registering');
     await this.markPulledImageAsManaged(image);
   }

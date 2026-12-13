@@ -14,7 +14,6 @@ import type {
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { DockerImageRuntimeService } from '../../images/services/docker-image-runtime.service';
-import { DockerSidecarBuildContextService } from '../../sidecar/services/docker-sidecar-build-context.service';
 import {
   componentLabel,
   egressGatewayIdLabel,
@@ -28,7 +27,7 @@ const adapterComponent = 'egress-adapter';
 const adapterImageVersion = '1';
 const adapterVersionLabel = 'com.rebroid.egress-adapter.version';
 const statusFile = '/run/egress-adapter/status.json';
-const imageBuildTimeoutMs = 15 * 60 * 1000;
+const imagePullTimeoutMs = 10 * 60 * 1000;
 const statusReadTimeoutMs = 5_000;
 const defaultExitIpTimeoutMs = 30_000;
 const defaultCheckIntervalSeconds = 5;
@@ -157,7 +156,6 @@ export class DockerEgressAdapterService implements DockerEgressAdapterPort {
     private readonly config: ConfigService,
     private readonly images: DockerImageRuntimeService,
     private readonly exec: DockerContainerExecService,
-    private readonly buildContext: DockerSidecarBuildContextService,
   ) {}
 
   adapterContainerName(gatewayId: string) {
@@ -165,12 +163,12 @@ export class DockerEgressAdapterService implements DockerEgressAdapterPort {
   }
 
   /**
-   * Checks or builds the image once per process; a failure is retried next
-   * time. The build is shared, so a caller's signal stops only its own wait.
+   * Checks or pulls the image once per process; a failure is retried next
+   * time. The pull is shared, so a caller's signal stops only its own wait.
    */
   ensureImage(signal?: AbortSignal) {
     if (signal?.aborted) return Promise.reject(signal.reason as Error);
-    this.imageReady ??= this.buildImageIfOutdated().catch((error: unknown) => {
+    this.imageReady ??= this.pullImageIfOutdated().catch((error: unknown) => {
       this.imageReady = undefined;
       throw error;
     });
@@ -293,25 +291,36 @@ export class DockerEgressAdapterService implements DockerEgressAdapterPort {
     return parseExitIp(result.stdout);
   }
 
-  private async buildImageIfOutdated() {
+  /**
+   * Uses the local image when it is the adapter version this build expects,
+   * otherwise pulls it. EGRESS_ADAPTER_IMAGE names another image.
+   */
+  private async pullImageIfOutdated() {
     const image = this.config.getOrThrow<string>('app.egressAdapter.image');
-    if (await this.images.imageExists(image)) {
-      const inspect = await this.images.inspectImage(image);
-      if (inspect.Config?.Labels?.[adapterVersionLabel] === adapterImageVersion)
-        return;
+    if ((await this.localAdapterVersion(image)) === adapterImageVersion) return;
+    try {
+      await this.images.pullImage(image, undefined, undefined, {
+        managed: false,
+        timeoutMs: imagePullTimeoutMs,
+      });
+    } catch (error) {
+      throw new Error(
+        `Could not pull the egress adapter image ${image}: ${getErrorMessage(error)}. Load it on the host or set EGRESS_ADAPTER_IMAGE.`,
+        { cause: error },
+      );
     }
-    const context = await this.buildContext.createTar(
-      this.config.getOrThrow<string>('app.egressAdapter.buildContext'),
-      'Egress adapter',
-    );
-    await this.images.buildImage({
-      context,
-      targetImage: image,
-      operationName: 'egress_adapter_image',
-      description: 'Build egress adapter image',
-      timeoutMs: imageBuildTimeoutMs,
-      onProgress: (message) => this.logger.debug(message),
-    });
+    const version = await this.localAdapterVersion(image);
+    if (version !== adapterImageVersion) {
+      throw new Error(
+        `The egress adapter image ${image} is adapter version ${version ?? 'unknown'}, but this Rebroid needs version ${adapterImageVersion}. Set EGRESS_ADAPTER_IMAGE to a matching image.`,
+      );
+    }
+  }
+
+  private async localAdapterVersion(image: string) {
+    if (!(await this.images.imageExists(image))) return null;
+    const inspect = await this.images.inspectImage(image);
+    return inspect.Config?.Labels?.[adapterVersionLabel] ?? null;
   }
 
   private containerOptions(

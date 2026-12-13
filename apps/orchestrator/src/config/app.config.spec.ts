@@ -147,6 +147,36 @@ describe('appConfig', () => {
     }
   });
 
+  it('runs the published egress adapter image of its own release', () => {
+    const keys = ['EGRESS_ADAPTER_IMAGE', 'REBROID_VERSION'] as const;
+    const previous = Object.fromEntries(
+      keys.map((key) => [key, process.env[key]]),
+    );
+    const adapterImage = () =>
+      (load() as { egressAdapter: { image: string } }).egressAdapter.image;
+    try {
+      for (const key of keys) delete process.env[key];
+      expect(adapterImage()).toBe(
+        'ghcr.io/maeek/rebroid/egress-adapter:latest',
+      );
+      process.env.REBROID_VERSION = 'v1.2.3-rc.1';
+      expect(adapterImage()).toBe(
+        'ghcr.io/maeek/rebroid/egress-adapter:v1.2.3-rc.1',
+      );
+      process.env.REBROID_VERSION = 'dev';
+      expect(adapterImage()).toBe(
+        'ghcr.io/maeek/rebroid/egress-adapter:latest',
+      );
+      process.env.EGRESS_ADAPTER_IMAGE = 'registry.example/adapter:1';
+      expect(adapterImage()).toBe('registry.example/adapter:1');
+    } finally {
+      for (const key of keys) {
+        if (previous[key] === undefined) delete process.env[key];
+        else process.env[key] = previous[key];
+      }
+    }
+  });
+
   it('reads where web and the workflow keyring keep the state a restore replaces', () => {
     const keys = [
       'WEB_DATABASE_PATH',

@@ -24,13 +24,13 @@ cd rebroid/deploy
 docker compose up -d --build
 ```
 
-Nothing needs configuring. On first start the stack generates its internal secrets, a self-signed certificate and an initial administrator password, and stores them in Docker volumes.
+Nothing needs configuring. Egress gateways use the published adapter image; to build it from this checkout as well, run `docker compose --profile egress-adapter build`. On first start the stack generates its internal secrets, a self-signed certificate and an initial administrator password, and stores them in Docker volumes.
 
 Run every `docker compose` command in these guides from the `deploy` directory. Settings go in `deploy/.env`, which Compose and every service read; start from [`.env.example`](../deploy/.env.example). See [Configuration](configuration.md) for every setting.
 
 ### Run a tagged release
 
-Prebuilt `linux/amd64` images are published to `ghcr.io/maeek/rebroid`: `app`, `display-sidecar` and `ocr-sidecar`. The Compose file runs their `latest` tag, which is the newest release. Check out that release so the Compose file matches the images:
+Prebuilt `linux/amd64` images are published to `ghcr.io/maeek/rebroid`: `app`, `display-sidecar`, `ocr-sidecar` and `egress-adapter`. The Compose file runs their `latest` tag, which is the newest release. Rebroid pulls `egress-adapter` itself when the first [egress gateway](egress-gateways.md) starts. Check out that release so the Compose file matches the images:
 
 ```bash
 git checkout v0.7.0

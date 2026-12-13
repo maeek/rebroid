@@ -241,6 +241,20 @@ assert.deepEqual(
   Object.keys(production.services).sort(),
   Object.keys(imageOf).sort(),
 );
+// egress-adapter only names the image the orchestrator pulls for each egress
+// gateway; its profile keeps `up` from starting it.
+const withAdapter = loadCompose(productionFiles, { COMPOSE_PROFILES: "egress-adapter" });
+const adapterService = withAdapter.services["egress-adapter"];
+assert(adapterService, "compose.yaml needs the egress-adapter image entry");
+assert.deepEqual(adapterService.profiles, ["egress-adapter"]);
+assert.equal(adapterService.image, "ghcr.io/maeek/rebroid/egress-adapter:latest");
+assert(adapterService.build, "egress-adapter needs a build");
+assert.equal(adapterService.platform, "linux/amd64");
+assert(!adapterService.ports?.length && !adapterService.volumes?.length);
+assert.deepEqual(
+  Object.keys(withAdapter.services).sort(),
+  [...Object.keys(imageOf), "egress-adapter"].sort(),
+);
 // Plain published names: `up --build` builds them, `pull` fetches a release.
 for (const [serviceName, service] of Object.entries(production.services)) {
   assert.equal(
@@ -284,7 +298,7 @@ for (const [, list] of bakeSource.matchAll(/^\s*inherits\s*=\s*\[([^\]]*)\]/gm))
     );
   }
 }
-const localImages = Object.values(production.services).map(({ image }) => {
+const localImages = Object.values(withAdapter.services).map(({ image }) => {
   const name = /^ghcr\.io\/maeek\/rebroid\/([a-z-]+):latest$/.exec(image)?.[1];
   assert(name, `${image} needs a ghcr.io/maeek/rebroid/<name>:latest name`);
   return name;
@@ -299,6 +313,17 @@ assert.match(
     "utf8",
   ),
   /'localhost\/rebroid\/gapps-patcher:local'/,
+);
+// Releases run the adapter image published with their own tag.
+assert.match(
+  readFileSync(
+    new URL(
+      "../apps/orchestrator/src/config/app-config-sections.ts",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+  /`ghcr\.io\/maeek\/rebroid\/egress-adapter:\$\{tag\}`/,
 );
 assert.equal(production.networks.platform.name, "rebroid-platform");
 assert.equal(test.networks.platform.name, "rebroid-test-platform");
@@ -476,11 +501,13 @@ assert.equal(
   undefined,
 );
 
-// Every service reads deploy/.env when it exists, and none needs it.
+// Every service reads deploy/.env when it exists, and none needs it. The
+// egress-adapter entry never runs from Compose.
 const composeDocument = parseDocument(
   readFileSync(new URL("../deploy/compose.yaml", import.meta.url), "utf8"),
 ).toJS();
 for (const [name, service] of Object.entries(composeDocument.services)) {
+  if (name === "egress-adapter") continue;
   assert.deepEqual(
     service.env_file,
     [{ path: ".env", required: false }],
@@ -554,11 +581,9 @@ const sidecarDockerfile = readFileSync(
 );
 assert.match(sidecarDockerfile, /^HEALTHCHECK .*\/health\/ready/m);
 assert.match(sidecarDockerfile, /^USER node$/m);
-// The orchestrator builds the egress adapter from the copy in the app image.
-assert.match(
-  appDockerfile,
-  /^COPY apps\/egress-adapter\/Dockerfile apps\/egress-adapter\/egress-adapter \/app\/egress-adapter\/$/m,
-);
+// The orchestrator pulls the published adapter image; the app image does not
+// carry its source.
+assert.doesNotMatch(appDockerfile, /egress-adapter/);
 const egressAdapterDockerfile = readFileSync(
   new URL("../apps/egress-adapter/Dockerfile", import.meta.url),
   "utf8",

@@ -39,7 +39,6 @@ export const orchestratorEnvironmentSchema = z.object({
   GAPPS_PATCHER_IMAGE: z.string().min(1).optional(),
   GAPPS_PATCHER_BUILD_CONTEXT: z.string().min(1).optional(),
   EGRESS_ADAPTER_IMAGE: z.string().min(1).optional(),
-  EGRESS_ADAPTER_BUILD_CONTEXT: z.string().min(1).optional(),
   EGRESS_EXIT_IP_URL: z.url({ protocol: /^https?$/ }).optional(),
   BACKUP_HELPER_IMAGE: z.string().optional(),
   BACKUPS_DIR: z.string().optional(),
