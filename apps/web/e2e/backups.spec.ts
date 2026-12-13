@@ -32,7 +32,8 @@ const report = {
       runningDevices: 'stop',
       includeApks: true,
       includeExternalAdbKey: false
-    }
+    },
+    passphraseProtected: true
   },
   devices: [{ id: 'pixel', name: 'Pixel 8', dataIncluded: true }],
   externalDevices: [],
@@ -78,6 +79,60 @@ test('the create dialog says what happens to running devices and where the backu
   await capture(page, 'create-dialog')
 })
 
+test('the passphrase is optional and its errors keep both fields level', async ({ page }) => {
+  await page.route('**/api/bff/backups/estimate', route => route.fulfill({ json: ok(estimate) }))
+  await openBackups(page, 'list')
+  await page.getByRole('button', { name: 'Create backup' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Create backup' })
+  await expect(dialog.getByText('No passphrase: keep the backup file private')).toBeVisible()
+  await expect(dialog.getByText(/Anyone with the file gets the keys too/)).toBeVisible()
+  await capture(page, 'create-dialog-no-passphrase')
+
+  const passphrase = dialog.getByRole('textbox', { name: 'Passphrase', exact: true })
+  const confirmation = dialog.getByRole('textbox', { name: 'Confirm passphrase', exact: true })
+  await passphrase.fill('too short')
+  await dialog.getByRole('button', { name: 'Create backup' }).click()
+  await expect(dialog.getByText('Use at least 12 characters.')).toBeVisible()
+  await expect(dialog.getByText('Keep the backup file private', { exact: true })).toBeVisible()
+  const [first, second] = await Promise.all([passphrase.boundingBox(), confirmation.boundingBox()])
+  // Side by side on wide screens, stacked on phones.
+  if (first && second && first.x !== second.x) expect(first.y).toBe(second.y)
+  await capture(page, 'create-dialog-short-passphrase')
+})
+
+test('a backup without a passphrase is marked and restores without one', async ({ page }) => {
+  const fileName = 'rebroid-backup-20261212T180000Z.zip'
+  let started: unknown = null
+  await page.route('**/api/bff/backups/restore/preflights', route => {
+    started = route.request().postDataJSON()
+    return route.fulfill({ json: ok({ id: preflightId, status: 'running', fileName }) })
+  })
+  await page.route(`**/api/bff/backups/restore/preflights/${preflightId}`, route =>
+    route.fulfill({
+      json: ok({
+        id: preflightId,
+        status: 'passed',
+        fileName,
+        report: { ...report, backup: { ...report.backup, fileName, passphraseProtected: false } }
+      })
+    })
+  )
+  await openBackups(page, 'list')
+  const row = page.getByRole('row').filter({ has: page.getByText(fileName, { exact: true }) })
+  await expect(row.getByText(/No passphrase/)).toBeVisible()
+  await row.hover()
+  await row.getByRole('button', { name: 'Open row actions' }).click()
+  await rowAction(page, 'Restore').click()
+  const dialog = page.getByRole('dialog', { name: /Restore backup/ })
+  await expect(dialog.getByText(/This backup has no passphrase/)).toBeVisible()
+  await expect(dialog.getByRole('textbox', { name: 'Passphrase', exact: true })).toHaveCount(0)
+  await capture(page, 'restore-no-passphrase')
+  await dialog.getByRole('button', { name: 'Check backup' }).click()
+  await expect(dialog.getByText('None, the keys are not protected')).toBeVisible({ timeout: 10_000 })
+  expect(started).toEqual({ fileName, passphrase: '' })
+  await capture(page, 'restore-report-no-passphrase')
+})
+
 test('a failed estimate explains itself instead of blocking the dialog', async ({ page }) => {
   await page.route('**/api/bff/backups/estimate', route =>
     route.fulfill({
@@ -97,11 +152,8 @@ test('a failed estimate explains itself instead of blocking the dialog', async (
   await page.getByRole('button', { name: 'Create backup' }).click()
   const dialog = page.getByRole('dialog', { name: 'Create backup' })
   await expect(dialog.getByText('Could not estimate the backup size')).toBeVisible()
-  await expect(
-    dialog.getByText(
-      /could not measure the data to back up\. Check the server logs\. Rebroid checks the free space again/
-    )
-  ).toBeVisible()
+  await expect(dialog.getByText(/could not measure the data to back up\. Check the server logs\./)).toBeVisible()
+  await expect(dialog.getByText(/Rebroid checks the free space again when the backup starts/)).toBeVisible()
   await expect(dialog.getByText('Estimating the backup size…')).toHaveCount(0)
   await capture(page, 'estimate-failed')
 })
@@ -174,7 +226,7 @@ test('a restore check shows its progress, then the report and the confirmation',
   await row.getByRole('button', { name: 'Open row actions' }).click()
   await rowAction(page, 'Restore').click()
   const dialog = page.getByRole('dialog', { name: /Restore backup/ })
-  await dialog.getByLabel(/^Passphrase/).fill('correct horse battery')
+  await dialog.getByRole('textbox', { name: /^Passphrase/ }).fill('correct horse battery')
   await dialog.getByRole('button', { name: 'Check backup' }).click()
   await expect(dialog.getByText(/Checking every file in the backup · 33%/)).toBeVisible()
   await expect(dialog.getByText('2 GB of 6 GB checked')).toBeVisible()
