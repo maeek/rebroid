@@ -322,12 +322,14 @@ export const CreateBackupDialog = ({
             </div>
           </Section>
           <div className='grid gap-3'>
-            <p
-              className='text-sm text-foreground-muted tabular-nums'
-              aria-live='polite'
-            >
-              {estimateSummary(estimate, current)}
-            </p>
+            {estimate || !estimateError ? (
+              <p
+                className='text-sm text-foreground-muted tabular-nums'
+                aria-live='polite'
+              >
+                {estimateSummary(estimate, current)}
+              </p>
+            ) : null}
             {estimateError ? (
               <Notice
                 tone='warning'
