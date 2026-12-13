@@ -44,6 +44,29 @@ services:
 
 The VPN's tunnel must be the container's default route, which is how gluetun and most VPN containers work. Keep the VPN's own kill switch on.
 
+### OpenVPN containers that route every address
+
+Some OpenVPN setups route all traffic through the tunnel with two routes, `0.0.0.0/1` and `128.0.0.0/1`. While that tunnel is up, Docker refuses to attach another network to the container, and the gateway shows **Setup required**. Attach the egress network before the tunnel starts by declaring it in the container's compose file. The gateway's details show this snippet with its network name and address, ready to copy:
+
+```yaml
+services:
+  surfshark:
+    networks:
+      default: {}
+      rebroid-egress-0809559347ac:
+        ipv4_address: 172.23.0.2
+
+networks:
+  rebroid-egress-0809559347ac:
+    external: true
+```
+
+Keep the networks the service already lists; `default` stands for the project network it joins when it lists none. Then recreate the container, for example with `docker compose up -d surfshark`. Rebroid starts the gateway's router as soon as the container runs with the network attached.
+
+Without a compose file, stop the container, wait until the gateway shows **Container stopped**, and start it again: Rebroid attaches the network while the container is stopped. Recreating the container undoes this.
+
+If you delete the gateway, its egress network goes too, so remove it from the compose file before the container is next recreated.
+
 ## Add a gateway
 
 Platform administrators manage gateways.
@@ -56,7 +79,9 @@ Rebroid attaches the container to a new egress network and starts a small router
 
 The exit IP test asks `https://ipinfo.io/json` through the tunnel, only when you choose **Test connection**. Set `EGRESS_EXIT_IP_URL` to use another service; see [Configuration](configuration.md#devices).
 
-Deleting a gateway removes its egress network and router. The VPN container keeps running. Rebroid refuses to delete a gateway that devices use and lists them.
+To move a gateway to another VPN container, choose **Edit…** from its menu and pick the container. Rebroid detaches the previous container and attaches the new one to the same egress network with the same address. Devices on the gateway have no internet until the new container connects; they never fall back to a direct route.
+
+Deleting a gateway removes its egress network and router. The VPN container keeps running. Rebroid refuses to delete a gateway that devices use and lists them. Deleting doesn't wait for a gateway that is still connecting: Rebroid stops trying and removes what is left in the background.
 
 ## Route a device
 
@@ -70,16 +95,20 @@ Workflows can switch a device's gateway with the **Set egress gateway** step. Th
 
 ## Gateway states
 
-| State                 | Meaning                                                                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Connected**         | The VPN container runs and its router forwards through the tunnel. Devices have internet.                                                        |
-| **Reconnecting**      | The router is starting, or became unhealthy less than 30 seconds ago. Devices have no internet.                                                  |
-| **Container stopped** | No running container has the gateway's container name. Devices have no internet until it runs.                                                   |
-| **Tunnel down**       | The container runs, but the tunnel or the router has been unhealthy for 30 seconds or more, or the router can't start. Devices have no internet. |
+| State                 | Meaning                                                                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Connected**         | The VPN container runs and its router forwards through the tunnel. Devices have internet.                                               |
+| **Reconnecting**      | The router is starting, or became unhealthy less than 30 seconds ago. Devices have no internet.                                         |
+| **Container stopped** | No running container has the gateway's container name. Devices have no internet until it runs.                                          |
+| **Tunnel down**       | The container runs, but the tunnel or the router has been unhealthy for 30 seconds or more. Devices have no internet.                   |
+| **Setup required**    | Docker can't attach the egress network to the running container. Rebroid can't fix this by retrying; see [OpenVPN containers that route every address](#openvpn-containers-that-route-every-address). |
+| **Failing**           | Rebroid couldn't attach the container or start or keep the router running. It retries, waiting longer each time, up to 5 minutes.       |
 
-A device whose gateway isn't connected still starts, with a warning, and its **Network** tab says why it has no internet.
+Every state other than **Connected** comes with a reason: what is happening and what to do next. It shows in the gateway's row, and in full when you open the gateway. A device whose gateway isn't connected still starts, with a warning, and its **Network** tab says why it has no internet.
 
 ## Troubleshooting
+
+**The gateway shows Failing.** Open it to read the reason. When the router keeps stopping, the reason includes its exit code and last log lines.
 
 **The gateway stays Tunnel down.** Check the VPN container's logs first. Then read the router's log, which names what is wrong:
 
@@ -93,7 +122,7 @@ docker logs <router container>
 - `replyRoute=false`: the VPN container's own routing sends replies for devices into the tunnel. Restart the VPN container.
 - `rules=false`: the router could not install its rules. The lines before it say why; a missing TCPMSS target means `xt_TCPMSS` isn't loaded (see [Host requirements](#host-requirements)).
 
-**Test connection fails.** The gateway must be **Connected**, and the exit IP service must be reachable through the tunnel.
+**Test connection fails.** The gateway must be **Connected**, and the exit IP service must be reachable through the tunnel. **Error details** in the failure message show the error code and a reference to find it in the logs.
 
 **A routed device can't resolve names.** Routed devices can't use your local or Docker's DNS resolvers. ReDroid uses `8.8.8.8` unless its runtime arguments set another resolver; if they do, use a public one.
 
