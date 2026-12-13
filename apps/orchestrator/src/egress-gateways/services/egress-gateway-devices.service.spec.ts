@@ -59,4 +59,38 @@ describe('EgressGatewayDevicesService', () => {
     await expect(service.countRouted()).resolves.toEqual(new Map());
     await expect(service.listUsing()).resolves.toEqual([]);
   });
+
+  it('sees a device a run switches away between its two reads', async () => {
+    // A run records the restore, then changes the route. Reading the routes
+    // before the records sees the device in one of the two places.
+    let record: string[] = [];
+    let gatewayId: string | null = 'office';
+    let reads = 0;
+    const switchAfterFirstRead = () => {
+      reads += 1;
+      if (reads !== 1) return;
+      record = ['banking'];
+      gatewayId = null;
+    };
+    const service = new EgressGatewayDevicesService();
+    service.registerRoutedDevices({
+      listRouted: async () => {
+        const routed =
+          gatewayId === 'office' ? [{ id: 'banking', name: 'Banking' }] : [];
+        switchAfterFirstRead();
+        return routed;
+      },
+      countRouted: async () => new Map(),
+      findDevices: async (ids) => ids.map((id) => ({ id, name: 'Banking' })),
+    });
+    service.registerPendingRestores(async () => {
+      const pending = record;
+      switchAfterFirstRead();
+      return pending;
+    });
+
+    await expect(service.listUsing('office')).resolves.toEqual([
+      { id: 'banking', name: 'Banking' },
+    ]);
+  });
 });

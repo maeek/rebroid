@@ -48,19 +48,22 @@ export class EgressGatewayDevicesService {
    */
   async listUsing(gatewayId?: string): Promise<EgressGatewayDevice[]> {
     const devices = new Map<string, EgressGatewayDevice>();
+    // Routes before restore records: a run records its restore before it
+    // changes the route, so a device it switches meanwhile shows up in one.
+    for (const source of this.routed) {
+      for (const device of await source.listRouted(gatewayId))
+        devices.set(device.id, device);
+    }
     const pendingIds = new Set<string>();
     for (const source of this.pendingRestores) {
       for (const id of await source(gatewayId)) pendingIds.add(id);
     }
-    for (const source of this.routed) {
-      for (const device of await source.listRouted(gatewayId))
-        devices.set(device.id, device);
-      const missing = [...pendingIds].filter((id) => !devices.has(id));
-      // A restore of a device that was removed since restores nothing.
-      if (missing.length)
+    const missing = [...pendingIds].filter((id) => !devices.has(id));
+    // A restore of a device that was removed since restores nothing.
+    if (missing.length)
+      for (const source of this.routed)
         for (const device of await source.findDevices(missing))
           devices.set(device.id, device);
-    }
     return [...devices.values()].sort(byName);
   }
 }
