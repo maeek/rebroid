@@ -17,6 +17,7 @@ import type { MultipartUploadRequest } from '../../common/http-upload';
 import type { UploadedApk } from '../entities/uploaded-apk.entity';
 import { ApkCatalogService } from './apk-catalog.service';
 import { ApkStorageService } from './apk-storage.service';
+import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 
 const deferred = () => {
   let resolve!: () => void;
@@ -44,6 +45,7 @@ describe('APK catalog shared blob coordination', () => {
   let analyze: jest.Mock;
   let analyzeDependencies: jest.Mock;
   let maxUploadBytes: number;
+  let admission: InstanceAdmissionService;
 
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), 'rebroid-apk-catalog-'));
@@ -87,6 +89,7 @@ describe('APK catalog shared blob coordination', () => {
       analysisVersion: 1,
     });
     maxUploadBytes = 1024;
+    admission = new InstanceAdmissionService();
     service = new ApkCatalogService(
       repository as never,
       { countUsingUploadedApk: async () => 0 } as never,
@@ -98,6 +101,7 @@ describe('APK catalog shared blob coordination', () => {
         assertFileAllowed: async () => undefined,
         assertAllowed: async () => undefined,
       } as never,
+      admission,
     );
   });
 
@@ -125,6 +129,23 @@ describe('APK catalog shared blob coordination', () => {
       'archive.apk',
       'linked.upload',
     ]);
+  });
+
+  it('refuses owner and shared uploads with the restore conflict once admission closes', async () => {
+    await admission.close();
+    const restoreConflict = expect.objectContaining({
+      response: expect.objectContaining({ code: 'restore_in_progress' }),
+    });
+
+    await expect(service.upload(uploadRequest(), 'owner')).rejects.toEqual(
+      restoreConflict,
+    );
+    await expect(service.uploadShared(uploadRequest())).rejects.toEqual(
+      restoreConflict,
+    );
+
+    expect(analyze).not.toHaveBeenCalled();
+    expect(records).toEqual([]);
   });
 
   it('deduplicates concurrent owner uploads after publication and analysis', async () => {

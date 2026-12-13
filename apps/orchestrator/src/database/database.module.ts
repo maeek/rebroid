@@ -12,7 +12,7 @@ import {
 } from './workflow-keyring';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { InitializeSqliteSchema1800000009000 } from './migrations/1800000009000-initialize-sqlite-schema';
+import { orchestratorMigrations } from './migrations';
 import { SerializedSqliteDataSource } from './serialized-sqlite-data-source';
 
 @Module({
@@ -39,7 +39,7 @@ import { SerializedSqliteDataSource } from './serialized-sqlite-data-source';
             connection.pragma('busy_timeout = 5000');
           },
           autoLoadEntities: true,
-          migrations: [InitializeSqliteSchema1800000009000],
+          migrations: orchestratorMigrations,
           migrationsRun: true,
           synchronize: false,
         };

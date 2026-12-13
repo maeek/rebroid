@@ -5,6 +5,7 @@ import { SettingsModule } from '../settings/settings.module';
 import { ApkController } from './controllers/apk.controller';
 import { APK_PACKAGE_INSPECTION } from './contracts/apk-package-inspection.port';
 import { APK_CATALOG } from './contracts/apk-catalog.port';
+import { APK_BACKUP_SOURCE } from './contracts/apk-backup-source.port';
 import { UploadedApk } from './entities/uploaded-apk.entity';
 import { ApkBlockRule } from './entities/apk-block-rule.entity';
 import { ApkBlockRulesRepository } from './persistence/apk-block-rules.repository';
@@ -44,7 +45,8 @@ import { ApkStorageService } from './services/apk-storage.service';
       provide: APK_CATALOG,
       useExisting: ApkCatalogService,
     },
+    { provide: APK_BACKUP_SOURCE, useExisting: ApkStorageService },
   ],
-  exports: [APK_CATALOG, APK_PACKAGE_INSPECTION],
+  exports: [APK_CATALOG, APK_PACKAGE_INSPECTION, APK_BACKUP_SOURCE],
 })
 export class ApkModule {}

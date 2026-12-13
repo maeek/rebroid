@@ -53,6 +53,13 @@ const samples: Array<{ label: string; failure: AndroidApplicationFailure | null;
     failure: failure('container_engine_unavailable', { stage: 'image_checking' })
   },
   { label: 'Timed out', failure: failure('operation_timed_out') },
+  {
+    label: 'Runtime image missing after a restore',
+    failure: failure('runtime_image_missing', {
+      stage: 'stopped',
+      technical: 'Image rebroid/redroid:14.0.0-gapps is not on this host after a restore.'
+    })
+  },
   { label: 'Stop cleanup failed', failure: failure('cleanup_failed', { operation: 'stop', stage: 'stopping' }) },
   { label: 'APK install failed', failure: failure('unknown', { operation: 'install_apk', stage: 'apk_installing' }) },
   { label: 'Without diagnose access', failure: failure('unknown', { technical: null }) },

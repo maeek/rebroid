@@ -30,6 +30,9 @@ describe('orchestrator error catalog', () => {
     expect(orchestratorErrorMessage('feature_disabled', 'feature.firewall is disabled.')).toBe(
       'This feature is turned off. Ask a platform administrator to turn it on.'
     )
+    expect(orchestratorErrorMessage('restore_in_progress', 'Restore preflight-1 is quiescing.')).toBe(
+      'A restore is in progress. Try again after Rebroid restarts.'
+    )
     expect(orchestratorErrorMessage('conflict', 'UNIQUE constraint failed')).toBeNull()
     expect(orchestratorErrorMessage('something_new', 'private')).toBeNull()
     expect(orchestratorErrorMessage(undefined, 'private')).toBeNull()

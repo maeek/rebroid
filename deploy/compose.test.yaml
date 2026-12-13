@@ -14,6 +14,8 @@ services:
       - orchestrator-test-uploads:/app/uploads
       - web-test-data:/app/web-data
       - shared-test-secrets:/app/secrets
+      - backups-test:/app/backups
+      - external-adb-test-keys:/app/external-adb-keys
       - firewall-agent-test-secrets:/app/firewall-agent-secrets
       - firewall-agent-test-run:/run/rebroid-firewall
 
@@ -61,6 +63,7 @@ volumes:
   shared-test-secrets:
   web-test-data:
   external-adb-test-keys:
+  backups-test:
 
 networks:
   platform:

@@ -8,12 +8,10 @@ import { logger } from '@/server/observability/logger'
 
 const safeId = (appId: string) => appId.replace(/[^a-zA-Z0-9_-]/g, '')
 const configuredRootPath = () => process.env.WEB_DEVICE_ICONS_PATH?.trim()
-const storagePath = (fileName: string) => {
-  const root = configuredRootPath()
-  return root
-    ? join(/*turbopackIgnore: true*/ root, fileName)
-    : join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'device-icons', fileName)
-}
+/** Where device icon files live: `WEB_DEVICE_ICONS_PATH`, or `data/device-icons` under the working directory. */
+export const deviceIconsDirectory = () =>
+  configuredRootPath() || join(/*turbopackIgnore: true*/ process.cwd(), 'data', 'device-icons')
+const storagePath = (fileName: string) => join(/*turbopackIgnore: true*/ deviceIconsDirectory(), fileName)
 const iconPath = (appId: string) => storagePath(`${safeId(appId)}.json`)
 const iconUrl = (appId: string, revision: string) => `/api/device-icons/${encodeURIComponent(appId)}?v=${revision}`
 

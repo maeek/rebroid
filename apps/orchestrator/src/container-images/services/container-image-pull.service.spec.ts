@@ -1,3 +1,4 @@
+import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image-runtime.port';
 import type { ContainerImageRegistrySettings } from '../../settings/contracts/settings-ports';
 import { ContainerImagePullService } from './container-image-pull.service';
@@ -18,6 +19,7 @@ it('shares active pulls and reports the last Docker phase until registration fin
     {
       getSettings: () => Promise.resolve({ dockerImageRegistry: 'docker.io' }),
     } satisfies ContainerImageRegistrySettings,
+    new InstanceAdmissionService(),
   );
 
   const first = await service.start('docker.io/library/alpine:3');
@@ -40,4 +42,28 @@ it('shares active pulls and reports the last Docker phase until registration fin
     status: 'pulled',
   });
   expect(service.get(first.id).phase).toBe('pulled');
+});
+
+it('refuses image pulls with the restore conflict once admission closes', async () => {
+  const pullImage = jest.fn();
+  const admission = new InstanceAdmissionService();
+  const service = new ContainerImagePullService(
+    { pullImage } as unknown as DockerImageRuntimePort,
+    {
+      getSettings: () => Promise.resolve({ dockerImageRegistry: 'docker.io' }),
+    } satisfies ContainerImageRegistrySettings,
+    admission,
+  );
+  await admission.close();
+  const restoreConflict = expect.objectContaining({
+    response: expect.objectContaining({ code: 'restore_in_progress' }),
+  });
+
+  await expect(service.start('library/alpine:3')).rejects.toEqual(
+    restoreConflict,
+  );
+  await expect(service.pull('library/alpine:3')).rejects.toEqual(
+    restoreConflict,
+  );
+  expect(pullImage).not.toHaveBeenCalled();
 });

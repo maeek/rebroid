@@ -1,0 +1,203 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { RestoreBackupDialog } from './restore-backup-dialog'
+import type { RestoreApi } from './model/restore-api'
+import type { RestorePreflight, RestorePreflightReport } from '@/shared/contracts/backups'
+
+const fileName = 'rebroid-backup-20261212T100000Z.zip'
+const GiB = 1024 ** 3
+const id = '00000000-0000-4000-8000-000000000001'
+
+const report: RestorePreflightReport = {
+  backup: {
+    fileName,
+    createdAt: '2026-12-12T10:00:00.000Z',
+    rebroidVersion: 'v0.8.0',
+    options: {
+      includeDeviceData: true,
+      skipUserFiles: true,
+      profiles: 'all',
+      deviceIds: null,
+      runningDevices: 'skip',
+      includeApks: true,
+      includeExternalAdbKey: false
+    }
+  },
+  devices: [{ id: 'pixel', name: 'Pixel', dataIncluded: true }],
+  externalDevices: [],
+  devicesOnlyHere: [{ id: 'tablet', name: 'Tablet', kind: 'managed' }],
+  runningDevices: [{ id: 'phone', name: 'Phone', status: 'running' }],
+  space: {
+    stagingBytes: 1_000_000,
+    backupsFreeBytes: 50_000_000_000,
+    restoredVolumeBytes: 2 * GiB,
+    currentDeviceDataBytes: 3 * GiB,
+    volumesFreeBytes: 10 * GiB,
+    apkBytes: 0,
+    uploadsFreeBytes: 50_000_000_000,
+    preRestoreCopyBytes: 0,
+    fitsKeepingCurrentDeviceData: true,
+    fitsDiscardingCurrentDeviceData: true
+  },
+  warnings: { apiTokens: 2, imagesToRebuild: [], skippedDevices: [], reattachDevices: [] }
+}
+
+const running: RestorePreflight = { id, status: 'running', fileName }
+const passed: RestorePreflight = { id, status: 'passed', fileName, report }
+
+const fakeApi = (overrides: Partial<RestoreApi> = {}): RestoreApi => ({
+  startPreflight: vi.fn().mockResolvedValue(running),
+  getPreflight: vi.fn().mockResolvedValue(passed),
+  requestRestore: vi.fn().mockResolvedValue({ state: 'quiescing' }),
+  observe: vi.fn(),
+  ...overrides
+})
+
+const renderDialog = (api: RestoreApi) => {
+  const onRestoreStarted = vi.fn()
+  render(
+    <RestoreBackupDialog
+      open
+      fileName={fileName}
+      api={api}
+      pollIntervalMs={1}
+      onOpenChange={vi.fn()}
+      onRestoreStarted={onRestoreStarted}
+    />
+  )
+  return { onRestoreStarted }
+}
+
+const field = (label: RegExp) => screen.getByLabelText(label, { selector: 'input' })
+
+const checkBackup = async (passphrase = 'correct horse battery') => {
+  fireEvent.change(field(/^Passphrase/), { target: { value: passphrase } })
+  fireEvent.click(screen.getByRole('button', { name: 'Check backup' }))
+}
+
+describe('RestoreBackupDialog', () => {
+  it('checks the backup, shows what the restore changes, then restores after re-verification', async () => {
+    const api = fakeApi()
+    const { onRestoreStarted } = renderDialog(api)
+
+    await checkBackup()
+    expect(api.startPreflight).toHaveBeenCalledWith({ fileName, passphrase: 'correct horse battery' })
+    expect(await screen.findByText('v0.8.0')).toBeInTheDocument()
+    expect(screen.getByText('Pixel')).toBeInTheDocument()
+    expect(screen.getByText('Tablet')).toBeInTheDocument()
+    expect(screen.getByText('Phone')).toBeInTheDocument()
+    expect(screen.getByText(/2 API tokens/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    const keep = screen.getByRole('switch', { name: /^Keep current device data/ })
+    expect(keep).toBeChecked()
+    expect(
+      screen.getByText(/the restore needs at least 5\.00 GB of 10\.00 GB free for device data/)
+    ).toBeInTheDocument()
+
+    const restore = screen.getByRole('button', { name: 'Restore backup' })
+    fireEvent.change(field(/^Your password/), { target: { value: 'admin password' } })
+    expect(restore).toBeDisabled()
+    fireEvent.change(field(/^Confirmation text/), { target: { value: 'RESTORE' } })
+    fireEvent.click(restore)
+
+    await waitFor(() => expect(onRestoreStarted).toHaveBeenCalled())
+    expect(api.requestRestore).toHaveBeenCalledWith({
+      preflightId: id,
+      keepCurrentDeviceData: true,
+      password: 'admin password',
+      confirmation: 'RESTORE'
+    })
+  })
+
+  it('asks for the passphrase again when it is wrong', async () => {
+    const api = fakeApi({
+      getPreflight: vi.fn().mockResolvedValue({
+        id,
+        status: 'failed',
+        fileName,
+        error: { code: 'wrong_passphrase', message: 'tag mismatch' }
+      })
+    })
+    renderDialog(api)
+    await checkBackup()
+
+    expect(await screen.findByText('The passphrase does not open this backup. Check it and try again.')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Check backup' })).toBeEnabled()
+  })
+
+  it('names the version a newer backup needs', async () => {
+    renderDialog(
+      fakeApi({
+        getPreflight: vi.fn().mockResolvedValue({
+          id,
+          status: 'failed',
+          fileName,
+          error: { code: 'backup_newer', message: 'newer', details: { requiredVersion: 'v0.9.0' } }
+        })
+      })
+    )
+    await checkBackup()
+    expect(await screen.findByText(/Update this instance to v0\.9\.0 or later/)).toBeInTheDocument()
+  })
+
+  it('warns that discarding current device data cannot be rolled back, and refuses an option that will not fit', async () => {
+    const api = fakeApi({
+      getPreflight: vi.fn().mockResolvedValue({
+        ...passed,
+        report: { ...report, space: { ...report.space, fitsKeepingCurrentDeviceData: false } }
+      })
+    })
+    renderDialog(api)
+    await checkBackup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+
+    const keep = screen.getByRole('switch', { name: /^Keep current device data/ })
+    expect(keep).not.toBeChecked()
+    expect(screen.getByText('Device data cannot be rolled back')).toBeInTheDocument()
+
+    fireEvent.click(keep)
+    expect(screen.getByText('Not enough space')).toBeInTheDocument()
+    fireEvent.change(field(/^Your password/), { target: { value: 'admin password' } })
+    fireEvent.change(field(/^Confirmation text/), { target: { value: 'RESTORE' } })
+    expect(screen.getByRole('button', { name: 'Restore backup' })).toBeDisabled()
+  })
+
+  it('says when the files the restore copies do not fit, whatever happens to device data', async () => {
+    const api = fakeApi({
+      getPreflight: vi.fn().mockResolvedValue({
+        ...passed,
+        report: {
+          ...report,
+          space: {
+            ...report.space,
+            apkBytes: 3 * GiB,
+            uploadsFreeBytes: GiB,
+            fitsKeepingCurrentDeviceData: false,
+            fitsDiscardingCurrentDeviceData: false
+          }
+        }
+      })
+    })
+    renderDialog(api)
+    await checkBackup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+
+    expect(screen.getByText('Not enough space')).toBeInTheDocument()
+    expect(screen.getByText(/uploaded APKs \(3\.00 GB\)/)).toBeInTheDocument()
+    expect(screen.getByText(/needs at least/)).toBeInTheDocument()
+  })
+
+  it('keeps the confirmation open and shows why the restore did not start', async () => {
+    const api = fakeApi({ requestRestore: vi.fn().mockRejectedValue(new Error('Password is incorrect.')) })
+    const { onRestoreStarted } = renderDialog(api)
+    await checkBackup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+    fireEvent.change(field(/^Your password/), { target: { value: 'wrong' } })
+    fireEvent.change(field(/^Confirmation text/), { target: { value: 'RESTORE' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Restore backup' }))
+
+    expect(await screen.findByText('Password is incorrect.')).toBeInTheDocument()
+    expect(onRestoreStarted).not.toHaveBeenCalled()
+  })
+})

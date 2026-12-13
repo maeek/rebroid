@@ -1,3 +1,4 @@
+import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { ConfigService } from '@nestjs/config';
 import { mkdtemp, readFile, rm, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -101,6 +102,7 @@ describe('APK library', () => {
       { extractPackageNameFromFile: extract } as never,
       {} as never,
       policy,
+      new InstanceAdmissionService(),
     );
     async function compare() {
       const expected = (await catalog.list(owner)).map(
@@ -182,6 +184,7 @@ describe('APK library', () => {
         }),
       } as never,
       policy,
+      new InstanceAdmissionService(),
     );
     const request = () =>
       Object.assign(

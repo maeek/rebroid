@@ -1,3 +1,4 @@
+import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { Logger } from '@nestjs/common';
 import type { Repository } from 'typeorm';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
@@ -79,6 +80,7 @@ describe('ContainerImageBuildJobService', () => {
         {} as never,
         { assertEnabled: jest.fn() } as never,
         { run: jest.fn().mockResolvedValue(undefined) } as never,
+        new InstanceAdmissionService(),
       );
       const definition = {
         name: 'Test',

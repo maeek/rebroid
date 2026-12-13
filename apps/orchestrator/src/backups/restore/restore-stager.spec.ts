@@ -1,0 +1,247 @@
+import { createHash } from 'node:crypto';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { ConfigService } from '@nestjs/config';
+import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image-runtime.port';
+import { RestoreRefusedError } from './restore-stager.port';
+import { RestoreStager } from './restore-stager';
+import {
+  FIXTURE_DEVICES,
+  TEST_MFA_KEY,
+  TEST_PASSPHRASE,
+  TEST_WORKFLOW_KEYRING,
+  WEB_RESTORE_CLI,
+  writeTestBackup,
+  type TestBackupOptions,
+} from './testing/test-backup-archive';
+
+const sha256 = async (path: string) =>
+  createHash('sha256')
+    .update(await readFile(path))
+    .digest('hex');
+
+describe('RestoreStager', () => {
+  let directory: string;
+  let archivePath: string;
+  let stagingDir: string;
+  const missingImages = new Set<string>();
+  const images = {
+    imageExists: (image: string) => Promise.resolve(!missingImages.has(image)),
+  } as Pick<DockerImageRuntimePort, 'imageExists'> as DockerImageRuntimePort;
+  const stager = () =>
+    new RestoreStager(
+      new ConfigService({
+        app: {
+          docker: { resourcePrefix: 'restored' },
+          backups: { webRestoreCli: WEB_RESTORE_CLI },
+        },
+      }),
+      images,
+    );
+  const stage = async (
+    backup: TestBackupOptions = {},
+    request: { passphrase?: string } = {},
+  ) => {
+    await writeTestBackup(archivePath, backup);
+    return stager().stage({
+      archivePath,
+      passphrase: request.passphrase ?? TEST_PASSPHRASE,
+      stagingDir,
+      signal: new AbortController().signal,
+    });
+  };
+  const refusal = async (promise: Promise<unknown>) => {
+    const error = await promise.then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+    expect(error).toBeInstanceOf(RestoreRefusedError);
+    return error as RestoreRefusedError;
+  };
+
+  beforeEach(async () => {
+    directory = await mkdtemp(join(tmpdir(), 'rebroid-restore-stager-'));
+    archivePath = join(directory, 'rebroid-backup-20261201T100000Z.zip');
+    stagingDir = join(directory, 'staging');
+    missingImages.clear();
+    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    delete process.env.MFA_ENCRYPTION_KEY;
+  });
+
+  afterEach(async () => {
+    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    delete process.env.MFA_ENCRYPTION_KEY;
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  it('extracts, prepares and records the staged state with its checksums', async () => {
+    missingImages.add('rebroid/redroid:14.0.0-gapps');
+
+    const result = await stage();
+
+    const staged = join(stagingDir, 'staged');
+    expect(await readFile(join(staged, 'web/mfa-encryption-key'), 'utf8')).toBe(
+      TEST_MFA_KEY,
+    );
+    expect(
+      await readFile(join(staged, 'secrets/workflow-input-keys'), 'utf8'),
+    ).toBe(TEST_WORKFLOW_KEYRING);
+    expect(
+      await readFile(join(staged, 'web/device-icons/signal.png'), 'utf8'),
+    ).toBe('signal icon');
+    expect(
+      await readFile(
+        join(staged, 'orchestrator/orchestrator-settings.json'),
+        'utf8',
+      ),
+    ).toBe('{"restored":true}\n');
+    expect(
+      await readFile(
+        join(staged, 'orchestrator/runtime-snapshots/signal/state.json'),
+        'utf8',
+      ),
+    ).toBe('{"snapshot":"restored"}');
+    expect((await stat(stagingDir)).mode & 0o777).toBe(0o700);
+
+    expect(result.web).toEqual({
+      schemaVersionBefore: 9,
+      schemaVersionAfter: 9,
+      apiTokenCount: 2,
+      userCount: 4,
+    });
+    expect(result.orchestrator.devices.map(({ id }) => id).sort()).toEqual(
+      Object.values(FIXTURE_DEVICES).sort(),
+    );
+    expect(result.orchestrator.devices.every((d) => d.imageMissing)).toBe(true);
+    expect(
+      result.orchestrator.devices.find((d) => d.id === FIXTURE_DEVICES.banking)
+        ?.volumes,
+    ).toEqual([
+      {
+        volumeName: 'restored-data-9e7c4a102b8d-default',
+        profiles: ['default'],
+      },
+    ]);
+
+    expect(Object.keys(result.stagedChecksums).sort()).toEqual([
+      'staged/orchestrator/orchestrator-settings.json',
+      'staged/orchestrator/orchestrator.sqlite',
+      'staged/orchestrator/runtime-snapshots/signal/state.json',
+      'staged/secrets/workflow-input-keys',
+      'staged/web/device-icons/signal.png',
+      'staged/web/mfa-encryption-key',
+      'staged/web/web.sqlite',
+    ]);
+    for (const [path, checksum] of Object.entries(result.stagedChecksums))
+      expect(await sha256(join(stagingDir, path))).toBe(checksum);
+
+    const record = JSON.parse(
+      await readFile(join(stagingDir, 'staging.json'), 'utf8'),
+    ) as Record<string, unknown>;
+    expect(record).toEqual(
+      expect.objectContaining({
+        archive: {
+          fileName: 'rebroid-backup-20261201T100000Z.zip',
+          sizeBytes: (await stat(archivePath)).size,
+        },
+        stagedChecksums: result.stagedChecksums,
+        web: result.web,
+        orchestrator: result.orchestrator,
+      }),
+    );
+  });
+
+  it('stages the external ADB key files with their modes', async () => {
+    await stage({
+      secrets: {
+        workflowKeyring: TEST_WORKFLOW_KEYRING,
+        externalAdbKey: [
+          {
+            name: 'adbkey',
+            contentBase64: Buffer.from('private').toString('base64'),
+            mode: 0o600,
+          },
+          {
+            name: 'adbkey.pub',
+            contentBase64: Buffer.from('public').toString('base64'),
+            mode: 0o644,
+          },
+        ],
+      },
+    });
+
+    const keys = join(stagingDir, 'staged/secrets/external-adb-keys');
+    expect(await readFile(join(keys, 'adbkey'), 'utf8')).toBe('private');
+    expect((await stat(join(keys, 'adbkey.pub'))).mode & 0o777).toBe(0o644);
+    expect(existsSync(join(stagingDir, 'staged/web/mfa-encryption-key'))).toBe(
+      false,
+    );
+  });
+
+  it('refuses a damaged entry before extracting anything', async () => {
+    const error = await refusal(
+      stage({ corruptEntry: 'orchestrator/orchestrator.sqlite' }),
+    );
+
+    expect(error.code).toBe('checksum_mismatch');
+    expect(existsSync(stagingDir)).toBe(false);
+  });
+
+  it('refuses a file that is not a backup', async () => {
+    await writeTestBackup(archivePath);
+    const error = await refusal(
+      stager().stage({
+        archivePath: join(directory, 'missing.zip'),
+        passphrase: TEST_PASSPHRASE,
+        stagingDir,
+        signal: new AbortController().signal,
+      }),
+    );
+
+    expect(error.code).toBe('archive_invalid');
+  });
+
+  it('refuses a wrong passphrase', async () => {
+    const error = await refusal(
+      stage({}, { passphrase: 'not the passphrase' }),
+    );
+
+    expect(error.code).toBe('wrong_passphrase');
+    expect(existsSync(stagingDir)).toBe(false);
+  });
+
+  it.each(['WORKFLOW_INPUT_ENCRYPTION_KEYS', 'MFA_ENCRYPTION_KEY'])(
+    'refuses when the host sets %s in its environment',
+    async (key) => {
+      process.env[key] = 'managed-by-the-operator';
+
+      const error = await refusal(stage());
+
+      expect(error.code).toBe('environment_keys');
+      expect(error.message).toContain(key);
+      expect(existsSync(stagingDir)).toBe(false);
+    },
+  );
+
+  it('refuses a backup with a newer web schema and names the version to update to', async () => {
+    const error = await refusal(
+      stage({ webSchemaVersion: 9_999, rebroidVersion: 'v9.9.9' }),
+    );
+
+    expect(error.code).toBe('backup_newer');
+    expect(error.details).toEqual(
+      expect.objectContaining({ requiredVersion: 'v9.9.9' }),
+    );
+  });
+
+  it('refuses a backup with an unknown orchestrator migration', async () => {
+    const error = await refusal(
+      stage({ extraMigrations: ['FromTheFuture1900000000000'] }),
+    );
+
+    expect(error.code).toBe('backup_newer');
+    expect(error.message).toContain('FromTheFuture1900000000000');
+  });
+});

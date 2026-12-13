@@ -131,6 +131,14 @@ export class UploadedApksRepository {
     return this.uploadedApks.countBy({ sha256 });
   }
 
+  /** One row per stored upload; uploads of the same content share one blob. */
+  listStoredBlobs() {
+    return this.uploadedApks.find({
+      select: { sha256: true, sizeBytes: true },
+      order: { sha256: 'ASC' },
+    });
+  }
+
   async referencedFileNames() {
     const uploads = await this.uploadedApks.find({ select: { sha256: true } });
     return new Set(uploads.map((upload) => `${upload.sha256}.apk`));

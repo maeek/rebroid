@@ -41,6 +41,19 @@ module.exports = {
       }
     },
     {
+      // Plain Node runs these (the restore CLI and fixture generators), so relative imports name the `.ts` file.
+      files: [
+        'src/server/persistence/schema.ts',
+        'src/server/persistence/migrations/**/*.ts',
+        'src/server/persistence/restore/**/*.ts',
+        'test/fixtures/**/*.ts'
+      ],
+      excludedFiles: ['*.spec.ts'],
+      rules: {
+        'import/extensions': ['error', 'always', { ignorePackages: true }]
+      }
+    },
+    {
       files: ['e2e/**/*.ts'],
       rules: {
         'testing-library/prefer-screen-queries': 'off'

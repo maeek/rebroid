@@ -1,3 +1,4 @@
+import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import {
   mkdir,
   mkdtemp,
@@ -36,6 +37,7 @@ afterEach(() => {
 const fixture = async ({
   steps = [] as unknown[],
   features = { assertEnabled: (() => {}) as (feature: string) => void },
+  admission = new InstanceAdmissionService(),
 } = {}) => {
   const db = await new SerializedSqliteDataSource({
     type: 'better-sqlite3',
@@ -90,6 +92,7 @@ const fixture = async ({
     new AutomationRunEventBus(writer),
     runner as never,
     new ConfigService({ app: { sharedSecret: 'test-key' } }),
+    admission,
   );
   const { endpoint, capability } = await repo.create('owner', 'Release');
   const listen = (target: string) =>
@@ -870,6 +873,33 @@ it('does not start a webhook run of an AI workflow while AI is off', async () =>
     ]);
     expect(runner.dispatchCommittedRun).not.toHaveBeenCalled();
     await expect(listen('second')).rejects.toThrow('AI is turned off.');
+  } finally {
+    await db.destroy();
+  }
+});
+
+it('refuses a new delivery with the restore conflict once admission closes, and still replays an accepted one', async () => {
+  const admission = new InstanceAdmissionService();
+  const { db, repo, service, endpoint, capability, listen, runner } =
+    await fixture({ admission });
+  try {
+    await listen('first');
+    const body = JSON.stringify({ release: { tag: 'v1' } });
+    const accepted = await service.deliver(capability, body, 'one');
+    expect(runner.dispatchCommittedRun).toHaveBeenCalledTimes(1);
+
+    await admission.close();
+
+    await expect(service.deliver(capability, body, 'two')).rejects.toEqual(
+      expect.objectContaining({
+        response: expect.objectContaining({ code: 'restore_in_progress' }),
+      }),
+    );
+    await expect(service.deliver(capability, body, 'one')).resolves.toEqual(
+      accepted,
+    );
+    expect(runner.dispatchCommittedRun).toHaveBeenCalledTimes(1);
+    expect(await repo.deliveries('owner', endpoint.id)).toHaveLength(1);
   } finally {
     await db.destroy();
   }

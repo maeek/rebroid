@@ -1,0 +1,186 @@
+// Runs the supervisor against a fake `rebroid-app` that records each call.
+// Run with `node --test deploy/app/supervisor.test.mjs`.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+
+const supervisor = fileURLToPath(new URL('./supervisor.mjs', import.meta.url));
+
+// Roles run until SIGTERM; health probes pass; the restore exits with
+// FAKE_RESTORE_EXIT after removing the marker, as the real one does.
+const fakeApp = `#!/usr/bin/env node
+import { appendFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+const [command, ...args] = process.argv.slice(2);
+const log = (line) => appendFileSync(process.env.FAKE_LOG, line + '\\n');
+if (command === 'health') process.exit(0);
+log([command, ...args].join(' ') + ' supervisor=' + process.env.REBROID_SUPERVISOR_PID);
+if (command === 'restore') {
+  rmSync(join(process.env.BACKUPS_DIR, 'restore-pending.json'), { force: true });
+  rmSync(join(process.env.BACKUPS_DIR, 'restore-journal.json'), { force: true });
+  process.exit(Number(process.env.FAKE_RESTORE_EXIT || 0));
+}
+process.on('SIGTERM', () => { log('stopped ' + command); process.exit(0); });
+if (process.env.FAKE_EXIT_ROLE === command) setTimeout(() => process.exit(3), 200);
+setInterval(() => {}, 1000);
+`;
+
+let directory;
+let logPath;
+let backupsDir;
+let child;
+
+const marker = () => join(backupsDir, 'restore-pending.json');
+const writeMarker = () => writeFile(marker(), '{"preflightId":"p1"}');
+
+const lines = async () =>
+  (await readFile(logPath, 'utf8').catch(() => ''))
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => line.replace(/ supervisor=\d+$/, ''));
+
+const waitFor = async (predicate, timeoutMs = 10_000) => {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const current = await lines();
+    if (predicate(current)) return current;
+    await sleep(50);
+  }
+  assert.fail(`Timed out; the fake app saw: ${JSON.stringify(await lines())}`);
+};
+
+const startSupervisor = (env = {}) => {
+  child = spawn(process.execPath, [supervisor], {
+    env: {
+      PATH: process.env.PATH,
+      REBROID_APP: join(directory, 'rebroid-app'),
+      BACKUPS_DIR: backupsDir,
+      FAKE_LOG: logPath,
+      ...env,
+    },
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+  child.exited = new Promise((resolve) =>
+    child.on('exit', (code, signal) => resolve({ code, signal })),
+  );
+  return child;
+};
+
+const started = (current, roles) =>
+  roles.every((role) => current.includes(role));
+
+beforeEach(async () => {
+  directory = await mkdtemp(join(tmpdir(), 'rebroid-supervisor-'));
+  logPath = join(directory, 'calls.log');
+  backupsDir = directory;
+  await writeFile(join(directory, 'rebroid-app'), fakeApp);
+  await chmod(join(directory, 'rebroid-app'), 0o755);
+});
+
+afterEach(async () => {
+  if (child && child.exitCode === null && child.signalCode === null) {
+    child.kill('SIGTERM');
+    await child.exited;
+  }
+  await rm(directory, { recursive: true, force: true });
+});
+
+test('starts the roles in order without a pending restore', async () => {
+  startSupervisor();
+
+  const current = await waitFor((calls) => calls.includes('edge'));
+
+  assert.deepEqual(current, ['orchestrator', 'web', 'edge']);
+});
+
+test('runs a pending restore before any role and tells the roles its PID', async () => {
+  await writeMarker();
+  startSupervisor();
+
+  await waitFor((calls) => calls.includes('edge'));
+
+  assert.deepEqual(await lines(), [
+    'restore --pending',
+    'orchestrator',
+    'web',
+    'edge',
+  ]);
+  const raw = await readFile(logPath, 'utf8');
+  for (const line of raw.trim().split('\n'))
+    assert.match(line, new RegExp(` supervisor=${child.pid}$`));
+});
+
+test('rolls back an interrupted restore before any role', async () => {
+  await writeFile(join(backupsDir, 'restore-journal.json'), '{}');
+  startSupervisor();
+
+  await waitFor((calls) => calls.includes('edge'));
+
+  assert.deepEqual(await lines(), [
+    'restore --pending',
+    'orchestrator',
+    'web',
+    'edge',
+  ]);
+});
+
+test('starts the roles on the rolled-back state when the restore fails', async () => {
+  await writeMarker();
+  startSupervisor({ FAKE_RESTORE_EXIT: '1' });
+
+  const current = await waitFor((calls) => calls.includes('edge'));
+
+  assert.deepEqual(current, ['restore --pending', 'orchestrator', 'web', 'edge']);
+});
+
+test('restarts every role in place on SIGUSR2, applying a restore scheduled meanwhile', async () => {
+  startSupervisor();
+  await waitFor((calls) => calls.includes('edge'));
+  await writeMarker();
+
+  child.kill('SIGUSR2');
+
+  const current = await waitFor(
+    (calls) => calls.filter((call) => call === 'edge').length === 2,
+  );
+  const restart = current.slice(3);
+  assert.deepEqual(
+    restart.slice(0, 3).sort(),
+    ['stopped edge', 'stopped orchestrator', 'stopped web'],
+  );
+  assert.deepEqual(restart.slice(3), [
+    'restore --pending',
+    'orchestrator',
+    'web',
+    'edge',
+  ]);
+  assert.equal(child.exitCode, null);
+});
+
+test('stops every role and exits on SIGTERM', async () => {
+  startSupervisor();
+  await waitFor((calls) => started(calls, ['orchestrator', 'web', 'edge']));
+
+  child.kill('SIGTERM');
+
+  assert.deepEqual(await child.exited, { code: 0, signal: null });
+  assert.ok(
+    started(await lines(), [
+      'stopped orchestrator',
+      'stopped web',
+      'stopped edge',
+    ]),
+  );
+});
+
+test('stops the container when a role exits on its own', async () => {
+  startSupervisor({ FAKE_EXIT_ROLE: 'web' });
+
+  assert.deepEqual(await child.exited, { code: 3, signal: null });
+  assert.ok((await lines()).includes('stopped orchestrator'));
+});

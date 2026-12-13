@@ -11,6 +11,10 @@ import {
 } from '../../settings/contracts/settings-ports';
 import type { ContainerImagePullJobDto } from '../dto/container-image-pull-job.dto';
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
+import {
+  INSTANCE_ADMISSION,
+  type InstanceAdmissionPort,
+} from '../../instance-admission/contracts/instance-admission.port';
 
 const maxActivePulls = 32;
 const maxFinishedPulls = 128;
@@ -31,16 +35,22 @@ export class ContainerImagePullService {
     private readonly images: DockerImageRuntimePort,
     @Inject(CONTAINER_IMAGE_REGISTRY_SETTINGS)
     private readonly settings: ContainerImageRegistrySettings,
+    @Inject(INSTANCE_ADMISSION)
+    private readonly admission: InstanceAdmissionPort,
   ) {}
 
-  async pull(reference: string) {
-    const image = await this.resolveImage(reference);
-    await this.admit(image).completion;
-    return { image, status: 'pulled' as const };
+  pull(reference: string) {
+    return this.admission.admit('upload', async () => {
+      const image = await this.resolveImage(reference);
+      await this.admit(image).completion;
+      return { image, status: 'pulled' as const };
+    });
   }
 
-  async start(reference: string): Promise<ContainerImagePullJobDto> {
-    return { ...this.admit(await this.resolveImage(reference)).job };
+  start(reference: string): Promise<ContainerImagePullJobDto> {
+    return this.admission.admit('upload', async () => ({
+      ...this.admit(await this.resolveImage(reference)).job,
+    }));
   }
 
   private admit(image: string): ActivePull {

@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest'
+import {
+  restorePreflightFailure,
+  restoreResultWarnings,
+  restoreSpaceNeeded,
+  restoreSpaceShortfall
+} from './restore-presentation'
+import type { RestorePreflightReport, RestoreResult } from '@/shared/contracts/backups'
+
+const space: RestorePreflightReport['space'] = {
+  stagingBytes: 1_000_000,
+  backupsFreeBytes: 50_000_000_000,
+  restoredVolumeBytes: 2_000_000_000,
+  currentDeviceDataBytes: 3_000_000_000,
+  volumesFreeBytes: 4_000_000_000,
+  apkBytes: 0,
+  uploadsFreeBytes: 50_000_000_000,
+  preRestoreCopyBytes: 0,
+  fitsKeepingCurrentDeviceData: false,
+  fitsDiscardingCurrentDeviceData: true
+}
+
+const result: RestoreResult = {
+  id: 'r1',
+  status: 'succeeded',
+  entryPoint: 'console',
+  requestedBy: { userId: 'admin', label: 'Admin' },
+  startedAt: '2026-12-13T10:00:00.000Z',
+  completedAt: '2026-12-13T10:05:00.000Z',
+  backup: {
+    fileName: 'rebroid-backup-20261212T100000Z.zip',
+    createdAt: '2026-12-12T10:00:00.000Z',
+    rebroidVersion: 'v0.8.0'
+  },
+  preRestoreFolder: 'pre-restore-20261213T100000Z',
+  preRestoreVolumes: [],
+  deviceDataRollbackAvailable: true,
+  warnings: { apiTokens: 0, imagesToRebuild: [], skippedDevices: [], reattachDevices: [], untrackedVolumes: [] }
+}
+
+describe('restorePreflightFailure', () => {
+  it('asks for the passphrase again when it is wrong', () => {
+    expect(restorePreflightFailure({ code: 'wrong_passphrase', message: 'auth tag mismatch' })).toEqual({
+      title: 'Wrong passphrase',
+      description: 'The passphrase does not open this backup. Check it and try again.',
+      retryPassphrase: true
+    })
+  })
+
+  it('names the Rebroid version a newer backup needs', () => {
+    expect(
+      restorePreflightFailure({
+        code: 'backup_newer',
+        message: 'raw detail',
+        details: { requiredVersion: 'v0.9.1' }
+      }).description
+    ).toBe('This backup was made by a newer Rebroid. Update this instance to v0.9.1 or later, then restore it.')
+  })
+
+  it('keeps raw failures out of the console', () => {
+    const failure = restorePreflightFailure({ code: 'preparer_failed', message: 'SQLITE_CORRUPT at /app/data/x' })
+    expect(failure.description).not.toContain('SQLITE')
+    expect(restorePreflightFailure({ code: 'internal', message: 'stack trace' }).description).not.toContain('stack')
+    expect(restorePreflightFailure(undefined).title).toBe('Could not check the backup')
+  })
+
+  it('shows the authored explanation for keys set in the environment', () => {
+    const message = 'This host sets MFA_ENCRYPTION_KEY in its environment. Remove it and restart before restoring.'
+    expect(restorePreflightFailure({ code: 'environment_keys', message }).description).toBe(message)
+  })
+})
+
+describe('restoreSpaceNeeded', () => {
+  it('adds the copy of current device data only when it is kept', () => {
+    expect(restoreSpaceNeeded(space, true)).toBe(5_000_000_000)
+    expect(restoreSpaceNeeded(space, false)).toBe(2_000_000_000)
+    expect(restoreSpaceNeeded({ ...space, currentDeviceDataBytes: null }, true)).toBe(2_000_000_000)
+  })
+})
+
+describe('restoreSpaceShortfall', () => {
+  it('names device data when it does not fit on the volume filesystem', () => {
+    expect(restoreSpaceShortfall(space, true)).toBe('device_data')
+    expect(restoreSpaceShortfall(space, false)).toBeNull()
+  })
+
+  it('names the files when device data fits but the copied state or the APKs do not', () => {
+    expect(restoreSpaceShortfall({ ...space, fitsDiscardingCurrentDeviceData: false }, false)).toBe('files')
+  })
+})
+
+describe('restoreResultWarnings', () => {
+  it('lists everything that still needs attention', () => {
+    expect(
+      restoreResultWarnings({
+        ...result,
+        deviceDataRollbackAvailable: false,
+        warnings: {
+          apiTokens: 2,
+          imagesToRebuild: [{ deviceId: 'a', name: 'Pixel', image: 'redroid:14' }],
+          skippedDevices: [{ applicationId: 'b', name: 'Tablet', reason: 'running', message: 'It was running.' }],
+          reattachDevices: [{ deviceId: 'c', name: 'Phone' }],
+          untrackedVolumes: ['rebroid-old-data']
+        }
+      })
+    ).toEqual([
+      '2 API tokens from the backup are valid again, including any revoked since it was made. Revoke the ones you no longer use.',
+      'Pixel needs its runtime image rebuilt (redroid:14).',
+      'Tablet was not in the backup: It was running.',
+      'Phone must be attached again.',
+      'Rebroid no longer tracks volume rebroid-old-data. It was left in place.',
+      'Device data was replaced without a copy, so it cannot be rolled back.'
+    ])
+  })
+
+  it('has nothing to say about a clean restore', () => {
+    expect(restoreResultWarnings(result)).toEqual([])
+  })
+})

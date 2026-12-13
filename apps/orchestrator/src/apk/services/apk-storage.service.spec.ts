@@ -50,4 +50,29 @@ describe('ApkStorageService', () => {
     expect(publish).not.toHaveBeenCalled();
     await expect(readdir(join(directory, 'apks'))).resolves.toEqual([]);
   });
+
+  it('lists each stored APK blob once for backups', async () => {
+    const listStoredBlobs = jest.fn().mockResolvedValue([
+      { sha256: 'a'.repeat(64), sizeBytes: 10 },
+      { sha256: 'a'.repeat(64), sizeBytes: 10 },
+      { sha256: 'b'.repeat(64), sizeBytes: 20 },
+    ]);
+    storage = new ApkStorageService(
+      { listStoredBlobs } as never,
+      { getOrThrow: () => directory } as unknown as ConfigService,
+    );
+
+    await expect(storage.listStoredApks()).resolves.toEqual([
+      {
+        sha256: 'a'.repeat(64),
+        sizeBytes: 10,
+        filePath: join(directory, 'apks', `${'a'.repeat(64)}.apk`),
+      },
+      {
+        sha256: 'b'.repeat(64),
+        sizeBytes: 20,
+        filePath: join(directory, 'apks', `${'b'.repeat(64)}.apk`),
+      },
+    ]);
+  });
 });

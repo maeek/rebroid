@@ -30,6 +30,10 @@ import {
   isAndroidPackageName,
 } from './apk-block-policy.service';
 import { errorBody } from '../../common/errors/error-body';
+import {
+  INSTANCE_ADMISSION,
+  type InstanceAdmissionPort,
+} from '../../instance-admission/contracts/instance-admission.port';
 
 type PolicyInput = Pick<UploadedApk, 'filePath' | 'sha256' | 'packageName'>;
 type UploadDestination = { ownerUserId: string | null; isShared: boolean };
@@ -45,6 +49,8 @@ export class ApkCatalogService implements ApkCatalogPort {
     private readonly iconExtractor: ApkIconExtractorService,
     private readonly googlePlayServicesAnalyzer: ApkGooglePlayServicesAnalyzerService,
     private readonly policy: ApkBlockPolicyService,
+    @Inject(INSTANCE_ADMISSION)
+    private readonly admission: InstanceAdmissionPort,
   ) {}
 
   displayLabels(ids: string[]) {
@@ -62,7 +68,16 @@ export class ApkCatalogService implements ApkCatalogPort {
     return this.receiveUpload(request, { ownerUserId: null, isShared: true });
   }
 
-  private async receiveUpload(
+  private receiveUpload(
+    request: MultipartUploadRequest,
+    destination: UploadDestination,
+  ) {
+    return this.admission.admit('upload', () =>
+      this.persistUpload(request, destination),
+    );
+  }
+
+  private async persistUpload(
     request: MultipartUploadRequest,
     destination: UploadDestination,
   ) {

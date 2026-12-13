@@ -10,7 +10,10 @@ import { AndroidAppsProvisioningModule } from './provisioning/android-apps-provi
 import { AndroidAppsRuntimeModule } from './runtime/android-apps-runtime.module';
 import { AndroidAppsViewerModule } from './viewer/android-apps-viewer.module';
 import { ANDROID_APPS_AUTOMATION } from './contracts/android-apps-automation.port';
+import { ANDROID_APPS_BACKUP } from './contracts/android-apps-backup.port';
+import { AndroidAppsBackupService } from './lifecycle/services/android-apps-backup.service';
 import { EXTERNAL_ATTACHMENT_RESERVATION } from './contracts/external-attachment-reservation.port';
+import { EXTERNAL_DEVICE_INVENTORY } from './contracts/external-device-inventory.port';
 import { ExternalAndroidDevicesService } from './external/devices/external-android-devices.service';
 import { ExternalAndroidDevicesModule } from './external/external-android-devices.module';
 
@@ -37,8 +40,13 @@ const androidAppsAutomationProvider = {
     AndroidAppsFacadeService,
     androidAppsServiceProvider,
     androidAppsAutomationProvider,
+    { provide: ANDROID_APPS_BACKUP, useExisting: AndroidAppsBackupService },
     {
       provide: EXTERNAL_ATTACHMENT_RESERVATION,
+      useExisting: ExternalAndroidDevicesService,
+    },
+    {
+      provide: EXTERNAL_DEVICE_INVENTORY,
       useExisting: ExternalAndroidDevicesService,
     },
     InactivityService,
@@ -47,7 +55,9 @@ const androidAppsAutomationProvider = {
     AndroidAppsService,
     AndroidAppsFacadeService,
     ANDROID_APPS_AUTOMATION,
+    ANDROID_APPS_BACKUP,
     EXTERNAL_ATTACHMENT_RESERVATION,
+    EXTERNAL_DEVICE_INVENTORY,
   ],
 })
 export class AndroidAppsModule {}

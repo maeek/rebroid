@@ -5,7 +5,7 @@
 - Prefix shell commands with `rtk` when it is installed. Use Node.js 26 and pnpm through Corepack.
 - Run the owning workspace's check for a local change. Use `pnpm check` from the root for cross-app changes. Report any relevant checks you could not run.
 - Follow [Contributing](CONTRIBUTING.md) for architecture, local setup, API contract generation and dependency updates. Use the root workspace and shared catalog for dependency changes.
-- During prerelease, edit the initial SQLite schemas directly instead of adding migrations.
+- Every schema change in either app needs a migration; never edit a shipped migration or the initial schemas. Committed old-release database fixtures must keep migrating. See [Database changes](CONTRIBUTING.md#database-changes).
 
 ## Safety
 
@@ -19,7 +19,7 @@
 - Runtime integrations belong in the owning app. Shared code lives in `@rebroid/core` and is exposed through explicit subpaths such as `@rebroid/core/android/<module>`; each domain needs two runtime app consumers. Generated API contracts are type-only. App code imports from the owning file.
 - Keep transport translation in controllers, persistence in repositories, and pure policy independent of either. Use the owning module's folder conventions and co-locate focused tests.
 - Orchestrator modules consume each other's contracts, facades or module exports. Declare capability interfaces independently of their adapters and bind implementations to tokens with `useExisting`. Docker callers use `docker/contracts` and `DockerModule`. Device code observes runtimes and runs guest commands through `device-runtime/contracts`, not Docker ports. Automations use `ANDROID_APPS_AUTOMATION`.
-- Browser/server DTOs live in `apps/web/src/shared/contracts`. Client modules may import a server-owned module to invoke a Server Action if its first directive is `'use server'`. Ordinary browser requests use the BFF. The edge routes viewer media, authorized event subscriptions and terminal connections.
+- Browser/server DTOs live in `apps/web/src/shared/contracts`. Client modules may import a server-owned module to invoke a Server Action if its first directive is `'use server'`. Ordinary browser requests use the BFF. The edge routes viewer media, authorized event subscriptions, terminal connections and backup file transfers (`/backups/transfer/`).
 - Keep TypeScript strict, validate untrusted values at boundaries, and avoid nested ternaries.
 
 ## Runtime invariants
@@ -31,7 +31,7 @@
 - Gate new work on the owning feature's effective state. Preserve the feature's disable policy, permission checks, revocation and cleanup paths. Account changes commit pending viewer revocation with the access change. Verify the initiating session and capabilities again after minting a viewer grant.
 - The display sidecar owns scrcpy sources. A consumer disconnect releases its own transport. Changes to ADB or scrcpy startup, socket acquisition, retry or cleanup ordering require the [manual ReDroid verification](apps/display-sidecar/README.md#protected-scrcpy-lifecycle).
 - Keep APK publication, owner records and orphan deletion serialized by content hash. The managed GApps worker runs without root, secrets or the Docker socket. Hold its operation slot through cancellation and cleanup.
-- Use `getCurrentUser()` for protected web operations. The protected routing shell and forced-password-change completion flow may use `getAuthenticatedUser()`. Keep secrets and raw upstream failures out of public results, client bundles and logs.
+- Use `getCurrentUser()` for protected web operations. The protected routing shell and forced-password-change flow, including its setup-screen restore, may use `getAuthenticatedUser()`. Keep secrets and raw upstream failures out of public results, client bundles and logs.
 
 ## Documentation
 

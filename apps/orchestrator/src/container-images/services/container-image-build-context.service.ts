@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
@@ -14,6 +14,10 @@ import {
 import { ContainerImageBuildContextFile } from '../entities/container-image-build-context-file.entity';
 import { sanitizeBuildContextPath } from '../utils/container-image-build-paths';
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
+import {
+  INSTANCE_ADMISSION,
+  type InstanceAdmissionPort,
+} from '../../instance-admission/contracts/instance-admission.port';
 
 @Injectable()
 export class ContainerImageBuildContextService {
@@ -23,6 +27,8 @@ export class ContainerImageBuildContextService {
     @InjectRepository(ContainerImageBuildContextFile)
     private readonly files: Repository<ContainerImageBuildContextFile>,
     private readonly config: ConfigService,
+    @Inject(INSTANCE_ADMISSION)
+    private readonly admission: InstanceAdmissionPort,
   ) {}
 
   listFiles() {
@@ -47,6 +53,12 @@ export class ContainerImageBuildContextService {
   }
 
   consumeUpload(request: MultipartUploadRequest, contextPath: string) {
+    return this.admission.admit('upload', () =>
+      this.receiveUpload(request, contextPath),
+    );
+  }
+
+  private receiveUpload(request: MultipartUploadRequest, contextPath: string) {
     const sanitizedPath = sanitizeBuildContextPath(contextPath);
     return consumeSingleFileUpload({
       request,

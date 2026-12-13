@@ -1,0 +1,125 @@
+import 'server-only'
+import { z } from 'zod'
+import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
+import { userService } from '@/server/auth/user'
+import { PublicActionError } from '@/server/errors/public-action-error'
+import { orchestratorBackupsClient } from '@/server/orchestrator/backups/client'
+import {
+  isBackupFileName,
+  restoreConfirmationText,
+  type ConsoleRestoreStatus,
+  type RequestRestoreInput,
+  type RestoreEntryPoint,
+  type StartRestorePreflightInput
+} from '@/shared/contracts/backups'
+import { backupActorLabel, recordRestoreRequestedAudit, type BackupActor } from './backup-audit'
+import { findSetupAdministrator } from './setup-administrator'
+
+export const startRestorePreflightInput = z.strictObject({
+  fileName: z.string().refine(isBackupFileName),
+  passphrase: z.string().min(1).max(1024)
+}) satisfies z.ZodType<StartRestorePreflightInput>
+
+export const requestRestoreInput = z.strictObject({
+  preflightId: z.uuid(),
+  keepCurrentDeviceData: z.boolean(),
+  password: z.string().max(1024),
+  confirmation: z.string().max(100)
+}) satisfies z.ZodType<RequestRestoreInput>
+
+export const restorePreflightIdInput = z.uuid()
+
+const setupForbidden = () =>
+  new PublicActionError('Only the initial administrator can restore a backup during setup.', {
+    code: 'forbidden',
+    status: 403
+  })
+
+/**
+ * The account allowed to restore from an entry point: a platform administrator on the console, or on the
+ * setup screen the initial administrator while the instance is still empty.
+ */
+const restoreActor = async (entryPoint: RestoreEntryPoint): Promise<BackupActor> => {
+  if (entryPoint === 'console') return requireAdmin('api')
+  const actor = await findSetupAdministrator()
+  if (!actor) throw setupForbidden()
+  if (!(await orchestratorBackupsClient.setupEligibility()).empty)
+    throw new PublicActionError(
+      'This instance already has devices or workflows, so a backup cannot be restored from setup. Sign in and restore from Administration > Backups.',
+      { code: 'conflict', status: 409 }
+    )
+  return actor
+}
+
+export const startRestorePreflight = async (entryPoint: RestoreEntryPoint, input: StartRestorePreflightInput) => {
+  const actor = await restoreActor(entryPoint)
+  return orchestratorBackupsClient.startRestorePreflight({
+    ...input,
+    requestedBy: { userId: actor.id, label: backupActorLabel(actor) }
+  })
+}
+
+export const getRestorePreflight = async (entryPoint: RestoreEntryPoint, id: string) => {
+  await restoreActor(entryPoint)
+  return orchestratorBackupsClient.getRestorePreflight(id)
+}
+
+/**
+ * Starts a restore from a passed check. The session is re-verified with the account password and the typed
+ * confirmation, and the request is audited in the current database before the orchestrator stops devices
+ * and restarts, so the event survives in the pre-restore folder.
+ */
+export const requestRestore = async (entryPoint: RestoreEntryPoint, input: RequestRestoreInput) => {
+  const actor = await restoreActor(entryPoint)
+  if (input.confirmation !== restoreConfirmationText)
+    throw new PublicActionError(`Enter ${restoreConfirmationText} to confirm.`, { code: 'validation', status: 422 })
+  if (!(await userService.verifyUserPassword(actor.id, input.password)))
+    throw new PublicActionError('Password is incorrect.', { code: 'validation', status: 422 })
+  const preflight = await orchestratorBackupsClient.getRestorePreflight(input.preflightId)
+  const details = {
+    entryPoint,
+    keepCurrentDeviceData: input.keepCurrentDeviceData,
+    preflightId: input.preflightId
+  }
+  recordRestoreRequestedAudit(actor, preflight.fileName, details)
+  try {
+    return await orchestratorBackupsClient.requestRestore({
+      preflightId: input.preflightId,
+      keepCurrentDeviceData: input.keepCurrentDeviceData,
+      entryPoint,
+      requestedBy: { userId: actor.id, label: backupActorLabel(actor) }
+    })
+  } catch (error) {
+    recordRestoreRequestedAudit(actor, preflight.fileName, details, 'failure')
+    throw error
+  }
+}
+
+/** Whether a restore is running, for every signed-in console. Only administrators see what blocked one. */
+export const loadConsoleRestoreStatus = async (): Promise<ConsoleRestoreStatus> => {
+  const user = await getCurrentUser('api')
+  const status = await orchestratorBackupsClient.restoreStatus()
+  return user.isPlatformAdmin ? status : { state: status.state }
+}
+
+/** The same status for the setup screen, whose administrator has not finished the password change yet. */
+export const loadSetupRestoreStatus = async (): Promise<ConsoleRestoreStatus> => {
+  if (!(await findSetupAdministrator()))
+    throw new PublicActionError('Sign in to continue.', { code: 'unauthenticated', status: 401 })
+  return orchestratorBackupsClient.restoreStatus()
+}
+
+export const dismissRestoreResult = async () => {
+  await requireAdmin('api')
+  return orchestratorBackupsClient.dismissRestoreResult()
+}
+
+/** Whether the setup screen offers Restore from backup: web holds only its administrator and the orchestrator is empty. */
+export const setupRestoreOffered = async () => {
+  if (!(await findSetupAdministrator())) return false
+  try {
+    return (await orchestratorBackupsClient.setupEligibility()).empty
+  } catch {
+    return false
+  }
+}

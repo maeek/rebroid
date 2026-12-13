@@ -35,6 +35,7 @@ describe('application failure presentation', () => {
       'operation_timed_out',
       'lifecycle_interrupted',
       'cleanup_failed',
+      'runtime_image_missing',
       'unknown'
     ] as const) {
       const { title, description } = presentApplicationFailure(failure({ code }))
@@ -61,6 +62,16 @@ describe('application failure presentation', () => {
       'App stopped unexpectedly'
     )
     expect(presentApplicationFailure(failure({ code: 'container_exited' })).title).toBe('App stopped while starting')
+  })
+
+  it('asks for a rebuild when a restored app has no runtime image on this host', () => {
+    expect(presentApplicationFailure(failure({ code: 'runtime_image_missing', stage: 'stopped' }))).toEqual({
+      title: 'Runtime image needs a rebuild',
+      description:
+        'This app was restored from a backup, but its runtime image is not on this host. ' +
+        'Ask a platform administrator to rebuild it in Images, or choose another image, then start the app.',
+      actions: ['start', 'edit_runtime']
+    })
   })
 
   it('still offers recovery when no failure was recorded', () => {

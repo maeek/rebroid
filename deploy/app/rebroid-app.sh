@@ -1,11 +1,15 @@
 #!/bin/sh
 # Starts the Rebroid app image: `all` runs the orchestrator, web console and
 # edge together (the default); `firewall-agent` runs the optional firewall.
-# The single roles are what `all` starts.
+# The single roles are what `all` starts. `restore` restores a backup while
+# web and the orchestrator are stopped; `all` also runs it for a restore
+# scheduled from the console.
 set -eu
 
 usage() {
   echo "Usage: rebroid-app all|firewall-agent|orchestrator|web|edge" >&2
+  echo "       rebroid-app restore --file <backup> [--passphrase-file <file>] [--discard-current-device-data] [--force]" >&2
+  echo "       rebroid-app restore --pending" >&2
   echo "       rebroid-app health [all|firewall-agent|orchestrator|web|edge]" >&2
 }
 
@@ -68,6 +72,11 @@ case "$role" in
     ;;
   edge)
     exec /opt/rebroid-edge/docker-entrypoint.sh "$@"
+    ;;
+  restore)
+    # The orchestrator's environment: the same paths, keys and engine socket.
+    cd /opt/rebroid/orchestrator
+    exec ./docker-entrypoint.sh node dist/src/backups/restore/restore-main.js "$@"
     ;;
   health)
     health "$@"

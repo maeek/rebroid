@@ -152,8 +152,9 @@ jobs:
             [[ "$result" == success ]] || exit 1
           done
 
-  # OCR tests, Compose wiring and the Google Play worker fixture. Needs no
-  # secrets; the runner's Docker Engine and Compose v2 build the fixture image.
+  # OCR tests, Compose wiring, the app image's supervisor, the Google Play
+  # worker fixture and the volume archive helper. Needs no secrets; the runner's Docker Engine and Compose v2
+  # build the fixture images.
   backend-services:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

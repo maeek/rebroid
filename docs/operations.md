@@ -59,7 +59,66 @@ The upload shows its speed while it runs. If it stays far below your upload band
 
 ## Backups
 
-Rebroid's state lives in Docker volumes. To back up, stop the stack and copy these volumes (their names are prefixed with the Compose project name, `deploy_` by default):
+Administrators back up and restore Rebroid under **Administration → Server → Backups**. A backup is one zip file with accounts, devices, workflows, run history, settings and the keys for workflow secrets and MFA. Device data, uploaded APKs and the external ADB key are optional.
+
+Backups are kept in the `backups` volume, at `/app/backups` in the `rebroid` container. To keep them on another disk, mount a host directory there instead, for example in `deploy/compose.override.yaml`:
+
+```yaml
+services:
+  rebroid:
+    volumes:
+      - /srv/rebroid-backups:/app/backups
+```
+
+**Keep backup files private.** The passphrase protects only the keys inside. Everything else, including accounts, workflows and device data, can be read by anyone who has the file.
+
+### Create a backup
+
+1. Open **Administration → Server → Backups** and choose **Create backup**.
+2. Choose what to include:
+   - **Device data** copies each device's Android data. Without it, restored devices start empty. **Skip user files** leaves out Downloads, photos, videos and music, and keeps app data.
+   - **Running devices**: skip them, or stop them for the copy and start them again afterwards. Devices can't start while their data is being copied.
+   - **Uploaded APKs** keeps the APK library and reinstalls working.
+   - **External ADB key** means phones you already approved won't ask again after a restore.
+3. Enter a passphrase. You need it to restore, and it cannot be recovered.
+
+The page shows progress until the backup finishes. Then download it, or copy it from the host:
+
+```bash
+docker compose cp rebroid:/app/backups/rebroid-backup-20261213T101500Z.zip .
+```
+
+### Restore a backup
+
+A restore replaces all of Rebroid's state with the backup, and signs everyone out. A newer release can restore a backup from an older one, but not the other way round. Nothing changes until the file and the passphrase have been checked.
+
+After a restore:
+
+- Every device is stopped. Devices whose Android image is not on this host, such as a Google Play image built on the old host, must have the image built again before they start. Phones and VMs must be connected and verified again.
+- API tokens revoked after the backup was made work again. Revoke them again.
+- If the backup included the external ADB key and you restored from the console or the setup screen, restart the broker so it uses the restored key: `docker compose restart external-adb`.
+- The replaced state is kept in a `pre-restore-<time>` folder in the backups volume, and replaced device data in volumes labelled `com.rebroid.component=pre-restore`. Delete them once you no longer need them.
+
+The restore refuses to run when `deploy/.env` sets `WORKFLOW_INPUT_ENCRYPTION_KEYS` or `MFA_ENCRYPTION_KEY`, because the backup brings its own keys. Remove them first.
+
+**From the console.** Under **Administration → Server → Backups**, choose **Restore** on a backup, or **Upload** a backup from another host first. Rebroid checks the backup while it keeps running and shows what will change. When you confirm, it stops every device, restarts and applies the restore. **Keep current device data** keeps a copy of the devices' current data, so a failed restore can put it back; turn it off only when there isn't enough space. A console restore needs the default `rebroid` service. If you run the orchestrator and web console as separate containers, use the command line.
+
+**On a new host.** Install Rebroid, sign in with the initial administrator password and choose **Restore from backup**. It's offered only while the new instance is still empty.
+
+**From the command line.** Use this when the console is unavailable. Stop the stack and every device, then run the restore with the backup's name in the backups volume:
+
+```bash
+docker compose stop
+docker ps -q --filter label=com.rebroid.component=runtime | xargs -r docker stop
+docker compose run --rm --no-deps rebroid restore --file rebroid-backup-20261213T101500Z.zip
+docker compose up -d
+```
+
+It asks for the passphrase. To restore a file from elsewhere on the host, mount it and pass its path, such as `-v "$PWD/backup.zip:/tmp/backup.zip:ro"` before `rebroid` and `--file /tmp/backup.zip`. Add `--discard-current-device-data` if there isn't space to keep a copy of the current device data. It refuses while devices are running; `--force` skips that check. If a restore was interrupted, for example by a host crash, the next start or `restore` run rolls it back first; run the restore again afterwards. The command exits with `0` when the restore succeeded, `1` when it failed and was rolled back, and `2` when it refused to start and changed nothing.
+
+### Manual copy
+
+Without the backup feature, stop the stack and every device, and copy these volumes. Their names are prefixed with the Compose project name, `deploy_` by default:
 
 | Volume                   | Contents                                                     |
 | ------------------------ | ------------------------------------------------------------ |
@@ -71,13 +130,13 @@ Rebroid's state lives in Docker volumes. To back up, stop the stack and copy the
 | `firewall-agent-secrets` | The firewall agent's copy of its service secret.             |
 | `external-adb-keys`      | The broker's ADB identity, trusted by your external devices. |
 
-Android profile data is stored in separate volumes created per device and profile, named `rebroid-data-<short ID>-<profile>`, where the short ID is the first 12 characters of the device ID. Renaming a device keeps its volumes. To list a device's volumes, filter by its full ID: `docker volume ls --filter label=com.rebroid.application-id=<device ID>`. Back up `web-data`, `orchestrator-data` and `orchestrator-keys` together; they reference each other.
+Android profile data is stored in separate volumes created per device and profile, named `rebroid-data-<short ID>-<profile>`, where the short ID is the first 12 characters of the device ID. Renaming a device keeps its volumes. To list a device's volumes, filter by its full ID: `docker volume ls --filter label=com.rebroid.application-id=<device ID>`. Copy `web-data`, `orchestrator-data` and `orchestrator-keys` together; they reference each other.
 
 ## Stored state
 
-While Rebroid is in pre-release, databases are created with the current schema on first start and are **not migrated** between versions. If a new version refuses to start with an unsupported schema error, back up and reset the affected state.
+Rebroid migrates its databases when it starts after an update. Going back to an older release is not supported. To undo an update, check out the older release and restore a backup made before the update.
 
-The reset scripts need Node.js on the host and use `docker`, or `podman` when Docker is missing; set `CONTAINER_ENGINE` to choose. They run as a dry run first; review the list, then repeat with `--execute`. They find Compose volumes by name and Rebroid-managed resources by label, so check the dry run carefully on a host with more than one deployment. They use the `app` image Compose runs; set `RESET_HELPER_IMAGE` to use another image.
+To start over instead, use the reset scripts. They need Node.js on the host and use `docker`, or `podman` when Docker is missing; set `CONTAINER_ENGINE` to choose. They run as a dry run first; review the list, then repeat with `--execute`. They find Compose volumes by name and Rebroid-managed resources by label, so check the dry run carefully on a host with more than one deployment. They use the `app` image Compose runs; set `RESET_HELPER_IMAGE` to use another image.
 
 ### Orchestrator reset
 

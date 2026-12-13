@@ -80,6 +80,18 @@ const workflowErrorCodes = [
   'webhook_key_unavailable',
 ] as const;
 
+/** Backups and restores. */
+const backupErrorCodes = [
+  'restore_in_progress',
+  'backup_in_progress',
+  'backup_file_invalid',
+  'backup_helper_unavailable',
+  'backup_setup_ineligible',
+  'insufficient_space',
+  'restore_preflight_unavailable',
+  'restore_requires_supervisor',
+] as const;
+
 export const orchestratorErrorCodes = [
   ...statusErrorCodes,
   ...applicationErrorCodes,
@@ -87,6 +99,7 @@ export const orchestratorErrorCodes = [
   ...externalDeviceErrorCodes,
   ...featureErrorCodes,
   ...workflowErrorCodes,
+  ...backupErrorCodes,
 ] as const;
 
 export type OrchestratorErrorCode = (typeof orchestratorErrorCodes)[number];

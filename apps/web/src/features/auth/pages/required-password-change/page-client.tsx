@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useState } from 'react'
+import { FormEvent, useState, type ReactNode } from 'react'
 import { IconLogout } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { signIn, signOut } from 'next-auth/react'
@@ -31,6 +31,8 @@ type RequiredPasswordChangeProps =
       passwordMinimumLength: number
       returnTo?: string
       canSkip: boolean
+      /** Restore from backup, offered to the initial administrator of an empty instance. */
+      restore?: ReactNode
     }
 
 export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangeProps) => {
@@ -204,6 +206,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
       description={props.loading ? <Skeleton className='h-5 w-52 max-w-full' /> : `${props.displayName}, ${prompt}`}
     >
       {props.loading ? <FormLoadingBoundary>{form}</FormLoadingBoundary> : form}
+      {props.loading ? null : props.restore}
     </AuthPanel>
   )
 }

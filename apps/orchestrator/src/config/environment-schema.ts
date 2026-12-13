@@ -38,5 +38,10 @@ export const orchestratorEnvironmentSchema = z.object({
   FIREWALL_POLICY_BOOTSTRAP: z.enum(['true', 'false']).optional(),
   GAPPS_PATCHER_IMAGE: z.string().min(1).optional(),
   GAPPS_PATCHER_BUILD_CONTEXT: z.string().min(1).optional(),
+  BACKUP_HELPER_IMAGE: z.string().optional(),
+  BACKUPS_DIR: z.string().optional(),
+  EXTERNAL_ADB_KEYS_DIR: z.string().optional(),
+  WEB_RESTORE_CLI: z.string().optional(),
+  REBROID_VERSION: z.string().max(200).optional(),
   DISPLAY_WEBRTC_UDP_PORT: optionalInteger(1, 65_535),
 });

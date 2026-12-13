@@ -1,3 +1,4 @@
+import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { ContainerImageBuilderService } from './container-image-builder.service';
 import type { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
 import type { ContainerImageBuildJobService } from './container-image-build-job.service';
@@ -33,6 +34,7 @@ it('fails and releases a Dockerfile build if the initial phase write fails', asy
     {} as never,
     { assertEnabled: jest.fn() } as never,
     lifecycle,
+    new InstanceAdmissionService(),
   );
 
   await builder.startBuild({
@@ -58,6 +60,7 @@ it('rejects a digest as a Dockerfile build target before queueing the job', asyn
     {} as never,
     { assertEnabled: jest.fn() } as never,
     {} as never,
+    new InstanceAdmissionService(),
   );
   await expect(
     builder.startBuild({
@@ -67,5 +70,35 @@ it('rejects a digest as a Dockerfile build target before queueing the job', asyn
       dockerfile: 'FROM local/base',
     }),
   ).rejects.toThrow('writable tag');
+  expect(jobs.createQueuedJob).not.toHaveBeenCalled();
+});
+
+it('refuses a Dockerfile build with the restore conflict once admission closes', async () => {
+  const jobs = { createQueuedJob: jest.fn() };
+  const admission = new InstanceAdmissionService();
+  const builder = new ContainerImageBuilderService(
+    jobs as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    { assertEnabled: jest.fn() } as never,
+    {} as never,
+    admission,
+  );
+  await admission.close();
+
+  await expect(
+    builder.startBuild({
+      name: 'Build',
+      targetImage: 'local/target:latest',
+      baseImage: 'local/base:latest',
+      dockerfile: 'FROM local/base:latest',
+    }),
+  ).rejects.toEqual(
+    expect.objectContaining({
+      response: expect.objectContaining({ code: 'restore_in_progress' }),
+    }),
+  );
   expect(jobs.createQueuedJob).not.toHaveBeenCalled();
 });

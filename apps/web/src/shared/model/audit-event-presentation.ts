@@ -37,7 +37,14 @@ const actionLabels: Record<string, string> = {
   'settings.orchestrator.reset': 'Restore runtime defaults',
   'settings.web.update': 'Update web settings',
   'audit.purge': 'Purge audit log',
-  'audit.retention.update': 'Update audit retention'
+  'audit.retention.update': 'Update audit retention',
+  'backup.created': 'Create backup',
+  'backup.cancelled': 'Cancel backup',
+  'backup.downloaded': 'Download backup',
+  'backup.uploaded': 'Upload backup',
+  'backup.deleted': 'Delete backup',
+  'backup.restore.requested': 'Request restore',
+  'backup.restored': 'Restore backup'
 }
 
 const actionObjects: Record<string, string> = {

@@ -1,0 +1,15 @@
+import { InitializeSqliteSchema1800000009000 } from './1800000009000-initialize-sqlite-schema';
+import { AddBackupJobs1800000010000 } from './1800000010000-add-backup-jobs';
+
+/**
+ * Every orchestrator migration in the order it runs. Released migrations never change:
+ * each schema change adds a new class at the end.
+ */
+export const orchestratorMigrations = [
+  InitializeSqliteSchema1800000009000,
+  AddBackupJobs1800000010000,
+];
+
+/** The names TypeORM records in the `migrations` table for this release. */
+export const knownOrchestratorMigrationNames = () =>
+  orchestratorMigrations.map((migration) => new migration().name);

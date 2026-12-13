@@ -1,0 +1,96 @@
+import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
+import type { InactivityCandidate } from '../../common/utils/android-apps-inactivity.utils';
+import { AndroidAppsLifecycleService } from './android-apps-lifecycle.service';
+
+const restoreConflict = expect.objectContaining({
+  response: expect.objectContaining({ code: 'restore_in_progress' }),
+});
+
+const setup = () => {
+  const configuration = {
+    create: jest.fn(() => Promise.resolve({ id: 'created' })),
+    clone: jest.fn(() => Promise.resolve({ id: 'cloned' })),
+    update: jest.fn(() => Promise.resolve({ id: 'app-1' })),
+    switchProfile: jest.fn(() => Promise.resolve({ id: 'app-1' })),
+    deleteSavedProfile: jest.fn(() => Promise.resolve({ id: 'app-1' })),
+    updateApk: jest.fn(() => Promise.resolve({ id: 'app-1' })),
+  };
+  const power = {
+    start: jest.fn(() => Promise.resolve({ id: 'app-1' })),
+    recreate: jest.fn(() => Promise.resolve({ id: 'app-1' })),
+    stop: jest.fn(() => Promise.resolve({ id: 'app-1' })),
+    stopIfInactive: jest.fn(() => Promise.resolve()),
+  };
+  const removal = { request: jest.fn(() => Promise.resolve({ id: 'app-1' })) };
+  const runtimeOperations = {
+    interrupt: (_id: string, operation: () => Promise<unknown>) => operation(),
+    runIfIdle: (_id: string, operation: () => Promise<unknown>) => operation(),
+  };
+  const admission = new InstanceAdmissionService();
+  const lifecycle = new AndroidAppsLifecycleService(
+    configuration as never,
+    power as never,
+    removal as never,
+    runtimeOperations as never,
+    admission,
+  );
+  return { admission, configuration, lifecycle, power, removal };
+};
+
+describe('AndroidAppsLifecycleService admission', () => {
+  it('refuses new device work with the restore conflict once admission closes', async () => {
+    const { admission, configuration, lifecycle, power, removal } = setup();
+    await admission.close();
+
+    const commands = [
+      () => lifecycle.create({} as never),
+      () => lifecycle.clone('app-1', {} as never),
+      () => lifecycle.start('app-1'),
+      () => lifecycle.recreate('app-1'),
+      () => lifecycle.update('app-1', {} as never),
+      () => lifecycle.updateApk('app-1', {} as never),
+      () => lifecycle.switchProfile('app-1', {} as never),
+      () => lifecycle.deleteSavedProfile('app-1', 'work'),
+      () => lifecycle.remove('app-1', {} as never),
+    ];
+    for (const command of commands)
+      await expect(command()).rejects.toEqual(restoreConflict);
+
+    for (const service of [configuration, power, removal])
+      for (const method of Object.values(service))
+        expect(method).not.toHaveBeenCalled();
+  });
+
+  it('still stops devices while admission is closed', async () => {
+    const { admission, lifecycle, power } = setup();
+    await admission.close();
+
+    await expect(lifecycle.stop('app-1')).resolves.toEqual({ id: 'app-1' });
+    await lifecycle.stopIfInactive({ id: 'app-2' } as InactivityCandidate);
+
+    expect(power.stop).toHaveBeenCalledWith('app-1', {});
+    expect(power.stopIfInactive).toHaveBeenCalledWith({ id: 'app-2' });
+  });
+
+  it('drains an admitted start before admission finishes closing', async () => {
+    const { admission, lifecycle, power } = setup();
+    let finishStart!: () => void;
+    power.start.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishStart = () => resolve({ id: 'app-1' });
+      }),
+    );
+    const started = lifecycle.start('app-1');
+    let closed = false;
+    const closing = admission.close().then(() => {
+      closed = true;
+    });
+
+    await Promise.resolve();
+    expect(closed).toBe(false);
+    finishStart();
+    await closing;
+
+    await expect(started).resolves.toEqual({ id: 'app-1' });
+  });
+});

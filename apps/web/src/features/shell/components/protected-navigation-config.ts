@@ -1,6 +1,7 @@
 import type { ElementType } from 'react'
 import {
   IconSettings,
+  IconArchive,
   IconBox,
   IconBrandDocker,
   IconDatabase,
@@ -97,7 +98,8 @@ const adminSections: NavigationGroup[] = [
       { name: 'Images', href: '/runtime/images', Icon: IconStack2 },
       { name: 'Networks', href: '/runtime/networks', Icon: IconNetwork },
       { name: 'Volumes', href: '/runtime/volumes', Icon: IconDatabase },
-      { name: 'Maintenance tasks', href: '/platform/scheduler', Icon: IconCalendarTime }
+      { name: 'Maintenance tasks', href: '/platform/scheduler', Icon: IconCalendarTime },
+      { name: 'Backups', href: '/platform/backups', Icon: IconArchive }
     ]
   },
   {

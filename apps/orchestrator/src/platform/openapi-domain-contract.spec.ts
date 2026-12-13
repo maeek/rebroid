@@ -197,4 +197,118 @@ describe('orchestrator OpenAPI domain contract', () => {
       );
     },
   );
+
+  it('exposes the backup job, estimate and file routes', () => {
+    const jobs = document.paths['/api/v1/backups/jobs'];
+    expect(jobs?.post?.requestBody).toMatchObject({
+      content: {
+        'application/json': {
+          schema: { $ref: '#/components/schemas/CreateBackupJobDto' },
+        },
+      },
+    });
+    expect(jobs?.post?.responses).toMatchObject({
+      201: {
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/BackupJobDto' },
+          },
+        },
+      },
+      409: expect.any(Object),
+      507: expect.any(Object),
+    });
+    expect(jobs?.get).toBeDefined();
+    expect(document.paths['/api/v1/backups/jobs/{id}']?.get).toBeDefined();
+    expect(
+      document.paths['/api/v1/backups/jobs/{id}/web-snapshot']?.put
+        ?.requestBody,
+    ).toMatchObject({
+      content: {
+        'multipart/form-data': {
+          schema: {
+            required: expect.arrayContaining(['database', 'webSchemaVersion']),
+          },
+        },
+      },
+    });
+    expectNoRequestBody('/api/v1/backups/jobs/{id}/cancel', 'post');
+    expect(
+      document.paths['/api/v1/backups/estimate']?.post?.responses,
+    ).toMatchObject({
+      200: {
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/BackupEstimateDto' },
+          },
+        },
+      },
+    });
+    expect(document.paths['/api/v1/backups/files']?.get).toBeDefined();
+    expectNoRequestBody('/api/v1/backups/files/{fileName}', 'delete');
+    expect(document.components.schemas.BackupJobDto).toMatchObject({
+      required: expect.arrayContaining([
+        'status',
+        'phase',
+        'bytesWritten',
+        'fileName',
+        'skippedDevices',
+        'stoppedDeviceIds',
+      ]),
+    });
+    expect(document.components.schemas.BackupFileDto).toMatchObject({
+      properties: { manifest: { nullable: true } },
+    });
+  });
+
+  it('exposes the restore preflight, request, status, result and setup eligibility routes', () => {
+    expect(
+      document.paths['/api/v1/backups/restore/preflights']?.post?.requestBody,
+    ).toMatchObject({
+      content: {
+        'application/json': {
+          schema: { $ref: '#/components/schemas/StartRestorePreflightDto' },
+        },
+      },
+    });
+    expect(
+      document.paths['/api/v1/backups/restore/preflights/{id}']?.get,
+    ).toBeDefined();
+    expect(
+      document.paths['/api/v1/backups/restore']?.post?.responses,
+    ).toMatchObject({
+      202: {
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/RestoreRequestedDto' },
+          },
+        },
+      },
+    });
+    expect(document.paths['/api/v1/backups/restore/status']?.get).toBeDefined();
+    expect(document.paths['/api/v1/backups/restore/result']?.get).toBeDefined();
+    expectNoRequestBody('/api/v1/backups/restore/result/dismiss', 'post');
+    expect(
+      document.paths['/api/v1/backups/restore/setup-eligibility']?.get,
+    ).toBeDefined();
+    expect(document.components.schemas.RequestRestoreDto).toMatchObject({
+      properties: { entryPoint: { enum: ['console', 'setup'] } },
+      required: expect.arrayContaining([
+        'preflightId',
+        'keepCurrentDeviceData',
+        'entryPoint',
+      ]),
+    });
+    expect(document.components.schemas.RestoreStatusDto).toMatchObject({
+      properties: {
+        state: { enum: ['idle', 'preflight', 'quiescing', 'restarting'] },
+      },
+    });
+  });
+
+  it('keeps browser backup transfers out of the shared-secret API', () => {
+    expect(
+      Object.keys(document.paths).filter((path) => path.includes('transfer')),
+    ).toEqual([]);
+  });
 });

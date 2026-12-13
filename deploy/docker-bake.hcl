@@ -53,6 +53,10 @@ target "images" {
   labels = {
     "org.opencontainers.image.source" = REBROID_SOURCE_URL
   }
+  # Only the app image declares it; backups record it as the Rebroid version.
+  args = {
+    REBROID_VERSION = notequal("", REBROID_IMAGE_TAG) ? REBROID_IMAGE_TAG : "dev"
+  }
   cache-from = notequal("", REBROID_BUILD_CACHE) ? ["type=gha,scope=image-${image}"] : []
   cache-to   = equal("write", REBROID_BUILD_CACHE) ? ["type=gha,scope=image-${image},mode=max,ignore-error=true"] : []
 }

@@ -54,6 +54,7 @@ const codeLabels: Record<ApplicationFailureCode, string> = {
   operation_timed_out: 'Timed out',
   lifecycle_interrupted: 'Interrupted by a restart',
   cleanup_failed: 'Cleanup failed',
+  runtime_image_missing: 'Runtime image missing',
   unknown: 'Unrecognized failure'
 }
 
@@ -137,6 +138,13 @@ const presenters: Record<ApplicationFailureCode, Presenter> = {
         ? 'Rebroid could not remove all of this app’s resources. It tries again after a restart.'
         : 'The app stopped, but its runtime could not be cleaned up. Start the app again to replace the runtime.',
     actions: retryActions(failure)
+  }),
+  runtime_image_missing: failure => ({
+    title: 'Runtime image needs a rebuild',
+    description:
+      'This app was restored from a backup, but its runtime image is not on this host. ' +
+      'Ask a platform administrator to rebuild it in Images, or choose another image, then start the app.',
+    actions: [...retryActions(failure), 'edit_runtime']
   }),
   unknown: failure => ({
     title: `Could not ${operations[failure.operation].verb}`,

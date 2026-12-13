@@ -22,7 +22,7 @@ Rebroid gives you Android devices that live on your own server. Create a virtual
 It's built for testing apps, reaching Android-only tools remotely, and running device tasks on a schedule, without handing your apps or data to a cloud service.
 
 > [!WARNING]
-> Rebroid is in pre-release. An update can require starting with a clean database, so check [Stored state](docs/operations.md#stored-state) and back up before updating.
+> Rebroid is in pre-release. Take a [backup](docs/operations.md#backups) before updating.
 
 ## Tour
 
@@ -236,18 +236,18 @@ Most often the host is missing binder support; run the [ReDroid host checks](doc
 <details>
 <summary><b>Will my data survive updates?</b></summary>
 
-Usually, but not always during pre-release: some updates need a clean database. Back up first and read [Stored state](docs/operations.md#stored-state) before updating.
+Yes. Rebroid migrates its databases when you update. Take a [backup](docs/operations.md#backups) first, so you can go back if the update causes problems.
 
 </details>
 
 ## Documentation
 
-| Guide                                  | Read it when you want to…                                                   |
-| -------------------------------------- | --------------------------------------------------------------------------- |
-| [Deployment](docs/deployment.md)       | Install, set up HTTPS or a reverse proxy, connect phones, enable the GPU    |
-| [Configuration](docs/configuration.md) | Change ports, hostnames or advanced options through environment variables   |
-| [User guide](docs/user-guide.md)       | Learn the console: devices, viewer, workflows, webhooks, network access     |
-| [Operations](docs/operations.md)       | Troubleshoot, back up, reset, build Google Play images, set up AI providers |
+| Guide                                  | Read it when you want to…                                                        |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| [Deployment](docs/deployment.md)       | Install, set up HTTPS or a reverse proxy, connect phones, enable the GPU         |
+| [Configuration](docs/configuration.md) | Change ports, hostnames or advanced options through environment variables        |
+| [User guide](docs/user-guide.md)       | Learn the console: devices, viewer, workflows, webhooks, network access          |
+| [Operations](docs/operations.md)       | Troubleshoot, back up and restore, build Google Play images, set up AI providers |
 
 ## Getting help and contributing
 

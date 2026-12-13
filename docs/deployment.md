@@ -74,7 +74,7 @@ Its feature then shows as unavailable under **Administration → Features & inte
 docker compose exec rebroid cat /app/web-data/initial-admin-password
 ```
 
-Open `https://localhost:3443` and sign in as `admin`. You can change the password or choose **Skip password change**.
+Open `https://localhost:3443` and sign in as `admin`. You can change the password or choose **Skip password change**. To move an instance from another host, choose **Restore from backup** instead. See [Restore a backup](operations.md#restore-a-backup).
 
 ## HTTPS
 
@@ -280,6 +280,8 @@ If Android fails to boot, switch back to **Software**, save, and start the devic
 
 ## Updates
 
+Take a [backup](operations.md#backups) first and keep a copy off the host. If your version has no **Backups** page yet, make a [manual copy](operations.md#manual-copy). Rebroid migrates its databases when the new version starts, and you can't go back to an older release without restoring that backup.
+
 If you build from source:
 
 ```bash
@@ -295,8 +297,6 @@ git checkout v0.7.0
 docker compose pull
 docker compose up -d --no-build
 ```
-
-While Rebroid is in pre-release, a release can change the database schema without a migration. Read [Stored state](operations.md#stored-state) and back up first.
 
 ### Offline hosts
 

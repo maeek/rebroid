@@ -1,6 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
+import { DockerHelperImageService } from './docker-helper-image.service';
 import { DockerVolumeSizeMeasurementService } from './docker-volume-size-measurement.service';
 
 const notFound = Object.assign(new Error('no such container'), {
@@ -8,21 +9,20 @@ const notFound = Object.assign(new Error('no such container'), {
 });
 
 function fixture({ selfImage }: { selfImage: string | null }) {
-  const engine = new DockerEngineService(
-    new ConfigService({
-      app: {
-        docker: {
-          socketPath: '/var/run/docker.sock',
-          requestTimeoutMs: 15_000,
-          slowRequestWarningMs: 5_000,
-          maxConcurrentReads: 4,
-          longOperationTimeoutMs: 30_000,
-          maxConcurrentLongOperations: 4,
-          resourcePrefix: 'rebroid',
-        },
+  const config = new ConfigService({
+    app: {
+      docker: {
+        socketPath: '/var/run/docker.sock',
+        requestTimeoutMs: 15_000,
+        slowRequestWarningMs: 5_000,
+        maxConcurrentReads: 4,
+        longOperationTimeoutMs: 30_000,
+        maxConcurrentLongOperations: 4,
+        resourcePrefix: 'rebroid',
       },
-    }),
-  );
+    },
+  });
+  const engine = new DockerEngineService(config);
   const dial = jest.spyOn(engine.streamDocker.modem, 'dial');
   const respondToDf = (body: unknown) =>
     dial.mockImplementation(((
@@ -62,7 +62,10 @@ function fixture({ selfImage }: { selfImage: string | null }) {
   const createContainer = jest
     .spyOn(engine.streamDocker, 'createContainer')
     .mockResolvedValue(helper as never);
-  const service = new DockerVolumeSizeMeasurementService(engine);
+  const service = new DockerVolumeSizeMeasurementService(
+    engine,
+    new DockerHelperImageService(engine, config),
+  );
   return {
     service,
     respondToDf,

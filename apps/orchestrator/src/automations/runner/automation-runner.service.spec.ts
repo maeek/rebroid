@@ -10,6 +10,7 @@ import { AutomationRunsRepository } from '../persistence/automation-runs.reposit
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import { AutomationRunnerService } from './automation-runner.service';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
+import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 
 const run = {
   id: 'run-1',
@@ -41,6 +42,7 @@ const createService = (
     commands?: object;
     workflows?: object;
     features?: object;
+    admission?: InstanceAdmissionService;
   } = {},
 ) => {
   const runs = {
@@ -76,6 +78,7 @@ const createService = (
       (overrides.features ?? { assertEnabled: jest.fn() }) as never,
       (overrides.commands ?? {}) as never,
       (overrides.workflows ?? {}) as never,
+      overrides.admission ?? new InstanceAdmissionService(),
       overrides.devices as never,
     ),
   };
@@ -258,6 +261,54 @@ describe('AutomationRunnerService', () => {
       expect(events.enqueueRun).not.toHaveBeenCalled();
     },
   );
+
+  it('refuses workflow and AI runs with the restore conflict once admission closes', async () => {
+    const definition = {
+      apiVersion: 'rebroid.io/v1alpha1',
+      kind: 'Automation',
+      metadata: { name: 'test' },
+      spec: { steps: [] },
+    };
+    const admission = new InstanceAdmissionService();
+    const create = jest.fn();
+    const { service, events } = createService({
+      admission,
+      ephemeral: { create },
+    });
+    await admission.close();
+    const restoreConflict = expect.objectContaining({
+      response: expect.objectContaining({ code: 'restore_in_progress' }),
+    });
+
+    for (const trigger of [
+      AutomationRunTrigger.Manual,
+      AutomationRunTrigger.Api,
+      AutomationRunTrigger.Schedule,
+    ]) {
+      await expect(
+        service.enqueue(
+          {
+            id: 'w',
+            ownerUserId: 'owner-1',
+            definitionJson: JSON.stringify(definition),
+          } as never,
+          trigger,
+          { targetDeviceId: 'phone' },
+        ),
+      ).rejects.toEqual(restoreConflict);
+    }
+    await expect(
+      service.enqueueEphemeral(
+        'owner-1',
+        definition as never,
+        AutomationRunTrigger.Manual,
+        { targetDeviceId: 'phone' },
+      ),
+    ).rejects.toEqual(restoreConflict);
+
+    expect(create).not.toHaveBeenCalled();
+    expect(events.enqueueRun).not.toHaveBeenCalled();
+  });
 
   it('requires a target before reserving a run', async () => {
     const definition = {

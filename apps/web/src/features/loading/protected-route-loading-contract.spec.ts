@@ -26,6 +26,7 @@ const renderableRoutes = [
   '(standard)/(overview)/platform',
   '(standard)/platform/ai/(providers)',
   '(standard)/platform/ai/[providerId]',
+  '(standard)/platform/backups',
   '(standard)/platform/casting',
   '(standard)/platform/external-adb',
   '(standard)/platform/features',
@@ -58,6 +59,7 @@ const renderableRoutes = [
 ] as const
 
 const dataGridLoadingOwners = [
+  'features/settings/backups/backups-page-skeleton.tsx',
   'features/applications/apks/pages/catalog/operator-client.tsx',
   'features/applications/apks/pages/library/page-client.tsx',
   'features/automations/automations-page/automation-page-skeletons.tsx',

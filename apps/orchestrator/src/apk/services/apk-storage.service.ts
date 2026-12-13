@@ -9,9 +9,13 @@ import { isMissingFileError } from '../../common/errno';
 import { writeHashedUpload } from '../../common/write-hashed-upload';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
 import { UploadedApksRepository } from '../persistence/uploaded-apks.repository';
+import type {
+  ApkBackupSourcePort,
+  StoredApkFile,
+} from '../contracts/apk-backup-source.port';
 
 @Injectable()
-export class ApkStorageService {
+export class ApkStorageService implements ApkBackupSourcePort {
   private readonly logger = new Logger(ApkStorageService.name);
   private readonly hashOperations = new KeyedSerialQueue<string>();
   private readonly activeUploads = new Set<string>();
@@ -54,6 +58,26 @@ export class ApkStorageService {
       this.activeUploads.delete(temporaryPath);
       await unlink(temporaryPath).catch(() => undefined);
     }
+  }
+
+  /** The content-addressed APK files the catalog references, once per hash. */
+  async listStoredApks(): Promise<StoredApkFile[]> {
+    const apkDir = join(
+      this.config.getOrThrow<string>('app.uploadsDir'),
+      'apks',
+    );
+    const blobs = new Map<string, StoredApkFile>();
+    for (const {
+      sha256,
+      sizeBytes,
+    } of await this.uploadedApks.listStoredBlobs())
+      if (!blobs.has(sha256))
+        blobs.set(sha256, {
+          sha256,
+          sizeBytes,
+          filePath: join(apkDir, `${sha256}.apk`),
+        });
+    return [...blobs.values()];
   }
 
   /** Called with the hash lock held during reuse lookup. */

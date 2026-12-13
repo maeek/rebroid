@@ -128,7 +128,7 @@ test('the mobile navigation drawer follows a touch drag and dismisses', async ({
   await expect(more).toBeFocused()
   await more.tap()
   await drawer.getByRole('button', { name: 'Expand Server menu' }).click()
-  const lastLink = drawer.getByRole('link', { name: 'Maintenance tasks' })
+  const lastLink = drawer.getByRole('link', { name: 'Backups' })
   await lastLink.scrollIntoViewIfNeeded()
   await expect(lastLink).toBeInViewport()
   await close.tap()

@@ -12,6 +12,7 @@ import { AndroidAppsRuntimeNetworkModule } from '../network/android-apps-runtime
 import { AndroidAppsProvisioningModule } from '../provisioning/android-apps-provisioning.module';
 import { AndroidAppsViewerModule } from '../viewer/android-apps-viewer.module';
 import { AndroidApplicationFactory } from './services/android-application.factory';
+import { AndroidAppsBackupService } from './services/android-apps-backup.service';
 import { AndroidAppsConfigurationService } from './services/android-apps-configuration.service';
 import { AndroidAppsLifecycleRecoveryService } from './services/android-apps-lifecycle-recovery.service';
 import { AndroidAppsLifecycleService } from './services/android-apps-lifecycle.service';
@@ -39,6 +40,7 @@ import { AndroidRuntimeImageResolverService } from './services/android-runtime-i
   controllers: [AndroidAppsLifecycleController],
   providers: [
     AndroidApplicationFactory,
+    AndroidAppsBackupService,
     AndroidAppsConfigurationService,
     AndroidAppsLifecycleRecoveryService,
     AndroidAppsLifecycleService,
@@ -49,6 +51,6 @@ import { AndroidRuntimeImageResolverService } from './services/android-runtime-i
     AndroidAppsStartLifecycleService,
     AndroidRuntimeImageResolverService,
   ],
-  exports: [AndroidAppsLifecycleService],
+  exports: [AndroidAppsLifecycleService, AndroidAppsBackupService],
 })
 export class AndroidAppsLifecycleModule {}

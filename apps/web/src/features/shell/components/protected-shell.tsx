@@ -9,6 +9,7 @@ import { sidebarCollapsedCookie } from '@/shared/model/settings/sidebar-preferen
 import { WorkspaceSearchDock } from '@/shared/ui/workspace-search/header-slot'
 import { MobileNavigation } from './mobile-navigation'
 import { PlatformHealthProvider } from './platform-health-context'
+import { RestoreInProgressNotice } from './restore-in-progress-notice'
 import Sidebar from './sidebar'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 import type { ShellUser } from '@/shared/contracts/shell-user'
@@ -98,6 +99,7 @@ export const ProtectedShell = ({
         className='w-full min-w-0 flex-1 scroll-mt-(--console-top-inset) lg:pl-[var(--shell-sidebar-offset)] lg:transition-[padding-left] lg:duration-[var(--shell-sidebar-duration)] lg:ease-out lg:motion-reduce:transition-none'
       >
         <div className='relative mx-auto flex w-full max-w-[120rem] flex-col'>
+          <RestoreInProgressNotice polling={pollNavigation} />
           <WorkspaceSearchDock>{children}</WorkspaceSearchDock>
         </div>
       </main>

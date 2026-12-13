@@ -13,6 +13,7 @@ import { automationWriteQueueProvider } from './automation-write-queue';
 import { MetricsModule } from '../../metrics/metrics.module';
 import { AndroidAppsModule } from '../../android-apps/android-apps.module';
 import { WORKFLOW_HISTORY_MAINTENANCE } from '../contracts/workflow-history-maintenance.port';
+import { WORKFLOW_INVENTORY } from '../contracts/workflow-inventory.port';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { WORKFLOW_HISTORY_MAINTENANCE } from '../contracts/workflow-history-main
       provide: WORKFLOW_HISTORY_MAINTENANCE,
       useExisting: AutomationRunsRepository,
     },
+    { provide: WORKFLOW_INVENTORY, useExisting: AutomationsRepository },
     AutomationTriggersRepository,
     WorkflowWebhooksRepository,
   ],
@@ -42,6 +44,7 @@ import { WORKFLOW_HISTORY_MAINTENANCE } from '../contracts/workflow-history-main
     AutomationRunEventsRepository,
     AutomationRunsRepository,
     WORKFLOW_HISTORY_MAINTENANCE,
+    WORKFLOW_INVENTORY,
     AutomationTriggersRepository,
     WorkflowWebhooksRepository,
   ],

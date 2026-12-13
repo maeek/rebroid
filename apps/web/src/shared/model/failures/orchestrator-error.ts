@@ -78,7 +78,19 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   webhook_workflow_changed: 'Workflow changed. Reload and review its inputs before saving the listener.',
   webhook_method_not_allowed: 'This webhook does not accept that HTTP method.',
   webhook_key_unavailable:
-    'The webhook encryption key is unavailable. Check the orchestrator workflow keyring and try again.'
+    'The webhook encryption key is unavailable. Check the orchestrator workflow keyring and try again.',
+  restore_in_progress: 'A restore is in progress. Try again after Rebroid restarts.',
+  backup_in_progress: 'Another backup or restore is running. Wait for it to finish, then try again.',
+  backup_file_invalid: 'The file is not a Rebroid backup or is damaged.',
+  backup_helper_unavailable:
+    'Device data cannot be backed up because the volume helper is unavailable. Ask a platform administrator to check the orchestrator.',
+  backup_setup_ineligible:
+    'This instance already has devices or other state, so a backup cannot be restored from setup.',
+  insufficient_space: 'There is not enough free space in the backups directory.',
+  restore_preflight_unavailable:
+    'This restore check has expired or was already used. Check the backup again, then restore.',
+  restore_requires_supervisor:
+    'This deployment cannot restore from the console. Use the command-line restore against a stopped stack.'
 }
 
 const knownCodes = new Set<string>(Object.keys(orchestratorErrors))

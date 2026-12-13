@@ -12,6 +12,7 @@ export const applicationFailureCodes = [
   'operation_timed_out',
   'lifecycle_interrupted',
   'cleanup_failed',
+  'runtime_image_missing',
   'unknown',
 ] as const;
 

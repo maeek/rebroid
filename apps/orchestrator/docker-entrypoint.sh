@@ -39,6 +39,12 @@ publish_group_readable_copy() {
   return 1
 }
 
+export BACKUPS_DIR="${BACKUPS_DIR:-/app/backups}"
+# Compose mounts the broker's key volume here when external-adb is installed.
+if [ -z "${EXTERNAL_ADB_KEYS_DIR:-}" ] && [ -d /app/external-adb-keys ]; then
+  export EXTERNAL_ADB_KEYS_DIR=/app/external-adb-keys
+fi
+
 # Web and nginx run as an unprivileged user in the same container. Keep the
 # orchestrator's state, uploads and keys root-only, also on volumes created by
 # earlier versions.
@@ -48,6 +54,9 @@ if [ "$(id -u)" = "0" ]; then
     chown root:root "$state_dir"
     chmod 700 "$state_dir"
   done
+  # Backups hold secrets. An operator's bind mount keeps its owner.
+  mkdir -p "$BACKUPS_DIR"
+  chmod 700 "$BACKUPS_DIR"
 fi
 
 export DATABASE_PATH="${DATABASE_PATH:-/app/data/orchestrator.sqlite}"

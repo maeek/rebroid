@@ -65,6 +65,11 @@ export class AndroidAppsLifecycleRecoveryService implements OnModuleInit {
         await this.transitions.discardJob(job);
         continue;
       }
+      if (job.kind === AndroidAppLifecycleJobKind.Backup) {
+        // The backup that held its stopped device ended with the restart.
+        await this.transitions.discardJob(job);
+        continue;
+      }
       if (job.lastError && this.keepsParkedFailure(app)) {
         // A failed operation parks its job with the error until the next
         // command replaces it. Its failure is already recorded on the app.
@@ -80,7 +85,7 @@ export class AndroidAppsLifecycleRecoveryService implements OnModuleInit {
         continue;
       }
       if (!this.matchesPersistedState(app, job.kind)) {
-        await this.failInconsistentJob(app, job);
+        await this.failInconsistentJob(app, job, jobOperations[job.kind]);
         continue;
       }
       if (await this.transitions.requeueInterruptedJob(job)) this.resume(job);
@@ -158,10 +163,11 @@ export class AndroidAppsLifecycleRecoveryService implements OnModuleInit {
   private async failInconsistentJob(
     app: AndroidApplication,
     job: AndroidAppLifecycleJob,
+    operation: ApplicationFailureOperation,
   ) {
     const technical = `Persisted ${job.kind} job did not match application state ${app.status}/${app.lifecycleStage} after a restart.`;
     this.logger.warn(`${technical} (${app.id})`);
-    const patch = interruptedPatch(jobOperations[job.kind], technical);
+    const patch = interruptedPatch(operation, technical);
     await this.transitions.completeJob(job, patch);
     await this.stopUnpreparedRuntime(app, patch);
   }
@@ -183,7 +189,7 @@ export class AndroidAppsLifecycleRecoveryService implements OnModuleInit {
 }
 
 const jobOperations: Record<
-  AndroidAppLifecycleJobKind,
+  Exclude<AndroidAppLifecycleJobKind, AndroidAppLifecycleJobKind.Backup>,
   ApplicationFailureOperation
 > = {
   [AndroidAppLifecycleJobKind.Provision]: 'provision',

@@ -229,6 +229,14 @@ describe('userService.changeOwnPassword', () => {
     })
   })
 
+  it('re-verifies a signed-in account password before a sensitive action', async () => {
+    const user = await createUser({ username: 'user', password: 'original-password' })
+
+    await expect(userService.verifyUserPassword(user.id, 'wrong-password')).resolves.toBe(false)
+    await expect(userService.verifyUserPassword('missing-user', 'original-password')).resolves.toBe(false)
+    await expect(userService.verifyUserPassword(user.id, 'original-password')).resolves.toBe(true)
+  })
+
   it('reveals MFA requirements only after valid primary credentials', async () => {
     await createUser({ username: 'user', password: 'original-password' })
 

@@ -63,7 +63,7 @@ ENV NODE_ENV=production
 # tini reaps processes. web: openssl makes the self-signed certificate and
 # su-exec drops root. edge: nginx and envsubst. firewall-agent: iptables and
 # nftables, which do nothing without the NET_ADMIN capability only that
-# service gets.
+# service gets. Volume backup helpers run this image with GNU tar and zstd.
 RUN apk add --no-cache \
   gettext-envsubst \
   ip6tables \
@@ -73,7 +73,9 @@ RUN apk add --no-cache \
   nginx \
   openssl \
   su-exec \
+  tar \
   tini \
+  zstd \
   && addgroup -S -g 10001 rebroid \
   && adduser -S -D -H -u 10001 -G rebroid rebroid
 
@@ -91,6 +93,13 @@ COPY --from=web-build /workspace/apps/web/.next/standalone ./web/
 COPY --from=web-build /workspace/apps/web/.next/static ./web/apps/web/.next/static
 COPY --from=web-build /workspace/apps/web/public ./web/apps/web/public
 COPY --chmod=755 apps/web/docker-entrypoint.sh ./web/docker-entrypoint.sh
+# The offline restore runs web's restore CLI with plain Node, so it keeps the
+# source layout its relative `.ts` imports need. Specs are left out.
+COPY apps/web/src/server/persistence/schema.ts ./web-restore/src/server/persistence/schema.ts
+COPY apps/web/src/server/persistence/migrations ./web-restore/src/server/persistence/migrations
+COPY apps/web/src/server/persistence/restore ./web-restore/src/server/persistence/restore
+RUN find ./web-restore -name '*.spec.ts' -delete \
+  && printf '{ "type": "module" }\n' > ./web-restore/package.json
 
 COPY --from=firewall-agent-build /out/node_modules ./firewall-agent/node_modules
 COPY --from=firewall-agent-build /out/package.json ./firewall-agent/package.json
@@ -106,6 +115,7 @@ COPY deploy/app/supervisor.mjs ./supervisor.mjs
 # workers run as the rebroid user, which owns only web's data and nginx's
 # scratch space.
 RUN mkdir -p \
+  /app/backups \
   /app/data \
   /app/secrets \
   /app/uploads \
@@ -118,9 +128,14 @@ RUN mkdir -p \
   /tmp/nginx/proxy \
   /tmp/nginx/scgi \
   /tmp/nginx/uwsgi \
-  && chmod 700 /app/data /app/uploads /app/workflow-secrets \
+  && chmod 700 /app/backups /app/data /app/uploads /app/workflow-secrets \
   && chown rebroid:rebroid /app/web-data /opt/rebroid/web/apps/web/.next/cache \
   && chown -R rebroid:rebroid /tmp/nginx
+
+# The release this image was built from, recorded in backups. Set last so a
+# new version reuses every earlier layer.
+ARG REBROID_VERSION=dev
+ENV REBROID_VERSION=$REBROID_VERSION
 
 EXPOSE 3102 3443
 # Starts slowly on first run while the orchestrator prepares its state.

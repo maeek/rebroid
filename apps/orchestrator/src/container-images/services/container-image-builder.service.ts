@@ -24,6 +24,10 @@ import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 
 import { buildRuntimeMetadata } from '../utils/container-image-build-metadata';
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
+import {
+  INSTANCE_ADMISSION,
+  type InstanceAdmissionPort,
+} from '../../instance-admission/contracts/instance-admission.port';
 
 @Injectable()
 export class ContainerImageBuilderService {
@@ -39,6 +43,8 @@ export class ContainerImageBuilderService {
     private readonly archive: ContainerImageBuildArchiveService,
     private readonly features: FeatureFlagsService,
     private readonly lifecycle: ContainerImageBuildLifecycleService,
+    @Inject(INSTANCE_ADMISSION)
+    private readonly admission: InstanceAdmissionPort,
   ) {}
 
   listJobs() {
@@ -53,7 +59,11 @@ export class ContainerImageBuilderService {
     return this.jobs.getJob(id);
   }
 
-  async startBuild(dto: StartContainerImageBuildDto) {
+  startBuild(dto: StartContainerImageBuildDto) {
+    return this.admission.admit('upload', () => this.queueBuild(dto));
+  }
+
+  private async queueBuild(dto: StartContainerImageBuildDto) {
     this.features.assertEnabled('feature.image-builder');
     const targetImage = validateContainerImageBuildReference(
       dto.targetImage,

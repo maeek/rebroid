@@ -37,3 +37,22 @@ it('hides the skip option when the account must replace its password', () => {
 
   expect(screen.queryByRole('button', { name: 'Skip password change' })).not.toBeInTheDocument()
 })
+
+it('shows Restore from backup only when the entry offers it', () => {
+  const { rerender } = render(
+    <RequiredPasswordChangePageClient
+      {...props}
+      canSkip={false}
+      restore={<button type='button'>Restore from backup</button>}
+    />
+  )
+  expect(screen.getByRole('button', { name: 'Restore from backup' })).toBeInTheDocument()
+
+  rerender(
+    <RequiredPasswordChangePageClient
+      {...props}
+      canSkip={false}
+    />
+  )
+  expect(screen.queryByRole('button', { name: 'Restore from backup' })).not.toBeInTheDocument()
+})

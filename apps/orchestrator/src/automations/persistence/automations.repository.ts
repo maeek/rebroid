@@ -51,6 +51,10 @@ export class AutomationsRepository {
     });
   }
 
+  countWorkflows() {
+    return this.automations.count();
+  }
+
   listByOwner(ownerUserId: string) {
     return this.automations.find({
       where: { ownerUserId },

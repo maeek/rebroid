@@ -187,6 +187,20 @@ function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
     rebroid.volumes.find((mount) => mount.target === target)?.source;
   assert(mountAt("/app/data") && mountAt("/app/web-data"));
   assert.notEqual(mountAt("/app/data"), mountAt("/app/web-data"));
+  // Backups go to their own volume, where the entrypoint and the supervisor
+  // look for them by default.
+  const backups = rebroid.volumes.find(
+    ({ target }) => target === "/app/backups",
+  );
+  assert.equal(backups?.type, "volume");
+  assert(!backups.read_only);
+  assert(
+    rebroid.volumes.every(
+      (mount) => mount === backups || mount.source !== backups.source,
+    ),
+    "The backups volume holds nothing else",
+  );
+  assert.equal(rebroid.environment.BACKUPS_DIR, undefined);
 
   assert.equal(
     display.container_name,
@@ -295,6 +309,16 @@ assert.equal(
 for (const volume of Object.keys(test.volumes)) {
   assert(!Object.hasOwn(production.volumes, volume));
 }
+// The test stack keeps its state, backups included, apart from a deployment.
+for (const service of Object.values(test.services)) {
+  for (const { type, source } of service.volumes ?? []) {
+    if (type !== "volume") continue;
+    assert(
+      !Object.hasOwn(production.volumes, source),
+      `The test stack must not mount ${source}`,
+    );
+  }
+}
 checkStack(
   loadCompose(productionFiles, {
     REBROID_HTTPS_PORT: "4443",
@@ -353,6 +377,14 @@ function checkBroker({ services }, port, keyVolume) {
     broker.volumes.find(({ target }) => target === "/app/adb-keys")?.source,
     keyVolume,
   );
+  // Backups include the broker's ADB key, and a restore writes it back.
+  const keys = services.rebroid.volumes.find(
+    ({ target }) => target === "/app/external-adb-keys",
+  );
+  assert.equal(keys?.source, keyVolume);
+  assert.equal(keys.type, "volume");
+  assert(!keys.read_only);
+  assert.equal(services.rebroid.environment.EXTERNAL_ADB_KEYS_DIR, undefined);
   const secrets = services.rebroid.volumes.find(
     ({ target }) => target === "/app/secrets",
   );
@@ -563,7 +595,19 @@ const supervisor = readFileSync(
   new URL("../deploy/app/supervisor.mjs", import.meta.url),
   "utf8",
 );
-assert.match(supervisor, /start\('edge'\);/);
+assert.match(
+  supervisor,
+  /for \(const role of \['orchestrator', 'web', 'edge'\]\)/,
+);
+assert.match(supervisor, /process\.env\.BACKUPS_DIR \|\| '\/app\/backups'/);
+assert.match(
+  orchestratorEntrypoint,
+  /^export BACKUPS_DIR="\$\{BACKUPS_DIR:-\/app\/backups\}"$/m,
+);
+assert.match(
+  orchestratorEntrypoint,
+  /\[ -d \/app\/external-adb-keys \]; then\n  export EXTERNAL_ADB_KEYS_DIR=\/app\/external-adb-keys\n/,
+);
 assert.match(edgeFile("nginx.conf.template"), /^user rebroid rebroid;$/m);
 assert.match(
   readFileSync(new URL("../apps/web/docker-entrypoint.sh", import.meta.url), "utf8"),

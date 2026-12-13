@@ -3,10 +3,24 @@
 // finds the secrets the orchestrator writes and nginx finds web's certificate.
 // Stop signals go to all of them. When any of them exits, the others are
 // stopped and the container exits, so the engine restarts all three together.
+//
+// A restore scheduled from the console leaves a marker in the backups
+// directory. Before starting any role, the supervisor runs that restore with
+// `rebroid-app restore --pending`, then starts the roles whatever its result:
+// a failed restore has rolled back. The same command rolls back a restore
+// that was interrupted, which leaves a journal there. SIGUSR2 restarts every role in place,
+// running the same start sequence again; the orchestrator sends it after
+// writing the marker and finds this process in REBROID_SUPERVISOR_PID.
 import { spawn, spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const app = '/usr/local/bin/rebroid-app';
+const app = process.env.REBROID_APP || '/usr/local/bin/rebroid-app';
+const backupsDir = process.env.BACKUPS_DIR || '/app/backups';
+const restoreMarker = join(backupsDir, 'restore-pending.json');
+// Left behind by a restore whose process died half-way; the restore rolls it back.
+const restoreJournal = join(backupsDir, 'restore-journal.json');
 // Every role starts as root. Web's entrypoint drops to the rebroid user, and
 // nginx runs its request workers as that user; neither can open the engine
 // socket or read the orchestrator's state. nginx's master stays root because
@@ -19,44 +33,92 @@ process.env.ORCHESTRATOR_API_URL ||= 'http://127.0.0.1:4100';
 process.env.ORCHESTRATOR_BIND_HOST ||= '127.0.0.1';
 // The display sidecar is its own Compose service, not started by the orchestrator.
 process.env.DISPLAY_SIDECAR_AUTO_START ||= 'false';
+process.env.REBROID_SUPERVISOR_PID = String(process.pid);
 
 const children = new Map();
+let exitWaiters = [];
 let stopping = false;
+let restarting = false;
 let exitCode = 0;
 
-const stop = (signal = 'SIGTERM') => {
+const allExited = () =>
+  children.size === 0
+    ? Promise.resolve()
+    : new Promise((resolve) => exitWaiters.push(resolve));
+
+const stop = async (signal = 'SIGTERM') => {
+  if (stopping) return;
   stopping = true;
   for (const child of children.values()) child.kill(signal);
-  if (children.size === 0) process.exit(exitCode);
+  await allExited();
+  process.exit(exitCode);
 };
 
-const start = (role) => {
-  const child = spawn(app, [role], { stdio: 'inherit' });
-  children.set(role, child);
-  child.on('exit', (code, signal) => {
-    children.delete(role);
-    if (!stopping) {
-      console.error(`rebroid: ${role} exited (${signal ?? code}); stopping the container.`);
-      exitCode = code || 1;
-      stop();
-    }
-    if (children.size === 0) process.exit(exitCode);
+/** Spawns `rebroid-app <args>`; resolves with its exit code. Only roles stop the container when they exit. */
+const run = (name, args, { role }) => {
+  const child = spawn(app, args, { stdio: 'inherit' });
+  children.set(name, child);
+  return new Promise((resolve) => {
+    const exited = (code, signal) => {
+      if (children.get(name) !== child) return;
+      children.delete(name);
+      if (role && !stopping && !restarting) {
+        console.error(`rebroid: ${name} exited (${signal ?? code}); stopping the container.`);
+        exitCode = code || 1;
+        void stop();
+      }
+      if (children.size === 0) {
+        const waiters = exitWaiters;
+        exitWaiters = [];
+        for (const resolveWaiter of waiters) resolveWaiter();
+      }
+      resolve(code ?? 1);
+    };
+    child.on('exit', exited);
+    child.on('error', (error) => {
+      console.error(`rebroid: could not run ${name}: ${error.message}`);
+      exited(1, null);
+    });
   });
 };
 
 const healthy = (role) => spawnSync(app, ['health', role], { stdio: 'ignore' }).status === 0;
 
+const interrupted = () => stopping || restarting;
+
 // Waits as long as it takes: the image's health check reports a slow start,
 // and an exit of the role being waited for stops the container.
 const waitHealthy = async (role) => {
-  while (!stopping && !healthy(role)) await sleep(1000);
+  while (!interrupted() && !healthy(role)) await sleep(1000);
 };
 
-process.on('SIGTERM', () => stop('SIGTERM'));
-process.on('SIGINT', () => stop('SIGTERM'));
+const startSequence = async () => {
+  if (existsSync(restoreMarker) || existsSync(restoreJournal)) {
+    console.error('rebroid: applying the scheduled restore before starting.');
+    const code = await run('restore', ['restore', '--pending'], { role: false });
+    if (code !== 0)
+      console.error('rebroid: the restore did not succeed; starting on the previous state.');
+  }
+  for (const role of ['orchestrator', 'web', 'edge']) {
+    if (interrupted()) return;
+    void run(role, [role], { role: true });
+    await waitHealthy(role);
+  }
+};
 
-start('orchestrator');
-await waitHealthy('orchestrator');
-if (!stopping) start('web');
-await waitHealthy('web');
-if (!stopping) start('edge');
+let sequence = startSequence();
+
+const restart = async () => {
+  if (stopping || restarting) return;
+  restarting = true;
+  console.error('rebroid: restart requested; stopping every role.');
+  for (const child of children.values()) child.kill('SIGTERM');
+  await allExited();
+  await sequence;
+  restarting = false;
+  if (!stopping) sequence = startSequence();
+};
+
+process.on('SIGTERM', () => void stop('SIGTERM'));
+process.on('SIGINT', () => void stop('SIGTERM'));
+process.on('SIGUSR2', () => void restart());

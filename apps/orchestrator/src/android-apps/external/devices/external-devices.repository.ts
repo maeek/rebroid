@@ -43,6 +43,14 @@ export class ExternalDevicesRepository {
     });
   }
 
+  /** Every external device by ID and name. */
+  listInventory() {
+    return this.devices.find({
+      select: { id: true, name: true },
+      order: { createdAt: 'ASC' },
+    });
+  }
+
   /** Devices that a connection attempt currently holds. */
   findActive() {
     return this.devices.find({ where: { attemptId: Not(IsNull()) } });

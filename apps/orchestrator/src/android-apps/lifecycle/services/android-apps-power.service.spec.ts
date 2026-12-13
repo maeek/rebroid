@@ -1,3 +1,4 @@
+import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { Logger } from '@nestjs/common';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
 import { AndroidAppsRemovalCleanupService } from './android-apps-removal-cleanup.service';
@@ -188,6 +189,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         power,
         {} as never,
         new AndroidAppsRuntimeOperationGate(queries as never, docker as never),
+        new InstanceAdmissionService(),
       );
 
       await commands.start(app.id);

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { MultipartUploadRequest } from '../../../common/http-upload';
 import { ApplicationRuntimeFilesQueryDto } from '../dto/application-runtime-files-query.dto';
 import { AndroidAppsRuntimeDeviceService } from './android-apps-runtime-device.service';
@@ -6,6 +6,10 @@ import { AndroidAppsRuntimeDiagnosticsService } from './android-apps-runtime-dia
 import { RuntimeDataFilesService } from './runtime-data-files.service';
 import { RuntimeDownloadFilesService } from './runtime-download-files.service';
 import type { RuntimeFileScope } from '../utils/runtime-file-path';
+import {
+  INSTANCE_ADMISSION,
+  type InstanceAdmissionPort,
+} from '../../../instance-admission/contracts/instance-admission.port';
 
 @Injectable()
 export class AndroidAppsRuntimeAccessService {
@@ -14,6 +18,8 @@ export class AndroidAppsRuntimeAccessService {
     private readonly downloadFiles: RuntimeDownloadFilesService,
     private readonly device: AndroidAppsRuntimeDeviceService,
     private readonly diagnostics: AndroidAppsRuntimeDiagnosticsService,
+    @Inject(INSTANCE_ADMISSION)
+    private readonly admission: InstanceAdmissionPort,
   ) {}
 
   containerLogs(id: string, tail = 300) {
@@ -39,12 +45,8 @@ export class AndroidAppsRuntimeAccessService {
     overwrite = false,
     scope?: RuntimeFileScope,
   ) {
-    return this.dataFiles.uploadFile(
-      id,
-      request,
-      requestedPath,
-      overwrite,
-      scope,
+    return this.admission.admit('upload', () =>
+      this.dataFiles.uploadFile(id, request, requestedPath, overwrite, scope),
     );
   }
 
@@ -82,7 +84,9 @@ export class AndroidAppsRuntimeAccessService {
     request: MultipartUploadRequest,
     query: ApplicationRuntimeFilesQueryDto = {},
   ) {
-    return this.downloadFiles.uploadDownloadFile(id, request, query);
+    return this.admission.admit('upload', () =>
+      this.downloadFiles.uploadDownloadFile(id, request, query),
+    );
   }
 
   downloadFile(

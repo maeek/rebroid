@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { CloneAndroidApplicationDto } from '../../common/dto/clone-android-application.dto';
 import { CreateAndroidApplicationDto } from '../../common/dto/create-android-application.dto';
 import { RemoveAndroidApplicationDto } from '../../common/dto/remove-android-application.dto';
@@ -13,6 +13,11 @@ import { AndroidAppsConfigurationService } from './android-apps-configuration.se
 import { AndroidAppsPowerService } from './android-apps-power.service';
 import { AndroidAppsRemovalService } from './android-apps-removal.service';
 import { errorBody } from '../../../common/errors/error-body';
+import {
+  INSTANCE_ADMISSION,
+  type AdmissionWork,
+  type InstanceAdmissionPort,
+} from '../../../instance-admission/contracts/instance-admission.port';
 
 @Injectable()
 export class AndroidAppsLifecycleService {
@@ -23,6 +28,8 @@ export class AndroidAppsLifecycleService {
     private readonly power: AndroidAppsPowerService,
     private readonly removal: AndroidAppsRemovalService,
     private readonly runtimeOperations: AndroidAppsRuntimeOperationGate,
+    @Inject(INSTANCE_ADMISSION)
+    private readonly admission: InstanceAdmissionPort,
   ) {}
 
   defaultImagePlayServices() {
@@ -34,7 +41,9 @@ export class AndroidAppsLifecycleService {
     maxOpenApps?: number,
     imageAccess?: ApplicationImageAccess,
   ) {
-    return this.configuration.create(dto, maxOpenApps, imageAccess);
+    return this.admission.admit('device_change', () =>
+      this.configuration.create(dto, maxOpenApps, imageAccess),
+    );
   }
 
   clone(
@@ -43,7 +52,9 @@ export class AndroidAppsLifecycleService {
     maxOpenApps?: number,
     imageAccess?: ApplicationImageAccess,
   ) {
-    return this.configuration.clone(id, dto, maxOpenApps, imageAccess);
+    return this.admission.admit('device_change', () =>
+      this.configuration.clone(id, dto, maxOpenApps, imageAccess),
+    );
   }
 
   update(
@@ -51,19 +62,19 @@ export class AndroidAppsLifecycleService {
     dto: UpdateAndroidApplicationDto,
     imageAccess?: ApplicationImageAccess,
   ) {
-    return this.runCommand(id, () =>
+    return this.admitCommand('device_change', id, () =>
       this.configuration.update(id, dto, imageAccess),
     );
   }
 
   switchProfile(id: string, dto: SwitchApplicationProfileDto) {
-    return this.runRuntimeCommand(id, () =>
+    return this.admitRuntimeCommand('device_change', id, () =>
       this.configuration.switchProfile(id, dto),
     );
   }
 
   deleteSavedProfile(id: string, profileName: string) {
-    return this.runCommand(id, () =>
+    return this.admitCommand('device_change', id, () =>
       this.configuration.deleteSavedProfile(id, profileName),
     );
   }
@@ -73,13 +84,13 @@ export class AndroidAppsLifecycleService {
     dto: StartAndroidApplicationDto = {},
     maxOpenApps?: number,
   ) {
-    return this.runRuntimeCommand(id, () =>
+    return this.admitRuntimeCommand('device_start', id, () =>
       this.power.start(id, dto, maxOpenApps),
     );
   }
 
   recreate(id: string, maxOpenApps?: number) {
-    return this.runRuntimeCommand(id, () =>
+    return this.admitRuntimeCommand('device_start', id, () =>
       this.power.recreate(id, maxOpenApps),
     );
   }
@@ -102,11 +113,34 @@ export class AndroidAppsLifecycleService {
   }
 
   updateApk(id: string, dto: UpdateAndroidApplicationApkDto) {
-    return this.runCommand(id, () => this.configuration.updateApk(id, dto));
+    return this.admitCommand('device_change', id, () =>
+      this.configuration.updateApk(id, dto),
+    );
   }
 
   remove(id: string, query: RemoveAndroidApplicationDto) {
-    return this.runRuntimeCommand(id, () => this.removal.request(id, query));
+    return this.admitRuntimeCommand('device_change', id, () =>
+      this.removal.request(id, query),
+    );
+  }
+
+  /** New work waits for admission; Stop never does, so a restore can stop devices. */
+  private admitCommand<T>(
+    work: AdmissionWork,
+    id: string,
+    operation: () => Promise<T>,
+  ) {
+    return this.admission.admit(work, () => this.runCommand(id, operation));
+  }
+
+  private admitRuntimeCommand<T>(
+    work: AdmissionWork,
+    id: string,
+    operation: () => Promise<T>,
+  ) {
+    return this.admission.admit(work, () =>
+      this.runRuntimeCommand(id, operation),
+    );
   }
 
   private runRuntimeCommand<T>(id: string, operation: () => Promise<T>) {

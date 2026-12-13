@@ -31,11 +31,11 @@ browser ──HTTPS──▶ edge (nginx)
 
 ### Images and services
 
-Three images are published: `app`, `display-sidecar` and `ocr-sidecar`. The `app` image runs the `rebroid` service: [`supervisor.mjs`](deploy/app/supervisor.mjs) starts the orchestrator as root, then web as the unprivileged `rebroid` user and nginx, whose request workers run as that user, each once the previous one is healthy, and stops the container when any of them exits. They talk over loopback, where web and the orchestrator listen; other containers reach web only through nginx's internal listener on port 3102, which forwards viewer authorization. Web keeps its data in `/app/web-data`; the orchestrator's state stays root-only. The same image runs `firewall-agent` with `rebroid-app firewall-agent`. `external-adb` runs the `display-sidecar` image. The orchestrator builds the `gapps-patcher` worker image from source on first use.
+Three images are published: `app`, `display-sidecar` and `ocr-sidecar`. The `app` image runs the `rebroid` service: [`supervisor.mjs`](deploy/app/supervisor.mjs) starts the orchestrator as root, then web as the unprivileged `rebroid` user and nginx, whose request workers run as that user, each once the previous one is healthy, and stops the container when any of them exits. Before starting them it applies a restore scheduled from the console with `rebroid-app restore --pending`, and `SIGUSR2` restarts all three in place; `pnpm test:supervisor` covers both. They talk over loopback, where web and the orchestrator listen; other containers reach web only through nginx's internal listener on port 3102, which forwards viewer authorization. Web keeps its data in `/app/web-data`; the orchestrator's state stays root-only. The same image runs `firewall-agent` with `rebroid-app firewall-agent`. `external-adb` runs the `display-sidecar` image. The orchestrator builds the `gapps-patcher` worker image from source on first use.
 
 Keep a service separate only when it needs different privileges or networks: the firewall agent needs the host network, devices can reach `display-sidecar`, and `external-adb` reaches the LAN and USB. `firewall-agent`, `external-adb` and `ocr-sidecar` are optional. Each is connected by one environment variable on the `rebroid` service and has no built-in default, so a deployment without the service reports its feature as unsupported. Nothing else may depend on an optional service at start-up; `pnpm test:compose` removes all three and checks that the stack still resolves. Operator settings need no Compose lines: every service reads the optional `deploy/.env` through `env_file`, so `compose.yaml` sets only wiring the defaults cannot cover. The test stack reads that file too.
 
-Services authenticate to each other with a shared secret that the orchestrator generates in the `shared-secrets` volume. Browsers talk only to the edge: ordinary requests go through `web`, while viewer media, workflow event streams and terminals are routed directly to the owning service after `web` authorizes them.
+Services authenticate to each other with a shared secret that the orchestrator generates in the `shared-secrets` volume. Browsers talk only to the edge: ordinary requests go through `web`, while viewer media, workflow event streams, terminals and backup file transfers (`/backups/transfer/`) are routed directly to the owning service after `web` authorizes them.
 
 ### Shared code
 
@@ -99,7 +99,22 @@ docker compose -f deploy/compose.yaml -f deploy/compose.test.yaml up -d --build
 
 Do not run it on the same host as an active production stack: both manage the same host firewall rules and resource prefix.
 
-**Database changes.** While Rebroid is in pre-release, edit the initial SQLite schema in the owning service instead of adding migrations. Reset local state with `pnpm reset:orchestrator-state` or `pnpm reset:all-state` (dry run first, then add `-- --execute`). See [Stored state](docs/operations.md#stored-state).
+### Database changes
+
+Every schema change in either app needs a migration. Never edit a migration that has shipped, including the initial schemas.
+
+- **Orchestrator:** add a TypeORM migration class to `apps/orchestrator/src/database/migrations/`, named `<timestamp>-<slug>.ts` with a timestamp after the last one, and append it to `orchestratorMigrations` in `index.ts`. Backups record the applied migration names, so a restore can check them.
+- **Web:** add a step to the ordered runner in `apps/web/src/server/persistence/migrations/`. The runner tracks the schema version in the database's `user_version`.
+
+Each release commits one database fixture per app, generated with that release's schema and representative rows, under `apps/orchestrator/test/fixtures/releases/<version>/` and `apps/web/test/fixtures/releases/<version>/`. The tests migrate every committed fixture to the current schema, so a change that breaks them would also break restoring an older backup. When tagging a release, copy the latest generator of each app into a folder named for the new version, list that release's migrations and update the rows for its schema, then run it and commit the generator and the database:
+
+```bash
+pnpm --filter rebroid-orchestrator fixture:generate test/fixtures/releases/<version>/generate-orchestrator-fixture.ts
+```
+
+The web generator's header gives its command. `.gitattributes` keeps `*.sqlite` binary.
+
+To start again with empty local state, use `pnpm reset:orchestrator-state` or `pnpm reset:all-state` (dry run first, then add `-- --execute`). See [Stored state](docs/operations.md#stored-state).
 
 ## Checks
 
@@ -115,7 +130,7 @@ pnpm check
 
 `pnpm check` runs formatting, lint, type checks, tests, API contract drift, dependency boundaries, package rules, dead code detection and production builds. `pnpm check:static` runs everything except the tests and builds. CI runs the same steps as parallel jobs: the static checks, the web tests, the other workspace tests and the builds, with a `check` job that passes only when all of them do.
 
-`pnpm test:backend-services` runs the OCR tests, Compose wiring checks and the Google Play worker fixture; CI runs it as a separate job. It needs the [OCR test dependencies](apps/ocr-sidecar/README.md#development) and a Compose version that supports `volume.subpath` and `!override`. `CONTAINER_ENGINE` selects the engine binary for these and the reset scripts, and `OCR_TEST_PYTHON` the Python interpreter.
+`pnpm test:backend-services` runs the OCR tests, Compose wiring checks, the Google Play worker fixture and the volume archive helper check (`pnpm test:volume-archive-helper`, which runs the orchestrator's backup and restore helper commands against throwaway volumes); CI runs it as a separate job. It needs the [OCR test dependencies](apps/ocr-sidecar/README.md#development) and a Compose version that supports `volume.subpath` and `!override`. `CONTAINER_ENGINE` selects the engine binary for these and the reset scripts, and `OCR_TEST_PYTHON` the Python interpreter.
 
 The web end-to-end suite runs Playwright against a production server on port 3001. The skeleton contract route it tests is compiled only into builds made with `ENABLE_SKELETON_CONTRACT_ROUTE=1`, so build that way first, and do not reuse the build for a release:
 
@@ -155,7 +170,7 @@ Dependabot does not track scrcpy. The [scrcpy update workflow](.github/workflows
 
 ## Releases
 
-Tag the commit and push the tag:
+Commit the release's [database fixtures](#database-changes) first, then tag the commit and push the tag:
 
 ```bash
 git tag -a v0.1.0 -m 'Rebroid v0.1.0'

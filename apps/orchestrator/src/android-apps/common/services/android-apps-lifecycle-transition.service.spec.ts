@@ -1,3 +1,4 @@
+import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { ConflictException } from '@nestjs/common';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
 import { InitializeSqliteSchema1800000009000 } from '../../../database/migrations/1800000009000-initialize-sqlite-schema';
@@ -98,6 +99,79 @@ describe('committed application changes', () => {
     await finished;
     expect(worker).toHaveBeenCalledTimes(1);
     expect(appendLifecycle).toHaveBeenCalledTimes(2);
+  });
+
+  it('holds a backup reservation that refuses Start, Stop, changes and Remove until it is released', async () => {
+    const reservation = await transitions.reserveBackup(app.id);
+    expect(reservation).toMatchObject({
+      applicationId: app.id,
+      kind: AndroidAppLifecycleJobKind.Backup,
+    });
+    const starting = {
+      status: AndroidApplicationStatus.Provisioning,
+      lifecycleStage: AndroidApplicationLifecycleStage.ContainerStarting,
+    };
+    await expect(
+      transitions.beginJob(
+        app.id,
+        AndroidAppLifecycleJobKind.Start,
+        starting,
+        undefined,
+        true,
+      ),
+    ).rejects.toThrow('backed up');
+    await expect(
+      transitions.beginJob(app.id, AndroidAppLifecycleJobKind.Remove, {
+        status: AndroidApplicationStatus.Removing,
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      transitions.cancelActiveJob(app.id, {
+        status: AndroidApplicationStatus.Stopped,
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      transitions.updateConfiguration(app.id, () => ({ name: 'Renamed' })),
+    ).rejects.toBeInstanceOf(ConflictException);
+    await expect(transitions.assertNoRecreation(app.id)).rejects.toThrow(
+      'backed up',
+    );
+
+    await transitions.discardJob(reservation);
+    await expect(
+      transitions.beginJob(
+        app.id,
+        AndroidAppLifecycleJobKind.Start,
+        starting,
+        undefined,
+        true,
+      ),
+    ).resolves.toMatchObject({ kind: AndroidAppLifecycleJobKind.Start });
+  });
+
+  it('reserves only a stopped app without other lifecycle work for a backup', async () => {
+    const rows = database.getRepository(AndroidApplication);
+    await rows.update(app.id, {
+      lifecycleStage: AndroidApplicationLifecycleStage.Stopping,
+    });
+    await expect(transitions.reserveBackup(app.id)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    await rows.update(app.id, {
+      status: AndroidApplicationStatus.Running,
+      lifecycleStage: AndroidApplicationLifecycleStage.Ready,
+    });
+    await expect(transitions.reserveBackup(app.id)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    await rows.update(app.id, {
+      status: AndroidApplicationStatus.Stopped,
+      lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
+    });
+    await transitions.reserveBackup(app.id);
+    await expect(transitions.reserveBackup(app.id)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('preserves a newer viewer observation and refuses to reinsert a deleted app', async () => {
@@ -284,6 +358,7 @@ describe('committed application changes', () => {
       power,
       {} as never,
       new AndroidAppsRuntimeOperationGate(queries, docker as never),
+      new InstanceAdmissionService(),
     );
     const sweep = new InactivityService(queries, lifecycle);
 

@@ -78,6 +78,34 @@ describe('AndroidAppsLifecycleRecoveryService', () => {
     );
   });
 
+  it('discards a backup reservation left by a restart and leaves the stopped app alone', async () => {
+    const app = {
+      id: 'app-1',
+      status: AndroidApplicationStatus.Stopped,
+      lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
+    };
+    const job = {
+      id: 'job-1',
+      applicationId: 'app-1',
+      kind: AndroidAppLifecycleJobKind.Backup,
+      status: AndroidAppLifecycleJobStatus.Running,
+      payloadJson: null,
+      lastError: null,
+    };
+    const { backgroundJobs, service, transitions } = createService(
+      [app],
+      [job],
+    );
+
+    await service.recover();
+
+    expect(transitions.discardJob).toHaveBeenCalledWith(job);
+    expect(transitions.requeueInterruptedJob).not.toHaveBeenCalled();
+    expect(transitions.completeJob).not.toHaveBeenCalled();
+    expect(transitions.markState).not.toHaveBeenCalled();
+    expect(backgroundJobs.schedule).not.toHaveBeenCalled();
+  });
+
   it('marks orphaned background state as an error instead of guessing work', async () => {
     const app = {
       id: 'app-1',

@@ -10,6 +10,7 @@ import { AndroidApplication } from './android-apps/android-application.entity';
 import { AutomationRunEventsRepository } from './automations/persistence/automation-run-events.repository';
 import { AutomationRunsRepository } from './automations/persistence/automation-runs.repository';
 import { InitializeSqliteSchema1800000009000 } from './database/migrations/1800000009000-initialize-sqlite-schema';
+import { knownOrchestratorMigrationNames } from './database/migrations';
 import {
   configureFastifyPlatform,
   createFastifyAdapter,
@@ -17,10 +18,12 @@ import {
 import type { ScheduledTaskDto } from './scheduled-tasks/dto/scheduled-task.dto';
 
 const envKeys = [
+  'BACKUPS_DIR',
   'DATABASE_PATH',
   'DISPLAY_SIDECAR_AUTO_START',
   'FIREWALL_POLICY_BOOTSTRAP',
   'ORCHESTRATOR_SHARED_SECRET',
+  'REBROID_SUPERVISOR_PID',
   'RUNTIME_LOGS_DIR',
   'SETTINGS_PATH',
   'UPLOADS_DIR',
@@ -39,12 +42,14 @@ describe('AppModule', () => {
     );
     temporaryDirectory = await mkdtemp(join(tmpdir(), 'rebroid-app-'));
     process.env.DATABASE_PATH = join(temporaryDirectory, 'orchestrator.sqlite');
+    process.env.BACKUPS_DIR = join(temporaryDirectory, 'backups');
     process.env.SETTINGS_PATH = join(temporaryDirectory, 'settings.json');
     process.env.UPLOADS_DIR = join(temporaryDirectory, 'uploads');
     process.env.RUNTIME_LOGS_DIR = join(temporaryDirectory, 'logs');
     process.env.ORCHESTRATOR_SHARED_SECRET = 'test-secret';
     process.env.DISPLAY_SIDECAR_AUTO_START = 'false';
     process.env.FIREWALL_POLICY_BOOTSTRAP = 'false';
+    delete process.env.REBROID_SUPERVISOR_PID;
   });
 
   afterEach(async () => {
@@ -103,6 +108,174 @@ describe('AppModule', () => {
     } finally {
       await reopened.destroy();
     }
+  });
+
+  it('serves the backup API behind the shared secret', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication<NestFastifyApplication>(
+      createFastifyAdapter(),
+    );
+    await configureFastifyPlatform(app);
+    await app.init();
+    const headers = { 'x-orchestrator-secret': 'test-secret' };
+    const requestedBy = { userId: 'admin', label: 'Admin' };
+
+    expect(
+      (await app.inject({ method: 'GET', url: '/api/v1/backups/files' }))
+        .statusCode,
+    ).toBe(401);
+    const files = await app.inject({
+      method: 'GET',
+      headers,
+      url: '/api/v1/backups/files',
+    });
+    expect(files.statusCode).toBe(200);
+    expect(files.json()).toEqual([]);
+
+    const estimate = await app.inject({
+      method: 'POST',
+      headers,
+      url: '/api/v1/backups/estimate',
+      payload: { includeApks: false },
+    });
+    expect(estimate.statusCode).toBe(200);
+    expect(estimate.json()).toMatchObject({ devices: [], fits: true });
+
+    const unknownOption = await app.inject({
+      method: 'POST',
+      headers,
+      url: '/api/v1/backups/jobs',
+      payload: {
+        options: { encryptEverything: true },
+        passphrase: 'correct horse battery',
+        requestedBy,
+      },
+    });
+    expect(unknownOption.statusCode).toBe(400);
+
+    const created = await app.inject({
+      method: 'POST',
+      headers,
+      url: '/api/v1/backups/jobs',
+      payload: {
+        options: { includeApks: false },
+        passphrase: 'correct horse battery',
+        requestedBy,
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    const job = created.json<{ id: string }>();
+    expect(created.json()).toMatchObject({
+      status: 'queued',
+      phase: 'awaiting_web_snapshot',
+      options: { includeApks: false, includeDeviceData: false },
+      ownerLabel: 'Admin',
+    });
+    const busy = await app.inject({
+      method: 'POST',
+      headers,
+      url: '/api/v1/backups/jobs',
+      payload: { passphrase: 'correct horse battery', requestedBy },
+    });
+    expect(busy.statusCode).toBe(409);
+    expect(busy.json()).toMatchObject({ code: 'backup_in_progress' });
+
+    const cancelled = await app.inject({
+      method: 'POST',
+      headers,
+      url: `/api/v1/backups/jobs/${job.id}/cancel`,
+    });
+    expect(cancelled.statusCode).toBe(200);
+    expect(cancelled.json()).toMatchObject({ status: 'cancelled' });
+    const listed = await app.inject({
+      method: 'GET',
+      headers,
+      url: '/api/v1/backups/jobs',
+    });
+    expect(listed.json()).toEqual([
+      expect.objectContaining({ id: job.id, status: 'cancelled' }),
+    ]);
+    expect(
+      (
+        await app.inject({
+          method: 'DELETE',
+          headers,
+          url: '/api/v1/backups/files/rebroid-backup-20261213T100000Z.zip',
+        })
+      ).statusCode,
+    ).toBe(404);
+  });
+
+  it('serves the restore API behind the shared secret', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication<NestFastifyApplication>(
+      createFastifyAdapter(),
+    );
+    await configureFastifyPlatform(app);
+    await app.init();
+    const headers = { 'x-orchestrator-secret': 'test-secret' };
+
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: '/api/v1/backups/restore/status',
+        })
+      ).statusCode,
+    ).toBe(401);
+    const status = await app.inject({
+      method: 'GET',
+      headers,
+      url: '/api/v1/backups/restore/status',
+    });
+    expect(status.json()).toEqual({ state: 'idle' });
+    const eligibility = await app.inject({
+      method: 'GET',
+      headers,
+      url: '/api/v1/backups/restore/setup-eligibility',
+    });
+    expect(eligibility.json()).toEqual({ empty: true, reasons: [] });
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          headers,
+          url: '/api/v1/backups/restore/result',
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          headers,
+          url: '/api/v1/backups/restore/preflights',
+          payload: {
+            fileName: 'rebroid-backup-20261213T100000Z.zip',
+            passphrase: 'correct horse battery',
+          },
+        })
+      ).statusCode,
+    ).toBe(404);
+    const restore = await app.inject({
+      method: 'POST',
+      headers,
+      url: '/api/v1/backups/restore',
+      payload: {
+        preflightId: randomUUID(),
+        keepCurrentDeviceData: true,
+        entryPoint: 'console',
+        requestedBy: { userId: 'admin', label: 'Admin' },
+      },
+    });
+    expect(restore.statusCode).toBe(409);
+    expect(restore.json()).toMatchObject({
+      code: 'restore_requires_supervisor',
+    });
   });
 
   it('stays healthy while a missing keyring blocks webhook secret operations', async () => {
@@ -261,6 +434,12 @@ describe('AppModule', () => {
       payload: { retentionDays: 14 },
     });
     const database = app.get(DataSource);
+    const applied = (await database.query(
+      'SELECT name FROM migrations ORDER BY id',
+    )) as Array<{ name: string }>;
+    expect(applied.map(({ name }) => name)).toEqual(
+      knownOrchestratorMigrationNames(),
+    );
     await database.query(
       `INSERT INTO automation_runs
          (id, automationId, ownerUserId, targetDeviceId, trigger, status, completedAt)

@@ -1,4 +1,5 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { readdirSync } from 'node:fs'
+import { copyFile, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Database from 'better-sqlite3'
@@ -8,6 +9,7 @@ import { completeTestAdministratorSetup } from '@/server/auth/test-administrator
 import { userService } from '@/server/auth/user'
 import { getWebSettings, saveWebSettings } from '@/server/web-settings/store'
 import { serializeSortParam } from '@/shared/model/search-params'
+import { listPersonalApiTokens } from './api-tokens-repository'
 import {
   appendAuditEvent,
   exportAuditEvents,
@@ -19,17 +21,48 @@ import {
 import { consumePersistentRateLimit, getAuthEpoch } from './auth-security-repository'
 import { getDatabase, resetDatabaseForTests } from './database'
 import { getMfaSetup, saveMfaSetup } from './mfa-setup-repository'
+import { migrateWebDatabase } from './migrations/web-migrations'
 import {
   dismissRecentApplication,
   listDismissedRecentApplicationIds,
   listRecentApplications,
   rememberRecentApplication
 } from './recent-applications-repository'
-import { readGroupById } from './users-repository'
+import { webSchemaVersion } from './schema'
+import { readGroupById, readUsersFileFromDatabase } from './users-repository'
+import { listShortcuts } from './workflow-shortcuts-repository'
 
 vi.mock('@/server/users/revoke-viewer-sessions', () => ({
   revokeViewerSessionsForUsers: vi.fn().mockResolvedValue(undefined)
 }))
+
+const releaseFixtureDirectory = join(__dirname, '../../../test/fixtures/releases')
+const releaseFixtures = readdirSync(releaseFixtureDirectory, { withFileTypes: true })
+  .filter(entry => entry.isDirectory())
+  .map(entry => entry.name)
+
+// Tables, columns and indexes, so a migrated database can be compared with a freshly created one.
+const schemaShape = (db: Database.Database) =>
+  db
+    .prepare<[], { type: string; name: string; tbl_name: string; sql: string | null }>(
+      "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name"
+    )
+    .all()
+    .map(({ type, name, tbl_name: table, sql }) =>
+      type === 'table'
+        ? { type, name, columns: db.prepare('SELECT * FROM pragma_table_xinfo(?) ORDER BY cid').all(name) }
+        : { type, name, table, sql: sql?.replace(/\s+/g, ' ') ?? null }
+    )
+
+const freshSchemaShape = () => {
+  const fresh = new Database(':memory:')
+  try {
+    migrateWebDatabase(fresh)
+    return schemaShape(fresh)
+  } finally {
+    fresh.close()
+  }
+}
 
 describe('fresh web database', () => {
   let tempDirectory: string
@@ -68,13 +101,57 @@ describe('fresh web database', () => {
     ])
   })
 
-  it('refuses an incompatible schema instead of upgrading it', () => {
+  it('refuses a schema it has no upgrade path for', () => {
     const path = process.env.WEB_DATABASE_PATH as string
     const legacy = new Database(path)
     legacy.exec('CREATE TABLE legacy_state (value TEXT); PRAGMA user_version = 2;')
     legacy.close()
 
     expect(() => getDatabase()).toThrow('pnpm reset:all-state -- --execute')
+  })
+
+  it('refuses an unversioned database that already has tables', () => {
+    const legacy = new Database(process.env.WEB_DATABASE_PATH)
+    legacy.exec('CREATE TABLE legacy_state (value TEXT)')
+    legacy.close()
+
+    expect(() => getDatabase()).toThrow('Unsupported web database schema version 0')
+  })
+
+  it('refuses a database from a newer release and leaves it unchanged', () => {
+    const newer = new Database(process.env.WEB_DATABASE_PATH)
+    newer.exec(`CREATE TABLE future_state (value TEXT); PRAGMA user_version = ${webSchemaVersion + 1};`)
+    newer.close()
+
+    expect(() => getDatabase()).toThrow(
+      `The web database has schema version ${webSchemaVersion + 1}, from a newer Rebroid release. ` +
+        `This release supports schema version ${webSchemaVersion}. Update Rebroid to use this database.`
+    )
+    const reopened = new Database(process.env.WEB_DATABASE_PATH)
+    expect(reopened.pragma('user_version', { simple: true })).toBe(webSchemaVersion + 1)
+    reopened.close()
+  })
+
+  it('keeps a fixture database for the first release that ships backups', () => {
+    expect(releaseFixtures).toContain('v0.8.0')
+  })
+
+  it.each(releaseFixtures)('migrates the %s release database to the current schema', async release => {
+    await copyFile(join(releaseFixtureDirectory, release, 'web.sqlite'), process.env.WEB_DATABASE_PATH!)
+    const db = getDatabase()
+    expect(db.pragma('user_version', { simple: true })).toBe(webSchemaVersion)
+    expect(schemaShape(db)).toEqual(freshSchemaShape())
+
+    const directory = readUsersFileFromDatabase()!
+    expect(directory.groups.length).toBeGreaterThan(0)
+    expect(directory.users.some(user => user.mfaSecretEncrypted)).toBe(true)
+    for (const user of directory.users) {
+      listShortcuts(user.id, 'all')
+      listPersonalApiTokens(user.id)
+      listRecentApplications(user.id)
+    }
+    expect(listAuditEvents().total).toBeGreaterThan(0)
+    await expect(getWebSettings()).resolves.toBeDefined()
   })
 
   it('rolls back an interrupted schema creation and can retry', () => {

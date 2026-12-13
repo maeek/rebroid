@@ -3,11 +3,19 @@ import 'server-only'
 
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
-const encryptionKey = () => {
+const invalidKeyMessage = 'MFA_ENCRYPTION_KEY must be configured with at least 32 random characters.'
+
+/** The configured MFA encryption key, or null when none is set. Throws when it is set but too short to use. */
+export const configuredMfaEncryptionKey = () => {
   const configured = process.env.MFA_ENCRYPTION_KEY
-  if (!configured || configured.length < 32) {
-    throw new Error('MFA_ENCRYPTION_KEY must be configured with at least 32 random characters.')
-  }
+  if (!configured) return null
+  if (configured.length < 32) throw new Error(invalidKeyMessage)
+  return configured
+}
+
+const encryptionKey = () => {
+  const configured = configuredMfaEncryptionKey()
+  if (!configured) throw new Error(invalidKeyMessage)
   return createHash('sha256').update(configured).digest()
 }
 

@@ -111,6 +111,14 @@ How Rebroid calls `ocr-sidecar`. `OCR_LANGUAGE` and `OCR_MAX_IMAGE_DIMENSION` ar
 | `OCR_MIN_CONFIDENCE`      | `0.4`   | `0` to `1`        | **UI.** Text recognized with lower confidence is ignored.        |
 | `OCR_MAX_IMAGE_DIMENSION` | `1600`  | `320` to `4096`   | **UI.** Screenshots are scaled down to this many pixels at most. |
 
+### Backups
+
+| Variable                | Default                                | Values                | Description                                                                                                                                                                                    |
+| ----------------------- | -------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BACKUPS_DIR`           | `/app/backups`                         | Path in the container | Where backups are written and restored from. Compose mounts the `backups` volume here. To use another disk, mount a host directory at this path instead. See [Backups](operations.md#backups). |
+| `EXTERNAL_ADB_KEYS_DIR` | `/app/external-adb-keys`, if it exists | Path in the container | The broker's ADB key, which backups can include and a restore puts back. Compose mounts the `external-adb-keys` volume here. Without it, the key can't be backed up.                           |
+| `BACKUP_HELPER_IMAGE`   | the image of the `rebroid` container   | Image reference       | Image of the short-lived container that copies device data into and out of backups.                                                                                                            |
+
 ### Optional services
 
 `compose.yaml` connects each [optional service](deployment.md#components) with one variable. Without it, the feature shows as unavailable.

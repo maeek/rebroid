@@ -51,6 +51,10 @@ import {
   type AndroidAppsAutomationPort,
 } from '../../android-apps/contracts/android-apps-automation.port';
 import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
+import {
+  INSTANCE_ADMISSION,
+  type InstanceAdmissionPort,
+} from '../../instance-admission/contracts/instance-admission.port';
 
 const terminalStatuses = new Set<AutomationRunStatus>([
   AutomationRunStatus.Success,
@@ -87,6 +91,8 @@ export class AutomationRunnerService
     private readonly features: FeatureFlagsService,
     private readonly commands: AutomationCommandRegistryService,
     private readonly workflows: AutomationsRepository,
+    @Inject(INSTANCE_ADMISSION)
+    private readonly admission: InstanceAdmissionPort,
     @Optional()
     @Inject(ANDROID_APPS_AUTOMATION)
     private readonly devices?: AndroidAppsAutomationPort,
@@ -178,14 +184,16 @@ export class AutomationRunnerService
         }),
       };
     }
-    return this.enqueueRunnable(
-      {
-        definition,
-        entity: automation,
-        ephemeral: false,
-      },
-      trigger,
-      options,
+    return this.admission.admit('workflow_run', () =>
+      this.enqueueRunnable(
+        {
+          definition,
+          entity: automation,
+          ephemeral: false,
+        },
+        trigger,
+        options,
+      ),
     );
   }
 
@@ -197,11 +205,13 @@ export class AutomationRunnerService
     userMessage?: { prompt: string; clientMessageId?: string },
   ) {
     this.features.assertEnabled('feature.ai');
-    return this.enqueueRunnable(
-      this.ephemeralAutomations.create(ownerUserId, definition),
-      trigger,
-      options,
-      userMessage,
+    return this.admission.admit('workflow_run', () =>
+      this.enqueueRunnable(
+        this.ephemeralAutomations.create(ownerUserId, definition),
+        trigger,
+        options,
+        userMessage,
+      ),
     );
   }
 

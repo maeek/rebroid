@@ -34,6 +34,10 @@ import { ContainerImageGappsPresetService } from './container-image-gapps-preset
 import { ContainerImageGappsSourceService } from './container-image-gapps-source.service';
 import { ContainerImageGappsWorkerService } from './container-image-gapps-worker.service';
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
+import {
+  INSTANCE_ADMISSION,
+  type InstanceAdmissionPort,
+} from '../../instance-admission/contracts/instance-admission.port';
 
 type GappsImageStartup = { entrypoint: string[]; cmd: string[] };
 type GappsStaging = {
@@ -84,6 +88,8 @@ export class ContainerImageGappsBuilderService
     private readonly metadata: DockerImageRuntimeMetadataPort,
     private readonly features: FeatureFlagsService,
     private readonly lifecycle: ContainerImageBuildLifecycleService,
+    @Inject(INSTANCE_ADMISSION)
+    private readonly admission: InstanceAdmissionPort,
   ) {}
 
   async onModuleInit() {
@@ -96,7 +102,11 @@ export class ContainerImageGappsBuilderService
     clearTimeout(this.retryTimer);
   }
 
-  async startBuild(dto: StartGappsBuildDto) {
+  startBuild(dto: StartGappsBuildDto) {
+    return this.admission.admit('upload', () => this.queueBuild(dto));
+  }
+
+  private async queueBuild(dto: StartGappsBuildDto) {
     this.features.assertEnabled('feature.image-builder');
     const resources = await this.presets.list();
     if (!resources.resources.canBuild) {

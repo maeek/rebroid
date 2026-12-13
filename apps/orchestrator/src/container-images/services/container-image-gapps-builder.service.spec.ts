@@ -1,3 +1,4 @@
+import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { Readable } from 'node:stream';
 import type { DockerImageBuildRequest } from '../../docker/contracts/docker-image-runtime.port';
 import { supportedGappsAndroidVersions } from '@rebroid/core/android/redroid-runtime';
@@ -43,6 +44,23 @@ describe('ContainerImageGappsBuilderService', () => {
       lookup.resolve(null);
       build.service.onModuleDestroy();
     }
+  });
+
+  it('refuses a new GApps build with the restore conflict once admission closes', async () => {
+    const build = createQueuedBuild('14');
+    await build.admission.close();
+
+    await expect(
+      build.service.startBuild({
+        androidVersion: '14',
+        targetImage: 'local/test:14',
+      }),
+    ).rejects.toEqual(
+      expect.objectContaining({
+        response: expect.objectContaining({ code: 'restore_in_progress' }),
+      }),
+    );
+    expect(build.jobs.createQueuedJob).not.toHaveBeenCalled();
   });
 
   it('stops an in-flight queue lookup without inspecting the worker or claiming a job', async () => {
@@ -437,6 +455,7 @@ const createQueuedBuild = (
     run: jest.fn(),
   };
   const jobService = jobs as unknown as ContainerImageBuildJobService;
+  const admission = new InstanceAdmissionService();
   const lifecycle = new ContainerImageBuildLifecycleService(
     jobService,
     workerInventory,
@@ -474,9 +493,11 @@ const createQueuedBuild = (
     metadata as never,
     { assertEnabled: jest.fn() } as never,
     lifecycle,
+    admission,
   );
 
   return {
+    admission,
     service,
     lifecycle,
     addJob,

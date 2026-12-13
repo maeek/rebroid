@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import {
   environmentBoolean,
   environmentCsv,
@@ -30,6 +30,7 @@ export const buildAppConfigSections = (
   displaySidecar: displaySidecarSection(env, resourcePrefix),
   gappsPatcher: gappsPatcherSection(env),
   ocr: ocrSection(env),
+  backups: backupsSection(env),
 });
 
 const dockerSection = (env: Environment, resourcePrefix: string) => ({
@@ -141,3 +142,44 @@ const ocrSection = (env: Environment) => ({
   minConfidence: environmentNumber(env.OCR_MIN_CONFIDENCE, 0.4),
   language: env.OCR_LANGUAGE?.trim() || 'en',
 });
+
+const imageWebRestoreCli =
+  '/opt/rebroid/web-restore/src/server/persistence/restore/cli.ts';
+
+const imageWebDataDir = '/app/web-data';
+
+const backupsSection = (env: Environment) => {
+  const externalAdbKeysDir = env.EXTERNAL_ADB_KEYS_DIR?.trim();
+  const defaultWebRestoreCli = existsSync(imageWebRestoreCli)
+    ? imageWebRestoreCli
+    : '../web/src/server/persistence/restore/cli.ts';
+  const webDataDir = existsSync(imageWebDataDir)
+    ? imageWebDataDir
+    : '../web/data';
+  return {
+    dir: resolve(env.BACKUPS_DIR?.trim() || './data/backups'),
+    // Empty: the external ADB key cannot be backed up or restored.
+    externalAdbKeysDir: externalAdbKeysDir ? resolve(externalAdbKeysDir) : '',
+    // Empty: volume helpers run the orchestrator container's own image.
+    helperImage: env.BACKUP_HELPER_IMAGE?.trim() || '',
+    webRestoreCli: resolve(env.WEB_RESTORE_CLI?.trim() || defaultWebRestoreCli),
+    // Web's files, which only the offline restore replaces. The image runs
+    // web and the orchestrator in one container, so web's defaults apply.
+    web: {
+      databasePath: resolve(
+        env.WEB_DATABASE_PATH?.trim() || join(webDataDir, 'web.sqlite'),
+      ),
+      deviceIconsDir: resolve(
+        env.WEB_DEVICE_ICONS_PATH?.trim() || join(webDataDir, 'device-icons'),
+      ),
+      mfaKeyPath: resolve(
+        env.MFA_ENCRYPTION_KEY_FILE?.trim() ||
+          join(webDataDir, 'mfa-encryption-key'),
+      ),
+    },
+    workflowKeyringPath: resolve(
+      env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE?.trim() ||
+        './data/workflow-secrets/input-keys',
+    ),
+  };
+};

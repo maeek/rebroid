@@ -1,0 +1,131 @@
+'use client'
+
+import { useRef, useState } from 'react'
+import { toast } from '@/hooks/use-toast'
+import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
+import { failureToastFields } from '@/lib/error-utils'
+import { getBff, sendBff } from '@/lib/http/bff'
+import { activeBackupJob, isActiveBackupJob } from './model/backup-presentation'
+import { uploadBackupFile } from './model/upload-backup-file'
+import type {
+  BackupFile,
+  BackupJob,
+  BackupsOverview,
+  CreateBackupInput,
+  RestoreResult
+} from '@/shared/contracts/backups'
+
+const jobPath = (id: string) => `/api/bff/backups/jobs/${encodeURIComponent(id)}`
+
+const mergeJob = (jobs: BackupJob[], next: BackupJob) =>
+  jobs.some(job => job.id === next.id) ? jobs.map(job => (job.id === next.id ? next : job)) : [next, ...jobs]
+
+export const useBackupsController = (initial: BackupsOverview) => {
+  const [files, setFiles] = useState(initial.files)
+  const [jobs, setJobs] = useState(initial.jobs)
+  const [restoreResult, setRestoreResult] = useState(initial.restoreResult)
+  const [cancelling, setCancelling] = useState(false)
+  const [dismissingRestoreResult, setDismissingRestoreResult] = useState(false)
+  const [upload, setUpload] = useState<{ fileName: string; percent: number } | null>(null)
+  const uploadAbort = useRef<AbortController | null>(null)
+  const activeJob = activeBackupJob(jobs)
+
+  const refresh = async () => {
+    const overview = await getBff<BackupsOverview>('/api/bff/backups')
+    setFiles(overview.files)
+    setJobs(overview.jobs)
+    setRestoreResult(overview.restoreResult)
+  }
+
+  // Poll the running job; once it settles, reload the list so a finished backup appears.
+  useVisibilityAwareInterval({
+    enabled: activeJob !== null,
+    intervalMs: 2000,
+    task: async signal => {
+      if (!activeJob) return
+      const next = await getBff<BackupJob>(jobPath(activeJob.id), signal)
+      if (signal.aborted) return
+      setJobs(current => mergeJob(current, next))
+      // Settling stops this poll and aborts its signal, so the follow-up reload runs on its own.
+      if (!isActiveBackupJob(next)) void refresh().catch(() => undefined)
+    }
+  })
+
+  const createBackup = async (input: CreateBackupInput) => {
+    const job = await sendBff<BackupJob>('/api/bff/backups/jobs', input)
+    setJobs(current => mergeJob(current, job))
+    toast({ title: 'Backup started', variant: 'success' })
+  }
+
+  const cancelJob = async (job: BackupJob) => {
+    if (cancelling) return
+    setCancelling(true)
+    try {
+      const next = await sendBff<BackupJob>(`${jobPath(job.id)}/cancel`, {})
+      setJobs(current => mergeJob(current, next))
+      toast({ title: 'Backup cancelled', variant: 'success' })
+    } catch (error) {
+      toast({ title: 'Could not cancel the backup', ...failureToastFields(error), variant: 'danger' })
+    } finally {
+      setCancelling(false)
+    }
+  }
+
+  const deleteFile = async (file: BackupFile) => {
+    await sendBff<unknown>(`/api/bff/backups/files/${encodeURIComponent(file.fileName)}`, {}, 'DELETE')
+    setFiles(current => current.filter(item => item.fileName !== file.fileName))
+    toast({ title: 'Backup deleted', variant: 'success' })
+  }
+
+  const uploadFile = async (file: File) => {
+    if (uploadAbort.current) return
+    const controller = new AbortController()
+    uploadAbort.current = controller
+    setUpload({ fileName: file.name, percent: 0 })
+    try {
+      const stored = await uploadBackupFile(file, {
+        signal: controller.signal,
+        onProgress: percent => setUpload({ fileName: file.name, percent })
+      })
+      setFiles(current => [stored, ...current.filter(item => item.fileName !== stored.fileName)])
+      toast({ title: 'Backup uploaded', description: stored.fileName, variant: 'success' })
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError'))
+        toast({ title: 'Could not upload the backup', ...failureToastFields(error), variant: 'danger' })
+    } finally {
+      uploadAbort.current = null
+      setUpload(null)
+    }
+  }
+
+  const cancelUpload = () => uploadAbort.current?.abort()
+
+  const dismissRestoreResult = async () => {
+    if (dismissingRestoreResult) return
+    setDismissingRestoreResult(true)
+    try {
+      setRestoreResult(await sendBff<RestoreResult | null>('/api/bff/backups/restore/result/dismiss', {}))
+    } catch (error) {
+      toast({ title: 'Could not dismiss the restore result', ...failureToastFields(error), variant: 'danger' })
+    } finally {
+      setDismissingRestoreResult(false)
+    }
+  }
+
+  return {
+    files,
+    jobs,
+    activeJob,
+    cancelling,
+    upload,
+    restoreResult: restoreResult?.dismissedAt ? null : restoreResult,
+    dismissingRestoreResult,
+    refresh,
+    dismissRestoreResult,
+    createBackup,
+    cancelJob,
+    deleteFile,
+    uploadFile,
+    cancelUpload
+  }
+}

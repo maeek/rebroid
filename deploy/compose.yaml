@@ -36,6 +36,12 @@ services:
       - orchestrator-uploads:/app/uploads
       - web-data:/app/web-data
       - shared-secrets:/app/secrets
+      # Backups, which hold secrets. To keep them on another disk, mount a
+      # host directory here instead. See docs/operations.md#backups.
+      - backups:/app/backups
+      # The broker's ADB key, for backups and restores. Unused without
+      # external-adb.
+      - external-adb-keys:/app/external-adb-keys
       # Shared with the firewall agent. Unused without it.
       - firewall-agent-secrets:/app/firewall-agent-secrets
       - firewall-agent-run:/run/rebroid-firewall
@@ -147,6 +153,7 @@ volumes:
   shared-secrets:
   web-data:
   external-adb-keys:
+  backups:
 
 networks:
   platform:

@@ -1,0 +1,281 @@
+import { randomUUID } from 'node:crypto';
+import { DataSource, type EntityManager } from 'typeorm';
+import {
+  parseSavedProfiles,
+  runtimeResourceNames,
+  selectApplicationProfile,
+} from '../../android-apps/contracts/runtime-resource-naming';
+import type { ApplicationFailureCode } from '../../android-apps/contracts/application-failure';
+import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
+import { orchestratorMigrations } from '../../database/migrations';
+
+export interface PreparedOrchestratorSummary {
+  appliedMigrations: string[];
+  devices: Array<{
+    id: string;
+    name: string;
+    ownerUserId: string | null;
+    containerImage: string;
+    volumes: Array<{ volumeName: string; profiles: string[] }>;
+    imageMissing: boolean;
+  }>;
+  externalDevices: Array<{ id: string; name: string }>;
+  interruptedRuns: number;
+}
+
+interface StagedPreparationOptions {
+  /** The resource prefix this host names Docker resources with. */
+  resourcePrefix: string;
+  imageExists: (ref: string) => boolean | Promise<boolean>;
+}
+
+interface StagedDeviceRow {
+  id: string;
+  name: string;
+  ownerUserId: string | null;
+  containerImage: string;
+  profileMode: ApplicationProfileMode;
+  profileName: string | null;
+  savedProfilesJson: string | null;
+}
+
+/**
+ * Persistent profiles grouped by the volume that serves them, under ID-based names with the
+ * current prefix. The active persistent profile counts even when it was never recorded.
+ */
+const persistentVolumes = (
+  device: StagedDeviceRow,
+  volumeFor: (profile: string) => string,
+) => {
+  const names = parseSavedProfiles(device.savedProfilesJson)
+    .filter(({ mode }) => mode === ApplicationProfileMode.Persistent)
+    .map(({ name }) => name);
+  if (device.profileMode === ApplicationProfileMode.Persistent) {
+    const active = selectApplicationProfile(device).name;
+    if (!names.includes(active)) names.unshift(active);
+  }
+  const volumes = new Map<string, string[]>();
+  for (const name of names) {
+    const volumeName = volumeFor(name);
+    volumes.set(volumeName, [...(volumes.get(volumeName) ?? []), name]);
+  }
+  return [...volumes].map(([volumeName, profiles]) => ({
+    volumeName,
+    profiles,
+  }));
+};
+
+const stoppedMessage =
+  'Application is stopped. A new container will be created on next start.';
+const imageMissingMessage =
+  'Runtime image missing on this host. Rebuild it, then start the app.';
+
+const imageMissingFailure = (image: string, occurredAt: string) => ({
+  code: 'runtime_image_missing' satisfies ApplicationFailureCode,
+  operation: 'start',
+  stage: 'stopped',
+  retryable: true,
+  technical: `Image ${image} is not on this host after a restore.`,
+  exitCode: null,
+  occurredAt,
+  cause: null,
+});
+
+/** Checks each distinct image once. */
+const missingImages = async (
+  devices: StagedDeviceRow[],
+  imageExists: StagedPreparationOptions['imageExists'],
+) => {
+  const missing = new Set<string>();
+  for (const image of new Set(devices.map((device) => device.containerImage))) {
+    if (!(await imageExists(image))) missing.add(image);
+  }
+  return missing;
+};
+
+/** Every device is stopped with no container, so the first start reconciles Docker explicitly. */
+const stopDevices = async (
+  manager: EntityManager,
+  devices: StagedDeviceRow[],
+  missing: Set<string>,
+  resourcePrefix: string,
+) => {
+  const occurredAt = new Date().toISOString();
+  for (const device of devices) {
+    const names = runtimeResourceNames({ id: device.id }, resourcePrefix);
+    const imageMissing = missing.has(device.containerImage);
+    await manager.query(
+      `UPDATE android_devices
+       SET status = 'stopped', lifecycleStage = 'stopped', containerId = NULL,
+           appliedRendering = NULL, recreateContainerOnNextStart = 0,
+           statusMessage = ?, failure = ?,
+           containerName = ?, networkName = ?, volumeName = ?
+       WHERE id = ?`,
+      [
+        imageMissing ? imageMissingMessage : stoppedMessage,
+        imageMissing
+          ? JSON.stringify(
+              imageMissingFailure(device.containerImage, occurredAt),
+            )
+          : null,
+        names.containerName,
+        names.networkName,
+        names.volumeFor(selectApplicationProfile(device).name),
+        device.id,
+      ],
+    );
+  }
+  await manager.query('DELETE FROM android_device_lifecycle_jobs');
+};
+
+const interruptedRunMessage =
+  'Automation stopped because Rebroid was restored from a backup.';
+const now = "strftime('%Y-%m-%d %H:%M:%f', 'now')";
+
+/**
+ * Fails queued and running runs the way a restart does, appending their `run.failed` event
+ * after the last one, so run IDs and event order survive.
+ */
+const interruptActiveRuns = async (manager: EntityManager) => {
+  const runs = (await manager.query(
+    `UPDATE automation_runs
+     SET status = 'failed', error = ?, completedAt = ${now}, updatedAt = ${now},
+         lastEventSequence = lastEventSequence + 1
+     WHERE status IN ('queued', 'running')
+     RETURNING id, ownerUserId, lastEventSequence`,
+    [interruptedRunMessage],
+  )) as Array<{ id: string; ownerUserId: string; lastEventSequence: number }>;
+  for (const run of runs) {
+    await manager.query(
+      `INSERT INTO automation_run_events (id, runId, ownerUserId, sequence, type, message, dataJson)
+       VALUES (?, ?, ?, ?, 'run.failed', ?, '{}')`,
+      [
+        randomUUID(),
+        run.id,
+        run.ownerUserId,
+        run.lastEventSequence,
+        interruptedRunMessage,
+      ],
+    );
+  }
+  return runs.length;
+};
+
+const parseObject = (raw: string | null): Record<string, unknown> => {
+  try {
+    const parsed: unknown = JSON.parse(raw ?? '{}');
+    return parsed && typeof parsed === 'object'
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+};
+
+/**
+ * No attachment survives a restore: each external device is disconnected and must be verified
+ * and attached again. Its observed display and profile are kept for the device list.
+ */
+const detachExternalDevices = async (manager: EntityManager) => {
+  const devices = (await manager.query(
+    'SELECT id, name, connection FROM external_android_devices ORDER BY name, id',
+  )) as Array<{ id: string; name: string; connection: string | null }>;
+  for (const device of devices) {
+    const { displaySize, profile } = parseObject(device.connection);
+    const connection = {
+      ...(displaySize ? { displaySize } : {}),
+      ...(profile ? { profile } : {}),
+      attemptId: null,
+      attachmentId: null,
+      state: 'disconnected',
+      failure: 'verification_required',
+      observedAt: null,
+    };
+    await manager.query(
+      'UPDATE external_android_devices SET attemptId = NULL, connection = ? WHERE id = ?',
+      [JSON.stringify(connection), device.id],
+    );
+  }
+  return devices.map(({ id, name }) => ({ id, name }));
+};
+
+const interruptedBuildMessage = 'Build interrupted by a restore.';
+const buildFailedLine = `Build failed: ${interruptedBuildMessage}`;
+/** The build log keeps its tail, like the build job service. */
+const buildLogTailMaxLength = 60_000;
+
+/**
+ * Caches measured on the source host describe nothing here. Unfinished image builds ran
+ * there, so they fail the way a restart fails them; their recipes and history stay.
+ */
+const clearHostLocalState = async (manager: EntityManager) => {
+  await manager.query('DELETE FROM docker_volume_sizes');
+  await manager.query('DELETE FROM container_image_runtime_metadata');
+  await manager.query('DELETE FROM backup_jobs');
+  await manager.query(
+    `UPDATE container_image_build_jobs
+     SET status = 'failed', error = ?, finishedAt = ${now}, updatedAt = ${now},
+         logTail = substr(
+           CASE WHEN logTail = '' THEN ? ELSE logTail || char(10) || ? END,
+           -${buildLogTailMaxLength}
+         )
+     WHERE status IN ('queued', 'running')`,
+    [interruptedBuildMessage, buildFailedLine, buildFailedLine],
+  );
+};
+
+/**
+ * Brings a staged orchestrator database from a backup up to this build's schema and makes it
+ * safe to start on this host: nothing runs, nothing is reserved, and nothing refers to the
+ * source host's containers, caches or attachments.
+ */
+export const prepareStagedOrchestratorDatabase = async (
+  path: string,
+  options: StagedPreparationOptions,
+): Promise<PreparedOrchestratorSummary> => {
+  const db = await new DataSource({
+    type: 'better-sqlite3',
+    database: path,
+    fileMustExist: true,
+    migrations: orchestratorMigrations,
+  }).initialize();
+  try {
+    const applied = await db.runMigrations({ transaction: 'all' });
+    const devices = (await db.query(
+      `SELECT id, name, ownerUserId, containerImage, profileMode, profileName, savedProfilesJson
+       FROM android_devices ORDER BY name, id`,
+    )) as StagedDeviceRow[];
+    const missing = await missingImages(devices, options.imageExists);
+    const { interruptedRuns, externalDevices } = await db.transaction(
+      async (manager) => {
+        await stopDevices(manager, devices, missing, options.resourcePrefix);
+        await clearHostLocalState(manager);
+        return {
+          interruptedRuns: await interruptActiveRuns(manager),
+          externalDevices: await detachExternalDevices(manager),
+        };
+      },
+    );
+    return {
+      appliedMigrations: applied.map(({ name }) => name),
+      devices: devices.map((device) => {
+        const names = runtimeResourceNames(
+          { id: device.id },
+          options.resourcePrefix,
+        );
+        return {
+          id: device.id,
+          name: device.name,
+          ownerUserId: device.ownerUserId,
+          containerImage: device.containerImage,
+          volumes: persistentVolumes(device, names.volumeFor),
+          imageMissing: missing.has(device.containerImage),
+        };
+      }),
+      externalDevices,
+      interruptedRuns,
+    };
+  } finally {
+    await db.destroy();
+  }
+};

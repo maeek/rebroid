@@ -27,6 +27,13 @@ const verifyAccountPassword = async (username: string, password: string) => {
   return user && !user.disabled && passwordMatches ? user : null
 }
 
+/** Re-verifies a signed-in account's password before a sensitive action. */
+export const verifyUserPassword = async (userId: string, password: string) => {
+  const user = (await readUsersFile(userId)).users.find(item => item.id === userId)
+  const passwordMatches = await verifyPassword(password, user?.passwordHash ?? (await dummyPasswordHash))
+  return Boolean(user && !user.disabled && passwordMatches)
+}
+
 export const verifyPrimaryCredentials = async (username: string, password: string) => {
   const user = await verifyAccountPassword(username, password)
   if (!user) return null

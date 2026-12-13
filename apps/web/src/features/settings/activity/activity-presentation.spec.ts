@@ -13,6 +13,9 @@ describe('audit event presentation', () => {
     expect(auditActionLabel('automation.trigger.update')).toBe('Update trigger')
     expect(auditActionLabel('settings.features.update')).toBe('Update platform features')
     expect(auditActionLabel('auth.primary_credentials.success')).toBe('Verify sign-in credentials')
+    expect(auditActionLabel('backup.created')).toBe('Create backup')
+    expect(auditActionLabel('backup.downloaded')).toBe('Download backup')
+    expect(auditActionLabel('backup.restore.requested')).toBe('Request restore')
   })
 
   it('keeps unknown actions readable without hiding new vocabulary', () => {

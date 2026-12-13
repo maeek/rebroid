@@ -6,6 +6,7 @@ import { FeaturesPageLoading } from '@/features/platform/features/features-page'
 import { OcrPageLoading } from '@/features/platform/pages/ocr/page-loading'
 import { PlatformServicesPageSkeleton } from '@/features/platform/services/services-page-skeleton'
 import { servicesPreviewManifest } from '@/features/platform/services/services-preview'
+import { BackupsPageSkeleton } from '@/features/settings/backups/backups-page-skeleton'
 import { CastingPageLoading } from '@/features/settings/casting/pages/casting/page-skeleton'
 import {
   AiProviderEditPageSkeleton,
@@ -44,6 +45,7 @@ describe('platform destination loading states', () => {
   it.each([
     ['runtime', PlatformRuntimePageSkeleton, 'Android defaults', 'Runtime image', 'AdministrationAndroid defaults'],
     ['scheduler', ScheduledTasksPageSkeleton, 'Maintenance tasks', 'Task', 'AdministrationMaintenance tasks'],
+    ['backups', BackupsPageSkeleton, 'Backups', 'Backup', 'AdministrationBackups'],
     ['features', FeaturesPageLoading, 'Feature management', 'OCR perception', 'AdministrationFeature management'],
     ['connections', PlatformServicesPageSkeleton, 'System health', 'Connection', 'AdministrationSystem health'],
     ['providers', AiProvidersPageSkeleton, 'AI', 'Providers', 'AdministrationAI'],

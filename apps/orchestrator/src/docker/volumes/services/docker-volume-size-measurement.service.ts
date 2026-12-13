@@ -3,6 +3,7 @@ import type Dockerode from 'dockerode';
 import { randomUUID } from 'node:crypto';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
+import { DockerHelperImageService } from './docker-helper-image.service';
 
 const dfTimeoutMs = 5 * 60_000;
 /** Bounds how long a helper holds its volumes' locks, which device starts also take. */
@@ -23,13 +24,14 @@ type DfVolume = { Name?: unknown; UsageData?: { Size?: unknown } | null };
 @Injectable()
 export class DockerVolumeSizeMeasurementService {
   private readonly logger = new Logger(DockerVolumeSizeMeasurementService.name);
-  /** The orchestrator's own image, which has `du`; null outside a container. */
-  private helperImage?: Promise<string | null>;
   /** When Docker last answered without a size for a volume, so helper catch-up skips the report. */
   private readonly dfUnsizedAt = new Map<string, number>();
   private leftoversRemoved = false;
 
-  constructor(private readonly engine: DockerEngineService) {}
+  constructor(
+    private readonly engine: DockerEngineService,
+    private readonly helperImages: DockerHelperImageService,
+  ) {}
 
   /**
    * Sizes in bytes for the volumes that could be measured. A failing method
@@ -59,7 +61,7 @@ export class DockerVolumeSizeMeasurementService {
     if (missing.length === 0) return sizes;
 
     try {
-      const image = await this.resolveHelperImage();
+      const image = await this.helperImages.resolve();
       if (!image) return sizes;
       await this.removeLeftoverHelpers();
       const measured = await this.measureWithHelper(
@@ -148,30 +150,6 @@ export class DockerVolumeSizeMeasurementService {
       }
     }
     return sizes;
-  }
-
-  private resolveHelperImage() {
-    this.helperImage ??= this.engine
-      .read(
-        () =>
-          this.engine.docker
-            .getContainer(this.engine.orchestratorHostname)
-            .inspect(),
-        'Inspect orchestrator container',
-      )
-      .then(({ Image }) => (typeof Image === 'string' && Image ? Image : null))
-      .catch((error: unknown) => {
-        if (this.engine.isDockerNotFound(error)) {
-          this.logger.log(
-            'The orchestrator is not running in a container; volumes Docker cannot size stay unmeasured.',
-          );
-          return null;
-        }
-        // Retry the lookup on the next measurement.
-        this.helperImage = undefined;
-        throw error;
-      });
-    return this.helperImage;
   }
 
   /**

@@ -2173,6 +2173,244 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/backups/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List finished backups in the backups directory, newest first. */
+        get: operations["BackupFilesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/files/{fileName}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a backup file. */
+        delete: operations["BackupFilesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Estimate the size of a backup and the free space for it. */
+        post: operations["BackupJobsController_estimate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List recent backup jobs, newest first. */
+        get: operations["BackupJobsController_list"];
+        put?: never;
+        /** Create a backup job. It waits for web to upload its database snapshot. */
+        post: operations["BackupJobsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BackupJobsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/jobs/{id}/web-snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upload web's database snapshot and start the backup job. */
+        put: operations["BackupJobsController_uploadWebSnapshot"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/jobs/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a backup job. Its partial file is removed and stopped devices start again. */
+        post: operations["BackupJobsController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/restore/preflights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a backup for a restore while Rebroid keeps running. Replaces any earlier check. */
+        post: operations["RestoreController_startPreflight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/restore/preflights/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a restore check and its report. */
+        get: operations["RestoreController_getPreflight"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore from a passed check: stop devices, then restart Rebroid to apply the backup. */
+        post: operations["RestoreController_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/restore/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether a restore is being checked or applied. */
+        get: operations["RestoreController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/restore/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The result of the last restore. */
+        get: operations["RestoreController_result"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/restore/result/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide the last restore result from the console. */
+        post: operations["RestoreController_dismissResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/restore/setup-eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the instance is still empty enough to restore from the setup screen. */
+        get: operations["RestoreController_setupEligibilityCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/container-images/pull": {
         parameters: {
             query?: never;
@@ -3579,7 +3817,7 @@ export interface components {
         };
         AndroidApplicationFailureCause: {
             /** @enum {string} */
-            code: "container_command_failed" | "container_exited" | "container_oom_killed" | "container_missing" | "startup_command_finished" | "container_engine_unavailable" | "operation_timed_out" | "lifecycle_interrupted" | "cleanup_failed" | "unknown";
+            code: "container_command_failed" | "container_exited" | "container_oom_killed" | "container_missing" | "startup_command_finished" | "container_engine_unavailable" | "operation_timed_out" | "lifecycle_interrupted" | "cleanup_failed" | "runtime_image_missing" | "unknown";
             /** @enum {string} */
             operation: "provision" | "start" | "install_apk" | "stop" | "remove" | "recreate" | "runtime";
             /** @description Raw engine or runtime detail. Diagnose access only. */
@@ -3589,7 +3827,7 @@ export interface components {
         };
         AndroidApplicationFailure: {
             /** @enum {string} */
-            code: "container_command_failed" | "container_exited" | "container_oom_killed" | "container_missing" | "startup_command_finished" | "container_engine_unavailable" | "operation_timed_out" | "lifecycle_interrupted" | "cleanup_failed" | "unknown";
+            code: "container_command_failed" | "container_exited" | "container_oom_killed" | "container_missing" | "startup_command_finished" | "container_engine_unavailable" | "operation_timed_out" | "lifecycle_interrupted" | "cleanup_failed" | "runtime_image_missing" | "unknown";
             /** @enum {string} */
             operation: "provision" | "start" | "install_apk" | "stop" | "remove" | "recreate" | "runtime";
             /**
@@ -4900,6 +5138,294 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        BackupOptionsResponseDto: {
+            includeDeviceData: boolean;
+            skipUserFiles: boolean;
+            /** @enum {string} */
+            profiles: "all" | "active";
+            deviceIds: string[] | null;
+            /** @enum {string} */
+            runningDevices: "stop" | "skip";
+            includeApks: boolean;
+            includeExternalAdbKey: boolean;
+        };
+        BackupSkippedDeviceDto: {
+            applicationId: string;
+            name: string;
+            /** @enum {string} */
+            reason: "running" | "busy" | "stop_failed" | "volume_missing";
+            message: string;
+        };
+        BackupManifestSummaryDto: {
+            /** @example v0.8.0 */
+            rebroidVersion: string;
+            /** Format: date-time */
+            createdAt: string;
+            options: components["schemas"]["BackupOptionsResponseDto"];
+            /** @description Devices whose data the backup holds. */
+            deviceCount: number;
+            volumeCount: number;
+            apkCount: number;
+            skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
+        };
+        BackupFileDto: {
+            /** @example rebroid-backup-20261213T100000Z.zip */
+            fileName: string;
+            sizeBytes: number;
+            /** Format: date-time */
+            modifiedAt: string;
+            /** @description Null when the file cannot be read as a backup. */
+            manifest: components["schemas"]["BackupManifestSummaryDto"] | null;
+        };
+        BackupOptionsDto: {
+            /** @default false */
+            includeDeviceData: boolean;
+            /**
+             * @description Leaves out shared storage apart from Android/data, obb and media. Ignored unless includeDeviceData.
+             * @default true
+             */
+            skipUserFiles: boolean;
+            /**
+             * @default all
+             * @enum {string}
+             */
+            profiles: "all" | "active";
+            /** @description Devices whose data is included; null includes every managed device. */
+            deviceIds?: string[] | null;
+            /**
+             * @default skip
+             * @enum {string}
+             */
+            runningDevices: "stop" | "skip";
+            /** @default true */
+            includeApks: boolean;
+            /** @default false */
+            includeExternalAdbKey: boolean;
+        };
+        BackupEstimateDeviceDto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            status: "provisioning" | "running" | "stopped" | "error" | "removing" | "removed";
+            /** @description Whether the backup copies this device's data with these options. */
+            included: boolean;
+            sizeBytes: number | null;
+            /** Format: date-time */
+            measuredAt: string | null;
+        };
+        BackupEstimateDto: {
+            estimatedBytes: number;
+            freeBytes: number | null;
+            fits: boolean;
+            devices: components["schemas"]["BackupEstimateDeviceDto"][];
+        };
+        BackupRequesterDto: {
+            /** @description The web account that asked for the backup. */
+            userId: string;
+            /** @description How the account is shown in job lists. */
+            label: string;
+        };
+        CreateBackupJobDto: {
+            options?: components["schemas"]["BackupOptionsDto"];
+            /** @description Seals the secrets in the backup. Never stored. */
+            passphrase: string;
+            requestedBy: components["schemas"]["BackupRequesterDto"];
+        };
+        BackupJobDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "completed" | "failed" | "cancelled";
+            /** @enum {string} */
+            phase: "awaiting_web_snapshot" | "preparing" | "stopping_devices" | "databases" | "apks" | "volumes" | "finalizing" | "starting_devices" | "done";
+            /** @description Bytes written to the archive so far. */
+            bytesWritten: number;
+            estimatedBytes: number | null;
+            /** @description A finished backup file only once the job completed. */
+            fileName: string | null;
+            error: string | null;
+            options: components["schemas"]["BackupOptionsResponseDto"];
+            skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
+            stoppedDeviceIds: string[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            startedAt: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            ownerLabel: string;
+        };
+        StartRestorePreflightDto: {
+            /** @example rebroid-backup-20261213T100000Z.zip */
+            fileName: string;
+            /** @description Opens the secrets in the backup. Never stored. */
+            passphrase: string;
+            /** @description Recorded as the actor of the restore in the restored audit log. */
+            requestedBy?: components["schemas"]["BackupRequesterDto"] | null;
+        };
+        RestorePreflightErrorDto: {
+            /** @description archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, environment_keys, backup_newer, insufficient_space, preparer_failed or internal. */
+            code: string;
+            message: string;
+            /** @description Such as the Rebroid version a newer backup needs. */
+            details?: {
+                [key: string]: unknown;
+            };
+        };
+        RestorePreflightBackupDto: {
+            fileName: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @example v0.8.0 */
+            rebroidVersion: string;
+            options: components["schemas"]["BackupOptionsResponseDto"];
+        };
+        RestorePreflightDeviceDto: {
+            id: string;
+            name: string;
+            /** @description Whether the backup holds the device data. */
+            dataIncluded: boolean;
+        };
+        RestoreNamedDeviceDto: {
+            id: string;
+            name: string;
+        };
+        RestoreLocalDeviceDto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            kind: "managed" | "external";
+        };
+        RestoreRunningDeviceDto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            status: "provisioning" | "running" | "stopped" | "error" | "removing" | "removed";
+        };
+        RestorePreflightSpaceDto: {
+            /** @description Bytes the staged databases and files take in the backups directory. */
+            stagingBytes: number;
+            backupsFreeBytes: number | null;
+            /** @description Compressed size of the device data in the backup: a lower bound, as restored data takes at least this much. */
+            restoredVolumeBytes: number;
+            /** @description Last measured size of current device data the restore replaces, which Keep current device data copies first. */
+            currentDeviceDataBytes: number | null;
+            /** @description Free bytes on the filesystem that holds Docker volumes. */
+            volumesFreeBytes: number | null;
+            /** @description Bytes of uploaded APKs the restore writes to the uploads directory. */
+            apkBytes: number;
+            uploadsFreeBytes: number | null;
+            /** @description Bytes of current databases, keys, icons and runtime snapshots copied into the pre-restore folder because they are on another filesystem than the backups directory; null when unknown. */
+            preRestoreCopyBytes: number | null;
+            /** @description Whether the device data, the APKs and the copied current state fit when current device data is kept. */
+            fitsKeepingCurrentDeviceData: boolean;
+            /** @description Whether the device data, the APKs and the copied current state fit when current device data is discarded. */
+            fitsDiscardingCurrentDeviceData: boolean;
+        };
+        RestoreImageToRebuildDto: {
+            deviceId: string;
+            name: string;
+            image: string;
+        };
+        RestoreReattachDeviceDto: {
+            deviceId: string;
+            name: string;
+        };
+        RestorePreflightWarningsDto: {
+            /** @description API tokens in the backup; tokens revoked since are valid again. */
+            apiTokens: number;
+            imagesToRebuild: components["schemas"]["RestoreImageToRebuildDto"][];
+            skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
+            reattachDevices: components["schemas"]["RestoreReattachDeviceDto"][];
+        };
+        RestorePreflightReportDto: {
+            backup: components["schemas"]["RestorePreflightBackupDto"];
+            devices: components["schemas"]["RestorePreflightDeviceDto"][];
+            externalDevices: components["schemas"]["RestoreNamedDeviceDto"][];
+            /** @description Devices on this instance the backup does not contain. They become untracked; their volumes are kept. */
+            devicesOnlyHere: components["schemas"]["RestoreLocalDeviceDto"][];
+            /** @description Devices the restore stops first. */
+            runningDevices: components["schemas"]["RestoreRunningDeviceDto"][];
+            space: components["schemas"]["RestorePreflightSpaceDto"];
+            warnings: components["schemas"]["RestorePreflightWarningsDto"];
+        };
+        RestorePreflightDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "running" | "passed" | "failed";
+            fileName: string;
+            error?: components["schemas"]["RestorePreflightErrorDto"];
+            report?: components["schemas"]["RestorePreflightReportDto"];
+            /**
+             * Format: date-time
+             * @description When a passed check stops being usable for a restore.
+             */
+            expiresAt?: string;
+        };
+        RequestRestoreDto: {
+            /** Format: uuid */
+            preflightId: string;
+            /** @description Copy current device data aside before replacing it, so it can be rolled back. */
+            keepCurrentDeviceData: boolean;
+            /** @enum {string} */
+            entryPoint: "console" | "setup";
+            requestedBy?: components["schemas"]["BackupRequesterDto"] | null;
+        };
+        RestoreRequestedDto: {
+            /** @enum {string} */
+            state: "quiescing";
+        };
+        RestoreBlockerDto: {
+            deviceId: string | null;
+            name: string | null;
+            message: string;
+        };
+        RestoreStatusDto: {
+            /** @enum {string} */
+            state: "idle" | "preflight" | "quiescing" | "restarting";
+            /** @description What stopped the last restore before Rebroid restarted. */
+            blockedBy?: components["schemas"]["RestoreBlockerDto"];
+        };
+        RestoreResultBackupDto: {
+            fileName: string;
+            /** Format: date-time */
+            createdAt: string;
+            rebroidVersion: string;
+        };
+        RestoreResultWarningsDto: {
+            /** @description API tokens in the backup; tokens revoked since are valid again. */
+            apiTokens: number;
+            imagesToRebuild: components["schemas"]["RestoreImageToRebuildDto"][];
+            skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
+            reattachDevices: components["schemas"]["RestoreReattachDeviceDto"][];
+            untrackedVolumes: string[];
+        };
+        RestoreResultDto: {
+            id: string;
+            /** @enum {string} */
+            status: "succeeded" | "rolled_back" | "failed";
+            /** @enum {string} */
+            entryPoint: "console" | "setup" | "cli";
+            requestedBy: components["schemas"]["BackupRequesterDto"] | null;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            completedAt: string;
+            backup: components["schemas"]["RestoreResultBackupDto"];
+            preRestoreFolder: string | null;
+            preRestoreVolumes: string[];
+            deviceDataRollbackAvailable: boolean;
+            warnings: components["schemas"]["RestoreResultWarningsDto"];
+            error?: string;
+            /** Format: date-time */
+            dismissedAt?: string;
+        };
+        BackupSetupEligibilityDto: {
+            /** @description Whether the instance holds no devices, external devices or workflows. */
+            empty: boolean;
+            reasons: string[];
+        };
         PullContainerImageDto: {
             /** @example redroid/redroid:14.0.0-latest */
             image: string;
@@ -5404,7 +5930,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -9983,6 +10509,409 @@ export interface operations {
                         code: "webhook_method_not_allowed";
                         allowedMethods: ("GET" | "POST" | "PUT" | "PATCH" | "DELETE")[];
                     };
+                };
+            };
+        };
+    };
+    BackupFilesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupFileDto"][];
+                };
+            };
+        };
+    };
+    BackupFilesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileName: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BackupJobsController_estimate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupOptionsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupEstimateDto"];
+                };
+            };
+        };
+    };
+    BackupJobsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupJobDto"][];
+                };
+            };
+        };
+    };
+    BackupJobsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBackupJobDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupJobDto"];
+                };
+            };
+            /** @description Another backup or a restore is in progress. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The backup will not fit in the backups directory. */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BackupJobsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupJobDto"];
+                };
+            };
+        };
+    };
+    BackupJobsController_uploadWebSnapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    database: string;
+                    /** @description Device icon files, each named by its filename. */
+                    icons?: string[];
+                    mfaKey?: string;
+                    webSchemaVersion: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupJobDto"];
+                };
+            };
+            /** @description The job is not waiting for a web snapshot. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BackupJobsController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupJobDto"];
+                };
+            };
+            /** @description The job is no longer active. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RestoreController_startPreflight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartRestorePreflightDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestorePreflightDto"];
+                };
+            };
+            /** @description The backup file does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A backup or restore is in progress. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RestoreController_getPreflight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestorePreflightDto"];
+                };
+            };
+            /** @description The check expired or was replaced. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RestoreController_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestRestoreDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreRequestedDto"];
+                };
+            };
+            /** @description The check is unusable, a backup or restore is in progress, the instance is not eligible for a setup restore, or Rebroid runs without its supervisor. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The restored device data will not fit. */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RestoreController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreStatusDto"];
+                };
+            };
+        };
+    };
+    RestoreController_result: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreResultDto"];
+                };
+            };
+            /** @description No restore has run. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RestoreController_dismissResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreResultDto"];
+                };
+            };
+            /** @description No restore has run. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RestoreController_setupEligibilityCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupSetupEligibilityDto"];
                 };
             };
         };

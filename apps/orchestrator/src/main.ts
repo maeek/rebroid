@@ -2,6 +2,11 @@ import { ConfigService } from '@nestjs/config';
 import websocket from '@fastify/websocket';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { BACKUP_SETUP_ELIGIBILITY } from './backups/contracts/backup-setup-eligibility.port';
+import { BackupFilesService } from './backups/files/backup-files.service';
+import { BackupTransferAuthorizationService } from './backups/transfer/backup-transfer-authorization.service';
+import { registerBackupTransferRoutes } from './backups/transfer/backup-transfer-routes';
+import { INSTANCE_ADMISSION } from './instance-admission/contracts/instance-admission.port';
 import { OrchestratorErrorResponseDto } from './common/errors/error-response.dto';
 import { AutomationRunEventStreamService } from './automations/events/automation-run-event-stream.service';
 import { registerDockerTerminalWebSocket } from './docker-maintenance/containers/controllers/docker-terminal-websocket';
@@ -36,6 +41,7 @@ async function bootstrap() {
     .addTag('app-runtime')
     .addTag('app-viewer')
     .addTag('apk-uploads')
+    .addTag('backups')
     .addTag('network-policies')
     .addTag('platform-docker')
     .addTag('platform-container-images')
@@ -78,6 +84,12 @@ async function bootstrap() {
     app.get(DockerTerminalAuthorizationService),
     app.get(DockerTerminalSessionService),
   );
+  await registerBackupTransferRoutes(fastify, {
+    authorization: app.get(BackupTransferAuthorizationService),
+    files: app.get(BackupFilesService),
+    admission: app.get(INSTANCE_ADMISSION),
+    setupEligibility: app.get(BACKUP_SETUP_ELIGIBILITY),
+  });
   app.enableShutdownHooks();
 
   const port = config.getOrThrow<number>('app.port');

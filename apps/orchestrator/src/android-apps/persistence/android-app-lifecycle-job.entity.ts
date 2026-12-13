@@ -13,6 +13,8 @@ export enum AndroidAppLifecycleJobKind {
   Recreate = 'recreate',
   InstallApk = 'install_apk',
   Remove = 'remove',
+  /** Held while a backup copies the stopped device's data. */
+  Backup = 'backup',
 }
 
 const lifecycleJobLabels: Record<AndroidAppLifecycleJobKind, string> = {
@@ -21,6 +23,7 @@ const lifecycleJobLabels: Record<AndroidAppLifecycleJobKind, string> = {
   [AndroidAppLifecycleJobKind.Recreate]: 'runtime recreation',
   [AndroidAppLifecycleJobKind.InstallApk]: 'APK install',
   [AndroidAppLifecycleJobKind.Remove]: 'removal',
+  [AndroidAppLifecycleJobKind.Backup]: 'backup',
 };
 
 /** The operation a lifecycle job performs, in words an operator reads. */

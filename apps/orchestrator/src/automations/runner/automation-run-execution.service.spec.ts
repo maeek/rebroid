@@ -10,6 +10,7 @@ import { Automation } from '../entities/automation.entity';
 import { AutomationAuthorizationError } from './automation-run-authorization.service';
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import { AutomationRunnerService } from './automation-runner.service';
+import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { AutomationRunnerTargetService } from './automation-runner-target.service';
 import { AutomationRunStartPolicy } from './automation-runner-options';
 
@@ -585,6 +586,7 @@ describe('AutomationRunExecutionService', () => {
       { assertEnabled: jest.fn() } as never,
       {} as never,
       {} as never,
+      new InstanceAdmissionService(),
     );
     const executionFinished = deferred<void>();
     ephemeral.delete.mockImplementation(() => executionFinished.resolve());

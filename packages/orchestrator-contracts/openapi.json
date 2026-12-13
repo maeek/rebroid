@@ -9359,6 +9359,488 @@
         ]
       }
     },
+    "/api/v1/backups/files": {
+      "get": {
+        "operationId": "BackupFilesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BackupFileDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List finished backups in the backups directory, newest first.",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/v1/backups/files/{fileName}": {
+      "delete": {
+        "operationId": "BackupFilesController_remove",
+        "parameters": [
+          {
+            "name": "fileName",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "summary": "Delete a backup file.",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/v1/backups/estimate": {
+      "post": {
+        "operationId": "BackupJobsController_estimate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupOptionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupEstimateDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Estimate the size of a backup and the free space for it.",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/v1/backups/jobs": {
+      "post": {
+        "operationId": "BackupJobsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBackupJobDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupJobDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another backup or a restore is in progress."
+          },
+          "507": {
+            "description": "The backup will not fit in the backups directory."
+          }
+        },
+        "summary": "Create a backup job. It waits for web to upload its database snapshot.",
+        "tags": [
+          "backups"
+        ]
+      },
+      "get": {
+        "operationId": "BackupJobsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BackupJobDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List recent backup jobs, newest first.",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/v1/backups/jobs/{id}": {
+      "get": {
+        "operationId": "BackupJobsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupJobDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/v1/backups/jobs/{id}/web-snapshot": {
+      "put": {
+        "operationId": "BackupJobsController_uploadWebSnapshot",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "database",
+                  "webSchemaVersion"
+                ],
+                "properties": {
+                  "database": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "icons": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "description": "Device icon files, each named by its filename."
+                  },
+                  "mfaKey": {
+                    "type": "string"
+                  },
+                  "webSchemaVersion": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupJobDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The job is not waiting for a web snapshot."
+          }
+        },
+        "summary": "Upload web's database snapshot and start the backup job.",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/v1/backups/jobs/{id}/cancel": {
+      "post": {
+        "operationId": "BackupJobsController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupJobDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The job is no longer active."
+          }
+        },
+        "summary": "Cancel a backup job. Its partial file is removed and stopped devices start again.",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/v1/backups/restore/preflights": {
+      "post": {
+        "operationId": "RestoreController_startPreflight",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRestorePreflightDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestorePreflightDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The backup file does not exist."
+          },
+          "409": {
+            "description": "A backup or restore is in progress."
+          }
+        },
+        "summary": "Check a backup for a restore while Rebroid keeps running. Replaces any earlier check.",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/v1/backups/restore/preflights/{id}": {
+      "get": {
+        "operationId": "RestoreController_getPreflight",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestorePreflightDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The check expired or was replaced."
+          }
+        },
+        "summary": "Read a restore check and its report.",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/v1/backups/restore": {
+      "post": {
+        "operationId": "RestoreController_request",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestRestoreDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreRequestedDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The check is unusable, a backup or restore is in progress, the instance is not eligible for a setup restore, or Rebroid runs without its supervisor."
+          },
+          "507": {
+            "description": "The restored device data will not fit."
+          }
+        },
+        "summary": "Restore from a passed check: stop devices, then restart Rebroid to apply the backup.",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/v1/backups/restore/status": {
+      "get": {
+        "operationId": "RestoreController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether a restore is being checked or applied.",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/v1/backups/restore/result": {
+      "get": {
+        "operationId": "RestoreController_result",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No restore has run."
+          }
+        },
+        "summary": "The result of the last restore.",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/v1/backups/restore/result/dismiss": {
+      "post": {
+        "operationId": "RestoreController_dismissResult",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No restore has run."
+          }
+        },
+        "summary": "Hide the last restore result from the console.",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/v1/backups/restore/setup-eligibility": {
+      "get": {
+        "operationId": "RestoreController_setupEligibilityCheck",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupSetupEligibilityDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether the instance is still empty enough to restore from the setup screen.",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
     "/api/v1/platform/container-images/pull": {
       "post": {
         "operationId": "ContainerImagesController_pull",
@@ -10901,6 +11383,10 @@
     },
     {
       "name": "apk-uploads",
+      "description": ""
+    },
+    {
+      "name": "backups",
       "description": ""
     },
     {
@@ -13240,6 +13726,7 @@
               "operation_timed_out",
               "lifecycle_interrupted",
               "cleanup_failed",
+              "runtime_image_missing",
               "unknown"
             ]
           },
@@ -13287,6 +13774,7 @@
               "operation_timed_out",
               "lifecycle_interrupted",
               "cleanup_failed",
+              "runtime_image_missing",
               "unknown"
             ]
           },
@@ -17848,6 +18336,1029 @@
           "id"
         ]
       },
+      "BackupOptionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "includeDeviceData": {
+            "type": "boolean"
+          },
+          "skipUserFiles": {
+            "type": "boolean"
+          },
+          "profiles": {
+            "type": "string",
+            "enum": [
+              "all",
+              "active"
+            ]
+          },
+          "deviceIds": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "runningDevices": {
+            "type": "string",
+            "enum": [
+              "stop",
+              "skip"
+            ]
+          },
+          "includeApks": {
+            "type": "boolean"
+          },
+          "includeExternalAdbKey": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "includeDeviceData",
+          "skipUserFiles",
+          "profiles",
+          "deviceIds",
+          "runningDevices",
+          "includeApks",
+          "includeExternalAdbKey"
+        ]
+      },
+      "BackupSkippedDeviceDto": {
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "running",
+              "busy",
+              "stop_failed",
+              "volume_missing"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicationId",
+          "name",
+          "reason",
+          "message"
+        ]
+      },
+      "BackupManifestSummaryDto": {
+        "type": "object",
+        "properties": {
+          "rebroidVersion": {
+            "type": "string",
+            "example": "v0.8.0"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "options": {
+            "$ref": "#/components/schemas/BackupOptionsResponseDto"
+          },
+          "deviceCount": {
+            "type": "number",
+            "description": "Devices whose data the backup holds."
+          },
+          "volumeCount": {
+            "type": "number"
+          },
+          "apkCount": {
+            "type": "number"
+          },
+          "skippedDevices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackupSkippedDeviceDto"
+            }
+          }
+        },
+        "required": [
+          "rebroidVersion",
+          "createdAt",
+          "options",
+          "deviceCount",
+          "volumeCount",
+          "apkCount",
+          "skippedDevices"
+        ]
+      },
+      "BackupFileDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "example": "rebroid-backup-20261213T100000Z.zip"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "modifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "manifest": {
+            "nullable": true,
+            "description": "Null when the file cannot be read as a backup.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BackupManifestSummaryDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "fileName",
+          "sizeBytes",
+          "modifiedAt",
+          "manifest"
+        ]
+      },
+      "BackupOptionsDto": {
+        "type": "object",
+        "properties": {
+          "includeDeviceData": {
+            "type": "boolean",
+            "default": false
+          },
+          "skipUserFiles": {
+            "type": "boolean",
+            "default": true,
+            "description": "Leaves out shared storage apart from Android/data, obb and media. Ignored unless includeDeviceData."
+          },
+          "profiles": {
+            "type": "string",
+            "enum": [
+              "all",
+              "active"
+            ],
+            "default": "all"
+          },
+          "deviceIds": {
+            "nullable": true,
+            "description": "Devices whose data is included; null includes every managed device.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "runningDevices": {
+            "type": "string",
+            "enum": [
+              "stop",
+              "skip"
+            ],
+            "default": "skip"
+          },
+          "includeApks": {
+            "type": "boolean",
+            "default": true
+          },
+          "includeExternalAdbKey": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "BackupEstimateDeviceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "provisioning",
+              "running",
+              "stopped",
+              "error",
+              "removing",
+              "removed"
+            ]
+          },
+          "included": {
+            "type": "boolean",
+            "description": "Whether the backup copies this device's data with these options."
+          },
+          "sizeBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "measuredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "included",
+          "sizeBytes",
+          "measuredAt"
+        ]
+      },
+      "BackupEstimateDto": {
+        "type": "object",
+        "properties": {
+          "estimatedBytes": {
+            "type": "number"
+          },
+          "freeBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "fits": {
+            "type": "boolean"
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackupEstimateDeviceDto"
+            }
+          }
+        },
+        "required": [
+          "estimatedBytes",
+          "freeBytes",
+          "fits",
+          "devices"
+        ]
+      },
+      "BackupRequesterDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "The web account that asked for the backup."
+          },
+          "label": {
+            "type": "string",
+            "description": "How the account is shown in job lists."
+          }
+        },
+        "required": [
+          "userId",
+          "label"
+        ]
+      },
+      "CreateBackupJobDto": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "$ref": "#/components/schemas/BackupOptionsDto"
+          },
+          "passphrase": {
+            "type": "string",
+            "minLength": 12,
+            "description": "Seals the secrets in the backup. Never stored."
+          },
+          "requestedBy": {
+            "$ref": "#/components/schemas/BackupRequesterDto"
+          }
+        },
+        "required": [
+          "passphrase",
+          "requestedBy"
+        ]
+      },
+      "BackupJobDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "awaiting_web_snapshot",
+              "preparing",
+              "stopping_devices",
+              "databases",
+              "apks",
+              "volumes",
+              "finalizing",
+              "starting_devices",
+              "done"
+            ]
+          },
+          "bytesWritten": {
+            "type": "number",
+            "description": "Bytes written to the archive so far."
+          },
+          "estimatedBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "fileName": {
+            "type": "string",
+            "nullable": true,
+            "description": "A finished backup file only once the job completed."
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "options": {
+            "$ref": "#/components/schemas/BackupOptionsResponseDto"
+          },
+          "skippedDevices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackupSkippedDeviceDto"
+            }
+          },
+          "stoppedDeviceIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ownerLabel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "phase",
+          "bytesWritten",
+          "estimatedBytes",
+          "fileName",
+          "error",
+          "options",
+          "skippedDevices",
+          "stoppedDeviceIds",
+          "createdAt",
+          "startedAt",
+          "completedAt",
+          "ownerLabel"
+        ]
+      },
+      "StartRestorePreflightDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "example": "rebroid-backup-20261213T100000Z.zip"
+          },
+          "passphrase": {
+            "type": "string",
+            "description": "Opens the secrets in the backup. Never stored."
+          },
+          "requestedBy": {
+            "nullable": true,
+            "description": "Recorded as the actor of the restore in the restored audit log.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BackupRequesterDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "fileName",
+          "passphrase"
+        ]
+      },
+      "RestorePreflightErrorDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, environment_keys, backup_newer, insufficient_space, preparer_failed or internal."
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Such as the Rebroid version a newer backup needs."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "RestorePreflightBackupDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rebroidVersion": {
+            "type": "string",
+            "example": "v0.8.0"
+          },
+          "options": {
+            "$ref": "#/components/schemas/BackupOptionsResponseDto"
+          }
+        },
+        "required": [
+          "fileName",
+          "createdAt",
+          "rebroidVersion",
+          "options"
+        ]
+      },
+      "RestorePreflightDeviceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "dataIncluded": {
+            "type": "boolean",
+            "description": "Whether the backup holds the device data."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "dataIncluded"
+        ]
+      },
+      "RestoreNamedDeviceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "RestoreLocalDeviceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "managed",
+              "external"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ]
+      },
+      "RestoreRunningDeviceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "provisioning",
+              "running",
+              "stopped",
+              "error",
+              "removing",
+              "removed"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status"
+        ]
+      },
+      "RestorePreflightSpaceDto": {
+        "type": "object",
+        "properties": {
+          "stagingBytes": {
+            "type": "number",
+            "description": "Bytes the staged databases and files take in the backups directory."
+          },
+          "backupsFreeBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "restoredVolumeBytes": {
+            "type": "number",
+            "description": "Compressed size of the device data in the backup: a lower bound, as restored data takes at least this much."
+          },
+          "currentDeviceDataBytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Last measured size of current device data the restore replaces, which Keep current device data copies first."
+          },
+          "volumesFreeBytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Free bytes on the filesystem that holds Docker volumes."
+          },
+          "apkBytes": {
+            "type": "number",
+            "description": "Bytes of uploaded APKs the restore writes to the uploads directory."
+          },
+          "uploadsFreeBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "preRestoreCopyBytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Bytes of current databases, keys, icons and runtime snapshots copied into the pre-restore folder because they are on another filesystem than the backups directory; null when unknown."
+          },
+          "fitsKeepingCurrentDeviceData": {
+            "type": "boolean",
+            "description": "Whether the device data, the APKs and the copied current state fit when current device data is kept."
+          },
+          "fitsDiscardingCurrentDeviceData": {
+            "type": "boolean",
+            "description": "Whether the device data, the APKs and the copied current state fit when current device data is discarded."
+          }
+        },
+        "required": [
+          "stagingBytes",
+          "backupsFreeBytes",
+          "restoredVolumeBytes",
+          "currentDeviceDataBytes",
+          "volumesFreeBytes",
+          "apkBytes",
+          "uploadsFreeBytes",
+          "preRestoreCopyBytes",
+          "fitsKeepingCurrentDeviceData",
+          "fitsDiscardingCurrentDeviceData"
+        ]
+      },
+      "RestoreImageToRebuildDto": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "name",
+          "image"
+        ]
+      },
+      "RestoreReattachDeviceDto": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "name"
+        ]
+      },
+      "RestorePreflightWarningsDto": {
+        "type": "object",
+        "properties": {
+          "apiTokens": {
+            "type": "number",
+            "description": "API tokens in the backup; tokens revoked since are valid again."
+          },
+          "imagesToRebuild": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreImageToRebuildDto"
+            }
+          },
+          "skippedDevices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackupSkippedDeviceDto"
+            }
+          },
+          "reattachDevices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreReattachDeviceDto"
+            }
+          }
+        },
+        "required": [
+          "apiTokens",
+          "imagesToRebuild",
+          "skippedDevices",
+          "reattachDevices"
+        ]
+      },
+      "RestorePreflightReportDto": {
+        "type": "object",
+        "properties": {
+          "backup": {
+            "$ref": "#/components/schemas/RestorePreflightBackupDto"
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestorePreflightDeviceDto"
+            }
+          },
+          "externalDevices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreNamedDeviceDto"
+            }
+          },
+          "devicesOnlyHere": {
+            "description": "Devices on this instance the backup does not contain. They become untracked; their volumes are kept.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreLocalDeviceDto"
+            }
+          },
+          "runningDevices": {
+            "description": "Devices the restore stops first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreRunningDeviceDto"
+            }
+          },
+          "space": {
+            "$ref": "#/components/schemas/RestorePreflightSpaceDto"
+          },
+          "warnings": {
+            "$ref": "#/components/schemas/RestorePreflightWarningsDto"
+          }
+        },
+        "required": [
+          "backup",
+          "devices",
+          "externalDevices",
+          "devicesOnlyHere",
+          "runningDevices",
+          "space",
+          "warnings"
+        ]
+      },
+      "RestorePreflightDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "passed",
+              "failed"
+            ]
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "error": {
+            "$ref": "#/components/schemas/RestorePreflightErrorDto"
+          },
+          "report": {
+            "$ref": "#/components/schemas/RestorePreflightReportDto"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When a passed check stops being usable for a restore."
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "fileName"
+        ]
+      },
+      "RequestRestoreDto": {
+        "type": "object",
+        "properties": {
+          "preflightId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "keepCurrentDeviceData": {
+            "type": "boolean",
+            "description": "Copy current device data aside before replacing it, so it can be rolled back."
+          },
+          "entryPoint": {
+            "type": "string",
+            "enum": [
+              "console",
+              "setup"
+            ]
+          },
+          "requestedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BackupRequesterDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "preflightId",
+          "keepCurrentDeviceData",
+          "entryPoint"
+        ]
+      },
+      "RestoreRequestedDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "quiescing"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "RestoreBlockerDto": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "name",
+          "message"
+        ]
+      },
+      "RestoreStatusDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "preflight",
+              "quiescing",
+              "restarting"
+            ]
+          },
+          "blockedBy": {
+            "description": "What stopped the last restore before Rebroid restarted.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RestoreBlockerDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "RestoreResultBackupDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rebroidVersion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileName",
+          "createdAt",
+          "rebroidVersion"
+        ]
+      },
+      "RestoreResultWarningsDto": {
+        "type": "object",
+        "properties": {
+          "apiTokens": {
+            "type": "number",
+            "description": "API tokens in the backup; tokens revoked since are valid again."
+          },
+          "imagesToRebuild": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreImageToRebuildDto"
+            }
+          },
+          "skippedDevices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackupSkippedDeviceDto"
+            }
+          },
+          "reattachDevices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreReattachDeviceDto"
+            }
+          },
+          "untrackedVolumes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "apiTokens",
+          "imagesToRebuild",
+          "skippedDevices",
+          "reattachDevices",
+          "untrackedVolumes"
+        ]
+      },
+      "RestoreResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "rolled_back",
+              "failed"
+            ]
+          },
+          "entryPoint": {
+            "type": "string",
+            "enum": [
+              "console",
+              "setup",
+              "cli"
+            ]
+          },
+          "requestedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BackupRequesterDto"
+              }
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "backup": {
+            "$ref": "#/components/schemas/RestoreResultBackupDto"
+          },
+          "preRestoreFolder": {
+            "type": "string",
+            "nullable": true
+          },
+          "preRestoreVolumes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deviceDataRollbackAvailable": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "$ref": "#/components/schemas/RestoreResultWarningsDto"
+          },
+          "error": {
+            "type": "string"
+          },
+          "dismissedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "entryPoint",
+          "requestedBy",
+          "startedAt",
+          "completedAt",
+          "backup",
+          "preRestoreFolder",
+          "preRestoreVolumes",
+          "deviceDataRollbackAvailable",
+          "warnings"
+        ]
+      },
+      "BackupSetupEligibilityDto": {
+        "type": "object",
+        "properties": {
+          "empty": {
+            "type": "boolean",
+            "description": "Whether the instance holds no devices, external devices or workflows."
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "empty",
+          "reasons"
+        ]
+      },
       "PullContainerImageDto": {
         "type": "object",
         "properties": {
@@ -19721,7 +21232,15 @@
               "workflow_inputs_changed",
               "webhook_workflow_changed",
               "webhook_method_not_allowed",
-              "webhook_key_unavailable"
+              "webhook_key_unavailable",
+              "restore_in_progress",
+              "backup_in_progress",
+              "backup_file_invalid",
+              "backup_helper_unavailable",
+              "backup_setup_ineligible",
+              "insufficient_space",
+              "restore_preflight_unavailable",
+              "restore_requires_supervisor"
             ]
           },
           "message": {

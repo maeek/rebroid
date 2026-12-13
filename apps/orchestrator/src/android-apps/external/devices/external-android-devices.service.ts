@@ -29,6 +29,7 @@ import type {
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { assertOpenDeviceSlot } from '../../common/services/open-device-quota';
 import type { ExternalAttachmentReservationPort } from '../../contracts/external-attachment-reservation.port';
+import type { ExternalDeviceInventoryPort } from '../../contracts/external-device-inventory.port';
 import {
   disconnected,
   ExternalDeviceAttempts,
@@ -75,7 +76,9 @@ const rethrowAlreadyRegistered = (error: unknown): never => {
  * Enrollment and connection of external devices. Connection operations hold the device's operation lock, and writes are bound to the current attempt.
  */
 @Injectable()
-export class ExternalAndroidDevicesService implements ExternalAttachmentReservationPort {
+export class ExternalAndroidDevicesService
+  implements ExternalAttachmentReservationPort, ExternalDeviceInventoryPort
+{
   constructor(
     private readonly devices: ExternalDevicesRepository,
     private readonly broker: ExternalAdbBrokerClient,
@@ -117,6 +120,13 @@ export class ExternalAndroidDevicesService implements ExternalAttachmentReservat
 
   list(actor: ExternalDeviceActor) {
     return this.devices.findVisible(actor.userId, actor.administrator);
+  }
+
+  async listExternalDevices() {
+    return (await this.devices.listInventory()).map(({ id, name }) => ({
+      id,
+      name,
+    }));
   }
 
   readOwnedAttachmentId(

@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   HttpException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
@@ -38,6 +39,10 @@ import {
   AutomationRunAuthorizationService,
 } from '../runner/automation-run-authorization.service';
 import { getErrorMessage } from '../../common/error-message';
+import {
+  INSTANCE_ADMISSION,
+  type InstanceAdmissionPort,
+} from '../../instance-admission/contracts/instance-admission.port';
 import {
   AutomationRunStartPolicy,
   type AutomationRunTargetOptions,
@@ -115,6 +120,8 @@ export class WorkflowWebhooksService {
     private readonly events: AutomationRunEventBus,
     private readonly runner: AutomationRunnerService,
     private readonly config: ConfigService,
+    @Inject(INSTANCE_ADMISSION)
+    private readonly admission: InstanceAdmissionPort,
   ) {}
 
   private async validateBindings(
@@ -375,16 +382,19 @@ export class WorkflowWebhooksService {
       throw new HttpException('Webhook delivery limit reached.', 429);
     this.pendingByOwner.set(endpoint.ownerUserId, pending + 1);
     try {
-      return await this.admitDelivery({
-        endpoint,
-        listeners,
-        digest,
-        key,
-        fingerprint,
-        payload,
-        requestId,
-        method,
-      });
+      // A replayed delivery returns above; a new one queues runs, which a restore refuses.
+      return await this.admission.admit('workflow_run', () =>
+        this.admitDelivery({
+          endpoint,
+          listeners,
+          digest,
+          key,
+          fingerprint,
+          payload,
+          requestId,
+          method,
+        }),
+      );
     } finally {
       const remaining = this.pendingByOwner.get(endpoint.ownerUserId)! - 1;
       if (remaining) this.pendingByOwner.set(endpoint.ownerUserId, remaining);

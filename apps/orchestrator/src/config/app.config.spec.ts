@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import appConfig from './app.config';
 
 describe('appConfig', () => {
@@ -86,6 +87,107 @@ describe('appConfig', () => {
       if (previous === undefined)
         delete process.env.REDROID_COLLECT_BOOT_EVENTS;
       else process.env.REDROID_COLLECT_BOOT_EVENTS = previous;
+    }
+  });
+
+  it('runs volume helpers from the orchestrator image unless BACKUP_HELPER_IMAGE is set', () => {
+    const previous = process.env.BACKUP_HELPER_IMAGE;
+    try {
+      delete process.env.BACKUP_HELPER_IMAGE;
+      expect(load()).toMatchObject({ backups: { helperImage: '' } });
+      process.env.BACKUP_HELPER_IMAGE = ' rebroid/app:1.2.3 ';
+      expect(load()).toMatchObject({
+        backups: { helperImage: 'rebroid/app:1.2.3' },
+      });
+    } finally {
+      if (previous === undefined) delete process.env.BACKUP_HELPER_IMAGE;
+      else process.env.BACKUP_HELPER_IMAGE = previous;
+    }
+  });
+
+  it('reads the backups directory, external ADB key directory and release version', () => {
+    const keys = [
+      'BACKUPS_DIR',
+      'EXTERNAL_ADB_KEYS_DIR',
+      'REBROID_VERSION',
+      'WEB_RESTORE_CLI',
+    ] as const;
+    const previous = Object.fromEntries(
+      keys.map((key) => [key, process.env[key]]),
+    );
+    try {
+      for (const key of keys) delete process.env[key];
+      expect(load()).toMatchObject({
+        rebroidVersion: 'dev',
+        backups: {
+          dir: resolve('./data/backups'),
+          externalAdbKeysDir: '',
+          webRestoreCli: resolve(
+            '../web/src/server/persistence/restore/cli.ts',
+          ),
+        },
+      });
+      process.env.BACKUPS_DIR = '/srv/backups';
+      process.env.EXTERNAL_ADB_KEYS_DIR = '/app/external-adb-keys';
+      process.env.REBROID_VERSION = ' v1.2.3 ';
+      process.env.WEB_RESTORE_CLI = '/opt/cli.ts';
+      expect(load()).toMatchObject({
+        rebroidVersion: 'v1.2.3',
+        backups: {
+          dir: '/srv/backups',
+          externalAdbKeysDir: '/app/external-adb-keys',
+          webRestoreCli: '/opt/cli.ts',
+        },
+      });
+    } finally {
+      for (const key of keys) {
+        if (previous[key] === undefined) delete process.env[key];
+        else process.env[key] = previous[key];
+      }
+    }
+  });
+
+  it('reads where web and the workflow keyring keep the state a restore replaces', () => {
+    const keys = [
+      'WEB_DATABASE_PATH',
+      'WEB_DEVICE_ICONS_PATH',
+      'MFA_ENCRYPTION_KEY_FILE',
+      'WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE',
+    ] as const;
+    const previous = Object.fromEntries(
+      keys.map((key) => [key, process.env[key]]),
+    );
+    try {
+      for (const key of keys) delete process.env[key];
+      expect(load()).toMatchObject({
+        backups: {
+          web: {
+            databasePath: resolve('../web/data/web.sqlite'),
+            deviceIconsDir: resolve('../web/data/device-icons'),
+            mfaKeyPath: resolve('../web/data/mfa-encryption-key'),
+          },
+          workflowKeyringPath: resolve('./data/workflow-secrets/input-keys'),
+        },
+      });
+      process.env.WEB_DATABASE_PATH = '/srv/web/web.sqlite';
+      process.env.WEB_DEVICE_ICONS_PATH = '/srv/web/icons';
+      process.env.MFA_ENCRYPTION_KEY_FILE = '/srv/web/mfa';
+      process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE = '/srv/keys/input-keys';
+      expect(load()).toMatchObject({
+        backups: {
+          web: {
+            databasePath: '/srv/web/web.sqlite',
+            deviceIconsDir: '/srv/web/icons',
+            mfaKeyPath: '/srv/web/mfa',
+          },
+          workflowKeyringPath: '/srv/keys/input-keys',
+        },
+      });
+    } finally {
+      for (const key of keys) {
+        if (previous[key] === undefined) delete process.env[key];
+        else process.env[key] = previous[key];
+      }
     }
   });
 });

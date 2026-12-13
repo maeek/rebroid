@@ -14,6 +14,8 @@ export default registerAs('app', () => {
 
   return {
     nodeEnv: process.env.NODE_ENV ?? 'development',
+    /** The release that is running, recorded in backups. */
+    rebroidVersion: process.env.REBROID_VERSION?.trim() || 'dev',
     enableApiDocs:
       (process.env.NODE_ENV ?? 'development') !== 'production' ||
       process.env.ENABLE_API_DOCS === 'true',

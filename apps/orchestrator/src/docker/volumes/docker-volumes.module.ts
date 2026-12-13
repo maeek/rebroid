@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DockerEngineModule } from '../engine/docker-engine.module';
 import { DockerInventoryModule } from '../inventory/docker-inventory.module';
+import { DockerResourcesModule } from '../resources/docker-resources.module';
+import { DockerVolumeArchiveModule } from './docker-volume-archive.module';
 import { DockerVolumeSize } from './entities/docker-volume-size.entity';
 import { DockerPlatformVolumesService } from './services/docker-platform-volumes.service';
 import { DockerVolumeSizeCacheService } from './services/docker-volume-size-cache.service';
@@ -13,6 +15,8 @@ import { DOCKER_VOLUME_SIZES } from '../contracts/docker-volume-sizes.port';
   imports: [
     DockerEngineModule,
     DockerInventoryModule,
+    DockerResourcesModule,
+    DockerVolumeArchiveModule,
     TypeOrmModule.forFeature([DockerVolumeSize]),
   ],
   providers: [
@@ -25,6 +29,10 @@ import { DOCKER_VOLUME_SIZES } from '../contracts/docker-volume-sizes.port';
       useExisting: DockerPlatformVolumesService,
     },
   ],
-  exports: [DOCKER_VOLUME_SIZES, DOCKER_PLATFORM_VOLUMES],
+  exports: [
+    DOCKER_VOLUME_SIZES,
+    DOCKER_PLATFORM_VOLUMES,
+    DockerVolumeArchiveModule,
+  ],
 })
 export class DockerVolumesModule {}
