@@ -315,6 +315,82 @@ describe('DockerEgressAdapterService', () => {
       });
     });
 
+    it('reads the status from the latest health check without running a command', async () => {
+      const { service, containers, exec } = setup();
+      const status = (checkedAt: string) => ({
+        rules: true,
+        route: 'tunnel',
+        replyRoute: true,
+        forwarding: true,
+        checkedAt,
+      });
+      const latest = status(new Date(Date.now() - 3_000).toISOString());
+      const inspect = running('healthy');
+      containers.set(adapterName, {
+        inspect: jest.fn().mockResolvedValue({
+          ...inspect,
+          State: {
+            ...inspect.State,
+            Health: {
+              Status: 'healthy',
+              Log: [
+                {
+                  End: new Date(Date.now() - 8_000).toISOString(),
+                  ExitCode: 0,
+                  Output: `${JSON.stringify(status('2026-12-13T09:00:00Z'))}\n`,
+                },
+                {
+                  End: new Date(Date.now() - 2_000).toISOString(),
+                  ExitCode: 1,
+                  Output: `${JSON.stringify(latest)}\negress-adapter: the status is 40s old\n`,
+                },
+              ],
+            },
+          },
+        }),
+      });
+
+      await expect(service.readHealth(gatewayId)).resolves.toMatchObject({
+        health: 'healthy',
+        status: latest,
+      });
+      expect(exec.execInContainerWithOutput).not.toHaveBeenCalled();
+    });
+
+    it('reads the status file when health checks have stopped running', async () => {
+      const { service, containers, exec } = setup();
+      const inspect = running('healthy');
+      containers.set(adapterName, {
+        inspect: jest.fn().mockResolvedValue({
+          ...inspect,
+          State: {
+            ...inspect.State,
+            Health: {
+              Status: 'healthy',
+              Log: [
+                {
+                  End: new Date(Date.now() - 120_000).toISOString(),
+                  ExitCode: 0,
+                  Output:
+                    '{"rules":true,"route":"tunnel","replyRoute":true,"forwarding":true,"checkedAt":"2026-12-13T09:00:00Z"}',
+                },
+              ],
+            },
+          },
+        }),
+      });
+      exec.execInContainerWithOutput.mockResolvedValue({
+        stdout: 'not json',
+        stderr: '',
+        exitCode: 0,
+      });
+
+      await expect(service.readHealth(gatewayId)).resolves.toMatchObject({
+        status: null,
+      });
+      expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(1);
+    });
+
     it('reports a stopped adapter without reading its status', async () => {
       const { service, containers, exec } = setup();
       containers.set(adapterName, {

@@ -33,6 +33,21 @@ import {
 const egressNetworkComponent = 'egress-network';
 const maxRouteTableSlot = 999;
 
+/** A container's Docker-managed interfaces; none for host or shared network modes. */
+const containerInterfaces = (inspect: Dockerode.ContainerInspectInfo) =>
+  Object.entries(inspect.NetworkSettings?.Networks ?? {}).flatMap(
+    ([networkName, endpoint]): DockerContainerInterface[] =>
+      endpoint?.MacAddress
+        ? [
+            {
+              networkName,
+              mac: endpoint.MacAddress.toLowerCase(),
+              ip: endpoint.IPAddress || null,
+            },
+          ]
+        : [],
+  );
+
 @Injectable()
 export class DockerEgressNetworksService implements DockerEgressNetworksPort {
   private readonly logger = new Logger(DockerEgressNetworksService.name);
@@ -137,7 +152,7 @@ export class DockerEgressNetworksService implements DockerEgressNetworksPort {
     const endpoint = inspect.NetworkSettings?.Networks?.[networkName];
     if (endpoint) {
       const address = endpoint.IPAMConfig?.IPv4Address || endpoint.IPAddress;
-      if (address === ipv4) return;
+      if (address === ipv4) return containerInterfaces(inspect);
       await this.networks.disconnectContainerFromNetwork(
         containerId,
         networkName,
@@ -172,7 +187,9 @@ export class DockerEgressNetworksService implements DockerEgressNetworksPort {
       if ((attached?.IPAMConfig?.IPv4Address || attached?.IPAddress) !== ipv4) {
         throw error;
       }
+      return containerInterfaces(current);
     }
+    return containerInterfaces(await this.inspectContainer(containerId));
   }
 
   detachContainer(containerId: string, networkName: string) {
@@ -188,22 +205,6 @@ export class DockerEgressNetworksService implements DockerEgressNetworksPort {
     return resolveBridgeInterface(
       inspect as BridgeNetworkInspect,
       await this.engineFlavor(),
-    );
-  }
-
-  async getContainerInterfaces(containerId: string) {
-    const inspect = await this.inspectContainer(containerId);
-    return Object.entries(inspect.NetworkSettings?.Networks ?? {}).flatMap(
-      ([networkName, endpoint]): DockerContainerInterface[] =>
-        endpoint?.MacAddress
-          ? [
-              {
-                networkName,
-                mac: endpoint.MacAddress.toLowerCase(),
-                ip: endpoint.IPAddress || null,
-              },
-            ]
-          : [],
     );
   }
 

@@ -93,4 +93,84 @@ describe('EgressGatewayAvailabilityService', () => {
       }).availability(),
     ).resolves.toMatchObject({ available: false });
   });
+
+  describe('caching', () => {
+    let now = 1_000_000;
+    beforeEach(() => {
+      now = 1_000_000;
+      jest.spyOn(Date, 'now').mockImplementation(() => now);
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    const counted = ({
+      bridge = { available: true, reason: null as string | null },
+      healthy = true,
+    } = {}) => {
+      const calls = { bridge: 0, health: 0 };
+      const service = new EgressGatewayAvailabilityService(
+        {
+          isEnabled: () => true,
+        } as unknown as FeatureFlagsService,
+        {
+          bridgeNetworking: async () => {
+            calls.bridge += 1;
+            return bridge;
+          },
+        } as HostBridgeNetworkingPort,
+        {
+          health: async () => {
+            calls.health += 1;
+            if (!healthy) throw new Error('connect ENOENT');
+            return {
+              ok: true,
+              adapter: 'iptables',
+              egressRouting: { supported: true, reason: null },
+            };
+          },
+        } as unknown as FirewallAgentClientService,
+      );
+      return { service, calls };
+    };
+
+    it('reads the engine and the agent once for repeated and concurrent calls', async () => {
+      const { service, calls } = counted();
+
+      await Promise.all([service.availability(), service.availability()]);
+      now += 4_000;
+      await expect(service.availability()).resolves.toEqual({
+        available: true,
+        reason: null,
+      });
+
+      expect(calls).toEqual({ bridge: 1, health: 1 });
+    });
+
+    it('asks the agent again after a few seconds and the engine after a minute', async () => {
+      const { service, calls } = counted();
+      await service.availability();
+
+      now += 5_001;
+      await service.availability();
+      expect(calls).toEqual({ bridge: 1, health: 2 });
+
+      now += 60_000;
+      await service.availability();
+      expect(calls).toEqual({ bridge: 2, health: 3 });
+    });
+
+    it('checks an engine without bridge networking and an unreachable agent again soon', async () => {
+      const { service, calls } = counted({
+        bridge: { available: false, reason: 'No bridge.' },
+      });
+      await service.availability();
+      now += 5_001;
+      await service.availability();
+      expect(calls.bridge).toBe(2);
+
+      const unreachable = counted({ healthy: false });
+      await unreachable.service.availability();
+      await unreachable.service.availability();
+      expect(unreachable.calls.health).toBe(2);
+    });
+  });
 });

@@ -213,6 +213,7 @@ describe('DockerEgressNetworksService', () => {
               'rebroid-egress-7d0c1e2f3a4b': {
                 IPAMConfig: { IPv4Address: address },
                 IPAddress: address,
+                MacAddress: '02:42:AC:1E:00:02',
               },
             }
           : { bridge: { IPAddress: '172.17.0.5' } },
@@ -238,17 +239,25 @@ describe('DockerEgressNetworksService', () => {
       });
     });
 
-    it('leaves a container already on its fixed address alone', async () => {
+    it('leaves a container already on its fixed address alone and lists its interfaces from one inspect', async () => {
       const { engine, service } = createService();
-      engine.docker.getContainer.mockReturnValue({
-        inspect: jest.fn().mockResolvedValue(attachedAs('172.30.0.2')),
-      });
-      await service.attachContainer(
-        'vpn-id',
-        'rebroid-egress-7d0c1e2f3a4b',
-        '172.30.0.2',
-      );
+      const inspect = jest.fn().mockResolvedValue(attachedAs('172.30.0.2'));
+      engine.docker.getContainer.mockReturnValue({ inspect });
+      await expect(
+        service.attachContainer(
+          'vpn-id',
+          'rebroid-egress-7d0c1e2f3a4b',
+          '172.30.0.2',
+        ),
+      ).resolves.toEqual([
+        {
+          networkName: 'rebroid-egress-7d0c1e2f3a4b',
+          mac: '02:42:ac:1e:00:02',
+          ip: '172.30.0.2',
+        },
+      ]);
       expect(engine.docker.getNetwork).not.toHaveBeenCalled();
+      expect(inspect).toHaveBeenCalledTimes(1);
     });
 
     it('re-attaches a container that holds another address', async () => {
@@ -279,7 +288,7 @@ describe('DockerEgressNetworksService', () => {
     });
   });
 
-  it("lists the container's Docker-managed interfaces", async () => {
+  it("returns the attached container's Docker-managed interfaces", async () => {
     const { engine, service } = createService();
     engine.docker.getContainer.mockReturnValue({
       inspect: jest.fn().mockResolvedValue({
@@ -299,7 +308,13 @@ describe('DockerEgressNetworksService', () => {
       }),
     });
 
-    await expect(service.getContainerInterfaces('vpn-id')).resolves.toEqual([
+    await expect(
+      service.attachContainer(
+        'vpn-id',
+        'rebroid-egress-7d0c1e2f3a4b',
+        '172.30.0.2',
+      ),
+    ).resolves.toEqual([
       { networkName: 'bridge', mac: '02:42:ac:11:00:05', ip: '172.17.0.5' },
       {
         networkName: 'rebroid-egress-7d0c1e2f3a4b',

@@ -36,12 +36,7 @@ const tmpfsOptions = 'rw,noexec,nosuid,nodev';
 const routes = new Set(['tunnel', 'docker', 'none']);
 const healthStates = new Set(['starting', 'healthy', 'unhealthy']);
 
-const parseJsonLine = (output: string): unknown => {
-  const line = output
-    .split('\n')
-    .map((item) => item.trim())
-    .filter(Boolean)
-    .at(-1);
+const parseJsonLine = (line: string | undefined): unknown => {
   if (!line) return undefined;
   try {
     return JSON.parse(line);
@@ -50,8 +45,39 @@ const parseJsonLine = (output: string): unknown => {
   }
 };
 
-const parseStatus = (output: string): DockerEgressAdapterStatus | null => {
-  const value = parseJsonLine(output);
+const outputLines = (output: string) =>
+  output
+    .split('\n')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+/** A health check this recent shows the engine still runs them. */
+const freshHealthCheckMs = 30_000;
+
+/**
+ * The status the adapter's latest HEALTHCHECK printed, which the engine keeps
+ * in the container's inspect. Null when health checks are not running (Podman
+ * without a systemd timer, for one), so the caller reads the file instead.
+ */
+const statusFromHealthLog = (
+  log: { End?: string; Output?: string }[] | undefined,
+  now: number,
+) => {
+  const latest = log?.at(-1);
+  const endedAt = Date.parse(latest?.End ?? '');
+  if (!latest?.Output || !(now - endedAt <= freshHealthCheckMs)) return null;
+  // A stale status is followed by the reason on its own line.
+  for (const line of outputLines(latest.Output).reverse()) {
+    const status = parseStatusValue(parseJsonLine(line));
+    if (status) return status;
+  }
+  return null;
+};
+
+const parseStatus = (output: string) =>
+  parseStatusValue(parseJsonLine(outputLines(output).at(-1)));
+
+const parseStatusValue = (value: unknown): DockerEgressAdapterStatus | null => {
   if (!value || typeof value !== 'object') return null;
   const { rules, route, replyRoute, forwarding, checkedAt } = value as Record<
     string,
@@ -77,7 +103,7 @@ const parseStatus = (output: string): DockerEgressAdapterStatus | null => {
 };
 
 const parseExitIp = (output: string): DockerEgressExitIp => {
-  const value = parseJsonLine(output);
+  const value = parseJsonLine(outputLines(output).at(-1));
   const record =
     value && typeof value === 'object'
       ? (value as Record<string, unknown>)
@@ -239,7 +265,8 @@ export class DockerEgressAdapterService implements DockerEgressAdapterPort {
           ? (healthStatus as DockerEgressAdapterHealth['health'])
           : null,
       status: running
-        ? await this.readStatus(inspect.Id, options.signal)
+        ? (statusFromHealthLog(inspect.State?.Health?.Log, Date.now()) ??
+          (await this.readStatus(inspect.Id, options.signal)))
         : null,
       vpnContainerId,
     };

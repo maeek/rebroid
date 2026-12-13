@@ -109,12 +109,10 @@ class FakeEngine {
         mac: `02:42:ac:1e:00:${containerId}`,
         ip,
       });
+      return container.interfaces;
     },
     detachContainer: async () => undefined,
     getBridgeInterface: async () => null,
-    getContainerInterfaces: async (containerId) =>
-      [...this.containers.values()].find((item) => item.id === containerId)
-        ?.interfaces ?? [],
     findContainerByName: async (name) => {
       const container = this.containers.get(name);
       return container

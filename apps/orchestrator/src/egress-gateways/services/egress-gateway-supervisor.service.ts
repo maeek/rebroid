@@ -351,12 +351,11 @@ export class EgressGatewaySupervisorService
       reapply = true;
     runtime.bridgeInterface = bridge;
 
-    await this.networks.attachContainer(
+    const interfaces = await this.networks.attachContainer(
       container.id,
       network.name,
       network.vpnContainerIp,
     );
-    const interfaces = await this.networks.getContainerInterfaces(container.id);
     const egress = interfaces.find((item) => item.networkName === network.name);
     if (!egress)
       throw new Error(

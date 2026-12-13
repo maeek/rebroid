@@ -84,22 +84,20 @@ export interface DockerEgressNetworksPort {
   /** Detaches every container and removes the network. Missing is not an error. */
   removeEgressNetwork(networkName: string, gatewayId: string): Promise<void>;
   /**
-   * Attaches a container with a fixed IPv4 address. Already attached with that
-   * address is not an error; attached with another address is re-attached.
+   * Attaches a container with a fixed IPv4 address and returns its
+   * Docker-managed interfaces (none for host or shared network modes). Already
+   * attached with that address is not an error; attached with another address
+   * is re-attached.
    */
   attachContainer(
     containerId: string,
     networkName: string,
     ipv4: string,
-  ): Promise<void>;
+  ): Promise<DockerContainerInterface[]>;
   /** Missing container, network or attachment is not an error. */
   detachContainer(containerId: string, networkName: string): Promise<void>;
   /** Host bridge interface of any bridge network, or null when unresolvable or missing. */
   getBridgeInterface(networkName: string): Promise<string | null>;
-  /** The container's Docker-managed interfaces; empty for host or shared network modes. */
-  getContainerInterfaces(
-    containerId: string,
-  ): Promise<DockerContainerInterface[]>;
   /** Exact name match, running or not. */
   findContainerByName(
     name: string,
