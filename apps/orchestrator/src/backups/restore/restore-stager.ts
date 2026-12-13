@@ -4,7 +4,6 @@ import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { mkdir, readdir, rm, stat, statfs, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, posix, relative, sep } from 'node:path';
-import { pipeline } from 'node:stream/promises';
 import { getErrorMessage } from '../../common/error-message';
 import { isMissingFileError } from '../../common/errno';
 import { knownOrchestratorMigrationNames } from '../../database/migrations';
@@ -33,6 +32,8 @@ import {
 import {
   RestoreRefusedError,
   type RestoreStagerPort,
+  type RestoreStagingPhase,
+  type RestoreStagingProgress,
   type RestoreStagingResult,
 } from './restore-stager.port';
 import {
@@ -90,16 +91,21 @@ export class RestoreStager implements RestoreStagerPort {
     stagingDir: string;
     signal: AbortSignal;
     actorLabel?: string;
-    onPhase?: (phase: string) => void;
+    onPhase?: (phase: RestoreStagingPhase) => void;
+    onProgress?: (progress: RestoreStagingProgress) => void;
   }): Promise<RestoreStagingResult> {
     const { signal } = request;
-    request.onPhase?.('verifying');
     const reader = await refuseArchiveErrors(() =>
       BackupArchiveReader.open(request.archivePath),
     );
     try {
-      const manifest = await refuseArchiveErrors(() => reader.readManifest());
-      await refuseArchiveErrors(() => reader.verify(manifest, { signal }));
+      const manifest = await refuseArchiveErrors(async () => {
+        const read = await reader.readManifest();
+        reader.checkListing(read);
+        return read;
+      });
+      // The cheap checks come first, so a wrong passphrase or a newer backup
+      // is reported before minutes of reading device data.
       request.onPhase?.('opening_secrets');
       const secrets = await openSecrets(reader, manifest, request.passphrase);
       refuseEnvironmentKeys();
@@ -110,7 +116,9 @@ export class RestoreStager implements RestoreStagerPort {
       signal.throwIfAborted();
       await mkdir(request.stagingDir, { mode: 0o700 });
       try {
-        return await this.extractAndPrepare(reader, manifest, secrets, request);
+        request.onPhase?.('verifying');
+        await this.verifyAndExtract(reader, manifest, request);
+        return await this.prepare(manifest, secrets, request);
       } catch (error) {
         await rm(request.stagingDir, { recursive: true, force: true });
         throw error;
@@ -118,6 +126,45 @@ export class RestoreStager implements RestoreStagerPort {
     } finally {
       reader.close();
     }
+  }
+
+  /**
+   * Checks every entry's checksum and, in the same pass, extracts the
+   * databases and files into the staging directory.
+   */
+  private async verifyAndExtract(
+    reader: BackupArchiveReader,
+    manifest: BackupManifest,
+    request: {
+      stagingDir: string;
+      signal: AbortSignal;
+      onProgress?: (progress: RestoreStagingProgress) => void;
+    },
+  ) {
+    const at = (path: string) => join(request.stagingDir, ...path.split('/'));
+    const totalBytes = manifest.entries.reduce(
+      (total, { sizeBytes }) => total + sizeBytes,
+      0,
+    );
+    for (const directory of [
+      STAGED_PATHS.webDeviceIcons,
+      STAGED_PATHS.runtimeSnapshots,
+    ])
+      await mkdir(at(directory), { recursive: true, mode: 0o700 });
+    await refuseArchiveErrors(() =>
+      reader.verify(manifest, {
+        signal: request.signal,
+        onProgress: (bytesVerified) =>
+          request.onProgress?.({ bytesVerified, totalBytes }),
+        extract: async (name) => {
+          const target = stagedEntryPath(name);
+          if (!target) return null;
+          await mkdir(dirname(at(target)), { recursive: true, mode: 0o700 });
+          return createWriteStream(at(target), { flags: 'wx', mode: 0o600 });
+        },
+      }),
+    );
+    request.onProgress?.({ bytesVerified: totalBytes, totalBytes });
   }
 
   private async refuseIncompatible(
@@ -144,8 +191,7 @@ export class RestoreStager implements RestoreStagerPort {
       );
   }
 
-  private async extractAndPrepare(
-    reader: BackupArchiveReader,
+  private async prepare(
     manifest: BackupManifest,
     secrets: BackupSecretsPayload,
     request: {
@@ -153,30 +199,11 @@ export class RestoreStager implements RestoreStagerPort {
       stagingDir: string;
       signal: AbortSignal;
       actorLabel?: string;
-      onPhase?: (phase: string) => void;
+      onPhase?: (phase: RestoreStagingPhase) => void;
     },
   ): Promise<RestoreStagingResult> {
     const { stagingDir, signal } = request;
     const at = (path: string) => join(stagingDir, ...path.split('/'));
-    request.onPhase?.('extracting');
-    await mkdir(at(STAGED_PATHS.webDeviceIcons), {
-      recursive: true,
-      mode: 0o700,
-    });
-    await mkdir(at(STAGED_PATHS.runtimeSnapshots), {
-      recursive: true,
-      mode: 0o700,
-    });
-    for (const { name } of manifest.entries) {
-      const target = stagedEntryPath(name);
-      if (!target) continue;
-      signal.throwIfAborted();
-      await mkdir(dirname(at(target)), { recursive: true, mode: 0o700 });
-      await pipeline(
-        await reader.openEntry(name, signal),
-        createWriteStream(at(target), { flags: 'wx', mode: 0o600 }),
-      );
-    }
     for (const required of [
       STAGED_PATHS.webDatabase,
       STAGED_PATHS.orchestratorDatabase,
@@ -282,8 +309,9 @@ async function openSecrets(
   manifest: BackupManifest,
   passphrase: string,
 ) {
+  // Checked against the manifest first, so damage is not mistaken for a wrong passphrase.
   const sealed = await refuseArchiveErrors(() =>
-    reader.readEntry(BACKUP_SECRETS_ENTRY, MAX_SECRETS_BYTES),
+    reader.readVerifiedEntry(manifest, BACKUP_SECRETS_ENTRY, MAX_SECRETS_BYTES),
   );
   try {
     return await openBackupSecrets(sealed, passphrase, manifest.secrets.kdf);

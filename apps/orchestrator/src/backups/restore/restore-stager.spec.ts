@@ -17,6 +17,13 @@ import {
   type TestBackupOptions,
 } from './testing/test-backup-archive';
 
+const testVolume = {
+  applicationId: FIXTURE_DEVICES.banking,
+  applicationName: 'Banking',
+  profiles: ['default'],
+  content: Buffer.alloc(256 * 1024, 7),
+};
+
 const sha256 = async (path: string) =>
   createHash('sha256')
     .update(await readFile(path))
@@ -187,6 +194,61 @@ describe('RestoreStager', () => {
 
     expect(error.code).toBe('checksum_mismatch');
     expect(existsSync(stagingDir)).toBe(false);
+  });
+
+  it('refuses damaged device data and removes what it extracted', async () => {
+    const error = await refusal(
+      stage({ volumes: [testVolume], corruptEntry: 'volumes/0.tar.zst' }),
+    );
+
+    expect(error.code).toBe('checksum_mismatch');
+    expect(existsSync(stagingDir)).toBe(false);
+  });
+
+  it('reports a wrong passphrase without reading the device data first', async () => {
+    const error = await refusal(
+      stage(
+        { volumes: [testVolume], corruptEntry: 'volumes/0.tar.zst' },
+        { passphrase: 'not the passphrase' },
+      ),
+    );
+
+    expect(error.code).toBe('wrong_passphrase');
+  });
+
+  it('refuses a newer backup without reading the device data first', async () => {
+    const error = await refusal(
+      stage({
+        volumes: [testVolume],
+        corruptEntry: 'volumes/0.tar.zst',
+        webSchemaVersion: 9_999,
+      }),
+    );
+
+    expect(error.code).toBe('backup_newer');
+  });
+
+  it('reports the bytes it has checked out of the total', async () => {
+    const manifest = await writeTestBackup(archivePath, {
+      volumes: [testVolume],
+    });
+    const progress: Array<{ bytesVerified: number; totalBytes: number }> = [];
+
+    await stager().stage({
+      archivePath,
+      passphrase: TEST_PASSPHRASE,
+      stagingDir,
+      signal: new AbortController().signal,
+      onProgress: (update) => progress.push(update),
+    });
+
+    const total = manifest.entries.reduce(
+      (sum, entry) => sum + entry.sizeBytes,
+      0,
+    );
+    expect(progress.length).toBeGreaterThan(0);
+    expect(progress.every((update) => update.totalBytes === total)).toBe(true);
+    expect(progress.at(-1)?.bytesVerified).toBe(total);
   });
 
   it('refuses a file that is not a backup', async () => {

@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto';
-import { addAbortSignal, type Readable } from 'node:stream';
+import {
+  addAbortSignal,
+  Transform,
+  type Readable,
+  type Writable,
+} from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import yauzl, { type Entry, type ZipFile } from 'yauzl';
 import { BackupArchiveError } from './backup-archive-error';
 import {
@@ -112,17 +118,10 @@ export class BackupArchiveReader {
   }
 
   /**
-   * Checks that the archive holds exactly the manifest's entries, with their
-   * compression, sizes and SHA-256 checksums.
+   * Checks without reading any data that the archive holds exactly the
+   * manifest's entries, with their compression and sizes.
    */
-  async verify(
-    manifest: BackupManifest,
-    options: {
-      signal?: AbortSignal;
-      /** Called with the uncompressed bytes checked so far. */
-      onProgress?: (bytesVerified: number) => void;
-    } = {},
-  ): Promise<void> {
+  checkListing(manifest: BackupManifest) {
     const listed = new Set(manifest.entries.map(({ name }) => name));
     const present = new Map(this.entries.map((entry) => [entry.name, entry]));
     for (const { name } of this.entries)
@@ -140,19 +139,51 @@ export class BackupArchiveReader {
           `The backup entry ${expected.name} does not match the manifest.`,
         );
     }
+  }
 
+  /**
+   * Checks that the archive holds exactly the manifest's entries, with their
+   * compression, sizes and SHA-256 checksums. Entries `extract` returns a
+   * sink for are written there in the same pass, so nothing is read twice;
+   * their content is only trustworthy once verify() resolves.
+   */
+  async verify(
+    manifest: BackupManifest,
+    options: {
+      signal?: AbortSignal;
+      /** Called with the uncompressed bytes checked so far. */
+      onProgress?: (bytesVerified: number) => void;
+      extract?: (name: string) => Promise<Writable | null>;
+    } = {},
+  ): Promise<void> {
+    this.checkListing(manifest);
     let verified = 0;
     for (const expected of manifest.entries) {
       options.signal?.throwIfAborted();
       const hash = createHash('sha256');
       const stream = await this.openEntry(expected.name, options.signal);
+      const sink = (await options.extract?.(expected.name)) ?? null;
+      const measure = (chunk: Buffer) => {
+        hash.update(chunk);
+        verified += chunk.length;
+        options.onProgress?.(verified);
+      };
       try {
-        for await (const chunk of stream) {
-          hash.update(chunk as Buffer);
-          verified += (chunk as Buffer).length;
-          options.onProgress?.(verified);
-        }
+        if (sink)
+          await pipeline(
+            stream,
+            new Transform({
+              transform(chunk: Buffer, _encoding, callback) {
+                measure(chunk);
+                callback(null, chunk);
+              },
+            }),
+            sink,
+          );
+        else for await (const chunk of stream) measure(chunk as Buffer);
       } catch (error) {
+        stream.destroy();
+        sink?.destroy();
         options.signal?.throwIfAborted();
         throw asArchiveError(
           error,
@@ -166,6 +197,24 @@ export class BackupArchiveReader {
           { entry: expected.name },
         );
     }
+  }
+
+  /** Reads a small entry into memory and checks it against the manifest's checksum. */
+  async readVerifiedEntry(
+    manifest: BackupManifest,
+    name: string,
+    maxBytes: number,
+  ): Promise<Buffer> {
+    const expected = manifest.entries.find((entry) => entry.name === name);
+    if (!expected) throw invalid(`The backup manifest does not list ${name}.`);
+    const content = await this.readEntry(name, maxBytes);
+    if (createHash('sha256').update(content).digest('hex') !== expected.sha256)
+      throw new BackupArchiveError(
+        'checksum_mismatch',
+        `The checksum of ${name} does not match the manifest.`,
+        { entry: name },
+      );
+    return content;
   }
 
   close() {

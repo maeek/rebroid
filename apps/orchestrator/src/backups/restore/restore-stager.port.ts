@@ -3,6 +3,17 @@ import type { PreparedOrchestratorSummary } from './orchestrator-staged-preparer
 
 export const RESTORE_STAGER = Symbol('RESTORE_STAGER');
 
+/** Staging steps in order; `verifying` reads every archive entry and takes the longest. */
+export const RESTORE_STAGING_PHASES = [
+  'opening_secrets',
+  'checking_compatibility',
+  'verifying',
+  'preparing_web',
+  'preparing_orchestrator',
+  'recording',
+] as const;
+export type RestoreStagingPhase = (typeof RESTORE_STAGING_PHASES)[number];
+
 /** What the web restore CLI reported after preparing the staged web database. */
 export interface StagedWebSummary {
   schemaVersionBefore: number;
@@ -36,8 +47,15 @@ export interface RestoreStagerPort {
     signal: AbortSignal;
     /** Recorded in the restored web audit event. */
     actorLabel?: string;
-    onPhase?: (phase: string) => void;
+    onPhase?: (phase: RestoreStagingPhase) => void;
+    /** Called as archive entries are checked; totalBytes is every entry's uncompressed size. */
+    onProgress?: (progress: RestoreStagingProgress) => void;
   }): Promise<RestoreStagingResult>;
+}
+
+export interface RestoreStagingProgress {
+  bytesVerified: number;
+  totalBytes: number;
 }
 
 export type RestoreRefusalCode =
