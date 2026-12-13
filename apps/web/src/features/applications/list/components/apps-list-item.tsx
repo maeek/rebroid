@@ -1,7 +1,15 @@
-import { IconDeviceMobile, IconPlayerPlayFilled, IconPlayerStopFilled, IconTrash, IconX } from '@tabler/icons-react'
+import {
+  IconDeviceMobile,
+  IconFileExport,
+  IconPlayerPlayFilled,
+  IconPlayerStopFilled,
+  IconTrash,
+  IconX
+} from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { exportDeviceDefinition } from '@/features/applications/definition/export-device-definition'
 import { cn } from '@/lib/utils'
 import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
 import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
@@ -100,6 +108,13 @@ export const AppsListItem = ({
               {app.running ? 'Stop device…' : 'Start device'}
             </DropdownMenuItem>
           ) : null}
+          <DropdownMenuItem
+            className='gap-2'
+            onSelect={() => void exportDeviceDefinition(app.id)}
+          >
+            <IconFileExport className='size-4' />
+            Export definition
+          </DropdownMenuItem>
           {canDelete ? (
             <DropdownMenuItem
               className='gap-2 text-danger'

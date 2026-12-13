@@ -322,7 +322,10 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
                       app={displayApp}
                       initialSettings={initialSettings}
                       renderTrigger={({ disabled, label, onClick }) => (
-                        <AppConfigurationMenu profilesHref={profilesHref}>
+                        <AppConfigurationMenu
+                          deviceId={currentApp.id}
+                          profilesHref={profilesHref}
+                        >
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             disabled={disabled}
@@ -336,7 +339,10 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
                       )}
                     />
                   ) : (
-                    <AppConfigurationMenu profilesHref={profilesHref} />
+                    <AppConfigurationMenu
+                      deviceId={currentApp.id}
+                      profilesHref={profilesHref}
+                    />
                   )}
                 </AppViewerHeading>
               }

@@ -13,6 +13,7 @@ import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestra
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { appResourcePreviewFeatures } from '../detail/app-resource-preview-data'
 import { CreateAppForm } from './create-app-form'
+import { getInitialCreateAppFormValues } from './create-app-form-model'
 import type { UploadedApk } from '@/shared/contracts/application'
 import type { PlatformImage } from '@/shared/contracts/platform'
 
@@ -558,5 +559,35 @@ describe('Create bar in the mobile navigation place', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
     expect(summary()).not.toHaveAttribute('data-mobile-chrome-takeover')
     expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('')
+  })
+})
+
+describe('Create app import', () => {
+  it('starts from imported values and explains what the file changed', () => {
+    renderForm(true, {
+      initialValues: {
+        ...getInitialCreateAppFormValues(defaultOrchestratorUiSettings),
+        name: 'Signal',
+        networkPolicyAllowCidrs: ['10.20.0.0/16']
+      },
+      importNotice: {
+        fileName: 'signal.rebroid.yaml',
+        notApplied: [
+          { setting: 'spec.runtime.args', value: 'ro.foo=bar', reason: 'Your account cannot change runtime arguments.' }
+        ],
+        missingApk: { fileName: 'Signal-7.21.apk', package: 'org.thoughtcrime.securesms' }
+      }
+    })
+
+    expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('Signal')
+    expect(screen.getByRole('textbox', { name: 'Additional IPv4 destinations' })).toHaveValue('10.20.0.0/16')
+    const [notice] = screen
+      .getAllByRole('status')
+      .filter(status => within(status).queryByText('Filled from signal.rebroid.yaml'))
+    expect(notice).toHaveTextContent('Review the runtime arguments and network settings before you create the device.')
+    expect(notice).toHaveTextContent('spec.runtime.args (ro.foo=bar): Your account cannot change runtime arguments.')
+    expect(notice).toHaveTextContent(
+      'The file expects Signal-7.21.apk (org.thoughtcrime.securesms), which is not in your APK library.'
+    )
   })
 })

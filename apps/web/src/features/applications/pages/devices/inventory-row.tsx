@@ -3,6 +3,7 @@ import { IconDotsVertical } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { exportDeviceDefinition } from '@/features/applications/definition/export-device-definition'
 import { useAppsListContext } from '@/features/applications/list/components/apps-list-context'
 import { useOpenAppAsMe } from '@/hooks/use-open-app-as-me'
 import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
@@ -113,6 +114,9 @@ export function InventoryRow({
             <DropdownMenuContent align='end'>
               <DropdownMenuItem asChild>
                 <Link href={appResourceHref(device.id, 'configuration')}>Configuration</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void exportDeviceDefinition(device.id)}>
+                Export definition
               </DropdownMenuItem>
               {canClone && !owned && (
                 <DropdownMenuItem

@@ -1,10 +1,20 @@
 import type { ReactNode } from 'react'
-import { IconDatabase, IconDotsVertical } from '@tabler/icons-react'
+import { IconDatabase, IconDotsVertical, IconFileExport } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { exportDeviceDefinition } from '@/features/applications/definition/export-device-definition'
 
-export const AppConfigurationMenu = ({ profilesHref, children }: { profilesHref?: string; children?: ReactNode }) => (
+export const AppConfigurationMenu = ({
+  deviceId,
+  profilesHref,
+  children
+}: {
+  /** Offers the definition export. The loading skeleton leaves it out, which disables the menu. */
+  deviceId?: string
+  profilesHref?: string
+  children?: ReactNode
+}) => (
   <DropdownMenu>
     <DropdownMenuTrigger asChild>
       <Button
@@ -12,7 +22,7 @@ export const AppConfigurationMenu = ({ profilesHref, children }: { profilesHref?
         variant='secondary'
         size='icon-md'
         aria-label='More configuration actions'
-        disabled={!profilesHref}
+        disabled={!deviceId && !profilesHref}
       >
         <IconDotsVertical className='size-4' />
       </Button>
@@ -24,6 +34,12 @@ export const AppConfigurationMenu = ({ profilesHref, children }: { profilesHref?
             <IconDatabase className='size-4' />
             Profiles
           </Link>
+        </DropdownMenuItem>
+      ) : null}
+      {deviceId ? (
+        <DropdownMenuItem onSelect={() => void exportDeviceDefinition(deviceId)}>
+          <IconFileExport className='size-4' />
+          Export definition
         </DropdownMenuItem>
       ) : null}
       {children}

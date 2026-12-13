@@ -12,6 +12,8 @@ Press **⌘K** (**Ctrl+K** on Windows and Linux) on any page to search pages, de
 
 To start from an APK you already uploaded, open **APK library**, select it and choose **Create device with this APK**.
 
+**Export and import.** To keep a device's setup in a file, choose **Export definition** from the device's menu on **Devices** or from **Configuration → (…)**. The YAML file holds the name, Android image, runtime arguments, resource limits, network access, idle timeout and which APK the device uses. It holds no APK file, icon, profile data or runtime state, so you can edit it, keep it in git or share it. To use one, choose **Import from file** on **Devices** or on the create page. It fills the create form; review it, especially runtime arguments and network access, and choose **Create device**. Values your account cannot change keep their defaults, and the form lists them. If the APK is not in your APK library, the form names it so you can upload it or create the device without it.
+
 **Profiles.** A device keeps its Android data in a profile. Persistent profiles survive stops; temporary profiles are discarded. The stop confirmation tells you which data will be lost.
 
 **Files.** Use the device's **Files** tab to upload and download files. It opens in Android's Downloads folder. While ReDroid containers run privileged, which is the default, only administrators can upload, create, rename or delete files outside shared storage (`/data/media/0`).

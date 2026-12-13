@@ -10,8 +10,9 @@ import { getCreateAppPageData } from './page-data.server'
 
 export const CreateAppPageEntry = async ({
   initialImage,
-  uploadedApkId
-}: { initialImage?: string; uploadedApkId?: string } = {}) => {
+  uploadedApkId,
+  importKey
+}: { initialImage?: string; uploadedApkId?: string; importKey?: string } = {}) => {
   const user = await getCurrentUserContext()
   if (!hasPermission(user.permissions, 'applications:create')) redirect('/devices')
 
@@ -41,6 +42,7 @@ export const CreateAppPageEntry = async ({
             canBuildImages={user.isPlatformAdmin}
             initialUploadedApk={initialUploadedApk}
             apkSelectionUnavailable={Boolean(uploadedApkId && !initialUploadedApk)}
+            importKey={importKey}
           />
         </EditorPage>
       )}

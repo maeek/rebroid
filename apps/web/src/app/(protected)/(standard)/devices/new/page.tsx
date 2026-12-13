@@ -26,6 +26,7 @@ export default async function AddDevicePage({
           <CreateAppPageEntry
             initialImage={firstSearchParamValue(params.image)}
             uploadedApkId={firstSearchParamValue(params.apk)}
+            importKey={firstSearchParamValue(params.import)}
           />
         </Suspense>
       )

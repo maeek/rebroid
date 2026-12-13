@@ -12,6 +12,7 @@ import { displayKind } from '@/features/applications/components/device-form/devi
 import { DeviceNameRow } from '@/features/applications/components/device-form/device-name-row'
 import { getCustomDisplayConfig } from '@/features/applications/components/device-form/display-values'
 import { parseOutboundDestinations } from '@/features/applications/components/outbound-destinations'
+import { DefinitionFileButton } from '@/features/applications/definition/definition-file-button'
 import { useAppRuntimeValidation } from '@/features/applications/hooks/use-app-runtime-validation'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
@@ -42,9 +43,11 @@ import {
   validateCreateAppDraft
 } from './create-app-form-model'
 import { CreateAppGooglePlayGuidance } from './create-app-google-play-guidance'
+import { CreateAppImportNotice, type CreateAppImport } from './create-app-import-notice'
 import { getCreateAppReadiness, type CreateAppReadinessInput } from './create-app-readiness'
 import { CreateAppSummary } from './create-app-summary'
 import { useCreateAppMediaDraft } from './hooks/use-create-app-media-draft'
+import { useDeviceDefinitionImport } from './hooks/use-device-definition-import'
 import type { CreateAppFormValues } from './create-app-form.types'
 import type { UploadedApk } from '@/shared/contracts/application'
 import type { PlatformImage } from '@/shared/contracts/platform'
@@ -61,18 +64,49 @@ type CreateAppFormProps = {
   initialUploadedApk?: UploadedApk | null
   canBuildImages: boolean
   apkSelectionUnavailable?: boolean
+  /** Values to start from instead of the defaults, such as those read from a device definition. */
+  initialValues?: CreateAppFormValues
+  /** Says which file filled the form and what it could not apply. */
+  importNotice?: CreateAppImport
+  /** One-time session storage key of a definition picked on the Devices page. */
+  importKey?: string
 }
 
-/** Discard starts over from a blank form, so a preselected APK is dropped as well. */
+/**
+ * Discard starts over from a blank form, so a preselected APK is dropped as well. Importing a file starts
+ * over from the file's values; a file that cannot be imported leaves the form as it was.
+ */
 export const CreateAppForm = (props: CreateAppFormProps) => {
   const [discards, setDiscards] = useState(0)
+  const definitionImport = useDeviceDefinitionImport({
+    importKey: props.importKey,
+    images: props.images,
+    initialSettings: props.initialSettings,
+    permissions: props.permissions,
+    onImported: () => setDiscards(count => count + 1)
+  })
+  const { imported } = definitionImport
+  // The props describe only the first mount; later mounts start from the imported file or a blank form.
+  let start: Pick<
+    CreateAppFormProps,
+    'initialValues' | 'importNotice' | 'initialUploadedApk' | 'apkSelectionUnavailable'
+  > = { initialUploadedApk: null, apkSelectionUnavailable: false }
+  if (imported)
+    start = { initialValues: imported.values, importNotice: imported.notice, initialUploadedApk: imported.apk }
+  else if (discards === 0) start = props
   return (
     <CreateAppFormContent
       key={discards}
       {...props}
-      initialUploadedApk={discards ? null : props.initialUploadedApk}
-      apkSelectionUnavailable={discards ? false : props.apkSelectionUnavailable}
-      onDiscard={() => setDiscards(count => count + 1)}
+      initialValues={start.initialValues}
+      importNotice={start.importNotice}
+      initialUploadedApk={start.initialUploadedApk}
+      apkSelectionUnavailable={start.apkSelectionUnavailable}
+      definitionImport={definitionImport}
+      onDiscard={() => {
+        definitionImport.clear()
+        setDiscards(count => count + 1)
+      }}
     />
   )
 }
@@ -87,8 +121,14 @@ const CreateAppFormContent = ({
   canBuildImages,
   apkSelectionUnavailable = false,
   loading = false,
+  initialValues,
+  importNotice,
+  definitionImport,
   onDiscard
-}: CreateAppFormProps & { onDiscard: () => void }) => {
+}: CreateAppFormProps & {
+  definitionImport: ReturnType<typeof useDeviceDefinitionImport>
+  onDiscard: () => void
+}) => {
   const topLoader = useTopLoader()
   const createFormId = useId()
   const settings = useOrchestratorUiSettings(initialSettings)
@@ -96,6 +136,7 @@ const CreateAppFormContent = ({
   const initialImage = (canChangeBaseImage && initialContainerImage?.trim()) || settings.defaultContainerImage
   const defaultValues = getInitialCreateAppFormValues(settings)
   const [formValues, setFormValues] = useState<CreateAppFormValues>(() => {
+    if (initialValues) return initialValues
     const initial = defaultValues
     return {
       ...initial,
@@ -105,8 +146,10 @@ const CreateAppFormContent = ({
   })
   const [creationPhase, setCreationPhase] = useState<'idle' | 'creating' | 'opening'>('idle')
   const isCreating = creationPhase !== 'idle'
-  const [nameEdited, setNameEdited] = useState(false)
-  const [destinationDraft, setDestinationDraft] = useState('')
+  const [nameEdited, setNameEdited] = useState(Boolean(initialValues))
+  const [destinationDraft, setDestinationDraft] = useState(
+    () => initialValues?.networkPolicyAllowCidrs.join('\n') ?? ''
+  )
   const [failure, setFailure] = useState<{
     message: string
     requestId?: string
@@ -160,6 +203,8 @@ const CreateAppFormContent = ({
     formValues.redroidDisplayProfileId === 'custom' ? getCustomDisplayConfig(formValues) : undefined
 
   useValueChange([initialImage, settings.defaultInactivityTimeoutSeconds], () => {
+    // Values from a file are explicit, so new platform defaults leave them alone.
+    if (initialValues) return
     setFormValues(current => ({
       ...current,
       containerImage: initialImage,
@@ -236,7 +281,7 @@ const CreateAppFormContent = ({
   const androidVersion = selectedImageMetadata?.metadata.androidVersion ?? null
   const networkSummary = restrictedNetwork ? 'Approved destinations only' : 'Unrestricted internet access'
   const trimmedName = formValues.name.trim()
-  const isBusy = isCreating || apk.isUploadingApk || icon.pending
+  const isBusy = isCreating || apk.isUploadingApk || icon.pending || definitionImport.pending
   // Anything beyond a blank form, a preselected APK included, is worth a Create bar in the navigation's place.
   const edited =
     JSON.stringify(formValues) !== JSON.stringify({ ...defaultValues, containerImage: initialImage }) ||
@@ -371,6 +416,13 @@ const CreateAppFormContent = ({
         section={{ label: 'Devices', href: '/devices' }}
         title={inventoryLabels.create}
         description='A separate Android environment. Add an APK now or install apps later.'
+        actions={
+          <DefinitionFileButton
+            disabled={loading || isCreating}
+            pending={definitionImport.pending}
+            onFile={file => void definitionImport.importFile(file)}
+          />
+        }
       />
       <PageContent>
         <form
@@ -424,6 +476,14 @@ const CreateAppFormContent = ({
                     </Notice>
                   </div>
                 ) : null}
+                {definitionImport.error ? (
+                  <Notice
+                    tone='danger'
+                    title='Could not import the file'
+                    description={definitionImport.error}
+                  />
+                ) : null}
+                {importNotice ? <CreateAppImportNotice notice={importNotice} /> : null}
                 {needsInternetPermission && (
                   <Notice
                     tone='warning'

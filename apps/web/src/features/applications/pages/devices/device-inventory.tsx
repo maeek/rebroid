@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
+import { ImportDefinitionButton } from '@/features/applications/definition/import-definition-button'
 import { GalleryChoices } from '@/features/applications/list/components/apps-gallery-toolbar'
 import { AppsListBulkDialog } from '@/features/applications/list/components/apps-list-bulk-dialog'
 import { AppsListProvider } from '@/features/applications/list/components/apps-list-context'
@@ -319,6 +320,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
         breadcrumbTools={toolbar}
         actions={
           <>
+            {managed.canCreate && <ImportDefinitionButton />}
             {add && (
               <Button asChild>
                 {add.href === connectDeviceHref ? (
