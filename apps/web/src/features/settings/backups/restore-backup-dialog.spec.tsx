@@ -76,6 +76,23 @@ const checkBackup = async (passphrase = 'correct horse battery') => {
 }
 
 describe('RestoreBackupDialog', () => {
+  it('shows how far a running check got and that nothing changes yet', async () => {
+    const api = fakeApi({
+      getPreflight: vi.fn().mockResolvedValue({
+        ...running,
+        progress: { phase: 'verifying', bytesVerified: GiB, totalBytes: 4 * GiB }
+      } satisfies RestorePreflight)
+    })
+    renderDialog(api)
+
+    await checkBackup()
+
+    expect(await screen.findByText(/Checking every file in the backup · 25%/)).toBeInTheDocument()
+    expect(screen.getByText(/1 GB of 4 GB checked/)).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Check progress' })).toHaveAttribute('aria-valuenow', '25')
+    expect(screen.getByText(/Nothing changes until you confirm/)).toBeInTheDocument()
+  })
+
   it('checks the backup, shows what the restore changes, then restores after re-verification', async () => {
     const api = fakeApi()
     const { onRestoreStarted } = renderDialog(api)

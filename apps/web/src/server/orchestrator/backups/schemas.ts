@@ -106,6 +106,22 @@ export const restorePreflightSchema = contractObject<RestorePreflight>()({
   id: z.string(),
   status: z.enum(['running', 'passed', 'failed']),
   fileName: z.string(),
+  progress: z
+    .object({
+      phase: z.enum([
+        'starting',
+        'opening_secrets',
+        'checking_compatibility',
+        'verifying',
+        'preparing_web',
+        'preparing_orchestrator',
+        'recording',
+        'reporting'
+      ]),
+      bytesVerified: z.number(),
+      totalBytes: z.number().nullable()
+    })
+    .optional(),
   error: z
     .looseObject({ code: z.string(), message: z.string(), details: z.record(z.string(), z.unknown()).optional() })
     .optional(),

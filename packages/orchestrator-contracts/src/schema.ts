@@ -5540,12 +5540,22 @@ export interface components {
             space: components["schemas"]["RestorePreflightSpaceDto"];
             warnings: components["schemas"]["RestorePreflightWarningsDto"];
         };
+        RestorePreflightProgressDto: {
+            /** @enum {string} */
+            phase: "starting" | "opening_secrets" | "checking_compatibility" | "verifying" | "preparing_web" | "preparing_orchestrator" | "recording" | "reporting";
+            /** @description Archive bytes checked so far. */
+            bytesVerified: number;
+            /** @description Archive bytes to check, once known. */
+            totalBytes: number | null;
+        };
         RestorePreflightDto: {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
             status: "running" | "passed" | "failed";
             fileName: string;
+            /** @description Only while the check runs. */
+            progress?: components["schemas"]["RestorePreflightProgressDto"];
             error?: components["schemas"]["RestorePreflightErrorDto"];
             report?: components["schemas"]["RestorePreflightReportDto"];
             /**

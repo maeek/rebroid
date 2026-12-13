@@ -47,6 +47,7 @@ import {
 import { restoreLayoutFromConfig } from '../restore-layout';
 import {
   RESTORE_STAGER,
+  RESTORE_STAGING_PHASES,
   RestoreRefusedError,
   type RestoreStagerPort,
   type RestoreStagingResult,
@@ -68,10 +69,26 @@ interface RestorePreflightError {
   details?: Record<string, unknown>;
 }
 
+export const RESTORE_PREFLIGHT_PHASES = [
+  'starting',
+  ...RESTORE_STAGING_PHASES,
+  'reporting',
+] as const;
+type RestorePreflightPhase = (typeof RESTORE_PREFLIGHT_PHASES)[number];
+
+/** What a running check is doing; verifying reports the archive bytes checked so far. */
+interface RestorePreflightProgress {
+  phase: RestorePreflightPhase;
+  bytesVerified: number;
+  totalBytes: number | null;
+}
+
 export interface RestorePreflightView {
   id: string;
   status: 'running' | 'passed' | 'failed';
   fileName: string;
+  /** Only while the check runs. */
+  progress?: RestorePreflightProgress;
   error?: RestorePreflightError;
   report?: RestorePreflightReport;
   /** When a passed preflight stops being usable for a restore. */
@@ -93,6 +110,7 @@ interface Preflight {
   status: RestorePreflightView['status'];
   controller: AbortController;
   done: Promise<void>;
+  progress: RestorePreflightProgress;
   error?: RestorePreflightError;
   report?: RestorePreflightReport;
   expiresAt?: Date;
@@ -218,6 +236,7 @@ export class RestorePreflightService implements OnModuleInit, OnModuleDestroy {
       status: 'running',
       controller: new AbortController(),
       done: Promise.resolve(),
+      progress: { phase: 'starting', bytesVerified: 0, totalBytes: null },
     };
     this.current = preflight;
     preflight.done = this.run(
@@ -326,7 +345,18 @@ export class RestorePreflightService implements OnModuleInit, OnModuleDestroy {
         stagingDir: preflight.stagingDir,
         signal,
         ...(actorLabel ? { actorLabel } : {}),
+        onPhase: (phase) => {
+          preflight.progress = { ...preflight.progress, phase };
+        },
+        onProgress: ({ bytesVerified, totalBytes }) => {
+          preflight.progress = {
+            ...preflight.progress,
+            bytesVerified,
+            totalBytes,
+          };
+        },
       });
+      preflight.progress = { ...preflight.progress, phase: 'reporting' };
       signal.throwIfAborted();
       const report = await this.report(preflight.fileName, staging);
       signal.throwIfAborted();
@@ -429,6 +459,9 @@ export class RestorePreflightService implements OnModuleInit, OnModuleDestroy {
       id: preflight.id,
       status: preflight.status,
       fileName: preflight.fileName,
+      ...(preflight.status === 'running'
+        ? { progress: { ...preflight.progress } }
+        : {}),
       ...(preflight.error ? { error: preflight.error } : {}),
       ...(preflight.report ? { report: preflight.report } : {}),
       ...(preflight.expiresAt

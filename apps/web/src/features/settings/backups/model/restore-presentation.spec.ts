@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  restoreCheckProgress,
   restorePreflightFailure,
   restoreResultWarnings,
   restoreSpaceNeeded,
@@ -37,6 +38,23 @@ const result: RestoreResult = {
   deviceDataRollbackAvailable: true,
   warnings: { apiTokens: 0, imagesToRebuild: [], skippedDevices: [], reattachDevices: [], untrackedVolumes: [] }
 }
+
+describe('restoreCheckProgress', () => {
+  it('shows how much of the backup has been checked', () => {
+    expect(
+      restoreCheckProgress({ phase: 'verifying', bytesVerified: 512 * 1024 ** 2, totalBytes: 2 * 1024 ** 3 })
+    ).toEqual({ label: 'Checking every file in the backup', percent: 25, detail: '512 MB of 2 GB checked' })
+  })
+
+  it('names the quick steps without a percentage', () => {
+    expect(restoreCheckProgress({ phase: 'opening_secrets', bytesVerified: 0, totalBytes: null })).toEqual({
+      label: 'Opening the backup with the passphrase',
+      percent: null,
+      detail: null
+    })
+    expect(restoreCheckProgress(undefined).label).toBe('Starting the check')
+  })
+})
 
 describe('restorePreflightFailure', () => {
   it('asks for the passphrase again when it is wrong', () => {

@@ -61,6 +61,8 @@ class FakeStager implements RestoreStagerPort {
 
   async stage(request: Parameters<RestoreStagerPort['stage']>[0]) {
     this.requests.push(request);
+    request.onPhase?.('verifying');
+    request.onProgress?.({ bytesVerified: 400, totalBytes: 1_000 });
     if (this.gate) await this.gate;
     request.signal.throwIfAborted();
     if (this.failure) throw this.failure;
@@ -303,6 +305,28 @@ const preflightDirs = async () =>
     : [];
 
 describe('RestorePreflightService', () => {
+  it('reports what a running check is doing and how far it got', async () => {
+    await writeBackup();
+    const { service, stager } = await setup();
+    let release!: () => void;
+    stager.gate = new Promise((resolve) => (release = resolve));
+
+    const started = await service.start({
+      fileName: backupName,
+      passphrase: 'correct horse battery',
+    });
+    await delay(20);
+
+    expect(service.get(started.id)).toMatchObject({
+      status: 'running',
+      progress: { phase: 'verifying', bytesVerified: 400, totalBytes: 1_000 },
+    });
+    release();
+    const view = await settled(service, started.id);
+    expect(view.status).toBe('passed');
+    expect(view.progress).toBeUndefined();
+  });
+
   it('stages the backup while everything keeps running and reports what the restore changes', async () => {
     const manifest = await writeBackup();
     const before = sha256(await readFile(join(backupsDir, backupName)));

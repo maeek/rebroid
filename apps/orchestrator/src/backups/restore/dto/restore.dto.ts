@@ -15,6 +15,7 @@ import {
   BackupOptionsResponseDto,
   BackupSkippedDeviceDto,
 } from '../../jobs/dto/backup-options.dto';
+import { RESTORE_PREFLIGHT_PHASES } from '../preflight/restore-preflight.service';
 
 const preflightStatuses = ['running', 'passed', 'failed'] as const;
 const restoreStates = ['idle', 'preflight', 'quiescing', 'restarting'] as const;
@@ -261,6 +262,21 @@ export class RestorePreflightReportDto {
   warnings!: RestorePreflightWarningsDto;
 }
 
+class RestorePreflightProgressDto {
+  @ApiProperty({ enum: RESTORE_PREFLIGHT_PHASES })
+  phase!: (typeof RESTORE_PREFLIGHT_PHASES)[number];
+
+  @ApiProperty({ description: 'Archive bytes checked so far.' })
+  bytesVerified!: number;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Archive bytes to check, once known.',
+  })
+  totalBytes!: number | null;
+}
+
 export class RestorePreflightDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -270,6 +286,12 @@ export class RestorePreflightDto {
 
   @ApiProperty()
   fileName!: string;
+
+  @ApiPropertyOptional({
+    type: RestorePreflightProgressDto,
+    description: 'Only while the check runs.',
+  })
+  progress?: RestorePreflightProgressDto;
 
   @ApiPropertyOptional({ type: RestorePreflightErrorDto })
   error?: RestorePreflightErrorDto;

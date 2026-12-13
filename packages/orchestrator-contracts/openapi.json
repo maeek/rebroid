@@ -19683,6 +19683,38 @@
           "warnings"
         ]
       },
+      "RestorePreflightProgressDto": {
+        "type": "object",
+        "properties": {
+          "phase": {
+            "type": "string",
+            "enum": [
+              "starting",
+              "opening_secrets",
+              "checking_compatibility",
+              "verifying",
+              "preparing_web",
+              "preparing_orchestrator",
+              "recording",
+              "reporting"
+            ]
+          },
+          "bytesVerified": {
+            "type": "number",
+            "description": "Archive bytes checked so far."
+          },
+          "totalBytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Archive bytes to check, once known."
+          }
+        },
+        "required": [
+          "phase",
+          "bytesVerified",
+          "totalBytes"
+        ]
+      },
       "RestorePreflightDto": {
         "type": "object",
         "properties": {
@@ -19700,6 +19732,14 @@
           },
           "fileName": {
             "type": "string"
+          },
+          "progress": {
+            "description": "Only while the check runs.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RestorePreflightProgressDto"
+              }
+            ]
           },
           "error": {
             "$ref": "#/components/schemas/RestorePreflightErrorDto"

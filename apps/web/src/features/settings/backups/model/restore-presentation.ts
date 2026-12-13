@@ -1,5 +1,11 @@
 import { formatUtcDate, formatUtcTime } from '@/lib/format'
-import type { RestorePreflightError, RestorePreflightReport, RestoreResult } from '@/shared/contracts/backups'
+import { formatBytes } from '@/lib/format-bytes'
+import type {
+  RestorePreflightError,
+  RestorePreflightProgress,
+  RestorePreflightReport,
+  RestoreResult
+} from '@/shared/contracts/backups'
 
 export interface RestorePreflightFailure {
   title: string
@@ -55,6 +61,31 @@ export const restorePreflightFailure = (error: RestorePreflightError | undefined
   if (error.code === 'environment_keys')
     return { title: 'Keys are set in the environment', description: error.message.trim() || generic.description }
   return authored[error.code] ?? generic
+}
+
+const checkPhaseLabels: Record<RestorePreflightProgress['phase'], string> = {
+  starting: 'Starting the check',
+  opening_secrets: 'Opening the backup with the passphrase',
+  checking_compatibility: 'Checking that this Rebroid can restore it',
+  verifying: 'Checking every file in the backup',
+  preparing_web: 'Preparing a copy of the accounts database',
+  preparing_orchestrator: 'Preparing a copy of the devices and workflows database',
+  recording: 'Saving the checked files',
+  reporting: 'Comparing the backup with this instance'
+}
+
+/** What a running restore check is doing. Only reading every file takes long, so only it has a percentage. */
+export const restoreCheckProgress = (progress: RestorePreflightProgress | undefined) => {
+  const phase = progress?.phase ?? 'starting'
+  const total = progress?.totalBytes ?? null
+  const measured = phase === 'verifying' && total !== null && total > 0 && progress !== undefined
+  return {
+    label: checkPhaseLabels[phase],
+    percent: measured ? Math.min(100, Math.floor((progress.bytesVerified / total) * 100)) : null,
+    detail: measured
+      ? `${formatBytes(progress.bytesVerified, { precision: 'compact' })} of ${formatBytes(total, { precision: 'compact' })} checked`
+      : null
+  }
 }
 
 /** A backup or restore time, the same on the server and in every browser. */

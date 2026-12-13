@@ -15,15 +15,21 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
+import { OperationProgress } from '@/components/ui/operation-progress'
 import { Section } from '@/components/ui/section'
 import { Switch } from '@/components/ui/switch'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatBytes } from '@/lib/format-bytes'
-import { restoreConfirmationText, type RestorePreflightReport } from '@/shared/contracts/backups'
+import {
+  restoreConfirmationText,
+  type RestorePreflightProgress,
+  type RestorePreflightReport
+} from '@/shared/contracts/backups'
 import { backupContentsSummary } from './model/backup-presentation'
 import {
   egressRouteWarning,
   formatBackupTime,
+  restoreCheckProgress,
   restoreFits,
   restoreSpaceShortfall,
   restorePreflightFailure,
@@ -34,7 +40,7 @@ import type { RestorePreflightFailure } from './model/restore-presentation'
 
 type Step =
   | { kind: 'passphrase'; failure?: RestorePreflightFailure }
-  | { kind: 'checking'; preflightId: string }
+  | { kind: 'checking'; preflightId: string; progress?: RestorePreflightProgress }
   | { kind: 'failed'; failure: RestorePreflightFailure }
   | { kind: 'review' | 'confirm'; preflightId: string; report: RestorePreflightReport }
 
@@ -185,6 +191,41 @@ const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
   )
 }
 
+const CheckingBackup = ({
+  progress,
+  children
+}: {
+  progress: RestorePreflightProgress | undefined
+  children: ReactNode
+}) => {
+  const { label, percent, detail } = restoreCheckProgress(progress)
+  return (
+    <div className='grid gap-4'>
+      <Notice
+        tone='info'
+        title='Checking the backup'
+        description='Rebroid reads every file in the backup and upgrades a copy of its databases while everything keeps running. Nothing changes until you confirm.'
+      >
+        <div
+          className='mt-1 grid gap-1'
+          aria-live='polite'
+        >
+          <p className='text-foreground tabular-nums'>
+            {label}
+            {percent === null ? '…' : ` · ${percent}%`}
+          </p>
+          <OperationProgress
+            value={percent}
+            label='Check progress'
+          />
+          {detail ? <p className='text-foreground-muted tabular-nums'>{detail}</p> : null}
+        </div>
+      </Notice>
+      <DialogFooter>{children}</DialogFooter>
+    </div>
+  )
+}
+
 /**
  * Restores a backup in the backups directory: checks it with its passphrase while Rebroid keeps running,
  * shows what the restore changes, then re-verifies the administrator before scheduling it.
@@ -238,6 +279,7 @@ export const RestoreBackupDialog = ({
         const preflight = await api.getPreflight(preflightId, controller.signal)
         if (controller.signal.aborted) return
         if (preflight.status === 'running') {
+          setStep({ kind: 'checking', preflightId, progress: preflight.progress })
           timer = window.setTimeout(() => void poll(), pollIntervalMs)
           return
         }
@@ -371,16 +413,7 @@ export const RestoreBackupDialog = ({
             </DialogFooter>
           </form>
         ) : null}
-        {step.kind === 'checking' ? (
-          <div className='grid gap-4'>
-            <Notice
-              tone='info'
-              title='Checking the backup'
-              description='Rebroid validates the archive, opens its secrets and upgrades a copy of its databases. Large backups take a few minutes.'
-            />
-            <DialogFooter>{cancel}</DialogFooter>
-          </div>
-        ) : null}
+        {step.kind === 'checking' ? <CheckingBackup progress={step.progress}>{cancel}</CheckingBackup> : null}
         {step.kind === 'failed' ? (
           <div className='grid gap-4'>
             <Notice
