@@ -286,10 +286,14 @@ describe('FeatureFlagsService', () => {
       disablePolicy: 'block_new',
       dependencies: ['feature.firewall'],
     });
+    // Keeping a dependent on while turning off what it needs is a conflict.
     await expect(
       service.update({
         revision: 0,
-        changes: [{ key: 'feature.firewall', enabled: false }],
+        changes: [
+          { key: 'feature.firewall', enabled: false },
+          { key: 'feature.egress-gateways', enabled: true },
+        ],
       }),
     ).rejects.toMatchObject({
       response: {
@@ -298,22 +302,48 @@ describe('FeatureFlagsService', () => {
         relatedFeature: 'feature.firewall',
       },
     });
-    const updated = await service.update({
-      revision: 0,
-      changes: [
-        { key: 'feature.firewall', enabled: false },
-        { key: 'feature.egress-gateways', enabled: false },
-      ],
-    });
-    expect(updated.revision).toBe(1);
+    await expect(
+      service.update({
+        revision: 0,
+        changes: [{ key: 'feature.egress-gateways', enabled: false }],
+      }),
+    ).resolves.toMatchObject({ revision: 1 });
     await expect(
       service.update({
         revision: 1,
+        changes: [{ key: 'feature.firewall', enabled: false }],
+      }),
+    ).resolves.toMatchObject({ revision: 2 });
+    await expect(
+      service.update({
+        revision: 2,
         changes: [{ key: 'feature.egress-gateways', enabled: true }],
       }),
     ).rejects.toMatchObject({
       response: { code: 'feature_dependency_conflict' },
     });
+  });
+
+  it('turns off the features that need a feature when it is turned off alone', async () => {
+    const store = new SettingsStoreStub(settings());
+    const service = new FeatureFlagsService(store as never, config as never);
+    await service.onModuleInit();
+
+    const updated = await service.update({
+      revision: 0,
+      changes: [{ key: 'feature.firewall', enabled: false }],
+    });
+
+    expect(updated.revision).toBe(1);
+    expect(service.isEnabled('feature.firewall')).toBe(false);
+    expect(service.isEnabled('feature.egress-gateways')).toBe(false);
+    // Turning it back on leaves the dependents off.
+    await service.update({
+      revision: 1,
+      changes: [{ key: 'feature.firewall', enabled: true }],
+    });
+    expect(service.isEnabled('feature.firewall')).toBe(true);
+    expect(service.isEnabled('feature.egress-gateways')).toBe(false);
   });
 
   it('is unsupported without the firewall agent, like the firewall', async () => {
@@ -362,6 +392,25 @@ describe('FeatureFlagsService', () => {
       ).rejects.toBe(inUse);
       expect(store.updateSettings).not.toHaveBeenCalled();
       expect(service.isEnabled('feature.egress-gateways')).toBe(true);
+      expect(service.isEnabled('feature.firewall')).toBe(true);
+    });
+
+    it('asks the blockers of the features a disable turns off along with it', async () => {
+      const store = new SettingsStoreStub(settings());
+      const service = new FeatureFlagsService(store as never, config as never);
+      await service.onModuleInit();
+      service.registerDisableBlocker({
+        features: ['feature.egress-gateways'],
+        assertCanDisable: () => Promise.reject(inUse),
+      });
+
+      await expect(
+        service.update({
+          revision: 0,
+          changes: [{ key: 'feature.firewall', enabled: false }],
+        }),
+      ).rejects.toBe(inUse);
+      expect(store.updateSettings).not.toHaveBeenCalled();
       expect(service.isEnabled('feature.firewall')).toBe(true);
     });
 

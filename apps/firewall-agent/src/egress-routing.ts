@@ -25,6 +25,12 @@ const egressRoutingSupported: EgressRoutingSupport = {
   reason: null,
 };
 
+/**
+ * The routing protocol ID (`ip rule … protocol`, `ip route … proto`) the agent tags its rules and
+ * routes with. Entries in its priority and table ranges without the tag belong to someone else.
+ */
+const ROUTING_PROTOCOL = 210;
+
 export const routedPolicies = (policies: Iterable<FirewallPolicy>) =>
   [...policies].filter((policy): policy is RoutedPolicy =>
     Boolean(policy.egress),
@@ -39,6 +45,7 @@ interface ListedRule {
   fwmark?: string;
   table?: string;
   suppress_prefixlen?: number;
+  protocol?: string;
   [key: string]: unknown;
 }
 
@@ -49,6 +56,7 @@ interface ListedRoute {
   dev?: string;
   metric?: number;
   table?: string;
+  protocol?: string;
 }
 
 /** Rule selectors this agent never sets; a rule with any of them is not one it installed. */
@@ -108,14 +116,21 @@ const routeKey = (route: ListedRoute) =>
     route.metric ?? 0,
   ].join("|");
 
-const isOwnedRule = ({ priority }: ListedRule) =>
-  priority !== undefined &&
-  priority >= EGRESS_RULE_PRIORITY_MIN &&
-  priority <= EGRESS_RULE_PRIORITY_MAX;
+const tagged = ({ protocol }: { protocol?: string }) =>
+  protocol === String(ROUTING_PROTOCOL);
 
-const ownedTable = (table: string | undefined) => {
-  if (!table || !/^\d+$/.test(table)) return null;
-  const id = Number(table);
+const isOwnedRule = (rule: ListedRule) =>
+  tagged(rule) &&
+  rule.priority !== undefined &&
+  rule.priority >= EGRESS_RULE_PRIORITY_MIN &&
+  rule.priority <= EGRESS_RULE_PRIORITY_MAX;
+
+/** The table of a route the agent installed, or null for anyone else's route. */
+const ownedTable = (route: ListedRoute) => {
+  if (!tagged(route) || !route.table || !/^\d+$/.test(route.table)) {
+    return null;
+  }
+  const id = Number(route.table);
   return id >= EGRESS_ROUTE_TABLE_MIN && id <= EGRESS_ROUTE_TABLE_MAX
     ? id
     : null;
@@ -141,7 +156,7 @@ const unreachableRoute = (table: number) => ({
     dst: "default",
     metric: EGRESS_UNREACHABLE_METRIC,
   }),
-  command: `route replace unreachable default metric ${EGRESS_UNREACHABLE_METRIC} table ${table}`,
+  command: `route replace unreachable default metric ${EGRESS_UNREACHABLE_METRIC} proto ${ROUTING_PROTOCOL} table ${table}`,
 });
 
 /**
@@ -166,7 +181,7 @@ const desiredTable = (
       unreachable.key,
     ]),
     commands: [
-      `route replace default via ${gatewayIp} dev ${egressBridge} table ${table}`,
+      `route replace default via ${gatewayIp} dev ${egressBridge} proto ${ROUTING_PROTOCOL} table ${table}`,
       unreachable.command,
     ],
   };
@@ -194,7 +209,7 @@ const desiredRouting = (
         table: "main",
         suppress: 0,
       }),
-      `rule add ${selector} priority ${EGRESS_RULE_PRIORITY_MAIN} lookup main suppress_prefixlength 0`,
+      `rule add ${selector} priority ${EGRESS_RULE_PRIORITY_MAIN} lookup main suppress_prefixlength 0 protocol ${ROUTING_PROTOCOL}`,
     );
     desired.rules.set(
       ruleKey({
@@ -202,7 +217,7 @@ const desiredRouting = (
         priority: EGRESS_RULE_PRIORITY_GATEWAY,
         table: String(egress.table),
       }),
-      `rule add ${selector} priority ${EGRESS_RULE_PRIORITY_GATEWAY} lookup ${egress.table}`,
+      `rule add ${selector} priority ${EGRESS_RULE_PRIORITY_GATEWAY} lookup ${egress.table} protocol ${ROUTING_PROTOCOL}`,
     );
     const bridgePresent = links.has(egress.egressBridge);
     if (!bridgePresent) desired.missingBridges.add(egress.egressBridge);
@@ -221,6 +236,7 @@ const deleteRuleCommand = (rule: ListedRule) =>
     rule.oif === undefined ? "" : ` oif ${rule.oif}`,
     rule.fwmark === undefined ? "" : ` fwmark ${rule.fwmark}`,
     rule.table === undefined ? "" : ` lookup ${rule.table}`,
+    ` protocol ${ROUTING_PROTOCOL}`,
   ].join("");
 
 const deleteRouteCommand = (route: ListedRoute, table: number) =>
@@ -231,15 +247,21 @@ const deleteRouteCommand = (route: ListedRoute, table: number) =>
     route.gateway === undefined ? "" : ` via ${route.gateway}`,
     route.dev === undefined ? "" : ` dev ${route.dev}`,
     route.metric === undefined ? "" : ` metric ${route.metric}`,
-    ` table ${table}`,
+    ` proto ${ROUTING_PROTOCOL} table ${table}`,
   ].join("");
 
 const sameKeys = <T>(left: ReadonlySet<T>, right: ReadonlySet<T>) =>
   left.size === right.size && [...left].every((key) => right.has(key));
 
-const parseJsonArray = <T>(output: string, what: string): T[] => {
-  const parsed: unknown = JSON.parse(output || "[]");
-  if (!Array.isArray(parsed)) throw new Error(`Could not read the ${what}.`);
+/** Returns null when the output isn't a JSON array. */
+const parseJsonArray = <T>(output: string): T[] | null => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(output || "[]");
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed)) return null;
   return parsed.filter(
     (entry): entry is T => typeof entry === "object" && entry !== null,
   );
@@ -248,8 +270,9 @@ const parseJsonArray = <T>(output: string, what: string): T[] => {
 /**
  * Host policy routing for routed devices (iproute2). Two rules per device match its IP and its
  * per-app bridge: the main table without its default route, then the gateway's table, which holds
- * a default route via the gateway and a higher-metric unreachable default. The agent owns rule
- * priorities and table IDs in fixed ranges and removes anything there it did not install.
+ * a default route via the gateway and a higher-metric unreachable default. The agent tags what it
+ * installs with its own routing protocol ID, in fixed ranges of rule priorities and table IDs, and
+ * only ever removes tagged entries there.
  *
  * Callers commit the forwarding drop rules between `removeStale` and `install`, so every partial
  * state fails closed: routes go in after the drop rules and come out before them.
@@ -270,12 +293,12 @@ export class EgressRouting {
       .map(deleteRuleCommand);
     const flushed = new Set<number>();
     for (const route of host.routes) {
-      const table = ownedTable(route.table);
+      const table = ownedTable(route);
       if (table === null || flushed.has(table)) continue;
       const wanted = desired.tables.get(table);
       if (!wanted) {
         flushed.add(table);
-        commands.push(`route flush table ${table}`);
+        commands.push(`route flush table ${table} proto ${ROUTING_PROTOCOL}`);
       } else if (!wanted.routes.has(routeKey(route))) {
         commands.push(deleteRouteCommand(route, table));
       }
@@ -289,8 +312,10 @@ export class EgressRouting {
    * input interface, which matches the device's gateway rule.
    */
   install(policies: Iterable<FirewallPolicy>) {
-    const host = this.read(policies);
-    if (!host?.desired.rules.size) return;
+    const routed = routedPolicies(policies);
+    if (!routed.length) return;
+    const host = this.read(routed);
+    if (!host) return;
     const { desired } = host;
     for (const bridge of desired.missingBridges) {
       console.warn(
@@ -298,7 +323,10 @@ export class EgressRouting {
       );
     }
     const installed = new Set(
-      host.rules.map(listedRuleKey).filter((key) => key !== null),
+      host.rules
+        .filter(isOwnedRule)
+        .map(listedRuleKey)
+        .filter((key) => key !== null),
     );
     // Routes first: a rule pointing at an empty table would fall through to the main default.
     const commands = [...desired.tables.values()].flatMap(
@@ -337,7 +365,7 @@ export class EgressRouting {
     if (!sameKeys(rules, new Set(desired.rules.keys()))) return false;
     const tables = new Map<number, Set<string>>();
     for (const route of host.routes) {
-      const table = ownedTable(route.table);
+      const table = ownedTable(route);
       if (table === null) continue;
       const routes = tables.get(table) ?? new Set();
       routes.add(routeKey(route));
@@ -388,11 +416,15 @@ export class EgressRouting {
     };
   }
 
+  /** Lists with `ip -j`. An optional listing that fails or can't be parsed counts as unavailable. */
   private list<T>(args: string[], what: string, required: boolean) {
     const result = this.runner.run("ip", ["-j", ...args], {
       ignoreFailure: !required,
     });
-    return result.ok ? parseJsonArray<T>(result.output, what) : null;
+    if (!result.ok) return null;
+    const entries = parseJsonArray<T>(result.output);
+    if (!entries && required) throw new Error(`Could not read the ${what}.`);
+    return entries;
   }
 
   private batch(commands: string[]) {

@@ -18,6 +18,9 @@ const IPV6_CHAIN = "REBROID_FW6";
 const OWNED_APP_CHAIN = /^-N ((?:RB_APP|RB_EG)_[A-Z0-9]{1,16})$/;
 const IPTABLES_LOCK_WAIT = "5";
 const NFT_TABLE = "rebroid_fw";
+/** ip6tables errors that mean the host can't filter IPv6: no binary, or no IPv6 in the kernel. */
+const IPV6_FILTERING_MISSING =
+  /\bENOENT\b|Address family not supported|Protocol not supported|Table does not exist/i;
 
 // Docker's embedded resolver forwards lookups from the device's own network
 // namespace, so an internet-only device must still reach a LAN resolver.
@@ -74,13 +77,24 @@ const replaceJump = (
   ...(wanted ? [`-I ${from} 1 -j ${to}`] : []),
 ];
 
+export interface FirewallReconcileOptions {
+  /**
+   * Whether earlier policies may have left policy routing or the IPv6 chain on the host. Without
+   * it, and without routed policies, neither is read or cleaned up. Defaults to true.
+   */
+  routingInstalled?: boolean;
+}
+
 export interface FirewallAdapter {
   name: string;
   /**
    * Installs exactly these policies. Throws `PartialFirewallUpdateError` when it failed after
    * changing the host; any other error left the host as it was.
    */
-  reconcile(policies: Map<string, FirewallPolicy>): void;
+  reconcile(
+    policies: Map<string, FirewallPolicy>,
+    options?: FirewallReconcileOptions,
+  ): void;
   /** Probes the host; never throws. */
   egressRoutingSupport(): EgressRoutingSupport;
   /** Whether the host's policy routing still matches these installed policies. */
@@ -92,7 +106,12 @@ export interface FirewallCommandRunner {
     binary: string,
     args: string[],
     options?: { ignoreFailure?: boolean; input?: string },
-  ): { ok: boolean; output: string };
+  ): {
+    ok: boolean;
+    output: string;
+    /** Why an ignored failure failed. */
+    error?: string;
+  };
 }
 
 class ExecFileFirewallCommandRunner implements FirewallCommandRunner {
@@ -113,7 +132,13 @@ class ExecFileFirewallCommandRunner implements FirewallCommandRunner {
         }),
       };
     } catch (error) {
-      if (options.ignoreFailure) return { ok: false, output: "" };
+      if (options.ignoreFailure) {
+        return {
+          ok: false,
+          output: "",
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
       throw error;
     }
   }
@@ -184,23 +209,43 @@ export class IptablesAdapter implements FirewallAdapter {
     this.routing = new EgressRouting(this.runner);
   }
 
-  reconcile(policies: Map<string, FirewallPolicy>) {
-    this.runner.track(() => this.install(policies));
+  reconcile(
+    policies: Map<string, FirewallPolicy>,
+    { routingInstalled = true }: FirewallReconcileOptions = {},
+  ) {
+    this.runner.track(() => this.install(policies, routingInstalled));
   }
 
-  egressRoutingSupport() {
-    return this.routing.support();
+  /** Routed devices also need their IPv6 dropped, unless the host has no IPv6 to forward. */
+  egressRoutingSupport(): EgressRoutingSupport {
+    const support = this.routing.support();
+    if (!support.supported) return support;
+    const listing = this.runner.run(
+      "ip6tables",
+      ["--wait", IPTABLES_LOCK_WAIT, "-S", "FORWARD"],
+      { ignoreFailure: true },
+    );
+    if (listing.ok || this.ipv6Unavailable(listing.error)) return support;
+    return {
+      supported: false,
+      reason:
+        "The firewall agent can't read the host's ip6tables rules, so it can't block IPv6 from routed devices.",
+    };
   }
 
   routingInPlace(policies: Map<string, FirewallPolicy>) {
     return this.routing.inPlace(policies.values());
   }
 
-  private install(policies: Map<string, FirewallPolicy>) {
+  private install(
+    policies: Map<string, FirewallPolicy>,
+    routingInstalled: boolean,
+  ) {
     const { routing } = this;
     const routed = routedPolicies(policies.values());
+    const routingActive = routed.length > 0 || routingInstalled;
     // Fail closed: routes that are no longer wanted go before their drop rules.
-    routing.removeStale(policies.values());
+    if (routingActive) routing.removeStale(policies.values());
 
     const listing = this.runner.run("iptables", [
       "--wait",
@@ -272,7 +317,7 @@ export class IptablesAdapter implements FirewallAdapter {
     if (!this.restore("iptables-restore", [...declarations, ...updates]).ok) {
       throw new Error("Could not commit the iptables firewall rules.");
     }
-    const ipv6ChainUnused = this.commitIpv6(routed);
+    const ipv6ChainUnused = routingActive && this.commitIpv6(routed);
 
     routing.install(policies.values());
 
@@ -302,7 +347,8 @@ export class IptablesAdapter implements FirewallAdapter {
 
   /**
    * Drops IPv6 arriving on routed devices' per-app bridges, since only IPv4 is routed through a
-   * gateway. Returns whether the chain is no longer needed and can be retired.
+   * gateway. A host without IPv6 has nothing to drop. Returns whether the chain is no longer
+   * needed and can be retired.
    */
   private commitIpv6(routed: RoutedPolicy[]) {
     const listing = this.runner.run(
@@ -310,12 +356,14 @@ export class IptablesAdapter implements FirewallAdapter {
       ["--wait", IPTABLES_LOCK_WAIT, "-S"],
       { ignoreFailure: true },
     );
-    const rules = listing.ok ? listing.output.split("\n") : [];
-    const exists = rules.includes(`-N ${IPV6_CHAIN}`);
-    if (!routed.length && !exists) return false;
     if (!listing.ok) {
+      // Without routed devices there is nothing to protect, and a chain that can't be read stays.
+      if (!routed.length || this.ipv6Unavailable(listing.error)) return false;
       throw new Error("Could not read the ip6tables filter table.");
     }
+    const rules = listing.output.split("\n");
+    const exists = rules.includes(`-N ${IPV6_CHAIN}`);
+    if (!routed.length && !exists) return false;
     // Docker creates DOCKER-USER for IPv6 only when its ip6tables support is on.
     const anchor = rules.includes(`-N ${this.anchor}`)
       ? this.anchor
@@ -336,6 +384,24 @@ export class IptablesAdapter implements FirewallAdapter {
       throw new Error("Could not commit the ip6tables firewall rules.");
     }
     return !routed.length;
+  }
+
+  /**
+   * Whether ip6tables failed because the host can't filter or forward IPv6 at all: the binary or the
+   * kernel's IPv6 filter table is missing, or the kernel has no IPv6 addresses (IPv6 is off).
+   */
+  private ipv6Unavailable(error = "") {
+    if (IPV6_FILTERING_MISSING.test(error)) return true;
+    const addresses = this.runner.run("ip", ["-j", "-6", "address", "show"], {
+      ignoreFailure: true,
+    });
+    if (!addresses.ok) return false;
+    try {
+      const parsed: unknown = JSON.parse(addresses.output || "[]");
+      return Array.isArray(parsed) && parsed.length === 0;
+    } catch {
+      return false;
+    }
   }
 
   private restore(
@@ -364,8 +430,11 @@ class NftablesAdapter implements FirewallAdapter {
     this.routing = new EgressRouting(this.runner);
   }
 
-  reconcile(policies: Map<string, FirewallPolicy>) {
-    this.runner.track(() => this.install(policies));
+  reconcile(
+    policies: Map<string, FirewallPolicy>,
+    { routingInstalled = true }: FirewallReconcileOptions = {},
+  ) {
+    this.runner.track(() => this.install(policies, routingInstalled));
   }
 
   /**
@@ -391,11 +460,15 @@ class NftablesAdapter implements FirewallAdapter {
     return this.routing.inPlace(policies.values());
   }
 
-  private install(policies: Map<string, FirewallPolicy>) {
+  private install(
+    policies: Map<string, FirewallPolicy>,
+    routingInstalled: boolean,
+  ) {
     const { routing } = this;
     const routed = routedPolicies(policies.values());
     // Fail closed: routes that are no longer wanted go before their drop rules.
-    routing.removeStale(policies.values());
+    if (routed.length || routingInstalled)
+      routing.removeStale(policies.values());
 
     // Accepting here ends only this table's chain; the engine's own chains still run after it.
     // Podman's netavark does not isolate networks from each other, so unlike the iptables

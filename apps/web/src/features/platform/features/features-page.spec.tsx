@@ -307,7 +307,7 @@ describe('FeaturesPage', () => {
       )
     })
 
-    it('turns dependent features off together with the feature they need', async () => {
+    it('turns off a feature alone and shows the dependents the orchestrator turned off with it', async () => {
       vi.mocked(updateFeatureFlagsAction).mockResolvedValue(
         actionOk({
           revision: 8,
@@ -325,10 +325,7 @@ describe('FeaturesPage', () => {
       await waitFor(() =>
         expect(updateFeatureFlagsAction).toHaveBeenCalledWith({
           revision: 7,
-          changes: [
-            { key: 'feature.firewall', enabled: false },
-            { key: 'feature.egress-gateways', enabled: false }
-          ]
+          changes: [{ key: 'feature.firewall', enabled: false }]
         })
       )
       await waitFor(() =>

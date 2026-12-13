@@ -22,14 +22,19 @@ class FakeXtables {
     ["DOCKER-USER", []],
   ]);
 
-  list() {
+  list(only?: string) {
+    if (only !== undefined && !this.chains.has(only)) {
+      throw new Error(`No chain ${only}.`);
+    }
+    const listed = (chain: string) => only === undefined || chain === only;
     const lines = [
-      ...BUILTIN_CHAINS.map((chain) => `-P ${chain} ACCEPT`),
+      ...BUILTIN_CHAINS.filter(listed).map((chain) => `-P ${chain} ACCEPT`),
       ...[...this.chains.keys()]
-        .filter((chain) => !BUILTIN_CHAINS.includes(chain))
+        .filter((chain) => !BUILTIN_CHAINS.includes(chain) && listed(chain))
         .map((chain) => `-N ${chain}`),
     ];
     for (const [chain, rules] of this.chains) {
+      if (!listed(chain)) continue;
       for (const rule of rules) lines.push(`-A ${chain} ${rule}`);
     }
     return `${lines.join("\n")}\n`;
@@ -97,6 +102,7 @@ interface FakeRule {
   iif?: string;
   table: string;
   suppress_prefixlen?: number;
+  protocol?: string;
 }
 
 interface FakeRoute {
@@ -106,7 +112,11 @@ interface FakeRoute {
   gateway?: string;
   dev?: string;
   metric?: number;
+  protocol?: string;
 }
+
+/** The routing protocol ID the agent tags its rules and routes with. */
+const AGENT_PROTOCOL = "210";
 
 const routeIdentity = (route: FakeRoute) =>
   `${route.table}|${route.dst}|${route.metric ?? 0}`;
@@ -134,19 +144,33 @@ class FakeHost implements FirewallCommandRunner {
   readonly changes: string[] = [];
   failWhen: (binary: string, args: string[], input: string) => boolean = () =>
     false;
+  /** Every command run, as `binary args`. */
+  readonly commands: string[] = [];
+  /** What ip6tables answers instead of listing, when it can't. */
+  ip6tablesError: string | null = null;
+  /** Whether the kernel has IPv6; without it nothing has an IPv6 address. */
+  kernelIpv6 = true;
+  /** Overrides an `ip -j` listing's output, keyed by its arguments. */
+  ipOutput = new Map<string, string>();
 
   run(
     binary: string,
     args: string[],
     options: { ignoreFailure?: boolean; input?: string } = {},
   ) {
+    this.commands.push([binary, ...args].join(" "));
     try {
       if (this.failWhen(binary, args, options.input ?? "")) {
         throw new Error(`${binary} failed`);
       }
+      if (binary === "ip6tables" && this.ip6tablesError !== null) {
+        throw new Error(this.ip6tablesError);
+      }
       return { ok: true, output: this.execute(binary, args, options.input) };
     } catch (error) {
-      if (options.ignoreFailure) return { ok: false, output: "" };
+      if (options.ignoreFailure) {
+        return { ok: false, output: "", error: (error as Error).message };
+      }
       throw error;
     }
   }
@@ -156,8 +180,8 @@ class FakeHost implements FirewallCommandRunner {
     switch (binary) {
       case "iptables":
       case "ip6tables":
-        assert.deepEqual(command, ["-S"]);
-        return (binary === "iptables" ? this.ipv4 : this.ipv6).list();
+        assert.equal(command[0], "-S");
+        return (binary === "iptables" ? this.ipv4 : this.ipv6).list(command[1]);
       case "iptables-restore":
       case "ip6tables-restore":
         assert.deepEqual(command, ["--noflush"]);
@@ -177,6 +201,15 @@ class FakeHost implements FirewallCommandRunner {
   }
 
   private ip(args: string[], input: string) {
+    const override = this.ipOutput.get(args.join(" "));
+    if (override !== undefined) return override;
+    if (args.join(" ") === "-j -6 address show") {
+      return JSON.stringify(
+        this.kernelIpv6
+          ? [{ ifname: "lo", addr_info: [{ family: "inet6", local: "::1" }] }]
+          : [],
+      );
+    }
     if (args.join(" ") === "-j link show") {
       return JSON.stringify([...this.links].map((ifname) => ({ ifname })));
     }
@@ -211,6 +244,7 @@ class FakeHost implements FirewallCommandRunner {
       const src = option("from") ?? "all";
       const table = option("lookup") ?? "main";
       const iif = option("iif");
+      const protocol = option("protocol");
       if (action === "add") {
         const suppress = option("suppress_prefixlength");
         const rule: FakeRule = {
@@ -219,6 +253,7 @@ class FakeHost implements FirewallCommandRunner {
           ...(iif ? { iif } : {}),
           table,
           ...(suppress ? { suppress_prefixlen: Number(suppress) } : {}),
+          ...(protocol ? { protocol } : {}),
         };
         if (
           this.rules.some(
@@ -237,7 +272,8 @@ class FakeHost implements FirewallCommandRunner {
           rule.priority === priority &&
           (!option("from") || rule.src === src) &&
           (!iif || rule.iif === iif) &&
-          (!option("lookup") || rule.table === table),
+          (!option("lookup") || rule.table === table) &&
+          (!protocol || rule.protocol === protocol),
       );
       if (index < 0) throw new Error("RTNETLINK answers: No such file");
       this.rules.splice(index, 1);
@@ -246,8 +282,12 @@ class FakeHost implements FirewallCommandRunner {
     assert.equal(object, "route");
     const table = option("table");
     assert.ok(table);
+    const protocol = option("proto");
     if (action === "flush") {
-      this.routes = this.routes.filter((route) => route.table !== table);
+      this.routes = this.routes.filter(
+        (route) =>
+          route.table !== table || (protocol && route.protocol !== protocol),
+      );
       return;
     }
     const typed = words[2] === "unreachable";
@@ -259,9 +299,12 @@ class FakeHost implements FirewallCommandRunner {
       ...(option("via") ? { gateway: option("via") } : {}),
       ...(option("dev") ? { dev: option("dev") } : {}),
       ...(metric ? { metric: Number(metric) } : {}),
+      ...(protocol ? { protocol } : {}),
     };
     const index = this.routes.findIndex(
-      (existing) => routeIdentity(existing) === routeIdentity(route),
+      (existing) =>
+        routeIdentity(existing) === routeIdentity(route) &&
+        (action !== "del" || !protocol || existing.protocol === protocol),
     );
     if (route.dev && !this.links.has(route.dev)) {
       throw new Error(`Cannot find device "${route.dev}"`);
@@ -295,14 +338,27 @@ class FakeHost implements FirewallCommandRunner {
     return "";
   }
 
+  /** Rules in the agent's priority range that it tagged as its own. */
   ownedRules() {
     return this.rules.filter(
-      (rule) => rule.priority >= 15200 && rule.priority <= 15299,
+      (rule) =>
+        rule.priority >= 15200 &&
+        rule.priority <= 15299 &&
+        rule.protocol === AGENT_PROTOCOL,
     );
   }
 
+  /** Routes in the agent's tables that it tagged as its own. */
   ownedRoutes() {
-    return this.routes.filter((route) => /^52\d{3}$/.test(route.table));
+    return this.routes.filter(
+      (route) =>
+        /^52\d{3}$/.test(route.table) && route.protocol === AGENT_PROTOCOL,
+    );
+  }
+
+  /** Commands that read or change policy routing or the IPv6 filter table. */
+  routingCommands() {
+    return this.commands.filter((command) => /^(ip |ip6tables)/.test(command));
   }
 
   /** Deletes an interface; the kernel deletes the routes through it. */
@@ -377,16 +433,30 @@ const DEVICE_1_RULES = [
     iif: "br-device1",
     table: "main",
     suppress_prefixlen: 0,
+    protocol: AGENT_PROTOCOL,
   },
-  { priority: 15201, src: "172.18.0.2", iif: "br-device1", table: "52000" },
+  {
+    priority: 15201,
+    src: "172.18.0.2",
+    iif: "br-device1",
+    table: "52000",
+    protocol: AGENT_PROTOCOL,
+  },
 ];
 const GATEWAY_0_ROUTES = [
-  { table: "52000", dst: "default", gateway: "172.30.0.2", dev: "rbeg0" },
+  {
+    table: "52000",
+    dst: "default",
+    gateway: "172.30.0.2",
+    dev: "rbeg0",
+    protocol: AGENT_PROTOCOL,
+  },
   {
     table: "52000",
     type: "unreachable",
     dst: "default",
     metric: 4278198272,
+    protocol: AGENT_PROTOCOL,
   },
 ];
 
@@ -498,19 +568,46 @@ test("a failed commit reinstalls the previously committed routes and rules", asy
   assert.deepEqual(host.ipv4.chains, committedChains);
 });
 
-test("stale rules and routes in the owned ranges are removed and others are left alone", async (context) => {
+test("stale rules and routes the agent tagged are removed and others are left alone", async (context) => {
   const host = new FakeHost();
   const foreignRule = { priority: 100, src: "10.9.9.9", table: "100" };
   const foreignRoute = { table: "100", dst: "default", dev: "wg0" };
+  // Another tool's entries inside the agent's ranges are not the agent's to remove.
+  const untaggedRule = {
+    priority: 15250,
+    src: "10.9.9.8",
+    iif: "br-other",
+    table: "52006",
+  };
+  const untaggedRoute = { table: "52006", dst: "default", dev: "wg1" };
   host.rules.push(
     foreignRule,
-    { priority: 15250, src: "10.9.9.9", iif: "br-old", table: "52005" },
+    untaggedRule,
+    {
+      priority: 15250,
+      src: "10.9.9.9",
+      iif: "br-old",
+      table: "52005",
+      protocol: AGENT_PROTOCOL,
+    },
     { ...DEVICE_1_RULES[1], table: "52007" },
   );
   host.routes.push(
     foreignRoute,
-    { table: "52005", dst: "default", gateway: "172.31.0.2", dev: "rbeg5" },
-    { table: "52000", dst: "10.0.0.0/8", dev: "eth0" },
+    untaggedRoute,
+    {
+      table: "52005",
+      dst: "default",
+      gateway: "172.31.0.2",
+      dev: "rbeg5",
+      protocol: AGENT_PROTOCOL,
+    },
+    {
+      table: "52000",
+      dst: "10.0.0.0/8",
+      dev: "eth0",
+      protocol: AGENT_PROTOCOL,
+    },
   );
   const { send } = startAgent(context, host);
 
@@ -528,7 +625,165 @@ test("stale rules and routes in the owned ranges are removed and others are left
   assert.deepEqual(host.ownedRoutes(), GATEWAY_0_ROUTES);
   assert.ok(host.rules.some((rule) => rule.priority === 100));
   assert.ok(host.rules.some((rule) => rule.table === "local"));
+  assert.ok(host.rules.includes(untaggedRule));
   assert.ok(host.routes.includes(foreignRoute));
+  assert.ok(host.routes.includes(untaggedRoute));
+});
+
+/** The read-only probes behind `/v1/health`'s egress routing support, run at startup and every check. */
+const notSupportProbe = (command: string) =>
+  command !== "ip -j -4 rule show" &&
+  command !== "ip6tables --wait 5 -S FORWARD";
+
+test("without routed policies the agent leaves policy routing and IPv6 unread", async (context) => {
+  const host = new FakeHost();
+  const { recovery, send } = startAgent(context, host);
+  let check = () => {};
+  keepRoutingInPlace(() => recovery, {
+    schedule: (run) => {
+      check = run;
+    },
+  });
+
+  assert.equal(
+    (
+      await send("PUT", "/v1/policies/app-1", {
+        ...policyBody(),
+        egress: undefined,
+      })
+    ).status,
+    200,
+  );
+  check();
+
+  // Only the egress support probes run; nothing lists routes or the IPv6 filter table.
+  assert.deepEqual(host.routingCommands().filter(notSupportProbe), []);
+});
+
+test("routing removed from the policies is cleaned up once and then left unread", async (context) => {
+  const host = new FakeHost();
+  const { send } = startAgent(context, host);
+  await send("PUT", "/v1/policies/app-1", policyBody());
+
+  assert.equal(
+    (
+      await send(
+        "DELETE",
+        "/v1/policies/app-1?containerId=container-1&generation=2",
+      )
+    ).status,
+    200,
+  );
+  assert.deepEqual(host.ownedRules(), []);
+  assert.equal(host.ipv6.chains.has("REBROID_FW6"), false);
+
+  host.commands.length = 0;
+  await send("PUT", "/v1/policies/app-2", {
+    ...policyBody({}, { containerId: "container-2", generation: 3 }),
+    egress: undefined,
+  });
+  assert.deepEqual(host.routingCommands().filter(notSupportProbe), []);
+});
+
+test("routing the saved state says was installed is cleaned up at startup", (context) => {
+  const host = new FakeHost();
+  host.rules.push(...DEVICE_1_RULES);
+  host.routes.push(...GATEWAY_0_ROUTES);
+  host.ipv6.chains.set("REBROID_FW6", ["-i br-device1 -j DROP"]);
+  host.ipv6.chains.set("DOCKER-USER", ["-j REBROID_FW6"]);
+
+  const { recovery } = startAgent(context, host, "docker-iptables", (path) =>
+    writeFileSync(
+      path,
+      JSON.stringify({
+        policies: [],
+        removals: [],
+        revisions: [],
+        lastReconciledAt: null,
+        egressRoutingInstalled: true,
+      }),
+    ),
+  );
+
+  assert.ok(recovery.commands);
+  assert.deepEqual(host.ownedRules(), []);
+  assert.deepEqual(host.ownedRoutes(), []);
+  assert.equal(host.ipv6.chains.has("REBROID_FW6"), false);
+});
+
+test("an optional routing listing that can't be parsed counts as unavailable", (context) => {
+  const host = new FakeHost();
+  host.ipOutput.set("-j -4 rule show", 'Object "rule" is unknown');
+
+  const { recovery } = startAgent(context, host, "docker-iptables", (path) =>
+    writeFileSync(
+      path,
+      JSON.stringify({
+        policies: [],
+        removals: [],
+        revisions: [],
+        lastReconciledAt: null,
+        egressRoutingInstalled: true,
+      }),
+    ),
+  );
+
+  assert.ok(recovery.commands);
+});
+
+test("hosts without IPv6 route devices with nothing to drop", async (context) => {
+  for (const setup of [
+    (host: FakeHost) => {
+      host.ip6tablesError =
+        "ip6tables v1.8.10 (legacy): can't initialize ip6tables table `filter': Address family not supported by protocol";
+    },
+    (host: FakeHost) => {
+      host.ip6tablesError = "spawnSync ip6tables ENOENT";
+    },
+    (host: FakeHost) => {
+      host.kernelIpv6 = false;
+      host.ip6tablesError = "ip6tables failed";
+    },
+  ]) {
+    const host = new FakeHost();
+    setup(host);
+    const { send } = startAgent(context, host);
+
+    assert.deepEqual(
+      ((await send("GET", "/v1/health")).body as { egressRouting: unknown })
+        .egressRouting,
+      { supported: true, reason: null },
+    );
+    assert.equal(
+      (await send("PUT", "/v1/policies/app-1", policyBody())).status,
+      200,
+    );
+    assert.deepEqual(host.ownedRules(), DEVICE_1_RULES);
+    assert.equal(host.ipv6.chains.has("REBROID_FW6"), false);
+  }
+});
+
+test("hosts with IPv6 whose ip6tables can't be read can't route devices", async (context) => {
+  const host = new FakeHost();
+  context.mock.method(console, "error", () => undefined);
+  host.ip6tablesError =
+    "Another app is currently holding the xtables lock. Stopped waiting after 5s.";
+  const { send } = startAgent(context, host);
+
+  assert.deepEqual(
+    ((await send("GET", "/v1/health")).body as { egressRouting: unknown })
+      .egressRouting,
+    {
+      supported: false,
+      reason:
+        "The firewall agent can't read the host's ip6tables rules, so it can't block IPv6 from routed devices.",
+    },
+  );
+  assert.equal(
+    (await send("PUT", "/v1/policies/app-1", policyBody())).status,
+    500,
+  );
+  assert.deepEqual(host.ownedRules(), []);
 });
 
 test("startup recovery reinstalls routes from the saved policies", (context) => {
@@ -683,7 +938,12 @@ test("a missing egress bridge leaves its devices fail closed without failing the
   // The missing gateway's table answers unreachable; the other gateway routes as usual.
   assert.deepEqual(host.ownedRoutes(), [
     GATEWAY_0_ROUTES[1],
-    { table: "52001", dst: "default", gateway: "172.31.0.2", dev: "rbeg1" },
+    {
+      ...GATEWAY_0_ROUTES[0],
+      gateway: "172.31.0.2",
+      dev: "rbeg1",
+      table: "52001",
+    },
     { ...GATEWAY_0_ROUTES[1], table: "52001" },
   ]);
   assert.deepEqual(
@@ -782,12 +1042,21 @@ test("the periodic routing check restores rules and routes that something else c
     GATEWAY_0_ROUTES,
   );
 
-  // A network manager removed foreign rules and a stray rule appeared in the owned range.
+  // Another tool's rule in the owned range is left alone and changes nothing.
+  const untagged = { priority: 15299, src: "10.9.9.9", table: "52999" };
+  host.rules.push(untagged);
+  host.changes.length = 0;
+  check();
+  assert.equal(restored, 1);
+  assert.deepEqual(host.changes, []);
+
+  // A network manager removed the agent's rules and a stray one of its own was left behind.
   host.rules = host.rules.filter((rule) => rule.priority !== 15201);
-  host.rules.push({ priority: 15299, src: "10.9.9.9", table: "52999" });
+  host.rules.push({ ...untagged, src: "10.9.9.7", protocol: AGENT_PROTOCOL });
   check();
   assert.equal(restored, 2);
   assert.deepEqual(host.ownedRules(), DEVICE_1_RULES);
+  assert.ok(host.rules.includes(untagged));
   assert.deepEqual(failures, []);
 
   // A failed restore is reported and retried at the next check.

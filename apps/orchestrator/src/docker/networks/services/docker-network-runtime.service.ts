@@ -24,14 +24,27 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
    * App networks are routable so host Docker can provide normal DNS and NAT egress.
    * Outbound restriction is handled separately by NetworkPolicyService when enabled.
    */
-  async createIsolatedNetwork(applicationId: string, networkName: string) {
+  async createIsolatedNetwork(
+    applicationId: string,
+    networkName: string,
+    { requireFixedIp = false }: { requireFixedIp?: boolean } = {},
+  ) {
     const existing = await this.findNetworkByName(networkName);
     if (existing) {
-      return this.ensureRoutableNetwork(applicationId, networkName, existing);
+      return this.ensureRoutableNetwork(
+        applicationId,
+        networkName,
+        existing,
+        requireFixedIp,
+      );
     }
 
     try {
-      return await this.createNetwork(applicationId, networkName);
+      return await this.createNetwork(
+        applicationId,
+        networkName,
+        requireFixedIp,
+      );
     } catch (error) {
       if (!this.engine.isResourceAlreadyExists(error)) {
         throw error;
@@ -43,6 +56,7 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
           applicationId,
           networkName,
           duplicate,
+          requireFixedIp,
         );
       }
 
@@ -400,20 +414,35 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
 
   /**
    * App networks are IPv4 only, with a pinned subnet whose lower half holds
-   * the device's fixed address.
+   * the device's fixed address. When the engine's address pool is too small
+   * to pin, a device without a gateway keeps a dynamic address; a routed
+   * device needs its fixed address, so its network fails instead.
    */
-  private async createNetwork(applicationId: string, networkName: string) {
-    return createPinnedNetwork(this.engine, {
-      Name: networkName,
-      Internal: false,
-      Labels: this.engine.labels(applicationId, 'network'),
-    });
+  private async createNetwork(
+    applicationId: string,
+    networkName: string,
+    requireFixedIp: boolean,
+  ) {
+    return createPinnedNetwork(
+      this.engine,
+      {
+        Name: networkName,
+        Internal: false,
+        Labels: this.engine.labels(applicationId, 'network'),
+      },
+      {
+        fixedAddressFor: requireFixedIp
+          ? 'a device routed through an egress gateway'
+          : null,
+      },
+    );
   }
 
   private async ensureRoutableNetwork(
     applicationId: string,
     networkName: string,
     network: ReturnType<DockerEngineService['docker']['getNetwork']>,
+    requireFixedIp: boolean,
   ) {
     const inspect = await this.engine.read(
       () => network.inspect(),
@@ -445,7 +474,7 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
       `Remove stale network ${networkName}`,
       { resources: [dockerResource.network(networkName)] },
     );
-    return this.createNetwork(applicationId, networkName);
+    return this.createNetwork(applicationId, networkName, requireFixedIp);
   }
 
   private isManagedAppNetwork(

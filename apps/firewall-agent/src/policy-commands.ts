@@ -2,7 +2,7 @@ import {
   assertCompatibleEgress,
   type FirewallPolicy,
 } from "@rebroid/core/firewall/policy";
-import type { EgressRoutingSupport } from "./egress-routing";
+import { routedPolicies, type EgressRoutingSupport } from "./egress-routing";
 import { PartialFirewallUpdateError, type FirewallAdapter } from "./firewall";
 import type { FirewallPolicyState, FirewallPolicyStore } from "./policy-store";
 
@@ -110,9 +110,9 @@ export class FirewallPolicyCommands {
   ): FirewallPolicyRecovery {
     let adapter: FirewallAdapter | undefined;
     try {
-      const { policies } = store.load();
+      const { policies, egressRoutingInstalled } = store.load();
       adapter = selectAdapter();
-      adapter.reconcile(policies);
+      adapter.reconcile(policies, { routingInstalled: egressRoutingInstalled });
       return {
         commands: new FirewallPolicyCommands(adapter, store),
         adapterName: adapter.name,
@@ -181,10 +181,16 @@ export class FirewallPolicyCommands {
     return "applied";
   }
 
-  /** Restores the committed policies when the host's policy routing drifted from them. */
+  /**
+   * Restores the committed policies when the host's policy routing drifted from them. Routing the
+   * agent never installed is not checked.
+   */
   checkRouting() {
     this.routingSupport = this.adapter.egressRoutingSupport();
-    const { policies } = this.currentState();
+    const { policies, egressRoutingInstalled } = this.currentState();
+    if (!egressRoutingInstalled && !routedPolicies(policies.values()).length) {
+      return "unchanged";
+    }
     if (this.adapter.routingInPlace(policies)) return "unchanged";
     try {
       this.adapter.reconcile(policies);
@@ -310,10 +316,23 @@ export class FirewallPolicyCommands {
   }
 
   private commit(next: FirewallPolicyState) {
+    const routingInstalled = next.egressRoutingInstalled;
+    const routed = routedPolicies(next.policies.values()).length > 0;
+    if (routed && !routingInstalled) {
+      // Recorded before installing, so routing left by a crash part way is cleaned up at startup.
+      this.store.save({
+        ...this.store.snapshot(),
+        egressRoutingInstalled: true,
+      });
+    }
+    // Installing policies without routing removes any routing left on the host.
+    next.egressRoutingInstalled = routed;
     let installed = false;
     try {
       this.store.save(next, () => {
-        this.adapter.reconcile(next.policies);
+        this.adapter.reconcile(next.policies, {
+          routingInstalled: routingInstalled || routed,
+        });
         installed = true;
       });
     } catch (error) {

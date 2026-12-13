@@ -21,9 +21,15 @@ export interface DockerNetworkAttachmentTimings {
 export const DOCKER_NETWORK_RUNTIME = Symbol('DOCKER_NETWORK_RUNTIME');
 
 export interface DockerNetworkRuntimePort {
+  /**
+   * Creates the device's IPv4-only app network, pinned so the device has a
+   * fixed address. `requireFixedIp` (a routed device) fails instead of
+   * keeping an unpinned network when the engine's subnets are too small to pin.
+   */
   createIsolatedNetwork(
     applicationId: string,
     networkName: string,
+    options?: { requireFixedIp?: boolean },
   ): Promise<Dockerode.Network>;
   connectOrchestratorToNetwork(networkName: string): Promise<void>;
   getContainerIpOnNetwork(

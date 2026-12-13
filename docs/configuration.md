@@ -91,6 +91,8 @@ The orchestrator, the web console and nginx.
 | `DOCKER_SLOW_REQUEST_WARNING_MS`        | `5000`    | `100` to `300000`   | **UI.** Log a warning for engine requests slower than this.             |
 | `DOCKER_STOPPING_STALE_TIMEOUT_SECONDS` | `60`      | `1` to `86400`      | How long a device may stay in stopping before it is considered stuck.   |
 
+Rebroid creates each device's network with IPv6 off, from the engine's default address pools. A device gets a fixed address when the pools hand out subnets of /29 or larger; with smaller subnets it gets a dynamic address and can't use an [egress gateway](egress-gateways.md).
+
 ### Network policy
 
 Applies to devices set to **Approved destinations only** or **Internet only**, which need `firewall-agent`.

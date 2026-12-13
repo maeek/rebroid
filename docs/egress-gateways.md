@@ -98,7 +98,7 @@ docker logs <router container>
 
 **Routed devices lose internet after a network service restart.** Some network managers, such as systemd-networkd, remove routing rules they didn't create. The firewall agent puts them back within 30 seconds. To keep them, set `ManageForeignRoutingPolicyRules=no` in `/etc/systemd/networkd.conf`.
 
-**Turning off Firewall enforcement or Egress gateways is refused.** Set the listed devices to **Direct** first.
+**Turning off Firewall enforcement or Egress gateways is refused.** Set the listed devices to **Direct** first. Turning off Firewall enforcement also turns off Egress gateways.
 
 ## HTTP proxies
 

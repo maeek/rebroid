@@ -14,7 +14,6 @@ import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { featureChanges } from './feature-dependencies'
 import { getEffectiveFeatureStatus } from './feature-status'
 import { FeaturesList } from './features-list'
 import type { EgressRoutedDevice } from '@/shared/contracts/egress-gateways'
@@ -85,7 +84,8 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
           const updated = unwrapActionResult(
             await updateFeatureFlagsAction({
               revision: manifest.revision,
-              changes: featureChanges(manifest.features, key, enabled)
+              // The orchestrator also turns off the enabled features that need one turned off.
+              changes: [{ key, enabled }]
             })
           )
           setManifest(updated)
@@ -108,7 +108,7 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
         changing.current = false
       }
     },
-    [manifest.features, manifest.revision, router, save]
+    [manifest.revision, router, save]
   )
   return (
     <FeaturesPageLayout>

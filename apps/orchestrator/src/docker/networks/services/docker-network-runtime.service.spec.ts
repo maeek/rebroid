@@ -420,6 +420,93 @@ describe('DockerNetworkRuntimeService', () => {
     );
   });
 
+  it('creates one pinned network at a time, so concurrent creates never probe the same subnet', async () => {
+    const engine = createEngine();
+    const service = new DockerNetworkRuntimeService(engine);
+    engine.docker.listNetworks.mockResolvedValue([]);
+    // Like Docker's allocator: a probe takes the first free subnet until it is removed.
+    const taken = new Set<string>();
+    const steps: string[] = [];
+    engine.docker.createNetwork.mockImplementation(
+      async (options: { Name: string; IPAM?: unknown }) => {
+        await new Promise((resolve) => setImmediate(resolve));
+        if (options.IPAM) {
+          steps.push(`create ${options.Name}`);
+          return { id: options.Name };
+        }
+        const subnet = ['172.18.0.0/16', '172.19.0.0/16'].find(
+          (candidate) => !taken.has(candidate),
+        );
+        if (!subnet) throw new Error('No free subnet.');
+        taken.add(subnet);
+        steps.push(`probe ${options.Name}`);
+        return {
+          inspect: () =>
+            Promise.resolve({
+              IPAM: {
+                Config: [
+                  { Subnet: subnet, Gateway: subnet.replace('0/16', '1') },
+                ],
+              },
+            }),
+          remove: () => {
+            taken.delete(subnet);
+            steps.push(`release ${options.Name}`);
+            return Promise.resolve();
+          },
+        };
+      },
+    );
+
+    await Promise.all([
+      service.createIsolatedNetwork('app-1', 'rebroid-net-app-1'),
+      service.createIsolatedNetwork('app-2', 'rebroid-net-app-2'),
+    ]);
+
+    expect(steps).toEqual([
+      'probe rebroid-net-app-1',
+      'release rebroid-net-app-1',
+      'create rebroid-net-app-1',
+      'probe rebroid-net-app-2',
+      'release rebroid-net-app-2',
+      'create rebroid-net-app-2',
+    ]);
+  });
+
+  it('keeps an unpinned network for a device without a gateway when the address pool is too small to pin', async () => {
+    const engine = createEngine();
+    const service = new DockerNetworkRuntimeService(engine);
+    const probe = allocatedProbe('10.10.0.0/30', '10.10.0.1');
+    engine.docker.listNetworks.mockResolvedValue([]);
+    engine.docker.createNetwork.mockResolvedValueOnce(probe);
+
+    await expect(
+      service.createIsolatedNetwork('app-1', 'rebroid-net-app-1'),
+    ).resolves.toBe(probe);
+    expect(engine.docker.createNetwork).toHaveBeenCalledTimes(1);
+    expect(engine.docker.createNetwork).toHaveBeenCalledWith(
+      expect.objectContaining({ EnableIPv6: false }),
+    );
+    expect(probe.remove).not.toHaveBeenCalled();
+  });
+
+  it('refuses a routed device a network from an address pool too small to pin', async () => {
+    const engine = createEngine();
+    const service = new DockerNetworkRuntimeService(engine);
+    const probe = allocatedProbe('10.10.0.0/30', '10.10.0.1');
+    engine.docker.listNetworks.mockResolvedValue([]);
+    engine.docker.createNetwork.mockResolvedValueOnce(probe);
+
+    await expect(
+      service.createIsolatedNetwork('app-1', 'rebroid-net-app-1', {
+        requireFixedIp: true,
+      }),
+    ).rejects.toThrow(
+      'The container engine gave network rebroid-net-app-1 the subnet 10.10.0.0/30, which is too small to give a device routed through an egress gateway a fixed address. Configure address pools of /29 or larger.',
+    );
+    expect(probe.remove).toHaveBeenCalledTimes(1);
+  });
+
   it('reports the fixed device IP of a pinned network and none for a legacy one', async () => {
     const engine = createEngine();
     const service = new DockerNetworkRuntimeService(engine);

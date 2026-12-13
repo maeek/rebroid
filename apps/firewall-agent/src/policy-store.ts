@@ -21,6 +21,11 @@ export interface FirewallPolicyState {
   removals: Map<string, number>;
   revisions: Map<string, number>;
   lastReconciledAt: number | null;
+  /**
+   * Whether policy routing may be on the host: set before routed policies are installed, cleared
+   * once policies without routing are. Routing is neither read nor cleaned up while it is false.
+   */
+  egressRoutingInstalled: boolean;
 }
 
 interface StoredPolicyState {
@@ -28,6 +33,8 @@ interface StoredPolicyState {
   removals: [string, number][];
   revisions: [string, number][];
   lastReconciledAt: number | null;
+  /** Missing in state saved before egress routing. */
+  egressRoutingInstalled?: boolean;
 }
 
 export class FirewallPolicyStore {
@@ -36,6 +43,7 @@ export class FirewallPolicyStore {
     removals: new Map(),
     revisions: new Map(),
     lastReconciledAt: null,
+    egressRoutingInstalled: false,
   };
 
   constructor(private readonly statePath: string) {}
@@ -52,6 +60,8 @@ export class FirewallPolicyStore {
       (stored.lastReconciledAt !== null &&
         (!Number.isSafeInteger(stored.lastReconciledAt) ||
           stored.lastReconciledAt < 0)) ||
+      (stored.egressRoutingInstalled !== undefined &&
+        typeof stored.egressRoutingInstalled !== "boolean") ||
       [...stored.removals, ...stored.revisions].some(
         (entry) =>
           !Array.isArray(entry) ||
@@ -62,11 +72,15 @@ export class FirewallPolicyStore {
     ) {
       throw new Error("Invalid persisted firewall policy state.");
     }
+    const policies = validatePolicies(stored);
     this.state = {
-      policies: validatePolicies(stored),
+      policies,
       removals: new Map(stored.removals),
       revisions: new Map(stored.revisions),
       lastReconciledAt: stored.lastReconciledAt,
+      egressRoutingInstalled:
+        stored.egressRoutingInstalled ??
+        [...policies.values()].some((policy) => policy.egress),
     };
     return this.snapshot();
   }
@@ -82,6 +96,7 @@ export class FirewallPolicyStore {
       removals: [...committed.removals],
       revisions: [...committed.revisions],
       lastReconciledAt: committed.lastReconciledAt,
+      egressRoutingInstalled: committed.egressRoutingInstalled,
     };
     mkdirSync(dirname(this.statePath), { recursive: true });
     const temporaryPath = `${this.statePath}.${randomUUID()}.tmp`;

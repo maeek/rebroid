@@ -51,7 +51,9 @@ export class AndroidAppsRuntimeNetworkService {
         app.profileName,
       );
     }
-    await this.networks.createIsolatedNetwork(app.id, app.networkName);
+    await this.networks.createIsolatedNetwork(app.id, app.networkName, {
+      requireFixedIp: Boolean(app.egressGatewayId),
+    });
     await this.attachRuntimeSupport(app);
   }
 

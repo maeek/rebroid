@@ -14,7 +14,16 @@ export interface PinnedSubnetPlan {
 }
 
 /** The smallest subnet with room for a gateway and a fixed host in its lower half. */
-const maxPrefix = 29;
+export const maxPinnedPrefix = 29;
+
+/** Thrown for a subnet with no room for a fixed address beside the dynamic range. */
+export class SubnetTooSmallToPinError extends Error {
+  constructor(readonly subnet: string) {
+    super(
+      `Docker allocated subnet ${subnet}, which is too small to pin a fixed address.`,
+    );
+  }
+}
 
 const toNumber = (address: string) =>
   address.split('.').reduce((value, octet) => value * 256 + Number(octet), 0);
@@ -49,11 +58,7 @@ export const pinnedSubnetPlan = (
     throw new Error(`Docker allocated an unusable IPv4 subnet: ${subnet}.`);
   }
   const { network, prefix, size } = parsed;
-  if (prefix > maxPrefix) {
-    throw new Error(
-      `Docker allocated subnet ${subnet}, which is too small to pin a fixed address.`,
-    );
-  }
+  if (prefix > maxPinnedPrefix) throw new SubnetTooSmallToPinError(subnet);
   const half = size / 2;
   const gatewayValue = toNumber(gateway);
   if (gatewayValue <= network || gatewayValue >= network + half) {

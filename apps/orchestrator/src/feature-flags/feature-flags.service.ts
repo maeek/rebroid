@@ -188,8 +188,9 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
       }
       seen.add(change.key);
     }
+    const changes = this.withDisabledDependents(dto.changes);
     await this.assertCanDisable(
-      dto.changes
+      changes
         .filter(
           (change) =>
             !change.enabled && this.snapshot.states[change.key].enabled,
@@ -214,7 +215,7 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
 
       const values = { ...persisted.values };
       let changed = false;
-      for (const change of dto.changes) {
+      for (const change of changes) {
         const definition = featureFlagRegistry[change.key];
         if (definition.control === 'deployment') {
           throw new ConflictException(
@@ -262,6 +263,41 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
           enabled: defaults[definition.key] ?? false,
         })),
     });
+  }
+
+  /**
+   * Adds turning off every enabled runtime feature that needs a feature these changes turn off,
+   * so API clients can turn off a dependency alone. A change that keeps a dependent on still
+   * conflicts. The disable blockers of the dependents run too.
+   */
+  private withDisabledDependents(
+    changes: UpdateFeatureFlagsDto['changes'],
+  ): { key: FeatureFlagKey; enabled: boolean }[] {
+    const expanded = changes.map((change) => ({
+      key: change.key,
+      enabled: change.enabled,
+    }));
+    const explicit = new Set(expanded.map((change) => change.key));
+    const off = new Set(
+      expanded.filter((change) => !change.enabled).map((change) => change.key),
+    );
+    for (let added = true; added;) {
+      added = false;
+      for (const definition of featureFlagDefinitions) {
+        if (
+          off.has(definition.key) ||
+          explicit.has(definition.key) ||
+          definition.control !== 'runtime' ||
+          !this.snapshot.states[definition.key].enabled ||
+          !definition.dependencies.some((key) => off.has(key))
+        )
+          continue;
+        off.add(definition.key);
+        expanded.push({ key: definition.key, enabled: false });
+        added = true;
+      }
+    }
+    return expanded;
   }
 
   private async assertCanDisable(keys: readonly FeatureFlagKey[]) {

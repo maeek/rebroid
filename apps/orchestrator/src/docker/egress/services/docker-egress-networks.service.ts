@@ -72,13 +72,17 @@ export class DockerEgressNetworksService implements DockerEgressNetworksPort {
     if (existing) return this.describe(existing);
     let network: Dockerode.Network;
     try {
-      network = await createPinnedNetwork(this.engine, {
-        Name: request.networkName,
-        Driver: 'bridge',
-        Internal: false,
-        Options: { 'com.docker.network.bridge.name': request.bridgeName },
-        Labels: this.labels(request.gatewayId),
-      });
+      network = await createPinnedNetwork(
+        this.engine,
+        {
+          Name: request.networkName,
+          Driver: 'bridge',
+          Internal: false,
+          Options: { 'com.docker.network.bridge.name': request.bridgeName },
+          Labels: this.labels(request.gatewayId),
+        },
+        { fixedAddressFor: 'the VPN container' },
+      );
     } catch (error) {
       if (!this.engine.isResourceAlreadyExists(error)) throw error;
       const concurrent = await this.inspectOwnedNetwork(

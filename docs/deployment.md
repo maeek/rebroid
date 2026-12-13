@@ -282,6 +282,8 @@ If Android fails to boot, switch back to **Software**, save, and start the devic
 
 Take a [backup](operations.md#backups) first and keep a copy off the host. If your version has no **Backups** page yet, make a [manual copy](operations.md#manual-copy). Rebroid migrates its databases when the new version starts, and you can't go back to an older release without restoring that backup.
 
+Releases with [egress gateways](egress-gateways.md) create new device networks with IPv6 off. Existing device networks keep their settings.
+
 If you build from source:
 
 ```bash
