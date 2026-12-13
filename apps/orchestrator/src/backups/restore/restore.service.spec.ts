@@ -128,6 +128,7 @@ function setup(
     activeBackup?: boolean;
     setupEmpty?: boolean;
     signalFails?: boolean;
+    drainTimeoutMs?: number;
   } = {},
 ) {
   const preflights = new FakePreflights(stagingDir);
@@ -160,7 +161,7 @@ function setup(
         signals.push(pid);
       },
     },
-    { drainTimeoutMs: 1_000 },
+    { drainTimeoutMs: options.drainTimeoutMs ?? 1_000 },
   );
   return { service, preflights, devices, admission, signals };
 }
@@ -236,6 +237,36 @@ describe('RestoreService', () => {
     await admitted;
     await expect(quiesced(service)).resolves.toEqual({ state: 'restarting' });
     expect(devices.stopped).toEqual(['running-1', 'running-2']);
+  });
+
+  it('abandons the restore and names the work that did not finish in time, so the admin can cancel it', async () => {
+    const { service, devices, admission, preflights, signals } = setup({
+      drainTimeoutMs: 20,
+    });
+    let finish!: () => void;
+    admission.track(
+      'workflow_run',
+      'workflow run run-1 (Open settings)',
+      new Promise<void>((resolve) => (finish = resolve)),
+    );
+
+    await service.request(request());
+
+    await expect(quiesced(service)).resolves.toEqual({
+      state: 'idle',
+      blockedBy: {
+        deviceId: null,
+        name: null,
+        message:
+          'Work already running did not finish in time: workflow run run-1 (Open settings). Cancel it or wait for it to finish, then restore again.',
+      },
+    });
+    expect(admission.state).toBe('open');
+    expect(devices.stopped).toEqual([]);
+    expect(existsSync(markerPath())).toBe(false);
+    expect(signals).toEqual([]);
+    expect(preflights.released).toEqual([stagingDir]);
+    finish();
   });
 
   it('abandons the restore when a device does not stop: admission reopens, no marker, and the blocking device is reported', async () => {

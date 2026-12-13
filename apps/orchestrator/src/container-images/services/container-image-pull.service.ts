@@ -72,6 +72,12 @@ export class ContainerImagePullService {
     };
     const completion = Promise.resolve().then(() => this.run(job));
     void completion.catch(() => undefined);
+    // Admitted by pull() or start(); a restore waits for the pull itself.
+    this.admission.track(
+      'upload',
+      `image pull ${job.id} (${image})`,
+      completion,
+    );
     const active = { job, completion };
     this.active.set(job.id, active);
     return active;

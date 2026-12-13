@@ -63,6 +63,28 @@ describe('ContainerImageGappsBuilderService', () => {
     expect(build.jobs.createQueuedJob).not.toHaveBeenCalled();
   });
 
+  it('holds queued GApps builds while admission is closed and starts them once it reopens', async () => {
+    const build = createQueuedBuild('14');
+    await build.admission.close();
+    await build.service.onModuleInit();
+    await nextTurn();
+    try {
+      expect(await build.jobs.getJob('job-id')).toMatchObject({
+        status: 'queued',
+      });
+
+      build.admission.reopen();
+      await nextTurn();
+      await nextTurn();
+
+      expect(await build.jobs.getJob('job-id')).toMatchObject({
+        status: 'succeeded',
+      });
+    } finally {
+      build.service.onModuleDestroy();
+    }
+  });
+
   it('stops an in-flight queue lookup without inspecting the worker or claiming a job', async () => {
     const build = createQueuedBuild('14');
     const lookup = deferred<ContainerImageBuildJob>();
@@ -459,6 +481,7 @@ const createQueuedBuild = (
   const lifecycle = new ContainerImageBuildLifecycleService(
     jobService,
     workerInventory,
+    admission,
   );
   const cache = {
     clear: jest.fn(),

@@ -81,7 +81,7 @@ services:
 1. Open **Administration → Server → Backups** and choose **Create backup**.
 2. Choose what to include:
    - **Device data** copies each device's Android data. Without it, restored devices start empty. **Skip user files** leaves out Downloads, photos, videos and music, and keeps app data.
-   - **Running devices**: skip them, or stop them for the copy and start them again afterwards. Devices can't start while their data is being copied.
+   - **Running devices**: skip them, or stop them for the copy and start them again afterwards. Devices can't start while their data is being copied. A device whose owner has reached their open-device limit in the meantime stays stopped; the finished backup lists it.
    - **Uploaded APKs** keeps the APK library and reinstalls working.
    - **External ADB key** means phones you already approved won't ask again after a restore.
 3. Enter a passphrase. You need it to restore, and it cannot be recovered.
@@ -106,7 +106,7 @@ After a restore:
 
 The restore refuses to run when `deploy/.env` sets `WORKFLOW_INPUT_ENCRYPTION_KEYS` or `MFA_ENCRYPTION_KEY`, because the backup brings its own keys. Remove them first.
 
-**From the console.** Under **Administration → Server → Backups**, choose **Restore** on a backup, or **Upload** a backup from another host first. Rebroid checks the backup while it keeps running and shows what will change. When you confirm, it stops every device, restarts and applies the restore. **Keep current device data** keeps a copy of the devices' current data, so a failed restore can put it back; turn it off only when there isn't enough space. A console restore needs the default `rebroid` service. If you run the orchestrator and web console as separate containers, use the command line.
+**From the console.** Under **Administration → Server → Backups**, choose **Restore** on a backup, or **Upload** a backup from another host first. Rebroid checks the backup while it keeps running and shows what will change. When you confirm, it waits for running workflows, image builds and image pulls to finish, stops every device, restarts and applies the restore. If that work is still running after five minutes, the restore stops, names it, and nothing changes: cancel it or let it finish, then restore again. **Keep current device data** keeps a copy of the devices' current data, so a failed restore can put it back; turn it off only when there isn't enough space. A console restore needs the default `rebroid` service. If you run the orchestrator and web console as separate containers, use the command line.
 
 **On a new host.** Install Rebroid, sign in with the initial administrator password and choose **Restore from backup**. It's offered only while the new instance is still empty.
 

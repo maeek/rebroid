@@ -25,6 +25,7 @@ it('fails and releases a Dockerfile build if the initial phase write fails', asy
   const lifecycle = new ContainerImageBuildLifecycleService(
     jobService,
     {} as never,
+    new InstanceAdmissionService(),
   );
   const builder = new ContainerImageBuilderService(
     jobService,
@@ -101,4 +102,54 @@ it('refuses a Dockerfile build with the restore conflict once admission closes',
     }),
   );
   expect(jobs.createQueuedJob).not.toHaveBeenCalled();
+});
+
+it('keeps a Dockerfile build admitted until it finishes, so a restore waits for it', async () => {
+  const job = {
+    id: 'job-1',
+    status: 'queued',
+    targetImage: 'local/target:latest',
+  } as ContainerImageBuildJob;
+  let finishPhase!: () => void;
+  const jobs = {
+    createQueuedJob: jest.fn().mockResolvedValue(job),
+    markRunning: jest.fn().mockResolvedValue(true),
+    updateBuildDetails: jest.fn(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          finishPhase = () => reject(new Error('stopped'));
+        }),
+    ),
+    markFailed: jest.fn().mockResolvedValue(job),
+  };
+  const admission = new InstanceAdmissionService();
+  const lifecycle = new ContainerImageBuildLifecycleService(
+    jobs as never,
+    {} as never,
+    admission,
+  );
+  const builder = new ContainerImageBuilderService(
+    jobs as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    { assertEnabled: jest.fn() } as never,
+    lifecycle,
+    admission,
+  );
+
+  await builder.startBuild({
+    name: 'Test build',
+    targetImage: 'local/target:latest',
+    baseImage: 'local/base:latest',
+    dockerfile: 'FROM local/base:latest',
+  });
+
+  await expect(admission.close({ timeoutMs: 10 })).rejects.toMatchObject({
+    pending: ['image build job-1 (local/target:latest)'],
+  });
+  finishPhase();
+  admission.reopen();
+  await expect(admission.close({ timeoutMs: 1_000 })).resolves.toBeUndefined();
 });

@@ -67,3 +67,27 @@ it('refuses image pulls with the restore conflict once admission closes', async 
   );
   expect(pullImage).not.toHaveBeenCalled();
 });
+
+it('keeps a started image pull admitted until it finishes, so a restore waits for it', async () => {
+  let finish!: () => void;
+  const pullImage = jest.fn(
+    () => new Promise<void>((resolve) => (finish = resolve)),
+  );
+  const admission = new InstanceAdmissionService();
+  const service = new ContainerImagePullService(
+    { pullImage } as unknown as DockerImageRuntimePort,
+    {
+      getSettings: () => Promise.resolve({ dockerImageRegistry: 'docker.io' }),
+    } satisfies ContainerImageRegistrySettings,
+    admission,
+  );
+
+  const job = await service.start('docker.io/library/alpine:3');
+
+  await expect(admission.close({ timeoutMs: 10 })).rejects.toMatchObject({
+    pending: [`image pull ${job.id} (docker.io/library/alpine:3)`],
+  });
+  finish();
+  admission.reopen();
+  await expect(admission.close({ timeoutMs: 1_000 })).resolves.toBeUndefined();
+});

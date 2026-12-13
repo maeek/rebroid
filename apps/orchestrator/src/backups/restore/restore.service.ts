@@ -17,6 +17,7 @@ import { errorBody } from '../../common/errors/error-body';
 import { getErrorMessage } from '../../common/error-message';
 import {
   INSTANCE_ADMISSION,
+  InstanceAdmissionDrainTimeoutError,
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
 import {
@@ -247,7 +248,10 @@ export class RestoreService implements OnModuleDestroy {
         return await this.abandon(claimed, stopped, {
           deviceId: null,
           name: null,
-          message: `Work already running did not finish in time: ${getErrorMessage(error)}`,
+          message:
+            error instanceof InstanceAdmissionDrainTimeoutError
+              ? `Work already running did not finish in time: ${error.pending.join(', ')}. Cancel it or wait for it to finish, then restore again.`
+              : `Running work could not be drained: ${getErrorMessage(error)}`,
         });
       }
       for (const device of devicesToStop(await this.devices.listDevices())) {

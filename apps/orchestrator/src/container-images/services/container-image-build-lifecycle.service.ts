@@ -4,6 +4,10 @@ import {
   DOCKER_GAPPS_WORKER,
   type DockerGappsWorkerPort,
 } from '../../docker/contracts/docker-gapps-worker.port';
+import {
+  INSTANCE_ADMISSION,
+  type InstanceAdmissionPort,
+} from '../../instance-admission/contracts/instance-admission.port';
 import type { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
 import { ContainerImageBuildJobService } from './container-image-build-job.service';
 
@@ -25,6 +29,8 @@ export class ContainerImageBuildLifecycleService {
     private readonly jobs: ContainerImageBuildJobService,
     @Inject(DOCKER_GAPPS_WORKER)
     private readonly worker: DockerGappsWorkerPort,
+    @Inject(INSTANCE_ADMISSION)
+    private readonly admission: Pick<InstanceAdmissionPort, 'track'>,
   ) {}
 
   activeBuildIds() {
@@ -64,7 +70,22 @@ export class ContainerImageBuildLifecycleService {
     return result;
   }
 
-  async run(
+  /** Runs the build, tracked by instance admission until it settles so a restore waits for it. */
+  run(
+    job: ContainerImageBuildJob,
+    build: (signal: AbortSignal) => Promise<string>,
+    cleanup?: () => Promise<void>,
+  ): Promise<void> {
+    const running = this.runBuild(job, build, cleanup);
+    this.admission.track(
+      'upload',
+      `image build ${job.id} (${job.targetImage})`,
+      running,
+    );
+    return running;
+  }
+
+  private async runBuild(
     job: ContainerImageBuildJob,
     build: (signal: AbortSignal) => Promise<string>,
     cleanup?: () => Promise<void>,

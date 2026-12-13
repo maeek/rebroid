@@ -444,7 +444,7 @@ export class AutomationRunnerService
         active.pendingTargetWork.delete(pending);
       }
     };
-    void this.execution
+    const execution = this.execution
       .execute({
         runId,
         automationId: runnable.entity.id,
@@ -462,6 +462,12 @@ export class AutomationRunnerService
         );
       })
       .finally(() => this.activeRuns.delete(runId));
+    // Dispatch happens inside the admitted enqueue, so a restore waits for the whole run.
+    this.admission.track(
+      'workflow_run',
+      `workflow run ${runId} (${runnable.entity.name})`,
+      execution,
+    );
   }
 
   private getOrCreateActiveRun(runId: string) {

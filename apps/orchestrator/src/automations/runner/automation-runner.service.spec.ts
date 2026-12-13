@@ -318,6 +318,41 @@ describe('AutomationRunnerService', () => {
     expect(events.enqueueRun).not.toHaveBeenCalled();
   });
 
+  it('keeps an enqueued run admitted until its execution finishes, so a restore waits for it', async () => {
+    const definition = {
+      apiVersion: 'rebroid.io/v1alpha1',
+      kind: 'Automation',
+      metadata: { name: 'test' },
+      spec: { steps: [] },
+    };
+    const admission = new InstanceAdmissionService();
+    const execution = deferred();
+    const { service } = createService({
+      admission,
+      execution: { execute: jest.fn(() => execution.promise) },
+    });
+    await service.enqueue(
+      {
+        id: 'w',
+        name: 'Open settings',
+        ownerUserId: 'owner-1',
+        definitionJson: JSON.stringify(definition),
+      } as never,
+      AutomationRunTrigger.Manual,
+      { targetDeviceId: 'phone' },
+    );
+
+    await expect(admission.close({ timeoutMs: 10 })).rejects.toMatchObject({
+      pending: [`workflow run ${run.id} (Open settings)`],
+    });
+
+    execution.resolve();
+    admission.reopen();
+    await expect(
+      admission.close({ timeoutMs: 1_000 }),
+    ).resolves.toBeUndefined();
+  });
+
   it('requires a target before reserving a run', async () => {
     const definition = {
       apiVersion: 'rebroid.io/v1alpha1',

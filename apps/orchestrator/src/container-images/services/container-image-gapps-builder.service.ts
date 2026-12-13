@@ -94,6 +94,8 @@ export class ContainerImageGappsBuilderService
 
   async onModuleInit() {
     await this.jobs.failInterruptedJobs();
+    // Queued builds wait while a restore holds admission and resume if it is abandoned.
+    this.admission.onReopen(() => this.scheduleDrain());
     this.scheduleDrain();
   }
 
@@ -162,15 +164,25 @@ export class ContainerImageGappsBuilderService
     }, gappsQueueRetryMs).unref();
   }
 
+  /** A restore is draining admitted work; queued builds wait. */
+  private admissionClosed() {
+    return this.admission.state === 'closed';
+  }
+
   private async drain() {
     try {
       while (this.drainRequested && !this.stopping) {
+        if (this.admissionClosed()) return;
         this.drainRequested = false;
         const job = await this.jobs.findNextQueuedGappsJob();
         if (this.stopping) return;
         if (!job && !this.lifecycle.hasActiveGappsBuild()) continue;
         if (!(await this.lifecycle.confirmGappsSlotAvailable())) {
           this.retryDrain();
+          return;
+        }
+        if (this.admissionClosed()) {
+          this.drainRequested = true;
           return;
         }
         if (job && !this.stopping) {
