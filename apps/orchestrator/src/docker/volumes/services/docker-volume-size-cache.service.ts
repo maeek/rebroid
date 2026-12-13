@@ -24,7 +24,7 @@ import type { VolumeSizeEstimate } from '../../docker.types';
  * down). Changes Rebroid sees re-measure sooner, so this is only a backstop.
  */
 const maxSizeAgeMs = 7 * 24 * 60 * 60_000;
-/** Measurements start at most this often, however often they are requested. */
+/** Measurement jobs start at most this often, however often they are requested. A job measures every volume that needs it, one batch after another. */
 const minMeasurementIntervalMs = 60_000;
 /** A volume the helper could not measure is retried after this long, unless a refresh asks sooner. */
 const retryBackoffMs = 10 * 60_000;
@@ -37,8 +37,10 @@ const lifecycleSweepDelayMs = 30_000;
 const batchSize = 500;
 
 /**
- * Keeps the last measured size of every Docker volume in SQLite. Reads answer
- * from the cache; measuring happens in one background job at a time.
+ * Keeps the last measured size of every Docker volume in SQLite, mirrored in
+ * memory: this service is the table's only writer while the orchestrator runs,
+ * so reads answer from memory after the first load. Measuring happens in one
+ * background job at a time.
  *
  * Walking a volume with `du` costs I/O for every file, so a size is measured
  * only when it is unknown, when the volume may have changed (a container that
@@ -53,8 +55,10 @@ export class DockerVolumeSizeCacheService
   private readonly logger = new Logger(DockerVolumeSizeCacheService.name);
   private pending = false;
   private running: Promise<void> | null = null;
-  /** Volumes the running job measures; null while it is still choosing them. */
-  private measuring: ReadonlySet<string> | null = null;
+  /** Volumes the running job has yet to measure; null while it is still choosing them. */
+  private measuring: Set<string> | null = null;
+  /** Stored sizes by volume name, loaded from SQLite once. */
+  private stored?: Promise<Map<string, DockerVolumeSize>>;
   /** Volumes a container may have written since they were measured. */
   private readonly changed = new Set<string>();
   /** Volumes a running container mounted read-write at the last sweep. */
@@ -102,7 +106,7 @@ export class DockerVolumeSizeCacheService
   async getCachedVolumeSizes(
     volumeNames: readonly string[],
   ): Promise<VolumeSizeEstimate[]> {
-    const rows = await this.load(volumeNames);
+    const rows = await this.load();
     const now = Date.now();
     if (
       !this.helperUnavailable &&
@@ -285,21 +289,37 @@ export class DockerVolumeSizeCacheService
 
     // Only a real measurement counts against the rate limit.
     this.lastStartedAt = startedAt;
-    const batch = targets.slice(0, volumeSizeBatchLimit);
+    // Batches run back to back: each one holds only its own volumes, so other
+    // Docker work and volume removals get in between them.
+    for (
+      let offset = 0;
+      offset < targets.length && !this.destroyed;
+      offset += volumeSizeBatchLimit
+    ) {
+      const batch = targets.slice(offset, offset + volumeSizeBatchLimit);
+      if (!(await this.measureBatch(batch, inUse))) return;
+    }
+  }
+
+  /** Measures and stores one batch. Returns whether the next batch should follow. */
+  private async measureBatch(batch: string[], inUse: ReadonlySet<string>) {
     // A size is as recent as the start of its walk; a refresh asked for later measures again.
     const measuredAt = new Date();
     const result = await this.measurement.measure(batch);
     this.helperUnavailable = !result.helperAvailable;
-    if (!result.helperAvailable) return;
+    if (!result.helperAvailable) return false;
 
     const records = batch.flatMap((volumeName) => {
       const sizeBytes = result.sizes.get(volumeName);
       return sizeBytes === undefined
         ? []
-        : [{ volumeName, sizeBytes, measuredAt }];
+        : [this.sizes.create({ volumeName, sizeBytes, measuredAt })];
     });
     for (const chunk of chunks(records)) await this.sizes.save(chunk);
+    const rows = await this.load();
+    for (const record of records) rows.set(record.volumeName, record);
     for (const volumeName of batch) {
+      this.measuring?.delete(volumeName);
       if (result.sizes.has(volumeName)) {
         this.failedAt.delete(volumeName);
         if (!inUse.has(volumeName)) this.changed.delete(volumeName);
@@ -308,9 +328,10 @@ export class DockerVolumeSizeCacheService
       }
     }
 
-    // Measure the rest in later batches while runs make progress; otherwise back off.
-    if (records.length === 0) this.retryAfter = Date.now() + retryBackoffMs;
-    else if (targets.length > batch.length) this.queue();
+    // A batch that measured nothing points at a helper problem: back off instead of trying the rest.
+    if (records.length > 0) return true;
+    this.retryAfter = Date.now() + retryBackoffMs;
+    return false;
   }
 
   /** Moves the next sweep earlier, never later. */
@@ -329,21 +350,22 @@ export class DockerVolumeSizeCacheService
     this.sweepTimer.unref?.();
   }
 
-  private async load(volumeNames?: readonly string[]) {
-    const rows: DockerVolumeSize[] = [];
-    if (volumeNames) {
-      for (const batch of chunks([...new Set(volumeNames)])) {
-        rows.push(...(await this.sizes.findBy({ volumeName: In(batch) })));
-      }
-    } else {
-      rows.push(...(await this.sizes.find()));
-    }
-    return new Map(rows.map((row) => [row.volumeName, row]));
+  private load() {
+    this.stored ??= this.sizes.find().then(
+      (rows) => new Map(rows.map((row) => [row.volumeName, row])),
+      (error: unknown) => {
+        this.stored = undefined;
+        throw error;
+      },
+    );
+    return this.stored;
   }
 
   private async forget(volumeNames: string[]) {
+    const rows = await this.load();
     for (const batch of chunks(volumeNames)) {
       await this.sizes.delete({ volumeName: In(batch) });
+      for (const volumeName of batch) rows.delete(volumeName);
     }
   }
 }

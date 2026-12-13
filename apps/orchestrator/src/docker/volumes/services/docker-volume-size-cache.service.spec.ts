@@ -256,27 +256,79 @@ describe('DockerVolumeSizeCacheService', () => {
     expect(measure).toHaveBeenCalledWith(['old', 'recreated']);
   });
 
-  it('measures a bounded batch at a time, oldest first, at most once a minute', async () => {
+  it('measures bounded batches back to back, oldest first, and reports each batch as it finishes', async () => {
     const names = Array.from({ length: 10 }, (_, index) => `volume-${index}`);
     const { repository, measure, create } = await open(names);
     for (const [index, name] of names.entries()) {
       await seed(repository, name, 1, 8 * day + index * hour);
     }
+    let finishSecond: (() => void) | undefined;
+    measure
+      .mockImplementationOnce((batch) => measured(batch))
+      .mockImplementationOnce(
+        (batch) =>
+          new Promise((resolve) => {
+            finishSecond = () => resolve(measured(batch));
+          }),
+      );
+    const service = create();
+
+    await service.getCachedVolumeSizes(names);
+    await settle();
+    expect(measure).toHaveBeenCalledTimes(2);
+    expect(measure.mock.calls[0][0]).toEqual([...names].reverse().slice(0, 8));
+    expect(measure.mock.calls[1][0]).toEqual(['volume-1', 'volume-0']);
+    const sizes = await service.getCachedVolumeSizes(names);
+    expect(sizes.find((size) => size.volumeName === 'volume-9')).toEqual(
+      expect.objectContaining({ bytes: 1_000, state: 'measured' }),
+    );
+    expect(sizes.find((size) => size.volumeName === 'volume-0')).toEqual(
+      expect.objectContaining({ bytes: 1, state: 'measuring' }),
+    );
+
+    finishSecond?.();
+    await settle();
+    await expect(service.getCachedVolumeSizes(names)).resolves.toEqual(
+      names.map(() => expect.objectContaining({ state: 'measured' })),
+    );
+    await settle(hour);
+    expect(measure).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops measuring later batches once the service shuts down', async () => {
+    const names = Array.from({ length: 10 }, (_, index) => `volume-${index}`);
+    const { measure, create } = await open(names);
+    let finishFirst: (() => void) | undefined;
+    measure.mockImplementationOnce(
+      (batch) =>
+        new Promise((resolve) => {
+          finishFirst = () => resolve(measured(batch));
+        }),
+    );
     const service = create();
 
     await service.getCachedVolumeSizes(names);
     await settle();
     expect(measure).toHaveBeenCalledTimes(1);
-    expect(measure.mock.calls[0][0]).toEqual([...names].reverse().slice(0, 8));
-    await expect(service.getCachedVolumeSizes(names)).resolves.toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ volumeName: 'volume-0', state: 'measuring' }),
-      ]),
-    );
+    service.onModuleDestroy();
+    finishFirst?.();
+    await settle(hour);
+    expect(measure).toHaveBeenCalledTimes(1);
+  });
 
-    await settle(minute);
-    expect(measure).toHaveBeenCalledTimes(2);
-    expect(measure.mock.calls[1][0]).toEqual(['volume-1', 'volume-0']);
+  it('answers reads from memory once the stored sizes are loaded', async () => {
+    const { repository, create } = await open(['data']);
+    await seed(repository, 'data', 2_048, hour);
+    const service = create();
+    await service.getCachedVolumeSizes(['data']);
+    const find = jest.spyOn(repository, 'find');
+    const findBy = jest.spyOn(repository, 'findBy');
+
+    await expect(service.getCachedVolumeSizes(['data'])).resolves.toEqual([
+      expect.objectContaining({ bytes: 2_048, state: 'measured' }),
+    ]);
+    expect(find).not.toHaveBeenCalled();
+    expect(findBy).not.toHaveBeenCalled();
   });
 
   it('keeps sizes across restarts and forgets volumes Docker no longer has', async () => {

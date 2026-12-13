@@ -15,7 +15,8 @@ export interface DockerVolumeSizesPort {
   ): Promise<VolumeSizeEstimate[]>;
   /**
    * Queues a measurement of every volume and returns without waiting for it.
-   * Measurements run one batch at a time and start at most once a minute.
+   * A measurement job measures every volume that needs it, one bounded batch
+   * after another, and jobs start at most once a minute.
    */
   requestVolumeSizeRefresh(): { queued: true };
 }
