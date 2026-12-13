@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { backupFileSchema, type BackupOptions, type RestoreEntryPoint } from '@/shared/contracts/backups'
 import { encodePathSegment } from '../path-segment'
-import { emptyRequest, jsonRequest, OrchestratorRequestError, requestVoid } from '../request'
+import { emptyRequest, jsonRequest, OrchestratorRequestError, request, requestVoid } from '../request'
 import {
   backupEstimateSchema,
   backupJobSchema,
@@ -92,7 +92,7 @@ export const orchestratorBackupsClient = {
     return nullWhenMissing(emptyRequest('/backups/restore/result/dismiss', restoreResultSchema, { method: 'POST' }))
   },
 
-  setupEligibility() {
-    return emptyRequest('/backups/restore/setup-eligibility', backupSetupEligibilitySchema)
+  setupEligibility(init?: { timeoutMs?: number }) {
+    return request('/backups/restore/setup-eligibility', init, backupSetupEligibilitySchema)
   }
 }

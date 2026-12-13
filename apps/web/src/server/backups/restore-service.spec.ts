@@ -203,6 +203,12 @@ describe('setupRestoreOffered', () => {
     vi.mocked(findSetupAdministrator).mockResolvedValue(null)
     await expect(setupRestoreOffered()).resolves.toBe(false)
   })
+
+  it('gives the orchestrator a short deadline so the setup screen does not wait on it', async () => {
+    await setupRestoreOffered()
+
+    expect(orchestratorBackupsClient.setupEligibility).toHaveBeenCalledWith({ timeoutMs: 2_000 })
+  })
 })
 
 describe('dismissRestoreResult', () => {

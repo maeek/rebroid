@@ -114,11 +114,17 @@ export const dismissRestoreResult = async () => {
   return orchestratorBackupsClient.dismissRestoreResult()
 }
 
-/** Whether the setup screen offers Restore from backup: web holds only its administrator and the orchestrator is empty. */
+/** The setup screen renders without the offer rather than wait longer than this on the orchestrator. */
+const setupRestoreOfferTimeoutMs = 2_000
+
+/**
+ * Whether the setup screen offers Restore from backup: web holds only its administrator and the orchestrator is
+ * empty. Only decides what the screen shows; every restore action checks eligibility again without a short deadline.
+ */
 export const setupRestoreOffered = async () => {
   if (!(await findSetupAdministrator())) return false
   try {
-    return (await orchestratorBackupsClient.setupEligibility()).empty
+    return (await orchestratorBackupsClient.setupEligibility({ timeoutMs: setupRestoreOfferTimeoutMs })).empty
   } catch {
     return false
   }
