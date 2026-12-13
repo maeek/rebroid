@@ -472,6 +472,41 @@ test('step actions preserve selection, ordering and keyboard catalog choice', as
   await expect(page.getByRole('button', { name: 'YAML', exact: true })).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('phones move, duplicate and delete a step from its sheet', async ({ page, isMobile }, testInfo) => {
+  test.skip(!isMobile, 'Pointers use the toolbar on the step card.')
+  await page.goto('/skeleton-contract-test?editor=workflow')
+  const canvas = workflowCanvas(page)
+  const steps = canvas.locator('[data-step-select]')
+  const sheet = page.getByRole('dialog', { name: 'Edit step', exact: true })
+  const runFromMenu = async (step: string, action: string) => {
+    if (!(await sheet.isVisible())) await canvas.getByRole('button', { name: step, exact: true }).click()
+    await sheet.getByRole('button', { name: 'More step actions' }).click()
+    await page.getByRole('menuitem', { name: action, exact: true }).click()
+  }
+
+  await runFromMenu('Edit step 2: Wait for a duration', 'Move step up')
+  await sheet.getByRole('button', { name: 'Close inspector' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: 'moved to position 1.' })).toBeAttached()
+  await expect(canvas.getByRole('button', { name: 'Edit step 1: Wait for a duration', exact: true })).toBeVisible()
+
+  await runFromMenu('Edit step 1: Wait for a duration', 'Duplicate')
+  await expect(sheet).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('step-sheet.png'), animations: 'disabled' })
+  await sheet.getByRole('button', { name: 'Close inspector' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(steps).toHaveCount(4)
+  await expect(canvas.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
+
+  // Deleting closes the sheet with its step.
+  await runFromMenu('Edit step 2: Wait for a duration', 'Delete step')
+  await expect(sheet).toHaveCount(0)
+  await expect(steps).toHaveCount(3)
+})
+
 test('adds a swipe from the grouped catalog and replaces it from the inspector menu', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=workflow')
   await workflowCanvas(page).getByRole('button', { name: 'Insert step before Write to run log', exact: true }).click()

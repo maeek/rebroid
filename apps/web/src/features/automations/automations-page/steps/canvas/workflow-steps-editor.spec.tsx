@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defaultStep, type AutomationStepForm } from '../../editor/builder-utils'
+import { defaultConditionStep, defaultStep, type AutomationStepForm } from '../../editor/builder-utils'
 import { WORKFLOW_START_KEY } from '../shared/automation-step-selection'
 import { WorkflowStepsEditor } from './workflow-steps-editor'
 import type { AutomationCommand } from '@/shared/contracts/automation'
@@ -19,12 +19,12 @@ const commands: AutomationCommand[] = [
 const first = { ...defaultStep('debug.log', 1, 'first'), id: 'first' }
 const second = { ...defaultStep('debug.log', 2, 'second'), id: 'second' }
 
-const renderList = (selectedStepKey: string | null) => {
+const renderList = (selectedStepKey: string | null, steps: AutomationStepForm[] = [first, second]) => {
   const onChange = vi.fn<(steps: AutomationStepForm[]) => void>()
   const onSelectStep = vi.fn<(key: string | null) => void>()
   render(
     <WorkflowStepsEditor
-      steps={[first, second]}
+      steps={steps}
       commands={commands}
       selectedStepKey={selectedStepKey}
       yamlStepKey={null}
@@ -91,5 +91,50 @@ describe('workflow canvas editor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit how the workflow starts and its inputs' }))
 
     expect(onSelectStep).toHaveBeenLastCalledWith(WORKFLOW_START_KEY)
+  })
+})
+
+describe('step actions in the inspector menu', () => {
+  const openMenu = () => fireEvent.click(screen.getByRole('button', { name: 'More step actions' }))
+  const lastSteps = (onChange: ReturnType<typeof renderList>['onChange']) =>
+    (onChange.mock.calls.at(-1)?.[0] ?? []).map(step => step.clientKey)
+
+  it('moves the selected step within its list and stops at either end', async () => {
+    const { onChange } = renderList('second')
+    openMenu()
+    expect(await screen.findByRole('menuitem', { name: 'Move step down' })).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move step up' }))
+
+    expect(lastSteps(onChange)).toEqual(['second', 'first'])
+  })
+
+  it('duplicates the selected step right after it and selects the copy', async () => {
+    const { onChange, onSelectStep } = renderList('first')
+    openMenu()
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Duplicate' }))
+
+    const next = onChange.mock.calls.at(-1)?.[0] ?? []
+    expect(next.map(step => step.clientKey)).toEqual(['first', expect.any(String), 'second'])
+    expect(next[1]).toMatchObject({ kind: 'action', uses: 'debug.log' })
+    expect(next[1]?.clientKey).not.toBe('first')
+    expect(onSelectStep).toHaveBeenLastCalledWith(next[1]?.clientKey)
+  })
+
+  it('deletes the selected step', async () => {
+    const { onChange } = renderList('first')
+    openMenu()
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete step' }))
+
+    expect(lastSteps(onChange)).toEqual(['second'])
+  })
+
+  it('offers the same actions for blocks, which cannot be replaced by an action', async () => {
+    const condition = { ...defaultConditionStep(3, 'check'), id: 'check' }
+    renderList('check', [first, condition])
+    openMenu()
+
+    expect(await screen.findByRole('menuitem', { name: 'Move step up' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Delete step' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Replace block' })).toBeNull()
   })
 })

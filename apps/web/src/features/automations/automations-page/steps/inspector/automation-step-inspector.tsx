@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils'
 import { getActionUiStateFromInput, getDefaultActionInput } from '../../actions/action-registry'
 import { CanvasPanel } from '../canvas/canvas-panel'
 import { AutomationStepIcon } from '../catalog/automation-command-catalog'
-import { AutomationReplaceBlockMenu } from '../catalog/automation-replace-block-menu'
 import { stepGroupForStep, stepGroupToneClassName } from '../catalog/automation-step-palette'
 import { AutomationStepBlockSettingsEditor } from '../editors/automation-step-block-settings-editor'
 import { AutomationStepEditor } from '../editors/automation-step-editor'
@@ -21,6 +20,7 @@ import { stepTitle } from '../shared/automation-step-utils'
 import { formJumpTargets } from '../tree/automation-step-tree'
 import { AutomationStepInspectorHeader } from './automation-step-inspector-header'
 import { AutomationStepOutputs } from './automation-step-outputs'
+import { StepActionsMenu, type StepMenuActions } from './step-actions-menu'
 import { useMediaQuery } from './use-media-query'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 import type { StepReferenceIssues } from '../shared/automation-step-reference-issues'
@@ -36,6 +36,8 @@ type StepProps = {
   yamlStepKey: string | null
   onYamlStepKeyChange: (clientKey: string | null) => void
   onChange: (step: AutomationStepForm) => void
+  /** Move, duplicate and delete: the only way to reach them on touch screens, which hide the card toolbar. */
+  stepActions?: StepMenuActions
 }
 
 /**
@@ -147,7 +149,7 @@ export function AutomationStepInspector({
                   <StepHeaderActions
                     step={step}
                     yamlMode={yamlMode}
-                    replaceOnly
+                    menuOnly
                     {...stepProps}
                   />
                 }
@@ -201,16 +203,16 @@ const StepTile = ({ step }: { step: AutomationStepForm }) => (
 function StepHeaderActions({
   step,
   yamlMode,
-  replaceOnly = false,
+  menuOnly = false,
   commands,
   commandByUses,
+  stepActions,
   onYamlStepKeyChange,
   onChange
-}: StepProps & { step: AutomationStepForm; yamlMode: boolean; replaceOnly?: boolean }) {
-  if (step.kind !== 'action') return null
+}: StepProps & { step: AutomationStepForm; yamlMode: boolean; menuOnly?: boolean }) {
   return (
     <>
-      {replaceOnly ? null : (
+      {menuOnly || step.kind !== 'action' ? null : (
         <Button
           type='button'
           variant='ghost'
@@ -225,22 +227,27 @@ function StepHeaderActions({
           />
         </Button>
       )}
-      {yamlMode ? null : (
-        <AutomationReplaceBlockMenu
-          key={step.clientKey}
-          commands={commands}
-          value={step.uses}
-          onReplace={uses => {
-            const input = getDefaultActionInput(uses, commandByUses.get(uses))
-            onChange({
-              ...step,
-              uses,
-              withJson: JSON.stringify(input, null, 2),
-              uiState: getActionUiStateFromInput(uses, input)
-            })
-          }}
-        />
-      )}
+      <StepActionsMenu
+        key={step.clientKey}
+        actions={stepActions}
+        replace={
+          step.kind === 'action' && !yamlMode
+            ? {
+                commands,
+                value: step.uses,
+                onReplace: uses => {
+                  const input = getDefaultActionInput(uses, commandByUses.get(uses))
+                  onChange({
+                    ...step,
+                    uses,
+                    withJson: JSON.stringify(input, null, 2),
+                    uiState: getActionUiStateFromInput(uses, input)
+                  })
+                }
+              }
+            : undefined
+        }
+      />
     </>
   )
 }

@@ -11,7 +11,11 @@ import { WorkflowInputSettings } from '../../editor/workflow-input-settings'
 import { AutomationStepInspector } from '../inspector/automation-step-inspector'
 import { useMediaQuery } from '../inspector/use-media-query'
 import { WorkflowLastRunSummary } from '../run-status/workflow-last-run'
-import { isAutomationStepForm, readAutomationStepFromText } from '../shared/automation-step-clipboard'
+import {
+  cloneAutomationStep,
+  isAutomationStepForm,
+  readAutomationStepFromText
+} from '../shared/automation-step-clipboard'
 import { createStepForChoice } from '../shared/automation-step-create'
 import { rewriteAutomationStepReferences } from '../shared/automation-step-reference-rewrite'
 import {
@@ -36,6 +40,7 @@ import { WorkflowMobileEditorBar, type EditorHistoryControls } from './workflow-
 import { WorkflowStepLibrary } from './workflow-step-library'
 import type { StepInsert, WorkflowStartChip } from './workflow-canvas-model'
 import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { StepMenuActions } from '../inspector/step-actions-menu'
 import type { StepReferenceIssues } from '../shared/automation-step-reference-issues'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -363,6 +368,27 @@ export function WorkflowStepsEditor({
     }
   }, [scheduleRelayout])
 
+  // The inspector's menu repeats the card toolbar's actions, which touch screens hide.
+  const selectedListLength = selectedLocation ? (stepListById(safeSteps, selectedLocation.listId)?.length ?? 0) : 0
+  const stepActions: StepMenuActions | undefined =
+    selectedStep && selectedLocation
+      ? {
+          canMoveUp: selectedLocation.index > 0,
+          canMoveDown: selectedLocation.index < selectedListLength - 1,
+          onMove: offset => moveStep(selectedLocation.listId, selectedStep.clientKey, offset),
+          onDuplicate: () =>
+            insertStep(
+              { listId: selectedLocation.listId, index: selectedLocation.index + 1 },
+              cloneAutomationStep(selectedStep, safeSteps)
+            ),
+          onDelete: () => {
+            deleteStep(selectedStep.clientKey)
+            // A phone's sheet closes with its step instead of jumping to another one.
+            setInspectorOpen(false)
+          }
+        }
+      : undefined
+
   const issueCount = referenceIssues?.size ?? 0
   const firstIssue = referenceIssues?.keys().next().value
   const issueText = issueCount === 1 ? '1 step has broken references' : `${issueCount} steps have broken references`
@@ -496,6 +522,7 @@ export function WorkflowStepsEditor({
               updateStep(selectedLocation.listId, selectedLocation.index, nextStep)
             }}
             onClose={() => setInspectorOpen(false)}
+            stepActions={stepActions}
             onDismiss={() => selectStep(null)}
           />
         </div>
