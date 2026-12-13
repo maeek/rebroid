@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest'
+import { platformVolumesGridResult } from './platform-grid-utils'
+import type { PlatformVolume } from '@/shared/contracts/platform'
+
+const volume = (overrides: Partial<PlatformVolume> = {}): PlatformVolume => ({
+  name: 'rebroid-data-1',
+  driver: 'local',
+  scope: 'local',
+  createdAt: '2026-12-01T10:00:00.000Z',
+  labels: {},
+  managed: true,
+  applicationId: 'app-1',
+  applicationName: 'Pixel',
+  profile: null,
+  orphaned: false,
+  containers: [],
+  size: { volumeName: 'rebroid-data-1', bytes: null, measuredAt: null, state: 'unknown' },
+  ...overrides
+})
+
+const sized = (name: string, bytes: number | null, extra: Partial<PlatformVolume> = {}) =>
+  volume({
+    name,
+    size: {
+      volumeName: name,
+      bytes,
+      measuredAt: bytes === null ? null : '2026-12-13T11:55:00.000Z',
+      state: 'measured'
+    },
+    ...extra
+  })
+
+describe('platform volumes grid', () => {
+  const volumes = [
+    sized('rebroid-data-1', 2_048, { containers: [{ id: 'c1', name: 'runtime-1' }] }),
+    sized('rebroid-data-1-work', 8_192, { profile: 'work' }),
+    sized('rebroid-data-2', null, { applicationId: 'app-2', applicationName: 'Tablet' }),
+    sized('scratch', 1, { managed: false, applicationId: null, applicationName: null, driver: 'nfs' })
+  ]
+
+  it('shows Rebroid volumes by default and every volume on request', () => {
+    expect(platformVolumesGridResult(volumes).items.map(item => item.name)).toEqual([
+      'rebroid-data-1',
+      'rebroid-data-1-work',
+      'rebroid-data-2'
+    ])
+    expect(platformVolumesGridResult(volumes, { ownership: 'all' }).items).toHaveLength(4)
+  })
+
+  it('filters by device, driver and mounting containers, and searches names, profiles and containers', () => {
+    const all = { ownership: 'all' } as const
+    expect(platformVolumesGridResult(volumes, { ...all, application: 'app-2' }).items.map(v => v.name)).toEqual([
+      'rebroid-data-2'
+    ])
+    expect(platformVolumesGridResult(volumes, { ...all, driver: 'nfs' }).items.map(v => v.name)).toEqual(['scratch'])
+    expect(platformVolumesGridResult(volumes, { attachment: 'attached' }).items.map(v => v.name)).toEqual([
+      'rebroid-data-1'
+    ])
+    expect(platformVolumesGridResult(volumes, { attachment: 'unattached' }).items).toHaveLength(2)
+    expect(platformVolumesGridResult(volumes, { q: 'WORK' }).items.map(v => v.name)).toEqual(['rebroid-data-1-work'])
+    expect(platformVolumesGridResult(volumes, { q: 'runtime-1' }).items.map(v => v.name)).toEqual(['rebroid-data-1'])
+    expect(platformVolumesGridResult(volumes, { q: 'tablet' }).items.map(v => v.name)).toEqual(['rebroid-data-2'])
+  })
+
+  it('sorts by estimated size with unmeasured volumes last', () => {
+    expect(platformVolumesGridResult(volumes, { sort: 'sizeBytes:desc' }).items.map(v => v.name)).toEqual([
+      'rebroid-data-1-work',
+      'rebroid-data-1',
+      'rebroid-data-2'
+    ])
+    expect(platformVolumesGridResult(volumes, { sort: 'sizeBytes:asc' }).items.map(v => v.name)).toEqual([
+      'rebroid-data-1',
+      'rebroid-data-1-work',
+      'rebroid-data-2'
+    ])
+  })
+
+  it('offers driver and device facets from every volume', () => {
+    expect(platformVolumesGridResult(volumes).facets).toEqual({
+      drivers: ['local', 'nfs'],
+      applications: ['app-1', 'app-2'],
+      applicationNames: { 'app-1': 'Pixel', 'app-2': 'Tablet' }
+    })
+  })
+})

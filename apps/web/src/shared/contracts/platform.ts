@@ -28,6 +28,11 @@ export type PlatformNetworkDetails = Omit<
 > & {
   relatedContainers: PlatformContainer[]
 }
+export type PlatformVolumeSize = OrchestratorApiSchemas['DockerVolumeSizeEstimateDto']
+export type PlatformVolume = OrchestratorApiSchemas['DockerPlatformVolumeDto'] & {
+  applicationName?: string | null
+}
+export type PlatformVolumeSizeRefresh = OrchestratorApiSchemas['DockerVolumeSizeRefreshResponseDto']
 
 type PlatformResourceOwnership = 'managed' | 'all'
 type PlatformUsageFilter = 'all' | 'in-use' | 'unused' | 'unknown'
@@ -86,6 +91,22 @@ export interface PlatformNetworksGridResult {
   facets: {
     drivers: string[]
     scopes: string[]
+  }
+}
+
+export interface PlatformVolumesGridQuery extends PlatformGridQuery {
+  driver?: string
+  /** Device ID from the volume's Rebroid labels. */
+  application?: string
+  attachment?: PlatformAttachmentFilter
+}
+
+export interface PlatformVolumesGridResult {
+  items: PlatformVolume[]
+  facets: {
+    drivers: string[]
+    applications: string[]
+    applicationNames: Record<string, string>
   }
 }
 

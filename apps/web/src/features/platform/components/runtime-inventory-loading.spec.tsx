@@ -5,6 +5,7 @@ import { RuntimeInventoryEmptyState } from './platform-resource-scope-filter'
 import { RuntimeContainersPageLoading } from './runtime-containers-page-client'
 import { RuntimeImagesPageLoading } from './runtime-images-page-client'
 import { RuntimeNetworksPageLoading } from './runtime-networks-page-client'
+import { RuntimeVolumesPageLoading } from './runtime-volumes-page-client'
 
 const expectLoadingGrid = (expectedWidth: string, headings: string[]) => {
   const table = screen.getByRole('table')
@@ -66,5 +67,16 @@ describe('runtime inventory loading geometry', () => {
     expectLoadingGrid('1312px', ['Network', 'Driver', 'Scope', 'Subnet', 'Gateway', 'Containers'])
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerNetworks')
     expect(screen.getAllByRole('columnheader')).toHaveLength(9)
+  })
+
+  it('uses the real volume columns without selection for the read-only grid', () => {
+    render(<RuntimeVolumesPageLoading />)
+
+    expect(screen.getAllByTestId('data-grid-skeleton-row')).toHaveLength(6)
+    for (const heading of ['Volume', 'Device', 'Size', 'Mounted by', 'Driver', 'Created']) {
+      expect(screen.getByRole('columnheader', { name: heading })).toBeTruthy()
+    }
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerVolumes')
   })
 })

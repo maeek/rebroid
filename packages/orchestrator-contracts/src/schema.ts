@@ -2689,6 +2689,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/docker/volumes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Docker volumes with cached size estimates. Never waits for a measurement. */
+        get: operations["DockerMaintenanceVolumesController_listVolumes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/volumes/sizes/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue a background measurement of every volume size without waiting for it. */
+        post: operations["DockerMaintenanceVolumesController_refreshSizes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scheduled-tasks/preview": {
         parameters: {
             query?: never;
@@ -5219,6 +5253,40 @@ export interface components {
             networks: components["schemas"]["DockerPruneResponseDto"];
             images: components["schemas"]["DockerPruneResponseDto"];
             volumes: components["schemas"]["DockerPruneResponseDto"];
+        };
+        DockerPlatformVolumeContainerDto: {
+            id: string;
+            name: string;
+        };
+        DockerVolumeSizeEstimateDto: {
+            volumeName: string;
+            /** @description Bytes the volume used when last measured. */
+            bytes: number | null;
+            measuredAt: string | null;
+            /**
+             * @description measured: current; measuring: queued or in progress, keeping any older size; stale: older than the cache lifetime; unknown: never measured.
+             * @enum {string}
+             */
+            state: "measured" | "measuring" | "stale" | "unknown";
+        };
+        DockerPlatformVolumeDto: {
+            name: string;
+            driver: string;
+            scope: string;
+            createdAt: string | null;
+            labels: {
+                [key: string]: string;
+            };
+            managed: boolean;
+            applicationId: string | null;
+            profile: string | null;
+            orphaned: boolean;
+            containers: components["schemas"]["DockerPlatformVolumeContainerDto"][];
+            size: components["schemas"]["DockerVolumeSizeEstimateDto"];
+        };
+        DockerVolumeSizeRefreshResponseDto: {
+            /** @enum {boolean} */
+            queued: true;
         };
         SchedulePreviewDto: {
             /** @example Europe/Warsaw */
@@ -10674,6 +10742,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DockerPruneAllResponseDto"];
+                };
+            };
+        };
+    };
+    DockerMaintenanceVolumesController_listVolumes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerPlatformVolumeDto"][];
+                };
+            };
+        };
+    };
+    DockerMaintenanceVolumesController_refreshSizes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerVolumeSizeRefreshResponseDto"];
                 };
             };
         };

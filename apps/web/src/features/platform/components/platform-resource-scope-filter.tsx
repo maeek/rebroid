@@ -37,7 +37,7 @@ export const RuntimeInventoryEmptyState = ({
   ownership,
   onShowAll
 }: {
-  resource: 'images' | 'networks' | 'containers'
+  resource: 'images' | 'networks' | 'containers' | 'volumes'
   ownership?: PlatformResourceScope
   onShowAll: () => void
 }) => {

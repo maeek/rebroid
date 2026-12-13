@@ -14,7 +14,10 @@ import type {
   PlatformImageDetails,
   PlatformImagePull,
   PlatformNetwork,
-  PlatformNetworkDetails
+  PlatformNetworkDetails,
+  PlatformVolume,
+  PlatformVolumeSize,
+  PlatformVolumeSizeRefresh
 } from '@/shared/contracts/platform'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
@@ -73,6 +76,32 @@ export const platformNetworkSchema = contractObject<PlatformNetwork>()({
   containers: z.array(z.string()),
   subnets: z.array(z.string()),
   gateways: z.array(z.string())
+})
+
+const platformVolumeSizeSchema = contractObject<PlatformVolumeSize>()({
+  volumeName: z.string(),
+  bytes: z.number().nullable(),
+  measuredAt: z.string().nullable(),
+  state: z.enum(['measured', 'measuring', 'stale', 'unknown'])
+})
+
+export const platformVolumeSchema = contractObject<PlatformVolume>()({
+  name: z.string(),
+  driver: z.string(),
+  scope: z.string(),
+  createdAt: z.string().nullable(),
+  labels: jsonObject,
+  managed: z.boolean(),
+  applicationId: z.string().nullable(),
+  profile: z.string().nullable(),
+  orphaned: z.boolean(),
+  containers: z.array(z.object({ id: z.string(), name: z.string() })),
+  size: platformVolumeSizeSchema,
+  applicationName: z.string().nullable().optional()
+})
+
+export const platformVolumeSizeRefreshSchema = contractObject<PlatformVolumeSizeRefresh>()({
+  queued: z.literal(true)
 })
 
 export const platformContainerDetailsSchema = contractObject<PlatformContainerDetails>()({

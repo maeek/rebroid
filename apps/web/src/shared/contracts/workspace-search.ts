@@ -15,7 +15,7 @@ export type WorkspaceSearchItem = {
   detail: string
   artwork?: SearchArtwork
   href: string
-  area: WorkspaceCatalogArea | 'Schedules' | 'Runs' | 'Containers' | 'Images' | 'Networks'
+  area: WorkspaceCatalogArea | 'Schedules' | 'Runs' | 'Containers' | 'Images' | 'Networks' | 'Volumes'
 }
 
 export type WorkspaceSearchCandidate = WorkspaceSearchItem & {
@@ -40,7 +40,8 @@ const searchableLists = new Set([
   '/automations/runs',
   '/runtime/containers',
   '/runtime/images',
-  '/runtime/networks'
+  '/runtime/networks',
+  '/runtime/volumes'
 ])
 
 export const hasWorkspacePageSearch = (pathname: string, params: string) =>

@@ -10450,6 +10450,53 @@
         ]
       }
     },
+    "/api/v1/platform/docker/volumes": {
+      "get": {
+        "operationId": "DockerMaintenanceVolumesController_listVolumes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DockerPlatformVolumeDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Docker volumes with cached size estimates. Never waits for a measurement.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/volumes/sizes/refresh": {
+      "post": {
+        "operationId": "DockerMaintenanceVolumesController_refreshSizes",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerVolumeSizeRefreshResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Queue a background measurement of every volume size without waiting for it.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
     "/api/v1/scheduled-tasks/preview": {
       "get": {
         "operationId": "ScheduledTasksController_preview",
@@ -19077,6 +19124,128 @@
           "networks",
           "images",
           "volumes"
+        ]
+      },
+      "DockerPlatformVolumeContainerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "DockerVolumeSizeEstimateDto": {
+        "type": "object",
+        "properties": {
+          "volumeName": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Bytes the volume used when last measured."
+          },
+          "measuredAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "measured",
+              "measuring",
+              "stale",
+              "unknown"
+            ],
+            "description": "measured: current; measuring: queued or in progress, keeping any older size; stale: older than the cache lifetime; unknown: never measured."
+          }
+        },
+        "required": [
+          "volumeName",
+          "bytes",
+          "measuredAt",
+          "state"
+        ]
+      },
+      "DockerPlatformVolumeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "driver": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "managed": {
+            "type": "boolean"
+          },
+          "applicationId": {
+            "type": "string",
+            "nullable": true
+          },
+          "profile": {
+            "type": "string",
+            "nullable": true
+          },
+          "orphaned": {
+            "type": "boolean"
+          },
+          "containers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DockerPlatformVolumeContainerDto"
+            }
+          },
+          "size": {
+            "$ref": "#/components/schemas/DockerVolumeSizeEstimateDto"
+          }
+        },
+        "required": [
+          "name",
+          "driver",
+          "scope",
+          "createdAt",
+          "labels",
+          "managed",
+          "applicationId",
+          "profile",
+          "orphaned",
+          "containers",
+          "size"
+        ]
+      },
+      "DockerVolumeSizeRefreshResponseDto": {
+        "type": "object",
+        "properties": {
+          "queued": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "queued"
         ]
       },
       "SchedulePreviewDto": {

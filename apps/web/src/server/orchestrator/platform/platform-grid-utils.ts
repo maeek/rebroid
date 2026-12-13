@@ -10,15 +10,22 @@ import type {
   PlatformImagesGridQuery,
   PlatformNetwork,
   PlatformNetworksGridResult,
-  PlatformNetworksGridQuery
+  PlatformNetworksGridQuery,
+  PlatformVolume,
+  PlatformVolumesGridQuery,
+  PlatformVolumesGridResult
 } from '@/shared/contracts/platform'
 
-const sortInventory = <T extends { id: string }>(
+const byId = (item: { id: string }) => item.id
+
+/** Sorts by the requested fields, then by `identity` so equal rows keep a stable order. */
+const sortInventory = <T>(
   items: T[],
   sort: string | undefined,
   resource: PlatformInventoryResource,
   compareField: (field: string, left: T, right: T) => number,
-  priority?: (left: T, right: T) => number
+  priority: ((left: T, right: T) => number) | undefined,
+  identity: (item: T) => string
 ) => {
   const sorting = parsePlatformInventorySort(resource, sort)
   return items.toSorted((left, right) => {
@@ -28,7 +35,7 @@ const sortInventory = <T extends { id: string }>(
       const order = compareField(id, left, right)
       if (order) return desc ? -order : order
     }
-    return left.id.localeCompare(right.id)
+    return identity(left).localeCompare(identity(right))
   })
 }
 
@@ -87,7 +94,7 @@ export const platformContainersGridResult = (
       .includes(search)
   })
   return {
-    items: sortInventory(filtered, query.sort, 'containers', compareContainers, containerPriority),
+    items: sortInventory(filtered, query.sort, 'containers', compareContainers, containerPriority, byId),
     orphanedCount,
     facets: {
       states: uniqueValues(containers.map(container => container.state)),
@@ -148,7 +155,7 @@ export const platformImagesGridResult = (
       )
     : structured
   return {
-    items: sortInventory(filtered, query.sort, 'images', compareImages),
+    items: sortInventory(filtered, query.sort, 'images', compareImages, undefined, byId),
     facets: {
       androidVersions: uniqueValues(imageDetails.map(({ metadata }) => metadata.androidVersion)),
       architectures: uniqueValues(imageDetails.map(({ metadata }) => metadata.architecture))
@@ -200,11 +207,69 @@ export const platformNetworksGridResult = (
       query.sort,
       'networks',
       compareNetworks,
-      (left, right) => Number(right.managed) - Number(left.managed)
+      (left, right) => Number(right.managed) - Number(left.managed),
+      byId
     ),
     facets: {
       drivers: uniqueValues(networks.map(network => network.driver)),
       scopes: uniqueValues(networks.map(network => network.scope))
+    }
+  }
+}
+
+const volumeDeviceName = (volume: PlatformVolume) => volume.applicationName ?? volume.applicationId ?? ''
+
+const compareVolumes = (field: string, left: PlatformVolume, right: PlatformVolume) => {
+  if (field === 'name' || field === 'driver') return left[field].localeCompare(right[field])
+  if (field === 'applicationId') return volumeDeviceName(left).localeCompare(volumeDeviceName(right))
+  if (field === 'createdAt') return Date.parse(left.createdAt ?? '') - Date.parse(right.createdAt ?? '') || 0
+  if (field === 'sizeBytes') return (left.size.bytes ?? 0) - (right.size.bytes ?? 0)
+  return field === 'containers' ? left.containers.length - right.containers.length : 0
+}
+
+export const platformVolumesGridResult = (
+  volumes: PlatformVolume[],
+  query: PlatformVolumesGridQuery = {}
+): PlatformVolumesGridResult => {
+  const search = query.q?.trim().toLowerCase()
+  const scoped = query.ownership === 'all' ? volumes : volumes.filter(volume => volume.managed)
+  const filtered = scoped.filter(volume => {
+    if (query.driver && volume.driver !== query.driver) return false
+    if (query.application && volume.applicationId !== query.application) return false
+    if (query.attachment === 'attached' && volume.containers.length === 0) return false
+    if (query.attachment === 'unattached' && volume.containers.length > 0) return false
+    if (!search) return true
+    return [
+      volume.name,
+      volume.driver,
+      volume.applicationId ?? '',
+      volume.applicationName ?? '',
+      volume.profile ?? '',
+      ...volume.containers.flatMap(container => [container.id, container.name])
+    ]
+      .join(' ')
+      .toLowerCase()
+      .includes(search)
+  })
+  const sortsBySize = parsePlatformInventorySort('volumes', query.sort).some(({ id }) => id === 'sizeBytes')
+  return {
+    items: sortInventory(
+      filtered,
+      query.sort,
+      'volumes',
+      compareVolumes,
+      // Unmeasured volumes have no size to rank, so they follow the measured ones either way.
+      (left, right) => (sortsBySize ? Number(left.size.bytes === null) - Number(right.size.bytes === null) : 0),
+      volume => volume.name
+    ),
+    facets: {
+      drivers: uniqueValues(volumes.map(volume => volume.driver)),
+      applications: uniqueValues(volumes.map(volume => volume.applicationId)),
+      applicationNames: Object.fromEntries(
+        volumes.flatMap(volume =>
+          volume.applicationId && volume.applicationName ? [[volume.applicationId, volume.applicationName]] : []
+        )
+      )
     }
   }
 }

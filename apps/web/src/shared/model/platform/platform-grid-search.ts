@@ -2,7 +2,8 @@ import { firstSearchParamValue } from '@/shared/model/search-params'
 import type {
   PlatformContainersGridQuery,
   PlatformImagesGridQuery,
-  PlatformNetworksGridQuery
+  PlatformNetworksGridQuery,
+  PlatformVolumesGridQuery
 } from '@/shared/contracts/platform'
 
 export type PlatformGridSearchParams = Record<string, string | string[] | undefined>
@@ -31,5 +32,8 @@ export const platformGridQueryFromSearchParams = (searchParams: PlatformGridSear
     trait: trait === 'internal' || trait === 'attachable' || trait === 'ingress' ? trait : 'all',
     attachment: attachment === 'attached' || attachment === 'unattached' ? attachment : 'all',
     sort: firstSearchParamValue(searchParams.sort)?.trim() || undefined
-  } satisfies PlatformContainersGridQuery & PlatformImagesGridQuery & PlatformNetworksGridQuery
+  } satisfies PlatformContainersGridQuery &
+    PlatformImagesGridQuery &
+    PlatformNetworksGridQuery &
+    PlatformVolumesGridQuery
 }

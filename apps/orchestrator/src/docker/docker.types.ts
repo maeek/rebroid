@@ -166,3 +166,45 @@ export type ContainerCommandResult = GuestCommandResult;
 
 /** A container command that exited non-zero. */
 export class ContainerCommandFailedException extends GuestCommandFailedException {}
+
+/** How current a cached volume size is. */
+export type VolumeSizeState =
+  /** Measured within the cache lifetime. */
+  | 'measured'
+  /** Queued for or in a background measurement; any older estimate is kept. */
+  | 'measuring'
+  /** Measured once, but older than the cache lifetime and not queued. */
+  | 'stale'
+  /** Never measured, and no measurement is queued. */
+  | 'unknown';
+
+export interface VolumeSizeEstimate {
+  volumeName: string;
+  /** Bytes the volume used when last measured, or null before the first measurement. */
+  bytes: number | null;
+  measuredAt: string | null;
+  state: VolumeSizeState;
+}
+
+export interface PlatformVolumeContainer {
+  id: string;
+  name: string;
+}
+
+export interface PlatformVolume {
+  name: string;
+  driver: string;
+  scope: string;
+  createdAt: string | null;
+  labels: Record<string, string>;
+  managed: boolean;
+  /** Device the volume belongs to, from its Rebroid labels. */
+  applicationId: string | null;
+  /** Device profile the volume stores, when it is not the default profile. */
+  profile: string | null;
+  /** A Rebroid label names a device that no longer exists. */
+  orphaned: boolean;
+  /** Containers, running or not, that mount the volume. */
+  containers: PlatformVolumeContainer[];
+  size: VolumeSizeEstimate;
+}

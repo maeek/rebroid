@@ -1,11 +1,12 @@
 import { StringDecoder } from 'node:string_decoder';
 
-export type DockerInventoryTopic = 'container' | 'image' | 'network';
+export type DockerInventoryTopic = 'container' | 'image' | 'network' | 'volume';
 
 export const dockerInventoryTopics: readonly DockerInventoryTopic[] = [
   'container',
   'image',
   'network',
+  'volume',
 ];
 
 /** Container actions that never change what a container list returns. */
@@ -46,6 +47,7 @@ export class DockerInventoryEvents {
     container: 0,
     image: 0,
     network: 0,
+    volume: 0,
   };
   private controller?: AbortController;
   private retryTimer?: ReturnType<typeof setTimeout>;
@@ -165,7 +167,7 @@ export class DockerInventoryEvents {
         return;
       }
       this.generations.container += 1;
-    } else if (type === 'image' || type === 'network') {
+    } else if (type === 'image' || type === 'network' || type === 'volume') {
       this.generations[type] += 1;
     }
   }

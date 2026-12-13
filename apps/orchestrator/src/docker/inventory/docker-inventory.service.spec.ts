@@ -299,7 +299,7 @@ describe('Docker display inventory', () => {
     await jest.advanceTimersByTimeAsync(0);
     expect(getEvents).toHaveBeenCalledWith(
       expect.objectContaining({
-        filters: { type: ['container', 'image', 'network'] },
+        filters: { type: ['container', 'image', 'network', 'volume'] },
       }),
     );
 
@@ -374,6 +374,109 @@ describe('Docker display inventory', () => {
     release([container]);
     await Promise.all([read, fresh]);
     expect(listContainers).toHaveBeenCalledTimes(2);
+    inventory.onModuleDestroy();
+  });
+
+  it('lists volumes with the containers that mount them and rereads them on volume events', async () => {
+    jest.useFakeTimers();
+    const { inventory, engine, listContainers } = fixture();
+    const events = new PassThrough();
+    jest
+      .spyOn(engine.streamDocker, 'getEvents')
+      .mockResolvedValue(events as never);
+    const listVolumes = jest
+      .spyOn(engine.docker, 'listVolumes')
+      .mockResolvedValue({
+        Volumes: [
+          {
+            Name: 'rebroid-data-abc-work',
+            Driver: 'local',
+            Scope: 'local',
+            Mountpoint: '/var/lib/docker/volumes/rebroid-data-abc-work/_data',
+            Options: null,
+            Labels: {
+              'com.rebroid.managed': 'true',
+              'com.rebroid.application-id': 'app-1',
+              'com.rebroid.component': 'volume',
+              'com.rebroid.profile': 'work',
+            },
+            ...{ CreatedAt: '2026-12-01T10:00:00Z' },
+          },
+          {
+            Name: 'scratch',
+            Driver: 'local',
+            Scope: 'local',
+            Mountpoint: '/var/lib/docker/volumes/scratch/_data',
+            Options: null,
+            Labels: null as never,
+          },
+        ],
+        Warnings: [],
+      });
+    listContainers.mockResolvedValue([
+      {
+        ...container,
+        Mounts: [
+          {
+            Type: 'volume',
+            Name: 'rebroid-data-abc-work',
+            Source: '',
+            Destination: '/data',
+            Driver: 'local',
+            Mode: 'z',
+            RW: true,
+            Propagation: '',
+          },
+          {
+            Type: 'bind',
+            Source: '/tmp',
+            Destination: '/tmp',
+            Mode: '',
+            RW: true,
+            Propagation: '',
+          },
+        ],
+      },
+    ]);
+    inventory.onApplicationBootstrap();
+    await jest.advanceTimersByTimeAsync(0);
+
+    await expect(inventory.listVolumes()).resolves.toEqual([
+      {
+        name: 'rebroid-data-abc-work',
+        driver: 'local',
+        scope: 'local',
+        createdAt: '2026-12-01T10:00:00Z',
+        labels: {
+          'com.rebroid.managed': 'true',
+          'com.rebroid.application-id': 'app-1',
+          'com.rebroid.component': 'volume',
+          'com.rebroid.profile': 'work',
+        },
+        managed: true,
+        applicationId: 'app-1',
+        profile: 'work',
+        containers: [{ id: container.Id, name: 'app' }],
+      },
+      {
+        name: 'scratch',
+        driver: 'local',
+        scope: 'local',
+        createdAt: null,
+        labels: {},
+        managed: false,
+        applicationId: null,
+        profile: null,
+        containers: [],
+      },
+    ]);
+    await inventory.listVolumes();
+    expect(listVolumes).toHaveBeenCalledTimes(1);
+
+    events.write(`${JSON.stringify({ Type: 'volume', Action: 'destroy' })}\n`);
+    await jest.advanceTimersByTimeAsync(1_000);
+    await inventory.listVolumes();
+    expect(listVolumes).toHaveBeenCalledTimes(2);
     inventory.onModuleDestroy();
   });
 

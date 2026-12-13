@@ -30,18 +30,22 @@ export const RuntimeInventoryLoadingSection = <TData extends RowData>({
       <DataGridWorkspace
         search={{ value: search, placeholder: searchPlaceholder, onChange: () => undefined, onSubmit: () => undefined }}
         filter={{ content: <Skeleton className='h-9 w-full' />, onReset: () => undefined }}
-        selection={{
-          actions: actionLabels.map(label => (
-            <Button
-              key={label}
-              type='button'
-              variant='ghost'
-              disabled
-            >
-              {label}
-            </Button>
-          ))
-        }}
+        selection={
+          actionLabels.length > 0
+            ? {
+                actions: actionLabels.map(label => (
+                  <Button
+                    key={label}
+                    type='button'
+                    variant='ghost'
+                    disabled
+                  >
+                    {label}
+                  </Button>
+                ))
+              }
+            : undefined
+        }
         updating={false}
         disabled
         actions={
@@ -58,7 +62,7 @@ export const RuntimeInventoryLoadingSection = <TData extends RowData>({
           getRowId={() => ''}
           loading={{
             rowCount: 6,
-            selectable: true,
+            selectable: actionLabels.length > 0,
             rowMenu: true
           }}
         />

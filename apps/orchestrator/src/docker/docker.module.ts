@@ -7,6 +7,7 @@ import { DockerNetworksModule } from './networks/docker-networks.module';
 import { DockerPruneModule } from './prune/docker-prune.module';
 import { DockerResourcesModule } from './resources/docker-resources.module';
 import { DockerSidecarModule } from './sidecar/docker-sidecar.module';
+import { DockerVolumesModule } from './volumes/docker-volumes.module';
 import { DOCKER_HEALTH } from './contracts/docker-health.port';
 import { RUNTIME_HOST_CAPABILITIES } from '../device-runtime/contracts/runtime-host-capabilities.port';
 
@@ -16,6 +17,7 @@ import { RUNTIME_HOST_CAPABILITIES } from '../device-runtime/contracts/runtime-h
     DockerContainersModule,
     DockerImagesModule,
     DockerNetworksModule,
+    DockerVolumesModule,
     DockerResourcesModule,
     DockerPruneModule,
     DockerSidecarModule,
@@ -30,6 +32,7 @@ import { RUNTIME_HOST_CAPABILITIES } from '../device-runtime/contracts/runtime-h
     DockerContainersModule,
     DockerImagesModule,
     DockerNetworksModule,
+    DockerVolumesModule,
     DockerResourcesModule,
     DockerPruneModule,
     DockerSidecarModule,

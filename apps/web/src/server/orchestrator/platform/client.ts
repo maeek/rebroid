@@ -20,7 +20,9 @@ import {
   platformNetworkSchema,
   platformRemovalResponseSchema,
   platformStartResponseSchema,
-  platformStopResponseSchema
+  platformStopResponseSchema,
+  platformVolumeSchema,
+  platformVolumeSizeRefreshSchema
 } from './schemas'
 import type {
   ContainerImageBuildKind,
@@ -171,6 +173,16 @@ export const orchestratorPlatformClient = {
   removePlatformNetwork(id: string) {
     return emptyRequest(`/platform/docker/networks/${encodePathSegment(id)}`, platformRemovalResponseSchema, {
       method: 'DELETE'
+    })
+  },
+
+  listPlatformVolumes(signal?: AbortSignal) {
+    return emptyRequest('/platform/docker/volumes', z.array(platformVolumeSchema), { signal })
+  },
+
+  refreshPlatformVolumeSizes() {
+    return emptyRequest('/platform/docker/volumes/sizes/refresh', platformVolumeSizeRefreshSchema, {
+      method: 'POST'
     })
   },
 

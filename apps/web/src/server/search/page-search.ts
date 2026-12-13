@@ -8,6 +8,7 @@ import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { listPlatformContainersGridAction } from '@/server/orchestrator/platform/container-actions'
 import { listPlatformImagesGridAction } from '@/server/orchestrator/platform/image-actions'
 import { listPlatformNetworksGridAction } from '@/server/orchestrator/platform/network-actions'
+import { readPlatformVolumesGrid } from '@/server/orchestrator/platform/volume-reads'
 import { hasWorkspacePageSearch, workflowHistoryPath } from '@/shared/contracts/workspace-search'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { platformGridQueryFromSearchParams } from '@/shared/model/platform/platform-grid-search'
@@ -41,6 +42,19 @@ async function runtimeItems(path: string, params: PageParams, user: User): Promi
       title: imageDisplayName(image),
       detail: image.shortId,
       href: `/runtime/images/${encodeURIComponent(image.id)}`
+    }))
+  }
+  if (path === '/runtime/volumes') {
+    const { items } = await readPlatformVolumesGrid(query)
+    return items.slice(0, resultLimit).map(volume => ({
+      area: 'Volumes',
+      title: volume.name,
+      detail: volume.applicationName ?? volume.driver,
+      // Volumes have no detail page: open the device that owns one, or the list narrowed to it.
+      href:
+        volume.applicationId && !volume.orphaned
+          ? `/devices/${encodeURIComponent(volume.applicationId)}`
+          : `/runtime/volumes?${new URLSearchParams({ ownership: 'all', q: volume.name }).toString()}`
     }))
   }
   const { items } = await listPlatformNetworksGridAction(query)

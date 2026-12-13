@@ -5,7 +5,8 @@ const sources = vi.hoisted(() => ({
   manifest: vi.fn(),
   listGrid: vi.fn(),
   containers: vi.fn(),
-  networks: vi.fn()
+  networks: vi.fn(),
+  volumes: vi.fn()
 }))
 vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: sources.manifest }))
 vi.mock('@/server/orchestrator/automations/client', () => ({
@@ -15,6 +16,7 @@ vi.mock('@/server/orchestrator/platform/container-actions', () => ({
   listPlatformContainersGridAction: sources.containers
 }))
 vi.mock('@/server/orchestrator/platform/network-actions', () => ({ listPlatformNetworksGridAction: sources.networks }))
+vi.mock('@/server/orchestrator/platform/volume-reads', () => ({ readPlatformVolumesGrid: sources.volumes }))
 
 const admin = { ownerUserId: 'admin', permissions: {}, isPlatformAdmin: true, quotas: {} } as never
 const operator = {
@@ -47,6 +49,21 @@ it('lists the first page of matching containers and networks with links to their
   await expect(searchWorkspacePage(admin, { pathname: '/runtime/networks', params: '', q: 'scan' })).resolves.toEqual([
     { area: 'Networks', title: 'scanner-net', detail: 'bridge', href: '/runtime/networks/n1' }
   ])
+})
+
+it('links matching volumes to their device, or to the volume list when no device owns them', async () => {
+  sources.volumes.mockResolvedValue({
+    items: [
+      { name: 'rebroid-data-1', driver: 'local', applicationId: 'app 1', applicationName: 'Pixel', orphaned: false },
+      { name: 'scratch', driver: 'local', applicationId: null, applicationName: null, orphaned: false }
+    ]
+  })
+
+  await expect(searchWorkspacePage(admin, { pathname: '/runtime/volumes', params: '', q: 'data' })).resolves.toEqual([
+    { area: 'Volumes', title: 'rebroid-data-1', detail: 'Pixel', href: '/devices/app%201' },
+    { area: 'Volumes', title: 'scratch', detail: 'local', href: '/runtime/volumes?ownership=all&q=scratch' }
+  ])
+  expect(sources.volumes).toHaveBeenCalledWith(expect.objectContaining({ q: 'data' }))
 })
 
 it('searches the workflow catalog for the signed-in owner', async () => {

@@ -1,7 +1,12 @@
 const inventorySorting = {
   containers: { fields: ['name', 'state', 'image', 'applicationId'], fallback: 'name:asc', direction: 'asc' },
   images: { fields: ['name', 'sizeBytes', 'createdAt', 'containers'], fallback: 'createdAt:desc', direction: 'desc' },
-  networks: { fields: ['name', 'driver', 'scope', 'containers'], fallback: 'name:asc', direction: 'asc' }
+  networks: { fields: ['name', 'driver', 'scope', 'containers'], fallback: 'name:asc', direction: 'asc' },
+  volumes: {
+    fields: ['name', 'driver', 'applicationId', 'containers', 'createdAt', 'sizeBytes'],
+    fallback: 'name:asc',
+    direction: 'asc'
+  }
 }
 
 export type PlatformInventoryResource = keyof typeof inventorySorting

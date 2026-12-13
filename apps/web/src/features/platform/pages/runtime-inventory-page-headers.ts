@@ -7,6 +7,10 @@ export const runtimeInventoryPageHeaders = {
     title: 'Networks',
     description: 'Docker networks visible to the platform, including application isolation networks.'
   },
+  volumes: {
+    title: 'Volumes',
+    description: 'Docker volumes, including the device profile data Rebroid keeps. Sizes are cached estimates.'
+  },
   images: {
     title: 'Images',
     description: 'Local images available to application containers, custom runtimes, and platform sidecars.'

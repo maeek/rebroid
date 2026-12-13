@@ -55,6 +55,10 @@ describe('orchestrator OpenAPI domain contract', () => {
 
   it('exposes platform Docker routes', () => {
     expect(document.paths['/api/v1/platform/docker/networks']).toBeDefined();
+    expect(document.paths['/api/v1/platform/docker/volumes']).toBeDefined();
+    expect(
+      document.paths['/api/v1/platform/docker/volumes/sizes/refresh']?.post,
+    ).toBeDefined();
     expect(document.paths['/api/v1/platform/docker/images/{id}']).toBeDefined();
     expect(
       document.paths['/api/v1/platform/display-sidecar/health'],

@@ -9,7 +9,9 @@ import type {
   PlatformImagesGridResult,
   PlatformImagesGridQuery,
   PlatformNetworksGridResult,
-  PlatformNetworksGridQuery
+  PlatformNetworksGridQuery,
+  PlatformVolumesGridResult,
+  PlatformVolumesGridQuery
 } from '@/shared/contracts/platform'
 
 const all = 'all'
@@ -219,6 +221,49 @@ export const RuntimeNetworkFilters = ({
       allLabel='Any attachment state'
       onValueChange={attachment =>
         onUpdate({ attachment: (attachment as PlatformNetworksGridQuery['attachment']) ?? 'all' })
+      }
+    />
+  </>
+)
+
+export const RuntimeVolumeFilters = ({
+  page,
+  query,
+  onUpdate
+}: {
+  page: PlatformVolumesGridResult
+  query: PlatformVolumesGridQuery
+  onUpdate: (patch: Partial<PlatformVolumesGridQuery>) => void
+}) => (
+  <>
+    <FilterSelect
+      label='Device'
+      searchable
+      value={query.application}
+      options={page.facets.applications.map(value => ({
+        value,
+        label: page.facets.applicationNames[value] ?? value
+      }))}
+      allLabel='Any device'
+      onValueChange={application => onUpdate({ application })}
+    />
+    <FilterSelect
+      label='Driver'
+      value={query.driver}
+      options={page.facets.drivers.map(value => ({ value }))}
+      allLabel='Any driver'
+      onValueChange={driver => onUpdate({ driver })}
+    />
+    <FilterSelect
+      label='Containers'
+      value={query.attachment === 'all' ? undefined : query.attachment}
+      options={[
+        { value: 'attached', label: 'Mounted' },
+        { value: 'unattached', label: 'Not mounted' }
+      ]}
+      allLabel='Any mount state'
+      onValueChange={attachment =>
+        onUpdate({ attachment: (attachment as PlatformVolumesGridQuery['attachment']) ?? 'all' })
       }
     />
   </>

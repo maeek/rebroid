@@ -16,6 +16,10 @@ import type {
 import { platformImageFromSummary } from '../utils/platform-image.utils';
 import { platformNetworkFromSummary } from '../utils/platform-network.utils';
 import {
+  inventoryVolumesFromSummary,
+  type InventoryVolume,
+} from '../utils/platform-volume.utils';
+import {
   DockerInventoryEvents,
   dockerInventoryTopics,
   type DockerInventoryTopic,
@@ -66,6 +70,8 @@ export class DockerInventoryService
   // Image rows count the containers that use them.
   private readonly images = snapshot<PlatformImage>('image', 'container');
   private readonly networks = snapshot<PlatformNetwork>('network');
+  // Volume rows list the containers that mount them.
+  private readonly volumes = snapshot<InventoryVolume>('volume', 'container');
   private readonly events: DockerInventoryEvents;
 
   constructor(private readonly engine: DockerEngineService) {
@@ -144,6 +150,27 @@ export class DockerInventoryService
         'List platform images',
       );
       return rows.map((image) => platformImageFromSummary(image));
+    });
+  }
+
+  /** Volumes with the containers that mount them. Sizes come from the volume size cache. */
+  listVolumes() {
+    return this.readSnapshot(this.volumes, async () => {
+      const [{ Volumes: volumes }, containers] = await Promise.all([
+        this.engine.read(
+          (signal) => this.engine.docker.listVolumes({ abortSignal: signal }),
+          'List platform volumes',
+        ),
+        this.engine.read(
+          (signal) =>
+            this.engine.docker.listContainers({
+              all: true,
+              abortSignal: signal,
+            }),
+          'List volume mounts',
+        ),
+      ]);
+      return inventoryVolumesFromSummary(volumes ?? [], containers);
     });
   }
 

@@ -12,6 +12,7 @@ import type {
   PlatformContainersGridQuery,
   PlatformImagesGridQuery,
   PlatformNetworksGridQuery,
+  PlatformVolumesGridQuery,
   StartContainerImageBuildInput
 } from '@/shared/contracts/platform'
 
@@ -26,7 +27,7 @@ const gridQuery = {
   sort: gridText
 }
 
-// Grid queries come from page search parameters shared by all three grids, so unrelated keys are dropped.
+// Grid queries come from page search parameters shared by all the grids, so unrelated keys are dropped.
 export const containersGridQuery = z.object({
   ...gridQuery,
   state: gridText,
@@ -51,6 +52,13 @@ export const networksGridQuery = z.object({
   trait: z.enum(['all', 'internal', 'attachable', 'ingress']).optional(),
   attachment: z.enum(['all', 'attached', 'unattached']).optional()
 }) satisfies z.ZodType<PlatformNetworksGridQuery>
+
+export const volumesGridQuery = z.object({
+  ...gridQuery,
+  driver: gridText,
+  application: gridText,
+  attachment: z.enum(['all', 'attached', 'unattached']).optional()
+}) satisfies z.ZodType<PlatformVolumesGridQuery>
 
 export const containerLogsInput = platformResourceTarget.extend({
   tail: z.int().min(1).max(1000),

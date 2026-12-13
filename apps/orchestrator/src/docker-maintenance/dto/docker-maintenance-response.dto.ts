@@ -8,6 +8,14 @@ import {
   type RuntimeImageMetadataSource,
   type RuntimeImageSignatureSpoofing,
 } from '@rebroid/core/android/redroid-runtime';
+import type { VolumeSizeState } from '../../docker/docker.types';
+
+const volumeSizeStates = [
+  'measured',
+  'measuring',
+  'stale',
+  'unknown',
+] as const satisfies readonly VolumeSizeState[];
 
 class RuntimeImageMetadataDto {
   @ApiProperty({ enum: runtimeImageKinds })
@@ -217,6 +225,76 @@ export class DockerPlatformNetworkDto {
 
   @ApiProperty({ type: [String] })
   gateways!: string[];
+}
+
+export class DockerVolumeSizeEstimateDto {
+  @ApiProperty()
+  volumeName!: string;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Bytes the volume used when last measured.',
+  })
+  bytes!: number | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  measuredAt!: string | null;
+
+  @ApiProperty({
+    enum: volumeSizeStates,
+    description:
+      'measured: current; measuring: queued or in progress, keeping any older size; stale: older than the cache lifetime; unknown: never measured.',
+  })
+  state!: VolumeSizeState;
+}
+
+class DockerPlatformVolumeContainerDto {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty()
+  name!: string;
+}
+
+export class DockerPlatformVolumeDto {
+  @ApiProperty()
+  name!: string;
+
+  @ApiProperty()
+  driver!: string;
+
+  @ApiProperty()
+  scope!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  createdAt!: string | null;
+
+  @ApiProperty({ type: 'object', additionalProperties: { type: 'string' } })
+  labels!: Record<string, string>;
+
+  @ApiProperty()
+  managed!: boolean;
+
+  @ApiProperty({ type: String, nullable: true })
+  applicationId!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  profile!: string | null;
+
+  @ApiProperty()
+  orphaned!: boolean;
+
+  @ApiProperty({ type: [DockerPlatformVolumeContainerDto] })
+  containers!: DockerPlatformVolumeContainerDto[];
+
+  @ApiProperty({ type: DockerVolumeSizeEstimateDto })
+  size!: DockerVolumeSizeEstimateDto;
+}
+
+export class DockerVolumeSizeRefreshResponseDto {
+  @ApiProperty({ enum: [true] })
+  queued!: true;
 }
 
 export class DockerPlatformContainerDetailsDto {

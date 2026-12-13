@@ -1,11 +1,13 @@
 import 'server-only'
 import { requireAdmin } from '@/server/auth/authorization'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
-import type { PlatformContainer } from '@/shared/contracts/platform'
 
-export const resolveContainerApplicationNames = async (
-  containers: PlatformContainer[]
-): Promise<PlatformContainer[]> => {
+type ApplicationResource = { applicationId: string | null; applicationName?: string | null }
+
+/** Adds device names to containers or volumes that carry a device ID. */
+export const resolveContainerApplicationNames = async <T extends ApplicationResource>(
+  containers: T[]
+): Promise<T[]> => {
   await requireAdmin()
   if (!containers.some(container => container.applicationId)) return containers
   // One lightweight stored-state lookup for the whole inventory, never one request per row.

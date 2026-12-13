@@ -3,6 +3,7 @@ import {
   IconSettings,
   IconBox,
   IconBrandDocker,
+  IconDatabase,
   IconDeviceMobile,
   IconDeviceMobileShare,
   IconBrowser,
@@ -95,6 +96,7 @@ const adminSections: NavigationGroup[] = [
       { name: 'Containers', href: '/runtime/containers', Icon: IconBox },
       { name: 'Images', href: '/runtime/images', Icon: IconStack2 },
       { name: 'Networks', href: '/runtime/networks', Icon: IconNetwork },
+      { name: 'Volumes', href: '/runtime/volumes', Icon: IconDatabase },
       { name: 'Maintenance tasks', href: '/platform/scheduler', Icon: IconCalendarTime }
     ]
   },

@@ -45,6 +45,7 @@ const renderableRoutes = [
   '(standard)/runtime/images/build/custom',
   '(standard)/runtime/networks',
   '(standard)/runtime/networks/[id]',
+  '(standard)/runtime/volumes',
   '(standard)/security/audit-log',
   '(standard)/security/firewall',
   '(standard)/security/groups',
