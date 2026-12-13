@@ -35,7 +35,11 @@ export class DockerContainerLifecycleService
     }
     return this.engine.coalesceRead(
       `container-inspect:${containerId}`,
-      () => this.engine.docker.getContainer(containerId).inspect(),
+      // The shared read timeout applies to every coalesced caller alike.
+      (signal) =>
+        this.engine.docker
+          .getContainer(containerId)
+          .inspect({ abortSignal: signal }),
       `Inspect container ${containerId}`,
     );
   }
@@ -49,7 +53,7 @@ export class DockerContainerLifecycleService
     const containers = await this.engine.read(
       (signal) =>
         this.engine.docker.listContainers({
-          ...(options ? { abortSignal: signal } : {}),
+          abortSignal: signal,
           all: true,
           filters: { name: [`^/?${escapedName}$`] },
         }),

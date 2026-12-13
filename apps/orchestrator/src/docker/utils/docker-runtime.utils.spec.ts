@@ -29,6 +29,22 @@ describe('docker runtime utilities', () => {
     ).toBe(0);
   });
 
+  it('uses the caller sample when one-shot stats omit the previous sample', () => {
+    const stats = {
+      cpu_stats: { cpu_usage: { total_usage: 300 }, system_cpu_usage: 1000 },
+      precpu_stats: { cpu_usage: { total_usage: 0 } },
+    } as never;
+    expect(calculateContainerCpuUsagePercent(stats)).toBe(0);
+    expect(
+      calculateContainerCpuUsagePercent(stats, {
+        cpu_stats: {
+          cpu_usage: { total_usage: 200 },
+          system_cpu_usage: 750,
+        },
+      } as never),
+    ).toBe(40);
+  });
+
   it('calculates memory usage excluding inactive file pages', () => {
     expect(
       calculateContainerMemoryUsageBytes({

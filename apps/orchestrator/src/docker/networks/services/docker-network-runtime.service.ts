@@ -369,8 +369,9 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
 
   private async findNetworkByName(name: string) {
     const networks = await this.engine.read(
-      () =>
+      (signal) =>
         this.engine.docker.listNetworks({
+          abortSignal: signal,
           filters: { name: [name] },
         }),
       `List networks while finding ${name}`,

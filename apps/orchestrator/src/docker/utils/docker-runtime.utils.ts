@@ -1,14 +1,24 @@
 import type Dockerode from 'dockerode';
 
+export type ContainerCpuSample = Pick<Dockerode.ContainerStats, 'cpu_stats'>;
+
+/**
+ * Uses Docker's primed previous sample when present. One-shot stats leave
+ * `precpu_stats` empty, so the caller passes its own earlier sample instead.
+ */
 export const calculateContainerCpuUsagePercent = (
   stats: Dockerode.ContainerStats,
+  previous?: ContainerCpuSample,
 ) => {
+  const baseline = stats.precpu_stats?.system_cpu_usage
+    ? stats.precpu_stats
+    : previous?.cpu_stats;
+  if (!baseline?.system_cpu_usage) return 0;
   const cpuDelta =
     (stats.cpu_stats?.cpu_usage?.total_usage ?? 0) -
-    (stats.precpu_stats?.cpu_usage?.total_usage ?? 0);
+    (baseline.cpu_usage?.total_usage ?? 0);
   const systemDelta =
-    (stats.cpu_stats?.system_cpu_usage ?? 0) -
-    (stats.precpu_stats?.system_cpu_usage ?? 0);
+    (stats.cpu_stats?.system_cpu_usage ?? 0) - baseline.system_cpu_usage;
 
   if (cpuDelta <= 0 || systemDelta <= 0) {
     return 0;

@@ -34,6 +34,8 @@ export class DockerOperationExecutor {
   private pendingLongOperations = 0;
   private slowRequestWarningMs = 60_000;
   private longOperationTimeoutMs = 600_000;
+  /** Bounds each dispatched read so a stalled daemon cannot hold a read slot forever. */
+  private readTimeoutMs = 60_000;
   private transport: DockerConnection['transport'] = 'local-socket';
   private readonly pendingCoalescedReads = new Map<string, Promise<unknown>>();
 
@@ -51,6 +53,7 @@ export class DockerOperationExecutor {
   ) {
     const { transport, socketPath, ...limits } = options;
     this.transport = transport;
+    this.readTimeoutMs = limits.remoteRequestTimeoutMs;
     this.slowRequestWarningMs = limits.slowRequestWarningMs;
     this.longOperationTimeoutMs = limits.longOperationTimeoutMs;
     this.limitRead.setConcurrency(limits.maxConcurrentReads);
@@ -73,6 +76,7 @@ export class DockerOperationExecutor {
   ) {
     const operationName = this.stableOperation(description);
     const scope = dockerOperationScope(options);
+    let execution: ReturnType<typeof dockerOperationScope> | undefined;
     let queued = true;
     this.metrics.queueDockerOperation('read', 1);
     try {
@@ -80,16 +84,27 @@ export class DockerOperationExecutor {
         queued = false;
         this.metrics.queueDockerOperation('read', -1);
         this.notifyDispatched(options);
+        // The timeout starts at dispatch so queue residence is bounded only by the caller.
+        const timeout = new OperationDeadline(this.readTimeoutMs);
+        execution = dockerOperationScope({
+          signal: scope.signal,
+          deadline: timeout,
+        });
+        const signal = execution.signal;
         return this.observe('read', operationName, description, () =>
-          this.retryTransient(
-            () => operation(scope.signal),
-            description,
-            operationName,
-            scope.signal,
+          settleOnAbort(
+            this.retryTransient(
+              () => operation(signal),
+              description,
+              operationName,
+              signal,
+            ),
+            signal,
           ),
         );
       }, options);
     } finally {
+      execution?.dispose();
       scope.dispose();
       if (queued) this.metrics.queueDockerOperation('read', -1);
     }
@@ -121,7 +136,7 @@ export class DockerOperationExecutor {
 
   coalesceRead<T>(
     key: string,
-    operation: () => Promise<T>,
+    operation: (signal?: AbortSignal) => Promise<T>,
     description = 'Docker read',
   ) {
     const existing = this.pendingCoalescedReads.get(key);
@@ -352,4 +367,33 @@ export class DockerOperationExecutor {
     const verb = normalized.split(/[^a-z]+/).find(Boolean);
     return verb ? `${verb}_other` : 'docker_operation';
   }
+}
+
+/**
+ * Rejects when the signal aborts even if the operation ignores it, so a read
+ * that never reaches Docker's response cannot pin a queue slot. Operations that
+ * forward the signal to dockerode also close the underlying request.
+ */
+function settleOnAbort<T>(pending: Promise<T>, signal: AbortSignal) {
+  if (signal.aborted) {
+    pending.catch(() => undefined);
+    return Promise.reject(signal.reason as Error);
+  }
+  return new Promise<T>((resolve, reject) => {
+    const abort = () => {
+      pending.catch(() => undefined);
+      reject(signal.reason as Error);
+    };
+    signal.addEventListener('abort', abort, { once: true });
+    pending.then(
+      (value) => {
+        signal.removeEventListener('abort', abort);
+        resolve(value);
+      },
+      (error: unknown) => {
+        signal.removeEventListener('abort', abort);
+        reject(error as Error);
+      },
+    );
+  });
 }

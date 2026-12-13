@@ -118,7 +118,7 @@ export class DockerSidecarNetworkService {
 
   async cleanupStaleNetworks(sidecar: Dockerode.Container) {
     const inspect = await this.engine.read(
-      () => sidecar.inspect(),
+      (signal) => sidecar.inspect({ abortSignal: signal }),
       'Inspect display sidecar networks',
     );
     const networkNames = Object.keys(inspect.NetworkSettings?.Networks ?? {});
@@ -151,7 +151,7 @@ export class DockerSidecarNetworkService {
     const inspect =
       currentInspect ??
       (await this.engine.read(
-        () => sidecar.inspect(),
+        (signal) => sidecar.inspect({ abortSignal: signal }),
         `Inspect display sidecar on network ${networkName}`,
         options,
       ));

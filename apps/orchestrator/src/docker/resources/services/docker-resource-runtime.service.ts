@@ -11,6 +11,7 @@ import {
   calculateContainerCpuUsagePercent,
   calculateContainerMemoryUsageBytes,
   calculateContainerNetworkUsageBytes,
+  type ContainerCpuSample,
 } from '../../utils/docker-runtime.utils';
 import type { DockerResourceRuntimePort } from '../../contracts/docker-resource-runtime.port';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
@@ -20,6 +21,8 @@ const STATS_FRESHNESS_MS = 5_000;
 const MAX_CACHED_STATS = 256;
 const STATS_SWEEP_CONCURRENCY = 4;
 const STATS_SWEEP_TIMEOUT_MS = 7_000;
+/** An older baseline would report an average over a long window, so it is primed again. */
+const CPU_BASELINE_MAX_AGE_MS = 60_000;
 
 type HostCapacity = Awaited<
   ReturnType<DockerResourceRuntimePort['hostCapacity']>
@@ -34,6 +37,11 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
   private readonly stats = new Map<
     string,
     { expiresAt: number; value: ContainerResourceUsage }
+  >();
+  /** The last raw CPU counters per full container ID, the baseline for one-shot samples. */
+  private readonly cpuBaselines = new Map<
+    string,
+    { sample: ContainerCpuSample; takenAt: number }
   >();
   private readonly lastSweepAttempt = new Map<string, number>();
   private sweepAttempt = 0;
@@ -142,7 +150,10 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
   async inspectVolume(volumeName: string) {
     try {
       return await this.engine.read(
-        () => this.engine.docker.getVolume(volumeName).inspect(),
+        (signal) =>
+          this.engine.docker
+            .getVolume(volumeName)
+            .inspect({ abortSignal: signal }),
         `Inspect volume ${volumeName}`,
       );
     } catch (error) {
@@ -191,15 +202,37 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
   private async collectStats(
     containerId: string,
   ): Promise<ContainerResourceUsage> {
+    const recorded = this.cpuBaselines.get(containerId);
+    const baseline =
+      recorded && performance.now() - recorded.takenAt < CPU_BASELINE_MAX_AGE_MS
+        ? recorded.sample
+        : undefined;
     const stats = await this.engine.readStats((abortSignal) => {
+      // Without one-shot, Docker primes two collection cycles (about 1-2 s) per
+      // call. Only the first sample of a container pays that to seed a CPU baseline.
       // Dockerode forwards abortSignal but its published stats overload omits it.
-      const options = { stream: false as const, abortSignal };
+      const options = {
+        stream: false as const,
+        ...(baseline ? { 'one-shot': true } : {}),
+        abortSignal,
+      };
       return this.engine.docker.getContainer(containerId).stats(options);
     });
     const networkUsage = calculateContainerNetworkUsageBytes(stats);
+    if (/^[a-f0-9]{64}$/.test(containerId)) {
+      this.cpuBaselines.delete(containerId);
+      if (this.cpuBaselines.size >= MAX_CACHED_STATS) {
+        const oldest = this.cpuBaselines.keys().next();
+        if (!oldest.done) this.cpuBaselines.delete(oldest.value);
+      }
+      this.cpuBaselines.set(containerId, {
+        sample: { cpu_stats: stats.cpu_stats },
+        takenAt: performance.now(),
+      });
+    }
 
     return {
-      cpuUsagePercent: calculateContainerCpuUsagePercent(stats),
+      cpuUsagePercent: calculateContainerCpuUsagePercent(stats, baseline),
       memoryUsageBytes: calculateContainerMemoryUsageBytes(stats),
       memoryLimitBytes: stats.memory_stats?.limit ?? null,
       networkRxBytes: networkUsage.rxBytes,
@@ -279,8 +312,9 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
   /** Finds the app's volume, refusing one that belongs to another app so data is never shared. */
   private async findVolumeByName(name: string, applicationId: string) {
     const volumes = await this.engine.read(
-      () =>
+      (signal) =>
         this.engine.docker.listVolumes({
+          abortSignal: signal,
           filters: { name: [name] },
         }),
       `List volumes while finding ${name}`,

@@ -1,5 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
+import { PassThrough } from 'node:stream';
 import { DockerContainerLifecycleService } from '../containers/services/docker-container-lifecycle.service';
 import { DockerPlatformContainersService } from '../containers/services/docker-platform-containers.service';
 import { DockerEngineService } from '../engine/services/docker-engine.service';
@@ -249,6 +250,7 @@ describe('Docker display inventory', () => {
     ]);
     expect(listContainers).toHaveBeenCalledTimes(1);
     expect(listContainers).toHaveBeenLastCalledWith({
+      abortSignal: expect.any(AbortSignal),
       all: true,
       filters: { label: ['com.rebroid.managed=true'] },
     });
@@ -259,7 +261,10 @@ describe('Docker display inventory', () => {
     await expect(inventory.listManagedContainers()).resolves.toEqual([]);
     expect(listContainers).toHaveBeenCalledTimes(2);
     await inventory.listContainers();
-    expect(listContainers).toHaveBeenLastCalledWith({ all: true });
+    expect(listContainers).toHaveBeenLastCalledWith({
+      abortSignal: expect.any(AbortSignal),
+      all: true,
+    });
   });
 
   it('does not let a pre-mutation inventory flight replace fresh data after the write', async () => {
@@ -279,6 +284,97 @@ describe('Docker display inventory', () => {
     await expect(oldRead).resolves.toHaveLength(1);
     await expect(inventory.listContainers()).resolves.toEqual([]);
     expect(listContainers).toHaveBeenCalledTimes(2);
+  });
+
+  it('serves watched inventory from memory until an event or the watched lifetime', async () => {
+    jest.useFakeTimers();
+    const { inventory, engine, listContainers, listImages, listNetworks } =
+      fixture();
+    const events = new PassThrough();
+    const getEvents = jest
+      .spyOn(engine.streamDocker, 'getEvents')
+      .mockResolvedValueOnce(events as never)
+      .mockRejectedValue(new Error('connect ENOENT'));
+    inventory.onApplicationBootstrap();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(getEvents).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filters: { type: ['container', 'image', 'network'] },
+      }),
+    );
+
+    await Promise.all([
+      inventory.listContainers(),
+      inventory.listImages(),
+      inventory.listNetworks(),
+    ]);
+    await jest.advanceTimersByTimeAsync(20_000);
+    await Promise.all([
+      inventory.listContainers(),
+      inventory.listImages(),
+      inventory.listNetworks(),
+    ]);
+    expect(listContainers).toHaveBeenCalledTimes(1);
+    expect(listImages).toHaveBeenCalledTimes(1);
+    expect(listNetworks).toHaveBeenCalledTimes(1);
+
+    // A burst of container events rereads containers and images once, not networks.
+    events.write(
+      `${JSON.stringify({ Type: 'container', Action: 'create' })}\n`,
+    );
+    events.write(`${JSON.stringify({ Type: 'container', Action: 'start' })}\n`);
+    await jest.advanceTimersByTimeAsync(1_000);
+    await Promise.all([
+      inventory.listContainers(),
+      inventory.listContainers(),
+      inventory.listImages(),
+      inventory.listNetworks(),
+    ]);
+    expect(listContainers).toHaveBeenCalledTimes(2);
+    expect(listImages).toHaveBeenCalledTimes(2);
+    expect(listNetworks).toHaveBeenCalledTimes(1);
+
+    await jest.advanceTimersByTimeAsync(30_000);
+    await inventory.listNetworks();
+    expect(listNetworks).toHaveBeenCalledTimes(2);
+
+    // Losing the stream falls back to short-lived snapshots.
+    events.end();
+    await jest.advanceTimersByTimeAsync(4_999);
+    await inventory.listNetworks();
+    expect(listNetworks).toHaveBeenCalledTimes(2);
+    await jest.advanceTimersByTimeAsync(1);
+    await inventory.listNetworks();
+    expect(listNetworks).toHaveBeenCalledTimes(3);
+    inventory.onModuleDestroy();
+  });
+
+  it('treats a read that overlaps an event as already changed', async () => {
+    jest.useFakeTimers();
+    const { inventory, engine, listContainers } = fixture();
+    const events = new PassThrough();
+    jest
+      .spyOn(engine.streamDocker, 'getEvents')
+      .mockResolvedValue(events as never);
+    inventory.onApplicationBootstrap();
+    await jest.advanceTimersByTimeAsync(0);
+
+    let release!: (value: Dockerode.ContainerInfo[]) => void;
+    listContainers.mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+    const read = inventory.listContainers();
+    await jest.advanceTimersByTimeAsync(0);
+    events.write(`${JSON.stringify({ Type: 'container', Action: 'die' })}\n`);
+    await jest.advanceTimersByTimeAsync(0);
+    // A read after the event does not join the flight that started before it.
+    const fresh = inventory.listContainers();
+    release([container]);
+    await Promise.all([read, fresh]);
+    expect(listContainers).toHaveBeenCalledTimes(2);
+    inventory.onModuleDestroy();
   });
 
   it('returns an oversized inventory without retaining it', async () => {

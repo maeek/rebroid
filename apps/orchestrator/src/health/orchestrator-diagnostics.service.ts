@@ -13,18 +13,25 @@ import {
   type FirewallAgentResponse,
 } from '../network-policy/services/firewall-agent-client.service';
 import { SettingsService } from '../settings/settings.service';
+import { OperationDeadline } from '../common/operation-deadline';
 import type { ServiceHealthDto } from './dto/health-response.dto';
 import { OcrSidecarHealthService } from './ocr-sidecar-health.service';
 
 const SUMMARY_PROBE_FRESHNESS_MS = 5_000;
 const RUNTIME_PROBE_FRESHNESS_MS = 60_000;
+/** Summary probes back the shell and page gates, so a stalled Docker must not hold them. */
+const SUMMARY_DOCKER_DEADLINE_MS = 3_000;
 
 class SummaryProbe<T> {
   private pending?: Promise<T>;
   private sample?: { value: T; expiresAt: number };
   private revision = 0;
 
-  constructor(private readonly freshnessMs = SUMMARY_PROBE_FRESHNESS_MS) {}
+  constructor(
+    freshnessMs = SUMMARY_PROBE_FRESHNESS_MS,
+    /** How long a sample stays fresh; failures can be retried sooner than healthy samples. */
+    private readonly freshnessFor: (value: T) => number = () => freshnessMs,
+  ) {}
 
   invalidate() {
     this.revision += 1;
@@ -45,7 +52,7 @@ class SummaryProbe<T> {
         if (revision === this.revision) {
           this.sample = {
             value,
-            expiresAt: Date.now() + this.freshnessMs,
+            expiresAt: Date.now() + this.freshnessFor(value),
           };
         }
         return value;
@@ -63,6 +70,7 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
   private readonly dockerAvailability = new SummaryProbe<ServiceHealthDto>();
   private readonly runtime = new SummaryProbe<ServiceHealthDto>(
     RUNTIME_PROBE_FRESHNESS_MS,
+    ({ ok }) => (ok ? RUNTIME_PROBE_FRESHNESS_MS : SUMMARY_PROBE_FRESHNESS_MS),
   );
   private readonly display = new SummaryProbe<ServiceHealthDto>();
   private readonly firewall = new SummaryProbe<FirewallAgentResponse>();
@@ -105,7 +113,9 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
 
   private async collect(summary: boolean) {
     const [docker, display, firewall, ocr] = await Promise.all([
-      this.dockerAvailability.read(summary, () => this.docker.dockerHealth()),
+      this.dockerAvailability.read(summary, () =>
+        this.docker.dockerHealth(this.summaryDeadline(summary)),
+      ),
       this.display.read(summary, () =>
         summary
           ? this.docker.displaySidecarSummaryHealth()
@@ -116,7 +126,7 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
     ]);
     const runtime = docker.ok
       ? await this.runtime.read(summary, () =>
-          this.docker.runtimeSuitabilityHealth(),
+          this.docker.runtimeSuitabilityHealth(this.summaryDeadline(summary)),
         )
       : {
           ok: false,
@@ -145,6 +155,12 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
         ocr,
       },
     };
+  }
+
+  private summaryDeadline(summary: boolean) {
+    return summary
+      ? { deadline: new OperationDeadline(SUMMARY_DOCKER_DEADLINE_MS) }
+      : undefined;
   }
 
   private firewallHealth() {

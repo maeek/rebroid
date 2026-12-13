@@ -71,6 +71,46 @@ describe('Docker resource inventory and stats', () => {
     expect(info).toHaveBeenCalledTimes(1);
   });
 
+  it('primes the first sample and takes one-shot samples against its own baseline', async () => {
+    jest.useFakeTimers();
+    const id = 'a'.repeat(64);
+    const sample = (total: number, system: number) => ({
+      cpu_stats: {
+        cpu_usage: { total_usage: total },
+        system_cpu_usage: system,
+      },
+      precpu_stats: { cpu_usage: {} },
+      memory_stats: { usage: 4 },
+    });
+    const stats = jest
+      .fn()
+      .mockResolvedValueOnce(sample(100, 500))
+      .mockResolvedValueOnce(sample(300, 1000))
+      .mockResolvedValueOnce(sample(400, 2000));
+    const engine = {
+      docker: { getContainer: () => ({ stats }) },
+      readStats: <T>(operation: (signal: AbortSignal) => Promise<T>) =>
+        operation(new AbortController().signal),
+    } as unknown as DockerEngineService;
+    const resources = new DockerResourceRuntimeService(
+      engine,
+      new DockerInventoryService(engine),
+    );
+
+    await resources.getContainerResourceUsage(id);
+    expect(stats.mock.calls[0][0]).not.toHaveProperty('one-shot');
+    await jest.advanceTimersByTimeAsync(5_000);
+    await expect(
+      resources.getContainerResourceUsage(id),
+    ).resolves.toMatchObject({ cpuUsagePercent: 40 });
+    expect(stats.mock.calls[1][0]).toMatchObject({ 'one-shot': true });
+
+    // A baseline older than a minute would average over too long a window.
+    await jest.advanceTimersByTimeAsync(60_000);
+    await resources.getContainerResourceUsage(id);
+    expect(stats.mock.calls[2][0]).not.toHaveProperty('one-shot');
+  });
+
   it('retries host capacity when the initial Docker read fails', async () => {
     const info = jest
       .fn()

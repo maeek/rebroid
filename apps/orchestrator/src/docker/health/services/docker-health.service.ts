@@ -4,6 +4,8 @@ import { DockerSidecarService } from '../../sidecar/services/docker-sidecar.serv
 import { ServiceHealth } from '../../docker.types';
 import { assessRuntimeSuitability } from '../utils/runtime-suitability';
 import type { DockerHealthPort } from '../../contracts/docker-health.port';
+import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
+import { OperationDeadlineExceededError } from '../../../common/operation-deadline';
 import type { RuntimeHostCapabilitiesPort } from '../../../device-runtime/contracts/runtime-host-capabilities.port';
 
 @Injectable()
@@ -21,35 +23,45 @@ export class DockerHealthService
   /**
    * Checks basic Docker API reachability without inspecting any managed resource.
    */
-  async dockerHealth(): Promise<ServiceHealth> {
+  async dockerHealth(options?: DockerOperationOptions): Promise<ServiceHealth> {
     try {
-      await this.engine.ping();
+      await this.engine.ping(options);
       return {
         ok: true,
         status: 'healthy',
         message: 'Docker API is reachable.',
       };
     } catch (error) {
-      return {
-        ok: false,
-        status: 'offline',
-        message: this.engine.errorMessage(error),
-      };
+      return this.failedProbe(error);
     }
   }
 
-  async runtimeSuitabilityHealth(): Promise<ServiceHealth> {
+  async runtimeSuitabilityHealth(
+    options?: DockerOperationOptions,
+  ): Promise<ServiceHealth> {
     try {
-      return assessRuntimeSuitability(await this.engine.info(), {
+      return assessRuntimeSuitability(await this.engine.info(options), {
         adbAppRule: this.adbAppRule,
       });
     } catch (error) {
+      return this.failedProbe(error);
+    }
+  }
+
+  private failedProbe(error: unknown): ServiceHealth {
+    // A slow answer means Docker is reachable but busy; it is not reported as offline.
+    if (error instanceof OperationDeadlineExceededError) {
       return {
         ok: false,
-        status: 'offline',
-        message: this.engine.errorMessage(error),
+        status: 'unhealthy',
+        message: 'Docker API is not responding in time.',
       };
     }
+    return {
+      ok: false,
+      status: 'offline',
+      message: this.engine.errorMessage(error),
+    };
   }
 
   recordAdbAppRule(available: boolean) {

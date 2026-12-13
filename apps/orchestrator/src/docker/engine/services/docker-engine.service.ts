@@ -87,12 +87,17 @@ export class DockerEngineService implements DockerEnginePort {
     });
   }
 
-  ping() {
-    return this.read(() => this.docker.ping(), 'Ping Docker API');
+  // Dockerode's ping and info typings omit abortSignal; the read deadline still releases the caller.
+  ping(options?: DockerOperationOptions) {
+    return this.read(() => this.docker.ping(), 'Ping Docker API', options);
   }
 
-  info() {
-    return this.read(() => this.docker.info(), 'Inspect Docker runtime info');
+  info(options?: DockerOperationOptions) {
+    return this.read(
+      () => this.docker.info(),
+      'Inspect Docker runtime info',
+      options,
+    );
   }
 
   get hasPendingMutations() {
@@ -121,7 +126,7 @@ export class DockerEngineService implements DockerEnginePort {
 
   coalesceRead<T>(
     key: string,
-    operation: () => Promise<T>,
+    operation: (signal?: AbortSignal) => Promise<T>,
     description = 'Docker read',
   ) {
     return this.executor.coalesceRead(key, operation, description);

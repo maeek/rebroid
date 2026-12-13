@@ -139,3 +139,28 @@ it('retries a rejected probe on the next summary request', async () => {
   await expect(diagnostics.read(true)).resolves.toMatchObject({ ocr: true });
   expect(ocr.health).toHaveBeenCalledTimes(2);
 });
+
+it('bounds summary Docker probes and retries a failed runtime probe before its healthy lifetime', async () => {
+  jest.useFakeTimers();
+  const { diagnostics, docker } = setup();
+  const unhealthy = { ok: false, status: 'unhealthy', message: 'Slow' };
+  docker.runtimeSuitabilityHealth.mockResolvedValue(unhealthy);
+
+  await diagnostics.read(true);
+  const [dockerOptions] = docker.dockerHealth.mock.calls[0] as [
+    { deadline: { remainingMs(): number } },
+  ];
+  const [runtimeOptions] = docker.runtimeSuitabilityHealth.mock.calls[0] as [
+    { deadline: { remainingMs(): number } },
+  ];
+  expect(dockerOptions.deadline.remainingMs()).toBeLessThanOrEqual(3_000);
+  expect(runtimeOptions.deadline.remainingMs()).toBeLessThanOrEqual(3_000);
+
+  // Full diagnostics wait for Docker without the summary deadline.
+  await diagnostics.read(false);
+  expect(docker.dockerHealth).toHaveBeenLastCalledWith(undefined);
+
+  jest.advanceTimersByTime(5_001);
+  await diagnostics.read(true);
+  expect(docker.runtimeSuitabilityHealth).toHaveBeenCalledTimes(3);
+});

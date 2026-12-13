@@ -165,6 +165,25 @@ describe(DockerOperationExecutor.name, () => {
       await firstRead;
       expect(queued()).toBe(0);
     });
+    it('times out a dispatched read that Docker never answers and frees its slot', async () => {
+      jest.useFakeTimers();
+      const { executor, queued } = setup({ reads: 1 });
+      let forwarded: AbortSignal | undefined;
+      const hung = executor.read((signal) => {
+        forwarded = signal;
+        return new Promise<never>(() => undefined);
+      }, 'Docker read');
+      const next = executor.read(async () => 'next');
+      const expectation = expect(hung).rejects.toBeInstanceOf(
+        OperationDeadlineExceededError,
+      );
+
+      await jest.advanceTimersByTimeAsync(30_000);
+      await expectation;
+      expect(forwarded?.aborted).toBe(true);
+      await expect(next).resolves.toBe('next');
+      expect(queued()).toBe(0);
+    });
   });
 
   describe('coalesceRead', () => {

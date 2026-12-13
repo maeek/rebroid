@@ -1,3 +1,4 @@
+import { OperationDeadlineExceededError } from '../../../common/operation-deadline';
 import { DockerHealthService } from './docker-health.service';
 
 const assess = (info: unknown) =>
@@ -59,5 +60,19 @@ it('reports Docker Desktop separately and retains unknown properties as null', a
       memoryLimit: null,
       securityOptions: null,
     },
+  });
+});
+
+it('reports a Docker probe that misses its deadline as busy rather than offline', async () => {
+  const health = new DockerHealthService(
+    {
+      ping: () => Promise.reject(new OperationDeadlineExceededError()),
+      errorMessage: () => 'unreachable',
+    } as never,
+    {} as never,
+  );
+  await expect(health.dockerHealth()).resolves.toMatchObject({
+    ok: false,
+    status: 'unhealthy',
   });
 });
