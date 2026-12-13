@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import {
@@ -103,6 +103,9 @@ export const EgressGatewayDetailsDialog = ({
   onClosed: () => void
 }) => {
   const [open, setOpen] = useState(true)
+  // Edit opens once this dialog has fully closed: two modal dialogs overlapping
+  // left the closed one's backdrop blocking the page.
+  const editAfterClose = useRef(false)
   const state = egressGatewayStatePresentation(gateway.state)
   const exit = exitLocationLabel(gateway.lastExitIp, gateway.lastExitCountry)
   return (
@@ -111,7 +114,9 @@ export const EgressGatewayDetailsDialog = ({
       open={open}
       onOpenChange={setOpen}
       onOpenChangeComplete={next => {
-        if (!next) onClosed()
+        if (next) return
+        onClosed()
+        if (editAfterClose.current) onEdit()
       }}
     >
       <DialogContent className='sm:max-w-2xl'>
@@ -164,8 +169,8 @@ export const EgressGatewayDetailsDialog = ({
             type='button'
             variant='outline'
             onClick={() => {
+              editAfterClose.current = true
               setOpen(false)
-              onEdit()
             }}
           >
             Edit…
