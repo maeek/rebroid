@@ -189,7 +189,7 @@ const desiredTable = (
 
 const desiredRouting = (
   policies: Iterable<FirewallPolicy>,
-  links: ReadonlySet<string>,
+  linkExists: (name: string) => boolean,
 ) => {
   const desired: DesiredRouting = {
     rules: new Map(),
@@ -219,7 +219,7 @@ const desiredRouting = (
       }),
       `rule add ${selector} priority ${EGRESS_RULE_PRIORITY_GATEWAY} lookup ${egress.table} protocol ${ROUTING_PROTOCOL}`,
     );
-    const bridgePresent = links.has(egress.egressBridge);
+    const bridgePresent = linkExists(egress.egressBridge);
     if (!bridgePresent) desired.missingBridges.add(egress.egressBridge);
     desired.tables.set(egress.table, desiredTable(egress, bridgePresent));
   }
@@ -267,6 +267,13 @@ const parseJsonArray = <T>(output: string): T[] | null => {
   );
 };
 
+/** The host's IPv4 rules and routes, read once per reconcile, and what the policies need. */
+export interface HostRouting {
+  rules: ListedRule[];
+  routes: ListedRoute[];
+  desired: DesiredRouting;
+}
+
 /**
  * Host policy routing for routed devices (iproute2). Two rules per device match its IP and its
  * per-app bridge: the main table without its default route, then the gateway's table, which holds
@@ -274,36 +281,93 @@ const parseJsonArray = <T>(output: string): T[] | null => {
  * installs with its own routing protocol ID, in fixed ranges of rule priorities and table IDs, and
  * only ever removes tagged entries there.
  *
- * Callers commit the forwarding drop rules between `removeStale` and `install`, so every partial
- * state fails closed: routes go in after the drop rules and come out before them.
+ * Callers read the host once, then commit the forwarding drop rules between `removeStale` and
+ * `install`, so every partial state fails closed: routes go in after the drop rules and come out
+ * before them.
  */
 export class EgressRouting {
   constructor(private readonly runner: FirewallCommandRunner) {}
 
-  /** Removes owned rules and routes that the policies do not need. */
-  removeStale(policies: Iterable<FirewallPolicy>) {
-    const host = this.read(policies);
-    if (!host) return;
+  /**
+   * Reads the host's rules and routes and what the policies need on this host. Returns null when
+   * no policy is routed and iproute2 can't list them: nothing of ours can be installed then.
+   */
+  read(policies: Iterable<FirewallPolicy>): HostRouting | null {
+    const routed = routedPolicies(policies);
+    const required = routed.length > 0;
+    const rules = this.list<ListedRule>(
+      ["-4", "rule", "show"],
+      "policy routing rules",
+      required,
+    );
+    const routes =
+      rules &&
+      this.list<ListedRoute>(
+        ["-4", "route", "show", "table", "all"],
+        "routing tables",
+        required,
+      );
+    if (!rules || !routes) return null;
+    // A route through an interface proves it exists (the kernel deletes routes with their
+    // interface; a Docker bridge always has its address's local route), so interfaces are listed
+    // only when a gateway's bridge has no route at all.
+    const routedThrough = new Set(
+      routes
+        .map(({ dev }) => dev)
+        .filter((dev): dev is string => typeof dev === "string"),
+    );
+    let links: Set<string> | undefined;
+    const linkExists = (name: string) => {
+      if (routedThrough.has(name)) return true;
+      links ??= new Set(
+        (
+          this.list<{ ifname?: unknown }>(
+            ["link", "show"],
+            "interfaces",
+            true,
+          ) ?? []
+        )
+          .map(({ ifname }) => ifname)
+          .filter((ifname): ifname is string => typeof ifname === "string"),
+      );
+      return links.has(name);
+    };
+    return { rules, routes, desired: desiredRouting(routed, linkExists) };
+  }
+
+  /**
+   * Removes owned rules and routes that the policies do not need. Returns the host's routing as
+   * it is afterwards, for `install`.
+   */
+  removeStale(host: HostRouting): HostRouting {
     const { desired } = host;
-    const commands = host.rules
-      .filter(
-        (rule) =>
-          isOwnedRule(rule) && !desired.rules.has(listedRuleKey(rule) ?? ""),
-      )
-      .map(deleteRuleCommand);
+    const staleRules = host.rules.filter(
+      (rule) =>
+        isOwnedRule(rule) && !desired.rules.has(listedRuleKey(rule) ?? ""),
+    );
+    const commands = staleRules.map(deleteRuleCommand);
     const flushed = new Set<number>();
+    const staleRoutes = new Set<ListedRoute>();
     for (const route of host.routes) {
       const table = ownedTable(route);
-      if (table === null || flushed.has(table)) continue;
+      if (table === null) continue;
       const wanted = desired.tables.get(table);
       if (!wanted) {
+        staleRoutes.add(route);
+        if (flushed.has(table)) continue;
         flushed.add(table);
         commands.push(`route flush table ${table} proto ${ROUTING_PROTOCOL}`);
       } else if (!wanted.routes.has(routeKey(route))) {
+        staleRoutes.add(route);
         commands.push(deleteRouteCommand(route, table));
       }
     }
     this.batch(commands);
+    return {
+      ...host,
+      rules: host.rules.filter((rule) => !staleRules.includes(rule)),
+      routes: host.routes.filter((route) => !staleRoutes.has(route)),
+    };
   }
 
   /**
@@ -311,12 +375,9 @@ export class EgressRouting {
    * strict mode: the kernel checks a reply arriving on the egress bridge with the forward route's
    * input interface, which matches the device's gateway rule.
    */
-  install(policies: Iterable<FirewallPolicy>) {
-    const routed = routedPolicies(policies);
-    if (!routed.length) return;
-    const host = this.read(routed);
-    if (!host) return;
+  install(host: HostRouting) {
     const { desired } = host;
+    if (!desired.rules.size) return;
     for (const bridge of desired.missingBridges) {
       console.warn(
         `[firewall-agent] Egress bridge ${bridge} is missing. Devices routed through it have no internet until its network is back.`,
@@ -377,43 +438,6 @@ export class EgressRouting {
     return [...tables].every(([table, routes]) =>
       sameKeys(routes, desired.tables.get(table)?.routes ?? new Set()),
     );
-  }
-
-  /**
-   * Reads the host's rules and routes and what the policies need on this host. Returns null when
-   * no policy is routed and iproute2 can't list them: nothing of ours can be installed then.
-   */
-  private read(policies: Iterable<FirewallPolicy>) {
-    const routed = routedPolicies(policies);
-    const required = routed.length > 0;
-    const rules = this.list<ListedRule>(
-      ["-4", "rule", "show"],
-      "policy routing rules",
-      required,
-    );
-    const routes =
-      rules &&
-      this.list<ListedRoute>(
-        ["-4", "route", "show", "table", "all"],
-        "routing tables",
-        required,
-      );
-    if (!rules || !routes) return null;
-    const links = required
-      ? this.list<{ ifname?: unknown }>(["link", "show"], "interfaces", true)
-      : [];
-    return {
-      rules,
-      routes,
-      desired: desiredRouting(
-        routed,
-        new Set(
-          (links ?? [])
-            .map(({ ifname }) => ifname)
-            .filter((name): name is string => typeof name === "string"),
-        ),
-      ),
-    };
   }
 
   /** Lists with `ip -j`. An optional listing that fails or can't be parsed counts as unavailable. */

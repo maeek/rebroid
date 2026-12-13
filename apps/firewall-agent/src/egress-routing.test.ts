@@ -1069,3 +1069,68 @@ test("the periodic routing check restores rules and routes that something else c
   assert.equal(restored, 3);
   assert.deepEqual(host.ownedRules(), DEVICE_1_RULES);
 });
+
+test("applying a routed policy reads the host's routing once", async (context) => {
+  const host = new FakeHost();
+  const { send } = startAgent(context, host);
+  await send("PUT", "/v1/policies/app-1", policyBody());
+
+  host.commands.length = 0;
+  await send(
+    "PUT",
+    "/v1/policies/app-2",
+    policyBody(
+      { sourceBridge: "br-device2" },
+      { containerId: "container-2", containerIp: "172.19.0.2", generation: 2 },
+    ),
+  );
+
+  // The gateway's route proves its bridge exists, so interfaces aren't listed.
+  assert.deepEqual(host.commands, [
+    "ip -j -4 rule show",
+    "ip -j -4 route show table all",
+    "iptables --wait 5 -S",
+    "iptables-restore --noflush --wait 5",
+    "ip6tables --wait 5 -S",
+    "ip6tables-restore --noflush --wait 5",
+    "ip -batch -",
+  ]);
+  assert.equal(host.ownedRules().length, 4);
+});
+
+test("the periodic routing check only lists rules and routes when nothing changed", async (context) => {
+  const host = new FakeHost();
+  const { recovery, send } = startAgent(context, host);
+  await send("PUT", "/v1/policies/app-1", policyBody());
+  const { commands } = recovery;
+  assert.ok(commands);
+
+  host.commands.length = 0;
+  assert.equal(commands.checkRouting(), "unchanged");
+  assert.deepEqual(host.commands, [
+    "ip -j -4 rule show",
+    "ip -j -4 route show table all",
+  ]);
+});
+
+test("the periodic check without routing spawns nothing and re-probes support every few minutes", (context) => {
+  const host = new FakeHost();
+  const { recovery } = startAgent(context, host);
+  const { commands } = recovery;
+  assert.ok(commands);
+  const start = Date.now();
+
+  host.commands.length = 0;
+  assert.equal(commands.checkRouting(start + 30_000), "unchanged");
+  assert.deepEqual(host.commands, []);
+
+  // A host that loses iproute2 support shows it in health after the next probe.
+  host.failWhen = (binary, args) => binary === "ip" && args[0] === "-j";
+  commands.checkRouting(start + 5 * 60_000 + 1);
+  assert.equal(commands.egressRouting.supported, false);
+
+  // An unsupported host is probed at every check, so a fix shows up quickly.
+  host.failWhen = () => false;
+  commands.checkRouting(start + 5 * 60_000 + 30_001);
+  assert.equal(commands.egressRouting.supported, true);
+});

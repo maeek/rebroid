@@ -245,7 +245,8 @@ export class IptablesAdapter implements FirewallAdapter {
     const routed = routedPolicies(policies.values());
     const routingActive = routed.length > 0 || routingInstalled;
     // Fail closed: routes that are no longer wanted go before their drop rules.
-    if (routingActive) routing.removeStale(policies.values());
+    const host = routingActive ? routing.read(policies.values()) : null;
+    const routingAfterCleanup = host && routing.removeStale(host);
 
     const listing = this.runner.run("iptables", [
       "--wait",
@@ -319,7 +320,7 @@ export class IptablesAdapter implements FirewallAdapter {
     }
     const ipv6ChainUnused = routingActive && this.commitIpv6(routed);
 
-    routing.install(policies.values());
+    if (routingAfterCleanup) routing.install(routingAfterCleanup);
 
     // Retire obsolete chains only after the new forwarding path is committed.
     // If any chain is still referenced, deletion fails and this batch is discarded.
@@ -467,8 +468,11 @@ class NftablesAdapter implements FirewallAdapter {
     const { routing } = this;
     const routed = routedPolicies(policies.values());
     // Fail closed: routes that are no longer wanted go before their drop rules.
-    if (routed.length || routingInstalled)
-      routing.removeStale(policies.values());
+    const host =
+      routed.length || routingInstalled
+        ? routing.read(policies.values())
+        : null;
+    const routingAfterCleanup = host && routing.removeStale(host);
 
     // Accepting here ends only this table's chain; the engine's own chains still run after it.
     // Podman's netavark does not isolate networks from each other, so unlike the iptables
@@ -537,7 +541,7 @@ class NftablesAdapter implements FirewallAdapter {
       input: `${exists ? `delete table inet ${NFT_TABLE}\n` : ""}${lines.join("\n")}\n`,
     });
 
-    routing.install(policies.values());
+    if (routingAfterCleanup) routing.install(routingAfterCleanup);
   }
 }
 

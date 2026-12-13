@@ -84,15 +84,19 @@ export const keepRoutingInPlace = (
   }, intervalMs);
 };
 
+/** How long a supported probe result stands before the routing check probes again. */
+const SUPPORT_RECHECK_MS = 5 * 60_000;
+
 export class FirewallPolicyCommands {
   private needsRecovery = false;
   private routingSupport: EgressRoutingSupport;
+  private supportProbedAt: number;
 
   get recoveryPending() {
     return this.needsRecovery;
   }
 
-  /** As of startup or the last routing check. */
+  /** As of startup or the last probe; an unsupported host is probed at every routing check. */
   get egressRouting() {
     return this.routingSupport;
   }
@@ -102,6 +106,7 @@ export class FirewallPolicyCommands {
     private readonly store: FirewallPolicyStore,
   ) {
     this.routingSupport = adapter.egressRoutingSupport();
+    this.supportProbedAt = Date.now();
   }
 
   static restore(
@@ -185,8 +190,14 @@ export class FirewallPolicyCommands {
    * Restores the committed policies when the host's policy routing drifted from them. Routing the
    * agent never installed is not checked.
    */
-  checkRouting() {
-    this.routingSupport = this.adapter.egressRoutingSupport();
+  checkRouting(now = Date.now()) {
+    if (
+      !this.routingSupport.supported ||
+      now - this.supportProbedAt >= SUPPORT_RECHECK_MS
+    ) {
+      this.routingSupport = this.adapter.egressRoutingSupport();
+      this.supportProbedAt = now;
+    }
     const { policies, egressRoutingInstalled } = this.currentState();
     if (!egressRoutingInstalled && !routedPolicies(policies.values()).length) {
       return "unchanged";
