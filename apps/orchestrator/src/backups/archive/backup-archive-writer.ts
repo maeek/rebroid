@@ -42,6 +42,8 @@ const METHOD = { store: 0, deflate: 8 } as const;
 const FILE_MODE = 0o100600;
 const MAX_32 = 0xffffffff;
 const MAX_16 = 0xffff;
+/** Entry data is written to the file in batches of about this size. */
+const WRITE_BATCH_BYTES = 1024 * 1024;
 
 /**
  * Streams a Zip64 archive to `<path>.partial` and renames it to `path` on
@@ -162,20 +164,28 @@ export class BackupArchiveWriter {
     let crc = 0;
     let size = 0;
     let compressedSize = 0;
-    const measure = new Transform({
-      transform(chunk: Buffer, _encoding, callback) {
-        hash.update(chunk);
-        crc = crc32(chunk, crc);
-        size += chunk.length;
-        callback(null, chunk);
-      },
-    });
-    const sink = async (data: AsyncIterable<Buffer>) => {
-      for await (const chunk of data) {
-        await this.write(chunk);
-        compressedSize += chunk.length;
+    const update = (chunk: Uint8Array) => {
+      hash.update(chunk);
+      crc = crc32(chunk, crc);
+      size += chunk.length;
+    };
+    // Small chunks (zlib's, Docker's) are written together in one call.
+    const sink = async (data: AsyncIterable<Uint8Array>) => {
+      let batch: Uint8Array[] = [];
+      let batchBytes = 0;
+      const flush = async () => {
+        await this.writeAll(batch, batchBytes);
+        compressedSize += batchBytes;
+        batch = [];
+        batchBytes = 0;
         options.onProgress?.(this.offset);
+      };
+      for await (const chunk of data) {
+        batch.push(chunk);
+        batchBytes += chunk.length;
+        if (batchBytes >= WRITE_BATCH_BYTES) await flush();
       }
+      if (batchBytes) await flush();
     };
     const input =
       source instanceof Uint8Array ? Readable.from([source]) : source;
@@ -183,8 +193,31 @@ export class BackupArchiveWriter {
       ? AbortSignal.any([this.controller.signal, options.signal])
       : this.controller.signal;
     if (method === METHOD.deflate)
-      await pipeline(input, measure, createDeflateRaw(), sink, { signal });
-    else await pipeline(input, measure, sink, { signal });
+      await pipeline(
+        input,
+        new Transform({
+          transform(chunk: Buffer, _encoding, callback) {
+            update(chunk);
+            callback(null, chunk);
+          },
+        }),
+        createDeflateRaw(),
+        sink,
+        { signal },
+      );
+    // Stored data is hashed as the sink takes it, without another stream hop.
+    else
+      await pipeline(
+        input,
+        async function* (data: AsyncIterable<Uint8Array>) {
+          for await (const chunk of data) {
+            update(chunk);
+            yield chunk;
+          }
+        },
+        sink,
+        { signal },
+      );
 
     await this.write(dataDescriptor(crc, compressedSize, size));
     this.records.push({
@@ -205,6 +238,18 @@ export class BackupArchiveWriter {
     };
     this.written.push(entry);
     return entry;
+  }
+
+  /** Writes `buffers` (`bytes` in total) at the current offset in as few calls as possible. */
+  private async writeAll(buffers: Uint8Array[], bytes: number) {
+    let pending = buffers;
+    let left = bytes;
+    while (left > 0) {
+      const { bytesWritten } = await this.file.writev(pending, this.offset);
+      this.offset += bytesWritten;
+      left -= bytesWritten;
+      if (left > 0) pending = remainingAfter(pending, bytesWritten);
+    }
   }
 
   private async write(buffer: Buffer) {
@@ -238,6 +283,14 @@ export class BackupArchiveWriter {
     };
     throw new Error(messages[this.state]);
   }
+}
+
+/** The buffers left after a partial write of `written` bytes. */
+function remainingAfter(buffers: Uint8Array[], written: number) {
+  let skip = written;
+  let index = 0;
+  while (skip >= buffers[index]!.length) skip -= buffers[index++]!.length;
+  return [buffers[index]!.subarray(skip), ...buffers.slice(index + 1)];
 }
 
 function localHeader(name: Buffer, method: number, time: number, date: number) {

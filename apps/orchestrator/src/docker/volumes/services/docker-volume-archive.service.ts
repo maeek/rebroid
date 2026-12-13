@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type Dockerode from 'dockerode';
 import { randomUUID } from 'node:crypto';
-import { type Duplex, type Readable, Transform } from 'node:stream';
+import type { Duplex, Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
@@ -15,9 +15,11 @@ import {
   VolumeArchiveHelperUnavailableError,
 } from '../../contracts/docker-volume-archive.port';
 import {
+  VOLUME_ARCHIVE_HELPER_CPUS,
   volumeArchiveCommand,
   type VolumeArchiveCommand,
 } from '../utils/volume-archive-commands';
+import { DockerStreamDemuxer } from '../utils/docker-attach-stream';
 import { DockerHelperImageService } from './docker-helper-image.service';
 
 const helperComponent = 'volume-archive-helper';
@@ -510,7 +512,7 @@ const helperOptions = ({
     CapAdd: request.capabilities,
     SecurityOpt: ['no-new-privileges:true'],
     Memory: 512 * 1024 ** 2,
-    NanoCpus: 2_000_000_000,
+    NanoCpus: VOLUME_ARCHIVE_HELPER_CPUS * 1_000_000_000,
     PidsLimit: 32,
     Mounts: request.mounts.map(({ volumeName, target, readOnly }) => ({
       Type: 'volume',
@@ -616,50 +618,5 @@ class StderrTail {
 
   text() {
     return this.tail.toString('utf8').trim();
-  }
-}
-
-/**
- * Splits Docker's multiplexed attach stream (8-byte header: stream type, three
- * zero bytes, big-endian length) into stdout, which it emits with
- * backpressure, and stderr, which it hands to `onStderr`.
- */
-class DockerStreamDemuxer extends Transform {
-  private pending: Buffer = Buffer.alloc(0);
-
-  constructor(private readonly onStderr: (chunk: Buffer) => void) {
-    super();
-  }
-
-  override _transform(
-    chunk: Buffer,
-    _encoding: BufferEncoding,
-    callback: (error?: Error | null) => void,
-  ) {
-    let buffer =
-      this.pending.length > 0 ? Buffer.concat([this.pending, chunk]) : chunk;
-    while (buffer.length >= 8) {
-      const type = buffer.readUInt8(0);
-      const length = buffer.readUInt32BE(4);
-      if (type > 2) {
-        callback(new Error('Unexpected Docker attach stream frame.'));
-        return;
-      }
-      if (buffer.length < 8 + length) break;
-      const payload = buffer.subarray(8, 8 + length);
-      buffer = buffer.subarray(8 + length);
-      if (type === 1) this.push(payload);
-      else if (type === 2) this.onStderr(payload);
-    }
-    this.pending = buffer;
-    callback();
-  }
-
-  override _flush(callback: (error?: Error | null) => void) {
-    callback(
-      this.pending.length > 0
-        ? new Error('Docker attach stream ended inside a frame.')
-        : null,
-    );
   }
 }

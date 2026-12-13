@@ -277,13 +277,41 @@ describe('backup archive', () => {
   it('reports progress as entry data is written', async () => {
     const writer = await BackupArchiveWriter.create(archivePath());
     const progress: number[] = [];
-    await writer.addEntry('volumes/0.tar.zst', chunks('aaaa', 'bbbb'), {
+    const MiB = 1024 * 1024;
+    const data = Readable.from([
+      Buffer.alloc(2 * MiB, 1),
+      Buffer.alloc(MiB, 2),
+    ]);
+    await writer.addEntry('volumes/0.tar.zst', data, {
       compression: 'store',
       onProgress: (bytesWritten) => progress.push(bytesWritten),
     });
     await writer.abort();
     expect(progress.length).toBeGreaterThanOrEqual(2);
     expect(progress).toEqual([...progress].sort((a, b) => a - b));
+    expect(progress.at(-1)).toBeGreaterThan(3 * MiB);
+  });
+
+  it('writes an entry made of many small chunks intact', async () => {
+    const parts = Array.from({ length: 5_000 }, (_, index) =>
+      String(index % 10).repeat((index % 7) + 1),
+    );
+    const writer = await BackupArchiveWriter.create(archivePath());
+    const entry = await writer.addEntry('volumes/0.tar.zst', chunks(...parts), {
+      compression: 'store',
+    });
+    await writer.finish();
+
+    const reader = await BackupArchiveReader.open(archivePath());
+    try {
+      const content = await readAll(
+        await reader.openEntry('volumes/0.tar.zst'),
+      );
+      expect(content.toString()).toBe(parts.join(''));
+      expect(entry.sizeBytes).toBe(content.length);
+    } finally {
+      reader.close();
+    }
   });
 
   describe('verification against the manifest', () => {
