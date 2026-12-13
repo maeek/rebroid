@@ -74,6 +74,10 @@ export class BackupJob {
   @Column({ type: 'text', default: '[]' })
   skippedDevicesJson!: string;
 
+  /** Stopped devices the job could not start again, for example because the owner is at the open-device limit. */
+  @Column({ type: 'text', default: '[]' })
+  notRestartedDevicesJson!: string;
+
   @CreateDateColumn({ type: 'datetime' })
   createdAt!: Date;
 

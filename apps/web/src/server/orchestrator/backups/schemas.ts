@@ -12,6 +12,8 @@ import {
 } from '@/shared/contracts/backups'
 import { contractObject } from '../response-schema'
 
+const deviceNotRestartedSchema = z.object({ deviceId: z.string(), name: z.string(), message: z.string() })
+
 export const backupJobSchema = contractObject<BackupJob>()({
   id: z.string(),
   status: z.enum(['queued', 'running', 'completed', 'failed', 'cancelled']),
@@ -33,6 +35,7 @@ export const backupJobSchema = contractObject<BackupJob>()({
   options: backupOptionsSchema,
   skippedDevices: z.array(backupSkippedDeviceSchema),
   stoppedDeviceIds: z.array(z.string()),
+  devicesNotRestarted: z.array(deviceNotRestartedSchema),
   createdAt: z.string(),
   startedAt: z.string().nullable(),
   completedAt: z.string().nullable(),
@@ -113,7 +116,8 @@ export const restorePreflightSchema = contractObject<RestorePreflight>()({
 const restoreBlockerSchema = z.object({
   deviceId: z.string().nullable(),
   name: z.string().nullable(),
-  message: z.string()
+  message: z.string(),
+  devicesNotRestarted: z.array(deviceNotRestartedSchema).optional()
 })
 
 export const restoreStatusSchema = contractObject<RestoreStatus>()({

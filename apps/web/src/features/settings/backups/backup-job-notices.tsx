@@ -48,15 +48,31 @@ export const ActiveBackupNotice = ({
   </Notice>
 )
 
+const deviceMessageList = (devices: ReadonlyArray<{ key: string; name: string; message: string }>) => (
+  <ul className='mt-1 grid gap-0.5 text-foreground-muted'>
+    {devices.map(device => (
+      <li key={device.key}>
+        <span className='font-medium text-foreground'>{device.name}</span>: {device.message}
+      </li>
+    ))}
+  </ul>
+)
+
 const skippedList = (job: BackupJob) =>
-  job.skippedDevices.length ? (
-    <ul className='mt-1 grid gap-0.5 text-foreground-muted'>
-      {job.skippedDevices.map(device => (
-        <li key={device.applicationId}>
-          <span className='font-medium text-foreground'>{device.name}</span>: {device.message}
-        </li>
-      ))}
-    </ul>
+  job.skippedDevices.length
+    ? deviceMessageList(job.skippedDevices.map(device => ({ ...device, key: device.applicationId })))
+    : null
+
+const notRestartedCount = (count: number) =>
+  count === 1 ? '1 device was not started again' : `${count} devices were not started again`
+
+/** Devices the job stopped and could not start again, for example because their owner is at the open-device limit. */
+const notRestartedSection = (job: BackupJob, lead: boolean) =>
+  job.devicesNotRestarted.length ? (
+    <>
+      {lead ? <p className='mt-1'>{notRestartedCount(job.devicesNotRestarted.length)}:</p> : null}
+      {deviceMessageList(job.devicesNotRestarted.map(device => ({ ...device, key: device.deviceId })))}
+    </>
   ) : null
 
 /** The result of the newest backup job once it has finished. */
@@ -77,7 +93,9 @@ export const BackupOutcomeNotice = ({ job, onDismiss }: { job: BackupJob; onDism
         title='Backup failed'
         description={`${job.error ?? 'The backup could not be written.'} No partial file was kept.`}
         actions={dismiss}
-      />
+      >
+        {notRestartedSection(job, true)}
+      </Notice>
     )
   if (job.status === 'cancelled')
     return (
@@ -86,7 +104,9 @@ export const BackupOutcomeNotice = ({ job, onDismiss }: { job: BackupJob; onDism
         title='Backup cancelled'
         description='No partial file was kept.'
         actions={dismiss}
-      />
+      >
+        {notRestartedSection(job, true)}
+      </Notice>
     )
   if (job.skippedDevices.length)
     return (
@@ -97,6 +117,18 @@ export const BackupOutcomeNotice = ({ job, onDismiss }: { job: BackupJob; onDism
         actions={dismiss}
       >
         {skippedList(job)}
+        {notRestartedSection(job, true)}
+      </Notice>
+    )
+  if (job.devicesNotRestarted.length)
+    return (
+      <Notice
+        tone='warning'
+        title={`Backup created; ${notRestartedCount(job.devicesNotRestarted.length)}`}
+        description={job.fileName ? `${job.fileName} is ready to download.` : undefined}
+        actions={dismiss}
+      >
+        {notRestartedSection(job, false)}
       </Notice>
     )
   return (

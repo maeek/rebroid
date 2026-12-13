@@ -28,6 +28,11 @@ const createService = () => {
       states.length > 1 ? states.shift()! : states[0],
     ),
   };
+  const limits = {
+    openDeviceLimit: jest.fn(
+      async (): Promise<number | undefined> => undefined,
+    ),
+  };
   const reservation = {
     id: 'job-1',
     applicationId: 'app-1',
@@ -65,9 +70,10 @@ const createService = () => {
     lifecycle as never,
     queries as never,
     transitions as never,
+    limits,
     { pollIntervalMs: 1, stopTimeoutMs: 1_000 },
   );
-  return { service, states, lifecycle, transitions, reservation };
+  return { service, states, lifecycle, transitions, reservation, limits };
 };
 
 describe('AndroidAppsBackupService', () => {
@@ -165,9 +171,56 @@ describe('AndroidAppsBackupService', () => {
     expect(transitions.discardJob).not.toHaveBeenCalled();
   });
 
-  it('starts through the lifecycle service', async () => {
-    const { service, lifecycle } = createService();
+  it("starts through the lifecycle service within the owner's open-device limit", async () => {
+    const { service, states, lifecycle, limits } = createService();
+    states.push({
+      ...stored(
+        AndroidApplicationStatus.Stopped,
+        AndroidApplicationLifecycleStage.Stopped,
+      ),
+      ownerUserId: 'user-1',
+    } as never);
+    limits.openDeviceLimit.mockResolvedValue(2);
+
     await service.start('app-1');
-    expect(lifecycle.start).toHaveBeenCalledWith('app-1');
+
+    expect(limits.openDeviceLimit).toHaveBeenCalledWith('user-1');
+    expect(lifecycle.start).toHaveBeenCalledWith('app-1', {}, 2);
+  });
+
+  it('does not start the device when its owner is at the open-device limit', async () => {
+    const { service, states, lifecycle } = createService();
+    states.push({
+      ...stored(
+        AndroidApplicationStatus.Stopped,
+        AndroidApplicationLifecycleStage.Stopped,
+      ),
+      ownerUserId: 'user-1',
+    } as never);
+    lifecycle.start.mockRejectedValueOnce(
+      new ConflictException({
+        code: 'open_app_quota_exceeded',
+        message: 'Open device limit reached (2/2).',
+      }),
+    );
+
+    await expect(service.start('app-1')).rejects.toThrow(
+      'Open device limit reached (2/2).',
+    );
+  });
+
+  it('does not start the device when the limit cannot be checked', async () => {
+    const { service, states, lifecycle, limits } = createService();
+    states.push({
+      ...stored(
+        AndroidApplicationStatus.Stopped,
+        AndroidApplicationLifecycleStage.Stopped,
+      ),
+      ownerUserId: 'user-1',
+    } as never);
+    limits.openDeviceLimit.mockRejectedValue(new Error('web is down'));
+
+    await expect(service.start('app-1')).rejects.toThrow('web is down');
+    expect(lifecycle.start).not.toHaveBeenCalled();
   });
 });

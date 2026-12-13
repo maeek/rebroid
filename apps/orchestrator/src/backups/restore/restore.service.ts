@@ -46,11 +46,19 @@ export interface RestoreServiceRequest {
   requestedBy: RestoreRequester | null;
 }
 
+/** A device the restore stopped and could not start again when it was abandoned. */
+interface RestoreDeviceNotRestarted {
+  deviceId: string;
+  name: string;
+  message: string;
+}
+
 /** What stopped the last restore before it could restart Rebroid. */
 export interface RestoreBlocker {
   deviceId: string | null;
   name: string | null;
   message: string;
+  devicesNotRestarted?: RestoreDeviceNotRestarted[];
 }
 
 export interface RestoreStatus {
@@ -231,7 +239,7 @@ export class RestoreService implements OnModuleDestroy {
     request: RestoreServiceRequest,
     pid: number,
   ) {
-    const stopped: string[] = [];
+    const stopped: Array<{ id: string; name: string }> = [];
     try {
       try {
         await this.admission.close({ timeoutMs: this.timing.drainTimeoutMs });
@@ -245,7 +253,7 @@ export class RestoreService implements OnModuleDestroy {
       for (const device of devicesToStop(await this.devices.listDevices())) {
         try {
           await this.devices.stopAndWait(device.id, this.shutdown.signal);
-          stopped.push(device.id);
+          stopped.push({ id: device.id, name: device.name });
         } catch (error) {
           return await this.abandon(claimed, stopped, {
             deviceId: device.id,
@@ -287,7 +295,7 @@ export class RestoreService implements OnModuleDestroy {
 
   private async abandon(
     claimed: ClaimedRestorePreflight,
-    stopped: readonly string[],
+    stopped: ReadonlyArray<{ id: string; name: string }>,
     blockedBy: RestoreBlocker,
   ) {
     this.admission.reopen();
@@ -298,15 +306,29 @@ export class RestoreService implements OnModuleDestroy {
           `Could not remove restore staging ${claimed.id}: ${getErrorMessage(error)}`,
         ),
       );
-    for (const id of stopped)
-      await this.devices
-        .start(id)
-        .catch((error: unknown) =>
-          this.logger.warn(
-            `Could not start ${id} again after an abandoned restore: ${getErrorMessage(error)}`,
-          ),
+    // Each device starts within its owner's open-device limit; one at the limit stays stopped.
+    const devicesNotRestarted: RestoreDeviceNotRestarted[] = [];
+    for (const { id, name } of stopped) {
+      try {
+        await this.devices.start(id);
+      } catch (error) {
+        this.logger.warn(
+          `Could not start ${id} again after an abandoned restore: ${getErrorMessage(error)}`,
         );
-    this.blockedBy = blockedBy;
+        devicesNotRestarted.push({
+          deviceId: id,
+          name,
+          // Only refusals meant for people; raw runtime failures stay in the log.
+          message:
+            error instanceof HttpException
+              ? getErrorMessage(error)
+              : 'The device could not be started. Check the orchestrator log for details.',
+        });
+      }
+    }
+    this.blockedBy = devicesNotRestarted.length
+      ? { ...blockedBy, devicesNotRestarted }
+      : blockedBy;
     this.state = 'idle';
   }
 }

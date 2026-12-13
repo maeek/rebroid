@@ -13,6 +13,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
 import { mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
@@ -51,6 +52,13 @@ import { BackupEstimateService } from './backup-estimate.service';
 import { BackupJobError } from './backup-job-error';
 import { receiveWebSnapshot, type WebSnapshot } from './web-snapshot-receiver';
 
+/** A device the job stopped but could not start again. */
+export interface BackupNotRestartedDevice {
+  deviceId: string;
+  name: string;
+  message: string;
+}
+
 export interface BackupJobView {
   id: string;
   status: BackupJob['status'];
@@ -62,6 +70,7 @@ export interface BackupJobView {
   options: BackupOptions;
   skippedDevices: BackupSkippedDevice[];
   stoppedDeviceIds: string[];
+  devicesNotRestarted: BackupNotRestartedDevice[];
   createdAt: string;
   startedAt: string | null;
   completedAt: string | null;
@@ -113,6 +122,27 @@ const parseSkippedDevices = (json: string): BackupSkippedDevice[] => {
   }
 };
 
+const notRestartedDeviceSchema = z.object({
+  deviceId: z.string(),
+  name: z.string(),
+  message: z.string(),
+});
+
+/** Stored devices that were not started again; anything malformed is left out. */
+const parseNotRestartedDevices = (json: string): BackupNotRestartedDevice[] => {
+  try {
+    const value: unknown = JSON.parse(json);
+    return Array.isArray(value)
+      ? value.flatMap((item) => {
+          const device = notRestartedDeviceSchema.safeParse(item);
+          return device.success ? [device.data] : [];
+        })
+      : [];
+  } catch {
+    return [];
+  }
+};
+
 const parseIds = (json: string) => {
   try {
     const value: unknown = JSON.parse(json);
@@ -135,6 +165,7 @@ const present = (job: BackupJob): BackupJobView => ({
   options: parseBackupOptions(JSON.parse(job.optionsJson)),
   skippedDevices: parseSkippedDevices(job.skippedDevicesJson),
   stoppedDeviceIds: parseIds(job.stoppedDeviceIdsJson),
+  devicesNotRestarted: parseNotRestartedDevices(job.notRestartedDevicesJson),
   createdAt: job.createdAt.toISOString(),
   startedAt: job.startedAt?.toISOString() ?? null,
   completedAt: job.completedAt?.toISOString() ?? null,
@@ -159,7 +190,7 @@ export class BackupJobService
     { controller: AbortController; done: Promise<void> }
   >();
   private readonly timing: BackupJobTiming;
-  private devicesToRestart: string[] = [];
+  private interruptedJobs: Array<{ id: string; deviceIds: string[] }> = [];
   private readonly startListeners: Array<() => unknown> = [];
 
   constructor(
@@ -183,9 +214,10 @@ export class BackupJobService
     const interrupted = await this.jobs.failActive(
       'The backup was interrupted by an orchestrator restart.',
     );
-    this.devicesToRestart = interrupted.flatMap((job) =>
-      parseIds(job.stoppedDeviceIdsJson),
-    );
+    this.interruptedJobs = interrupted.map((job) => ({
+      id: job.id,
+      deviceIds: parseIds(job.stoppedDeviceIdsJson),
+    }));
     await this.files.prepareDirectory();
     await rm(join(this.files.directory, STAGING_DIRECTORY), {
       recursive: true,
@@ -194,9 +226,15 @@ export class BackupJobService
   }
 
   async onApplicationBootstrap() {
-    const ids = this.devicesToRestart;
-    this.devicesToRestart = [];
-    await this.startDevices(ids);
+    const jobs = this.interruptedJobs;
+    this.interruptedJobs = [];
+    for (const job of jobs) {
+      const notRestarted = await this.startDevices(job.deviceIds);
+      if (notRestarted.length)
+        await this.jobs.update(job.id, {
+          notRestartedDevicesJson: JSON.stringify(notRestarted),
+        });
+    }
   }
 
   async onModuleDestroy() {
@@ -469,12 +507,31 @@ export class BackupJobService
     );
     if (stopped.length) {
       await this.jobs.update(id, { phase: 'starting_devices' });
-      await this.startDevices(stopped);
+      const notRestarted = await this.startDevices(stopped);
+      if (notRestarted.length)
+        outcome = {
+          ...outcome,
+          notRestartedDevicesJson: JSON.stringify(notRestarted),
+        };
     }
     await this.finish(id, 'running', outcome);
   }
 
-  private async startDevices(ids: readonly string[]) {
+  /**
+   * Starts the devices a job stopped, each within its owner's open-device
+   * limit, and returns those it could not start.
+   */
+  private async startDevices(
+    ids: readonly string[],
+  ): Promise<BackupNotRestartedDevice[]> {
+    if (!ids.length) return [];
+    const names = new Map(
+      (await this.devices.listDevices().catch(() => [])).map((device) => [
+        device.id,
+        device.name,
+      ]),
+    );
+    const notRestarted: BackupNotRestartedDevice[] = [];
     for (const deviceId of new Set(ids)) {
       try {
         await this.devices.start(deviceId);
@@ -482,8 +539,18 @@ export class BackupJobService
         this.logger.warn(
           `Could not start ${deviceId} again after a backup: ${getErrorMessage(error)}`,
         );
+        notRestarted.push({
+          deviceId,
+          name: names.get(deviceId) ?? deviceId,
+          // Only refusals meant for people; raw runtime failures stay in the log.
+          message:
+            error instanceof HttpException
+              ? getErrorMessage(error)
+              : 'The device could not be started. Check the orchestrator log for details.',
+        });
       }
     }
+    return notRestarted;
   }
 
   private async snapshotBytes(snapshot: WebSnapshot) {

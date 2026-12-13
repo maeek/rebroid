@@ -314,6 +314,17 @@ export class RestoreRequestedDto {
   state!: 'quiescing';
 }
 
+class RestoreDeviceNotRestartedDto {
+  @ApiProperty()
+  deviceId!: string;
+
+  @ApiProperty()
+  name!: string;
+
+  @ApiProperty({ description: 'Why the device was not started again.' })
+  message!: string;
+}
+
 class RestoreBlockerDto {
   @ApiProperty({ type: String, nullable: true })
   deviceId!: string | null;
@@ -323,6 +334,13 @@ class RestoreBlockerDto {
 
   @ApiProperty()
   message!: string;
+
+  @ApiPropertyOptional({
+    type: [RestoreDeviceNotRestartedDto],
+    description:
+      'Devices the restore stopped but could not start again, for example because their owner is at the open-device limit.',
+  })
+  devicesNotRestarted?: RestoreDeviceNotRestartedDto[];
 }
 
 export class RestoreStatusDto {

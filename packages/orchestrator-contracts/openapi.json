@@ -19192,6 +19192,26 @@
           "requestedBy"
         ]
       },
+      "BackupNotRestartedDeviceDto": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "description": "Why the device was not started again."
+          }
+        },
+        "required": [
+          "deviceId",
+          "name",
+          "message"
+        ]
+      },
       "BackupJobDto": {
         "type": "object",
         "properties": {
@@ -19255,6 +19275,13 @@
               "type": "string"
             }
           },
+          "devicesNotRestarted": {
+            "description": "Devices the job stopped but could not start again, for example because their owner is at the open-device limit.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackupNotRestartedDeviceDto"
+            }
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -19284,6 +19311,7 @@
           "options",
           "skippedDevices",
           "stoppedDeviceIds",
+          "devicesNotRestarted",
           "createdAt",
           "startedAt",
           "completedAt",
@@ -19739,6 +19767,26 @@
           "state"
         ]
       },
+      "RestoreDeviceNotRestartedDto": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "description": "Why the device was not started again."
+          }
+        },
+        "required": [
+          "deviceId",
+          "name",
+          "message"
+        ]
+      },
       "RestoreBlockerDto": {
         "type": "object",
         "properties": {
@@ -19752,6 +19800,13 @@
           },
           "message": {
             "type": "string"
+          },
+          "devicesNotRestarted": {
+            "description": "Devices the restore stopped but could not start again, for example because their owner is at the open-device limit.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreDeviceNotRestartedDto"
+            }
           }
         },
         "required": [

@@ -22,6 +22,10 @@ import { AndroidAppsRemovalCleanupService } from './services/android-apps-remova
 import { AndroidAppsRemovalService } from './services/android-apps-removal.service';
 import { AndroidAppsRuntimePreparationService } from './services/android-apps-runtime-preparation.service';
 import { AndroidAppsStartLifecycleService } from './services/android-apps-start-lifecycle.service';
+import {
+  OWNER_OPEN_DEVICE_LIMIT,
+  OwnerOpenDeviceLimitService,
+} from './services/owner-open-device-limit.service';
 import { AndroidRuntimeImageResolverService } from './services/android-runtime-image-resolver.service';
 
 @Module({
@@ -52,6 +56,11 @@ import { AndroidRuntimeImageResolverService } from './services/android-runtime-i
     AndroidAppsRuntimePreparationService,
     AndroidAppsStartLifecycleService,
     AndroidRuntimeImageResolverService,
+    OwnerOpenDeviceLimitService,
+    {
+      provide: OWNER_OPEN_DEVICE_LIMIT,
+      useExisting: OwnerOpenDeviceLimitService,
+    },
   ],
   exports: [AndroidAppsLifecycleService, AndroidAppsBackupService],
 })

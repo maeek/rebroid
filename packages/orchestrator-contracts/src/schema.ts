@@ -5405,6 +5405,12 @@ export interface components {
             passphrase: string;
             requestedBy: components["schemas"]["BackupRequesterDto"];
         };
+        BackupNotRestartedDeviceDto: {
+            deviceId: string;
+            name: string;
+            /** @description Why the device was not started again. */
+            message: string;
+        };
         BackupJobDto: {
             /** Format: uuid */
             id: string;
@@ -5421,6 +5427,8 @@ export interface components {
             options: components["schemas"]["BackupOptionsResponseDto"];
             skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
             stoppedDeviceIds: string[];
+            /** @description Devices the job stopped but could not start again, for example because their owner is at the open-device limit. */
+            devicesNotRestarted: components["schemas"]["BackupNotRestartedDeviceDto"][];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -5559,10 +5567,18 @@ export interface components {
             /** @enum {string} */
             state: "quiescing";
         };
+        RestoreDeviceNotRestartedDto: {
+            deviceId: string;
+            name: string;
+            /** @description Why the device was not started again. */
+            message: string;
+        };
         RestoreBlockerDto: {
             deviceId: string | null;
             name: string | null;
             message: string;
+            /** @description Devices the restore stopped but could not start again, for example because their owner is at the open-device limit. */
+            devicesNotRestarted?: components["schemas"]["RestoreDeviceNotRestartedDto"][];
         };
         RestoreStatusDto: {
             /** @enum {string} */

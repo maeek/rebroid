@@ -18,6 +18,7 @@ export class AddBackupJobs1800000010000 implements MigrationInterface {
       error text,
       stoppedDeviceIdsJson text NOT NULL DEFAULT '[]',
       skippedDevicesJson text NOT NULL DEFAULT '[]',
+      notRestartedDevicesJson text NOT NULL DEFAULT '[]',
       createdAt datetime NOT NULL DEFAULT (datetime('now')),
       startedAt datetime,
       completedAt datetime,

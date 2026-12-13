@@ -48,6 +48,7 @@ const job: BackupJob = {
   options,
   skippedDevices: [],
   stoppedDeviceIds: [],
+  devicesNotRestarted: [],
   createdAt: '2026-12-13T10:00:00.000Z',
   startedAt: null,
   completedAt: null,

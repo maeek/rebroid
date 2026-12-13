@@ -127,6 +127,7 @@ describe('orchestrator migrations', () => {
           error: null,
           stoppedDeviceIdsJson: '[]',
           skippedDevicesJson: '[]',
+          notRestartedDevicesJson: '[]',
           startedAt: null,
           completedAt: null,
           createdAt: expect.any(String),

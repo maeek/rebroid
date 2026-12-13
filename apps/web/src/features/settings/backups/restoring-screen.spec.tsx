@@ -54,4 +54,26 @@ describe('RestoringScreen', () => {
     expect(onBlockedClose).toHaveBeenCalled()
     expect(onBack).not.toHaveBeenCalled()
   })
+
+  it('names the stopped devices an abandoned restore could not start again', async () => {
+    renderScreen(
+      observing({
+        kind: 'status',
+        status: {
+          state: 'idle',
+          blockedBy: {
+            deviceId: 'pixel',
+            name: 'Pixel',
+            message: 'It did not stop.',
+            devicesNotRestarted: [{ deviceId: 'signal', name: 'Signal', message: 'Open device limit reached (1/1).' }]
+          }
+        }
+      })
+    )
+
+    expect(await screen.findByText('Restore stopped')).toBeInTheDocument()
+    expect(screen.getByText(/Some stopped devices could not be started again/)).toBeInTheDocument()
+    expect(screen.getByText('Signal')).toBeInTheDocument()
+    expect(screen.getByText(/Open device limit reached \(1\/1\)\./)).toBeInTheDocument()
+  })
 })

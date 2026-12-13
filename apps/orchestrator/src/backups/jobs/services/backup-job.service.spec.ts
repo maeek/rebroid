@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -44,6 +45,7 @@ class FakeDevices implements AndroidAppsBackupPort {
   readonly reserved: string[] = [];
   readonly reservations = new Set<string>();
   stopFailures = new Set<string>();
+  readonly startFailures = new Map<string, string>();
   constructor(readonly devices: BackupDevice[]) {}
   async listDevices() {
     return this.devices.map((device) => ({ ...device }));
@@ -69,6 +71,8 @@ class FakeDevices implements AndroidAppsBackupPort {
     }
   }
   async start(id: string) {
+    const failure = this.startFailures.get(id);
+    if (failure) throw new ConflictException({ message: failure });
     this.started.push(id);
   }
 }
@@ -406,6 +410,35 @@ describe('BackupJobService', () => {
     expect(devices.reservations.size).toBe(0);
   });
 
+  it('records the stopped devices it could not start again, such as an owner at the open-device limit', async () => {
+    const { service, createAndUpload, devices } = await setup([
+      device('app-1', AndroidApplicationStatus.Running, ['vol-1']),
+      device('app-2', AndroidApplicationStatus.Running, ['vol-2']),
+    ]);
+    devices.startFailures.set(
+      'app-1',
+      'Open device limit reached (1/1). Disconnect or stop a device before opening another.',
+    );
+    const job = await createAndUpload({
+      includeDeviceData: true,
+      runningDevices: 'stop',
+    });
+    const done = await settled(service, job.id);
+
+    expect(done).toMatchObject({
+      status: 'completed',
+      devicesNotRestarted: [
+        {
+          deviceId: 'app-1',
+          name: 'Device app-1',
+          message:
+            'Open device limit reached (1/1). Disconnect or stop a device before opening another.',
+        },
+      ],
+    });
+    expect(devices.started).toEqual(['app-2']);
+  });
+
   it('skips running devices, and devices that fail to stop, with the reason', async () => {
     const { service, createAndUpload, devices, exported } = await setup([
       device('app-1', AndroidApplicationStatus.Running, ['vol-1']),
@@ -686,5 +719,38 @@ describe('BackupJobService', () => {
     });
     expect(await filesIn(backups)).toEqual([]);
     expect(devices.started).toEqual(['app-1', 'app-2']);
+  });
+
+  it('records the devices of an interrupted job it could not start again', async () => {
+    const { service, devices } = await setup([
+      device('app-1', AndroidApplicationStatus.Stopped, ['vol-1']),
+    ]);
+    devices.startFailures.set('app-1', 'Open device limit reached (1/1).');
+    const repository = dataSource.getRepository(BackupJob);
+    await repository.save(
+      repository.create({
+        id: 'interrupted',
+        ownerUserId: 'admin',
+        ownerLabel: 'Admin',
+        optionsJson: '{}',
+        status: 'running',
+        phase: 'volumes',
+        stoppedDeviceIdsJson: '["app-1"]',
+      }),
+    );
+
+    await service.onModuleInit();
+    await service.onApplicationBootstrap();
+
+    await expect(service.get('interrupted')).resolves.toMatchObject({
+      status: 'failed',
+      devicesNotRestarted: [
+        {
+          deviceId: 'app-1',
+          name: 'Device app-1',
+          message: 'Open device limit reached (1/1).',
+        },
+      ],
+    });
   });
 });

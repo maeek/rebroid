@@ -4,6 +4,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
 import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
 import {
+  OWNER_OPEN_DEVICE_LIMIT,
+  type OwnerOpenDeviceLimitPort,
+} from './owner-open-device-limit.service';
+import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
@@ -37,6 +41,8 @@ export class AndroidAppsBackupService implements AndroidAppsBackupPort {
     private readonly lifecycle: AndroidAppsLifecycleService,
     private readonly queries: AndroidAppsQueryService,
     private readonly transitions: AndroidAppsLifecycleTransitionService,
+    @Inject(OWNER_OPEN_DEVICE_LIMIT)
+    private readonly limits: OwnerOpenDeviceLimitPort,
     @Optional()
     @Inject(ANDROID_APPS_BACKUP_TIMING)
     timing?: BackupTiming,
@@ -100,7 +106,10 @@ export class AndroidAppsBackupService implements AndroidAppsBackupPort {
     }
   }
 
+  /** Starts the device again within its owner's open-device limit, as workflow startup does. */
   async start(id: string) {
-    await this.lifecycle.start(id);
+    const { ownerUserId } = await this.queries.getStored(id);
+    const maxOpenApps = await this.limits.openDeviceLimit(ownerUserId);
+    await this.lifecycle.start(id, {}, maxOpenApps);
   }
 }

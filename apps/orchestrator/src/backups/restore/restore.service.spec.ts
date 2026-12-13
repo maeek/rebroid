@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { ConflictException, Logger } from '@nestjs/common';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -82,6 +82,7 @@ class FakeDevices {
   readonly stopped: string[] = [];
   readonly started: string[] = [];
   stopFailures = new Set<string>();
+  readonly startFailures = new Map<string, string>();
   constructor(readonly devices: BackupDevice[]) {}
   async listDevices() {
     return this.devices.map((entry) => ({ ...entry }));
@@ -96,6 +97,8 @@ class FakeDevices {
     entry.lifecycleStage = AndroidApplicationLifecycleStage.Stopped;
   }
   async start(id: string) {
+    const failure = this.startFailures.get(id);
+    if (failure) throw new ConflictException({ message: failure });
     this.started.push(id);
   }
 }
@@ -255,6 +258,31 @@ describe('RestoreService', () => {
     expect(devices.started).toEqual(['running-1']);
     expect(preflights.released).toEqual([stagingDir]);
     expect(existsSync(stagingDir)).toBe(false);
+  });
+
+  it('reports the stopped devices an abandoned restore could not start again', async () => {
+    const { service, devices } = setup();
+    devices.stopFailures.add('running-2');
+    devices.startFailures.set('running-1', 'Open device limit reached (1/1).');
+
+    await service.request(request());
+
+    await expect(quiesced(service)).resolves.toEqual({
+      state: 'idle',
+      blockedBy: {
+        deviceId: 'running-2',
+        name: 'Device running-2',
+        message: 'Device running-2 did not stop.',
+        devicesNotRestarted: [
+          {
+            deviceId: 'running-1',
+            name: 'Device running-1',
+            message: 'Open device limit reached (1/1).',
+          },
+        ],
+      },
+    });
+    expect(devices.started).toEqual([]);
   });
 
   it('abandons the restore when the supervisor cannot be signalled', async () => {

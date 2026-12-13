@@ -201,8 +201,11 @@ export async function responseRequest(path: string, init?: OrchestratorRequestIn
   return (await fetchResponse(path, init)).response
 }
 
-export const emptyRequest = <T>(path: string, parser: ResponseParser<T>, init?: Omit<RequestInit, 'body'>) =>
-  request(path, init, parser)
+export const emptyRequest = <T>(
+  path: string,
+  parser: ResponseParser<T>,
+  init?: Omit<OrchestratorRequestInit, 'body'>
+) => request(path, init, parser)
 
 type JsonMethod = 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 type JsonRequestInit = Omit<OrchestratorRequestInit, 'method' | 'body'>

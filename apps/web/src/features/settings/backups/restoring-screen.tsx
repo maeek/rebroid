@@ -78,7 +78,7 @@ export const RestoringScreen = ({
         <Notice
           tone='danger'
           title='Restore stopped'
-          description={`${progress.blockedBy.name ? `${progress.blockedBy.name}: ` : ''}${progress.blockedBy.message} Rebroid did not restart, nothing was restored and stopped devices were started again.`}
+          description={`${progress.blockedBy.name ? `${progress.blockedBy.name}: ` : ''}${progress.blockedBy.message} Rebroid did not restart, nothing was restored and ${progress.blockedBy.devicesNotRestarted?.length ? 'the other ' : ''}stopped devices were started again.`}
           actions={
             <Button
               size='sm'
@@ -88,7 +88,20 @@ export const RestoringScreen = ({
               {blockedCloseLabel}
             </Button>
           }
-        />
+        >
+          {progress.blockedBy.devicesNotRestarted?.length ? (
+            <>
+              <p className='mt-1'>Some stopped devices could not be started again:</p>
+              <ul className='mt-1 grid gap-0.5 text-foreground-muted'>
+                {progress.blockedBy.devicesNotRestarted.map(device => (
+                  <li key={device.deviceId}>
+                    <span className='font-medium text-foreground'>{device.name}</span>: {device.message}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </Notice>
       ) : (
         <Notice
           tone='info'

@@ -34,6 +34,17 @@ export class BackupRequesterDto {
   label!: string;
 }
 
+export class BackupNotRestartedDeviceDto {
+  @ApiProperty()
+  deviceId!: string;
+
+  @ApiProperty()
+  name!: string;
+
+  @ApiProperty({ description: 'Why the device was not started again.' })
+  message!: string;
+}
+
 export class CreateBackupJobDto {
   @ApiPropertyOptional({ type: BackupOptionsDto })
   @IsOptional()
@@ -90,6 +101,13 @@ export class BackupJobDto {
 
   @ApiProperty({ type: [String] })
   stoppedDeviceIds!: string[];
+
+  @ApiProperty({
+    type: [BackupNotRestartedDeviceDto],
+    description:
+      'Devices the job stopped but could not start again, for example because their owner is at the open-device limit.',
+  })
+  devicesNotRestarted!: BackupNotRestartedDeviceDto[];
 
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
