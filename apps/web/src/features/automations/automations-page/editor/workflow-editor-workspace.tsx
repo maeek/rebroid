@@ -70,6 +70,8 @@ export const WorkflowEditorWorkspace = ({
   return (
     <div
       ref={workspaceRef}
+      // The editor takes the whole screen beside the navigation, so the shortcuts rail stays out of it.
+      data-hide-shortcuts=''
       className={cn('min-w-0', styles.workspace, yamlOpen && styles.yamlWorkspace)}
     >
       <header

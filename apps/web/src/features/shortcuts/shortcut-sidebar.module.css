@@ -43,6 +43,15 @@
     padding-inline-end: 0;
   }
 
+  /* Full-screen editors, such as the workflow editor, mark themselves to keep the rail and its space out of view. */
+  :global(body:has([data-hide-shortcuts])) .rail {
+    display: none;
+  }
+
+  :global(body:has([data-hide-shortcuts])) .rail ~ main {
+    padding-inline-end: 0;
+  }
+
   .rail ~ main {
     padding-inline-end: calc(var(--shortcuts-width) + var(--shell-sidebar-inset));
     transition-property: padding-left, padding-inline-end;

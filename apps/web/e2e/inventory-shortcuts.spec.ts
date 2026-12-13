@@ -85,12 +85,29 @@ test('the shortcuts sidebar spans the console and remembers its visibility acros
     await panel.getByRole('button', { name: 'Hide shortcuts' }).click()
     await expect(run).toBeHidden()
     await expect.poll(async () => (await inventory.boundingBox())!.width).toBeGreaterThan(before.width)
-    await page.goto('/skeleton-contract-test?editor=workflow-shell')
+    await page.goto('/skeleton-contract-test?editor=apps-shortcuts-empty')
     await panel.getByRole('button', { name: 'Show shortcuts' }).click()
+    await expect(panel.getByText('Pin an app or device for quick access.')).toBeVisible()
+    await page.goto('/skeleton-contract-test?editor=apps-shortcuts-saved')
     await expect(run).toBeVisible()
     await page.reload()
     await expect(run).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+  }
+})
+
+test('the workflow editor keeps the shortcuts sidebar out of its full-screen canvas', async ({ page }) => {
+  for (const width of [1024, 1440, 2000]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/skeleton-contract-test?editor=workflow-shell')
+    const canvas = page.getByRole('region', { name: 'Workflow canvas' })
+    await expect(canvas).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'My shortcuts' })).toBeHidden()
+    const box = (await canvas.boundingBox())!
+    expect(Math.round(box.x + box.width)).toBe(width)
+    await expect(
+      page.locator('[data-workflow-toolbar]').getByRole('button', { name: 'YAML', exact: true })
+    ).toBeInViewport({ ratio: 1 })
   }
 })
 
