@@ -5,13 +5,18 @@ export const egressGatewayStates = [
   'reconnecting',
   'container-stopped',
   'tunnel-down',
+  'setup-required',
+  'failed',
 ] as const;
 
 /**
  * `connected`: the VPN container runs and its adapter is healthy.
  * `reconnecting`: the adapter is starting, or unhealthy for less than 30 s.
  * `container-stopped`: the named VPN container is missing or not running.
- * `tunnel-down`: the adapter has been unhealthy for 30 s or more, or cannot be started.
+ * `tunnel-down`: the adapter has been unhealthy for 30 s or more.
+ * `setup-required`: the admin must change the VPN container before Rebroid
+ * can attach it, such as declaring the egress network in its compose file.
+ * `failed`: Rebroid could not set the gateway up; it retries with backoff.
  */
 export type EgressGatewayState = (typeof egressGatewayStates)[number];
 
@@ -21,7 +26,18 @@ export const egressGatewayStateLabels: Record<EgressGatewayState, string> = {
   reconnecting: 'reconnecting',
   'container-stopped': 'container stopped',
   'tunnel-down': 'tunnel down',
+  'setup-required': 'waiting for setup',
+  failed: 'failing',
 };
+
+/** Why Rebroid cannot attach the egress network to the running VPN container. */
+export const egressGatewayProblemCodes = [
+  /** The VPN's routes cover every subnet: Docker refuses any new interface while the tunnel is up. */
+  'route-conflict',
+] as const;
+
+export type EgressGatewayProblemCode =
+  (typeof egressGatewayProblemCodes)[number];
 
 export interface EgressGatewayView {
   id: string;
@@ -30,7 +46,17 @@ export interface EgressGatewayView {
   containerName: string;
   /** The container ID last seen for the name; null until the container is found. */
   containerId: string | null;
+  /** The VPN container's Compose service, when Compose created it. */
+  composeService: string | null;
   state: EgressGatewayState;
+  /** What is happening and what to do next; null while connected. */
+  stateReason: string | null;
+  /** Set while the admin must change the VPN container; see `stateReason`. */
+  problem: EgressGatewayProblemCode | null;
+  /** The Docker network Rebroid attaches the VPN container to. */
+  egressNetworkName: string;
+  /** The VPN container's address on the egress network; null until known. */
+  gatewayIp: string | null;
   lastExitIp: string | null;
   lastExitCountry: string | null;
   lastTestedAt: string | null;
@@ -140,7 +166,15 @@ export interface EgressGatewaysPort {
     name: string;
     containerName: string;
   }): Promise<EgressGatewayView>;
-  rename(id: string, name: string): Promise<EgressGatewayView>;
+  /**
+   * Renames the gateway, moves it to another VPN container, or both. A move
+   * detaches the previous container and attaches the new one with the same
+   * address, so routed devices never fall back to a direct route.
+   */
+  update(
+    id: string,
+    input: { name?: string; containerName?: string },
+  ): Promise<EgressGatewayView>;
   /**
    * Refused with `egress_gateway_in_use` while devices use the gateway or a
    * pending run restore would route a device back through it.

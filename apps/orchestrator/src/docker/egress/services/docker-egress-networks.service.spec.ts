@@ -1,5 +1,8 @@
 import { PassThrough } from 'node:stream';
-import type { DockerContainerWatchEvent } from '../../contracts/docker-egress-networks.port';
+import {
+  EgressRouteConflictError,
+  type DockerContainerWatchEvent,
+} from '../../contracts/docker-egress-networks.port';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerErrorClassifier } from '../../engine/services/docker-error-classifier.service';
 import { DockerNetworkRuntimeService } from '../../networks/services/docker-network-runtime.service';
@@ -260,14 +263,59 @@ describe('DockerEgressNetworksService', () => {
       expect(inspect).toHaveBeenCalledTimes(1);
     });
 
-    it('re-attaches a container that holds another address', async () => {
+    it('keeps an attachment the compose file made, whatever its address', async () => {
       const { engine, service } = createService();
+      const attached = attachedAs('172.30.128.4');
+      Object.assign(
+        attached.NetworkSettings.Networks['rebroid-egress-7d0c1e2f3a4b']!,
+        { NetworkID: 'egress-network-id' },
+      );
+      engine.docker.getContainer.mockReturnValue({
+        inspect: jest.fn().mockResolvedValue(attached),
+      });
+      const connect = jest.fn();
+      engine.docker.getNetwork.mockReturnValue({
+        inspect: jest.fn().mockResolvedValue({ Id: 'egress-network-id' }),
+        connect,
+      });
+
+      await expect(
+        service.attachContainer(
+          'vpn-id',
+          'rebroid-egress-7d0c1e2f3a4b',
+          '172.30.0.2',
+        ),
+      ).resolves.toEqual([
+        {
+          networkName: 'rebroid-egress-7d0c1e2f3a4b',
+          mac: '02:42:ac:1e:00:02',
+          ip: '172.30.128.4',
+        },
+      ]);
+      // Re-attaching would fail on the running VPN's tunnel routes.
+      expect(connect).not.toHaveBeenCalled();
+    });
+
+    it('re-attaches over an endpoint left from a removed network of the same name', async () => {
+      const { engine, service } = createService();
+      const stale = attachedAs('172.31.0.2');
+      Object.assign(
+        stale.NetworkSettings.Networks['rebroid-egress-7d0c1e2f3a4b']!,
+        { NetworkID: 'removed-network-id' },
+      );
+      engine.docker.getContainer.mockReturnValue({
+        inspect: jest
+          .fn()
+          .mockResolvedValueOnce(stale)
+          .mockResolvedValue(attachedAs('172.30.0.2')),
+      });
       const connect = jest.fn();
       const disconnect = jest.fn();
-      engine.docker.getContainer.mockReturnValue({
-        inspect: jest.fn().mockResolvedValue(attachedAs('172.30.128.4')),
+      engine.docker.getNetwork.mockReturnValue({
+        inspect: jest.fn().mockResolvedValue({ Id: 'egress-network-id' }),
+        connect,
+        disconnect,
       });
-      engine.docker.getNetwork.mockReturnValue({ connect, disconnect });
 
       await service.attachContainer(
         'vpn-id',
@@ -282,9 +330,56 @@ describe('DockerEgressNetworksService', () => {
         Container: 'vpn-id',
         EndpointConfig: { IPAMConfig: { IPv4Address: '172.30.0.2' } },
       });
-      expect(disconnect.mock.invocationCallOrder[0]).toBeLessThan(
-        connect.mock.invocationCallOrder[0],
+    });
+
+    it("reports Docker's refusal over the tunnel's routes as a route conflict", async () => {
+      const { engine, service } = createService();
+      const refusal = Object.assign(
+        new Error(
+          '(HTTP code 500) server error - failed to add interface veth1587de2 to sandbox: error setting interface "veth1587de2" IP to 172.30.0.2/16: cannot program address 172.30.0.2/16 in sandbox interface because it conflicts with existing route {Ifindex: 7 Dst: 128.0.0.0/1 Src: <nil> Gw: 10.7.7.1 Flags: [] Table: 254 Realm: 0}',
+        ),
+        { statusCode: 500 },
       );
+      engine.docker.getContainer.mockReturnValue({
+        inspect: jest.fn().mockResolvedValue(attachedAs(null)),
+      });
+      engine.docker.getNetwork.mockReturnValue({
+        connect: jest.fn().mockRejectedValue(refusal),
+      });
+
+      const error = await service
+        .attachContainer('vpn-id', 'rebroid-egress-7d0c1e2f3a4b', '172.30.0.2')
+        .catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(EgressRouteConflictError);
+      expect(error).toMatchObject({
+        networkName: 'rebroid-egress-7d0c1e2f3a4b',
+        address: '172.30.0.2',
+        route: '128.0.0.0/1 via 10.7.7.1',
+      });
+    });
+  });
+
+  it("lists the gateway ids of this stack's egress networks", async () => {
+    const { engine, service } = createService();
+    engine.docker.listNetworks.mockResolvedValue([
+      { Labels: egressLabels('a') },
+      { Labels: egressLabels('b') },
+      { Labels: egressLabels('a') },
+    ]);
+
+    await expect(service.listEgressNetworkGatewayIds()).resolves.toEqual([
+      'a',
+      'b',
+    ]);
+    expect(engine.docker.listNetworks).toHaveBeenCalledWith({
+      filters: {
+        label: [
+          'com.rebroid.managed=true',
+          'com.rebroid.component=egress-network',
+          'com.rebroid.resource-prefix=rebroid',
+        ],
+      },
     });
   });
 
@@ -350,6 +445,7 @@ describe('DockerEgressNetworksService', () => {
         Names: ['/gluetun'],
         Image: 'qmcgaw/gluetun',
         State: 'exited',
+        Labels: { 'com.docker.compose.service': 'vpn' },
       },
     ]);
 
@@ -359,6 +455,7 @@ describe('DockerEgressNetworksService', () => {
       image: 'qmcgaw/gluetun',
       state: 'exited',
       running: false,
+      composeService: 'vpn',
     });
     await expect(service.findContainerByName('wireguard')).resolves.toBeNull();
   });

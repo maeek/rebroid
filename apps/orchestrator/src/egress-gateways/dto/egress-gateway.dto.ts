@@ -1,7 +1,9 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsString, Length, Matches } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsOptional, IsString, Length, Matches } from 'class-validator';
 import {
+  egressGatewayProblemCodes,
   egressGatewayStates,
+  type EgressGatewayProblemCode,
   type EgressGatewayCandidate,
   type EgressGatewayExitIpTest,
   type EgressGatewayList,
@@ -37,16 +39,28 @@ export class CreateEgressGatewayDto {
   containerName!: string;
 }
 
-export class RenameEgressGatewayDto {
-  @ApiProperty({
+export class UpdateEgressGatewayDto {
+  @ApiPropertyOptional({
     minLength: 1,
     maxLength: EGRESS_GATEWAY_NAME_MAX_LENGTH,
     example: 'Stockholm',
   })
+  @IsOptional()
   @IsString()
   @Length(1, EGRESS_GATEWAY_NAME_MAX_LENGTH)
   @Matches(visibleText, { message: 'name must not start or end with spaces' })
-  name!: string;
+  name?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Move the gateway to another running container that is not managed by Rebroid.',
+    pattern: containerNamePattern.source,
+    example: 'wireguard',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(containerNamePattern)
+  containerName?: string;
 }
 
 export class EgressGatewayDto implements EgressGatewayView {
@@ -69,8 +83,41 @@ export class EgressGatewayDto implements EgressGatewayView {
   })
   containerId!: string | null;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      "The VPN container's Compose service, when Compose created it.",
+  })
+  composeService!: string | null;
+
   @ApiProperty({ enum: egressGatewayStates })
   state!: EgressGatewayState;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'What is happening and what to do next; null while connected.',
+  })
+  stateReason!: string | null;
+
+  @ApiProperty({
+    enum: egressGatewayProblemCodes,
+    nullable: true,
+    description:
+      "`route-conflict`: Docker cannot attach the egress network to the running VPN container; declare it in the container's compose file.",
+  })
+  problem!: EgressGatewayProblemCode | null;
+
+  @ApiProperty({ description: 'The Docker network the VPN container joins.' })
+  egressNetworkName!: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: "The VPN container's address on the egress network.",
+  })
+  gatewayIp!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
   lastExitIp!: string | null;

@@ -14,40 +14,64 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
+import { EgressContainerPicker, useEgressCandidates } from './egress-container-picker'
 import type { EgressGatewaysApi } from '../egress-gateways-api'
 import type { ActionError } from '@/shared/actions/action-result'
-import type { EgressGateway } from '@/shared/contracts/egress-gateways'
+import type { EgressGateway, UpdateEgressGatewayInput } from '@/shared/contracts/egress-gateways'
 
-/** Mounted per gateway, so the draft starts from that gateway's name. */
-export const RenameEgressGatewayDialog = ({
+const moveDescription = (gateway: EgressGateway, containerName: string) => {
+  const move =
+    `Rebroid detaches ${gateway.containerName} from network ${gateway.egressNetworkName} ` +
+    `and attaches ${containerName} with the same address.`
+  if (!gateway.deviceCount) return `${move} No device uses this gateway now.`
+  const devices = gateway.deviceCount === 1 ? 'The device' : `The ${gateway.deviceCount} devices`
+  return (
+    `${move} ${devices} on this gateway have no internet until ${containerName} connects; ` +
+    'they never fall back to a direct route.'
+  )
+}
+
+/** Mounted per gateway, so the draft starts from that gateway's name and container. */
+export const EditEgressGatewayDialog = ({
   gateway,
   api,
-  onRenamed,
+  canMove,
+  onSaved,
   onClosed
 }: {
   gateway: EgressGateway
-  api: Pick<EgressGatewaysApi, 'rename'>
-  onRenamed: (gateway: EgressGateway) => void
+  api: Pick<EgressGatewaysApi, 'update' | 'candidates'>
+  /** Whether the host can route, so the gateway can move to another container. */
+  canMove: boolean
+  onSaved: (gateway: EgressGateway) => void
   onClosed: () => void
 }) => {
   const inputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(true)
   const [name, setName] = useState(gateway.name)
+  const [containerName, setContainerName] = useState(gateway.containerName)
+  const candidates = useEgressCandidates(api, open && canMove)
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<ActionError | null>(null)
   const trimmed = name.trim()
+  const changes: UpdateEgressGatewayInput = {
+    ...(trimmed && trimmed !== gateway.name ? { name: trimmed } : {}),
+    ...(containerName !== gateway.containerName ? { containerName } : {})
+  }
+  const moving = changes.containerName !== undefined
+  const changed = Object.keys(changes).length > 0
 
   const submit = async () => {
-    if (!trimmed || trimmed === gateway.name || pending) return
+    if (!trimmed || !changed || pending) return
     setPending(true)
     setFailure(null)
     try {
-      const result = await api.rename(gateway.id, trimmed)
+      const result = await api.update(gateway.id, changes)
       if (!result.ok) {
         setFailure(result.error)
         return
       }
-      onRenamed(result.data)
+      onSaved(result.data)
       setOpen(false)
     } finally {
       setPending(false)
@@ -55,6 +79,8 @@ export const RenameEgressGatewayDialog = ({
   }
 
   const nameError = failure?.fieldErrors?.name?.[0]
+  const containerError = failure?.fieldErrors?.containerName?.[0]
+  const generalError = failure && !nameError && !containerError ? failure : null
   return (
     <Dialog
       modal
@@ -66,10 +92,13 @@ export const RenameEgressGatewayDialog = ({
         if (!next) onClosed()
       }}
     >
-      <DialogContent initialFocus={inputRef}>
+      <DialogContent
+        initialFocus={inputRef}
+        className='sm:max-w-xl'
+      >
         <DialogHeader>
-          <DialogTitle>Rename {gateway.name}</DialogTitle>
-          <DialogDescription>Devices keep using this gateway. Only the name people see changes.</DialogDescription>
+          <DialogTitle>Edit {gateway.name}</DialogTitle>
+          <DialogDescription>Devices keep using this gateway under its new name or container.</DialogDescription>
         </DialogHeader>
         <form
           className='grid gap-4'
@@ -95,10 +124,30 @@ export const RenameEgressGatewayDialog = ({
               onChange={event => setName(event.target.value)}
             />
           </FormField>
-          {failure && !nameError ? (
+          {canMove ? (
+            <EgressContainerPicker
+              candidates={candidates}
+              value={containerName}
+              current={{ name: gateway.containerName, id: gateway.containerId }}
+              onValueChange={setContainerName}
+              description='The VPN container this gateway sends traffic through. Type to search by name, image or ID.'
+              error={containerError}
+              disabled={pending}
+              emptyHint='No other running container can take over this gateway. Start the new VPN container, then open this form again.'
+            />
+          ) : null}
+          {moving ? (
+            <Notice
+              tone='warning'
+              title={`Move to ${containerName}`}
+              description={moveDescription(gateway, containerName)}
+            />
+          ) : null}
+          {generalError ? (
             <Notice
               tone='danger'
-              title={failure.message}
+              title={generalError.message}
+              requestId={generalError.requestId}
             />
           ) : null}
           <DialogFooter>
@@ -112,11 +161,11 @@ export const RenameEgressGatewayDialog = ({
             </Button>
             <MutationButton
               type='submit'
-              disabled={!trimmed || trimmed === gateway.name}
+              disabled={!trimmed || !changed}
               pending={pending}
-              pendingLabel='Saving…'
+              pendingLabel={moving ? 'Moving…' : 'Saving…'}
             >
-              Save
+              {moving ? 'Move gateway' : 'Save'}
             </MutationButton>
           </DialogFooter>
         </form>

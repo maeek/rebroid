@@ -14,8 +14,9 @@ import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { egressGatewaysServerApi, type EgressGatewaysApi } from './egress-gateways-api'
 import { AddEgressGatewayDialog } from './ui/add-egress-gateway-dialog'
 import { DeleteEgressGatewayDialog } from './ui/delete-egress-gateway-dialog'
+import { EditEgressGatewayDialog } from './ui/edit-egress-gateway-dialog'
+import { EgressGatewayDetailsDialog } from './ui/egress-gateway-details-dialog'
 import { EgressGatewaysGrid } from './ui/egress-gateways-grid'
-import { RenameEgressGatewayDialog } from './ui/rename-egress-gateway-dialog'
 import type { EgressGateway, EgressGatewayList } from '@/shared/contracts/egress-gateways'
 
 // Gateway states change as VPN containers restart and tunnels reconnect.
@@ -86,6 +87,48 @@ const UnavailableNotice = ({ list }: { list: EgressGatewayList }) => {
   )
 }
 
+/** States the orchestrator refuses to test; their reason already says what to do instead. */
+const untestableStates = new Set<EgressGateway['state']>(['container-stopped', 'setup-required', 'failed'])
+
+/** Gateways that wait on a change to their VPN container; Rebroid cannot fix them by retrying. */
+const SetupRequiredNotices = ({
+  gateways,
+  onOpen
+}: {
+  gateways: EgressGateway[]
+  onOpen: (gateway: EgressGateway) => void
+}) => {
+  const waiting = gateways.filter(gateway => gateway.state === 'setup-required')
+  if (!waiting.length) return null
+  return (
+    <div className='grid gap-2'>
+      {waiting.map(gateway => (
+        <Notice
+          key={gateway.id}
+          tone='warning'
+          title={`${gateway.name} needs a change to its VPN container`}
+          description={
+            gateway.problem === 'route-conflict'
+              ? `Docker cannot attach network ${gateway.egressNetworkName} to ${gateway.containerName} ` +
+                "while its VPN tunnel is up. Declare the network in the container's compose file, " +
+                'then recreate the container.'
+              : (gateway.stateReason ?? undefined)
+          }
+          actions={
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => onOpen(gateway)}
+            >
+              Show setup steps
+            </Button>
+          }
+        />
+      ))}
+    </div>
+  )
+}
+
 export const EgressGatewaysPageClient = ({
   initialList,
   loading = false,
@@ -100,11 +143,15 @@ export const EgressGatewaysPageClient = ({
 }) => {
   const [list, setList] = useState(initialList ?? emptyList)
   const [adding, setAdding] = useState(false)
-  const [renaming, setRenaming] = useState<EgressGateway | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<EgressGateway | null>(null)
   const [testingId, setTestingId] = useState<string | null>(null)
   const failed = !loading && !initialList
   const available = list.availability.available
+  // Follow the refreshed list, so an open dialog shows the gateway's current state.
+  const opened = list.gateways.find(gateway => gateway.id === openId) ?? null
+  const editing = list.gateways.find(gateway => gateway.id === editingId) ?? null
 
   useVisibilityAwareInterval({
     enabled: !loading && !failed,
@@ -124,6 +171,7 @@ export const EgressGatewaysPageClient = ({
           title: `Could not test ${gateway.name}`,
           description: result.error.message,
           requestId: result.error.requestId,
+          errorCode: result.error.code,
           variant: 'danger'
         })
         return
@@ -181,6 +229,10 @@ export const EgressGatewaysPageClient = ({
         ) : (
           <>
             <UnavailableNotice list={list} />
+            <SetupRequiredNotices
+              gateways={list.gateways}
+              onOpen={gateway => setOpenId(gateway.id)}
+            />
             <EgressGatewaysGrid
               gateways={list.gateways}
               loading={loading}
@@ -189,7 +241,8 @@ export const EgressGatewaysPageClient = ({
               canAdd={available}
               onAdd={() => setAdding(true)}
               onTest={gateway => void testGateway(gateway)}
-              onRename={setRenaming}
+              onOpen={gateway => setOpenId(gateway.id)}
+              onEdit={gateway => setEditingId(gateway.id)}
               onDelete={setDeleting}
             />
           </>
@@ -208,13 +261,33 @@ export const EgressGatewaysPageClient = ({
           })
         }}
       />
-      {renaming ? (
-        <RenameEgressGatewayDialog
-          key={renaming.id}
-          gateway={renaming}
+      {opened ? (
+        <EgressGatewayDetailsDialog
+          key={opened.id}
+          gateway={opened}
+          canTest={available && !untestableStates.has(opened.state)}
+          testing={testingId === opened.id}
+          onTest={() => void testGateway(opened)}
+          onEdit={() => setEditingId(opened.id)}
+          onClosed={() => setOpenId(null)}
+        />
+      ) : null}
+      {editing ? (
+        <EditEgressGatewayDialog
+          key={editing.id}
+          gateway={editing}
           api={api}
-          onRenamed={gateway => setList(current => replaceGateway(current, gateway))}
-          onClosed={() => setRenaming(null)}
+          canMove={available}
+          onSaved={gateway => {
+            setList(current => replaceGateway(current, gateway))
+            if (gateway.containerName !== editing.containerName)
+              toast({
+                title: `${gateway.name} now uses ${gateway.containerName}`,
+                description: 'Rebroid is connecting to the container. Test the gateway once it shows Connected.',
+                variant: 'success'
+              })
+          }}
+          onClosed={() => setEditingId(null)}
         />
       ) : null}
       {deleting ? (

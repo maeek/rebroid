@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -14,38 +14,10 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { EgressContainerPicker, useEgressCandidates } from './egress-container-picker'
 import type { EgressGatewaysApi } from '../egress-gateways-api'
 import type { ActionError } from '@/shared/actions/action-result'
-import type { EgressGateway, EgressGatewayCandidate } from '@/shared/contracts/egress-gateways'
-
-type Candidates =
-  | { status: 'loading' }
-  | { status: 'ready'; containers: EgressGatewayCandidate[] }
-  | {
-      status: 'failed'
-      message: string
-    }
-
-const ContainerOptions = ({ candidates }: { candidates: Candidates }) => {
-  if (candidates.status === 'failed')
-    return (
-      <Notice
-        tone='danger'
-        title='Could not list running containers'
-        description={candidates.message}
-      />
-    )
-  if (candidates.status === 'ready' && candidates.containers.length === 0)
-    return (
-      <Notice
-        tone='warning'
-        title='No running containers to choose'
-        description="Start your VPN container, then open this form again. Rebroid's own containers and containers that already back a gateway are not listed."
-      />
-    )
-  return null
-}
+import type { EgressGateway } from '@/shared/contracts/egress-gateways'
 
 export const AddEgressGatewayDialog = ({
   open,
@@ -61,30 +33,13 @@ export const AddEgressGatewayDialog = ({
   const nameRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
   const [containerName, setContainerName] = useState('')
-  const [candidates, setCandidates] = useState<Candidates>({ status: 'loading' })
+  const candidates = useEgressCandidates(api, open)
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<ActionError | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    let current = true
-    void api.candidates().then(result => {
-      if (!current) return
-      setCandidates(
-        result.ok
-          ? { status: 'ready', containers: result.data.containers }
-          : { status: 'failed', message: result.error.message }
-      )
-    })
-    return () => {
-      current = false
-    }
-  }, [api, open])
 
   const reset = () => {
     setName('')
     setContainerName('')
-    setCandidates({ status: 'loading' })
     setFailure(null)
   }
 
@@ -105,7 +60,6 @@ export const AddEgressGatewayDialog = ({
     }
   }
 
-  const containers = candidates.status === 'ready' ? candidates.containers : []
   const nameError = failure?.fieldErrors?.name?.[0]
   const containerError = failure?.fieldErrors?.containerName?.[0]
   const generalError = failure && !nameError && !containerError ? failure.message : null
@@ -156,44 +110,18 @@ export const AddEgressGatewayDialog = ({
               onChange={event => setName(event.target.value)}
             />
           </FormField>
-          <FormField
-            layout='vertical'
-            label='Container'
-            required
-            description='A running container that is not part of Rebroid.'
+          <EgressContainerPicker
+            candidates={candidates}
+            value={containerName}
+            onValueChange={setContainerName}
+            description='A running container that is not part of Rebroid. Type to search by name, image or ID.'
             error={containerError}
-          >
-            <Select
-              value={containerName}
-              disabled={candidates.status !== 'ready' || containers.length === 0}
-              onValueChange={setContainerName}
-            >
-              <SelectTrigger className='w-full'>
-                <SelectValue
-                  placeholder={candidates.status === 'loading' ? 'Loading containers…' : 'Choose a container'}
-                />
-              </SelectTrigger>
-              <SelectContent>
-                {containers.map(container => (
-                  <SelectItem
-                    key={container.id}
-                    value={container.name}
-                    label={container.name}
-                  >
-                    <span className='grid min-w-0'>
-                      <span className='truncate'>{container.name}</span>
-                      <span className='truncate text-xs text-foreground-muted'>{container.image}</span>
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
-          <ContainerOptions candidates={candidates} />
+            emptyHint="Start your VPN container, then open this form again. Rebroid's own containers and containers that already back a gateway are not listed."
+          />
           <Notice
             tone='info'
             title='Rebroid changes this container'
-            description='It attaches the container to a new egress network and adds a small router to its network namespace. The router only forwards device traffic and has no access to your files or secrets.'
+            description='It attaches the container to a new egress network and adds a small router to its network namespace. The router only forwards device traffic and has no access to your files or secrets. An OpenVPN container with its tunnel up may refuse the network; the gateway then shows how to declare it in your compose file.'
           />
           {generalError ? (
             <Notice

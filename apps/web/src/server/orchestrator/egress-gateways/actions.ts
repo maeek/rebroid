@@ -10,16 +10,18 @@ import { requireFeature } from '../features'
 import { OrchestratorRequestError } from '../request'
 import { revalidateOrchestratorPages } from '../shared'
 import { orchestratorEgressGatewaysClient } from './client'
-import type { CreateEgressGatewayInput } from '@/shared/contracts/egress-gateways'
+import type { CreateEgressGatewayInput, UpdateEgressGatewayInput } from '@/shared/contracts/egress-gateways'
 
 const egressGatewaysFeature = 'feature.egress-gateways'
 const gatewayName = z.string().trim().min(1).max(64)
 const gatewayTarget = z.strictObject({ id: actionId.regex(/^[A-Za-z0-9_-]+$/) })
-const createInput = z.strictObject({
-  name: gatewayName,
-  containerName: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/)
-})
-const renameInput = gatewayTarget.extend({ name: gatewayName })
+const containerName = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/)
+const createInput = z.strictObject({ name: gatewayName, containerName })
+const updateInput = gatewayTarget
+  .extend({ name: gatewayName.optional(), containerName: containerName.optional() })
+  .refine(input => input.name !== undefined || input.containerName !== undefined, {
+    message: 'Change the name or the container.'
+  })
 const nameMessages = { fieldMessages: { name: 'Enter a name of up to 64 characters.' } }
 
 /**
@@ -54,7 +56,7 @@ const runAuditedGatewayAction = async <T>(
     resource,
     attemptedId
   }: {
-    action: 'create' | 'rename' | 'delete' | 'test'
+    action: 'create' | 'update' | 'delete' | 'test'
     feature?: boolean
     resource: (result: T) => { id: string; label?: string; details?: Record<string, unknown> }
     /** Also records a refused or failed attempt against this gateway, with the failure code only. */
@@ -129,16 +131,23 @@ export const createEgressGatewayAction = async (request: CreateEgressGatewayInpu
     { fallbackMessage: 'Could not add the egress gateway.', logLabel: 'createEgressGatewayAction failed' }
   )
 
-export const renameEgressGatewayAction = async (requestedId: string, requestedName: string) =>
+/** Renames a gateway, moves it to another container, or both. */
+export const updateEgressGatewayAction = async (requestedId: string, request: UpdateEgressGatewayInput) =>
   runSafeAction(
     () => {
-      const { id, name } = parseActionInput(renameInput, { id: requestedId, name: requestedName }, nameMessages)
+      const { id, ...input } = parseActionInput(updateInput, { ...request, id: requestedId }, nameMessages)
       return runAuditedGatewayAction(
-        { action: 'rename', resource: gateway => ({ id: gateway.id, label: gateway.name }) },
-        () => orchestratorEgressGatewaysClient.rename(id, { name })
+        {
+          action: 'update',
+          // Moving starts the adapter in another container, which needs the feature.
+          feature: input.containerName !== undefined,
+          attemptedId: id,
+          resource: gateway => ({ id: gateway.id, label: gateway.name, details: input })
+        },
+        () => orchestratorEgressGatewaysClient.update(id, input)
       )
     },
-    { fallbackMessage: 'Could not rename the egress gateway.', logLabel: 'renameEgressGatewayAction failed' }
+    { fallbackMessage: 'Could not save the egress gateway.', logLabel: 'updateEgressGatewayAction failed' }
   )
 
 export const deleteEgressGatewayAction = async (requestedId: string) =>

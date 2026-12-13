@@ -1,5 +1,28 @@
 export const DOCKER_EGRESS_NETWORKS = Symbol('DOCKER_EGRESS_NETWORKS');
 
+/**
+ * Docker refused to add the egress interface to a running container because
+ * a route in its namespace covers the address, such as OpenVPN's
+ * `redirect-gateway def1` routes 0.0.0.0/1 and 128.0.0.0/1. Docker accepts the
+ * network when the container is created or stopped, before the tunnel adds
+ * its routes.
+ */
+export class EgressRouteConflictError extends Error {
+  constructor(
+    readonly networkName: string,
+    readonly address: string,
+    /** The conflicting route as Docker reported it, such as `128.0.0.0/1 via 10.7.7.1`; null when unreadable. */
+    readonly route: string | null,
+    options?: ErrorOptions,
+  ) {
+    super(
+      `The VPN container's route ${route ?? 'table'} covers ${address}, so Docker cannot attach network ${networkName} while the tunnel is up.`,
+      options,
+    );
+    this.name = 'EgressRouteConflictError';
+  }
+}
+
 export interface DockerEgressNetworkRequest {
   gatewayId: string;
   /** From `egressNetworkName(gatewayId)`. */
@@ -37,6 +60,8 @@ export interface DockerEgressSourceContainer {
   /** Docker's state, such as `running`, `exited` or `created`. */
   state: string;
   running: boolean;
+  /** The `com.docker.compose.service` label; null when Compose did not create it. */
+  composeService: string | null;
 }
 
 export interface DockerEgressCandidateContainer {
@@ -85,15 +110,20 @@ export interface DockerEgressNetworksPort {
   removeEgressNetwork(networkName: string, gatewayId: string): Promise<void>;
   /**
    * Attaches a container with a fixed IPv4 address and returns its
-   * Docker-managed interfaces (none for host or shared network modes). Already
-   * attached with that address is not an error; attached with another address
-   * is re-attached.
+   * Docker-managed interfaces (none for host or shared network modes). A
+   * container already on the network keeps its attachment and address, for
+   * example one its compose file declares; its interface reports the address.
+   * A stopped container is attached for its next start. Throws
+   * `EgressRouteConflictError` when the running container's routes cover the
+   * address.
    */
   attachContainer(
     containerId: string,
     networkName: string,
     ipv4: string,
   ): Promise<DockerContainerInterface[]>;
+  /** Gateway ids of this stack's egress networks, to find ones no gateway owns any more. */
+  listEgressNetworkGatewayIds(): Promise<string[]>;
   /** Missing container, network or attachment is not an error. */
   detachContainer(containerId: string, networkName: string): Promise<void>;
   /** Host bridge interface of any bridge network, or null when unresolvable or missing. */

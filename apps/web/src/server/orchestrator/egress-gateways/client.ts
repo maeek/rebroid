@@ -6,7 +6,7 @@ import {
   egressGatewayListSchema,
   egressGatewaySchema
 } from './schemas'
-import type { CreateEgressGatewayInput } from '@/shared/contracts/egress-gateways'
+import type { CreateEgressGatewayInput, UpdateEgressGatewayInput } from '@/shared/contracts/egress-gateways'
 
 // Creating attaches the container and starts the adapter; testing makes an outbound request through the tunnel.
 const slowMutationTimeoutMs = 60_000
@@ -26,8 +26,9 @@ export const orchestratorEgressGatewaysClient = {
     return jsonRequest('/egress-gateways', 'POST', input, egressGatewaySchema, { timeoutMs: slowMutationTimeoutMs })
   },
 
-  rename(id: string, input: { name: string }) {
-    return jsonRequest(gatewayPath(id), 'PATCH', input, egressGatewaySchema)
+  /** Moving to another container detaches the previous one and starts the adapter in the new one. */
+  update(id: string, input: UpdateEgressGatewayInput) {
+    return jsonRequest(gatewayPath(id), 'PATCH', input, egressGatewaySchema, { timeoutMs: slowMutationTimeoutMs })
   },
 
   remove(id: string) {

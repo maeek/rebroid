@@ -6,11 +6,12 @@ import type {
   DockerEgressAdapterPort,
   DockerEgressAdapterRequest,
 } from '../../docker/contracts/docker-egress-adapter.port';
-import type {
-  DockerContainerInterface,
-  DockerContainerWatchEvent,
-  DockerEgressNetwork,
-  DockerEgressNetworksPort,
+import {
+  EgressRouteConflictError,
+  type DockerContainerInterface,
+  type DockerContainerWatchEvent,
+  type DockerEgressNetwork,
+  type DockerEgressNetworksPort,
 } from '../../docker/contracts/docker-egress-networks.port';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { EgressGateway } from '../persistence/egress-gateway.entity';
@@ -20,6 +21,8 @@ import { EgressGatewayDevicesService } from './egress-gateway-devices.service';
 import type { EgressGatewayEventsService } from './egress-gateway-events.service';
 import {
   EGRESS_HEALTH_POLL_MS,
+  EGRESS_RETRY_MAX_MS,
+  EGRESS_STOP_WAIT_MS,
   EgressGatewaySupervisorService,
 } from './egress-gateway-supervisor.service';
 import { EgressGatewaysService } from './egress-gateways.service';
@@ -30,6 +33,9 @@ interface FakeContainer {
   id: string;
   running: boolean;
   interfaces: DockerContainerInterface[];
+  /** OpenVPN's def1 routes: Docker refuses a new interface while it runs. */
+  tunnelRoutes?: boolean;
+  composeService?: string;
 }
 
 /** An engine with named containers, egress networks and one adapter per gateway. */
@@ -37,7 +43,11 @@ class FakeEngine {
   containers = new Map<string, FakeContainer>();
   networks = new Map<string, DockerEgressNetwork & { gatewayId: string }>();
   adapters = new Map<string, DockerEgressAdapterRequest>();
+  /** Adapters that exited, with their exit code and output. */
+  exitedAdapters = new Map<string, { code: number; output: string }>();
   adapterRuns: DockerEgressAdapterRequest[] = [];
+  attachAttempts = 0;
+  detached: Array<[string, string]> = [];
   adapterHealth: (
     gatewayId: string,
   ) => Pick<DockerEgressAdapterHealth, 'health' | 'status'> = () => ({
@@ -96,14 +106,20 @@ class FakeEngine {
       this.networks.delete(name);
     },
     attachContainer: async (containerId, networkName, ip) => {
+      this.attachAttempts += 1;
       const container = [...this.containers.values()].find(
         (item) => item.id === containerId,
       );
       if (!container || !this.networks.has(networkName))
         throw new Error('no such container or network');
-      container.interfaces = container.interfaces.filter(
-        (item) => item.networkName !== networkName,
-      );
+      if (container.interfaces.some((item) => item.networkName === networkName))
+        return container.interfaces;
+      if (container.running && container.tunnelRoutes)
+        throw new EgressRouteConflictError(
+          networkName,
+          ip,
+          '128.0.0.0/1 via 10.7.7.1',
+        );
       container.interfaces.push({
         networkName,
         mac: `02:42:ac:1e:00:${containerId}`,
@@ -111,7 +127,16 @@ class FakeEngine {
       });
       return container.interfaces;
     },
-    detachContainer: async () => undefined,
+    detachContainer: async (containerId, networkName) => {
+      this.detached.push([containerId, networkName]);
+      for (const container of this.containers.values())
+        if (container.id === containerId)
+          container.interfaces = container.interfaces.filter(
+            (item) => item.networkName !== networkName,
+          );
+    },
+    listEgressNetworkGatewayIds: async () =>
+      [...this.networks.values()].map(({ gatewayId }) => gatewayId),
     getBridgeInterface: async () => null,
     findContainerByName: async (name) => {
       const container = this.containers.get(name);
@@ -122,6 +147,7 @@ class FakeEngine {
             image: 'qmcgaw/gluetun',
             state: container.running ? 'running' : 'exited',
             running: container.running,
+            composeService: container.composeService ?? null,
           }
         : null;
     },
@@ -146,15 +172,28 @@ class FakeEngine {
     adapterContainerName: (gatewayId) => `rebroid-egress-adapter-${gatewayId}`,
     ensureImage: async () => undefined,
     runAdapter: async (request) => {
+      this.exitedAdapters.delete(request.gatewayId);
       this.adapters.set(request.gatewayId, request);
       this.adapterRuns.push(request);
       return { containerId: `adapter-${this.adapterRuns.length}` };
     },
     removeAdapter: async (gatewayId) => {
       this.adapters.delete(gatewayId);
+      this.exitedAdapters.delete(gatewayId);
     },
+    listAdapterGatewayIds: async () => [...this.adapters.keys()],
     readHealth: async (gatewayId) => {
       const request = this.adapters.get(gatewayId);
+      const exited = this.exitedAdapters.get(gatewayId);
+      if (request && exited)
+        return {
+          containerId: 'adapter',
+          state: 'stopped',
+          health: null,
+          status: null,
+          vpnContainerId: request.vpnContainerId,
+          exit: exited,
+        };
       const vpn = [...this.containers.values()].find(
         (item) => item.id === request?.vpnContainerId,
       );
@@ -165,12 +204,14 @@ class FakeEngine {
           health: null,
           status: null,
           vpnContainerId: null,
+          exit: null,
         };
       }
       return {
         containerId: 'adapter',
         state: 'running',
         vpnContainerId: request.vpnContainerId,
+        exit: null,
         ...this.adapterHealth(gatewayId),
       };
     },
@@ -334,6 +375,7 @@ describe('EgressGatewaysService', () => {
           egressSubnet: network.subnet,
           egressHostIp: network.hostIp,
           dockerMacs: ['02:00:00:00:00:aaa111', '02:42:ac:1e:00:aaa111'],
+          signal: expect.any(AbortSignal),
         },
       ]);
       expect(gateway).toMatchObject({
@@ -610,12 +652,17 @@ describe('EgressGatewaysService', () => {
     expect(await state()).toBe('container-stopped');
   });
 
-  it('reports the tunnel down when the adapter cannot be started', async () => {
+  it('reports a failure with what failed and when it retries when the adapter cannot be started', async () => {
     engine.adapterPort.runAdapter = async () => {
-      throw new Error('image build failed');
+      throw new Error('(HTTP code 404) unexpected - pull access denied');
     };
     const gateway = await createGateway();
-    expect(gateway.state).toBe('tunnel-down');
+    expect(gateway).toMatchObject({
+      state: 'failed',
+      stateReason:
+        'Could not start the egress adapter: pull access denied. Rebroid tries again in 5 seconds.',
+      problem: null,
+    });
   });
 
   it('tests the exit IP only on request and stores the answer', async () => {
@@ -646,6 +693,7 @@ describe('EgressGatewaysService', () => {
     // A restored database on a new host: no egress network, the container not yet seen.
     engine.networks.clear();
     engine.adapters.clear();
+    engine.containers.get('gluetun')!.interfaces = [];
     await db.query(
       'UPDATE egress_gateways SET lastContainerId = NULL WHERE id = ?',
       [gateway.id],
@@ -717,15 +765,314 @@ describe('EgressGatewaysService', () => {
     await service.create({ name: 'Office', containerName: 'wireguard' });
 
     await expect(
-      service.rename(gateway.id, ' Stockholm '),
+      service.update(gateway.id, { name: ' Stockholm ' }),
     ).resolves.toMatchObject({
       name: 'Stockholm',
     });
-    await expect(service.rename(gateway.id, 'Office')).rejects.toMatchObject({
+    await expect(
+      service.update(gateway.id, { name: 'Office' }),
+    ).rejects.toMatchObject({
       response: { code: 'conflict', fields: ['name'] },
     });
     await expect(service.findGateway('Stockholm')).resolves.toMatchObject({
       id: gateway.id,
+    });
+  });
+
+  const emit = (
+    action: 'create' | 'start' | 'die' | 'destroy',
+    containerId: string,
+    name = 'gluetun',
+  ) =>
+    engine.emit(name, {
+      type: 'container',
+      action,
+      containerId,
+      at: new Date().toISOString(),
+    });
+
+  /** A Docker call that does not answer until released. */
+  const hang = () => {
+    let release!: () => void;
+    const answered = new Promise<void>((resolve) => (release = resolve));
+    return { answered, release };
+  };
+
+  describe('delete while Docker is slow or the gateway is failing', () => {
+    it('answers while a bring-up waits on Docker, stops retrying and cleans up after Docker answers', async () => {
+      const gateway = await createGateway();
+      const attach = engine.networksPort.attachContainer;
+      const stuck = hang();
+      engine.networksPort.attachContainer = async (...args) => {
+        await stuck.answered;
+        return attach(...args);
+      };
+      // The VPN container restarts: the bring-up hangs in the attach.
+      emit('start', 'aaa111');
+      await advance(1_000);
+
+      let deleted = false;
+      const deleting = service.delete(gateway.id).then(() => (deleted = true));
+      await advance(EGRESS_STOP_WAIT_MS);
+      await deleting;
+
+      expect(deleted).toBe(true);
+      await expect(service.getGateway(gateway.id)).resolves.toBeNull();
+      expect(engine.networks.size).toBe(0);
+      expect(engine.adapters.size).toBe(0);
+
+      const runs = engine.adapterRuns.length;
+      stuck.release();
+      await advance(10 * 60_000);
+      expect(engine.adapterRuns).toHaveLength(runs);
+      expect(engine.networks.size).toBe(0);
+      expect(engine.adapters.size).toBe(0);
+    });
+
+    it('answers while Docker has not removed the network yet and finishes the removal later', async () => {
+      const gateway = await createGateway();
+      const remove = engine.networksPort.removeEgressNetwork;
+      const stuck = hang();
+      engine.networksPort.removeEgressNetwork = async (...args) => {
+        await stuck.answered;
+        return remove(...args);
+      };
+
+      const deleting = service.delete(gateway.id);
+      await advance(10_000);
+      await deleting;
+
+      await expect(service.getGateway(gateway.id)).resolves.toBeNull();
+      expect(engine.adapters.size).toBe(0);
+      expect(engine.networks.size).toBe(1);
+      stuck.release();
+      await advance(0);
+      expect(engine.networks.size).toBe(0);
+    });
+
+    it('deletes a gateway whose network and adapter are already gone', async () => {
+      engine.containers.get('gluetun')!.tunnelRoutes = true;
+      const gateway = await createGateway();
+      engine.networks.clear();
+      engine.adapters.clear();
+
+      await service.delete(gateway.id);
+
+      await expect(service.getGateway(gateway.id)).resolves.toBeNull();
+    });
+
+    it('removes networks and adapters of deleted gateways at startup', async () => {
+      const gateway = await createGateway();
+      supervisor.onModuleDestroy();
+      await db.query('DELETE FROM egress_gateways WHERE id = ?', [gateway.id]);
+
+      await build();
+      await advance(0);
+
+      expect(engine.networks.size).toBe(0);
+      expect(engine.adapters.size).toBe(0);
+    });
+  });
+
+  it('backs off a failing bring-up instead of retrying every 5 seconds', async () => {
+    const attach = engine.networksPort.attachContainer;
+    engine.networksPort.attachContainer = async (...args) => {
+      await attach(...args).catch(() => undefined);
+      throw new Error('(HTTP code 500) server error - network sandbox is gone');
+    };
+    const gateway = await createGateway();
+    expect(gateway.state).toBe('failed');
+    const attempts = engine.attachAttempts;
+
+    await advance(60_000);
+
+    // Retries after 5, 10, 20 and 40 seconds, not after every health poll.
+    expect(engine.attachAttempts - attempts).toBeLessThanOrEqual(3);
+    await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
+      state: 'failed',
+      stateReason: expect.stringMatching(
+        /^Could not attach gluetun to network rebroid-egress-\w+: network sandbox is gone\. Rebroid tries again in/,
+      ),
+    });
+  });
+
+  describe("a VPN tunnel whose routes cover the egress network's address", () => {
+    beforeEach(() => {
+      engine.containers.get('gluetun')!.tunnelRoutes = true;
+      engine.containers.get('gluetun')!.composeService = 'vpn';
+    });
+
+    it('asks for setup with the network name instead of retrying blindly', async () => {
+      const gateway = await createGateway();
+
+      expect(gateway).toMatchObject({
+        state: 'setup-required',
+        problem: 'route-conflict',
+        composeService: 'vpn',
+        egressNetworkName: engine.networksPort.egressNetworkName(gateway.id),
+        gatewayIp: expect.any(String),
+      });
+      expect(gateway.stateReason).toContain(gateway.egressNetworkName);
+      expect(gateway.stateReason).toContain('128.0.0.0/1 via 10.7.7.1');
+      expect(engine.adapterRuns).toHaveLength(0);
+
+      const attempts = engine.attachAttempts;
+      await advance(EGRESS_RETRY_MAX_MS - 1_000);
+      expect(engine.attachAttempts).toBe(attempts);
+    });
+
+    it('starts the adapter when the compose file attaches the recreated container', async () => {
+      const gateway = await createGateway();
+      const network = engine.networks.get(gateway.egressNetworkName)!;
+
+      engine.containers.delete('gluetun');
+      emit('destroy', 'aaa111');
+      engine.addContainer('gluetun', 'ddd444');
+      const recreated = engine.containers.get('gluetun')!;
+      recreated.tunnelRoutes = true;
+      // Compose attached the external network without a fixed address.
+      recreated.interfaces.push({
+        networkName: network.name,
+        mac: '02:42:ac:1e:00:44',
+        ip: '172.30.1.130',
+      });
+      emit('create', 'ddd444');
+      emit('start', 'ddd444');
+      await advance(1_000);
+
+      expect(engine.adapterRuns.at(-1)).toMatchObject({
+        vpnContainerId: 'ddd444',
+        egressMac: '02:42:ac:1e:00:44',
+      });
+      await advance(EGRESS_HEALTH_POLL_MS);
+      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
+        state: 'connected',
+        stateReason: null,
+        problem: null,
+        gatewayIp: '172.30.1.130',
+      });
+      await expect(
+        service.resolveEgressSection(gateway.id),
+      ).resolves.toMatchObject({ gatewayIp: '172.30.1.130' });
+      expect(reapply).toHaveBeenCalledWith(gateway.id);
+    });
+
+    it('attaches the network while the container is stopped, so it works after a restart', async () => {
+      const gateway = await createGateway();
+      const container = engine.containers.get('gluetun')!;
+
+      container.running = false;
+      emit('die', 'aaa111');
+      await advance(1_000);
+      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
+        state: 'container-stopped',
+        stateReason: expect.stringContaining('Start it'),
+      });
+      container.running = true;
+      emit('start', 'aaa111');
+      await advance(1_000);
+
+      expect(engine.adapterRuns.at(-1)).toMatchObject({
+        vpnContainerId: 'aaa111',
+      });
+    });
+  });
+
+  it('says why the adapter stopped and starts it again with backoff, not every poll', async () => {
+    const gateway = await createGateway();
+    engine.exitedAdapters.set(gateway.id, {
+      code: 2,
+      output: 'egress-adapter: EGRESS_MAC must be a MAC address',
+    });
+    // The adapter keeps exiting right after each start.
+    const run = engine.adapterPort.runAdapter;
+    engine.adapterPort.runAdapter = async (request) => {
+      const result = await run(request);
+      engine.exitedAdapters.set(request.gatewayId, {
+        code: 2,
+        output: 'egress-adapter: EGRESS_MAC must be a MAC address',
+      });
+      return result;
+    };
+    const runs = engine.adapterRuns.length;
+
+    await advance(EGRESS_HEALTH_POLL_MS);
+    await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
+      state: 'failed',
+      stateReason:
+        'The egress adapter stopped (exit code 2): egress-adapter: EGRESS_MAC must be a MAC address Rebroid starts it again in 5 seconds.',
+    });
+    await advance(60_000);
+    expect(engine.adapterRuns.length - runs).toBeLessThanOrEqual(4);
+  });
+
+  it('refuses an exit IP test with the reason the gateway is not up', async () => {
+    engine.containers.get('gluetun')!.tunnelRoutes = true;
+    const gateway = await createGateway();
+
+    const refusal = await service
+      .testConnection(gateway.id)
+      .catch((error: { getResponse(): unknown }) => error.getResponse());
+
+    expect(refusal).toMatchObject({
+      code: 'unavailable',
+      message: expect.stringMatching(
+        /^Sweden VPN cannot be tested yet\. Docker cannot attach/,
+      ),
+    });
+    expect(engine.exitIpTests).toEqual([]);
+  });
+
+  describe('moving a gateway to another container', () => {
+    it('detaches the previous container and serves the same address from the new one', async () => {
+      engine.addContainer('wireguard', 'bbb222');
+      const gateway = await createGateway();
+      const before = await service.resolveEgressSection(gateway.id);
+
+      const moved = await service.update(gateway.id, {
+        containerName: 'wireguard',
+      });
+
+      expect(moved).toMatchObject({
+        containerName: 'wireguard',
+        containerId: 'bbb222',
+      });
+      expect(engine.detached).toEqual([['aaa111', gateway.egressNetworkName]]);
+      expect(engine.adapterRuns.at(-1)).toMatchObject({
+        vpnContainerId: 'bbb222',
+      });
+      await expect(service.resolveEgressSection(gateway.id)).resolves.toEqual(
+        before,
+      );
+      expect(containerReplaced).not.toHaveBeenCalled();
+      expect(engine.watchers.get('gluetun')?.size).toBe(0);
+      expect(engine.watchers.get('wireguard')?.size).toBe(1);
+      await expect(service.listCandidates()).resolves.toEqual([
+        expect.objectContaining({ name: 'gluetun' }),
+      ]);
+    });
+
+    it('refuses a container another gateway uses or that is not running', async () => {
+      engine.addContainer('wireguard', 'bbb222');
+      engine.addContainer('stopped', 'ccc333');
+      engine.containers.get('stopped')!.running = false;
+      const gateway = await createGateway();
+      await service.create({ name: 'Office', containerName: 'wireguard' });
+
+      await expect(
+        service.update(gateway.id, { containerName: 'wireguard' }),
+      ).rejects.toMatchObject({
+        response: { code: 'conflict', fields: ['containerName'] },
+      });
+      await expect(
+        service.update(gateway.id, { containerName: 'stopped' }),
+      ).rejects.toMatchObject({
+        response: { code: 'validation', fields: ['containerName'] },
+      });
+      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
+        containerName: 'gluetun',
+      });
+      expect(engine.detached).toEqual([]);
     });
   });
 

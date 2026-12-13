@@ -105,11 +105,62 @@ test('adding a gateway explains the container change and lists only running cont
   await expect(germany).toContainText('gluetun-de')
   await expect(germany).toContainText('Reconnecting')
 
-  await openRowAction(page, 'Germany', 'Rename…')
-  const rename = page.getByRole('dialog', { name: 'Rename Germany' })
-  await rename.getByRole('textbox', { name: /^Name/ }).fill('Frankfurt')
-  await rename.getByRole('button', { name: 'Save' }).click()
+  await openRowAction(page, 'Germany', 'Edit…')
+  const edit = page.getByRole('dialog', { name: 'Edit Germany' })
+  await edit.getByRole('textbox', { name: /^Name/ }).fill('Frankfurt')
+  await edit.getByRole('button', { name: 'Save' }).click()
   await expect(gatewayRow(page, 'Frankfurt')).toContainText('gluetun-de')
+})
+
+test('a gateway moves to another container found by typing part of its image', async ({ page }) => {
+  await page.goto('/skeleton-contract-test?editor=egress-gateways')
+  await openRowAction(page, 'Sweden VPN', 'Edit…')
+  const edit = page.getByRole('dialog', { name: 'Edit Sweden VPN' })
+  const picker = edit.getByRole('combobox', { name: /^Container/ })
+  await picker.click()
+  await picker.fill('linuxserver')
+  await expect(page.getByRole('option')).toHaveCount(1)
+  await page.getByRole('option', { name: /wireguard-office/ }).click()
+  await expect(edit).toContainText('never fall back to a direct route')
+  await expectNoHorizontalScroll(page)
+  await page.screenshot({
+    path: `/tmp/rebroid-egress-gateway-move-${test.info().project.name}.png`,
+    animations: 'disabled'
+  })
+  await edit.getByRole('button', { name: 'Move gateway' }).click()
+  await expect(edit).toBeHidden()
+  await expect(gatewayRow(page, 'Sweden VPN')).toContainText('wireguard-office')
+  await expect(gatewayRow(page, 'Sweden VPN')).toContainText('Reconnecting')
+})
+
+test('a VPN whose tunnel routes block the network shows the compose change to make', async ({ page }) => {
+  await page.goto('/skeleton-contract-test?editor=egress-gateways')
+  await expect(gatewayRow(page, 'Surfshark')).toContainText('Setup required')
+  await expect(gatewayRow(page, 'Mullvad')).toContainText('Failing')
+  await expect(page.getByText('Surfshark needs a change to its VPN container')).toBeVisible()
+  await page.getByRole('button', { name: 'Show setup steps' }).click()
+  const details = page.getByRole('dialog', { name: 'Surfshark' })
+  const steps = details.getByRole('region', { name: 'Setup steps' })
+  await expect(steps).toContainText('rebroid-egress-0809559347ac:')
+  await expect(steps).toContainText('ipv4_address: 172.23.0.2')
+  await expect(steps).toContainText('external: true')
+  await expect(steps).toContainText('docker compose up -d surfshark')
+  await expect(steps.getByRole('button', { name: 'Copy compose snippet' })).toBeVisible()
+  await expectNoHorizontalScroll(page)
+  await page.screenshot({
+    path: `/tmp/rebroid-egress-gateway-setup-${test.info().project.name}.png`,
+    animations: 'disabled'
+  })
+})
+
+test('a failed test keeps its error code and reference behind Error details', async ({ page }) => {
+  await page.goto('/skeleton-contract-test?editor=egress-gateways')
+  await openRowAction(page, 'Netherlands', 'Test connection')
+  const failure = page.getByTestId('toast-danger')
+  await expect(failure).toContainText(/could not reach the exit IP service/)
+  await failure.getByText('Error details').click()
+  await expect(failure.getByText('Code: upstream_unavailable')).toBeVisible()
+  await expect(failure.getByText('Reference: preview-request-1')).toBeVisible()
 })
 
 test('deleting a gateway that devices use is refused with those devices listed', async ({ page }) => {

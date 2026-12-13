@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconPencil, IconPlugConnected, IconTrash } from '@tabler/icons-react'
+import { IconInfoCircle, IconPencil, IconPlugConnected, IconTrash } from '@tabler/icons-react'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
@@ -16,10 +16,12 @@ import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features
 import type { SortingState } from '@tanstack/react-table'
 
 const stateRank: Record<EgressGateway['state'], number> = {
-  'tunnel-down': 0,
-  'container-stopped': 1,
-  reconnecting: 2,
-  connected: 3
+  'setup-required': 0,
+  failed: 1,
+  'tunnel-down': 2,
+  'container-stopped': 3,
+  reconnecting: 4,
+  connected: 5
 }
 
 const sortGateways = (gateways: EgressGateway[], sorting: SortingState) => {
@@ -44,10 +46,23 @@ const GatewayState = ({ gateway, testing }: { gateway: EgressGateway; testing: b
     <DataGridStatus
       tone={state.tone}
       pulse={gateway.state === 'reconnecting'}
-      title={state.description}
+      title={gateway.stateReason ?? state.description}
     >
       {state.label}
     </DataGridStatus>
+  )
+}
+
+/** What is happening and what to do next, cut to one line; the details dialog has all of it. */
+const StateReason = ({ gateway }: { gateway: EgressGateway }) => {
+  if (!gateway.stateReason) return <span className='text-foreground-subtle'>—</span>
+  return (
+    <span
+      className='block truncate text-foreground-muted'
+      title={gateway.stateReason}
+    >
+      {gateway.stateReason}
+    </span>
   )
 }
 
@@ -73,7 +88,8 @@ export const EgressGatewaysGrid = ({
   canAdd = false,
   onAdd,
   onTest,
-  onRename,
+  onOpen,
+  onEdit,
   onDelete
 }: {
   gateways: EgressGateway[]
@@ -84,7 +100,9 @@ export const EgressGatewaysGrid = ({
   canAdd?: boolean
   onAdd?: () => void
   onTest: (gateway: EgressGateway) => void
-  onRename: (gateway: EgressGateway) => void
+  /** Opens the gateway's details: its state, why, and what to do next. */
+  onOpen: (gateway: EgressGateway) => void
+  onEdit: (gateway: EgressGateway) => void
   onDelete: (gateway: EgressGateway) => void
 }) => {
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
@@ -107,7 +125,7 @@ export const EgressGatewaysGrid = ({
         id: 'name',
         accessorFn: gateway => gateway.name,
         header: 'Gateway',
-        size: 260,
+        size: 180,
         enableHiding: false,
         meta: { compactSlot: 'title', mobile: 'title', label: 'Gateway', skeleton: { kind: 'text', width: 'w-32' } },
         cell: ({ row }) => <span className='truncate font-medium'>{row.original.name}</span>
@@ -116,7 +134,7 @@ export const EgressGatewaysGrid = ({
         id: 'container',
         accessorFn: gateway => gateway.containerName,
         header: 'Container',
-        size: 220,
+        size: 190,
         meta: { mobile: 'subtitle', label: 'Container', skeleton: { kind: 'text', width: 'w-28' } },
         cell: ({ row }) => <span className='truncate font-mono text-xs'>{row.original.containerName}</span>
       },
@@ -124,7 +142,7 @@ export const EgressGatewaysGrid = ({
         id: 'state',
         accessorFn: gateway => egressGatewayStatePresentation(gateway.state).label,
         header: 'State',
-        size: 180,
+        size: 150,
         meta: {
           kind: 'status',
           compactSlot: 'status',
@@ -140,10 +158,19 @@ export const EgressGatewaysGrid = ({
         )
       },
       {
+        id: 'reason',
+        accessorFn: gateway => gateway.stateReason ?? '',
+        header: 'Details',
+        size: 280,
+        enableSorting: false,
+        meta: { mobile: 'subtitle', label: 'Details', skeleton: { kind: 'text', width: 'w-48' } },
+        cell: ({ row }) => <StateReason gateway={row.original} />
+      },
+      {
         id: 'exit',
         accessorFn: gateway => exitLocationLabel(gateway.lastExitIp, gateway.lastExitCountry) ?? '',
         header: 'Last exit IP',
-        size: 240,
+        size: 180,
         enableSorting: false,
         meta: { mobile: 'subtitle', label: 'Last exit IP', skeleton: { kind: 'stacked' } },
         cell: ({ row }) => <ExitLocation gateway={row.original} />
@@ -152,7 +179,7 @@ export const EgressGatewaysGrid = ({
         id: 'devices',
         accessorFn: gateway => gateway.deviceCount,
         header: 'Devices',
-        size: 110,
+        size: 90,
         meta: { kind: 'number', label: 'Devices', skeleton: { kind: 'text', width: 'w-6' } },
         cell: ({ row }) => row.original.deviceCount
       }
@@ -187,7 +214,8 @@ export const EgressGatewaysGrid = ({
           onSortingChange={updater =>
             setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
           }
-          minWidth='48rem'
+          minWidth='60rem'
+          rowActivation={{ getLabel: gateway => `Details of ${gateway.name}`, onActivate: onOpen }}
           unfilteredCount={gateways.length}
           emptyState={
             <DataGridEmptyState
@@ -220,9 +248,13 @@ export const EgressGatewaysGrid = ({
                 <IconPlugConnected className='size-4' />
                 Test connection
               </ContextMenuItem>
-              <ContextMenuItem onSelect={() => onRename(gateway)}>
+              <ContextMenuItem onSelect={() => onOpen(gateway)}>
+                <IconInfoCircle className='size-4' />
+                Details…
+              </ContextMenuItem>
+              <ContextMenuItem onSelect={() => onEdit(gateway)}>
                 <IconPencil className='size-4' />
-                Rename…
+                Edit…
               </ContextMenuItem>
               <ContextMenuItem
                 variant='danger'

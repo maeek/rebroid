@@ -302,6 +302,7 @@ describe('DockerEgressAdapterService', () => {
         health: null,
         status: null,
         vpnContainerId: null,
+        exit: null,
       });
     });
 
@@ -329,6 +330,7 @@ describe('DockerEgressAdapterService', () => {
         health: 'healthy',
         status,
         vpnContainerId: 'vpn-id',
+        exit: null,
       });
       expect(exec.execInContainerWithOutput).toHaveBeenCalledWith(
         'adapter-id',
@@ -429,20 +431,63 @@ describe('DockerEgressAdapterService', () => {
       expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(1);
     });
 
-    it('reports a stopped adapter without reading its status', async () => {
+    it('reports a stopped adapter with its exit code and last output, without reading its status', async () => {
       const { service, containers, exec } = setup();
+      const frame = (stream: number, text: string) => {
+        const header = Buffer.alloc(8);
+        header[0] = stream;
+        header.writeUInt32BE(Buffer.byteLength(text), 4);
+        return Buffer.concat([header, Buffer.from(text)]);
+      };
+      const logs = jest
+        .fn()
+        .mockResolvedValue(
+          Buffer.concat([
+            frame(1, 'egress-adapter: starting\n'),
+            frame(
+              2,
+              'egress-adapter: no interface has MAC 02:42:ac:1e:00:02\n',
+            ),
+          ]),
+        );
       containers.set(adapterName, {
         inspect: jest.fn().mockResolvedValue({
           ...running(),
-          State: { Running: false, Status: 'exited' },
+          State: { Running: false, Status: 'exited', ExitCode: 2 },
         }),
       });
+      containers.set('adapter-id', { logs });
+
       await expect(service.readHealth(gatewayId)).resolves.toMatchObject({
         state: 'stopped',
         health: null,
         status: null,
+        exit: {
+          code: 2,
+          output:
+            'egress-adapter: starting egress-adapter: no interface has MAC 02:42:ac:1e:00:02',
+        },
       });
+      expect(logs).toHaveBeenCalledWith(
+        expect.objectContaining({ stdout: true, stderr: true, tail: 20 }),
+      );
       expect(exec.execInContainerWithOutput).not.toHaveBeenCalled();
+    });
+
+    it("lists the gateway ids of this stack's adapters", async () => {
+      const { service, docker } = setup();
+      Object.assign(docker, {
+        listContainers: jest
+          .fn()
+          .mockResolvedValue([
+            { Labels: adapterLabels('a') },
+            { Labels: adapterLabels('b') },
+          ]),
+      });
+      await expect(service.listAdapterGatewayIds()).resolves.toEqual([
+        'a',
+        'b',
+      ]);
     });
   });
 

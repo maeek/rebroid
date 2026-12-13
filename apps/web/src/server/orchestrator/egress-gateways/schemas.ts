@@ -9,7 +9,14 @@ import type {
   EgressGatewaysAvailability
 } from '@/shared/contracts/egress-gateways'
 
-export const egressGatewayStateSchema = z.enum(['connected', 'reconnecting', 'container-stopped', 'tunnel-down'])
+export const egressGatewayStateSchema = z.enum([
+  'connected',
+  'reconnecting',
+  'container-stopped',
+  'tunnel-down',
+  'setup-required',
+  'failed'
+])
 
 export const egressGatewaySchema = contractObject<EgressGateway>()({
   id: z.string(),
@@ -17,7 +24,12 @@ export const egressGatewaySchema = contractObject<EgressGateway>()({
   sourceType: z.literal('container'),
   containerName: z.string(),
   containerId: z.string().nullable(),
+  composeService: z.string().nullable(),
   state: egressGatewayStateSchema,
+  stateReason: z.string().nullable(),
+  problem: z.enum(['route-conflict']).nullable(),
+  egressNetworkName: z.string(),
+  gatewayIp: z.string().nullable(),
   lastExitIp: z.string().nullable(),
   lastExitCountry: z.string().nullable(),
   lastTestedAt: z.string().nullable(),

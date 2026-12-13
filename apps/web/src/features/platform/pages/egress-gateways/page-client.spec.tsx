@@ -13,7 +13,7 @@ vi.mock('@/server/orchestrator/egress-gateways/actions', () => ({
   listEgressGatewaysAction: vi.fn(),
   listEgressGatewayCandidatesAction: vi.fn(),
   createEgressGatewayAction: vi.fn(),
-  renameEgressGatewayAction: vi.fn(),
+  updateEgressGatewayAction: vi.fn(),
   deleteEgressGatewayAction: vi.fn(),
   testEgressGatewayAction: vi.fn()
 }))
@@ -29,7 +29,12 @@ const gateway = (overrides: Partial<EgressGateway>): EgressGateway => ({
   sourceType: 'container',
   containerName: 'gluetun-se',
   containerId: 'c0ffee',
+  composeService: null,
   state: 'connected',
+  stateReason: null,
+  problem: null,
+  egressNetworkName: 'rebroid-egress-se',
+  gatewayIp: '172.30.1.2',
   lastExitIp: '185.65.134.1',
   lastExitCountry: 'SE',
   lastTestedAt: '2026-12-13T10:00:00.000Z',
@@ -48,6 +53,9 @@ const list: EgressGatewayList = {
       name: 'Netherlands',
       containerName: 'gluetun-nl',
       state: 'tunnel-down',
+      stateReason:
+        "The VPN container has no default route, so its tunnel is down or still connecting. Check the VPN container's logs; Rebroid reconnects devices when the tunnel is back.",
+      egressNetworkName: 'rebroid-egress-nl',
       lastExitIp: null,
       lastExitCountry: null,
       lastTestedAt: null,
@@ -55,6 +63,23 @@ const list: EgressGatewayList = {
     })
   ]
 }
+
+const surfshark = gateway({
+  id: 'gw-surfshark',
+  name: 'Surfshark',
+  containerName: 'torrents-surfshark-1',
+  composeService: 'surfshark',
+  state: 'setup-required',
+  problem: 'route-conflict',
+  stateReason:
+    "Docker cannot attach network rebroid-egress-0809559347ac to torrents-surfshark-1 while its VPN tunnel is up: the tunnel's route 128.0.0.0/1 via 10.7.7.1 covers every address.",
+  egressNetworkName: 'rebroid-egress-0809559347ac',
+  gatewayIp: '172.23.0.2',
+  lastExitIp: null,
+  lastExitCountry: null,
+  lastTestedAt: null,
+  deviceCount: 1
+})
 
 const fakeApi = (): EgressGatewaysApi => ({
   list: vi.fn(() => Promise.resolve(actionOk(list))),
@@ -77,7 +102,7 @@ const fakeApi = (): EgressGatewaysApi => ({
       )
     )
   ),
-  rename: vi.fn((id, name) => Promise.resolve(actionOk(gateway({ id, name })))),
+  update: vi.fn((id, input) => Promise.resolve(actionOk(gateway({ id, ...input })))),
   remove: vi.fn(() => Promise.resolve(actionOk(undefined))),
   test: vi.fn(() =>
     Promise.resolve(actionOk({ exitIp: '45.83.220.10', country: 'NL', testedAt: '2026-12-13T10:10:00.000Z' }))
@@ -111,6 +136,7 @@ describe('EgressGatewaysPageClient', () => {
     expect(within(sweden).getByText('2')).toBeVisible()
     const netherlands = row('Netherlands')
     expect(within(netherlands).getByText('Tunnel down')).toBeVisible()
+    expect(within(netherlands).getByText(/no default route/)).toBeVisible()
     expect(within(netherlands).getByText('Not tested')).toBeVisible()
     expect(screen.queryByRole('heading', { name: /Connected|Tunnel down/ })).toBeNull()
   })
@@ -254,11 +280,95 @@ describe('EgressGatewaysPageClient', () => {
     await waitFor(() => expect(screen.queryByText('Netherlands')).toBeNull())
     expect(api.remove).toHaveBeenCalledWith('gw-nl')
 
-    await openRowAction('Sweden VPN', 'Rename…')
-    const rename = await screen.findByRole('dialog', { name: 'Rename Sweden VPN' })
-    fireEvent.change(within(rename).getByRole('textbox', { name: /^Name/ }), { target: { value: 'Stockholm' } })
-    fireEvent.click(within(rename).getByRole('button', { name: 'Save' }))
+    await openRowAction('Sweden VPN', 'Edit…')
+    const edit = await screen.findByRole('dialog', { name: 'Edit Sweden VPN' })
+    fireEvent.change(within(edit).getByRole('textbox', { name: /^Name/ }), { target: { value: 'Stockholm' } })
+    fireEvent.click(within(edit).getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Stockholm')).toBeVisible()
-    expect(api.rename).toHaveBeenCalledWith('gw-se', 'Stockholm')
+    expect(api.update).toHaveBeenCalledWith('gw-se', { name: 'Stockholm' })
+  })
+
+  it('moves a gateway to another container picked by searching, and says what happens to its devices', async () => {
+    const api = fakeApi()
+    render(
+      <EgressGatewaysPageClient
+        initialList={list}
+        api={api}
+      />
+    )
+    await openRowAction('Sweden VPN', 'Edit…')
+    const edit = await screen.findByRole('dialog', { name: 'Edit Sweden VPN' })
+    const picker = await within(edit).findByRole('combobox', { name: /^Container/ })
+    await waitFor(() => expect(picker).not.toHaveAttribute('data-disabled'))
+    fireEvent.click(picker)
+    fireEvent.change(picker, { target: { value: 'qmcgaw' } })
+    const option = await screen.findByRole('option', { name: /gluetun-de/ })
+    expect(screen.queryByRole('option', { name: /gluetun-se/ })).toBeNull()
+    fireEvent.pointerDown(option)
+    fireEvent.click(option)
+
+    expect(within(edit).getByText(/never fall back to a direct route/)).toBeVisible()
+    fireEvent.click(within(edit).getByRole('button', { name: 'Move gateway' }))
+
+    await waitFor(() => expect(api.update).toHaveBeenCalledWith('gw-se', { containerName: 'gluetun-de' }))
+    expect(await within(row('Sweden VPN')).findByText('gluetun-de')).toBeVisible()
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Sweden VPN now uses gluetun-de' }))
+  })
+
+  it('says what to change when Docker cannot attach the network to a running VPN, with a compose snippet', async () => {
+    render(
+      <EgressGatewaysPageClient
+        initialList={{ ...list, gateways: [...list.gateways, surfshark] }}
+        api={fakeApi()}
+      />
+    )
+    expect(within(row('Surfshark')).getByText('Setup required')).toBeVisible()
+    expect(screen.getByText('Surfshark needs a change to its VPN container')).toBeVisible()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show setup steps' }))
+    const details = await screen.findByRole('dialog', { name: 'Surfshark' })
+    const steps = within(details).getByRole('region', { name: 'Setup steps' })
+    expect(within(steps).getByText(/external: true/)).toBeVisible()
+    expect(within(steps).getByText(/ipv4_address: 172\.23\.0\.2/)).toBeVisible()
+    expect(within(steps).getByText('docker compose up -d surfshark', { exact: false })).toBeVisible()
+    expect(within(steps).getByRole('button', { name: 'Copy compose snippet' })).toBeVisible()
+    expect(within(details).getByText('rebroid-egress-0809559347ac', { selector: 'dd span' })).toBeVisible()
+  })
+
+  it('opens a gateway from its row with its state, reason and where its traffic goes', async () => {
+    render(
+      <EgressGatewaysPageClient
+        initialList={list}
+        api={fakeApi()}
+      />
+    )
+    await openRowAction('Netherlands', 'Details…')
+    const details = await screen.findByRole('dialog', { name: 'Netherlands' })
+    expect(within(details).getByText(/no default route/)).toBeVisible()
+    expect(within(details).getByText('rebroid-egress-nl')).toBeVisible()
+    expect(within(details).queryByRole('region', { name: 'Setup steps' })).toBeNull()
+  })
+
+  it('shows the error code and reference of a failed test in the toast details', async () => {
+    const api = fakeApi()
+    vi.mocked(api.test).mockResolvedValue(
+      actionError({
+        code: 'upstream_unavailable',
+        message: 'Netherlands cannot be tested yet.',
+        requestId: 'req-7'
+      })
+    )
+    render(
+      <EgressGatewaysPageClient
+        initialList={list}
+        api={api}
+      />
+    )
+    await openRowAction('Netherlands', 'Test connection')
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ errorCode: 'upstream_unavailable', requestId: 'req-7', variant: 'danger' })
+      )
+    )
   })
 })

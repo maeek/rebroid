@@ -24,7 +24,12 @@ const gateway: EgressGatewayView = {
   sourceType: 'container',
   containerName: 'gluetun',
   containerId: 'abc',
+  composeService: null,
   state: 'connected',
+  stateReason: null,
+  problem: null,
+  egressNetworkName: 'rebroid-egress-abc',
+  gatewayIp: '172.30.0.2',
   lastExitIp: null,
   lastExitCountry: null,
   lastTestedAt: null,
@@ -40,7 +45,7 @@ describe('EgressGatewaysController', () => {
     list: jest.fn(),
     listCandidates: jest.fn(),
     create: jest.fn(),
-    rename: jest.fn(),
+    update: jest.fn(),
     delete: jest.fn(),
     testConnection: jest.fn(),
   };
@@ -180,8 +185,8 @@ describe('EgressGatewaysController', () => {
     });
   });
 
-  it('renames, lists candidates and tests a gateway', async () => {
-    gateways.rename.mockResolvedValue({ ...gateway, name: 'Stockholm' });
+  it('renames or moves, lists candidates and tests a gateway', async () => {
+    gateways.update.mockResolvedValue({ ...gateway, name: 'Stockholm' });
     gateways.listCandidates.mockResolvedValue([
       { id: 'c', name: 'wireguard', image: 'wg', state: 'running' },
     ]);
@@ -197,7 +202,28 @@ describe('EgressGatewaysController', () => {
       payload: { name: 'Stockholm' },
     });
     expect(renamed.json()).toMatchObject({ name: 'Stockholm' });
-    expect(gateways.rename).toHaveBeenCalledWith('gateway-1', 'Stockholm');
+    expect(gateways.update).toHaveBeenCalledWith('gateway-1', {
+      name: 'Stockholm',
+      containerName: undefined,
+    });
+
+    const moved = await server.inject({
+      method: 'PATCH',
+      url: '/egress-gateways/gateway-1',
+      payload: { containerName: 'wireguard' },
+    });
+    expect(moved.statusCode).toBe(200);
+    expect(gateways.update).toHaveBeenLastCalledWith('gateway-1', {
+      name: undefined,
+      containerName: 'wireguard',
+    });
+
+    const invalid = await server.inject({
+      method: 'PATCH',
+      url: '/egress-gateways/gateway-1',
+      payload: { containerName: '../etc' },
+    });
+    expect(invalid.statusCode).toBe(400);
 
     const candidates = await server.inject({
       method: 'GET',

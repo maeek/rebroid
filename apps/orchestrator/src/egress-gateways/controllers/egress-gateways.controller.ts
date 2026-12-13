@@ -30,7 +30,7 @@ import {
   EgressGatewayDto,
   EgressGatewayExitIpTestDto,
   EgressGatewayListDto,
-  RenameEgressGatewayDto,
+  UpdateEgressGatewayDto,
 } from '../dto/egress-gateway.dto';
 
 /** Platform-admin only; web authorizes the caller. */
@@ -79,22 +79,30 @@ export class EgressGatewaysController {
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Rename an egress gateway.' })
+  @ApiOperation({
+    summary:
+      'Rename an egress gateway or move it to another VPN container. A move detaches the previous container and attaches the new one with the same address.',
+  })
   @ApiOkResponse({ type: EgressGatewayDto })
   @ApiNotFoundResponse({ description: 'No such egress gateway.' })
-  @ApiConflictResponse({ description: 'Another gateway has the name.' })
-  rename(
+  @ApiConflictResponse({
+    description: 'Another gateway has the name or uses the container.',
+  })
+  update(
     @Param('id') id: string,
-    @Body() dto: RenameEgressGatewayDto,
+    @Body() dto: UpdateEgressGatewayDto,
   ): Promise<EgressGatewayDto> {
-    return this.gateways.rename(id, dto.name);
+    return this.gateways.update(id, {
+      name: dto.name,
+      containerName: dto.containerName,
+    });
   }
 
   @Delete(':id')
   @HttpCode(204)
   @ApiOperation({
     summary:
-      'Delete an egress gateway and remove its egress network and adapter.',
+      'Delete an egress gateway and remove its egress network and adapter. Answers once the record is gone; when Docker is slow, the removal finishes in the background.',
   })
   @ApiNoContentResponse()
   @ApiNotFoundResponse({ description: 'No such egress gateway.' })

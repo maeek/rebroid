@@ -3,6 +3,7 @@ import {
   initialEgressGatewayHealth,
   isEgressAdapterHealthy,
   observeEgressGateway,
+  unhealthyAdapterReason,
   type EgressGatewayHealth,
 } from './egress-gateway-health';
 
@@ -67,17 +68,57 @@ describe('egress gateway health', () => {
     expect(health.state).toBe('reconnecting');
   });
 
-  it('reports a stopped container and an adapter that cannot start', () => {
+  it('reports a stopped container, a failure and a needed setup with their reasons', () => {
     expect(
       observe(initialEgressGatewayHealth(), [
         [0, { kind: 'adapter', healthy: true }],
-        [1, { kind: 'container-stopped' }],
-      ]).state,
-    ).toBe('container-stopped');
+        [1, { kind: 'container-stopped', reason: 'Start gluetun.' }],
+      ]),
+    ).toMatchObject({ state: 'container-stopped', reason: 'Start gluetun.' });
     expect(
-      observe(initialEgressGatewayHealth(), [[0, { kind: 'adapter-failed' }]])
-        .state,
-    ).toBe('tunnel-down');
+      observe(initialEgressGatewayHealth(), [
+        [0, { kind: 'failed', reason: 'Could not pull the image.' }],
+      ]),
+    ).toMatchObject({ state: 'failed', reason: 'Could not pull the image.' });
+    expect(
+      observe(initialEgressGatewayHealth(), [
+        [
+          0,
+          {
+            kind: 'setup-required',
+            problem: 'route-conflict',
+            reason: 'Declare the network.',
+          },
+        ],
+        [1, { kind: 'progress', reason: 'Attaching.' }],
+      ]),
+    ).toMatchObject({
+      state: 'setup-required',
+      problem: 'route-conflict',
+      reason: 'Declare the network.',
+    });
+  });
+
+  it('shows progress only while reconnecting and clears the reason when connected', () => {
+    const starting = observe(initialEgressGatewayHealth(), [
+      [0, { kind: 'progress', reason: 'Creating network.' }],
+    ]);
+    expect(starting).toMatchObject({
+      state: 'reconnecting',
+      reason: 'Creating network.',
+    });
+    expect(
+      observe(starting, [[1, { kind: 'adapter', healthy: true }]]),
+    ).toMatchObject({ state: 'connected', reason: null, problem: null });
+  });
+
+  it("names the adapter's own reason once the tunnel is down", () => {
+    const down = observe(initialEgressGatewayHealth(), [
+      [0, { kind: 'adapter', healthy: false, reason: 'No default route.' }],
+      [30, { kind: 'adapter', healthy: false, reason: 'No default route.' }],
+    ]);
+    expect(down.state).toBe('tunnel-down');
+    expect(down.reason).toMatch(/^No default route\. Check the VPN container/);
   });
 
   describe('adapter verdict', () => {
@@ -93,6 +134,7 @@ describe('egress gateway health', () => {
         checkedAt: new Date(at(0)).toISOString(),
       },
       vpnContainerId: 'vpn',
+      exit: null,
     };
 
     it('needs running rules, forwarding, a tunnel route and a reply route', () => {
@@ -122,6 +164,25 @@ describe('egress gateway health', () => {
 
     it('distrusts a status the adapter stopped updating', () => {
       expect(isEgressAdapterHealthy(healthy, at(61))).toBe(false);
+      expect(unhealthyAdapterReason(healthy, at(61))).toBe(
+        'The egress adapter stopped checking its rules.',
+      );
+    });
+
+    it('says why an unhealthy adapter is unhealthy', () => {
+      expect(
+        unhealthyAdapterReason(
+          { ...healthy, status: { ...healthy.status!, route: 'none' } },
+          at(5),
+        ),
+      ).toMatch(/no default route/);
+      expect(
+        unhealthyAdapterReason(
+          { ...healthy, status: { ...healthy.status!, forwarding: false } },
+          at(5),
+        ),
+      ).toMatch(/IP forwarding is off/);
+      expect(unhealthyAdapterReason(healthy, at(5))).toBeUndefined();
     });
   });
 });

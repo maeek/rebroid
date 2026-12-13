@@ -1017,7 +1017,7 @@
     },
     "/api/v1/egress-gateways/{id}": {
       "patch": {
-        "operationId": "EgressGatewaysController_rename",
+        "operationId": "EgressGatewaysController_update",
         "parameters": [
           {
             "name": "id",
@@ -1033,7 +1033,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RenameEgressGatewayDto"
+                "$ref": "#/components/schemas/UpdateEgressGatewayDto"
               }
             }
           }
@@ -1053,10 +1053,10 @@
             "description": "No such egress gateway."
           },
           "409": {
-            "description": "Another gateway has the name."
+            "description": "Another gateway has the name or uses the container."
           }
         },
-        "summary": "Rename an egress gateway.",
+        "summary": "Rename an egress gateway or move it to another VPN container. A move detaches the previous container and attaches the new one with the same address.",
         "tags": [
           "egress-gateways"
         ]
@@ -1084,7 +1084,7 @@
             "description": "`egress_gateway_in_use` with `details.devices` while devices use the gateway."
           }
         },
-        "summary": "Delete an egress gateway and remove its egress network and adapter.",
+        "summary": "Delete an egress gateway and remove its egress network and adapter. Answers once the record is gone; when Docker is slow, the removal finishes in the background.",
         "tags": [
           "egress-gateways"
         ]
@@ -13317,14 +13317,43 @@
             "nullable": true,
             "description": "The container ID last seen for the name."
           },
+          "composeService": {
+            "type": "string",
+            "nullable": true,
+            "description": "The VPN container's Compose service, when Compose created it."
+          },
           "state": {
             "type": "string",
             "enum": [
               "connected",
               "reconnecting",
               "container-stopped",
-              "tunnel-down"
+              "tunnel-down",
+              "setup-required",
+              "failed"
             ]
+          },
+          "stateReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "What is happening and what to do next; null while connected."
+          },
+          "problem": {
+            "type": "string",
+            "enum": [
+              "route-conflict"
+            ],
+            "nullable": true,
+            "description": "`route-conflict`: Docker cannot attach the egress network to the running VPN container; declare it in the container's compose file."
+          },
+          "egressNetworkName": {
+            "type": "string",
+            "description": "The Docker network the VPN container joins."
+          },
+          "gatewayIp": {
+            "type": "string",
+            "nullable": true,
+            "description": "The VPN container's address on the egress network."
           },
           "lastExitIp": {
             "type": "string",
@@ -13358,7 +13387,12 @@
           "sourceType",
           "containerName",
           "containerId",
+          "composeService",
           "state",
+          "stateReason",
+          "problem",
+          "egressNetworkName",
+          "gatewayIp",
           "lastExitIp",
           "lastExitCountry",
           "lastTestedAt",
@@ -13442,20 +13476,6 @@
         "required": [
           "name",
           "containerName"
-        ]
-      },
-      "RenameEgressGatewayDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64,
-            "example": "Stockholm"
-          }
-        },
-        "required": [
-          "name"
         ]
       },
       "EgressGatewayExitIpTestDto": {
@@ -14669,7 +14689,9 @@
               "connected",
               "reconnecting",
               "container-stopped",
-              "tunnel-down"
+              "tunnel-down",
+              "setup-required",
+              "failed"
             ]
           }
         },
@@ -22126,6 +22148,23 @@
           "code",
           "message"
         ]
+      },
+      "UpdateEgressGatewayDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "Stockholm"
+          },
+          "containerName": {
+            "type": "string",
+            "description": "Move the gateway to another running container that is not managed by Rebroid.",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$",
+            "example": "wireguard"
+          }
+        }
       }
     }
   },

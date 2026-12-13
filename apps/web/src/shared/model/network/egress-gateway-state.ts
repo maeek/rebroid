@@ -35,6 +35,20 @@ const presentations: Record<EgressGatewayState, EgressGatewayStatePresentation> 
     routesTraffic: false,
     description:
       'The VPN container is running but its tunnel is down. Devices on this gateway have no internet until it is back.'
+  },
+  'setup-required': {
+    label: 'Setup required',
+    tone: 'warning',
+    routesTraffic: false,
+    description:
+      'Rebroid cannot attach the VPN container until you change it. Devices on this gateway have no internet until then.'
+  },
+  failed: {
+    label: 'Failing',
+    tone: 'danger',
+    routesTraffic: false,
+    description:
+      'Rebroid could not set up the gateway and keeps retrying. Devices on this gateway have no internet until it connects.'
   }
 }
 

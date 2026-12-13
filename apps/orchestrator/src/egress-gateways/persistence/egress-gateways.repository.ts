@@ -18,6 +18,7 @@ type EgressGatewayChanges = Partial<
   Pick<
     EgressGateway,
     | 'name'
+    | 'containerName'
     | 'lastContainerId'
     | 'gatewayIp'
     | 'lastExitIp'

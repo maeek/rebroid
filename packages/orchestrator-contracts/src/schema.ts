@@ -455,12 +455,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete an egress gateway and remove its egress network and adapter. */
+        /** Delete an egress gateway and remove its egress network and adapter. Answers once the record is gone; when Docker is slow, the removal finishes in the background. */
         delete: operations["EgressGatewaysController_remove"];
         options?: never;
         head?: never;
-        /** Rename an egress gateway. */
-        patch: operations["EgressGatewaysController_rename"];
+        /** Rename an egress gateway or move it to another VPN container. A move detaches the previous container and attaches the new one with the same address. */
+        patch: operations["EgressGatewaysController_update"];
         trace?: never;
     };
     "/api/v1/egress-gateways/{id}/test": {
@@ -3745,8 +3745,21 @@ export interface components {
             containerName: string;
             /** @description The container ID last seen for the name. */
             containerId: string | null;
+            /** @description The VPN container's Compose service, when Compose created it. */
+            composeService: string | null;
             /** @enum {string} */
-            state: "connected" | "reconnecting" | "container-stopped" | "tunnel-down";
+            state: "connected" | "reconnecting" | "container-stopped" | "tunnel-down" | "setup-required" | "failed";
+            /** @description What is happening and what to do next; null while connected. */
+            stateReason: string | null;
+            /**
+             * @description `route-conflict`: Docker cannot attach the egress network to the running VPN container; declare it in the container's compose file.
+             * @enum {string|null}
+             */
+            problem: "route-conflict" | null;
+            /** @description The Docker network the VPN container joins. */
+            egressNetworkName: string;
+            /** @description The VPN container's address on the egress network. */
+            gatewayIp: string | null;
             lastExitIp: string | null;
             lastExitCountry: string | null;
             /** Format: date-time */
@@ -3779,10 +3792,6 @@ export interface components {
              * @example gluetun
              */
             containerName: string;
-        };
-        RenameEgressGatewayDto: {
-            /** @example Stockholm */
-            name: string;
         };
         EgressGatewayExitIpTestDto: {
             /** @example 185.65.134.1 */
@@ -4094,7 +4103,7 @@ export interface components {
             /** @example Netherlands VPN */
             gatewayName: string;
             /** @enum {string} */
-            state: "connected" | "reconnecting" | "container-stopped" | "tunnel-down";
+            state: "connected" | "reconnecting" | "container-stopped" | "tunnel-down" | "setup-required" | "failed";
         };
         AndroidApplicationResponseDto: {
             /** @enum {string} */
@@ -6210,6 +6219,15 @@ export interface components {
             fields?: string[];
             retryable?: boolean;
         };
+        UpdateEgressGatewayDto: {
+            /** @example Stockholm */
+            name?: string;
+            /**
+             * @description Move the gateway to another running container that is not managed by Rebroid.
+             * @example wireguard
+             */
+            containerName?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -7014,7 +7032,7 @@ export interface operations {
             };
         };
     };
-    EgressGatewaysController_rename: {
+    EgressGatewaysController_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -7025,7 +7043,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RenameEgressGatewayDto"];
+                "application/json": components["schemas"]["UpdateEgressGatewayDto"];
             };
         };
         responses: {
@@ -7044,7 +7062,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Another gateway has the name. */
+            /** @description Another gateway has the name or uses the container. */
             409: {
                 headers: {
                     [name: string]: unknown;

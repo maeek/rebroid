@@ -7,6 +7,7 @@ export type EgressGatewayList = OrchestratorApiSchemas['EgressGatewayListDto']
 export type EgressGatewayCandidate = OrchestratorApiSchemas['EgressGatewayCandidateDto']
 export type EgressGatewayCandidates = OrchestratorApiSchemas['EgressGatewayCandidatesDto']
 export type CreateEgressGatewayInput = OrchestratorApiSchemas['CreateEgressGatewayDto']
+export type UpdateEgressGatewayInput = OrchestratorApiSchemas['UpdateEgressGatewayDto']
 export type EgressGatewayExitIpTest = OrchestratorApiSchemas['EgressGatewayExitIpTestDto']
 
 /** A device the orchestrator names when it refuses a change because the device uses a gateway. */

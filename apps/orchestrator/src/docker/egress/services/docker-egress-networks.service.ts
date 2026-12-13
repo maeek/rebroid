@@ -5,14 +5,16 @@ import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { DockerNetworkRuntimeService } from '../../networks/services/docker-network-runtime.service';
 import { createPinnedNetwork } from '../../networks/utils/create-pinned-network';
 import { pinnedSubnetPlan } from '../../networks/utils/pinned-subnet';
-import type {
-  DockerContainerInterface,
-  DockerContainerWatchEvent,
-  DockerEgressCandidateContainer,
-  DockerEgressNetwork,
-  DockerEgressNetworkRequest,
-  DockerEgressNetworksPort,
-  DockerEgressSourceContainer,
+import { getErrorMessage } from '../../../common/error-message';
+import {
+  EgressRouteConflictError,
+  type DockerContainerInterface,
+  type DockerContainerWatchEvent,
+  type DockerEgressCandidateContainer,
+  type DockerEgressNetwork,
+  type DockerEgressNetworkRequest,
+  type DockerEgressNetworksPort,
+  type DockerEgressSourceContainer,
 } from '../../contracts/docker-egress-networks.port';
 import {
   engineFlavorFromVersion,
@@ -31,6 +33,21 @@ import {
 } from '../utils/egress-resources';
 
 const egressNetworkComponent = 'egress-network';
+const composeServiceLabel = 'com.docker.compose.service';
+
+/**
+ * The route Docker named when it refused an address because a route in the
+ * container's namespace covers it: `128.0.0.0/1 via 10.7.7.1`, or null when
+ * the route is unreadable. Undefined for any other error.
+ */
+const conflictingRoute = (error: unknown) => {
+  const message = getErrorMessage(error);
+  if (!/conflicts with existing route/i.test(message)) return undefined;
+  const destination = /Dst:\s*([0-9a-f.:/]+)/i.exec(message)?.[1];
+  const via = /Gw:\s*([0-9a-f.:]+)/i.exec(message)?.[1];
+  if (!destination) return null;
+  return via ? `${destination} via ${via}` : destination;
+};
 const maxRouteTableSlot = 999;
 
 /** A container's Docker-managed interfaces; none for host or shared network modes. */
@@ -151,8 +168,14 @@ export class DockerEgressNetworksService implements DockerEgressNetworksPort {
     const inspect = await this.inspectContainer(containerId);
     const endpoint = inspect.NetworkSettings?.Networks?.[networkName];
     if (endpoint) {
-      const address = endpoint.IPAMConfig?.IPv4Address || endpoint.IPAddress;
-      if (address === ipv4) return containerInterfaces(inspect);
+      // Attached already, by Rebroid or by the container's compose file: keep
+      // it whatever its address. Re-attaching a running VPN container would
+      // fail on its tunnel routes.
+      if (!endpoint.NetworkID) return containerInterfaces(inspect);
+      const network = await this.inspectNetworkIfPresent(networkName);
+      if (endpoint.NetworkID === network?.Id)
+        return containerInterfaces(inspect);
+      // An endpoint left from a removed network of the same name.
       await this.networks.disconnectContainerFromNetwork(
         containerId,
         networkName,
@@ -174,6 +197,11 @@ export class DockerEgressNetworksService implements DockerEgressNetworksPort {
         },
       );
     } catch (error) {
+      const route = conflictingRoute(error);
+      if (route !== undefined)
+        throw new EgressRouteConflictError(networkName, ipv4, route, {
+          cause: error,
+        });
       // A lost response may still have attached the container.
       if (
         !this.engine.isTransientDockerTransportError(error) &&
@@ -183,13 +211,34 @@ export class DockerEgressNetworksService implements DockerEgressNetworksPort {
         throw error;
       }
       const current = await this.inspectContainer(containerId);
-      const attached = current.NetworkSettings?.Networks?.[networkName];
-      if ((attached?.IPAMConfig?.IPv4Address || attached?.IPAddress) !== ipv4) {
-        throw error;
-      }
+      if (!current.NetworkSettings?.Networks?.[networkName]) throw error;
       return containerInterfaces(current);
     }
     return containerInterfaces(await this.inspectContainer(containerId));
+  }
+
+  async listEgressNetworkGatewayIds() {
+    const networks = await this.engine.read(
+      () =>
+        this.engine.docker.listNetworks({
+          filters: {
+            label: [
+              `${managedLabel}=true`,
+              `${componentLabel}=${egressNetworkComponent}`,
+              `${resourcePrefixLabel}=${this.engine.resourcePrefix}`,
+            ],
+          },
+        }),
+      'List egress networks',
+    );
+    return [
+      ...new Set(
+        networks.flatMap((network) => {
+          const id = network.Labels?.[egressGatewayIdLabel];
+          return id ? [id] : [];
+        }),
+      ),
+    ];
   }
 
   detachContainer(containerId: string, networkName: string) {
@@ -227,6 +276,7 @@ export class DockerEgressNetworksService implements DockerEgressNetworksPort {
       image: match.Image,
       state: match.State,
       running: match.State === 'running',
+      composeService: match.Labels?.[composeServiceLabel] || null,
     };
     return container;
   }

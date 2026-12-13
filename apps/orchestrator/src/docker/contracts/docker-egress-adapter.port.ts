@@ -37,6 +37,8 @@ export interface DockerEgressAdapterHealth {
   status: DockerEgressAdapterStatus | null;
   /** The container whose network namespace the adapter shares. */
   vpnContainerId: string | null;
+  /** Why a stopped adapter stopped: its exit code and last output; null otherwise. */
+  exit: { code: number | null; output: string | null } | null;
 }
 
 export interface DockerEgressExitIp {
@@ -47,7 +49,7 @@ export interface DockerEgressExitIp {
 export interface DockerEgressAdapterPort {
   /** `<resource prefix>-egress-adapter-<gateway id short>`. */
   adapterContainerName(gatewayId: string): string;
-  /** Builds the adapter image from its bundled source when missing or outdated. */
+  /** Pulls the adapter image when missing or outdated. */
   ensureImage(signal?: AbortSignal): Promise<void>;
   /** Replaces the gateway's adapter with one in the VPN container's network namespace. */
   runAdapter(
@@ -55,6 +57,8 @@ export interface DockerEgressAdapterPort {
   ): Promise<{ containerId: string }>;
   /** Missing is not an error. */
   removeAdapter(gatewayId: string): Promise<void>;
+  /** Gateway ids of this stack's adapters, to find ones no gateway owns any more. */
+  listAdapterGatewayIds(): Promise<string[]>;
   readHealth(
     gatewayId: string,
     options?: { signal?: AbortSignal },

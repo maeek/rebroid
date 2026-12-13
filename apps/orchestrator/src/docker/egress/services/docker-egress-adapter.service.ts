@@ -116,6 +116,36 @@ const parseExitIp = (output: string): DockerEgressExitIp => {
   return { ip, country: country || null };
 };
 
+const exitOutputLines = 3;
+const exitOutputMaxLength = 400;
+
+/** Text of a non-TTY log read: 8-byte frame headers before each chunk. */
+const demuxLogs = (raw: Buffer | string) => {
+  if (typeof raw === 'string') return raw;
+  const chunks: string[] = [];
+  let offset = 0;
+  while (offset + 8 <= raw.length) {
+    const size = raw.readUInt32BE(offset + 4);
+    const isFrame = raw[offset] <= 2 && raw.readUInt16BE(offset + 1) === 0;
+    if (!isFrame) return raw.toString('utf8');
+    chunks.push(raw.subarray(offset + 8, offset + 8 + size).toString('utf8'));
+    offset += 8 + size;
+  }
+  return chunks.join('');
+};
+
+/** The last lines a stopped adapter printed, which name why it stopped. */
+const exitOutput = (raw: Buffer | string) => {
+  const text = outputLines(demuxLogs(raw))
+    .slice(-exitOutputLines)
+    .join(' ')
+    .trim();
+  if (!text) return null;
+  return text.length > exitOutputMaxLength
+    ? `…${text.slice(-exitOutputMaxLength)}`
+    : text;
+};
+
 /** Settles with the promise, or rejects as soon as the signal aborts. */
 const untilAborted = <T>(promise: Promise<T>, signal?: AbortSignal) => {
   if (!signal) return promise;
@@ -247,6 +277,7 @@ export class DockerEgressAdapterService implements DockerEgressAdapterPort {
         health: null,
         status: null,
         vpnContainerId: null,
+        exit: null,
       };
     }
     const networkMode = inspect.HostConfig?.NetworkMode ?? '';
@@ -267,7 +298,67 @@ export class DockerEgressAdapterService implements DockerEgressAdapterPort {
           (await this.readStatus(inspect.Id, options.signal)))
         : null,
       vpnContainerId,
+      exit: running
+        ? null
+        : {
+            code:
+              typeof inspect.State?.ExitCode === 'number'
+                ? inspect.State.ExitCode
+                : null,
+            output:
+              (await this.readExitOutput(inspect.Id)) ||
+              inspect.State?.Error ||
+              null,
+          },
     };
+  }
+
+  async listAdapterGatewayIds() {
+    const containers = await this.engine.read(
+      (signal) =>
+        this.engine.docker.listContainers({
+          abortSignal: signal,
+          all: true,
+          filters: {
+            label: [
+              `${managedLabel}=true`,
+              `${componentLabel}=${adapterComponent}`,
+              `${resourcePrefixLabel}=${this.engine.resourcePrefix}`,
+            ],
+          },
+        }),
+      'List egress adapters',
+    );
+    return [
+      ...new Set(
+        containers.flatMap((container) => {
+          const id = container.Labels?.[egressGatewayIdLabel];
+          return id ? [id] : [];
+        }),
+      ),
+    ];
+  }
+
+  private async readExitOutput(containerId: string) {
+    try {
+      const raw = await this.engine.read(
+        (signal) =>
+          this.engine.docker.getContainer(containerId).logs({
+            stdout: true,
+            stderr: true,
+            tail: 20,
+            follow: false,
+            abortSignal: signal,
+          }) as unknown as Promise<Buffer>,
+        `Read logs of egress adapter ${containerId}`,
+      );
+      return exitOutput(raw);
+    } catch (error) {
+      this.logger.debug(
+        `Could not read egress adapter logs: ${getErrorMessage(error)}`,
+      );
+      return null;
+    }
   }
 
   async testExitIp(
