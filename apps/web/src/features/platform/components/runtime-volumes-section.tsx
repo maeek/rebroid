@@ -5,6 +5,7 @@ import { IconDeviceMobile, IconRefresh } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
+import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
@@ -19,7 +20,12 @@ import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-gr
 import { PlatformResourceScopeFilter, RuntimeInventoryEmptyState } from './platform-resource-scope-filter'
 import { RuntimeVolumeFilters } from './runtime-grid-filter-controls'
 import { createInventoryFilters } from './runtime-grid-query-utils'
-import { buildVolumesGridHref, hasPendingVolumeSizes, volumeDeviceHref } from './runtime-volumes-section-model'
+import {
+  buildVolumesGridHref,
+  hasPendingVolumeSizes,
+  hasUnavailableVolumeSizes,
+  volumeDeviceHref
+} from './runtime-volumes-section-model'
 import { createVolumeColumns } from './runtime-volumes-table-parts'
 import type { PlatformVolumesGridQuery, PlatformVolumesGridResult } from '@/shared/contracts/platform'
 
@@ -94,6 +100,12 @@ export const RuntimeVolumesSection = ({
       surface='plain'
       contentClassName='gap-4'
     >
+      {hasUnavailableVolumeSizes(grid.items) ? (
+        <Notice
+          title='Volume sizes are unavailable'
+          description='Rebroid measures sizes with a short-lived helper container. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE to an image with du.'
+        />
+      ) : null}
       <DataGridWorkspace
         search={{
           value: search,

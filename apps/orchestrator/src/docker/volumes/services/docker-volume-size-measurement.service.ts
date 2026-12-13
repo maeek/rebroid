@@ -5,27 +5,33 @@ import { DockerEngineService } from '../../engine/services/docker-engine.service
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { DockerHelperImageService } from './docker-helper-image.service';
 
-const dfTimeoutMs = 5 * 60_000;
 /** Bounds a helper run; a volume removal waits for it. */
 const helperTimeoutMs = 60_000;
-/** After Docker reports no size for a volume, skip its expensive report for that volume this long. */
-const dfUnsizedRetryMs = 30 * 60_000;
 /** Volumes one helper run mounts; the cache measures the rest in later runs. */
-const helperBatchSize = 8;
-const helperComponent = 'volume-size-worker';
+export const volumeSizeBatchLimit = 8;
+export const volumeSizeHelperComponent = 'volume-size-worker';
 const helperOutputLine = /^(\d+)\s+\/v\/(\d+)$/;
 
-type DfVolume = { Name?: unknown; UsageData?: { Size?: unknown } | null };
+/** Sizes in bytes of the volumes the helper measured, or no helper image to measure with. */
+export type VolumeSizeMeasurement =
+  | { helperAvailable: false }
+  | { helperAvailable: true; sizes: Map<string, number> };
+
+/** A container and the volumes it mounts read-write, so it can change their data. */
+export type VolumeWriter = {
+  id: string;
+  running: boolean;
+  volumes: string[];
+};
 
 /**
- * Measures Docker volume sizes. Docker's disk usage report comes first; for
- * volumes it cannot size, a short-lived helper runs `du` over read-only mounts.
+ * Measures Docker volume sizes with a short-lived helper that runs `du` over
+ * read-only mounts. It never asks Docker for its disk usage report
+ * (`/system/df`), which walks every volume and is slow on large hosts.
  */
 @Injectable()
 export class DockerVolumeSizeMeasurementService {
   private readonly logger = new Logger(DockerVolumeSizeMeasurementService.name);
-  /** When Docker last answered without a size for a volume, so helper catch-up skips the report. */
-  private readonly dfUnsizedAt = new Map<string, number>();
   private leftoversRemoved = false;
 
   constructor(
@@ -34,47 +40,51 @@ export class DockerVolumeSizeMeasurementService {
   ) {}
 
   /**
-   * Sizes in bytes for the volumes that could be measured. A failing method
-   * leaves its volumes out rather than discarding what the other one measured.
+   * Measures at most `volumeSizeBatchLimit` volumes, in the order given. A
+   * failing helper leaves its volumes out of the sizes.
    */
-  async measure(volumeNames: readonly string[]): Promise<Map<string, number>> {
-    const now = Date.now();
-    const askDocker = volumeNames.filter(
-      (name) =>
-        now - (this.dfUnsizedAt.get(name) ?? -Infinity) >= dfUnsizedRetryMs,
-    );
-    let sizes = new Map<string, number>();
-    if (askDocker.length > 0) {
-      try {
-        sizes = await this.readDockerSizes(askDocker);
-        for (const name of askDocker) {
-          if (sizes.has(name)) this.dfUnsizedAt.delete(name);
-          else this.dfUnsizedAt.set(name, now);
-        }
-      } catch (error) {
-        this.logger.warn(
-          `Docker could not report volume sizes: ${this.engine.errorMessage(error)}`,
-        );
-      }
-    }
-    const missing = volumeNames.filter((name) => !sizes.has(name));
-    if (missing.length === 0) return sizes;
-
+  async measure(
+    volumeNames: readonly string[],
+  ): Promise<VolumeSizeMeasurement> {
+    const image = await this.helperImages.resolve();
+    if (!image) return { helperAvailable: false };
+    const sizes = new Map<string, number>();
+    const batch = volumeNames.slice(0, volumeSizeBatchLimit);
+    if (batch.length === 0) return { helperAvailable: true, sizes };
     try {
-      const image = await this.helperImages.resolve();
-      if (!image) return sizes;
       await this.removeLeftoverHelpers();
-      const measured = await this.measureWithHelper(
-        image,
-        missing.slice(0, helperBatchSize),
-      );
-      for (const [name, size] of measured) sizes.set(name, size);
+      for (const [name, size] of await this.measureWithHelper(image, batch)) {
+        sizes.set(name, size);
+      }
     } catch (error) {
       this.logger.warn(
         `Could not measure volumes with the helper: ${this.engine.errorMessage(error)}`,
       );
     }
-    return sizes;
+    return { helperAvailable: true, sizes };
+  }
+
+  /** Containers that mount volumes read-write; read-only mounts such as the size helper's cannot change data. */
+  async listVolumeWriters(): Promise<VolumeWriter[]> {
+    const containers = await this.engine.read(
+      (signal) =>
+        this.engine.docker.listContainers({ all: true, abortSignal: signal }),
+      'List volume mounts',
+    );
+    return containers.flatMap((container) => {
+      const volumes = (container.Mounts ?? [])
+        .filter((mount) => mount.Type === 'volume' && mount.Name && mount.RW)
+        .map((mount) => mount.Name as string);
+      return volumes.length
+        ? [
+            {
+              id: container.Id,
+              running: container.State === 'running',
+              volumes,
+            },
+          ]
+        : [];
+    });
   }
 
   /** A helper left by an interrupted run would keep its volumes mounted and in use. */
@@ -88,7 +98,7 @@ export class DockerVolumeSizeMeasurementService {
           filters: {
             label: [
               'com.rebroid.managed=true',
-              `com.rebroid.component=${helperComponent}`,
+              `com.rebroid.component=${volumeSizeHelperComponent}`,
               `com.rebroid.resource-prefix=${this.engine.resourcePrefix}`,
             ],
           },
@@ -104,52 +114,6 @@ export class DockerVolumeSizeMeasurementService {
       );
     }
     this.leftoversRemoved = true;
-  }
-
-  /** `GET /system/df?type=volume`: Docker walks only volumes, not images or containers. */
-  private async readDockerSizes(volumeNames: readonly string[]) {
-    const wanted = new Set(volumeNames);
-    const sizes = new Map<string, number>();
-    const report = await this.engine.longOperation(
-      'docker_volume_sizes',
-      'Read Docker volume disk usage',
-      (docker, signal) =>
-        new Promise<unknown>((resolve, reject) => {
-          docker.modem.dial(
-            {
-              path: '/system/df?',
-              method: 'GET',
-              options: { type: ['volume'] },
-              abortSignal: signal,
-              statusCodes: {
-                200: true,
-                400: 'bad parameter',
-                500: 'server error',
-              },
-            },
-            (error, data) => (error ? reject(error) : resolve(data)),
-          );
-        }),
-      dfTimeoutMs,
-    );
-    const volumes =
-      report && typeof report === 'object' && 'Volumes' in report
-        ? (report as { Volumes?: unknown }).Volumes
-        : null;
-    if (!Array.isArray(volumes)) return sizes;
-    for (const volume of volumes as DfVolume[]) {
-      const size = volume?.UsageData?.Size;
-      if (
-        typeof volume?.Name === 'string' &&
-        wanted.has(volume.Name) &&
-        typeof size === 'number' &&
-        Number.isSafeInteger(size) &&
-        size >= 0
-      ) {
-        sizes.set(volume.Name, size);
-      }
-    }
-    return sizes;
   }
 
   /**
@@ -198,7 +162,7 @@ export class DockerVolumeSizeMeasurementService {
     volumeNames: string[],
     signal: AbortSignal,
   ) {
-    const name = `${this.engine.resourcePrefix}-${helperComponent}-${randomUUID().slice(0, 8)}`;
+    const name = `${this.engine.resourcePrefix}-${volumeSizeHelperComponent}-${randomUUID().slice(0, 8)}`;
     let finished!: () => void;
     const started = await this.engine.mutate(
       async () => {
@@ -307,7 +271,7 @@ const helperOptions = (
   },
   Labels: {
     'com.rebroid.managed': 'true',
-    'com.rebroid.component': helperComponent,
+    'com.rebroid.component': volumeSizeHelperComponent,
     'com.rebroid.resource-prefix': resourcePrefix,
   },
 });

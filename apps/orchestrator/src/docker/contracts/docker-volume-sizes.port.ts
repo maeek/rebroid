@@ -4,8 +4,9 @@ export const DOCKER_VOLUME_SIZES = Symbol('DOCKER_VOLUME_SIZES');
 
 /**
  * Cached Docker volume sizes. Reads never measure: they return the last stored
- * size with its age and queue a background measurement for stale or missing
- * entries, so callers such as backup estimates stay fast.
+ * size with its age and state, and queue a background measurement for volumes
+ * that need one, so callers such as backup estimates stay fast. A size in the
+ * `unavailable` state cannot be measured until a helper image is available.
  */
 export interface DockerVolumeSizesPort {
   /** One estimate per name, in the order given. */
@@ -14,7 +15,7 @@ export interface DockerVolumeSizesPort {
   ): Promise<VolumeSizeEstimate[]>;
   /**
    * Queues a measurement of every volume and returns without waiting for it.
-   * Measurements run one at a time and at most once a minute.
+   * Measurements run one batch at a time and start at most once a minute.
    */
   requestVolumeSizeRefresh(): { queued: true };
 }

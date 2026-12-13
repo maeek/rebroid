@@ -14,6 +14,7 @@ const volumeSizeStates = [
   'measured',
   'measuring',
   'stale',
+  'unavailable',
   'unknown',
 ] as const satisfies readonly VolumeSizeState[];
 
@@ -244,7 +245,7 @@ export class DockerVolumeSizeEstimateDto {
   @ApiProperty({
     enum: volumeSizeStates,
     description:
-      'measured: current; measuring: queued or in progress, keeping any older size; stale: older than the cache lifetime; unknown: never measured.',
+      'measured: current; measuring: queued or in progress, keeping any older size; stale: may have changed since it was measured (in use by a running container, or older than the cache lifetime); unavailable: needs measuring but no volume helper image is available (the orchestrator runs outside a container and BACKUP_HELPER_IMAGE is unset), keeping any older size; unknown: never measured.',
   })
   state!: VolumeSizeState;
 }

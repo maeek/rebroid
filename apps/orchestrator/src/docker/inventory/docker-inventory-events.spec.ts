@@ -5,7 +5,13 @@ const flush = async () => {
   for (let turn = 0; turn < 10; turn++) await Promise.resolve();
 };
 
-function setup() {
+function setup(
+  onContainer?: (event: {
+    id: string;
+    action: string;
+    labels: Record<string, string>;
+  }) => void,
+) {
   const streams: PassThrough[] = [];
   const open = jest.fn((signal: AbortSignal) => {
     const stream = new PassThrough();
@@ -14,7 +20,7 @@ function setup() {
     return Promise.resolve(stream);
   });
   const logger = { log: jest.fn(), warn: jest.fn() };
-  const events = new DockerInventoryEvents(open, logger);
+  const events = new DockerInventoryEvents(open, logger, onContainer);
   const send = (event: object) =>
     streams.at(-1)?.write(`${JSON.stringify(event)}\n`);
   return { events, open, streams, logger, send };
@@ -42,6 +48,38 @@ describe(DockerInventoryEvents.name, () => {
     await flush();
     expect(events.version(['container'])).not.toBe(containers);
     expect(events.version(['network'])).toBe(networks);
+    events.stop();
+  });
+
+  it('reports container starts and stops with their labels', async () => {
+    const seen: unknown[] = [];
+    const { events, send } = setup((event) => seen.push(event));
+    events.start();
+    await flush();
+
+    send({
+      Type: 'container',
+      Action: 'start',
+      Actor: {
+        ID: 'one',
+        Attributes: { name: 'a', 'com.rebroid.managed': 'true' },
+      },
+    });
+    send({ Type: 'container', Action: 'die', Actor: { ID: 'two' } });
+    send({ Type: 'container', Action: 'health_status', Actor: { ID: 'two' } });
+    send({ Type: 'container', Action: 'create', Actor: { ID: 'three' } });
+    send({ Type: 'volume', Action: 'create', Actor: { ID: 'data' } });
+    send({ Type: 'container', Action: 'die' });
+    await flush();
+
+    expect(seen).toEqual([
+      {
+        id: 'one',
+        action: 'start',
+        labels: { name: 'a', 'com.rebroid.managed': 'true' },
+      },
+      { id: 'two', action: 'die', labels: {} },
+    ]);
     events.stop();
   });
 

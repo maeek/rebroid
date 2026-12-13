@@ -173,12 +173,17 @@ export class ContainerCommandFailedException extends GuestCommandFailedException
 
 /** How current a cached volume size is. */
 export type VolumeSizeState =
-  /** Measured within the cache lifetime. */
+  /** Measured, and nothing has written to the volume since. */
   | 'measured'
   /** Queued for or in a background measurement; any older estimate is kept. */
   | 'measuring'
-  /** Measured once, but older than the cache lifetime and not queued. */
+  /**
+   * Measured once, but the volume may have changed since (a running container
+   * writes to it) or the size is older than the cache lifetime; not queued.
+   */
   | 'stale'
+  /** Needs a measurement, but no helper image is available to run one; any older estimate is kept. */
+  | 'unavailable'
   /** Never measured, and no measurement is queued. */
   | 'unknown';
 

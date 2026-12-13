@@ -82,7 +82,7 @@ const platformVolumeSizeSchema = contractObject<PlatformVolumeSize>()({
   volumeName: z.string(),
   bytes: z.number().nullable(),
   measuredAt: z.string().nullable(),
-  state: z.enum(['measured', 'measuring', 'stale', 'unknown'])
+  state: z.enum(['measured', 'measuring', 'stale', 'unavailable', 'unknown'])
 })
 
 export const platformVolumeSchema = contractObject<PlatformVolume>()({

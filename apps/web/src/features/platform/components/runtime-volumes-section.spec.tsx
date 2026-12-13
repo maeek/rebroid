@@ -74,6 +74,25 @@ describe('RuntimeVolumesSection', () => {
     expect(screen.getByText('Stale ·')).toBeVisible()
   })
 
+  it('explains sizes that need the helper image instead of looking stuck', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined))
+    )
+    render(
+      <RuntimeVolumesSection
+        volumesGrid={grid([
+          volume({ size: { volumeName: 'rebroid-data-1', bytes: null, measuredAt: null, state: 'unavailable' } })
+        ])}
+        gridQuery={{ ownership: 'all' }}
+      />
+    )
+
+    expect(screen.getByText('Unavailable')).toBeVisible()
+    expect(screen.getByRole('status')).toHaveTextContent('Volume sizes are unavailable')
+    expect(screen.getByRole('status')).toHaveTextContent('BACKUP_HELPER_IMAGE')
+  })
+
   it('polls the volume route until a pending size is measured', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] })
     const measured = volume({

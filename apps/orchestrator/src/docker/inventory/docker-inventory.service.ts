@@ -22,6 +22,7 @@ import {
 import {
   DockerInventoryEvents,
   dockerInventoryTopics,
+  type DockerContainerLifecycleEvent,
   type DockerInventoryTopic,
 } from './docker-inventory-events';
 
@@ -73,6 +74,9 @@ export class DockerInventoryService
   // Volume rows list the containers that mount them.
   private readonly volumes = snapshot<InventoryVolume>('volume', 'container');
   private readonly events: DockerInventoryEvents;
+  private readonly lifecycleListeners = new Set<
+    (event: DockerContainerLifecycleEvent) => void
+  >();
 
   constructor(private readonly engine: DockerEngineService) {
     this.events = new DockerInventoryEvents(
@@ -83,7 +87,24 @@ export class DockerInventoryService
           ...{ abortSignal: signal },
         }),
       new Logger(DockerInventoryService.name),
+      (event) => {
+        for (const listener of this.lifecycleListeners) listener(event);
+      },
     );
+  }
+
+  /**
+   * Calls the listener when a container starts or stops, while the Docker
+   * events stream is connected. Events missed during an outage are not replayed.
+   * Returns a function that removes the listener.
+   */
+  onContainerLifecycle(
+    listener: (event: DockerContainerLifecycleEvent) => void,
+  ) {
+    this.lifecycleListeners.add(listener);
+    return () => {
+      this.lifecycleListeners.delete(listener);
+    };
   }
 
   onApplicationBootstrap() {

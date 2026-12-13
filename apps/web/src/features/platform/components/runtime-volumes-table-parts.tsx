@@ -50,10 +50,15 @@ const VolumeDeviceCell = ({ volume }: { volume: PlatformVolume }) => {
   )
 }
 
+const unsizedLabels: Partial<Record<ReturnType<typeof volumeSizeSummary>['status'], string>> = {
+  pending: 'Measuring…',
+  unavailable: 'Unavailable'
+}
+
 const VolumeSizeCell = ({ volume }: { volume: PlatformVolume }) => {
   const { value, status, measuredAt } = volumeSizeSummary(volume.size)
   if (value === null) {
-    return <span className='text-sm text-foreground-muted'>{status === 'pending' ? 'Measuring…' : 'Not measured'}</span>
+    return <span className='text-sm text-foreground-muted'>{unsizedLabels[status] ?? 'Not measured'}</span>
   }
   return (
     <div className='grid min-w-0 gap-0.5'>
@@ -61,6 +66,7 @@ const VolumeSizeCell = ({ volume }: { volume: PlatformVolume }) => {
       <span className='flex min-w-0 items-center gap-1 text-xs text-foreground-muted'>
         {status === 'updating' ? 'Updating ·' : null}
         {status === 'stale' ? 'Stale ·' : null}
+        {status === 'unavailable' ? 'Not updated ·' : null}
         <DataGridTime
           value={measuredAt}
           className='text-xs'
