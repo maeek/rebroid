@@ -23,3 +23,6 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# Local Claude Code state: worktrees, personal rules, launch config
+.claude/
