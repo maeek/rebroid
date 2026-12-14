@@ -78,9 +78,12 @@ function DetailPanel({
   )
 }
 
+const rebroidVersionLabel = (version: string) => (version === 'dev' ? 'Development build' : version)
+
 function hostRows(stats: SystemStats): Row[] {
   const bootedAt = new Date(Date.now() - stats.uptimeSeconds * 1000)
   return [
+    { label: 'Rebroid', value: rebroidVersionLabel(stats.rebroidVersion) },
     { label: 'Hostname', value: stats.hostname },
     {
       label: 'System',

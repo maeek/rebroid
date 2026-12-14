@@ -17,6 +17,7 @@ const stats: SystemStats = {
   uptimeSeconds: 10 * 86_400,
   osRelease: '25.2.0',
   nodeVersion: '24.4.0',
+  rebroidVersion: 'v1.0.0',
   timeZone: 'Europe/Warsaw',
   addresses: [{ name: 'en0', address: '192.168.1.20', cidr: '192.168.1.20/24', family: 'IPv4' }],
   cpuHistory: [
@@ -53,6 +54,17 @@ describe('resource outage scope', () => {
     expect(screen.getByRole('region', { name: 'Memory' })).toHaveTextContent('18 GB of 24 GB in use')
     expect(screen.getByText('Container resources unavailable')).toBeVisible()
     expect(screen.queryByText('Host resources unavailable')).toBeNull()
+  })
+
+  it('names the running Rebroid release in the host details', () => {
+    render(
+      <SystemResourcesContent
+        systemUtilization={stats}
+        resourcesError
+      />
+    )
+    const host = screen.getByRole('region', { name: 'This host' })
+    expect(host).toHaveTextContent('Rebroidv1.0.0')
   })
 
   it('shows ready Docker metrics while the host sample is loading', () => {

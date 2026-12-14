@@ -3,8 +3,9 @@ import {
   buildVolumesGridHref,
   hasUnavailableVolumeSizes,
   orphanedVolumesNotice,
-  unmeasuredVolumeCount,
+  unmeasuredVolumeNames,
   volumeHref,
+  volumeNameBatches,
   volumeMeasurementProgress,
   volumeDeviceHref,
   volumeSizeSummary
@@ -66,17 +67,23 @@ describe('runtime volumes section model', () => {
     expect(volumeSizeSummary(size({ state: 'unavailable' }))).toMatchObject({ value: null, status: 'unavailable' })
   })
 
-  it('links a volume to its own page and counts the ones never measured', () => {
+  it('links a volume to its own page and names the ones never measured', () => {
     expect(volumeHref('immich_app data')).toBe('/runtime/volumes/immich_app%20data')
-    const volume = (patch: Partial<PlatformVolumeSize>) => ({ size: size(patch) })
+    const volume = (name: string, patch: Partial<PlatformVolumeSize>) => ({ name, size: size(patch) })
     expect(
-      unmeasuredVolumeCount([
-        volume({}),
-        volume({ state: 'measuring' }),
-        volume({ state: 'failed' }),
-        volume({ bytes: 1, measuredAt: '2026-12-13T08:00:00Z', state: 'measured' })
+      unmeasuredVolumeNames([
+        volume('new', {}),
+        volume('queued', { state: 'measuring' }),
+        volume('broken', { state: 'failed' }),
+        volume('sized', { bytes: 1, measuredAt: '2026-12-13T08:00:00Z', state: 'measured' })
       ])
-    ).toBe(1)
+    ).toEqual(['new'])
+  })
+
+  it('splits volume names into requests of at most 1000', () => {
+    const names = Array.from({ length: 2001 }, (_, index) => `v${index}`)
+    expect(volumeNameBatches(names).map(batch => batch.length)).toEqual([1000, 1000, 1])
+    expect(volumeNameBatches([])).toEqual([])
   })
 
   it('links a volume to its device only while the device exists', () => {

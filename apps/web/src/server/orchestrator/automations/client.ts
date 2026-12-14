@@ -100,7 +100,7 @@ export const orchestratorAutomationsClient = {
     })
   },
 
-  run(ownerUserId: string, id: string, input: RunAutomationInput) {
+  run(ownerUserId: string, id: string, input: RunAutomationInput & { draftYaml?: string }) {
     return jsonRequest(
       `/automations/${encodePathSegment(id)}/runs`,
       'POST',

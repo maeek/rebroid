@@ -13,7 +13,6 @@ export const GappsBuildProgress = ({
     | 'isStarting'
     | 'isRunning'
     | 'isCancelling'
-    | 'currentPhaseIndex'
     | 'cancelBuild'
     | 'setAsDefault'
     | 'createAppHref'
@@ -21,12 +20,10 @@ export const GappsBuildProgress = ({
   >
   loading?: boolean
 }) => {
-  const phaseIndex = controller.currentPhaseIndex
   const steps = controller.activeJob ? (
     <GappsBuildSteps
       key={controller.activeJob.id}
       job={controller.activeJob}
-      phaseIndex={phaseIndex}
       running={controller.isRunning}
     />
   ) : null

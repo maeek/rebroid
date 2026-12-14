@@ -24,6 +24,7 @@ import {
   platformStopResponseSchema,
   platformVolumeDetailsSchema,
   platformVolumeSchema,
+  platformVolumeSizeCancelSchema,
   platformVolumeSizeRefreshSchema
 } from './schemas'
 import type {
@@ -202,6 +203,10 @@ export const orchestratorPlatformClient = {
       volumeNames ? { volumeNames } : {},
       platformVolumeSizeRefreshSchema
     )
+  },
+
+  cancelPlatformVolumeSizeMeasurement() {
+    return emptyRequest('/platform/docker/volumes/sizes/cancel', platformVolumeSizeCancelSchema, { method: 'POST' })
   },
 
   startPlatformContainer(id: string) {

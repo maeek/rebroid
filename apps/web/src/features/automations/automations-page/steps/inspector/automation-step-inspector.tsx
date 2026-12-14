@@ -13,6 +13,7 @@ import { AutomationStepIcon } from '../catalog/automation-command-catalog'
 import { stepGroupForStep, stepGroupToneClassName } from '../catalog/automation-step-palette'
 import { AutomationStepBlockSettingsEditor } from '../editors/automation-step-block-settings-editor'
 import { AutomationStepEditor } from '../editors/automation-step-editor'
+import { AutomationStepOutcomesEditor } from '../editors/automation-step-outcomes-editor'
 import { AutomationStepYamlEditor } from '../editors/automation-step-yaml-editor'
 import { StepLastRunDetails } from '../run-status/workflow-last-run'
 import { collectStepReferenceOptions } from '../shared/automation-step-reference-options'
@@ -389,12 +390,19 @@ function StepSettings({
         />
       ) : null}
       {step.kind === 'action' && !yamlMode ? (
-        <AutomationStepEditor
-          step={step}
-          commands={commands}
-          stepOptions={stepOptions}
-          onChange={onChange}
-        />
+        <div className='grid gap-6'>
+          <AutomationStepEditor
+            step={step}
+            commands={commands}
+            stepOptions={stepOptions}
+            onChange={onChange}
+          />
+          <AutomationStepOutcomesEditor
+            key={step.clientKey}
+            step={step}
+            onChange={onChange}
+          />
+        </div>
       ) : null}
       {step.kind === 'action' ? null : (
         <AutomationStepBlockSettingsEditor

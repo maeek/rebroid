@@ -93,6 +93,9 @@ const runTarget = {
 export const shortcutOnlyRunMessage = 'Run a saved shortcut from its shortcuts list.'
 
 /** A manual workflow run. Shortcut runs go through their own action, so a shortcut invocation is rejected. */
+/** Large enough for any workflow the editor builds; the orchestrator validates it like a save. */
+export const workflowDraftYaml = z.string().min(1).max(1_000_000)
+
 export const runWorkflowInput = z.strictObject({
   ...runTarget,
   inputRevision: workflowRevision.optional(),

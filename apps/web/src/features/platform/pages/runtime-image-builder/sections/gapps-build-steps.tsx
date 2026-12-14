@@ -2,27 +2,29 @@ import { useMemo, useState } from 'react'
 import { splitGappsBuildLog } from '@rebroid/core/android/gapps-build-log'
 import { IconCheck, IconChevronDown, IconLoader2, IconX } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
-import { gappsBuildPhases } from '../model/gapps-build'
+import { legacyGappsSteps } from '../model/gapps-build'
 import { BuildLogs } from '../ui/build-logs'
 import type { ContainerImageBuildJob } from '@/shared/contracts/platform'
 
-export const GappsBuildSteps = ({
-  job,
-  phaseIndex,
-  running
-}: {
-  job: ContainerImageBuildJob
-  phaseIndex: number
-  running: boolean
-}) => {
+export const GappsBuildSteps = ({ job, running }: { job: ContainerImageBuildJob; running: boolean }) => {
+  const steps = job.workflow?.steps ?? legacyGappsSteps
+  const phaseIndex = steps.findIndex(step => step.id === job.phase)
   const output = useMemo(() => splitGappsBuildLog(job.logTail), [job.logTail])
   // Follow phase changes until the reader chooses an earlier step.
   const [selection, setSelection] = useState<{ collapsedAt: number } | { inspect: number }>()
   let expanded = phaseIndex
-  if (selection && 'inspect' in selection && output.has(gappsBuildPhases[selection.inspect].id)) {
+  if (selection && 'inspect' in selection && steps[selection.inspect] && output.has(steps[selection.inspect].id)) {
     expanded = selection.inspect
   }
   if (selection && 'collapsedAt' in selection && selection.collapsedAt === phaseIndex) expanded = -1
+  if (phaseIndex < 0)
+    return (
+      <BuildLogs
+        job={job}
+        running={running}
+        output={job.logTail}
+      />
+    )
   const legacy = output.size === 0
   return (
     <div className='min-w-0'>
@@ -30,10 +32,10 @@ export const GappsBuildSteps = ({
         className='mb-2 text-sm text-foreground-muted'
         role='status'
       >
-        Step {phaseIndex + 1} of {gappsBuildPhases.length}
+        Step {phaseIndex + 1} of {steps.length}
       </p>
       <ol className='min-w-0 divide-y divide-surface-border/50'>
-        {gappsBuildPhases.map(({ id, label }, index) => {
+        {steps.map(({ id, label, cacheable }, index) => {
           const current = index === phaseIndex
           const active = current && running
           const complete = index < phaseIndex || job.status === 'succeeded'
@@ -43,7 +45,7 @@ export const GappsBuildSteps = ({
           let state = 'Pending'
           let icon: React.ReactNode = index + 1
           if (complete) {
-            state = id === 'building_gapps' && job.cacheState === 'hit' ? 'Cached' : 'Done'
+            state = cacheable && job.cacheState === 'hit' ? 'Cached' : 'Done'
             icon = <IconCheck className='size-4' />
           } else if (active) {
             state = job.status === 'queued' ? 'Queued' : 'Running'
@@ -66,6 +68,7 @@ export const GappsBuildSteps = ({
             >
               <button
                 type='button'
+                aria-label={`${label} ${state}`}
                 disabled={!available}
                 aria-expanded={available ? open : undefined}
                 onClick={() => {

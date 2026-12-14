@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { IconPlayerPlay } from '@tabler/icons-react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
@@ -24,7 +24,7 @@ import {
 } from '@/shared/model/automation-draft/pending-automation-draft'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { UnsavedChangesDialog } from '@/shared/ui/unsaved-changes-dialog'
-import { RunWorkflowOnDevice } from '../shared/run-workflow-on-device'
+import { TestWorkflowOnDevice, type WorkflowTestRun } from '../shared/test-workflow-on-device'
 import { WorkflowStepsEditor } from '../steps/canvas/workflow-steps-editor'
 import { WorkflowLastRunProvider } from '../steps/run-status/workflow-last-run'
 import { collectStepReferenceIssues } from '../steps/shared/automation-step-reference-issues'
@@ -49,7 +49,7 @@ import { downloadWorkflowYaml, useAutomationWorkflowFiles } from './use-automati
 import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
 import { WorkflowInputsProvider } from './workflow-input-settings'
 import { WorkflowStartSection } from './workflow-starts'
-import type { AutomationEditorPageProps } from './types'
+import type { AutomationEditorPageProps, WorkflowLastRun } from './types'
 import type { WorkflowStartChip } from '../steps/canvas/workflow-canvas-model'
 import type { Automation } from '@/shared/contracts/automation'
 
@@ -103,7 +103,19 @@ export function AutomationEditorPage({
     [starts]
   )
   const [removal, setRemoval] = useState<{ keys: string[]; review: boolean } | null>(null)
-  const [reviewRunOpen, setReviewRunOpen] = useState(false)
+  const searchParams = useSearchParams()
+  const pathname = usePathname()
+  // A new workflow saved with "Save and test" reopens here with ?test=1 to open the test dialog.
+  const [reviewRunOpen, setReviewRunOpen] = useState(() => searchParams?.get('test') === '1')
+  useEffect(() => {
+    if (searchParams?.get('test') !== '1' || !pathname) return
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete('test')
+    const query = params.toString()
+    window.history.replaceState(window.history.state, '', query ? `${pathname}?${query}` : pathname)
+  }, [pathname, searchParams])
+  // A run started from here: the canvas follows it in place of the latest run from page load.
+  const [testRun, setTestRun] = useState<WorkflowLastRun | null>(null)
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
   const importInputRef = useRef<HTMLInputElement | null>(null)
@@ -264,7 +276,7 @@ export function AutomationEditorPage({
     if (wasNew) toast({ title: 'Workflow created', variant: 'success' })
     if (review) setReviewRunOpen(true)
     if (wasNew) {
-      afterClosingBackEntry(() => router.replace(`/automations/${saved.id}`))
+      afterClosingBackEntry(() => router.replace(`/automations/${saved.id}${review ? '?test=1' : ''}`))
     }
   }
 
@@ -306,20 +318,36 @@ export function AutomationEditorPage({
     }
   }
 
-  // A saved workflow runs from here; a new one has to be saved first.
+  const followTestRun = ({ run, target }: WorkflowTestRun) => {
+    setTestRun({
+      id: run.id,
+      trigger: run.trigger,
+      status: run.status,
+      targetDeviceId: run.targetDeviceId,
+      automationTriggerId: run.automationTriggerId,
+      createdAt: run.createdAt,
+      stepResults: []
+    })
+    toast({
+      title: hasUnsavedChanges ? 'Testing draft' : 'Workflow started',
+      description: `Running on ${target.name}. Step results appear on the canvas.`,
+      variant: 'success'
+    })
+  }
+
+  // A saved workflow runs from here without leaving the editor, unsaved changes included; a new one is saved first.
   let runAction: ReactNode
   if (canRun && automation) {
     runAction = (
-      <RunWorkflowOnDevice
+      <TestWorkflowOnDevice
         workflow={automation}
+        inputs={form.inputs}
+        unsaved={hasUnsavedChanges}
+        draftYaml={currentYaml}
         open={reviewRunOpen}
-        onOpenChange={open => {
-          if (open && hasUnsavedChanges) void save([], true)
-          else setReviewRunOpen(open)
-        }}
-        label={hasUnsavedChanges ? 'Save and review run' : 'Run now'}
-        disabled={busy || draft.switchingToVisual || (hasUnsavedChanges && !draft.canSave)}
-        onNavigate={navigation.requestNavigation}
+        onOpenChange={setReviewRunOpen}
+        disabled={busy || draft.switchingToVisual}
+        onRunStarted={followTestRun}
       />
     )
   } else if (canRun) {
@@ -328,13 +356,14 @@ export function AutomationEditorPage({
         type='button'
         variant='secondary'
         data-workflow-run-on-device=''
-        disabled
+        disabled={busy || draft.switchingToVisual || !draft.canSave}
+        onClick={() => void save([], true)}
       >
         <IconPlayerPlay
           aria-hidden
           className='size-4'
         />
-        Save to run
+        Save and test
       </Button>
     )
   }
@@ -417,7 +446,7 @@ export function AutomationEditorPage({
             >
               <WorkflowLastRunProvider
                 workflowId={automation?.id ?? form.id ?? ''}
-                initial={starts?.ok ? starts.data.latest : null}
+                initial={testRun ?? (starts?.ok ? starts.data.latest : null)}
               >
                 <WorkflowStepsEditor
                   history={history}

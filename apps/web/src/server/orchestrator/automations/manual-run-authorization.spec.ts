@@ -4,7 +4,11 @@ import { orchestratorAppCatalogClient } from '../applications/catalog-client'
 import { externalDeviceClient } from '../external-devices/client'
 import { OrchestratorRequestError } from '../request'
 import { draftWorkflowFromAdHocRunAction } from './automation-management-actions'
-import { runAdHocAiAutomationAction, runAutomationAction } from './automation-run-actions'
+import {
+  runAdHocAiAutomationAction,
+  runAutomationAction,
+  runAutomationFromEditorAction
+} from './automation-run-actions'
 import { runAutomationTriggerAction } from './automation-trigger-actions'
 import { orchestratorAutomationsClient } from './client'
 import type { PermissionMap } from '@/shared/permissions/permissions'
@@ -22,7 +26,8 @@ vi.mock('./client', () => ({
     listCommands: vi.fn(),
     run: vi.fn(),
     runAdHocAi: vi.fn(),
-    runTrigger: vi.fn()
+    runTrigger: vi.fn(),
+    validateYaml: vi.fn()
   }
 }))
 
@@ -127,4 +132,63 @@ it('requires run permission before reading AI history for a workflow draft', asy
   signIn({ 'automations:manage': true, 'automations:run-ai': true })
   await expect(draftWorkflowFromAdHocRunAction({ runId: 'run' })).rejects.toMatchObject({ status: 403 })
   expect(orchestratorAutomationsClient.getRun).not.toHaveBeenCalled()
+})
+
+it('runs an editor draft only with edit permission and checks the draft steps, not the saved ones', async () => {
+  const draft = 'apiVersion: rebroid.io/automation/v2'
+  vi.mocked(orchestratorAutomationsClient.validateYaml).mockResolvedValue({
+    valid: true,
+    definition: { spec: { steps: [{ id: 'shell', uses: 'android.adbShell', with: {} }] } },
+    yaml: draft,
+    errors: []
+  } as never)
+  vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([
+    { uses: 'android.adbShell', requiredPermissions: ['automations:run-adb-shell'] }
+  ] as never)
+  const input = { targetDeviceId: 'target', useCurrentProfile: true } as const
+  await expect(runAutomationFromEditorAction('workflow', input, draft)).rejects.toMatchObject({ status: 403 })
+  expect(orchestratorAutomationsClient.validateYaml).not.toHaveBeenCalled()
+
+  signIn({ 'automations:run': true, 'automations:manage': true })
+  await expect(runAutomationFromEditorAction('workflow', input, draft)).rejects.toMatchObject({ status: 403 })
+  expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
+
+  signIn({ 'automations:run': true, 'automations:manage': true, 'automations:run-adb-shell': true })
+  await runAutomationFromEditorAction('workflow', input, draft)
+  expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', {
+    ...input,
+    draftYaml: draft
+  })
+})
+
+it('rejects a draft with errors before reaching the device', async () => {
+  signIn({ 'automations:run': true, 'automations:manage': true })
+  vi.mocked(orchestratorAutomationsClient.validateYaml).mockResolvedValue({
+    valid: false,
+    definition: null,
+    yaml: null,
+    errors: ['spec.steps must contain at least one step.']
+  })
+  await expect(
+    runAutomationFromEditorAction('workflow', { targetDeviceId: 'target' }, 'kind: AndroidAutomation')
+  ).rejects.toMatchObject({ code: 'validation' })
+  expect(orchestratorAppCatalogClient.getViewerRuntime).not.toHaveBeenCalled()
+  expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
+})
+
+it("runs from the editor on the external device's current verified connection", async () => {
+  const currentAttachment = '5f0c2a4e-8b9d-4c1e-9a7f-3d2b1c0e4f5a'
+  vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockRejectedValue(
+    new OrchestratorRequestError('Unknown managed device', 404)
+  )
+  vi.mocked(externalDeviceClient.get).mockResolvedValue({
+    ownerUserId: 'owner',
+    transport: 'tcp',
+    connection: { state: 'ready', attachmentId: currentAttachment }
+  } as never)
+  await runAutomationFromEditorAction('workflow', { targetDeviceId: 'target' })
+  expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', {
+    targetDeviceId: 'target',
+    attachmentId: currentAttachment
+  })
 })

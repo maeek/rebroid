@@ -2,6 +2,7 @@
 
 import { appendGappsBuildLog } from '@rebroid/core/android/gapps-build-log'
 import { GappsBuilderContent, RuntimeGappsImageBuilderPageLoading } from './gapps-page-client'
+import { previewPresets } from './gapps-preview-presets'
 import { useGappsBuildController } from './hooks/use-gapps-build-controller'
 import { useRuntimeImageBuilderController } from './hooks/use-runtime-image-builder-controller'
 import { defaultBuilderValues } from './model/builder-values'
@@ -9,26 +10,11 @@ import { CustomBuilderContent, RuntimeImageBuilderPageLoading } from './page-cli
 import type {
   ContainerImageBuildContextFile,
   ContainerImageBuildJob,
-  GappsBuildPresetsResponse,
-  SupportedGappsAndroidVersion
+  GappsBuildPresetsResponse
 } from '@/shared/contracts/platform'
 
-const previewSources: [SupportedGappsAndroidVersion, string][] = [
-  ['16', 'baklava'],
-  ['15', 'vic'],
-  ['14', 'upsilon'],
-  ['13', 'tau']
-]
-
 const builderPreviewPresets: GappsBuildPresetsResponse = {
-  presets: previewSources.map(([androidVersion, sourceBranch]) => ({
-    androidVersion,
-    baseImage: `redroid/redroid:${androidVersion}.0.0-latest`,
-    sourceBranch,
-    sourceRepository: 'https://gitlab.com/MindTheGapps/vendor_gapps.git',
-    sourceLink: `https://gitlab.com/MindTheGapps/vendor_gapps/-/tree/${sourceBranch}`,
-    defaultTargetImage: `local/redroid-gapps:${androidVersion}`
-  })),
+  presets: previewPresets,
   resources: {
     canBuild: true,
     diskAvailableBytes: 40 * 1024 ** 3,
@@ -60,6 +46,7 @@ const builderPreviewJob = (status: ContainerImageBuildJob['status'], custom = fa
   status,
   phase: status === 'succeeded' ? 'complete' : 'building_gapps',
   targetImage: custom ? 'local/redroid-microg:14' : 'local/redroid-gapps:14',
+  workflow: custom ? null : previewPresets.find(item => item.androidVersion === '14')?.workflow,
   cacheState: 'built',
   validationResults: {},
   contextFileIdsJson: '[]',
@@ -113,8 +100,7 @@ const GappsPreview = ({ state }: { state: string }) => {
       controller={{
         ...controller,
         activeJob: job,
-        isRunning: status === 'running',
-        currentPhaseIndex: status === 'succeeded' ? 7 : 3
+        isRunning: status === 'running'
       }}
     />
   )

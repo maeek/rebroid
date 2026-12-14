@@ -96,3 +96,54 @@ describe('layoutWorkflowCanvas', () => {
     expect(layoutWorkflowCanvas([action('open'), ref('retry', 'gone')]).brokenRefs).toEqual(['key-retry'])
   })
 })
+
+describe('layoutWorkflowCanvas outcomes', () => {
+  const withOutcomes = (id: string, outcomes: Extract<AutomationStepForm, { kind: 'action' }>['outcomes']) =>
+    ({ ...action(id), outcomes }) as AutomationStepForm
+
+  it('draws the success path down and a failure branch to the right that rejoins the flow', () => {
+    const layout = layoutWorkflowCanvas([
+      withOutcomes('tap', { onFailure: { steps: [action('back')] } }),
+      action('after')
+    ])
+    const byId = new Map(layout.nodes.map(node => [node.id, node]))
+    expect(edgeIds([withOutcomes('tap', { onFailure: { steps: [action('back')] } }), action('after')])).toEqual([
+      'flow canvas:start -> key-tap',
+      'flow join:key-tap -> key-after',
+      'flow key-after -> add:root:end',
+      'flow key-back -> join:key-tap',
+      'flow key-tap -> join:key-tap',
+      'flow key-tap -> key-back'
+    ])
+    const failure = layout.edges.find(edge => edge.target === 'key-back')
+    expect(failure).toMatchObject({
+      outcome: 'failure',
+      label: 'Failed',
+      insert: { listId: 'key-tap:onFailure', index: 0 }
+    })
+    expect(layout.edges.find(edge => edge.id === 'flow:key-tap->join:key-tap')).toMatchObject({ outcome: 'success' })
+    const tap = byId.get('key-tap')!
+    const back = byId.get('key-back')!
+    expect(back.x).toBeGreaterThan(tap.x + tap.width)
+    expect(back.y).toBeGreaterThan(tap.y)
+  })
+
+  it('ends stop and fail outcomes in terminal nodes and passes continue beside the flow', () => {
+    const layout = layoutWorkflowCanvas([withOutcomes('tap', { onFailure: 'continue', onTimeout: 'fail' })])
+    expect(layout.nodes.find(node => node.kind === 'end')).toMatchObject({
+      id: 'end:key-tap:onTimeout',
+      action: 'fail',
+      stepKey: 'key-tap'
+    })
+    expect(edgeIds([withOutcomes('tap', { onFailure: 'continue', onTimeout: 'fail' })])).toEqual(
+      [
+        'flow canvas:start -> key-tap',
+        'flow join:key-tap -> add:root:end',
+        'flow key-tap -> end:key-tap:onTimeout',
+        'flow key-tap -> join:key-tap',
+        'flow key-tap -> pass:key-tap:onFailure',
+        'flow pass:key-tap:onFailure -> join:key-tap'
+      ].sort()
+    )
+  })
+})

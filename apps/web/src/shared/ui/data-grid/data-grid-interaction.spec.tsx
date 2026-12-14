@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ContextMenuItem } from '@/components/ui/context-menu'
+import { coarsePointerQuery } from '@/shared/ui/use-coarse-pointer'
 import { DataGrid } from './data-grid'
 import { DataGridEmptyContext } from './data-grid-empty-state'
 import type { DataGridColumnDef } from './data-grid-features'
@@ -49,7 +50,7 @@ const dataRows = () => screen.getAllByRole('row').filter(row => row.hasAttribute
 
 const useTouch = (coarse: boolean) => {
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: coarse && query === '(pointer: coarse)',
+    matches: coarse && query === coarsePointerQuery,
     media: query,
     addEventListener: () => undefined,
     removeEventListener: () => undefined

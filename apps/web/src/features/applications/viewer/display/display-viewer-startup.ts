@@ -1,5 +1,5 @@
 const redroidViewerStartupGracePeriodMs = 45_000
-export const redroidViewerRefreshIntervalMs = 3_000
+export const redroidViewerRefreshIntervalMs = 1_000
 
 const timestamp = (value: number | string | null) =>
   typeof value === 'string' ? Date.parse(value) : (value ?? Number.NaN)

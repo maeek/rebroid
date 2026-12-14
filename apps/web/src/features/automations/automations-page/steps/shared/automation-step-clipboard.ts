@@ -1,4 +1,9 @@
-import { mapAutomationSteps } from '../tree/automation-step-tree'
+import {
+  AUTOMATION_STEP_OUTCOMES,
+  type AutomationConditionExpression,
+  type AutomationValueRef
+} from '@rebroid/core/automation/definition'
+import { mapAutomationSteps, nestedListsForStep } from '../tree/automation-step-tree'
 import { rewriteAutomationStepReferences } from './automation-step-reference-rewrite'
 import type {
   AutomationActionStepForm,
@@ -6,10 +11,10 @@ import type {
   AutomationRefStepForm,
   AutomationRepeatStepForm,
   AutomationStepForm,
+  AutomationStepOutcomesForm,
   AutomationSwitchCaseForm,
   AutomationSwitchStepForm
 } from '../../editor/builder-utils'
-import type { AutomationConditionExpression, AutomationValueRef } from '@rebroid/core/automation/definition'
 
 const stepClipboardPayloadType = 'rebroid.workflow.step'
 
@@ -68,6 +73,8 @@ const collectAutomationStepIds = (steps: AutomationStepForm[]) => {
       step.defaultSteps.forEach(visit)
     } else if (step.kind === 'repeat') {
       step.steps.forEach(visit)
+    } else if (step.kind === 'action') {
+      nestedListsForStep(step).forEach(branch => branch.steps.forEach(visit))
     }
   }
   steps.forEach(visit)
@@ -125,6 +132,8 @@ const parseRefStep = (value: Record<string, unknown>): AutomationRefStepForm | n
 
 const parseActionStep = (value: Record<string, unknown>): AutomationActionStepForm | null => {
   if (typeof value.uses !== 'string' || typeof value.withJson !== 'string') return null
+  const outcomes = parseOutcomes(value.outcomes)
+  if (outcomes === null) return null
 
   return {
     kind: 'action',
@@ -132,8 +141,28 @@ const parseActionStep = (value: Record<string, unknown>): AutomationActionStepFo
     id: value.id as string,
     uses: value.uses,
     withJson: value.withJson,
-    ...(isRecord(value.uiState) ? { uiState: value.uiState } : {})
+    ...(isRecord(value.uiState) ? { uiState: value.uiState } : {}),
+    ...(typeof value.timeoutMs === 'number' ? { timeoutMs: value.timeoutMs } : {}),
+    ...(outcomes ? { outcomes } : {})
   }
+}
+
+const parseOutcomes = (value: unknown): AutomationStepOutcomesForm | null | undefined => {
+  if (value === undefined) return undefined
+  if (!isRecord(value)) return null
+  const outcomes: AutomationStepOutcomesForm = {}
+  for (const key of AUTOMATION_STEP_OUTCOMES) {
+    const outcome = value[key]
+    if (outcome === undefined) continue
+    if (outcome === 'continue' || outcome === 'stop' || outcome === 'fail') {
+      outcomes[key] = outcome
+      continue
+    }
+    const steps = isRecord(outcome) && Array.isArray(outcome.steps) ? parseStepList(outcome.steps) : null
+    if (!steps) return null
+    outcomes[key] = { steps }
+  }
+  return outcomes
 }
 
 const parseConditionStep = (value: Record<string, unknown>): AutomationConditionStepForm | null => {

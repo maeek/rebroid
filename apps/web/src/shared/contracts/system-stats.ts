@@ -22,6 +22,8 @@ export interface SystemStats {
   /** Kernel release, such as 6.8.0-45-generic or 25.2.0. */
   osRelease: string
   nodeVersion: string
+  /** The Rebroid release this server runs, such as v1.0.0, or `dev` for a build from a checkout. */
+  rebroidVersion: string
   /** The server's IANA time zone; schedules use the scheduler's own setting. */
   timeZone: string
   /** Non-internal addresses other devices can use to reach this host. Link-local IPv6 is left out. */

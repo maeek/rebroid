@@ -22,6 +22,7 @@ import {
   automationId,
   runAdHocAiInput,
   runWorkflowInput,
+  workflowDraftYaml,
   shortcutOnlyRunMessage,
   suggestAdHocAiPromptsInput
 } from './action-input'
@@ -31,6 +32,7 @@ import type {
   RunAutomationInput,
   SuggestAdHocAiPromptsInput
 } from '@/shared/contracts/automation'
+import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 export const runAutomationAction = async (workflowId: string, request: RunAutomationInput) => {
   const { id, input } = parseActionInput(
@@ -55,6 +57,62 @@ export const runAutomationAction = async (workflowId: string, request: RunAutoma
   revalidatePath(`/automations/${id}`)
   recordAutomationAudit(user.ownerUserId, 'automation.run', automation.id, automation.name, {
     runId: run.id,
+    targetDeviceId: run.targetDeviceId,
+    targetProfileMode: run.targetProfileMode,
+    targetProfileName: run.targetProfileName
+  })
+  return run
+}
+
+/**
+ * Runs a workflow from its editor, and keeps the editor open. With a draft, it runs the editor's unsaved YAML once in
+ * place of the stored definition, which does not change; that needs editing as well as running, and the draft's own
+ * steps are checked against the account's permissions. An external device runs on its current verified connection.
+ */
+export const runAutomationFromEditorAction = async (
+  workflowId: string,
+  request: RunAutomationInput,
+  draft?: string
+) => {
+  const { id, input, yaml } = parseActionInput(
+    z.object({ id: automationId, input: runWorkflowInput, yaml: workflowDraftYaml.optional() }),
+    { id: workflowId, input: request, yaml: draft },
+    { fieldMessages: { 'input.shortcutInvocation': shortcutOnlyRunMessage } }
+  )
+  const user = await requireAutomationUser('automations:run')
+  let definition: AutomationDefinition | undefined
+  if (yaml !== undefined) {
+    assertAutomationPermission(user, 'automations:manage')
+    const validation = await orchestratorAutomationsClient.validateYaml(yaml)
+    if (!validation.definition) {
+      throw new PublicActionError(validation.errors[0] ?? 'Fix the workflow before testing it.', {
+        code: 'validation'
+      })
+    }
+    definition = validation.definition
+  }
+  const external = await assertTargetApplication(input.targetDeviceId)
+  const readyAttachment = external?.connection.state === 'ready' ? external.connection.attachmentId : null
+  const target =
+    readyAttachment && input.attachmentId === undefined ? { ...input, attachmentId: readyAttachment } : input
+  const automation = await requireRunnableWorkflow(user, id, target, { manualRun: true, definition })
+  const run = await orchestratorAutomationsClient
+    .run(user.ownerUserId, id, { ...target, ...(yaml !== undefined && { draftYaml: yaml }) })
+    .catch((error: unknown) => {
+      if (
+        error instanceof OrchestratorRequestError &&
+        error.status === 409 &&
+        error.details?.code === 'workflow_inputs_changed'
+      ) {
+        return { staleInputs: true } as const
+      }
+      throw error
+    })
+  if ('staleInputs' in run) return run
+  revalidatePath(`/automations/${id}`)
+  recordAutomationAudit(user.ownerUserId, 'automation.run', automation.id, automation.name, {
+    runId: run.id,
+    ...(yaml !== undefined && { draft: true }),
     targetDeviceId: run.targetDeviceId,
     targetProfileMode: run.targetProfileMode,
     targetProfileName: run.targetProfileName

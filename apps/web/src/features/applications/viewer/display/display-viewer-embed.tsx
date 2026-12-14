@@ -18,6 +18,7 @@ import {
   buildDisplayViewerSurfaces,
   type DisplayViewerSurface
 } from '@/features/applications/viewer/display/display-viewer-surfaces'
+import { viewerStreamPrewarm } from '@/features/applications/viewer/display/display-viewer-url'
 import { usePinnedViewer } from '@/features/applications/viewer/mini-player/pinned-viewer-context'
 import {
   getViewerFrameClassName,
@@ -32,7 +33,7 @@ import { ViewerActivityKeepalive } from './viewer-activity-keepalive'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { ViewerOrientation } from '@/features/applications/viewer/player/android-viewer'
 import type { ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
-import type { ScrcpySession } from '@/shared/contracts/application'
+import type { ScrcpySession, ViewerStreamPrewarm } from '@/shared/contracts/application'
 import type {
   ViewerStreamMetricsV4,
   ViewerStreamStatus,
@@ -88,12 +89,14 @@ const readViewerSession = async ({
   appId,
   previous,
   deadline,
-  startupRetries
+  startupRetries,
+  prewarm
 }: {
   appId: string
   previous: ViewerSessionRead | undefined
   deadline: Date | null
   startupRetries: boolean
+  prewarm: ViewerStreamPrewarm
 }): Promise<ViewerSessionRead> => {
   const session = previous?.session
   // A retry that comes due after the deadline, for example when a hidden tab resumes, gives up without a request.
@@ -104,7 +107,7 @@ const readViewerSession = async ({
     startupRetries && deadline !== null && Date.now() + redroidViewerRefreshIntervalMs < deadline.getTime()
   const requestAt = performance.timeOrigin + performance.now()
   try {
-    const result = await getScrcpySessionAction(appId)
+    const result = await getScrcpySessionAction(appId, prewarm)
     if (!result.ok) {
       if (result.error.code === 'upstream_unavailable' && canRetryLater()) {
         return { session, error: null, retrying: true }
@@ -250,7 +253,8 @@ export const DisplayViewerEmbed = ({
         appId: app.id,
         previous: queryClient.getQueryData<ViewerSessionRead>(sessionKey),
         deadline: getViewerStartupDeadline(startedAt, provisionedAt),
-        startupRetries: reloadCount === 0
+        startupRetries: reloadCount === 0,
+        prewarm: viewerStreamPrewarm(viewerSettings, viewerSettings.soundEnabled)
       }),
     enabled: running && !restored && documentVisible,
     placeholderData: previous => (keepSession ? previous : undefined),

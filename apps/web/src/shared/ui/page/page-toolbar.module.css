@@ -14,7 +14,7 @@
   min-inline-size: var(--page-header-control-visual-size);
 }
 
-@media (pointer: coarse) {
+@media (pointer: coarse) and (not ((any-pointer: fine) and (width >= 64rem))) {
   :is(.headingActions, .secondaryHeadingActions, .breadcrumbRefresh, .toolbar)
     :is([data-slot='button'], [data-slot$='-trigger']),
   .compactPageAction {

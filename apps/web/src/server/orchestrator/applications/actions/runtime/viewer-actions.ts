@@ -16,20 +16,27 @@ import {
   ownedRuntimeControlMessage
 } from '../common/action-helpers'
 import { applicationTarget } from '../common/action-input'
-import type { ApplicationViewerControlCommand } from '@/shared/contracts/application'
+import type { ApplicationViewerControlCommand, ViewerStreamPrewarm } from '@/shared/contracts/application'
 
 const activityInput = applicationTarget.extend({ runtimeKey: z.string().regex(/^[a-f0-9]{64}$/) })
 const controlInput = applicationTarget.extend({
   command: z.enum(viewerCommands) satisfies z.ZodType<ApplicationViewerControlCommand>
 })
 const surfaceInput = applicationTarget.extend({ surfaceId: actionId })
+const sessionInput = applicationTarget.extend({
+  prewarm: z
+    .object({ bitrate: z.number().int().min(100_000).max(100_000_000), audio: z.boolean() })
+    .strict()
+    .optional() satisfies z.ZodType<ViewerStreamPrewarm | undefined>
+})
 
-export const getScrcpySessionAction = async (applicationId: string) =>
+/** `prewarm` names the stream the viewer will open, so the display starts capturing it during page load. */
+export const getScrcpySessionAction = async (applicationId: string, requestedPrewarm?: ViewerStreamPrewarm) =>
   runSafeAction(
     async () => {
-      const { id } = parseActionInput(applicationTarget, { id: applicationId })
+      const { id, prewarm } = parseActionInput(sessionInput, { id: applicationId, prewarm: requestedPrewarm })
       const { grant, user } = await issueViewerGrant(id, 'main', access =>
-        orchestratorAppViewerClient.getScrcpySession(id, access)
+        orchestratorAppViewerClient.getScrcpySession(id, access, prewarm)
       )
       return sanitizeScrcpySessionForUser(grant, user)
     },

@@ -7,7 +7,11 @@
 
 @custom-variant dark (&:is(.dark *));
 @custom-variant oled (&:is(.oled *));
-@custom-variant touch (@media (pointer: coarse));
+/* Touch sizing follows the primary pointer, except on a wide screen with a mouse or trackpad (Samsung DeX, a
+   tablet on a keyboard dock): those get desktop sizes. Keep in step with use-coarse-pointer.ts. */
+@custom-variant touch (@media (pointer: coarse) and (not ((any-pointer: fine) and (width >= 64rem))));
+/* Hover-revealed controls: a precise hovering pointer, or a wide screen that also has one. */
+@custom-variant precise-pointer (@media (hover: hover) and (pointer: fine), (any-hover: hover) and (any-pointer: fine) and (width >= 64rem));
 
 :root {
   --shape-control: 0.875rem;
@@ -54,7 +58,7 @@
   }
 }
 
-@media (pointer: coarse) {
+@media (pointer: coarse) and (not ((any-pointer: fine) and (width >= 64rem))) {
   :root {
     --page-header-control-size: var(--touch-target-size);
     --viewer-rail-width: var(--touch-target-size);
@@ -98,7 +102,7 @@
 }
 
 @utility touch-control {
-  @media (pointer: coarse) {
+  @media (pointer: coarse) and (not ((any-pointer: fine) and (width >= 64rem))) {
     min-height: var(--touch-target-size);
     min-width: var(--touch-target-size);
   }

@@ -1,7 +1,7 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Position, type Edge, type Node, type NodeHandle } from '@xyflow/react'
 import type { CanvasEdge, CanvasNode, WorkflowStartChip } from './workflow-canvas-model'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm, AutomationStepOutcomeForm } from '../../editor/builder-utils'
 
 /**
  * Keeping the canvas fast: xyflow re-renders a node or edge only when it receives a new object for it, and draws only
@@ -28,7 +28,14 @@ type CanvasNodeData = {
 export type CanvasFlowNode = Node<CanvasNodeData, CanvasNode['kind']>
 
 /** `active` edges lead into or out of the selected step; `animate` lets them show their direction with motion. */
-type CanvasEdgeData = { edge: CanvasEdge; active: boolean; animate: boolean; insertLabel: string }
+type CanvasEdgeData = {
+  edge: CanvasEdge
+  active: boolean
+  animate: boolean
+  insertLabel: string
+  /** On an outcome connection: what the outcome is set to now. */
+  outcomeValue?: AutomationStepOutcomeForm
+}
 
 export type CanvasFlowEdge = Edge<CanvasEdgeData, 'canvas'>
 
@@ -72,7 +79,8 @@ const sameCanvasNode = (a: CanvasNode, b: CanvasNode) =>
   // Edits replace only the steps they touch, so an untouched step keeps its object.
   stepOf(a) === stepOf(b) &&
   placeOf(a) === placeOf(b) &&
-  sameInsert(a.kind === 'add' ? a.insert : undefined, b.kind === 'add' ? b.insert : undefined)
+  sameInsert(a.kind === 'add' ? a.insert : undefined, b.kind === 'add' ? b.insert : undefined) &&
+  (a.kind === 'end' && b.kind === 'end' ? a.action === b.action : true)
 
 export const sameFlowNode = (a: CanvasFlowNode, b: CanvasFlowNode) =>
   a.type === b.type &&
@@ -98,6 +106,8 @@ export const sameFlowEdge = (a: CanvasFlowEdge, b: CanvasFlowEdge) => {
     a.data.insertLabel === b.data.insertLabel &&
     edgeA.kind === edgeB.kind &&
     edgeA.label === edgeB.label &&
+    edgeA.outcome === edgeB.outcome &&
+    a.data.outcomeValue === b.data.outcomeValue &&
     edgeA.refKey === edgeB.refKey &&
     sameInsert(edgeA.insert, edgeB.insert)
   )
@@ -161,3 +171,79 @@ export const useIsDropTarget = (store: DropTargetStore, key: string) =>
     () => store.get() === key,
     () => false
   )
+
+const layoutMotionMs = 220
+const easeOutCubic = (t: number) => 1 - (1 - t) ** 3
+
+type Point = { x: number; y: number }
+
+/**
+ * Moves nodes to new layout positions over a short glide instead of jumping, and marks nodes that just appeared so
+ * they can fade in. Edges follow because they are drawn from the node positions this returns. A layout change during
+ * a glide starts the next one from where the nodes are on screen, so quick edits never jump back.
+ */
+export const useAnimatedPositions = <T extends { id: string; position: Point; className?: string }>(
+  nodes: T[],
+  enabled: boolean,
+  enteringClassName?: string
+): T[] => {
+  const shown = useRef(new Map<string, Point>())
+  const [frame, setFrame] = useState<{ source: T[]; nodes: T[] } | null>(null)
+
+  useLayoutEffect(() => {
+    const record = (items: T[]) => {
+      shown.current = new Map(items.map(node => [node.id, node.position]))
+    }
+    const from = shown.current
+    const first = from.size === 0
+    const moving = nodes.some(node => {
+      const before = from.get(node.id)
+      return before !== undefined && (before.x !== node.position.x || before.y !== node.position.y)
+    })
+    const entering = first ? new Set<string>() : new Set(nodes.filter(node => !from.has(node.id)).map(node => node.id))
+    if (!enabled || (!moving && entering.size === 0)) {
+      record(nodes)
+      setFrame(null)
+      return
+    }
+    const at = (progress: number) =>
+      nodes.map(node => {
+        const before = from.get(node.id)
+        const className =
+          entering.has(node.id) && enteringClassName
+            ? [node.className, enteringClassName].filter(Boolean).join(' ')
+            : node.className
+        if (!before || progress >= 1) return className === node.className ? node : { ...node, className }
+        const eased = easeOutCubic(progress)
+        return {
+          ...node,
+          className,
+          position: {
+            x: before.x + (node.position.x - before.x) * eased,
+            y: before.y + (node.position.y - before.y) * eased
+          }
+        }
+      })
+    let raf = 0
+    const start = performance.now()
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / layoutMotionMs)
+      const items = at(progress)
+      record(items)
+      if (progress < 1) {
+        setFrame({ source: nodes, nodes: items })
+        raf = requestAnimationFrame(tick)
+      } else {
+        setFrame(null)
+      }
+    }
+    // The first frame paints from the old positions, before the browser shows the new layout.
+    const initial = at(0)
+    record(initial)
+    setFrame({ source: nodes, nodes: initial })
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [enabled, enteringClassName, nodes])
+
+  return frame && frame.source === nodes ? frame.nodes : nodes
+}

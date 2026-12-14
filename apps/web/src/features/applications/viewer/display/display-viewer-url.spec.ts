@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getProtectedDisplaySidecarSurfaceUrl } from './display-viewer-url'
+import { getProtectedDisplaySidecarSurfaceUrl, viewerStreamPrewarm } from './display-viewer-url'
 
 describe('display sidecar surface url', () => {
   const surface = { viewerPath: '/external-display/viewer/display?sessionId=abc', surfaceKind: 'main' as const }
@@ -22,5 +22,23 @@ describe('display sidecar surface url', () => {
     )
     expect(desktop.searchParams.get('pointer')).toBe('mouse')
     expect(desktop.searchParams.get('sessionId')).toBe('abc')
+  })
+
+  it('pre-warms the same stream the viewer requests', () => {
+    const settings = { bitrateMbps: 8 }
+    const url = new URL(
+      getProtectedDisplaySidecarSurfaceUrl({
+        surface,
+        player: 'webcodecs',
+        baseUrl: 'https://rebroid.test',
+        settings: settings as never,
+        soundEnabled: false
+      }),
+      'https://rebroid.test'
+    )
+    const stream = viewerStreamPrewarm(settings, false)
+    expect(stream).toEqual({ bitrate: 8_000_000, audio: false })
+    expect(url.searchParams.get('bitrate')).toBe(String(stream.bitrate))
+    expect(url.searchParams.get('audio')).toBe('0')
   })
 })

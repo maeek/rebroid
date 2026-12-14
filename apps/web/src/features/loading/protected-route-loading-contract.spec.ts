@@ -30,6 +30,7 @@ const renderableRoutes = [
   '(standard)/platform/casting',
   '(standard)/platform/external-adb',
   '(standard)/platform/features',
+  '(standard)/platform/logging',
   '(standard)/platform/console',
   '(standard)/platform/ocr',
   '(standard)/platform/runtime',

@@ -67,7 +67,10 @@ export const GappsBuilderContent = ({
             </summary>
             <div className='grid gap-2 pb-4 text-sm text-foreground-muted [overflow-wrap:anywhere]'>
               <p>Base image · {controller.activeJob.baseImage}</p>
-              <p>MindTheGapps · {controller.activeJob.mindTheGappsRevision ?? 'Resolving revision…'}</p>
+              {controller.activeJob.workflow && <p>Source · {controller.activeJob.workflow.sourceName}</p>}
+              {controller.activeJob.mindTheGappsRevision && (
+                <p>Revision · {controller.activeJob.mindTheGappsRevision}</p>
+              )}
             </div>
           </details>
         ) : (
@@ -111,10 +114,9 @@ export const RuntimeGappsImageBuilderPageClient = (props: GappsBuilderProps) => 
 const noop = () => undefined
 const pendingController: GappsBuildController = {
   activeJob: null,
-  androidVersion: '14',
+  androidVersion: '16',
   presets: [],
   createAppHref: '/devices/new?kind=managed',
-  currentPhaseIndex: -1,
   isClearing: false,
   isCancelling: false,
   isRunning: false,

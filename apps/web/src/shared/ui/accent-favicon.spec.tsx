@@ -2,6 +2,7 @@ import { render, waitFor } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { applyAccentColorPreference } from '@/shared/model/theme/use-accent-color'
 import { AccentFavicon } from './accent-favicon'
+import { DocumentIdentity } from './document-identity'
 
 afterEach(() => applyAccentColorPreference('green'))
 
@@ -36,4 +37,25 @@ it('keeps a single tab icon in sync with the document accent', async () => {
 
   applyAccentColorPreference('blue')
   await waitFor(() => expect(icons()[0]).toHaveAttribute('href', '/favicon/blue'))
+})
+
+it('shows an open app as the tab title and icon until it closes', () => {
+  document.title = 'Rebroid'
+  const favicon = render(<AccentFavicon initialAccentColor={null} />)
+  const app = render(
+    <DocumentIdentity
+      title='Maps'
+      icon='/api/device-icons/app-1?v=1'
+    />
+  )
+
+  expect(document.title).toBe('Maps')
+  expect(icons()).toHaveLength(1)
+  expect(icons()[0]).toHaveAttribute('href', '/api/device-icons/app-1?v=1')
+  expect(icons()[0]).not.toHaveAttribute('type')
+
+  app.unmount()
+  expect(document.title).toBe('Rebroid')
+  expect(icons()[0]).toHaveAttribute('href', '/rebroid-icon.svg')
+  favicon.unmount()
 })

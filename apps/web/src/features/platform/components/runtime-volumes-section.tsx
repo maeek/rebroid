@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconDeviceMobile, IconEye, IconLoader2, IconRuler2 } from '@tabler/icons-react'
+import { IconDeviceMobile, IconEye, IconLoader2, IconPlayerStop, IconRuler2 } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
@@ -12,7 +12,10 @@ import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { failureToastFields } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
-import { measurePlatformVolumeSizesAction } from '@/server/orchestrator/platform/volume-actions'
+import {
+  cancelPlatformVolumeSizeMeasurementAction,
+  measurePlatformVolumeSizesAction
+} from '@/server/orchestrator/platform/volume-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -26,8 +29,9 @@ import {
   buildVolumesGridHref,
   hasUnavailableVolumeSizes,
   orphanedVolumesNotice,
-  unmeasuredVolumeCount,
+  unmeasuredVolumeNames,
   volumeDeviceHref,
+  volumeNameBatches,
   volumeHref,
   volumeMeasurementProgress
 } from './runtime-volumes-section-model'
@@ -60,11 +64,15 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
   })
 
   const [requesting, setRequesting] = useState(false)
-  /** Measures the named volumes, or every volume when none are named. */
-  const measureSizes = async (volumeNames?: string[]) => {
+  /** Measures the named volumes: the ones shown, selected or clicked, never every volume. */
+  const measureSizes = async (volumeNames: string[]) => {
+    if (volumeNames.length === 0) return
     setRequesting(true)
     try {
-      const { volumeCount } = unwrapActionResult(await measurePlatformVolumeSizesAction(volumeNames))
+      let volumeCount = 0
+      for (const batch of volumeNameBatches(volumeNames)) {
+        volumeCount += unwrapActionResult(await measurePlatformVolumeSizesAction(batch)).volumeCount
+      }
       if (volumeCount === 0) {
         toast({ title: 'Nothing to measure', description: 'Those volumes no longer exist.' })
         return
@@ -81,9 +89,29 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
     }
   }
 
+  const [stopping, setStopping] = useState(false)
+  const stopMeasuring = async () => {
+    setStopping(true)
+    try {
+      const { cancelled } = unwrapActionResult(await cancelPlatformVolumeSizeMeasurementAction())
+      setRefreshQueued(true)
+      toast(
+        cancelled
+          ? { title: 'Stopped measuring', description: 'Volumes measured so far keep their new sizes.' }
+          : { title: 'Nothing to stop', description: 'The measurement had already finished.' }
+      )
+    } catch (error) {
+      toast({ title: 'Could not stop measuring', ...failureToastFields(error), variant: 'danger' })
+    } finally {
+      setStopping(false)
+    }
+  }
+
   return {
     grid,
     measureSizes,
+    stopMeasuring,
+    stopping,
     requesting,
     progress: measuring ? volumeMeasurementProgress(grid.summary.measuringCount, peak) : null
   }
@@ -96,7 +124,10 @@ export const RuntimeVolumesSection = ({
   volumesGrid: PlatformVolumesGridResult
   gridQuery: PlatformVolumesGridQuery
 }) => {
-  const { grid, measureSizes, requesting, progress } = useLiveVolumesGrid(volumesGrid, gridQuery)
+  const { grid, measureSizes, stopMeasuring, stopping, requesting, progress } = useLiveVolumesGrid(
+    volumesGrid,
+    gridQuery
+  )
   const measureBusy = requesting || progress !== null
   const selectableItems = useMemo(() => grid.items.map(volume => ({ id: volume.name })), [grid.items])
   const {
@@ -118,7 +149,8 @@ export const RuntimeVolumesSection = ({
     buildHref: buildVolumesGridHref
   })
   const selectedNames = selectedItems.map(item => item.id)
-  const unmeasured = unmeasuredVolumeCount(grid.items)
+  const unmeasured = unmeasuredVolumeNames(grid.items)
+  const shownNames = grid.items.map(volume => volume.name)
 
   const ownership = query.ownership ?? 'managed'
   const columns = useMemo(() => createVolumeColumns({ showManaged: ownership !== 'managed' }), [ownership])
@@ -145,6 +177,22 @@ export const RuntimeVolumesSection = ({
           icon={<IconLoader2 className='size-5 motion-safe:animate-spin' />}
           title='Measuring volume sizes'
           description={progress.description}
+          actions={
+            <Button
+              type='button'
+              variant='outline'
+              disabled={stopping}
+              aria-busy={stopping || undefined}
+              onClick={() => void stopMeasuring()}
+            >
+              {stopping ? (
+                <IconLoader2 className='size-4 motion-safe:animate-spin' />
+              ) : (
+                <IconPlayerStop className='size-4' />
+              )}
+              Stop
+            </Button>
+          }
         >
           {progress.percent === null ? null : (
             <OperationProgress
@@ -155,9 +203,13 @@ export const RuntimeVolumesSection = ({
           )}
         </Notice>
       ) : null}
-      {unmeasured > 0 && !progress && !hasUnavailableVolumeSizes(grid.items) ? (
+      {unmeasured.length > 0 && !progress && !hasUnavailableVolumeSizes(grid.items) ? (
         <Notice
-          title={unmeasured === 1 ? '1 volume has not been measured' : `${unmeasured} volumes have not been measured`}
+          title={
+            unmeasured.length === 1
+              ? '1 volume has not been measured'
+              : `${unmeasured.length} volumes have not been measured`
+          }
           description={
             <>
               Measuring reads every file in a volume, so Rebroid does it only when you ask. Measure sizes now, or
@@ -170,9 +222,9 @@ export const RuntimeVolumesSection = ({
               type='button'
               variant='outline'
               disabled={measureBusy}
-              onClick={() => void measureSizes()}
+              onClick={() => void measureSizes(unmeasured)}
             >
-              Measure sizes
+              {unmeasured.length === 1 ? 'Measure it' : `Measure these ${unmeasured.length}`}
             </Button>
           }
         />
@@ -259,10 +311,10 @@ export const RuntimeVolumesSection = ({
             <Button
               type='button'
               variant='ghost'
-              disabled={measureBusy}
+              disabled={measureBusy || shownNames.length === 0}
               aria-busy={measureBusy || undefined}
-              title={progress ? 'Sizes are being measured' : 'Measure the size of every volume'}
-              onClick={() => void measureSizes()}
+              title={progress ? 'Sizes are being measured' : 'Measure the volumes shown here'}
+              onClick={() => void measureSizes(shownNames)}
             >
               {measureBusy ? (
                 <IconLoader2 className='size-4 motion-safe:animate-spin' />

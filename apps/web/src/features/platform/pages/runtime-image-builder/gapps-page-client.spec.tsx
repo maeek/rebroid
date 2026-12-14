@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sendBff } from '@/lib/http/bff'
 import { RuntimeGappsImageBuilderPageClient } from './gapps-page-client'
+import { previewPresets } from './gapps-preview-presets'
 import type { ContainerImageBuildJob, GappsBuildPresetsResponse } from '@/shared/contracts/platform'
 
 vi.mock('@/lib/http/bff', () => ({
@@ -13,21 +14,7 @@ vi.mock('@/shared/model/settings/use-orchestrator-ui-settings', () => ({
 }))
 
 const presetResponse: GappsBuildPresetsResponse = {
-  presets: (
-    [
-      ['16', 'baklava'],
-      ['15', 'vic'],
-      ['14', 'upsilon'],
-      ['13', 'tau']
-    ] as const
-  ).map(([androidVersion, sourceBranch]) => ({
-    androidVersion,
-    baseImage: `redroid/redroid:${androidVersion}.0.0-latest`,
-    sourceBranch,
-    sourceRepository: 'https://gitlab.com/MindTheGapps/vendor_gapps.git',
-    sourceLink: `https://gitlab.com/MindTheGapps/vendor_gapps/-/tree/${sourceBranch}`,
-    defaultTargetImage: `local/redroid-gapps:${androidVersion}`
-  })),
+  presets: previewPresets,
   resources: {
     canBuild: true,
     diskAvailableBytes: 20 * 1024 ** 3,
@@ -110,6 +97,38 @@ describe('RuntimeGappsImageBuilderPageClient', () => {
     expect(sendBff).not.toHaveBeenCalled()
     fireEvent.change(target, { target: { value: 'local/image:ready' } })
     expect(build).toBeEnabled()
+  })
+
+  it('uses the job snapshot for unfamiliar phases and marks its own cache step', () => {
+    const activeJob = {
+      id: 'snapshot',
+      buildKind: 'redroid_gapps_patch',
+      status: 'running',
+      cacheState: 'hit',
+      phase: 'reviewing',
+      targetImage: 'local/test:16',
+      workflow: {
+        ...previewPresets[0].workflow,
+        steps: [
+          { id: 'queued', label: 'Queued' },
+          { id: 'fetching', label: 'Get files', cacheable: true },
+          { id: 'reviewing', label: 'Review components' },
+          { id: 'complete', label: 'Complete' }
+        ]
+      },
+      logTail: '[Rebroid step: fetching]\nCache hit\n[Rebroid step: reviewing]\nProcessing'
+    } as ContainerImageBuildJob
+    render(
+      <RuntimeGappsImageBuilderPageClient
+        presetResponse={presetResponse}
+        initialJob={activeJob}
+      />
+    )
+    expect(screen.getByText('Step 3 of 4')).toBeVisible()
+    expect(screen.getByRole('button', { name: /Get files Cached/ })).toBeVisible()
+    expect(screen.getByTestId('active-build-phase')).toHaveTextContent('Review components')
+    expect(screen.queryByText('Pull ReDroid base')).toBeNull()
+    expect(screen.getByLabelText('Build logs', { selector: 'pre' })).toHaveTextContent('Processing')
   })
 
   it('shows progress with a combined legacy log that follows the latest output', () => {
@@ -200,11 +219,21 @@ describe('RuntimeGappsImageBuilderPageClient', () => {
       />
     )
 
-    if (androidVersion !== '14') {
+    if (androidVersion !== '16') {
       fireEvent.click(screen.getByRole('combobox', { name: 'Android version' }))
       const option = await screen.findByRole('option', { name: `Android ${androidVersion}` })
       fireEvent.pointerDown(option, { pointerType: 'mouse' })
       fireEvent.click(option)
+    }
+    if (androidVersion === '16') {
+      expect(screen.getByRole('link', { name: /Android-Generic/ })).toHaveAttribute(
+        'href',
+        previewPresets[0].sourceLink
+      )
+      expect(screen.getByText(/Play services 25.08.34/)).toBeVisible()
+    } else {
+      expect(screen.getByRole('link', { name: /MindTheGapps/ })).toBeVisible()
+      expect(screen.queryByText(/Play services 25.08.34/)).toBeNull()
     }
     expect(screen.getByRole('textbox', { name: 'Target image' })).toHaveValue(targetImage)
     fireEvent.click(screen.getByRole('button', { name: 'Build image' }))

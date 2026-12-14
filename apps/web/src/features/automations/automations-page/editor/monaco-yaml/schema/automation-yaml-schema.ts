@@ -1,4 +1,5 @@
 import { acceptsWorkflowInput, actionInputBindingType } from '@rebroid/core/automation/command-registry'
+import { AUTOMATION_STEP_TIMEOUT_MAX_MS, AUTOMATION_STEP_TIMEOUT_MIN_MS } from '@rebroid/core/automation/definition'
 import { conditionOperators, runContextOutputs, unaryOperators } from '@rebroid/core/automation/metadata'
 import {
   maxWorkflowInputs,
@@ -145,6 +146,19 @@ const conditionExpressionSchema: JsonSchema = {
   additionalProperties: false
 }
 
+/** continue, stop or fail, or a branch of steps that runs before the workflow continues. */
+const stepOutcomeSchema: JsonSchema = {
+  oneOf: [
+    { enum: ['continue', 'stop', 'fail'] },
+    {
+      type: 'object',
+      required: ['steps'],
+      properties: { steps: { type: 'array', minItems: 1, items: { $ref: '#/definitions/step' } } },
+      additionalProperties: false
+    }
+  ]
+}
+
 export const buildAutomationYamlSchema = (commands: AutomationCommand[]): JsonSchema => {
   const actionSteps = commands.map(command => {
     const required = requiredPropertiesOf(command.inputSchema).length > 0 ? ['uses', 'with'] : ['uses']
@@ -159,7 +173,16 @@ export const buildAutomationYamlSchema = (commands: AutomationCommand[]): JsonSc
           description: `${command.label} input.`,
           default: command.editor.inputDefaults,
           ...inputSchemaWithBindings(command)
-        }
+        },
+        timeoutMs: {
+          type: 'integer',
+          minimum: AUTOMATION_STEP_TIMEOUT_MIN_MS,
+          maximum: AUTOMATION_STEP_TIMEOUT_MAX_MS,
+          description: 'Ends the step as timed out after this many milliseconds.'
+        },
+        onSuccess: { ...stepOutcomeSchema, description: 'After the step succeeds. Defaults to continue.' },
+        onFailure: { ...stepOutcomeSchema, description: 'After the step fails. Defaults to fail.' },
+        onTimeout: { ...stepOutcomeSchema, description: 'After the step times out. Defaults to the failure outcome.' }
       },
       additionalProperties: false
     }

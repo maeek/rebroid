@@ -199,7 +199,7 @@ export const requireRunnableWorkflow = async (
   user: CurrentAutomationUser & { ownerUserId: string },
   automationId: string,
   target: RunAutomationInput,
-  options?: { manualRun: true; unattended?: true }
+  options?: { manualRun: true; unattended?: true; definition?: AutomationDefinition }
 ) => {
   if (options?.manualRun && target.startPolicy === 'start-if-needed') {
     assertAutomationPermission(user, 'applications:start')
@@ -215,7 +215,8 @@ export const requireRunnableWorkflow = async (
     })
   }
   const workflow = await orchestratorAutomationsClient.get(user.ownerUserId, automationId)
-  await assertDefinitionPermissions(user, workflow.definition, Boolean(external))
+  // A draft run checks the steps it will actually run.
+  await assertDefinitionPermissions(user, options?.definition ?? workflow.definition, Boolean(external))
   return workflow
 }
 

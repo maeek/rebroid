@@ -84,4 +84,11 @@ export interface ScrcpySessionAccess {
   screenshot?: boolean
 }
 
+/** The stream the viewer will request, so the display can start capturing it while the viewer loads. */
+export interface ViewerStreamPrewarm {
+  /** Bits per second. */
+  bitrate: number
+  audio: boolean
+}
+
 export type SwitchApplicationProfileInput = Partial<OrchestratorApiSchemas['SwitchApplicationProfileDto']>

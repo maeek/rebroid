@@ -3,7 +3,6 @@ import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
 import { sendBff } from '@/lib/http/bff'
 import { buildTargetImageError } from '../model/build-validation'
-import { gappsBuildPhases } from '../model/gapps-build'
 import { useActiveImageBuild } from './use-active-image-build'
 import type {
   ContainerImageBuildJob,
@@ -19,7 +18,7 @@ interface GappsBuildControllerInput {
 
 export const useGappsBuildController = ({ presetResponse, initialJob, uploadedApkId }: GappsBuildControllerInput) => {
   const [selection, setSelection] = useState<{ version: SupportedGappsAndroidVersion; targetImage?: string }>({
-    version: '14'
+    version: presetResponse.presets[0]?.androidVersion ?? '16'
   })
   const preset =
     presetResponse.presets.find(item => item.androidVersion === selection.version) ?? presetResponse.presets.at(0)
@@ -40,7 +39,6 @@ export const useGappsBuildController = ({ presetResponse, initialJob, uploadedAp
   const [isClearing, setIsClearing] = useState(false)
   const clearing = useRef(false)
   const targetImageError = buildTargetImageError(targetImage)
-  const currentPhaseIndex = gappsBuildPhases.findIndex(phase => phase.id === (activeJob?.phase ?? 'queued'))
 
   const startBuild = async () => {
     if (clearing.current || !presetResponse.resources.canBuild || !preset || targetImageError) return
@@ -73,7 +71,6 @@ export const useGappsBuildController = ({ presetResponse, initialJob, uploadedAp
     androidVersion,
     presets: presetResponse.presets,
     createAppHref: `/devices/new?kind=managed&${createAppQuery.toString()}`,
-    currentPhaseIndex,
     isClearing,
     isCancelling,
     isRunning,

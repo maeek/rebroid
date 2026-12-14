@@ -90,6 +90,7 @@ export const ResourceChartsPreview = ({ loading }: { loading: boolean }) => (
       uptimeSeconds: 900_000,
       osRelease: '6.8.0-45-generic',
       nodeVersion: '24.4.0',
+      rebroidVersion: 'v1.0.0',
       timeZone: 'Europe/Warsaw',
       addresses: [{ name: 'eth0', address: '192.168.1.20', cidr: '192.168.1.20/24', family: 'IPv4' }],
       cpuHistory: Array.from({ length: 50 }, (_, index): [string, number] => [

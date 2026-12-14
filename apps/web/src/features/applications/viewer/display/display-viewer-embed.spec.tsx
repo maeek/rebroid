@@ -33,6 +33,22 @@ const sessionWithoutDisplay: ScrcpySession = {
 
 const unavailable = actionError({ code: 'upstream_unavailable', message: 'Sidecar unreachable' })
 
+it("opens the session with the viewer's stream so capture starts during page load", async () => {
+  const openSession = vi.mocked(getScrcpySessionAction)
+  openSession.mockReset().mockResolvedValueOnce(unavailable)
+  render(
+    <DisplayViewerEmbed
+      app={{ ...previewApp, status: 'running' }}
+      viewerSettings={{ ...defaultViewerSettings, bitrateMbps: 8, soundEnabled: true }}
+      canControlViewer
+      canCaptureScreenshot
+    />,
+    { wrapper: QueryClientWrapper }
+  )
+  await screen.findByRole('alert')
+  expect(openSession).toHaveBeenCalledWith(previewApp.id, { bitrate: 8_000_000, audio: true })
+})
+
 it('allows a retry when the managed display sidecar cannot execute ADB', async () => {
   const openSession = vi.mocked(getScrcpySessionAction)
   openSession
@@ -110,7 +126,7 @@ it('opens the embedded display session once when an initially hidden tab becomes
       document.dispatchEvent(new Event('visibilitychange'))
       await Promise.resolve()
     })
-    expect(openSession).toHaveBeenCalledExactlyOnceWith(previewApp.id)
+    expect(openSession).toHaveBeenCalledExactlyOnceWith(previewApp.id, expect.any(Object))
   } finally {
     view.unmount()
     visibility.mockRestore()
@@ -147,7 +163,7 @@ it('keeps the device frame and settings when a session is unavailable and can re
 
   fireEvent.click(display.getByRole('button', { name: 'Try again' }))
   expect(display.getByText('Opening display session…')).toBeVisible()
-  expect(openSession).toHaveBeenNthCalledWith(2, previewApp.id)
+  expect(openSession).toHaveBeenNthCalledWith(2, previewApp.id, expect.any(Object))
   expect(await display.findByText('Rebroid could not start a display session.')).toBeVisible()
 })
 
@@ -175,10 +191,10 @@ it('retries after a long boot and stops when the same runtime’s Ready deadline
     await act(() => vi.advanceTimersByTimeAsync(0))
     expect(openSession).toHaveBeenCalledTimes(1)
     expect(screen.getByText('Opening display session…')).toBeVisible()
-    await act(() => vi.advanceTimersByTimeAsync(3_000))
+    await act(() => vi.advanceTimersByTimeAsync(1_000))
     expect(openSession).toHaveBeenCalledTimes(2)
     await act(() => vi.advanceTimersByTimeAsync(12_000))
-    expect(openSession).toHaveBeenCalledTimes(2)
+    expect(openSession).toHaveBeenCalledTimes(5)
     expect(screen.getByText('Rebroid could not start a display session.')).toBeVisible()
     unmount()
   } finally {
@@ -203,7 +219,7 @@ it('drops a scheduled startup retry when the tab resumes after the deadline', as
     )
     await act(() => vi.advanceTimersByTimeAsync(0))
     vi.setSystemTime(Date.now() + 60_000)
-    await act(() => vi.advanceTimersByTimeAsync(3_000))
+    await act(() => vi.advanceTimersByTimeAsync(1_000))
     expect(openSession).toHaveBeenCalledTimes(1)
     unmount()
   } finally {

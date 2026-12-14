@@ -38,6 +38,7 @@ export const GappsBuildConfiguration = ({
   resources: GappsBuildPresetsResponse['resources']
   loading?: boolean
 }) => {
+  const workflow = controller.preset?.workflow
   const disabled =
     loading ||
     !controller.preset ||
@@ -111,7 +112,7 @@ export const GappsBuildConfiguration = ({
                 target='_blank'
                 rel='noreferrer'
               >
-                MindTheGapps · {controller.preset.sourceBranch}
+                {controller.preset.workflow.sourceName} · {controller.preset.sourceBranch}
                 <IconExternalLink className='size-3.5' />
               </a>
             ) : (
@@ -120,6 +121,25 @@ export const GappsBuildConfiguration = ({
           }
         ]}
       />
+      {workflow?.components && (
+        <Notice title='Included components'>
+          <p>{workflow.components}</p>
+          <p>
+            Your host downloads and verifies these files during the build. Google sign-in and device certification are
+            not guaranteed.
+          </p>
+        </Notice>
+      )}
+      {workflow && (
+        <details className='text-sm'>
+          <summary className='cursor-pointer font-medium'>Build steps ({workflow.steps.length})</summary>
+          <ol className='mt-2 list-decimal space-y-1 pl-5 text-foreground-muted'>
+            {workflow.steps.map(step => (
+              <li key={step.id}>{step.label}</li>
+            ))}
+          </ol>
+        </details>
+      )}
       {loading ? (
         <Skeleton className='h-[4.5rem] w-full' />
       ) : (

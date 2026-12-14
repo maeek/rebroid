@@ -7,10 +7,8 @@ import {
   viewerSettingsFromSearchParams,
   type ViewerSearchParams
 } from '@/features/applications/viewer/display/display-viewer-page-utils'
-import {
-  getViewerStartupDeadline,
-  redroidViewerRefreshIntervalMs
-} from '@/features/applications/viewer/display/display-viewer-startup'
+import { getViewerStartupDeadline } from '@/features/applications/viewer/display/display-viewer-startup'
+import { viewerStreamPrewarm } from '@/features/applications/viewer/display/display-viewer-url'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { loadViewerPageApplication } from '@/server/orchestrator/applications/viewer-grant-access'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
@@ -47,7 +45,7 @@ type ViewerReadyState = {
 
 type DisplayViewerPageState = ViewerSplashState | ViewerStartupState | ViewerReadyState
 
-const startupRetryDetail = `Retrying every ${Math.round(redroidViewerRefreshIntervalMs / 1000)} seconds.`
+const startupRetryDetail = 'Retrying every second.'
 
 const viewerUnavailable = (state: Omit<ViewerSplashState, 'kind'>): ViewerSplashState => ({
   kind: 'splash',
@@ -145,7 +143,10 @@ export const resolveDisplayViewerPageState = async ({
 
   let session: ScrcpySession
   try {
-    session = await opening.openSession(searchParams?.run)
+    session = await opening.openSession(
+      searchParams?.run,
+      viewerStreamPrewarm(viewerSettings, viewerSettings.soundEnabled)
+    )
   } catch (error) {
     unstable_rethrow(error)
     if (error instanceof PublicActionError && error.code === 'forbidden') {

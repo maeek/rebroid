@@ -230,7 +230,7 @@
   background-color: hsl(var(--primary) / 5%);
 }
 
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine), (any-hover: hover) and (any-pointer: fine) and (width >= 64rem) {
   :where(a:hover, button:hover) .add {
     border-color: hsl(var(--primary) / 60%);
     color: hsl(var(--primary));
@@ -245,7 +245,8 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine),
+  (prefers-reduced-motion: no-preference) and (any-hover: hover) and (any-pointer: fine) and (width >= 64rem) {
   :where(a:hover) .frame,
   :where(a:hover, button:hover) .add {
     transform: translateY(-2px);

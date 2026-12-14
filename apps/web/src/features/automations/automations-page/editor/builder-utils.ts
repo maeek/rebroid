@@ -1,3 +1,4 @@
+import { AUTOMATION_STEP_OUTCOMES } from '@rebroid/core/automation/definition'
 import { stringify as stringifyYaml } from 'yaml'
 import {
   getActionUiStateFromInput,
@@ -16,8 +17,16 @@ import type {
   AutomationRefStep,
   AutomationRepeatStep,
   AutomationSwitchStep,
+  AutomationStepOutcome,
+  AutomationStepOutcomeAction,
+  AutomationStepOutcomeKey,
   AutomationTag
 } from '@rebroid/core/automation/definition'
+
+/** What happens after an action ends a certain way: a terminal action, or a branch of steps that then continues. */
+export type AutomationStepOutcomeForm = AutomationStepOutcomeAction | { steps: AutomationStepForm[] }
+
+export type AutomationStepOutcomesForm = Partial<Record<AutomationStepOutcomeKey, AutomationStepOutcomeForm>>
 
 export interface AutomationActionStepForm {
   kind: 'action'
@@ -26,6 +35,9 @@ export interface AutomationActionStepForm {
   uses: string
   withJson: string
   uiState?: Record<string, unknown>
+  /** Ends the step as timed out after this many milliseconds. */
+  timeoutMs?: number
+  outcomes?: AutomationStepOutcomesForm
 }
 
 export interface AutomationConditionStepForm {
@@ -216,6 +228,8 @@ export const definitionToForm = (
         collectKeys(step.defaultSteps)
       } else if (step.kind === 'repeat') {
         collectKeys(step.steps)
+      } else if (step.kind === 'action') {
+        for (const { outcome } of actionOutcomeEntries(step)) if (isOutcomeBranch(outcome)) collectKeys(outcome.steps)
       }
     }
   }
@@ -235,6 +249,17 @@ export const definitionToForm = (
     steps: definition.spec.steps.map((step, index) => stepToForm(step, `spec.steps[${index}]`, resolveKey))
   }
 }
+
+export const isOutcomeBranch = (
+  outcome: AutomationStepOutcomeForm | undefined
+): outcome is { steps: AutomationStepForm[] } => typeof outcome === 'object' && outcome !== null
+
+/** The outcomes an action has set, in their fixed order. */
+export const actionOutcomeEntries = (step: AutomationActionStepForm) =>
+  AUTOMATION_STEP_OUTCOMES.flatMap(key => {
+    const outcome = step.outcomes?.[key]
+    return outcome === undefined ? [] : [{ key, outcome }]
+  })
 
 export const automationToForm = (automation: Automation): AutomationFormState =>
   definitionToForm(automation.definition, automation.id)
@@ -289,6 +314,17 @@ const stepToForm = (step: AutomationDefinitionStep, path: string, resolveKey: St
   }
 
   const input = normalizeActionInput(step.uses, step.with ?? {})
+  const outcomes: AutomationStepOutcomesForm = {}
+  for (const key of AUTOMATION_STEP_OUTCOMES) {
+    const outcome = step[key]
+    if (outcome === undefined) continue
+    outcomes[key] =
+      typeof outcome === 'string'
+        ? outcome
+        : {
+            steps: outcome.steps.map((item, index) => stepToForm(item, `${path}.${key}.steps[${index}]`, resolveKey))
+          }
+  }
 
   return {
     kind: 'action',
@@ -296,8 +332,16 @@ const stepToForm = (step: AutomationDefinitionStep, path: string, resolveKey: St
     id: step.id,
     uses: step.uses,
     withJson: JSON.stringify(input, null, 2),
-    uiState: getActionUiStateFromInput(step.uses, input)
+    uiState: getActionUiStateFromInput(step.uses, input),
+    ...(step.timeoutMs !== undefined && { timeoutMs: step.timeoutMs }),
+    ...(Object.keys(outcomes).length > 0 && { outcomes })
   }
+}
+
+/** A branch with no steps yet is left out, so the outcome keeps its default until steps are added. */
+const outcomeFormToDefinition = (outcome: AutomationStepOutcomeForm): AutomationStepOutcome | undefined => {
+  if (!isOutcomeBranch(outcome)) return outcome
+  return outcome.steps.length ? { steps: outcome.steps.map(stepFormToDefinition) } : undefined
 }
 
 const buildDefinition = ({
@@ -345,7 +389,14 @@ const stepFormToDefinition = (step: AutomationStepForm, index: number): Automati
     return {
       id: workflowStepId(step, index),
       uses: step.uses,
-      with: getBackendActionInput(step.uses, parseObjectJson(step.withJson), step.uiState ?? {})
+      with: getBackendActionInput(step.uses, parseObjectJson(step.withJson), step.uiState ?? {}),
+      ...(step.timeoutMs !== undefined && { timeoutMs: step.timeoutMs }),
+      ...Object.fromEntries(
+        actionOutcomeEntries(step).flatMap(({ key, outcome }) => {
+          const value = outcomeFormToDefinition(outcome)
+          return value === undefined ? [] : [[key, value]]
+        })
+      )
     } satisfies AutomationActionStep
   }
   if (step.kind === 'condition') {

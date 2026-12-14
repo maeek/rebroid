@@ -33,6 +33,7 @@ export type PlatformVolume = OrchestratorApiSchemas['DockerPlatformVolumeDto'] &
   applicationName?: string | null
 }
 export type PlatformVolumeSizeRefresh = OrchestratorApiSchemas['DockerVolumeSizeRefreshResponseDto']
+export type PlatformVolumeSizeCancel = OrchestratorApiSchemas['DockerVolumeSizeCancelResponseDto']
 export type PlatformVolumeDetails = Omit<
   OrchestratorApiSchemas['DockerPlatformVolumeDetailsDto'],
   'volume' | 'relatedContainers'
@@ -135,7 +136,6 @@ export type ContainerImageBuildKind = ContainerImageBuildJob['buildKind']
 export type ContainerImageRecipeInput = OrchestratorApiSchemas['CreateContainerImageRecipeDto']
 export type StartContainerImageBuildInput = OrchestratorApiSchemas['StartContainerImageBuildDto']
 
-export type GappsBuildPhase = ContainerImageBuildJob['phase']
 export type GappsBuildPresetsResponse = OrchestratorApiSchemas['GappsBuildPresetsResponseDto']
 export type StartGappsBuildInput = OrchestratorApiSchemas['StartGappsBuildDto']
 export type SupportedGappsAndroidVersion = StartGappsBuildInput['androidVersion']

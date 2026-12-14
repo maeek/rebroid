@@ -284,7 +284,7 @@ export const AppGalleryCard = ({
       {content}
       {launcher && app && !selection && quickAction ? (
         // Sits over the frame's screen; a sibling of the tile link so the two controls never nest.
-        <div className='pointer-events-none absolute inset-x-1.5 top-3 opacity-0 transition-opacity group-hover/launcher:opacity-100 focus-within:opacity-100 motion-reduce:transition-none [@media(hover:none)]:hidden'>
+        <div className='pointer-events-none absolute inset-x-1.5 top-3 opacity-0 transition-opacity group-hover/launcher:opacity-100 focus-within:opacity-100 motion-reduce:transition-none touch:hidden'>
           <DeviceStage>
             <DeviceFrameSlot>
               <span className='pointer-events-auto translate-y-[150%]'>{quickAction}</span>

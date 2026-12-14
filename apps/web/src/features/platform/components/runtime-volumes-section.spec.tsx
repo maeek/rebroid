@@ -1,13 +1,19 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { measurePlatformVolumeSizesAction } from '@/server/orchestrator/platform/volume-actions'
+import {
+  cancelPlatformVolumeSizeMeasurementAction,
+  measurePlatformVolumeSizesAction
+} from '@/server/orchestrator/platform/volume-actions'
 import { actionOk } from '@/shared/actions/action-result'
 import { RuntimeVolumesSection } from './runtime-volumes-section'
 import type { PlatformVolume, PlatformVolumesGridResult } from '@/shared/contracts/platform'
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => router }))
-vi.mock('@/server/orchestrator/platform/volume-actions', () => ({ measurePlatformVolumeSizesAction: vi.fn() }))
+vi.mock('@/server/orchestrator/platform/volume-actions', () => ({
+  cancelPlatformVolumeSizeMeasurementAction: vi.fn(),
+  measurePlatformVolumeSizesAction: vi.fn()
+}))
 
 const volume = (overrides: Partial<PlatformVolume>): PlatformVolume => ({
   name: 'rebroid-data-1',
@@ -69,6 +75,7 @@ describe('RuntimeVolumesSection', () => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
     vi.mocked(measurePlatformVolumeSizesAction).mockReset()
+    vi.mocked(cancelPlatformVolumeSizeMeasurementAction).mockReset()
   })
 
   it('shows each volume with its device, mounting containers and size estimate', () => {
@@ -110,6 +117,28 @@ describe('RuntimeVolumesSection', () => {
 
     expect(statusWith('Measuring volume sizes')).toHaveTextContent('3 volumes left')
     expect(screen.getByRole('button', { name: 'Measure sizes' })).toBeDisabled()
+  })
+
+  it('stops the running measurement from its notice and reads the sizes again at once', async () => {
+    const fetch = vi.fn(() => new Promise(() => undefined))
+    vi.stubGlobal('fetch', fetch)
+    vi.mocked(cancelPlatformVolumeSizeMeasurementAction).mockResolvedValue(
+      actionOk({ cancelled: true, volumeCount: 3 })
+    )
+    render(
+      <RuntimeVolumesSection
+        volumesGrid={grid([pending], { measuringCount: 3 })}
+        gridQuery={{ ownership: 'all' }}
+      />
+    )
+    fetch.mockClear()
+
+    fireEvent.click(within(statusWith('Measuring volume sizes')).getByRole('button', { name: 'Stop' }))
+
+    await waitFor(() => expect(cancelPlatformVolumeSizeMeasurementAction).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes?ownership=all', expect.anything())
+    )
   })
 
   it('says a volume has not been measured and how to measure it, without measuring it', () => {
@@ -244,7 +273,7 @@ describe('RuntimeVolumesSection', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 
-  it('measures every volume on request, shows it started and reads the queued sizes at once', async () => {
+  it('measures only the volumes shown on request, shows it started and reads the queued sizes at once', async () => {
     const fetch = vi.fn(() => new Promise(() => undefined))
     vi.stubGlobal('fetch', fetch)
     vi.mocked(measurePlatformVolumeSizesAction).mockResolvedValue(actionOk({ queued: true, volumeCount: 1 }))
@@ -257,7 +286,7 @@ describe('RuntimeVolumesSection', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Measure sizes' }))
 
-    expect(measurePlatformVolumeSizesAction).toHaveBeenCalledWith(undefined)
+    expect(measurePlatformVolumeSizesAction).toHaveBeenCalledWith(['scratch'])
     await waitFor(() => expect(statusWith('Measuring volume sizes')).toHaveTextContent('Starting the measurement'))
     expect(screen.getByRole('button', { name: 'Measure sizes' })).toBeDisabled()
     expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes?ownership=all', expect.anything())
@@ -280,5 +309,23 @@ describe('RuntimeVolumesSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Measure selected' }))
 
     await waitFor(() => expect(measurePlatformVolumeSizesAction).toHaveBeenCalledWith(['scratch']))
+  })
+
+  it('measures only the shown volumes that were never measured from the notice', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined))
+    )
+    vi.mocked(measurePlatformVolumeSizesAction).mockResolvedValue(actionOk({ queued: true, volumeCount: 1 }))
+    render(
+      <RuntimeVolumesSection
+        volumesGrid={grid([untracked, volume({})])}
+        gridQuery={{ ownership: 'all' }}
+      />
+    )
+
+    fireEvent.click(within(statusWith('1 volume has not been measured')).getByRole('button', { name: 'Measure it' }))
+
+    await waitFor(() => expect(measurePlatformVolumeSizesAction).toHaveBeenCalledWith(['rebroid-data-1']))
   })
 })

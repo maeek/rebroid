@@ -17,6 +17,7 @@ import {
 import {
   IconAlertTriangle,
   IconArrowBackUp,
+  IconArrowFork,
   IconArrowDown,
   IconArrowUp,
   IconClock,
@@ -26,7 +27,9 @@ import {
   IconGitBranch,
   IconFocusCentered,
   IconPlayerPlayFilled,
+  IconPlayerStopFilled,
   IconTrash,
+  IconX,
   IconVariable,
   IconWebhook,
   IconZoomIn,
@@ -64,7 +67,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
-import { defaultRefStep, type AutomationStepForm } from '../../editor/builder-utils'
+import { defaultRefStep, type AutomationStepForm, type AutomationStepOutcomeForm } from '../../editor/builder-utils'
 import { AutomationStepIcon } from '../catalog/automation-command-catalog'
 import { STEP_DRAG_TYPE, stepGroupForStep, stepGroupToneClassName } from '../catalog/automation-step-palette'
 import { useMediaQuery } from '../inspector/use-media-query'
@@ -77,13 +80,20 @@ import {
 import { withUniqueStepId } from '../shared/automation-step-create'
 import { WORKFLOW_START_KEY } from '../shared/automation-step-selection'
 import { stepSummary, stepTitle } from '../shared/automation-step-utils'
-import { formJumpTargets, ROOT_STEP_LIST_ID, stepListById, visitStepScopes } from '../tree/automation-step-tree'
+import {
+  formJumpTargets,
+  outcomeListId,
+  ROOT_STEP_LIST_ID,
+  stepListById,
+  visitStepScopes
+} from '../tree/automation-step-tree'
 import { WorkflowInputDeclarationsContext } from '../value-ref/automation-input-bindings'
 import { CanvasAddStep, StepPickerDialog } from './workflow-canvas-add-step'
-import { withElseIf, withNewSwitchCase } from './workflow-canvas-branches'
+import { withElseIf, withNewSwitchCase, withOutcome } from './workflow-canvas-branches'
 import {
   layoutWorkflowCanvas,
   type CanvasEdge,
+  type CanvasOutcome,
   type CanvasNode,
   type StepInsert,
   type WorkflowStartChip
@@ -94,6 +104,7 @@ import {
   sameFlowEdge,
   sameFlowNode,
   sideHandles,
+  useAnimatedPositions,
   useIsDropTarget,
   useReusedItems,
   type CanvasFlowEdge,
@@ -103,6 +114,7 @@ import {
 import styles from './workflow-canvas.module.css'
 import type { StepReferenceIssues } from '../shared/automation-step-reference-issues'
 import type { AutomationCommand } from '@/shared/contracts/automation'
+import type { AutomationStepOutcomeKey } from '@rebroid/core/automation/definition'
 import '@xyflow/react/dist/base.css'
 
 /** Pixels the floating panels cover on each side of the canvas, measured from its edges. */
@@ -150,6 +162,8 @@ interface CanvasActions {
   addLoopAfter: (node: StepCanvasNode) => void
   /** Adds a case to a switch, or an "else if" to a condition. */
   addBranch: (node: StepCanvasNode) => void
+  /** Sets what happens after an action ends a certain way; undefined restores the default. */
+  setOutcome: (stepKey: string, key: AutomationStepOutcomeKey, outcome: AutomationStepOutcomeForm | undefined) => void
   insertChoice: (insert: StepInsert, choice: string) => void
   pasteAt: (insert: StepInsert) => void
   dropTarget: DropTargetStore
@@ -188,11 +202,27 @@ const sides = [
   ['left', Position.Left]
 ] as const
 
+const handleTitle = (side: (typeof sides)[number][0], failurePath: boolean) => {
+  if (side === 'top') return 'Drag to add a step before this one, or to an earlier step to loop back to it'
+  if (side !== 'bottom' && failurePath)
+    return 'Drag to add what happens when this step fails, or to an earlier step to loop back to it'
+  return 'Drag to add the next step, or to an earlier step to loop back to it'
+}
+
 /**
  * A connection point on every side. In loose mode each one can start or end a connection: dragging from one to empty
  * canvas adds a step, and dropping on an earlier step loops back to it.
  */
-const SideHandles = ({ connectable, occupied = [] }: { connectable: boolean; occupied?: string[] }) => (
+const SideHandles = ({
+  connectable,
+  occupied = [],
+  failurePath = false
+}: {
+  connectable: boolean
+  occupied?: string[]
+  /** An action's sides start the path it takes when it fails. */
+  failurePath?: boolean
+}) => (
   <>
     {sides.map(([id, position]) => (
       <Handle
@@ -201,7 +231,7 @@ const SideHandles = ({ connectable, occupied = [] }: { connectable: boolean; occ
         type='source'
         position={position}
         isConnectable={connectable}
-        title={connectable ? 'Drag to add the next step, or to an earlier step to loop back to it' : undefined}
+        title={connectable ? handleTitle(id, failurePath) : undefined}
         className={cn(
           connectable ? styles.handle : styles.hiddenHandle,
           connectable && (occupied.includes(id) ? styles.occupied : styles.free)
@@ -212,6 +242,100 @@ const SideHandles = ({ connectable, occupied = [] }: { connectable: boolean; occ
 )
 
 type MenuItem = [label: string, icon: Icon, run: () => void, disabled?: boolean]
+
+/** Adds an outcome path to an action that has none for that ending yet. */
+const outcomeMenuItems = (node: StepCanvasNode, actions: CanvasActions): Array<MenuItem | 'separator'> => {
+  const { step } = node
+  if (step.kind !== 'action') return []
+  const missing = (key: AutomationStepOutcomeKey) => step.outcomes?.[key] === undefined
+  const items: MenuItem[] = []
+  if (missing('onFailure'))
+    items.push(['Add a path for failure', IconArrowFork, () => actions.setOutcome(node.id, 'onFailure', { steps: [] })])
+  if (missing('onTimeout'))
+    items.push(['Add a path for timeout', IconClock, () => actions.setOutcome(node.id, 'onTimeout', { steps: [] })])
+  if (missing('onFailure'))
+    items.push(['Continue if it fails', IconArrowDown, () => actions.setOutcome(node.id, 'onFailure', 'continue')])
+  return items.length ? [...items, 'separator'] : []
+}
+
+const outcomeKeys: Record<CanvasOutcome, AutomationStepOutcomeKey> = {
+  success: 'onSuccess',
+  failure: 'onFailure',
+  timeout: 'onTimeout'
+}
+
+const outcomeChoices: Array<[label: string, value: AutomationStepOutcomeForm]> = [
+  ['Continue to the next step', 'continue'],
+  ['Run steps, then continue', { steps: [] }],
+  ['Stop the run', 'stop'],
+  ['Fail the run', 'fail']
+]
+
+const sameOutcome = (a: AutomationStepOutcomeForm | undefined, b: AutomationStepOutcomeForm) =>
+  typeof a === 'object' && a !== null ? typeof b === 'object' : a === b
+
+/** The label on an outcome connection; it opens a menu that changes what the outcome does. */
+function OutcomeLabel({
+  stepKey,
+  outcome,
+  label,
+  current,
+  style
+}: {
+  stepKey: string
+  outcome: CanvasOutcome
+  label: string
+  current: AutomationStepOutcomeForm | undefined
+  style: CSSProperties
+}) {
+  const actions = useCanvasActions()
+  const key = outcomeKeys[outcome]
+  return (
+    <div style={style}>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type='button'
+            aria-label={`${label}: change what happens`}
+            className={cn(
+              'nopan nodrag max-w-40 truncate rounded-full border bg-background px-2.5 py-0.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              styles[`label-${outcome}`]
+            )}
+          >
+            {label}
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align='start'
+          className='min-w-48 p-2'
+        >
+          {outcomeChoices.map(([choiceLabel, value]) => (
+            <DropdownMenuItem
+              key={choiceLabel}
+              className='gap-2 px-3 py-2'
+              disabled={sameOutcome(current ?? (outcome === 'success' ? 'continue' : undefined), value)}
+              onSelect={() => actions.setOutcome(stepKey, key, value)}
+            >
+              {choiceLabel}
+            </DropdownMenuItem>
+          ))}
+          {outcome !== 'success' ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className='gap-2 px-3 py-2'
+                onSelect={() => actions.setOutcome(stepKey, key, undefined)}
+              >
+                <IconX className='size-4' />
+                Remove this path
+              </DropdownMenuItem>
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}
 
 function ToolbarButton({
   label,
@@ -253,6 +377,7 @@ function StepToolbar({ node, canMoveDown }: { node: StepCanvasNode; canMoveDown:
     ['Move step up', IconArrowUp, () => actions.moveStep(node, -1), node.index === 0],
     ['Move step down', IconArrowDown, () => actions.moveStep(node, 1), !canMoveDown],
     'separator',
+    ...outcomeMenuItems(node, actions),
     ['Copy', IconCopy, () => copyStep(node.step)]
   ]
   return (
@@ -480,6 +605,7 @@ function StepNodeView({ data }: NodeProps<CanvasFlowNode>) {
       <SideHandles
         connectable
         occupied={data.occupied}
+        failurePath={step.kind === 'action'}
       />
       <StepToolbar
         node={node}
@@ -690,7 +816,36 @@ function AddNodeView({ data }: NodeProps<CanvasFlowNode>) {
   )
 }
 
+/** Where an outcome ends the run: stop it as finished, or fail it. */
+function EndNodeView({ data }: NodeProps<CanvasFlowNode>) {
+  const actions = useCanvasActions()
+  const node = data.node
+  if (node.kind !== 'end') return null
+  const failing = node.action === 'fail'
+  const EndIcon = failing ? IconX : IconPlayerStopFilled
+  return (
+    <>
+      <SideHandles connectable={false} />
+      <button
+        type='button'
+        className={cn(
+          'nopan flex size-full items-center justify-center gap-1.5 rounded-full border bg-surface-elevated text-xs font-medium shadow-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          failing ? 'border-danger/50 text-danger' : 'border-surface-border text-foreground-muted'
+        )}
+        onClick={() => actions.selectStep(node.stepKey)}
+      >
+        <EndIcon
+          aria-hidden
+          className='size-3.5'
+        />
+        {failing ? 'Fail run' : 'Stop run'}
+      </button>
+    </>
+  )
+}
+
 const nodeTypes = {
+  end: EndNodeView,
   step: StepNodeView,
   ref: RefNodeView,
   start: StartNodeView,
@@ -754,7 +909,20 @@ function CanvasEdgeView({
         </circle>
       ) : null}
       <EdgeLabelRenderer>
-        {edge.kind === 'flow' && edge.label ? (
+        {edge.kind === 'flow' &&
+        edge.label &&
+        edge.outcome &&
+        edge.outcomeStepKey &&
+        edge.source === edge.outcomeStepKey ? (
+          <OutcomeLabel
+            stepKey={edge.outcomeStepKey}
+            outcome={edge.outcome}
+            label={edge.label}
+            current={data?.outcomeValue}
+            style={labelStyle(targetX, targetY - 60)}
+          />
+        ) : null}
+        {edge.kind === 'flow' && edge.label && !edge.outcome ? (
           <span
             style={labelStyle(targetX, targetY - 60)}
             className='nopan max-w-40 truncate rounded-full bg-surface-navigation px-2.5 py-0.5 text-xs font-medium text-foreground-muted'
@@ -836,6 +1004,12 @@ const edgeHandles: Record<CanvasEdge['kind'], { sourceHandle: string; targetHand
   repeat: { sourceHandle: 'right', targetHandle: 'right' }
 }
 
+/** Failure and timeout lines leave an action from its side, so they read as a turn away from the main flow. */
+const handlesFor = (edge: CanvasEdge) =>
+  edge.outcome && edge.outcome !== 'success' && edge.source === edge.outcomeStepKey
+    ? { sourceHandle: 'right', targetHandle: 'top' }
+    : edgeHandles[edge.kind]
+
 const edgeIsActive = (edge: CanvasEdge, selectedStepKey: string | null) =>
   selectedStepKey !== null &&
   (edge.kind === 'jump'
@@ -902,6 +1076,8 @@ export function WorkflowCanvas({
   const [connecting, setConnecting] = useState(false)
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)') !== false
   const [pendingInsert, setPendingInsert] = useState<StepInsert | null>(null)
+  // A failure path started by dragging from a step's side: removed again if no step is added to it.
+  const pendingOutcome = useRef<{ stepKey: string; added: boolean } | null>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
   const fit = useCallback(
     (duration = 200) => {
@@ -1041,6 +1217,12 @@ export function WorkflowCanvas({
         onSelectStep(added.clientKey)
       }
     },
+    setOutcome: (stepKey, key, outcome) => {
+      const node = nodeById.get(stepKey)
+      if (node?.kind !== 'step' || node.step.kind !== 'action') return
+      onStepChange(node.listId, node.index, withOutcome(node.step, key, outcome))
+      onSelectStep(node.id)
+    },
     insertChoice: onInsertChoice,
     pasteAt
   }
@@ -1057,6 +1239,7 @@ export function WorkflowCanvas({
       duplicate: node => latestHandlers.current.duplicate(node),
       addLoopAfter: node => latestHandlers.current.addLoopAfter(node),
       addBranch: node => latestHandlers.current.addBranch(node),
+      setOutcome: (stepKey, key, outcome) => latestHandlers.current.setOutcome(stepKey, key, outcome),
       insertChoice: (insert, choice) => latestHandlers.current.insertChoice(insert, choice),
       pasteAt: insert => latestHandlers.current.pasteAt(insert),
       dropTarget
@@ -1111,10 +1294,18 @@ export function WorkflowCanvas({
         return
       }
       if (from?.kind !== 'step' && from?.kind !== 'ref') return
+      const side = state.fromHandle?.id === 'left' || state.fromHandle?.id === 'right'
+      // Dragging sideways from an action starts the path it takes when it fails.
+      if (side && from.step.kind === 'action' && from.step.outcomes?.onFailure === undefined) {
+        actions.setOutcome(from.id, 'onFailure', { steps: [] })
+        pendingOutcome.current = { stepKey: from.id, added: false }
+        setPendingInsert({ listId: outcomeListId(from.id, 'onFailure'), index: 0 })
+        return
+      }
       const before = state.fromHandle?.id === 'top'
       setPendingInsert({ listId: from.listId, index: before ? from.index : from.index + 1 })
     },
-    [nodeById]
+    [actions, nodeById]
   )
 
   const dragOver = (event: DragEvent) => {
@@ -1133,12 +1324,23 @@ export function WorkflowCanvas({
     if (point) onInsertChoice(point.insert, choice)
   }
 
+  const outcomeValueOf = useCallback(
+    (edge: CanvasEdge) => {
+      if (!edge.outcome || !edge.outcomeStepKey) return undefined
+      const node = nodeById.get(edge.outcomeStepKey)
+      return node?.kind === 'step' && node.step.kind === 'action'
+        ? node.step.outcomes?.[outcomeKeys[edge.outcome]]
+        : undefined
+    },
+    [nodeById]
+  )
+
   const occupiedSides = useMemo(() => {
     const used = new Map<string, string[]>()
     const add = (nodeId: string, side: string) => used.set(nodeId, [...(used.get(nodeId) ?? []), side])
     for (const edge of layout.edges) {
-      add(edge.source, edgeHandles[edge.kind].sourceHandle)
-      add(edge.target, edgeHandles[edge.kind].targetHandle)
+      add(edge.source, handlesFor(edge).sourceHandle)
+      add(edge.target, handlesFor(edge).targetHandle)
     }
     return used
   }, [layout])
@@ -1180,7 +1382,8 @@ export function WorkflowCanvas({
       }
     })
   }, [commandByUses, insertLabel, layout, occupiedSides, referenceIssues, rootSteps, selectedStepKey, startChips])
-  const nodes = useReusedItems(nextNodes, sameFlowNode)
+  // Steps glide to their new places when the layout changes, so an insert or a new path reads as movement.
+  const nodes = useAnimatedPositions(useReusedItems(nextNodes, sameFlowNode), !reducedMotion, styles.entering)
 
   const nextEdges = useMemo<CanvasFlowEdge[]>(
     () =>
@@ -1193,10 +1396,11 @@ export function WorkflowCanvas({
           id: edge.id,
           source: edge.source,
           target: edge.target,
-          ...edgeHandles[edge.kind],
+          ...handlesFor(edge),
           type: 'canvas',
           data: {
             edge,
+            outcomeValue: outcomeValueOf(edge),
             active,
             animate: !reducedMotion,
             insertLabel: edge.kind === 'flow' && edge.insert ? insertLabel(edge.insert) : ''
@@ -1207,6 +1411,7 @@ export function WorkflowCanvas({
             active && styles.active,
             edge.kind === 'jump' && styles.loop,
             edge.kind === 'repeat' && styles.repeat,
+            edge.outcome && styles[`outcome-${edge.outcome}`],
             pending && styles.pending
           ),
           // A flow runs top to bottom and ends in the next step's connection point, so only loops carry an arrow.
@@ -1222,7 +1427,7 @@ export function WorkflowCanvas({
               })
         }
       }),
-    [insertLabel, layout, nodeById, reducedMotion, selectedStepKey]
+    [insertLabel, layout, nodeById, outcomeValueOf, reducedMotion, selectedStepKey]
   )
   const edges = useReusedItems(nextEdges, sameFlowEdge)
 
@@ -1296,14 +1501,20 @@ export function WorkflowCanvas({
         <StepPickerDialog
           open={pendingInsert !== null}
           onOpenChange={open => {
-            if (!open) setPendingInsert(null)
+            if (open) return
+            setPendingInsert(null)
+            const outcome = pendingOutcome.current
+            pendingOutcome.current = null
+            if (outcome && !outcome.added) actions.setOutcome(outcome.stepKey, 'onFailure', undefined)
           }}
           commands={commands}
           insertLabel={pendingInsert ? insertLabel(pendingInsert) : undefined}
           onAdd={choice => {
+            if (pendingOutcome.current) pendingOutcome.current.added = true
             if (pendingInsert) onInsertChoice(pendingInsert, choice)
           }}
           onPaste={() => {
+            if (pendingOutcome.current) pendingOutcome.current.added = true
             if (pendingInsert) pasteAt(pendingInsert)
           }}
         />

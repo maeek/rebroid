@@ -3,6 +3,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { MiniPlayerDisplay } from './mini-player-display'
+import { MiniPlayerLauncher } from './mini-player-launcher'
 import { PinnedViewerContext, type DockedViewer } from './pinned-viewer-context'
 
 type ViewerEntry = { registration: symbol; viewer: DockedViewer; attached: boolean; generationOffset: number }
@@ -114,6 +115,11 @@ export const PinnedViewerProvider = ({ children }: { children: ReactNode }) => {
   return (
     <PinnedViewerContext.Provider value={context}>
       {children}
+      <MiniPlayerLauncher
+        isDesktop={isDesktop}
+        pinnedAppId={activePin}
+        minimize={minimize}
+      />
       {Object.entries(state.viewers).map(([id, entry]) => {
         const floating = activePin === id
         if (!floating && !entry.attached) return null

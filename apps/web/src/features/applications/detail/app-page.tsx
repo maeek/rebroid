@@ -7,6 +7,8 @@ import { AppManage } from '@/features/applications/manage/app-manage'
 import { AppManageProfiles } from '@/features/applications/manage/app-manage-profiles'
 import { AppViewerPowerProvider } from '@/features/applications/viewer/actions/app-viewer-power-action/app-viewer-power-action'
 import { resolveAppResourceView } from '@/shared/model/applications/app-resource-links'
+import { resolveAppIconUrl } from '@/shared/model/media/image-url'
+import { DocumentIdentity } from '@/shared/ui/document-identity'
 import { StandardPageSplit } from '@/shared/ui/page/page-layout'
 import { AppDeviceLayout } from './app-device-layout'
 import { AppNetworkPage } from './app-network-page'
@@ -75,26 +77,37 @@ const AppViewerPageContent = ({
     return <AppPageFailure />
   }
 
+  const identity = (
+    <DocumentIdentity
+      title={app.name}
+      icon={app.icon ? resolveAppIconUrl(app.icon) : null}
+    />
+  )
+
   if (!isDetailsView) {
     return (
-      <AppDeviceLayout
-        view={view}
-        app={app}
-        liveScreenAvailable={canAttach && app.status === 'running'}
-        viewer={<AppViewerPane placement='top' />}
-        contained={view === 'ai-agent'}
-      >
-        <AppResourceBody
+      <>
+        {identity}
+        <AppDeviceLayout
           view={view}
-          activity={activity}
-          inspectedCommand={inspectedCommand}
-        />
-      </AppDeviceLayout>
+          app={app}
+          liveScreenAvailable={canAttach && app.status === 'running'}
+          viewer={<AppViewerPane placement='top' />}
+          contained={view === 'ai-agent'}
+        >
+          <AppResourceBody
+            view={view}
+            activity={activity}
+            inspectedCommand={inspectedCommand}
+          />
+        </AppDeviceLayout>
+      </>
     )
   }
 
   return (
     <StandardPageSplit className='h-auto items-start'>
+      {identity}
       <AppViewerContent />
       <AppViewerPane />
     </StandardPageSplit>

@@ -126,6 +126,7 @@ export function getSystemStats(): SystemStats {
     uptimeSeconds: Math.floor(os.uptime()),
     osRelease: os.release(),
     nodeVersion: process.versions.node,
+    rebroidVersion: process.env.REBROID_VERSION?.trim() || 'dev',
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     addresses: Object.entries(os.networkInterfaces()).flatMap(([name, entries]) =>
       (entries ?? [])

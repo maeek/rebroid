@@ -7,7 +7,11 @@ import {
   scrcpySessionSchema,
   viewerActivitySchema
 } from './schemas'
-import type { ApplicationViewerControlCommand, ScrcpySessionAccess } from '@/shared/contracts/application'
+import type {
+  ApplicationViewerControlCommand,
+  ScrcpySessionAccess,
+  ViewerStreamPrewarm
+} from '@/shared/contracts/application'
 
 export const orchestratorAppViewerClient = {
   sendViewerControl(id: string, command: ApplicationViewerControlCommand) {
@@ -19,11 +23,15 @@ export const orchestratorAppViewerClient = {
     )
   },
 
-  getScrcpySession(id: string, access: ScrcpySessionAccess = {}) {
+  getScrcpySession(id: string, access: ScrcpySessionAccess = {}, prewarm?: ViewerStreamPrewarm) {
     const query = new URLSearchParams()
     if (access.control) query.set('control', 'true')
     if (access.clipboard) query.set('clipboard', 'true')
     if (access.screenshot) query.set('screenshot', 'true')
+    if (prewarm) {
+      query.set('bitrate', String(prewarm.bitrate))
+      query.set('audio', String(prewarm.audio))
+    }
     const suffix = query.size > 0 ? `?${query.toString()}` : ''
     return emptyRequest(`${applicationPath(id)}/viewer/session${suffix}`, scrcpySessionSchema)
   },

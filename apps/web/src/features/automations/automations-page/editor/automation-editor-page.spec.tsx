@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { saveAutomationAction } from '@/server/orchestrator/automations/automation-management-actions'
+import { runAutomationFromEditorAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
@@ -13,9 +14,16 @@ import { WorkflowInputSettings } from './workflow-input-settings'
 import type { Automation, AutomationCommand, AutomationValidation } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/automations/new',
+  useSearchParams: () => new URLSearchParams()
+}))
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn(), getBff: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
+vi.mock('@/server/orchestrator/automations/automation-run-actions', () => ({
+  runAutomationFromEditorAction: vi.fn()
+}))
 vi.mock('@/server/orchestrator/automations/automation-management-actions', () => ({
   saveAutomationAction: vi.fn()
 }))
@@ -420,15 +428,31 @@ it.each([false, true])(
   }
 )
 
-it('keeps edits after a failed save and reviews the acknowledged workflow after a retry', async () => {
+it('tests unsaved changes on a device without saving or leaving the editor', async () => {
+  localStorage.setItem('rebroid.workflow.test-target', 'managed:device-1')
   const name = 'Revised inventory check'
-  const updated = { ...definition, metadata: { name } }
-  vi.mocked(getBff).mockResolvedValue({ workflows: [{ ...savedWorkflow, name }], targets: [] })
-  vi.mocked(saveAutomationAction)
-    .mockResolvedValueOnce(actionError({ message: 'Save unavailable' }))
-    .mockResolvedValueOnce(
-      actionOk({ ...savedWorkflow, name, definition: updated, yaml: buildYaml(definitionToForm(updated)) })
-    )
+  vi.mocked(getBff).mockResolvedValue({
+    workflows: [savedWorkflow],
+    targets: [{ kind: 'managed', id: 'device-1', name: 'Pixel test' }],
+    canBrowseExternal: false
+  })
+  vi.mocked(runAutomationFromEditorAction).mockResolvedValue({
+    id: 'run-1',
+    automationId: savedWorkflow.id,
+    automationTriggerId: null,
+    ownerUserId: 'user-1',
+    targetDeviceId: 'device-1',
+    targetProfileMode: null,
+    targetProfileName: null,
+    trigger: 'manual',
+    status: 'queued',
+    startedAt: null,
+    completedAt: null,
+    stepResults: [],
+    error: null,
+    createdAt: '2026-12-14T10:00:00.000Z',
+    updatedAt: '2026-12-14T10:00:00.000Z'
+  } as never)
   render(
     <QueryClientProvider client={new QueryClient()}>
       <FeatureFlagsProvider manifest={null}>
@@ -446,15 +470,19 @@ it('keeps edits after a failed save and reviews the acknowledged workflow after 
   const input = screen.getByRole('textbox', { name: 'Workflow name' })
   fireEvent.change(input, { target: { value: name } })
   fireEvent.keyDown(input, { key: 'Enter' })
-  const review = screen.getByRole('button', { name: 'Save and review run' })
-  fireEvent.click(review)
-  await waitFor(() => expect(review).toBeEnabled())
-  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Test draft' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Test draft on a device' })
+  const run = within(dialog).getByRole('button', { name: 'Test draft' })
+  // The device used for the last test is chosen again.
+  await waitFor(() => expect(run).toBeEnabled())
+  fireEvent.click(run)
+  await waitFor(() => expect(runAutomationFromEditorAction).toHaveBeenCalledTimes(1))
+  const [workflowId, request, yaml] = vi.mocked(runAutomationFromEditorAction).mock.calls[0]
+  expect(workflowId).toBe(savedWorkflow.id)
+  expect(request).toMatchObject({ targetDeviceId: 'device-1', useCurrentProfile: true })
+  expect(yaml).toContain(name)
+  expect(saveAutomationAction).not.toHaveBeenCalled()
   expect(screen.getByRole('heading', { name })).toBeVisible()
-  expect(getBff).not.toHaveBeenCalled()
-  fireEvent.click(review)
-  expect(await screen.findByRole('dialog', { name: 'Run on device' })).toHaveTextContent(name)
-  expect(saveAutomationAction).toHaveBeenCalledTimes(2)
 })
 
 it('undoes and redoes with the keyboard after a click on the canvas leaves focus on the page', () => {

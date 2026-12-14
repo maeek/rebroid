@@ -57,8 +57,20 @@ export const volumeSizeSummary = ({
 export const volumeHref = (name: string) => `/runtime/volumes/${encodeURIComponent(name)}`
 
 /** Volumes that have never been measured, so the page can say how to measure them. */
-export const unmeasuredVolumeCount = (volumes: Pick<PlatformVolume, 'size'>[]) =>
-  volumes.filter(volume => volume.size.bytes === null && volume.size.state === 'unknown').length
+export const unmeasuredVolumeNames = (volumes: Pick<PlatformVolume, 'name' | 'size'>[]) =>
+  volumes.filter(volume => volume.size.bytes === null && volume.size.state === 'unknown').map(volume => volume.name)
+
+/** Most volumes one measurement request may name. */
+const measureRequestLimit = 1000
+
+/** Splits volume names into requests the orchestrator accepts. */
+export const volumeNameBatches = (names: readonly string[]) => {
+  const batches: string[][] = []
+  for (let index = 0; index < names.length; index += measureRequestLimit) {
+    batches.push(names.slice(index, index + measureRequestLimit))
+  }
+  return batches
+}
 
 /** The device that owns the volume, while it still exists. */
 export const volumeDeviceHref = (volume: Pick<PlatformVolume, 'applicationId' | 'orphaned'>) =>

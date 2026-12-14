@@ -58,6 +58,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('workflow canvas editor', () => {
   it('adds a library step right after the selected step', () => {
     const { onChange, onSelectStep } = renderList('first')
+    fireEvent.click(screen.getByRole('tab', { name: 'Debugging' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add Write to run log' }))
 
     const next = onChange.mock.calls.at(-1)?.[0] ?? []
@@ -76,6 +77,7 @@ describe('workflow canvas editor', () => {
 
   it('adds at the start of the workflow when the Start node is selected', () => {
     const { onChange } = renderList(WORKFLOW_START_KEY)
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search steps' }), { target: { value: 'run log' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add Write to run log' }))
 
     expect(

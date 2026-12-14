@@ -1,5 +1,5 @@
 import { defaultViewerSettings, type ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
-import type { ScrcpySession } from '@/shared/contracts/application'
+import type { ScrcpySession, ViewerStreamPrewarm } from '@/shared/contracts/application'
 
 export type DisplaySurfaceRef = {
   id: string
@@ -20,6 +20,15 @@ export type DisplaySessionWithSurfaces = NonNullable<ScrcpySession['displaySessi
 }
 
 const trimTrailingSlash = (value: string) => value.replace(/\/$/, '')
+
+/** The stream a viewer opened with these settings requests; session creation pre-warms the same one. */
+export const viewerStreamPrewarm = (
+  settings?: Pick<ViewerSettings, 'bitrateMbps'>,
+  soundEnabled?: boolean
+): ViewerStreamPrewarm => ({
+  bitrate: Math.round((settings?.bitrateMbps ?? defaultViewerSettings.bitrateMbps) * 1_000_000),
+  audio: soundEnabled !== false
+})
 
 const toSameOriginPath = (url: URL) => `${url.pathname}${url.search}${url.hash}`
 
@@ -113,11 +122,9 @@ export const getProtectedDisplaySidecarSurfaceUrl = ({
   viewerUrl.searchParams.set('surfaceKind', ('kind' in surface ? surface.kind : surface.surfaceKind) ?? 'main')
   viewerUrl.searchParams.set('player', settings?.player ?? player)
   viewerUrl.searchParams.set('transport', settings?.transport ?? 'webrtc')
-  viewerUrl.searchParams.set('audio', soundEnabled === false ? '0' : '1')
-  viewerUrl.searchParams.set(
-    'bitrate',
-    String(Math.round((settings?.bitrateMbps ?? defaultViewerSettings.bitrateMbps) * 1_000_000))
-  )
+  const stream = viewerStreamPrewarm(settings, soundEnabled)
+  viewerUrl.searchParams.set('audio', stream.audio ? '1' : '0')
+  viewerUrl.searchParams.set('bitrate', String(stream.bitrate))
   viewerUrl.searchParams.set('maxFps', String(settings?.maxFps ?? defaultViewerSettings.maxFps))
   viewerUrl.searchParams.set('maxSize', String(settings?.maxSize ?? defaultViewerSettings.maxSize))
   viewerUrl.searchParams.set('iFrameInterval', String(settings?.iFrameInterval ?? defaultViewerSettings.iFrameInterval))

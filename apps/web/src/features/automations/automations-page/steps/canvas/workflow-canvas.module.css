@@ -141,8 +141,49 @@
   }
 }
 
-@media (pointer: coarse) {
+@media (pointer: coarse) and (not ((any-pointer: fine) and (width >= 64rem))) {
   .toolbar {
     display: none;
+  }
+}
+
+/* Outcome connections: green when a step succeeds, red when it fails, amber when it times out. */
+.outcome-success :global(.react-flow__edge-path) {
+  stroke: color-mix(in oklab, var(--color-success) 65%, transparent);
+}
+
+.outcome-failure :global(.react-flow__edge-path) {
+  stroke: color-mix(in oklab, var(--color-danger) 65%, transparent);
+  stroke-dasharray: 6 4;
+}
+
+.outcome-timeout :global(.react-flow__edge-path) {
+  stroke: color-mix(in oklab, var(--color-warning) 70%, transparent);
+  stroke-dasharray: 2 4;
+}
+
+.label-success {
+  border-color: color-mix(in oklab, var(--color-success) 45%, transparent);
+  color: var(--color-success);
+}
+
+.label-failure {
+  border-color: color-mix(in oklab, var(--color-danger) 45%, transparent);
+  color: var(--color-danger);
+}
+
+.label-timeout {
+  border-color: color-mix(in oklab, var(--color-warning) 50%, transparent);
+  color: var(--color-warning);
+}
+
+/* A step or path that just appeared fades in while the others glide aside. */
+.entering {
+  animation: node-enter 220ms cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+@keyframes node-enter {
+  from {
+    opacity: 0;
   }
 }

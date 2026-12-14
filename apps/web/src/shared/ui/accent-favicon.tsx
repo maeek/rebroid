@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { readDocumentAccentColorPreference } from '@/shared/model/theme/use-accent-color'
+import { useFaviconOverride } from '@/shared/ui/document-identity'
 import type { AccentColor } from '@/shared/model/theme/accent-color'
 
 const subscribe = (onAccentChange: () => void) => {
@@ -16,6 +17,16 @@ export const AccentFavicon = ({ initialAccentColor }: { initialAccentColor: Acce
     () => (initialAccentColor === null ? null : readDocumentAccentColorPreference()),
     () => initialAccentColor
   )
+  const override = useFaviconOverride()
+
+  if (override) {
+    return (
+      <link
+        rel='icon'
+        href={override}
+      />
+    )
+  }
 
   return (
     <link

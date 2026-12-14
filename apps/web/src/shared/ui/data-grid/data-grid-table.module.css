@@ -113,7 +113,7 @@
 }
 
 /* A held row selects instead of starting a text selection or the link callout. */
-@media (pointer: coarse) {
+@media (pointer: coarse) and (not ((any-pointer: fine) and (width >= 64rem))) {
   .panel tr[data-long-press] {
     -webkit-touch-callout: none;
     user-select: none;
@@ -121,7 +121,7 @@
 }
 
 /* Checkboxes wait for a pointer to reach the row, keyboard focus, or a selection in progress. */
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine), (any-hover: hover) and (any-pointer: fine) and (width >= 64rem) {
   .panel:not([data-selecting]) tbody td:first-child:has([role='checkbox']) > div,
   .panel:not([data-selecting]) thead th:first-child:has([role='checkbox']) > div {
     opacity: 0;
@@ -410,13 +410,13 @@
 }
 
 /* Compact rows for mouse users who want more on screen; touch keeps full-size targets. */
-@media (pointer: coarse) {
+@media (pointer: coarse) and (not ((any-pointer: fine) and (width >= 64rem))) {
   .desktopOnly {
     display: none;
   }
 }
 
-@media (pointer: fine) {
+@media (pointer: fine), (any-pointer: fine) and (width >= 64rem) {
   .panel[data-density='compact'] tbody td {
     padding-block: 0.125rem;
   }
@@ -427,7 +427,7 @@
 }
 
 /* Copy buttons beside IDs wait for the row, like the other row controls. */
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine), (any-hover: hover) and (any-pointer: fine) and (width >= 64rem) {
   .panel tr:not(:hover, :focus-within) [data-grid-copy] {
     opacity: 0;
   }

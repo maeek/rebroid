@@ -1,6 +1,6 @@
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
-const PROVISIONING_REFRESH_MS = 3000
+const PROVISIONING_REFRESH_MS = 1000
 const STOPPING_REFRESH_MS = 3000
 const REMOVING_REFRESH_MS = 5000
 const DEFAULT_APP_REFRESH_MS = 15000

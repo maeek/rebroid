@@ -1,5 +1,4 @@
 import { headers } from 'next/headers'
-import { redroidViewerRefreshIntervalMs } from '@/features/applications/viewer/display/display-viewer-startup'
 import {
   defaultViewerSettings,
   isViewerPlayer,
@@ -129,9 +128,7 @@ export const describeViewerIssue = ({
       kind: 'pending' as const,
       title: 'Starting Android viewer',
       description: 'The app has started, but the Android display is not ready just yet.',
-      detail:
-        `Retrying every ${Math.round(redroidViewerRefreshIntervalMs / 1000)} seconds ` +
-        `for up to ${secondsRemaining} more seconds.`,
+      detail: `Retrying every second for up to ${secondsRemaining} more seconds.`,
       deadlineAt: startupDeadline.toISOString()
     }
   }

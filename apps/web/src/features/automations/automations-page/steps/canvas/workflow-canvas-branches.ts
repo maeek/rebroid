@@ -1,10 +1,13 @@
 import {
   defaultConditionStep,
+  type AutomationActionStepForm,
+  type AutomationStepOutcomeForm,
   type AutomationConditionStepForm,
   type AutomationStepForm,
   type AutomationSwitchStepForm
 } from '../../editor/builder-utils'
 import { withUniqueStepId } from '../shared/automation-step-create'
+import type { AutomationStepOutcomeKey } from '@rebroid/core/automation/definition'
 
 const clientKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
 
@@ -35,4 +38,18 @@ export const withElseIf = (
     rootSteps
   ) as AutomationConditionStepForm
   return { step: { ...step, elseSteps: [added] }, added }
+}
+
+/** The action with one outcome changed; a branch keeps its steps when it is chosen again. */
+export const withOutcome = (
+  step: AutomationActionStepForm,
+  key: AutomationStepOutcomeKey,
+  outcome: AutomationStepOutcomeForm | undefined
+): AutomationActionStepForm => {
+  const { [key]: previous, ...rest } = step.outcomes ?? {}
+  const next = typeof outcome === 'object' && typeof previous === 'object' ? previous : outcome
+  const outcomes = next === undefined ? rest : { ...rest, [key]: next }
+  const base = { ...step }
+  delete base.outcomes
+  return Object.keys(outcomes).length ? { ...base, outcomes } : base
 }

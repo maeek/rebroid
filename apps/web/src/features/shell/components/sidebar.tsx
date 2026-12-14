@@ -88,7 +88,7 @@ export default function Sidebar({
               className={cn(
                 'absolute top-[calc(var(--page-header-top-inset)+(var(--page-header-control-size)-var(--page-header-control-visual-size))/2)] right-[13px] transition-[translate,background-color,color,opacity] ease-out [transition-duration:var(--shell-sidebar-duration),150ms,150ms,120ms] motion-reduce:transition-none',
                 collapsed &&
-                  'translate-x-[35px] text-foreground-muted group-hover/sidebar:opacity-100 focus-visible:opacity-100 touch:translate-x-[37px] [@media(hover:hover)_and_(pointer:fine)]:opacity-0'
+                  'translate-x-[35px] text-foreground-muted group-hover/sidebar:opacity-100 focus-visible:opacity-100 touch:translate-x-[37px] precise-pointer:opacity-0'
               )}
               aria-label={toggleLabel}
               aria-controls={sidebarId}

@@ -18,3 +18,16 @@ export const measurePlatformVolumeSizesAction = async (volumeNames?: string[]) =
     },
     { fallbackMessage: 'Could not start measuring volume sizes.', logLabel: 'measurePlatformVolumeSizesAction failed' }
   )
+
+/** Stops the running measurement and drops the volumes waiting for it. Measured volumes keep their sizes. */
+export const cancelPlatformVolumeSizeMeasurementAction = async () =>
+  runSafeAction(
+    async () => {
+      await requireAdmin()
+      return orchestratorPlatformClient.cancelPlatformVolumeSizeMeasurement()
+    },
+    {
+      fallbackMessage: 'Could not stop measuring volume sizes.',
+      logLabel: 'cancelPlatformVolumeSizeMeasurementAction failed'
+    }
+  )

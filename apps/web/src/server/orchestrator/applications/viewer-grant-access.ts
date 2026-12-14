@@ -20,6 +20,7 @@ import { viewerCapabilitiesFor } from './viewer-capabilities'
 import { orchestratorAppViewerClient } from './viewer-client'
 import type { CurrentUserContext } from './actions/common/action-helpers'
 import type { ViewerRevocationKind } from '@/server/persistence/web-maintenance-repository'
+import type { ViewerStreamPrewarm } from '@/shared/contracts/application'
 
 export const assertViewerRevocationComplete = (userId: string, kind?: ViewerRevocationKind) => {
   if (hasPendingViewerRevocation(userId, kind)) {
@@ -59,7 +60,7 @@ export const loadViewerPageApplication = async (id: string) => {
   return {
     app: sanitizeAndroidApplicationForUser(app, user),
     isForeignOwnedApp: app.ownerUserId !== user.ownerUserId,
-    openSession: async (shortcutRunId?: string) => {
+    openSession: async (shortcutRunId?: string, prewarm?: ViewerStreamPrewarm) => {
       if (app.ownerUserId !== user.ownerUserId) {
         throw new PublicActionError(ownedRuntimeMessage, { code: 'forbidden', status: 403 })
       }
@@ -68,7 +69,7 @@ export const loadViewerPageApplication = async (id: string) => {
         await orchestratorAutomationsClient.assertShortcutViewerTarget(user.ownerUserId, shortcutRunId, id)
       }
       const current = await mintViewerGrant(user, 'main', access =>
-        orchestratorAppViewerClient.getScrcpySession(id, access)
+        orchestratorAppViewerClient.getScrcpySession(id, access, prewarm)
       )
       if (shortcutRunId !== undefined) {
         assertAutomationPermission(current.user, 'automations:run')

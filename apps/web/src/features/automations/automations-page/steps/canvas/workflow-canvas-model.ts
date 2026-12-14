@@ -1,6 +1,13 @@
-import { workflowStepId, type AutomationStepForm } from '../../editor/builder-utils'
+import {
+  actionOutcomeEntries,
+  isOutcomeBranch,
+  workflowStepId,
+  type AutomationActionStepForm,
+  type AutomationStepForm
+} from '../../editor/builder-utils'
 import { WORKFLOW_START_KEY } from '../shared/automation-step-selection'
-import { nestedListsForStep, ROOT_STEP_LIST_ID } from '../tree/automation-step-tree'
+import { nestedListsForStep, outcomeListId, ROOT_STEP_LIST_ID } from '../tree/automation-step-tree'
+import type { AutomationStepOutcomeAction } from '@rebroid/core/automation/definition'
 
 /**
  * Lays the step tree out as a top-to-bottom flowchart. The YAML stays the source of truth: every node and edge is
@@ -17,6 +24,8 @@ const canvasSize = {
   addHeight: 40,
   startWidth: 280,
   startHeight: 84,
+  endWidth: 120,
+  endHeight: 36,
   junction: 12,
   gapX: 64,
   gapY: 96
@@ -34,6 +43,10 @@ export type CanvasNode =
   | (Box & { kind: 'step' | 'ref'; step: AutomationStepForm; listId: string; index: number })
   | (Box & { kind: 'start' | 'junction' })
   | (Box & { kind: 'add'; insert: StepInsert })
+  | (Box & { kind: 'end'; action: Exclude<AutomationStepOutcomeAction, 'continue'>; stepKey: string })
+
+/** How the step before an outcome connection ended. */
+export type CanvasOutcome = 'success' | 'failure' | 'timeout'
 
 export type CanvasEdge = {
   id: string
@@ -42,6 +55,10 @@ export type CanvasEdge = {
   kind: 'flow' | 'repeat' | 'jump'
   label?: string
   insert?: StepInsert
+  /** On a connection out of an action with outcomes: the ending it follows. */
+  outcome?: CanvasOutcome
+  /** The action whose outcome the connection follows. */
+  outcomeStepKey?: string
   /** The ref step a jump edge draws. */
   refKey?: string
 }
@@ -53,7 +70,7 @@ export type CanvasLayout = {
   brokenRefs: string[]
 }
 
-type Exit = { node: string; label?: string }
+type Exit = { node: string; label?: string; outcome?: CanvasOutcome; outcomeStepKey?: string }
 
 type Group = {
   nodes: CanvasNode[]
@@ -77,6 +94,7 @@ const flowEdges = (from: Exit[], target: string, insert?: StepInsert): CanvasEdg
     target,
     kind: 'flow',
     ...(exit.label ? { label: exit.label } : {}),
+    ...(exit.outcome ? { outcome: exit.outcome, outcomeStepKey: exit.outcomeStepKey } : {}),
     ...(insert ? { insert } : {})
   }))
 
@@ -134,8 +152,148 @@ const layoutList = (steps: AutomationStepForm[], listId: string, incoming: Exit[
   return { nodes, edges, width, height: y - canvasSize.gapY, entry: groups[0].entry, exits }
 }
 
+const outcomeLabels: Record<CanvasOutcome, string> = { success: 'Succeeded', failure: 'Failed', timeout: 'Timed out' }
+const outcomeEndings = { onSuccess: 'success', onFailure: 'failure', onTimeout: 'timeout' } as const
+
+type OutcomeColumn = { group: Group | null; joins: boolean; append?: StepInsert; exit?: Exit }
+
+const outcomeColumn = (
+  step: AutomationActionStepForm,
+  key: keyof typeof outcomeEndings,
+  outcome: NonNullable<AutomationActionStepForm['outcomes']>[keyof typeof outcomeEndings]
+): OutcomeColumn => {
+  const id = step.clientKey
+  const ending = outcomeEndings[key]
+  const exit: Exit = { node: id, label: outcomeLabels[ending], outcome: ending, outcomeStepKey: id }
+  if (outcome === undefined || outcome === 'continue') {
+    // The success path joins directly; other endings pass a small node so their line stays apart.
+    if (ending === 'success') return { group: null, joins: true, exit }
+    const passId = `pass:${id}:${key}`
+    return {
+      group: {
+        nodes: [
+          {
+            id: passId,
+            kind: 'junction',
+            x: (canvasSize.endWidth - canvasSize.junction) / 2,
+            y: 0,
+            width: canvasSize.junction,
+            height: canvasSize.junction
+          }
+        ],
+        edges: flowEdges([exit], passId),
+        width: canvasSize.endWidth,
+        height: canvasSize.junction,
+        entry: passId,
+        exits: [{ node: passId }]
+      },
+      joins: true
+    }
+  }
+  if (isOutcomeBranch(outcome)) {
+    const branchId = outcomeListId(id, key)
+    return {
+      group: layoutList(outcome.steps, branchId, [exit]),
+      joins: true,
+      ...(outcome.steps.length ? { append: { listId: branchId, index: outcome.steps.length } } : {})
+    }
+  }
+  const endId = `end:${id}:${key}`
+  return {
+    group: {
+      nodes: [
+        {
+          id: endId,
+          kind: 'end',
+          action: outcome,
+          stepKey: id,
+          x: 0,
+          y: 0,
+          width: canvasSize.endWidth,
+          height: canvasSize.endHeight
+        }
+      ],
+      edges: flowEdges([exit], endId),
+      width: canvasSize.endWidth,
+      height: canvasSize.endHeight,
+      entry: endId,
+      exits: []
+    },
+    joins: false
+  }
+}
+
+/**
+ * An action with outcomes: the success path continues straight down, and each other outcome takes its own column to
+ * the right. A branch rejoins the flow below the step; stop and fail end in a terminal node.
+ */
+const layoutActionOutcomes = (step: AutomationActionStepForm, listId: string, index: number): Group => {
+  const id = step.clientKey
+  const junctionId = `join:${id}`
+  const entries = actionOutcomeEntries(step)
+  const keys = entries.some(entry => entry.key === 'onSuccess')
+    ? entries
+    : [{ key: 'onSuccess' as const, outcome: undefined }, ...entries]
+  const columns = keys.map(({ key, outcome }) => outcomeColumn(step, key, outcome))
+  const columnWidth = (column: OutcomeColumn) => column.group?.width ?? canvasSize.stepWidth
+  const branchTop = canvasSize.stepHeight + canvasSize.gapY
+  const branchesHeight = Math.max(0, ...columns.map(column => column.group?.height ?? 0))
+  const joins = columns.some(column => column.joins)
+  const junctionTop = branchTop + branchesHeight + canvasSize.gapY
+  const successWidth = columnWidth(columns[0])
+  const width =
+    columns.reduce((total, column) => total + columnWidth(column), 0) + canvasSize.gapX * (columns.length - 1)
+  const nodes: CanvasNode[] = [
+    {
+      id,
+      kind: 'step',
+      step,
+      listId,
+      index,
+      x: (successWidth - canvasSize.stepWidth) / 2,
+      y: 0,
+      width: canvasSize.stepWidth,
+      height: canvasSize.stepHeight
+    }
+  ]
+  if (joins) {
+    nodes.push({
+      id: junctionId,
+      kind: 'junction',
+      x: (successWidth - canvasSize.junction) / 2,
+      y: junctionTop,
+      width: canvasSize.junction,
+      height: canvasSize.junction
+    })
+  }
+  const edges: CanvasEdge[] = []
+  let x = 0
+  for (const column of columns) {
+    if (column.group) {
+      nodes.push(...shift(column.group.nodes, x, branchTop))
+      edges.push(...column.group.edges)
+      if (column.joins) edges.push(...flowEdges(column.group.exits, junctionId, column.append))
+    } else if (column.exit) {
+      edges.push(...flowEdges([column.exit], junctionId))
+    }
+    x += columnWidth(column) + canvasSize.gapX
+  }
+
+  return {
+    nodes,
+    edges,
+    width,
+    height: joins ? junctionTop + canvasSize.junction : branchTop + branchesHeight,
+    entry: id,
+    exits: joins ? [{ node: junctionId }] : []
+  }
+}
+
 const layoutStep = (step: AutomationStepForm, listId: string, index: number): Group => {
   const id = step.clientKey
+  if (step.kind === 'action' && step.outcomes && Object.keys(step.outcomes).length > 0) {
+    return layoutActionOutcomes(step, listId, index)
+  }
   if (step.kind === 'action' || step.kind === 'ref') {
     const width = step.kind === 'ref' ? canvasSize.refWidth : canvasSize.stepWidth
     const height = step.kind === 'ref' ? canvasSize.refHeight : canvasSize.stepHeight

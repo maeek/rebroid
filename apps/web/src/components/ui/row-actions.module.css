@@ -2,7 +2,7 @@
   transition: opacity 140ms ease-out;
 }
 
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine), (any-hover: hover) and (any-pointer: fine) and (width >= 64rem) {
   .actions {
     opacity: 0;
     pointer-events: none;
