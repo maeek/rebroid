@@ -15,8 +15,14 @@
 /** `proto` of the temporary split routes; no routing daemon uses it. */
 export const EGRESS_SPLIT_ROUTE_PROTO = 211;
 
+/** Route types other than unicast that `ip route` can add back as they were. */
+const routeTypes = ['blackhole', 'unreachable', 'prohibit', 'throw'] as const;
+type MainRouteType = (typeof routeTypes)[number];
+
 /** One IPv4 main-table route as `ip -4 -j route show table main` reports it. */
 export interface MainRoute {
+  /** Absent for a unicast route. */
+  type?: MainRouteType;
   /** CIDR; a host route is `/32`. */
   dst: string;
   gateway?: string;
@@ -25,6 +31,14 @@ export interface MainRoute {
   scope?: string;
   metric?: number;
   prefsrc?: string;
+  /** The next hop is on the link even though no route says so. */
+  onlink?: boolean;
+  /**
+   * Attributes `routeSpec` cannot reproduce, such as multipath next hops,
+   * `mtu` and other route metrics, or a value that is not a plain token.
+   * Such a route is never taken out, because it could not be put back exactly.
+   */
+  unsupported?: string[];
 }
 
 interface Cidr {
@@ -101,7 +115,28 @@ export const cidrComplement = (outer: string, inner: string): string[] => {
   return result;
 };
 
-/** Reads `ip -4 -j route show table main` output; skips entries it cannot use. */
+/** Keys `parseMainRoutes` reads; any other key makes the route unsupported. */
+const routeKeys = new Set([
+  'type',
+  'dst',
+  'gateway',
+  'dev',
+  'protocol',
+  'scope',
+  'metric',
+  'prefsrc',
+  'flags',
+]);
+/** Flags that report the link's state; `ip route add` neither takes nor needs them. */
+const stateFlags = new Set(['linkdown', 'dead']);
+const attributeName = (key: string) =>
+  /^[a-z_]{1,24}$/.test(key) ? key : 'other';
+
+/**
+ * Reads `ip -4 -j route show table main` output. Skips entries without an
+ * IPv4 destination and the default route; keeps every other route, marking
+ * what it cannot reproduce in `unsupported`.
+ */
 export const parseMainRoutes = (output: string): MainRoute[] => {
   let value: unknown;
   try {
@@ -121,52 +156,83 @@ export const parseMainRoutes = (output: string): MainRoute[] => {
     } catch {
       return [];
     }
-    const text = (key: string) =>
-      typeof record[key] === 'string' && tokenPattern.test(record[key])
-        ? record[key]
-        : undefined;
+    const unsupported = new Set(
+      Object.keys(record)
+        .filter((key) => !routeKeys.has(key))
+        .map(attributeName),
+    );
+    const text = (key: string, pattern = tokenPattern) => {
+      const field = record[key];
+      if (field === undefined) return undefined;
+      if (typeof field === 'string' && pattern.test(field)) return field;
+      unsupported.add(key);
+      return undefined;
+    };
     const route: MainRoute = { dst };
-    const gateway = text('gateway');
-    if (gateway && ipv4Pattern.test(gateway)) route.gateway = gateway;
+    const type = text('type');
+    if (type && (routeTypes as readonly string[]).includes(type))
+      route.type = type as MainRouteType;
+    else if (type && type !== 'unicast') unsupported.add('type');
+    const gateway = text('gateway', ipv4Pattern);
+    if (gateway) route.gateway = gateway;
     const dev = text('dev');
     if (dev) route.dev = dev;
     const protocol =
-      typeof record.protocol === 'number'
+      typeof record.protocol === 'number' && Number.isInteger(record.protocol)
         ? String(record.protocol)
         : text('protocol');
     if (protocol) route.protocol = protocol;
     const scope = text('scope');
     if (scope) route.scope = scope;
-    if (typeof record.metric === 'number' && Number.isInteger(record.metric))
-      route.metric = record.metric;
-    const prefsrc = text('prefsrc');
-    if (prefsrc && ipv4Pattern.test(prefsrc)) route.prefsrc = prefsrc;
+    if (record.metric !== undefined) {
+      if (typeof record.metric === 'number' && Number.isInteger(record.metric))
+        route.metric = record.metric;
+      else unsupported.add('metric');
+    }
+    const prefsrc = text('prefsrc', ipv4Pattern);
+    if (prefsrc) route.prefsrc = prefsrc;
+    if (record.flags !== undefined) {
+      const flags = Array.isArray(record.flags) ? record.flags : [null];
+      for (const flag of flags) {
+        if (flag === 'onlink') route.onlink = true;
+        else if (typeof flag !== 'string' || !stateFlags.has(flag))
+          unsupported.add('flags');
+      }
+    }
+    if (unsupported.size) route.unsupported = [...unsupported].sort();
     return [route];
   });
 };
 
 /** The route as `ip route` arguments, the same way it was listed. */
 export const routeSpec = (route: MainRoute): string => {
-  const parts = [route.dst];
+  const parts = route.type ? [route.type, route.dst] : [route.dst];
   if (route.gateway) parts.push('via', route.gateway);
   if (route.dev) parts.push('dev', route.dev);
   if (route.protocol) parts.push('proto', route.protocol);
   if (route.scope) parts.push('scope', route.scope);
   if (route.metric !== undefined) parts.push('metric', String(route.metric));
   if (route.prefsrc) parts.push('src', route.prefsrc);
+  if (route.onlink) parts.push('onlink');
   return parts.join(' ');
 };
+
+/** The covering route's next hop for a route over another range of it. */
+const sameHop = (route: MainRoute): Omit<MainRoute, 'dst' | 'protocol'> => ({
+  ...(route.type ? { type: route.type } : {}),
+  ...(route.gateway ? { gateway: route.gateway } : {}),
+  ...(route.dev ? { dev: route.dev } : {}),
+  ...(route.scope ? { scope: route.scope } : {}),
+  ...(route.metric !== undefined ? { metric: route.metric } : {}),
+  ...(route.prefsrc ? { prefsrc: route.prefsrc } : {}),
+  ...(route.onlink ? { onlink: true } : {}),
+});
 
 const isSplitRoute = (route: MainRoute) =>
   route.protocol === String(EGRESS_SPLIT_ROUTE_PROTO);
 
-/** Same next hop, device and metric: routes that only differ by destination. */
-const hopKey = (route: MainRoute) =>
-  JSON.stringify([
-    route.gateway ?? null,
-    route.dev ?? null,
-    route.metric ?? null,
-  ]);
+/** Same type, next hop, device, metric and the rest: routes that only differ by destination. */
+const hopKey = (route: MainRoute) => JSON.stringify(sameHop(route));
 
 export interface RouteSplitPlan {
   /** Routes that cover the egress subnet, exactly as listed: removed for a moment, then put back. */
@@ -201,6 +267,11 @@ export const planRouteSplit = (
     throw new Error(
       `More than one route covers ${egressSubnet}, including ${nested.dst}; Rebroid cannot attach the network without a restart.`,
     );
+  const opaque = covering.find((route) => route.unsupported?.length);
+  if (opaque)
+    throw new Error(
+      `The tunnel's route ${opaque.dst} has settings Rebroid cannot put back exactly (${opaque.unsupported!.join(', ')}); Rebroid cannot attach the network without a restart.`,
+    );
   const taken = new Set(
     routes.filter((route) => !isSplitRoute(route)).map(({ dst }) => dst),
   );
@@ -214,13 +285,9 @@ export const planRouteSplit = (
     return pieces
       .filter((dst) => !taken.has(dst))
       .map((dst): MainRoute => ({
+        ...sameHop(route),
         dst,
-        ...(route.gateway ? { gateway: route.gateway } : {}),
-        ...(route.dev ? { dev: route.dev } : {}),
         protocol: String(EGRESS_SPLIT_ROUTE_PROTO),
-        ...(route.scope ? { scope: route.scope } : {}),
-        ...(route.metric !== undefined ? { metric: route.metric } : {}),
-        ...(route.prefsrc ? { prefsrc: route.prefsrc } : {}),
       }));
   });
   return { covering, split };
@@ -311,16 +378,7 @@ export const leftoverRestore = (
   if (own.has(covering)) return { restore: [], leftovers };
   const [first] = leftovers;
   return {
-    restore: [
-      {
-        dst: covering,
-        ...(first.gateway ? { gateway: first.gateway } : {}),
-        ...(first.dev ? { dev: first.dev } : {}),
-        ...(first.scope ? { scope: first.scope } : {}),
-        ...(first.metric !== undefined ? { metric: first.metric } : {}),
-        ...(first.prefsrc ? { prefsrc: first.prefsrc } : {}),
-      },
-    ],
+    restore: [{ ...sameHop(first), dst: covering }],
     leftovers,
   };
 };

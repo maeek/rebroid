@@ -182,7 +182,9 @@ case "$*" in
     spec="${*:4}"
     spec="${spec% table main}"
     [[ ! -f "${FAKE_DIR}/route-add-fails" ]] || { echo "RTNETLINK answers: Invalid argument" >&2; exit 2; }
-    ! grep -q "^${spec%% *} " "${FAKE_DIR}/main-routes" || { echo "RTNETLINK answers: File exists" >&2; exit 2; }
+    dst="${spec#blackhole }"
+    dst="${dst%% *}"
+    ! grep -q "^\(blackhole \)\?${dst} " "${FAKE_DIR}/main-routes" || { echo "RTNETLINK answers: File exists" >&2; exit 2; }
     printf '%s\n' "${spec}" >>"${FAKE_DIR}/main-routes"
     ;;
   "-4 route del "*)
@@ -612,10 +614,19 @@ ROUTE_ADD='172.18.0.0/16 via 10.7.7.1 dev tun0 proto 211' ROUTE_DELETE='128.0.0.
 expect_equal "${status}" 2 "exit status"
 expect_equal "$(cat "${fake}/main-routes")" $'128.0.0.0/1 via 10.7.7.1 dev tun0\n172.18.0.0/16 dev eth0 proto kernel scope link' "routes unchanged"
 
+current="keeps a route's type and onlink flag"
+reset_host
+printf '%s\n' 'blackhole 128.0.0.0/1 metric 5' '0.0.0.0/1 via 10.7.7.1 dev tun0 onlink' >"${fake}/main-routes"
+ROUTE_ADD='blackhole 192.0.0.0/2 proto 211 metric 5' ROUTE_DELETE='blackhole 128.0.0.0/1 metric 5' run_adapter route-apply
+expect_equal "${status}" 0 "split status"
+expect_equal "$(cat "${fake}/main-routes")" $'0.0.0.0/1 via 10.7.7.1 dev tun0 onlink\nblackhole 192.0.0.0/2 proto 211 metric 5' "typed routes"
+ROUTE_DELETE='0.0.0.0/1 via 10.7.7.1 dev tun0 onlink' run_adapter route-apply
+expect_equal "${status}" 0 "onlink delete status"
+
 current="refuses route specs that are not plain routes"
 reset_host
 : >"${fake}/main-routes"
-for bad in '128.0.0.0/1 via 10.7.7.1 dev tun0; reboot' '128.0.0.0/1 table local' '128.0.0.0/1 dev' 'x via 1.2.3.4' '128.0.0.0/1 dev -tun0'; do
+for bad in '128.0.0.0/1 via 10.7.7.1 dev tun0; reboot' '128.0.0.0/1 table local' '128.0.0.0/1 dev' 'x via 1.2.3.4' '128.0.0.0/1 dev -tun0' 'local 128.0.0.0/1' 'blackhole' '128.0.0.0/1 mtu 1400' '128.0.0.0/1 nexthop via 10.7.7.1'; do
   ROUTE_ADD="${bad}" run_adapter route-apply
   expect_equal "${status}" 2 "refuses ${bad}"
 done

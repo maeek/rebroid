@@ -16,8 +16,9 @@
 # The two route commands run in a short-lived helper the orchestrator starts
 # in the VPN container's namespace to split the tunnel's covering routes for a
 # moment while Docker attaches the egress network. ROUTE_ADD and ROUTE_DELETE
-# hold one `ip route` spec per line: `<dst> [via <ip>] [dev <name>]
-# [proto <name>] [scope <name>] [metric <n>] [src <ip>]`.
+# hold one `ip route` spec per line: `[blackhole | unreachable | prohibit |
+# throw] <dst> [via <ip>] [dev <name>] [proto <name>] [scope <name>]
+# [metric <n>] [src <ip>] [onlink]`.
 #
 # Environment: EGRESS_MAC, EGRESS_SUBNET, EGRESS_HOST_IP, DOCKER_MACS,
 # CHECK_INTERVAL_SECONDS (default 5). EGRESS_SYS_CLASS_NET,
@@ -499,9 +500,11 @@ is_route_token() {
 is_route_spec() {
   # shellcheck disable=SC2086 # Specs are split into words on purpose; globbing is off.
   set -- $1
+  case ${1:-} in blackhole | unreachable | prohibit | throw) shift ;; esac
   [ "$#" -ge 1 ] && is_route_dst "$1" || return 1
   shift
   while [ "$#" -gt 0 ]; do
+    [ "$1" != onlink ] || { shift; continue; }
     [ "$#" -ge 2 ] || return 1
     case $1 in
       via | src) is_ipv4 "$2" ;;
@@ -511,6 +514,14 @@ is_route_spec() {
     esac || return 1
     shift 2
   done
+}
+
+# The destination of a route spec, after its type if it has one.
+route_spec_dst() {
+  # shellcheck disable=SC2086
+  set -- $1
+  case $1 in blackhole | unreachable | prohibit | throw) shift ;; esac
+  printf '%s\n' "$1"
 }
 
 # Prints the specs one per line after checking every one of them.
@@ -549,7 +560,7 @@ command_route_apply() {
       # shellcheck disable=SC2086
       ip -4 route del $route_line table main 2>/dev/null && continue
       # Gone already is what was asked for.
-      [ -z "$(ip -4 route show table main exact "${route_line%% *}")" ] ||
+      [ -z "$(ip -4 route show table main exact "$(route_spec_dst "$route_line")")" ] ||
         die "could not delete route $route_line"
     done || exit 2
   fi

@@ -210,6 +210,65 @@ describe('route split plan', () => {
   });
 });
 
+describe('route attributes', () => {
+  const parse = (routes: unknown[]) => parseMainRoutes(JSON.stringify(routes));
+
+  it('keeps route types and onlink, also on the split routes and when rebuilding a leftover', () => {
+    const [blackhole, onlink] = parse([
+      { type: 'blackhole', dst: '128.0.0.0/1', metric: 5, flags: [] },
+      {
+        dst: '0.0.0.0/1',
+        gateway: '10.7.7.1',
+        dev: 'tun0',
+        flags: ['onlink', 'linkdown'],
+      },
+    ]);
+    expect(blackhole).toEqual({
+      type: 'blackhole',
+      dst: '128.0.0.0/1',
+      metric: 5,
+    });
+    expect(routeSpec(onlink)).toBe('0.0.0.0/1 via 10.7.7.1 dev tun0 onlink');
+
+    const plan = planRouteSplit([blackhole, onlink], '172.23.0.0/16');
+    expect(routeSpec(plan.split[0])).toBe(
+      'blackhole 192.0.0.0/2 proto 211 metric 5',
+    );
+    expect(leftoverRestore([onlink, ...plan.split])?.restore).toEqual([
+      blackhole,
+    ]);
+    const other = planRouteSplit([blackhole, onlink], '10.20.0.0/16');
+    expect(other.split.every(({ onlink: flag }) => flag)).toBe(true);
+  });
+
+  it('refuses to take out a covering route it could not put back exactly', () => {
+    for (const covering of [
+      {
+        dst: '128.0.0.0/1',
+        nexthops: [
+          { gateway: '10.7.7.1', dev: 'tun0', weight: 1 },
+          { gateway: '10.8.8.1', dev: 'tun1', weight: 1 },
+        ],
+      },
+      {
+        dst: '128.0.0.0/1',
+        gateway: '10.7.7.1',
+        dev: 'tun0',
+        metrics: [{ mtu: 1400 }],
+      },
+      { type: 'nat', dst: '128.0.0.0/1' },
+      { dst: '128.0.0.0/1', dev: 'tun0', flags: ['pervasive'] },
+      { dst: '128.0.0.0/1', dev: 'tun 0' },
+    ]) {
+      const routes = parse([covering]);
+      expect(routes[0].unsupported?.length).toBeGreaterThan(0);
+      expect(() => planRouteSplit(routes, '172.23.0.0/16')).toThrow(
+        'cannot put back exactly',
+      );
+    }
+  });
+});
+
 describe('leftovers of an interrupted run', () => {
   const plan = planRouteSplit(def1(), '172.23.0.0/16');
 
@@ -294,7 +353,7 @@ describe('parseMainRoutes', () => {
         scope: 'link',
         metric: 5,
       },
-      { dst: '172.23.0.0/16', protocol: '211' },
+      { dst: '172.23.0.0/16', protocol: '211', unsupported: ['dev'] },
     ]);
     expect(() => parseMainRoutes('{')).toThrow('unreadable');
   });
