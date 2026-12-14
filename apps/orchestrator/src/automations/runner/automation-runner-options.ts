@@ -19,6 +19,8 @@ export interface AutomationRunTargetOptions {
   assertInputBindings?: () => Promise<void>;
   assertWebhookGrant?: () => Promise<void>;
   currentProfileOnly?: boolean;
+  /** Runs an unsaved definition of the stored workflow once. */
+  draftDefinition?: import('@rebroid/core/automation/definition').AutomationDefinition;
 }
 
 export type AdmitAutomationTargetWork = <T>(

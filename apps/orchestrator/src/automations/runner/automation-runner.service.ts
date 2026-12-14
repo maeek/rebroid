@@ -155,9 +155,9 @@ export class AutomationRunnerService
     options: AutomationRunTargetOptions = {},
   ) {
     this.features.assertEnabled('feature.workflows');
-    const definition = JSON.parse(
-      automation.definitionJson,
-    ) as AutomationDefinition;
+    const definition =
+      options.draftDefinition ??
+      (JSON.parse(automation.definitionJson) as AutomationDefinition);
     // Gate the run before it reserves or starts a device, not when it reaches the AI step.
     if (workflowUsesAi(definition)) this.features.assertEnabled('feature.ai');
     if (trigger !== AutomationRunTrigger.Manual)
@@ -449,6 +449,7 @@ export class AutomationRunnerService
         runId,
         automationId: runnable.entity.id,
         ...((targetOptions.apiGrant ||
+          targetOptions.draftDefinition ||
           targetOptions.inputs ||
           targetOptions.shortcutInvocation ||
           targetOptions.assertWebhookGrant) && { capturedWorkflow: runnable }),

@@ -19,7 +19,24 @@ import {
 } from '../../contracts/application-viewer-control';
 import { ApplicationViewerActivityDto } from '../dto/application-viewer-activity.dto';
 import { DisplaySessionDto, ScrcpySessionDto } from '../dto/scrcpy-session.dto';
+import type { DisplayStreamPrewarm } from '../services/android-apps-display-sidecar.service';
 import { AndroidAppsViewerService } from '../services/android-apps-viewer.service';
+
+/** Reads the viewer's stream settings; without them the sidecar waits for the viewer. */
+function viewerStreamPrewarm(
+  bitrate: string | undefined,
+  audio: string | undefined,
+): DisplayStreamPrewarm | undefined {
+  if (audio !== 'true' && audio !== 'false') return undefined;
+  const parsed = bitrate === undefined ? undefined : Number(bitrate);
+  return {
+    audio: audio === 'true',
+    ...(parsed !== undefined &&
+      Number.isInteger(parsed) &&
+      parsed > 0 &&
+      parsed <= 100_000_000 && { bitrate: parsed }),
+  };
+}
 
 @ApiTags('app-viewer')
 @Controller('devices')
@@ -28,17 +45,37 @@ export class AndroidAppsViewerController {
 
   @Get(':id/viewer/session')
   @ApiOkResponse({ type: ScrcpySessionDto })
+  @ApiQuery({
+    name: 'bitrate',
+    required: false,
+    type: Number,
+    description:
+      'Encoder bitrate in bits per second that the viewer will request.',
+  })
+  @ApiQuery({
+    name: 'audio',
+    required: false,
+    type: Boolean,
+    description:
+      'Whether the viewer will request audio. When given, the display sidecar starts capture before the viewer connects.',
+  })
   scrcpySession(
     @Param('id') id: string,
     @Query('control') control?: string,
     @Query('clipboard') clipboard?: string,
     @Query('screenshot') screenshot?: string,
+    @Query('bitrate') bitrate?: string,
+    @Query('audio') audio?: string,
   ) {
-    return this.viewer.scrcpySession(id, {
-      control: control === 'true',
-      clipboard: clipboard === 'true',
-      screenshot: screenshot === 'true',
-    });
+    return this.viewer.scrcpySession(
+      id,
+      {
+        control: control === 'true',
+        clipboard: clipboard === 'true',
+        screenshot: screenshot === 'true',
+      },
+      viewerStreamPrewarm(bitrate, audio),
+    );
   }
 
   @Post(':id/viewer/activity')

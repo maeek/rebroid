@@ -319,9 +319,13 @@ describe('shared viewer target preparation', () => {
   });
 
   it('reuses the headless provisioning observation for reads and prepares display for the first viewer', async () => {
-    const { viewer, policy, sidecar, networks } = setup();
+    const redroid = {
+      ...runtime,
+      containerImage: 'redroid/redroid:16.0.0-latest',
+    } as AndroidApplication;
+    const { viewer, policy, sidecar, networks, tcpAdb } = setup(redroid);
     const target = { ...connected, message: 'verified during provisioning' };
-    viewer.rememberProvisionedAdb(runtime, {
+    viewer.rememberProvisionedAdb(redroid, {
       adbHost,
       containerStartedAt,
       sidecarGeneration: sidecar.adbTargetGeneration,
@@ -330,16 +334,18 @@ describe('shared viewer target preparation', () => {
     });
 
     await expect(
-      viewer.requireViewerTarget(runtime, undefined, 'transport'),
+      viewer.requireViewerTarget(redroid, undefined, 'transport'),
     ).resolves.toMatchObject({ viewerTarget: target });
     expect(sidecar.connectAdb).not.toHaveBeenCalled();
 
-    await expect(viewer.prepareViewerTarget(runtime)).resolves.toMatchObject({
+    await expect(viewer.prepareViewerTarget(redroid)).resolves.toMatchObject({
       viewerTarget: connected,
     });
     expect(sidecar.connectAdb).toHaveBeenCalledTimes(1);
     expect(sidecar.connectAdb).toHaveBeenCalledWith(adbHost, runtime.adbPort);
     expect(networks.getContainerIpOnNetwork).not.toHaveBeenCalled();
+    // Provisioning already enabled TCP ADB for this runtime.
+    expect(tcpAdb.prepare).not.toHaveBeenCalled();
     expect(policy.refreshViewerPolicy.mock.invocationCallOrder[1]).toBeLessThan(
       sidecar.connectAdb.mock.invocationCallOrder[0]!,
     );

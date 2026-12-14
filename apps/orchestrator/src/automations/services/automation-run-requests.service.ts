@@ -15,6 +15,7 @@ import { AutomationTargetApplicationService } from './automation-target-applicat
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
 import { errorBody } from '../../common/errors/error-body';
+import { AutomationDefinitionService } from '../definition/automation-definition.service';
 
 /** Admits manual and API runs of a stored workflow against the verified target. */
 @Injectable()
@@ -25,6 +26,7 @@ export class AutomationRunRequestsService {
     private readonly mapper: AutomationsDtoMapper,
     private readonly queries: AutomationsQueryService,
     private readonly targetApplications: AutomationTargetApplicationService,
+    private readonly definitions: AutomationDefinitionService,
   ) {}
 
   async runFromApi(id: string, dto: ApiRunRequestDto) {
@@ -63,7 +65,14 @@ export class AutomationRunRequestsService {
         'Choose either the current profile or a named profile.',
       );
     }
+    if (apiGrant && dto.draftYaml !== undefined)
+      throw new BadRequestException('API runs use the saved workflow.');
     const automation = await this.queries.getEntity(ownerUserId, id);
+    // A draft goes through the same validation as saving it.
+    const draftDefinition =
+      dto.draftYaml === undefined
+        ? undefined
+        : this.definitions.parseYaml(dto.draftYaml);
     // Compare against the same snapshot the runner uses to classify and redact inputs.
     if (
       (Object.keys(dto.inputs ?? {}).length > 0 && dto.inputRevision == null) ||
@@ -113,6 +122,7 @@ export class AutomationRunRequestsService {
         targetProfileMode: dto.profileMode,
         targetProfileName: dto.profileName?.trim() || null,
         ...(dto.useCurrentProfile && { currentProfileOnly: true }),
+        ...(draftDefinition && { draftDefinition }),
         ...(dto.shortcutInvocation && {
           shortcutInvocation: dto.shortcutInvocation,
         }),

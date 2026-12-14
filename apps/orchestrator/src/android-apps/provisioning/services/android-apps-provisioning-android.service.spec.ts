@@ -346,7 +346,7 @@ describe('Android startup probe scheduling', () => {
     expect(sidecar.connectAdb).not.toHaveBeenCalled();
   });
 
-  it('backs off unchanged Android properties while checking container liveness every second', async () => {
+  it('probes Android properties and container liveness every second', async () => {
     const diagnosticLog = jest
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => {});
@@ -362,20 +362,21 @@ describe('Android startup probe scheduling', () => {
     const boot = android.waitForAndroidBoot(app);
     await jest.advanceTimersByTimeAsync(6_000);
     await expect(boot).resolves.toBeUndefined();
-    expect(probeTimes).toEqual([0, 1_000, 3_000, 6_000]);
-    expect(runtimes.observe).toHaveBeenCalledTimes(7);
+    // Boot completed at 4 s is noticed on the next one-second probe.
+    expect(probeTimes).toEqual([0, 1_000, 2_000, 3_000, 4_000]);
+    expect(runtimes.observe).toHaveBeenCalledTimes(5);
     const observations = diagnosticLog.mock.calls
       .map(
         ([entry]) =>
           entry as { event: string; properties: { outcome: string } },
       )
       .filter((entry) => entry.event === 'android_boot_probe');
-    expect(observations).toHaveLength(7);
+    expect(observations).toHaveLength(5);
     expect(
       observations.filter(
         (entry) => entry.properties.outcome === 'skipped_backoff',
       ),
-    ).toHaveLength(3);
+    ).toHaveLength(0);
   });
 
   it('separates admission and Docker work while preserving concurrent probe settlement times', async () => {

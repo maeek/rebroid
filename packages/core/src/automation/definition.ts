@@ -27,11 +27,63 @@ export interface AutomationCommandOutputMetadata {
 
 export type AutomationCommandOutput = AutomationCommandOutputMetadata;
 
+/** What happens after an action step ends a certain way. */
+export type AutomationStepOutcomeAction = "continue" | "stop" | "fail";
+
+/**
+ * A step outcome either continues to the next step, stops the run successfully, fails it, or runs a branch of
+ * steps. When the branch finishes, the run continues with the step after the action.
+ */
+export type AutomationStepOutcome =
+  AutomationStepOutcomeAction | { steps: AutomationDefinitionStep[] };
+
+export const AUTOMATION_STEP_OUTCOMES = [
+  "onSuccess",
+  "onFailure",
+  "onTimeout",
+] as const;
+
+export type AutomationStepOutcomeKey =
+  (typeof AUTOMATION_STEP_OUTCOMES)[number];
+
+export const AUTOMATION_STEP_TIMEOUT_MIN_MS = 100;
+export const AUTOMATION_STEP_TIMEOUT_MAX_MS = 3_600_000;
+
 export interface AutomationActionStep {
   id: string;
   uses: string;
   with: Record<string, unknown>;
+  /** Ends the step as timed out after this many milliseconds. */
+  timeoutMs?: number;
+  /** Defaults to continue. */
+  onSuccess?: AutomationStepOutcome;
+  /** Defaults to fail. */
+  onFailure?: AutomationStepOutcome;
+  /** Defaults to the failure outcome. */
+  onTimeout?: AutomationStepOutcome;
 }
+
+export const outcomeBranchSteps = (
+  outcome: AutomationStepOutcome | undefined,
+): AutomationDefinitionStep[] | undefined =>
+  outcome !== undefined && typeof outcome === "object"
+    ? outcome.steps
+    : undefined;
+
+/** The outcome that applies to how the step ended. A timeout without its own outcome uses the failure outcome. */
+export const resolveStepOutcome = (
+  step: Pick<AutomationActionStep, AutomationStepOutcomeKey>,
+  ended: "success" | "failure" | "timeout",
+): AutomationStepOutcome => {
+  if (ended === "success") return step.onSuccess ?? "continue";
+  if (ended === "timeout") return step.onTimeout ?? step.onFailure ?? "fail";
+  return step.onFailure ?? "fail";
+};
+
+const actionOutcomeBranches = (step: AutomationActionStep) =>
+  AUTOMATION_STEP_OUTCOMES.map((key) => outcomeBranchSteps(step[key])).filter(
+    (branch): branch is AutomationDefinitionStep[] => branch !== undefined,
+  );
 
 export type AutomationConditionOperator =
   | "equals"
@@ -175,7 +227,8 @@ export const automationJumpTargets = (
 const definitionStepChildren = (
   step: AutomationDefinitionStep,
 ): AutomationDefinitionStep[][] => {
-  if ("uses" in step || step.type === "ref") return [];
+  if ("uses" in step) return actionOutcomeBranches(step);
+  if (step.type === "ref") return [];
   if (step.type === "condition") return [step.then, step.else ?? []];
   if (step.type === "switch")
     return [...step.cases.map((item) => item.steps), step.default ?? []];
@@ -196,7 +249,12 @@ export const visitAutomationSteps = (
 ): void => {
   for (const step of steps) {
     visit(step);
-    if ("uses" in step || step.type === "ref") continue;
+    if ("uses" in step) {
+      for (const branch of actionOutcomeBranches(step))
+        visitAutomationSteps(branch, visit);
+      continue;
+    }
+    if (step.type === "ref") continue;
     if (step.type === "condition") {
       visitAutomationSteps(step.then, visit);
       if (step.else) visitAutomationSteps(step.else, visit);

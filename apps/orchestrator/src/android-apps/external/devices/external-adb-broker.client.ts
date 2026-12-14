@@ -4,8 +4,13 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import {
+  RUNTIME_LOG_LEVEL,
+  type RuntimeLogLevelPort,
+} from '../../../logging/contracts/runtime-log-level.port';
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import {
@@ -123,6 +128,10 @@ export class ExternalAdbBrokerClient {
     private readonly features: FeatureFlagsService,
     @Inject(EXTERNAL_DEVICE_SETTINGS)
     private readonly settings: ExternalDeviceSettings,
+    // The broker is polled every 10 seconds, so a level change reaches it with the next sync.
+    @Optional()
+    @Inject(RUNTIME_LOG_LEVEL)
+    private readonly logLevel?: RuntimeLogLevelPort,
   ) {}
 
   get enabled() {
@@ -371,6 +380,7 @@ export class ExternalAdbBrokerClient {
       body: {
         revision,
         ...(tcpPolicy && { tcpPolicy }),
+        ...(this.logLevel && { logLevel: this.logLevel.current() }),
         features: [
           { key: 'feature.display-virtual', effective: false },
           { key: 'feature.display-webrtc', effective: webrtc },

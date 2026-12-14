@@ -114,16 +114,22 @@ export class AndroidAppsViewerAdbTargetService {
     purpose: AdbTargetPreparation,
   ) {
     const current = await this.refreshNetworkPolicy(app);
-    if (
+    const provisionedProof =
       provisioned &&
-      (provisioned.purpose === 'interactive' || purpose === 'transport') &&
       provisioned.runtime === readinessFingerprint(current) &&
       provisioned.sidecarGeneration === this.sidecar.adbTargetGeneration &&
       provisioned.expiresAt > performance.now()
+        ? provisioned
+        : undefined;
+    if (
+      provisionedProof &&
+      (provisionedProof.purpose === 'interactive' || purpose === 'transport')
     ) {
-      return provisioned.target;
+      return provisionedProof.target;
     }
-    await this.ensureRedroidTcpAdb(app);
+    // Provisioning proved TCP ADB on this runtime moments ago; a headless
+    // proof only lacks the display wake-up that the connect below performs.
+    if (!provisionedProof) await this.ensureRedroidTcpAdb(app);
 
     await this.logs.append(app.id, 'Preparing display sidecar ADB target', {
       networkName: app.networkName,

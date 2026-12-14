@@ -55,6 +55,72 @@ const alwaysTrue = {
 };
 
 describe('AutomationDefinitionNormalizerService', () => {
+  describe('step outcomes', () => {
+    it('keeps outcomes, timeouts and outcome branches', () => {
+      const { service } = createService();
+      const result = service.normalize(
+        definition([
+          {
+            ...logStep('tap'),
+            timeoutMs: 5000,
+            onSuccess: 'continue',
+            onFailure: {
+              steps: [
+                logStep('note'),
+                { id: 'retry', type: 'ref', target: 'tap', maxJumps: 3 },
+              ],
+            },
+            onTimeout: 'stop',
+            ignored: true,
+          },
+        ]),
+      );
+      expect(result.spec.steps[0]).toEqual({
+        ...logStep('tap'),
+        timeoutMs: 5000,
+        onSuccess: 'continue',
+        onFailure: {
+          steps: [
+            logStep('note'),
+            { id: 'retry', type: 'ref', target: 'tap', maxJumps: 3 },
+          ],
+        },
+        onTimeout: 'stop',
+      });
+    });
+
+    it('accepts a bare list of steps as a branch', () => {
+      const { service } = createService();
+      const result = service.normalize(
+        definition([{ ...logStep('tap'), onFailure: [logStep('note')] }]),
+      );
+      expect(result.spec.steps[0]).toMatchObject({
+        onFailure: { steps: [logStep('note')] },
+      });
+    });
+
+    it.each([
+      [{ onFailure: 'retry' }, 'onFailure must be'],
+      [{ onTimeout: { steps: [] } }, 'must contain steps'],
+      [{ timeoutMs: 50 }, 'timeoutMs must be'],
+      [{ timeoutMs: 1.5 }, 'timeoutMs must be'],
+    ])('rejects %j', (extra, message) => {
+      const { service } = createService();
+      expect(() =>
+        service.normalize(definition([{ ...logStep('tap'), ...extra }])),
+      ).toThrow(message);
+    });
+
+    it('rejects duplicate ids inside outcome branches', () => {
+      const { service } = createService();
+      expect(() =>
+        service.normalize(
+          definition([{ ...logStep('tap'), onFailure: [logStep('tap')] }]),
+        ),
+      ).toThrow('Duplicate step id');
+    });
+  });
+
   describe('ref steps', () => {
     const conditionWith = (then: unknown[]) => ({
       id: 'check',

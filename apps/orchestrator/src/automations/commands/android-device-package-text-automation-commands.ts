@@ -349,7 +349,9 @@ async function runTextOperation(
         return result;
       case 'not_found':
         throw new AutomationCommandFailure(
-          `Tappable text "${text}" was not found within ${timeoutMs}ms.`,
+          operation === 'wait'
+            ? timeoutMessage
+            : `Tappable text "${text}" was not found within ${timeoutMs}ms.`,
           'not_found',
         );
       case 'hierarchy_unavailable':

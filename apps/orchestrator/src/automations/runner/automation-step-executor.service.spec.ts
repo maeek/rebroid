@@ -90,6 +90,214 @@ const deferred = () => {
 };
 
 describe('AutomationStepExecutorService', () => {
+  describe('step outcomes', () => {
+    const failing = () =>
+      jest.fn().mockImplementation((uses: string) => {
+        if (uses === 'ui.tapText') throw new Error('Text was not found.');
+        return Promise.resolve({ summary: `Ran ${uses}.` });
+      });
+    const executedSteps = (execute: jest.Mock) =>
+      execute.mock.calls.map(([uses]) => uses as string);
+
+    it('fails the run by default when a step fails', async () => {
+      const { service, registryExecute } = createService({
+        registryExecute: failing(),
+      });
+      const run = { ...(createRun() as object), error: null } as never;
+      const result = await service.executeSteps(
+        [
+          { id: 'tap', uses: 'ui.tapText', with: {} },
+          { id: 'after', uses: 'debug.log', with: {} },
+        ],
+        createState(),
+        run,
+        stepOptions,
+      );
+      expect(result).toEqual({ failed: true, stopped: false });
+      expect(executedSteps(registryExecute)).toEqual(['ui.tapText']);
+    });
+
+    it('continues past a failed step and clears the run error', async () => {
+      const { service, registryExecute, recordStepFailed } = createService({
+        registryExecute: failing(),
+        recordStepFailed: jest.fn().mockImplementation((run) => {
+          run.error = 'Text was not found.';
+          return Promise.resolve(true);
+        }),
+      });
+      const run = { ...(createRun() as object), error: null } as never;
+      const result = await service.executeSteps(
+        [
+          { id: 'tap', uses: 'ui.tapText', with: {}, onFailure: 'continue' },
+          { id: 'after', uses: 'debug.log', with: {} },
+        ],
+        createState(),
+        run,
+        stepOptions,
+      );
+      expect(result).toEqual({ failed: false, stopped: false });
+      expect(recordStepFailed).toHaveBeenCalledTimes(1);
+      expect(executedSteps(registryExecute)).toEqual([
+        'ui.tapText',
+        'debug.log',
+      ]);
+      expect((run as { error: string | null }).error).toBeNull();
+    });
+
+    it('runs the failure branch, then the next step', async () => {
+      const { service, registryExecute } = createService({
+        registryExecute: failing(),
+      });
+      const result = await service.executeSteps(
+        [
+          {
+            id: 'tap',
+            uses: 'ui.tapText',
+            with: {},
+            onFailure: {
+              steps: [{ id: 'recover', uses: 'android.back', with: {} }],
+            },
+          },
+          { id: 'after', uses: 'debug.log', with: {} },
+        ],
+        createState(),
+        { ...(createRun() as object), error: null } as never,
+        stepOptions,
+      );
+      expect(result).toEqual({ failed: false, stopped: false });
+      expect(executedSteps(registryExecute)).toEqual([
+        'ui.tapText',
+        'android.back',
+        'debug.log',
+      ]);
+    });
+
+    it('retries a step from its failure branch with a go-back step', async () => {
+      const { service, registryExecute } = createService({
+        registryExecute: failing(),
+      });
+      const result = await service.executeSteps(
+        [
+          {
+            id: 'tap',
+            uses: 'ui.tapText',
+            with: {},
+            onFailure: {
+              steps: [{ id: 'retry', type: 'ref', target: 'tap', maxJumps: 2 }],
+            },
+          },
+        ],
+        createState(),
+        { ...(createRun() as object), error: null } as never,
+        stepOptions,
+      );
+      expect(result).toEqual({ failed: false, stopped: false });
+      expect(executedSteps(registryExecute)).toEqual([
+        'ui.tapText',
+        'ui.tapText',
+        'ui.tapText',
+      ]);
+    });
+
+    it('stops the run successfully or fails it after a success', async () => {
+      const stop = createService({
+        registryExecute: jest.fn().mockResolvedValue({ summary: 'Logged.' }),
+      });
+      await expect(
+        stop.service.executeSteps(
+          [
+            { id: 'log', uses: 'debug.log', with: {}, onSuccess: 'stop' },
+            { id: 'after', uses: 'debug.log', with: {} },
+          ],
+          createState(),
+          { ...(createRun() as object), error: null } as never,
+          stepOptions,
+        ),
+      ).resolves.toEqual({ failed: false, stopped: true });
+      expect(stop.registryExecute).toHaveBeenCalledTimes(1);
+
+      const fail = createService({
+        registryExecute: jest.fn().mockResolvedValue({ summary: 'Logged.' }),
+      });
+      const run = { ...(createRun() as object), error: null } as never;
+      await expect(
+        fail.service.executeSteps(
+          [{ id: 'log', uses: 'debug.log', with: {}, onSuccess: 'fail' }],
+          createState(),
+          run,
+          stepOptions,
+        ),
+      ).resolves.toEqual({ failed: true, stopped: false });
+      expect((run as { error: string }).error).toContain('"log"');
+    });
+
+    it('ends a step at its timeout and follows the timeout outcome', async () => {
+      const { service, registryExecute, recordStepFailed } = createService({
+        registryExecute: jest
+          .fn()
+          .mockImplementation((uses: string) =>
+            uses === 'android.wait'
+              ? new Promise(() => {})
+              : Promise.resolve({ summary: 'Logged.' }),
+          ),
+      });
+      const result = await service.executeSteps(
+        [
+          {
+            id: 'wait',
+            uses: 'android.wait',
+            with: {},
+            timeoutMs: 100,
+            onFailure: 'fail',
+            onTimeout: {
+              steps: [{ id: 'note', uses: 'debug.log', with: {} }],
+            },
+          },
+        ],
+        createState(),
+        { ...(createRun() as object), error: null } as never,
+        stepOptions,
+      );
+      expect(result).toEqual({ failed: false, stopped: false });
+      expect(recordStepFailed.mock.calls[0][3]).toBe(
+        'Step timed out after 100ms.',
+      );
+      expect(executedSteps(registryExecute)).toEqual([
+        'android.wait',
+        'debug.log',
+      ]);
+    });
+
+    it('treats a command timeout as a timeout and falls back to the failure outcome', async () => {
+      const { service, registryExecute } = createService({
+        registryExecute: jest.fn().mockImplementation((uses: string) => {
+          if (uses === 'ui.waitForText')
+            throw new Error('Timed out waiting for tappable text "OK".');
+          return Promise.resolve({ summary: 'Logged.' });
+        }),
+      });
+      const result = await service.executeSteps(
+        [
+          {
+            id: 'wait',
+            uses: 'ui.waitForText',
+            with: {},
+            onFailure: 'continue',
+          },
+          { id: 'after', uses: 'debug.log', with: {} },
+        ],
+        createState(),
+        { ...(createRun() as object), error: null } as never,
+        stepOptions,
+      );
+      expect(result).toEqual({ failed: false, stopped: false });
+      expect(executedSteps(registryExecute)).toEqual([
+        'ui.waitForText',
+        'debug.log',
+      ]);
+    });
+  });
+
   it('jumps back from a nested ref until its budget is spent, then continues', async () => {
     const { service, registryExecute, recordControlCompleted } = createService({
       registryExecute: jest.fn().mockResolvedValue({ summary: 'Logged.' }),

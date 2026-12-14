@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { FeatureFlagsModule } from '../../feature-flags/feature-flags.module';
 import { MetricsModule } from '../../metrics/metrics.module';
 import { SettingsModule } from '../../settings/settings.module';
+import { LoggingModule } from '../../logging/logging.module';
 import { ExternalAndroidDevice } from './devices/external-android-device.entity';
 import { ExternalAndroidDevicesController } from './devices/external-android-devices.controller';
 import { ExternalAndroidDevicesService } from './devices/external-android-devices.service';
@@ -23,6 +24,7 @@ import { ExternalViewerAdministrationController } from './devices/external-viewe
   imports: [
     TypeOrmModule.forFeature([ExternalAndroidDevice]),
     FeatureFlagsModule,
+    LoggingModule,
     MetricsModule,
     SettingsModule,
   ],

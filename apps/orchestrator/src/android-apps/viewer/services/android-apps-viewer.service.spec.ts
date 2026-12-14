@@ -72,4 +72,16 @@ describe('AndroidAppsViewerService', () => {
     await viewer.scrcpySession(app.id);
     expect(network.invalidateViewerTarget).toHaveBeenCalledWith(target);
   });
+
+  it("passes the viewer's stream to the display session for pre-warming", async () => {
+    const { viewer, sidecar } = setup();
+    const prewarm = { bitrate: 8_000_000, audio: false };
+    await viewer.scrcpySession(app.id, { control: true }, prewarm);
+    expect(sidecar.tryCreateSessionForPreparedTarget).toHaveBeenCalledWith(
+      app,
+      target.udid,
+      ['video', 'audio', 'control'],
+      prewarm,
+    );
+  });
 });

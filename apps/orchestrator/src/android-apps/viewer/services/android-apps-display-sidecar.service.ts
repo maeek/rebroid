@@ -58,6 +58,12 @@ interface ErrorResponse {
   code?: unknown;
 }
 
+/**
+ * The stream a viewer is about to request. The sidecar starts capture with it
+ * while the viewer loads, so the first frame is ready when it connects.
+ */
+export type DisplayStreamPrewarm = { bitrate?: number; audio: boolean };
+
 @Injectable()
 export class AndroidAppsDisplaySidecarService {
   constructor(
@@ -82,6 +88,7 @@ export class AndroidAppsDisplaySidecarService {
       'diagnostics',
     ],
     signal?: AbortSignal,
+    prewarm?: DisplayStreamPrewarm,
   ): Promise<DisplaySessionDto> {
     const result = await this.request('/sessions', displaySessionResponse, {
       signal,
@@ -92,6 +99,7 @@ export class AndroidAppsDisplaySidecarService {
         udid,
         ownerUserId: app.ownerUserId,
         capabilities,
+        prewarm,
       }),
     }).catch((error: unknown) => {
       if (!signal?.aborted) this.metrics?.managedViewerAdmission('error');
@@ -107,12 +115,15 @@ export class AndroidAppsDisplaySidecarService {
     app: AndroidApplication,
     udid: string,
     capabilities?: string[],
+    prewarm?: DisplayStreamPrewarm,
   ): Promise<DisplaySessionDto | null> {
     try {
       const session = await this.createSessionForPreparedTarget(
         app,
         udid,
         capabilities,
+        undefined,
+        prewarm,
       );
       // The sidecar loses its feature snapshot when restarted independently.
       await this.featureSync.synchronizeFeatures().catch(() => undefined);

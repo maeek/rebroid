@@ -38,6 +38,23 @@ describe('AndroidAppsDisplaySidecarService viewer control', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
+  it('sends the viewer stream hint with session creation', async () => {
+    await service.createSessionForPreparedTarget(
+      { ...app, containerId: 'runtime', ownerUserId: 'account' },
+      '10.0.0.2:5555',
+      ['video'],
+      undefined,
+      { bitrate: 8_000_000, audio: true },
+    );
+    const [[url, init]] = fetchDisplay.mock.calls;
+    expect(url).toBe('http://sidecar.test/rebroid/display/sessions');
+    expect(JSON.parse(init.body)).toMatchObject({
+      udid: '10.0.0.2:5555',
+      capabilities: ['video'],
+      prewarm: { bitrate: 8_000_000, audio: true },
+    });
+  });
+
   it('releases an exact runtime surface with one authenticated request', async () => {
     fetchDisplay.mockReset().mockResolvedValueOnce(Response.json(session));
 

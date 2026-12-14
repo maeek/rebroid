@@ -42,4 +42,54 @@ describe('virtual display authorization contract', () => {
       await app.close();
     }
   });
+
+  it('forwards the viewer stream hint only when audio is stated', async () => {
+    const scrcpySession = jest.fn();
+    const module = await Test.createTestingModule({
+      controllers: [AndroidAppsViewerController],
+      providers: [
+        { provide: AndroidAppsViewerService, useValue: { scrcpySession } },
+      ],
+    }).compile();
+    const app = module.createNestApplication(new FastifyAdapter());
+    try {
+      const doc = SwaggerModule.createDocument(
+        app,
+        new DocumentBuilder().build(),
+      );
+      expect(doc.paths['/devices/{id}/viewer/session'].get!.parameters).toEqual(
+        expect.arrayContaining(
+          ['bitrate', 'audio'].map((name) =>
+            expect.objectContaining({ name, in: 'query', required: false }),
+          ),
+        ),
+      );
+      const controller = module.get(AndroidAppsViewerController);
+      const access = { control: true, clipboard: false, screenshot: false };
+      controller.scrcpySession(
+        'app',
+        'true',
+        'false',
+        'false',
+        '8000000',
+        'true',
+      );
+      controller.scrcpySession(
+        'app',
+        'true',
+        'false',
+        'false',
+        'fast',
+        'false',
+      );
+      controller.scrcpySession('app', 'true', 'false', 'false', '8000000');
+      expect(scrcpySession.mock.calls).toEqual([
+        ['app', access, { audio: true, bitrate: 8_000_000 }],
+        ['app', access, { audio: false }],
+        ['app', access, undefined],
+      ]);
+    } finally {
+      await app.close();
+    }
+  });
 });

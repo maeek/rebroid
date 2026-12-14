@@ -1,7 +1,7 @@
 import { getErrorMessage } from '../../../common/error-message';
 
 export const bootCheckIntervalMs = 1_000;
-const maxUnchangedBootProbeIntervalMs = 3_000;
+const maxUnchangedBootProbeIntervalMs = 1_000;
 const maxConsecutiveObservationFailures = 3;
 
 export type BootPropertySample = {

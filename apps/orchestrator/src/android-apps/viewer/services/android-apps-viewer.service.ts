@@ -13,7 +13,10 @@ import type { ApplicationViewerControlCommand } from '../../contracts/applicatio
 import { viewerActivityRuntimeKey } from '../../persistence/android-runtime-identity';
 import type { ApplicationViewerActivityDto } from '../dto/application-viewer-activity.dto';
 import { ScrcpySessionDto } from '../dto/scrcpy-session.dto';
-import { AndroidAppsDisplaySidecarService } from './android-apps-display-sidecar.service';
+import {
+  AndroidAppsDisplaySidecarService,
+  type DisplayStreamPrewarm,
+} from './android-apps-display-sidecar.service';
 import {
   AndroidAppsViewerNetworkService,
   type PreparedViewerTarget,
@@ -39,6 +42,7 @@ export class AndroidAppsViewerService {
       clipboard?: boolean;
       screenshot?: boolean;
     } = {},
+    prewarm?: DisplayStreamPrewarm,
   ): Promise<ScrcpySessionDto> {
     const app = await this.getRunningRuntimeApp(id);
     const proxyRemote =
@@ -58,6 +62,7 @@ export class AndroidAppsViewerService {
               ...(access.clipboard ? ['clipboard'] : []),
               ...(access.screenshot ? ['screenshot'] : []),
             ],
+            prewarm,
           )
         : null;
     if (prepared && !displaySession) {

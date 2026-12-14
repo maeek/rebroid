@@ -9,6 +9,8 @@ import {
   AutomationRefStep,
   AutomationRepeatStep,
   AutomationSwitchStep,
+  resolveStepOutcome,
+  type AutomationStepOutcomeKey,
 } from '@rebroid/core/automation/definition';
 import { AutomationAiHarnessService } from '../ai/automation-ai-harness.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
@@ -37,8 +39,68 @@ import {
 
 const stoppedExecution = { failed: false, stopped: true } as const;
 
+/** Settles when the signal aborts even if the work ignores it, so a step timeout always ends the step. */
+const untilAborted = <T>(work: Promise<T>, signal: AbortSignal) => {
+  if (signal.aborted) return Promise.reject(signal.reason as Error);
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason as Error);
+    signal.addEventListener('abort', onAbort, { once: true });
+    work
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener('abort', onAbort));
+  });
+};
+
 type ActionStep = Extract<AutomationDefinitionStep, { uses: string }>;
-type ActionOutcome = { result: AutomationCommandResult } | { error: unknown };
+type ActionOutcome =
+  { result: AutomationCommandResult } | { error: unknown; timedOut: boolean };
+type ActionEnding = 'success' | 'failure' | 'timeout';
+
+const outcomeKeys: Record<ActionEnding, AutomationStepOutcomeKey> = {
+  success: 'onSuccess',
+  failure: 'onFailure',
+  timeout: 'onTimeout',
+};
+
+const timedOutMessage = /\btimed out\b/i;
+
+/** Commands report their own waits running out as TimeoutError or a "timed out" failure. */
+const isTimeoutError = (error: unknown): boolean => {
+  if (!(error instanceof Error)) return false;
+  if (error.name === 'TimeoutError') return true;
+  if (error.cause instanceof Error && error.cause.name === 'TimeoutError')
+    return true;
+  return timedOutMessage.test(error.message);
+};
+
+class StepTimeoutError extends AutomationCommandFailure {
+  override readonly name = 'TimeoutError';
+  constructor(timeoutMs: number) {
+    super(`Step timed out after ${timeoutMs}ms.`, 'uncertain');
+  }
+}
+
+/** Ends the step's own work when its timeout passes, on top of the run's cancellation. */
+const stepDeadline = (step: ActionStep, runSignal: AbortSignal) => {
+  if (step.timeoutMs === undefined)
+    return {
+      signal: runSignal,
+      deadline: undefined,
+      expired: undefined,
+      dispose: () => {},
+    };
+  const controller = new AbortController();
+  const timer = setTimeout(
+    () => controller.abort(new StepTimeoutError(step.timeoutMs ?? 0)),
+    step.timeoutMs,
+  );
+  return {
+    signal: AbortSignal.any([runSignal, controller.signal]),
+    deadline: Date.now() + step.timeoutMs,
+    expired: controller.signal,
+    dispose: () => clearTimeout(timer),
+  };
+};
 type StepCommandDispatch = ReturnType<typeof createStepCommandDispatch>;
 type OcrExchangeRecorder = ReturnType<
   AutomationRunnerRecorderService['ocrExchangeRecorder']
@@ -152,18 +214,81 @@ export class AutomationStepExecutorService {
             options.abortSignal,
           )
         : undefined;
-    const outcome = await this.runActionCommand(state, run, step, options, {
-      usesSecret,
-      commands,
-      recordOcrExchange: ocrExchanges?.record,
-    });
+    const timeout = stepDeadline(step, options.abortSignal);
+    let outcome: ActionOutcome;
+    try {
+      outcome = await this.runActionCommand(
+        state,
+        run,
+        step,
+        { ...options, abortSignal: timeout.signal },
+        {
+          usesSecret,
+          commands,
+          recordOcrExchange: ocrExchanges?.record,
+          deadline: timeout.deadline,
+        },
+      );
+    } finally {
+      timeout.dispose();
+    }
+    if ('error' in outcome && timeout.expired?.aborted) {
+      outcome = {
+        error: timeout.expired.reason as Error,
+        timedOut: true,
+      };
+    }
 
     // Settle the step's device work and OCR records before its terminal event.
     await commands.drain();
     if (options.abortSignal.aborted) return stoppedExecution;
     await ocrExchanges?.flush();
     if (options.abortSignal.aborted) return stoppedExecution;
-    return this.recordActionOutcome(run, state, occurrence, outcome);
+    const recorded = await this.recordActionOutcome(
+      run,
+      state,
+      occurrence,
+      outcome,
+    );
+    if (!recorded) return stoppedExecution;
+    return this.followActionOutcome(state, run, step, options, recorded);
+  }
+
+  /** Applies the step's outcome for how it ended: continue, stop, fail, or run the outcome's branch. */
+  private async followActionOutcome(
+    state: AutomationExecutionState,
+    run: AutomationRun,
+    step: ActionStep,
+    options: AutomationStepExecutionOptions,
+    { ending, stop }: { ending: ActionEnding; stop: boolean },
+  ): Promise<AutomationStepExecutionResult> {
+    // A command that asks to stop the run, such as flow.stop, always wins.
+    if (stop) return { failed: false, stopped: true };
+    const outcome = resolveStepOutcome(step, ending);
+    if (outcome === 'continue') {
+      if (ending !== 'success') run.error = null;
+      return { failed: false, stopped: false };
+    }
+    if (outcome === 'stop') {
+      run.error = null;
+      return { failed: false, stopped: true };
+    }
+    if (outcome === 'fail') {
+      if (ending === 'success') {
+        run.error = `Step "${step.id}" succeeded and its success outcome fails the run.`;
+      }
+      return { failed: true, stopped: false };
+    }
+    const key =
+      ending === 'timeout' && !step.onTimeout
+        ? 'onFailure'
+        : outcomeKeys[ending];
+    run.error = null;
+    return this.executeSteps(outcome.steps, state, run, {
+      ...options,
+      parentStepId: step.id,
+      path: `${options.path}.${key}`,
+    });
   }
 
   /** Runs the step's command. Secret-bearing steps never expose their result or error. */
@@ -176,10 +301,12 @@ export class AutomationStepExecutorService {
       usesSecret,
       commands: { dispatch, withTarget },
       recordOcrExchange,
+      deadline,
     }: {
       usesSecret: boolean;
       commands: StepCommandDispatch;
       recordOcrExchange: OcrExchangeRecorder['record'] | undefined;
+      deadline: number | undefined;
     },
   ): Promise<ActionOutcome> {
     try {
@@ -209,6 +336,7 @@ export class AutomationStepExecutorService {
           parentStepId: options.parentStepId ?? null,
           path: options.path,
           abortSignal: options.abortSignal,
+          deadline,
           executeCommand,
           withTarget:
             step.uses === 'ai.run' || capturesScreen(step.uses)
@@ -216,7 +344,10 @@ export class AutomationStepExecutorService {
               : undefined,
         });
       };
-      const result = await dispatch(step.uses, options.abortSignal, execute);
+      const result = await untilAborted(
+        dispatch(step.uses, options.abortSignal, execute),
+        options.abortSignal,
+      );
       return {
         result: usesSecret
           ? { summary: 'Private text assertion succeeded.' }
@@ -225,6 +356,7 @@ export class AutomationStepExecutorService {
     } catch (error) {
       return {
         error: usesSecret ? new Error('Private text assertion failed.') : error,
+        timedOut: isTimeoutError(error),
       };
     }
   }
@@ -296,7 +428,7 @@ export class AutomationStepExecutorService {
     state: AutomationExecutionState,
     occurrence: ReturnType<typeof stepOccurrence>,
     outcome: ActionOutcome,
-  ): Promise<AutomationStepExecutionResult> {
+  ): Promise<{ ending: ActionEnding; stop: boolean } | undefined> {
     if ('error' in outcome) {
       const { error } = outcome;
       const failure = automationPublicFailure(error);
@@ -312,7 +444,8 @@ export class AutomationStepExecutorService {
         failure.message,
         error instanceof AutomationCommandFailure ? error.outcome : undefined,
       );
-      return saved ? { failed: true, stopped: false } : stoppedExecution;
+      if (!saved) return undefined;
+      return { ending: outcome.timedOut ? 'timeout' : 'failure', stop: false };
     }
     const { result } = outcome;
     const saved = await this.recorder.recordActionCompleted(
@@ -321,9 +454,8 @@ export class AutomationStepExecutorService {
       occurrence,
       result,
     );
-    return saved
-      ? { failed: false, stopped: result.data?.stop === true }
-      : stoppedExecution;
+    if (!saved) return undefined;
+    return { ending: 'success', stop: result.data?.stop === true };
   }
 
   private async executeConditionStep(

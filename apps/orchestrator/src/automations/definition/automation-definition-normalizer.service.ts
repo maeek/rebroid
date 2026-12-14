@@ -13,6 +13,11 @@ import {
   AutomationDefinitionMetadata,
   AutomationDefinitionStep,
   AutomationSwitchCase,
+  AUTOMATION_STEP_OUTCOMES,
+  AUTOMATION_STEP_TIMEOUT_MAX_MS,
+  AUTOMATION_STEP_TIMEOUT_MIN_MS,
+  type AutomationActionStep,
+  type AutomationStepOutcome,
 } from '@rebroid/core/automation/definition';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import {
@@ -196,7 +201,13 @@ export class AutomationDefinitionNormalizerService {
     if (typeof rawStep.uses !== 'string' || !rawStep.uses.trim()) {
       throw new BadRequestException(`Step ${index + 1} must define uses.`);
     }
-    return this.normalizeActionStep(rawStep, id, path, availableStepOutputs);
+    return this.normalizeActionStep(
+      rawStep,
+      id,
+      path,
+      seenIds,
+      availableStepOutputs,
+    );
   }
 
   private normalizeConditionStep(
@@ -395,14 +406,15 @@ export class AutomationDefinitionNormalizerService {
     rawStep: Record<string, unknown>,
     id: string,
     path: string,
+    seenIds: Set<string>,
     scope: AvailableStepOutputs,
-  ) {
+  ): AutomationActionStep {
     const uses = typeof rawStep.uses === 'string' ? rawStep.uses.trim() : '';
     const input = rawStep.with === undefined ? {} : rawStep.with;
     if (!isRecord(input)) {
       throw new BadRequestException(`Step "${id}" with must be an object.`);
     }
-    return {
+    const step: AutomationActionStep = {
       id,
       uses,
       with: normalizeActionInputs(
@@ -414,6 +426,61 @@ export class AutomationDefinitionNormalizerService {
         `${path}.with`,
       ),
     };
+    if (rawStep.timeoutMs !== undefined) {
+      const timeoutMs = rawStep.timeoutMs;
+      if (
+        typeof timeoutMs !== 'number' ||
+        !Number.isInteger(timeoutMs) ||
+        timeoutMs < AUTOMATION_STEP_TIMEOUT_MIN_MS ||
+        timeoutMs > AUTOMATION_STEP_TIMEOUT_MAX_MS
+      ) {
+        throw new BadRequestException(
+          `Step "${id}" timeoutMs must be a whole number from ${AUTOMATION_STEP_TIMEOUT_MIN_MS} to ${AUTOMATION_STEP_TIMEOUT_MAX_MS}.`,
+        );
+      }
+      step.timeoutMs = timeoutMs;
+    }
+    // Outcome branches can read this step's outputs, including a failure summary.
+    const branchScope = new Map(scope).set(id, this.outputsForStep(step));
+    for (const key of AUTOMATION_STEP_OUTCOMES) {
+      const outcome = this.normalizeStepOutcome(
+        rawStep[key],
+        id,
+        key,
+        `${path}.${key}`,
+        seenIds,
+        branchScope,
+      );
+      if (outcome !== undefined) step[key] = outcome;
+    }
+    return step;
+  }
+
+  private normalizeStepOutcome(
+    raw: unknown,
+    id: string,
+    key: string,
+    path: string,
+    seenIds: Set<string>,
+    scope: AvailableStepOutputs,
+  ): AutomationStepOutcome | undefined {
+    if (raw === undefined || raw === null) return undefined;
+    if (raw === 'continue' || raw === 'stop' || raw === 'fail') return raw;
+    const steps = isRecord(raw) ? raw.steps : raw;
+    if (Array.isArray(steps)) {
+      return {
+        steps: this.normalizeNestedSteps(
+          steps,
+          seenIds,
+          `${path}.steps`,
+          id,
+          scope,
+        ),
+      };
+    }
+    throw new BadRequestException(
+      `Step "${id}" ${key} must be continue, stop, fail or a list of steps.`,
+    );
   }
 
   private normalizeNestedSteps(

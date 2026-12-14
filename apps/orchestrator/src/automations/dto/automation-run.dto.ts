@@ -73,6 +73,15 @@ export class RunAutomationDto extends AutomationRunTargetDto {
   @IsString()
   @MaxLength(36)
   attachmentId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Runs this unsaved YAML definition once in place of the stored one. The stored workflow does not change.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1_000_000)
+  draftYaml?: string;
 }
 
 export class ListAutomationRunsQueryDto extends AutomationOwnerDto {
