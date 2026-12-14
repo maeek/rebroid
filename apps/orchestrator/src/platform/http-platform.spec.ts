@@ -141,11 +141,15 @@ class SmokeModule {}
 
 it('writes Nest startup, service and HTTP logs as single-line Pino records', async () => {
   const output: string[] = [];
-  const app = await createOrchestratorApplication(SmokeModule, {
-    write: (chunk) => {
-      output.push(chunk);
+  const app = await createOrchestratorApplication(
+    SmokeModule,
+    {
+      write: (chunk) => {
+        output.push(chunk);
+      },
     },
-  });
+    'debug',
+  );
   try {
     await configureFastifyPlatform(app);
     await app.init();
@@ -184,13 +188,55 @@ it('writes Nest startup, service and HTTP logs as single-line Pino records', asy
           stack: 'Error: operation failed\n    at test.ts:1:1',
         }),
         expect.objectContaining({
-          level: 30,
+          level: 20,
           reqId: 'request-1',
           req: { method: 'GET', url: '/api/v1/log' },
+          msg: 'request completed',
         }),
       ]),
     );
     expect(output.join('')).not.toMatch(/secret=hidden|test-secret/);
+  } finally {
+    await app.close();
+    Logger.overrideLogger(new Logger());
+  }
+});
+
+it('keeps requests and debug messages out of the info level', async () => {
+  const output: string[] = [];
+  const app = await createOrchestratorApplication(
+    SmokeModule,
+    {
+      write: (chunk) => {
+        output.push(chunk);
+      },
+    },
+    'info',
+  );
+  try {
+    await configureFastifyPlatform(app);
+    await app.init();
+    await app.getHttpAdapter().getInstance().ready();
+    await app.inject({
+      method: 'GET',
+      url: '/api/v1/log',
+      headers: { 'x-orchestrator-secret': 'test-secret' },
+    });
+    const records = output
+      .join('')
+      .trimEnd()
+      .split('\n')
+      .map((line) => JSON.parse(line) as { level: number; msg?: string });
+    expect(records.some(({ level }) => level < 30)).toBe(false);
+    expect(records.some(({ msg }) => msg === 'request completed')).toBe(false);
+
+    app.getHttpAdapter().getInstance().log.level = 'debug';
+    await app.inject({
+      method: 'GET',
+      url: '/api/v1/log',
+      headers: { 'x-orchestrator-secret': 'test-secret' },
+    });
+    expect(output.join('')).toContain('"msg":"request completed"');
   } finally {
     await app.close();
     Logger.overrideLogger(new Logger());

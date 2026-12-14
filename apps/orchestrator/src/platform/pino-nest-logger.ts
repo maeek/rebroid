@@ -14,9 +14,10 @@ export class PinoNestLogger extends ConsoleLogger {
   private readonly logger: FastifyBaseLogger;
 
   constructor(logger: FastifyBaseLogger) {
-    // Nest enables debug and verbose by default. Keep Fastify at its HTTP log level.
+    // Nest's own levels stay open; the Fastify logger's level filters every entry, so a level
+    // change in the server settings applies to Nest logs too.
     super({ json: true });
-    this.logger = logger.child({}, { level: 'trace' });
+    this.logger = logger;
   }
 
   protected override printAsJson(

@@ -1,4 +1,5 @@
 import { Inject, Controller, Get } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   DOCKER_HEALTH,
@@ -14,11 +15,16 @@ export class HealthController {
     @Inject(DOCKER_HEALTH)
     private readonly docker: DockerHealthPort,
     private readonly diagnosticReads: OrchestratorDiagnosticsService,
+    private readonly config: ConfigService,
   ) {}
 
   @Get('health/live')
   live() {
-    return { ok: true, service: 'rebroid-orchestrator' };
+    return {
+      ok: true,
+      service: 'rebroid-orchestrator',
+      version: this.config.get<string>('app.rebroidVersion') ?? 'dev',
+    };
   }
 
   @Get('health/ready')

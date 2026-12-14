@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
+import { logLevels } from "@rebroid/core/logging/log-level";
 import { displayFeatureKeys } from "./sidecar-feature.service";
 
 export class DisplayFeatureStateDto {
@@ -30,4 +31,7 @@ export class DisplayFeatureSnapshotDto {
 
   @ApiPropertyOptional({ type: ExternalTcpPolicyDto })
   tcpPolicy?: ExternalTcpPolicyDto;
+
+  @ApiPropertyOptional({ enum: logLevels })
+  logLevel?: (typeof logLevels)[number];
 }

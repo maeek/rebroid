@@ -12,6 +12,7 @@ import type { IncomingMessage } from 'node:http';
 import { HttpErrorEnvelopeFilter } from './http-error-envelope.filter';
 import { PinoNestLogger } from './pino-nest-logger';
 import { secretHeaders } from '@rebroid/core/access/headers';
+import { parseLogLevel, type LogLevel } from '@rebroid/core/logging/log-level';
 
 type LogDestination = { write(message: string): void };
 
@@ -45,13 +46,26 @@ const shouldDisableResponseCache = (url: string) => {
   );
 };
 
-export const createFastifyAdapter = (stream?: LogDestination) =>
-  new FastifyAdapter({
+/** The level the orchestrator starts at; the server settings can change it at runtime. */
+const startupLogLevel = () =>
+  parseLogLevel(process.env.REBROID_LOG_LEVEL);
+
+/**
+ * One line per completed request, at `debug`: `info` keeps to lifecycle events. Fastify's own
+ * request logging writes two lines per request at `info`, so it is off.
+ */
+export const createFastifyAdapter = (
+  stream?: LogDestination,
+  level: LogLevel = startupLogLevel(),
+) => {
+  const adapter = new FastifyAdapter({
     genReqId: (request: IncomingMessage) => {
       const requestId = request.headers['x-request-id'];
       return typeof requestId === 'string' ? requestId : randomUUID();
     },
+    disableRequestLogging: true,
     logger: {
+      level,
       stream,
       serializers: {
         req: (request: { method: string; url: string }) => ({
@@ -65,12 +79,22 @@ export const createFastifyAdapter = (stream?: LogDestination) =>
       },
     },
   });
+  adapter.getInstance().addHook('onResponse', (request, reply, done) => {
+    request.log.debug(
+      { req: request, res: reply, responseTime: reply.elapsedTime },
+      'request completed',
+    );
+    done();
+  });
+  return adapter;
+};
 
 export const createOrchestratorApplication = (
   module: Type<unknown>,
   stream?: LogDestination,
+  level?: LogLevel,
 ) => {
-  const adapter = createFastifyAdapter(stream);
+  const adapter = createFastifyAdapter(stream, level);
   return NestFactory.create<NestFastifyApplication>(module, adapter, {
     logger: new PinoNestLogger(adapter.getInstance().log),
   });

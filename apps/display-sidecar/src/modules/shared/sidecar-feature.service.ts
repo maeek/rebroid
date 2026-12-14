@@ -10,7 +10,9 @@ import {
   maxExternalAdbTcpEndpoints,
   type ExternalAdbTcpPolicy,
 } from "@rebroid/core/android/android-device";
+import { isLogLevel, type LogLevel } from "@rebroid/core/logging/log-level";
 import { SidecarConfigService } from "./sidecar-config.service";
+import { SidecarLogLevelService } from "./sidecar-log-level.service";
 
 export const displayFeatureKeys = [
   "feature.display-virtual",
@@ -24,6 +26,8 @@ export interface SidecarFeatureSnapshot {
   revision: number;
   features: Array<{ key: DisplayFeatureKey; effective: boolean }>;
   tcpPolicy?: ExternalAdbTcpPolicy;
+  /** The orchestrator's current log level; older orchestrators leave it out. */
+  logLevel?: LogLevel;
 }
 
 @Injectable()
@@ -34,7 +38,10 @@ export class SidecarFeatureService {
   private tcpPolicyRevision = 0;
   private tcpApproved: (endpoint: string) => boolean;
 
-  constructor(@Optional() private readonly config?: SidecarConfigService) {
+  constructor(
+    @Optional() private readonly config?: SidecarConfigService,
+    @Optional() private readonly logLevel?: SidecarLogLevelService,
+  ) {
     this.tcpApproved = createExternalAdbTcpAllowlist(
       config?.externalAdbTcpEndpoints ?? [],
     );
@@ -74,6 +81,10 @@ export class SidecarFeatureService {
       });
     }
 
+    if (snapshot.logLevel !== undefined && !isLogLevel(snapshot.logLevel)) {
+      throw new BadRequestException("The log level is invalid.");
+    }
+
     const policy = snapshot.tcpPolicy;
     if (policy !== undefined) {
       if (
@@ -102,6 +113,7 @@ export class SidecarFeatureService {
     );
     this.revision = snapshot.revision;
     this.observedAt = Date.now();
+    if (snapshot.logLevel) this.logLevel?.apply(snapshot.logLevel);
     return this.state();
   }
 

@@ -3,10 +3,7 @@ import { PinoNestLogger } from './pino-nest-logger';
 
 function createLogger() {
   const info = jest.fn();
-  const child = { info } as unknown as FastifyBaseLogger;
-  const parent = {
-    child: jest.fn(() => child),
-  } as unknown as FastifyBaseLogger;
+  const parent = { info } as unknown as FastifyBaseLogger;
   return { logger: new PinoNestLogger(parent), info };
 }
 

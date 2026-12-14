@@ -8,6 +8,8 @@ export async function register() {
     if (process.env.NEXT_PHASE === 'phase-production-build') return
     const { startWebMaintenance } = await import('@/server/maintenance/web-maintenance')
     startWebMaintenance()
+    const { startLogLevelSync } = await import('@/server/observability/log-level-sync')
+    startLogLevelSync()
   }
 }
 

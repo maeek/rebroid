@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { logLevels } from '@rebroid/core/logging/log-level';
 
 const optionalInteger = (minimum: number, maximum: number) =>
   z.coerce.number().int().min(minimum).max(maximum).optional();
@@ -45,5 +46,11 @@ export const orchestratorEnvironmentSchema = z.object({
   EXTERNAL_ADB_KEYS_DIR: z.string().optional(),
   WEB_RESTORE_CLI: z.string().optional(),
   REBROID_VERSION: z.string().max(200).optional(),
+  REBROID_LOG_LEVEL: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.enum(logLevels))
+    .optional(),
   DISPLAY_WEBRTC_UDP_PORT: optionalInteger(1, 65_535),
 });
