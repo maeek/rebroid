@@ -1,4 +1,4 @@
-import type { ChatTurn } from './ai-agent-chat-utils'
+import type { ChatTurn, ChatTurnStatus } from './ai-agent-chat-utils'
 
 export const visibleChatTurnEvents = (turn: ChatTurn) =>
   turn.events.filter(event => event.type !== 'heartbeat' && event.message.trim().length > 0)
@@ -14,8 +14,10 @@ export const chatTurnTitle = (turn: ChatTurn) => {
   return 'Failed'
 }
 
-export const chatTurnIsWorking = (turn: ChatTurn) =>
-  turn.status === 'starting' || turn.status === 'running' || turn.status === 'canceling'
+export const chatTurnStatusIsWorking = (status: ChatTurnStatus | 'blocked' | 'completed') =>
+  status === 'starting' || status === 'running' || status === 'canceling'
+
+export const chatTurnIsWorking = (turn: ChatTurn) => chatTurnStatusIsWorking(turn.status)
 
 export const chatTurnHasFinalResponse = (turn: ChatTurn) =>
   turn.events.some(

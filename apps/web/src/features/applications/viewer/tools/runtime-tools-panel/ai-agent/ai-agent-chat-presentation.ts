@@ -1,4 +1,6 @@
+import { formatDuration } from '@/lib/format-duration'
 import { finalAiRunEvent } from '@/shared/model/ad-hoc-ai-run-events'
+import { chatTurnStatusIsWorking } from './ai-agent-chat-turn-model'
 import type { ChatTurn, ChatTurnStatus } from './ai-agent-chat-utils'
 import type { AutomationRunEvent } from '@/shared/contracts/automation'
 
@@ -42,7 +44,7 @@ export const parseAgentPlan = (message: string, status: ChatTurnStatus | 'blocke
   if (status === 'completed') {
     return steps.map(step => ({ ...step, status: 'completed' }))
   }
-  if (status === 'running' || status === 'starting' || status === 'canceling') {
+  if (chatTurnStatusIsWorking(status)) {
     const firstPending = steps.findIndex(step => step.status === 'pending')
     if (firstPending >= 0) {
       return steps.map((step, index) => (index === firstPending ? { ...step, status: 'active' } : step))
@@ -72,7 +74,7 @@ export const generationSummary = (event: AutomationRunEvent) => {
   const completionTokens = finiteNumber(usage?.completionTokens)
   const predictedMs = finiteNumber(timings?.predictedMs)
   const details = [
-    predictedMs === null ? null : `${formatDuration(predictedMs)}`,
+    predictedMs === null ? null : `${formatDuration(predictedMs, { compact: true })}`,
     completionTokens === null ? null : `${completionTokens} output tokens`
   ].filter((value): value is string => Boolean(value))
   return {
@@ -94,6 +96,3 @@ const record = (value: unknown) =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
 
 const finiteNumber = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
-
-const formatDuration = (milliseconds: number) =>
-  milliseconds < 1000 ? `${Math.round(milliseconds)}ms` : `${(milliseconds / 1000).toFixed(1)}s`

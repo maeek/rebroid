@@ -1,5 +1,5 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
+import { StatusDot } from '@/components/ui/status-dot'
 import { LogsToggleButton } from '@/shared/ui/logs/logs-console'
 import type { LogSource } from './app-logs-utils'
 
@@ -50,12 +50,10 @@ export const AppLogsControls = ({
       disabled={sourceUnavailable}
       onClick={() => onLiveChange(!isLive)}
     >
-      <span
-        aria-hidden
-        className={cn(
-          'size-1.5 rounded-full',
-          isLive ? 'bg-primary motion-safe:animate-pulse' : 'bg-foreground-subtle'
-        )}
+      <StatusDot
+        tone={isLive ? 'primary' : 'neutral'}
+        size='sm'
+        pulse={isLive}
       />
       Live
     </LogsToggleButton>

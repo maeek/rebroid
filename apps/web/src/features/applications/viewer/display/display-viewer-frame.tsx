@@ -45,7 +45,6 @@ export const DisplayViewerFrame = ({
   onStreamStatus,
   onStreamMetrics,
   onDisplaySize,
-  onClipboard,
   clipboardSessionId,
   surfaceId,
   isActive = true,
@@ -61,7 +60,6 @@ export const DisplayViewerFrame = ({
   onStreamStatus?: (status: ViewerStreamStatus) => void
   onDisplaySize?: (size: DisplayFrameSize) => void
   onStreamMetrics?: (metrics: ViewerStreamMetricsV4) => void
-  onClipboard?: (text: string) => void
   clipboardSessionId?: string
   surfaceId?: string
   isActive?: boolean
@@ -185,14 +183,8 @@ export const DisplayViewerFrame = ({
         onStreamMetrics?.(event.data)
         return
       }
-      if (
-        fromViewer &&
-        (clipboardSessionId || (isActive && onClipboard)) &&
-        !compact &&
-        isViewerClipboardMessage(event.data)
-      ) {
-        if (clipboardSessionId) receiveClipboardText(clipboardSessionId, event.data.text)
-        if (isActive) onClipboard?.(event.data.text)
+      if (fromViewer && clipboardSessionId && !compact && isViewerClipboardMessage(event.data)) {
+        receiveClipboardText(clipboardSessionId, event.data.text)
         return
       }
 
@@ -226,7 +218,6 @@ export const DisplayViewerFrame = ({
     onMinimizeShortcut,
     onStreamMetrics,
     onDisplaySize,
-    onClipboard,
     clipboardSessionId,
     onStreamStatus,
     postKeyboardCapturePreference,

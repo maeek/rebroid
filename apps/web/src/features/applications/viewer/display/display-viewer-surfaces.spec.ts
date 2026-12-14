@@ -5,16 +5,11 @@ import type { ScrcpySession } from '@/shared/contracts/application'
 
 const createSession = (displaySession: NonNullable<ScrcpySession['displaySession']>): ScrcpySession => ({
   applicationId: 'app-1',
-  transport: 'webrtc',
-  udid: 'adb:5555',
-  proxyRemote: 'tcp:8886',
   player: 'webcodecs',
   viewerServiceConfigured: true,
   viewerTargetConnected: true,
   viewerMessage: null,
   viewerError: null,
-  adbHost: 'adb',
-  adbPort: 5555,
   displaySession
 })
 

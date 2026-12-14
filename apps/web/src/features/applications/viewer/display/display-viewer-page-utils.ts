@@ -7,16 +7,6 @@ import {
 import type { ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
 import type { ScrcpySession } from '@/shared/contracts/application'
 
-type ViewerErrorDetails = {
-  code: 'sidecar_unavailable' | 'adb_missing' | 'adb_unreachable' | 'unknown'
-  message: string
-  retryable: boolean
-  exitCode: number | null
-  command: string[] | null
-  stdout: string | null
-  stderr: string | null
-} | null
-
 export type ViewerSearchParams = {
   run?: string
   keyboard?: string
@@ -76,41 +66,12 @@ export const viewerSettingsFromSearchParams = (searchParams: ViewerSearchParams 
     fitToFrame: searchParams?.fitToFrame === '1'
   })
 
-export const getViewerError = (session: ScrcpySession): ViewerErrorDetails => {
-  const candidate = Reflect.get(session, 'viewerError')
-  if (!candidate || typeof candidate !== 'object') return null
-
-  const record = candidate as Record<string, unknown>
-  const code = Reflect.get(record, 'code')
-  const message = Reflect.get(record, 'message')
-  const retryable = Reflect.get(record, 'retryable')
-  const exitCode = Reflect.get(record, 'exitCode')
-  const command = Reflect.get(record, 'command')
-  const stdout = Reflect.get(record, 'stdout')
-  const stderr = Reflect.get(record, 'stderr')
-  const isKnownCode =
-    code === 'sidecar_unavailable' || code === 'adb_missing' || code === 'adb_unreachable' || code === 'unknown'
-
-  if (!isKnownCode || typeof message !== 'string' || typeof retryable !== 'boolean') return null
-
-  return {
-    code,
-    message,
-    retryable,
-    exitCode: typeof exitCode === 'number' ? exitCode : null,
-    command: Array.isArray(command) && command.every(value => typeof value === 'string') ? command : null,
-    stdout: typeof stdout === 'string' ? stdout : null,
-    stderr: typeof stderr === 'string' ? stderr : null
-  }
-}
-
+/** Why a display that did not connect is unavailable, or null to keep waiting for its session. */
 export const describeViewerIssue = ({
   viewerError,
-  message,
   startupDeadline
 }: {
-  viewerError: ViewerErrorDetails
-  message: string | null
+  viewerError: ScrcpySession['viewerError']
   startupDeadline: Date | null
 }) => {
   if (viewerError?.code === 'adb_missing') {
@@ -141,9 +102,5 @@ export const describeViewerIssue = ({
     }
   }
 
-  if (!message) return null
-  return {
-    kind: 'warning' as const,
-    banner: message.trim() ? 'Viewer connection could not be confirmed yet.' : 'Viewer connection is still starting.'
-  }
+  return null
 }

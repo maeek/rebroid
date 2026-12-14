@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getProtectedDisplaySidecarSurfaceUrl, viewerStreamRequest } from './display-viewer-url'
 
 describe('display sidecar surface url', () => {
-  const surface = { viewerPath: '/external-display/viewer/display?sessionId=abc', surfaceKind: 'main' as const }
+  const surface = { viewerPath: '/external-display/viewer/display?sessionId=abc', kind: 'main' as const }
 
   it('asks for mouse input only on desktop displays', () => {
     const phone = new URL(

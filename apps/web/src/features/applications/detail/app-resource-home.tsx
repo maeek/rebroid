@@ -14,6 +14,8 @@ import { AppStartupTimings } from '@/features/applications/viewer/diagnostics/ap
 import { AppLogsContent } from '@/features/applications/viewer/logs/app-logs-content'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { canBrowseApks, resolveAppDiagnosticsAccess } from '@/shared/permissions/applications'
+import { canConfigureEgress, showsEgressRoute } from '@/shared/permissions/network'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -42,12 +44,8 @@ export const AppResourceHome = ({
     startupFirstFrameAt,
     viewerStartup
   } = useApplicationViewerApp()
-  const canViewLogs = !isForeignOwnedApp && hasPermission(permissions, 'applications:view-logs')
-  const canViewDetails = hasPermission(permissions, 'applications:view-backend-details')
+  const { canViewLogs, canViewDetails, canDiagnose } = resolveAppDiagnosticsAccess(permissions, isForeignOwnedApp)
   const { isFeatureEnabled } = useFeatureFlags()
-  const canConfigureEgress =
-    isFeatureEnabled('feature.firewall') && hasPermission(permissions, 'applications:configure-egress')
-  const canDiagnose = canViewLogs || canViewDetails
 
   return (
     <AppResourceLayout
@@ -86,15 +84,11 @@ export const AppResourceHome = ({
           summary={
             <AppConfigurationSummary
               app={app}
-              canBrowseApks={
-                !isForeignOwnedApp &&
-                (hasPermission(permissions, 'applications:create') ||
-                  hasPermission(permissions, 'applications:update-apk'))
-              }
+              canBrowseApks={!isForeignOwnedApp && canBrowseApks(permissions)}
               canReviewApks={hasPermission(permissions, 'apks:review')}
               canViewInfrastructure={canViewInfrastructure}
-              canConfigureEgress={canConfigureEgress}
-              showEgressRoute={isFeatureEnabled('feature.egress-gateways') || app.egressRoute !== null}
+              canConfigureEgress={canConfigureEgress(permissions, isFeatureEnabled)}
+              showEgressRoute={showsEgressRoute(isFeatureEnabled, app)}
             />
           }
         />
@@ -149,10 +143,10 @@ export const AppResourceHome = ({
 
 export const AppConfigurationSummary = ({
   app,
-  canBrowseApks = false,
+  canBrowseApks: allowApkBrowsing = false,
   canReviewApks = false,
   canViewInfrastructure = false,
-  canConfigureEgress = false,
+  canConfigureEgress: allowEgressConfiguration = false,
   showEgressRoute = false,
   loading = false
 }: {
@@ -179,7 +173,7 @@ export const AppConfigurationSummary = ({
           value:
             app?.uploadedApkId && app.apkOriginalName ? (
               <span className='grid justify-items-start gap-1'>
-                {canBrowseApks ? (
+                {allowApkBrowsing ? (
                   <ResourceLink href={`/apks?apk=${encodeURIComponent(app.uploadedApkId)}`}>
                     {app.apkOriginalName}
                   </ResourceLink>
@@ -218,7 +212,7 @@ export const AppConfigurationSummary = ({
           label: 'Outbound access',
           value:
             app &&
-            (canConfigureEgress ? (
+            (allowEgressConfiguration ? (
               <ResourceLink href={appResourceHref(app.id, 'network')}>{appOutboundAccessLabel(app)}</ResourceLink>
             ) : (
               appOutboundAccessLabel(app)
@@ -231,7 +225,7 @@ export const AppConfigurationSummary = ({
                 value: app && (
                   <EgressRouteValue
                     route={app.egressRoute}
-                    href={canConfigureEgress ? appResourceHref(app.id, 'network') : undefined}
+                    href={allowEgressConfiguration ? appResourceHref(app.id, 'network') : undefined}
                   />
                 )
               }

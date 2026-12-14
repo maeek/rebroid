@@ -1,11 +1,7 @@
 import {
   getProtectedDisplaySidecarSurfaceUrl,
-  getProtectedDisplaySidecarUrl,
-  getProtectedViewerShellUrl
-} from '@/features/applications/viewer/display/display-viewer-url'
-import type {
-  DisplaySessionWithSurfaces,
-  DisplaySurfaceRef
+  getProtectedViewerShellUrl,
+  type DisplaySurfaceRef
 } from '@/features/applications/viewer/display/display-viewer-url'
 import type { ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
 import type { ScrcpySession } from '@/shared/contracts/application'
@@ -83,27 +79,14 @@ export const buildDisplayViewerSurfaces = ({
   selectedSurfaceId?: string
   controlsEnabled: boolean
 }): DisplayViewerSurface[] => {
-  if (!session.displaySession?.viewerPath) {
+  const mainSurface = session.displaySession
+  if (!mainSurface?.viewerPath) {
     return []
   }
 
-  const mainSurface = session.displaySession as DisplaySessionWithSurfaces
-  const mainViewerUrl = getProtectedDisplaySidecarUrl({
-    session,
-    baseUrl,
-    soundEnabled,
-    settings
-  })
-  const fallbackMainSurface: DisplaySurfaceRef = {
-    id: 'main',
-    sessionId: mainSurface.id,
-    kind: 'main',
-    name: 'Main display',
-    viewerPath: mainSurface.viewerPath
-  }
-  const allSurfaceItems = mainSurface.surfaces?.length
+  const allSurfaceItems = mainSurface.surfaces.length
     ? dedupeSurfaceItems(mainSurface.surfaces, mainSurface.id)
-    : [mainSurface.surface ?? fallbackMainSurface]
+    : [mainSurface.surface]
   const selectedSurfaceItems =
     selectedSurfaceId && controlsEnabled
       ? allSurfaceItems.filter(surface => surface.id === selectedSurfaceId || surface.sessionId === selectedSurfaceId)
@@ -122,15 +105,16 @@ export const buildDisplayViewerSurfaces = ({
       controls: true,
       surfaceId: surface.id
     }),
-    src:
-      surface.sessionId === mainSurface.id
-        ? mainViewerUrl
-        : getProtectedDisplaySidecarSurfaceUrl({
-            surface,
-            player: session.player,
-            baseUrl,
-            soundEnabled,
-            settings
-          })
+    src: getProtectedDisplaySidecarSurfaceUrl({
+      // The main session's own viewer path and kind, which its surface entry may not repeat.
+      surface:
+        surface.sessionId === mainSurface.id
+          ? { kind: mainSurface.surfaceKind, viewerPath: mainSurface.viewerPath }
+          : surface,
+      player: session.player,
+      baseUrl,
+      soundEnabled,
+      settings
+    })
   }))
 }

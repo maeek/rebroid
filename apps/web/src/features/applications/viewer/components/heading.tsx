@@ -2,9 +2,9 @@
 
 import { useContext, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StateTransition } from '@/components/ui/state-transition'
-import { StatusBadge } from '@/components/ui/status-badge'
 import { MobileDeviceActionSlot } from '@/features/applications/detail/mobile-device-action-slot'
 import { cn } from '@/lib/utils'
 import { getAppStatusLabel, getAppStatusTone } from '@/shared/model/applications/app-status-label'
@@ -65,11 +65,11 @@ export const AppViewerHeading = ({
           </h1>
           {loading && showStatusBadge ? <Skeleton className='h-5.5 w-16 max-sm:h-4 max-sm:w-14' /> : null}
           {externalDevice && !loading && (
-            <StatusBadge tone={externalDevice.ready ? 'success' : 'neutral'}>{externalDevice.status}</StatusBadge>
+            <Badge variant={externalDevice.ready ? 'success' : 'neutral'}>{externalDevice.status}</Badge>
           )}
           {showStatusBadge && app && !loading ? (
-            <StatusBadge
-              tone={getAppStatusTone(app.status, statusLabel)}
+            <Badge
+              variant={getAppStatusTone(app.status, statusLabel)}
               className={cn(
                 'max-w-full whitespace-normal max-sm:px-2 max-sm:py-0 max-sm:text-2xs/3.5',
                 app.status === 'error' && 'border-danger/40 bg-danger/22 text-foreground shadow-none hover:bg-danger/22'
@@ -81,7 +81,7 @@ export const AppViewerHeading = ({
               >
                 {statusLabel}
               </StateTransition>
-            </StatusBadge>
+            </Badge>
           ) : null}
         </div>
       </div>

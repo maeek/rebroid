@@ -19,6 +19,10 @@ export interface RuntimeFileUploadItem {
   status: RuntimeFileUploadStatus
 }
 
+/** Waiting for a slot or sending, so it can still be canceled. */
+export const isUploadActive = (item: Pick<RuntimeFileUploadItem, 'status'>) =>
+  item.status === 'queued' || item.status === 'uploading'
+
 const maximumConcurrentUploads = 2
 
 export const useRuntimeFileUploads = (appId: string, scope: string) => {
@@ -124,10 +128,7 @@ export const useRuntimeFileUploads = (appId: string, scope: string) => {
     [updateItem]
   )
 
-  const activeCount = useMemo(
-    () => items.filter(item => item.status === 'queued' || item.status === 'uploading').length,
-    [items]
-  )
+  const activeCount = useMemo(() => items.filter(isUploadActive).length, [items])
 
   return { activeCount, addFiles, cancel, dismiss, items, retry }
 }

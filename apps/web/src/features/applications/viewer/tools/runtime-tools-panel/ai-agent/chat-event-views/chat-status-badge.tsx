@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/badge'
-import { cn } from '@/lib/utils'
+import { StatusDot } from '@/components/ui/status-dot'
 import type { ChatTurnStatus } from '../ai-agent-chat-utils'
 
 const runStatusBadgeVariant = (status: ChatTurnStatus) => {
@@ -21,11 +21,10 @@ export const ChatStatusBadge = ({
     variant={blocked ? 'warning' : runStatusBadgeVariant(status)}
     className='gap-1.5 border-0 px-2 py-0.5 font-medium capitalize shadow-none'
   >
-    <span
-      className={cn(
-        'size-1.5 rounded-full bg-current opacity-70',
-        !blocked && (status === 'running' || status === 'starting') ? 'motion-safe:animate-pulse' : ''
-      )}
+    <StatusDot
+      size='sm'
+      pulse={!blocked && (status === 'running' || status === 'starting')}
+      className='bg-current opacity-70'
     />
     <span aria-live='polite'>{children}</span>
   </Badge>

@@ -2,7 +2,6 @@ import { unstable_rethrow } from 'next/navigation'
 import {
   checkDisplaySidecarTarget,
   describeViewerIssue,
-  getViewerError,
   isLikelyRedroidImage,
   viewerSettingsFromSearchParams,
   type ViewerSearchParams
@@ -40,7 +39,6 @@ type ViewerReadyState = {
   selectedSurfaceId?: string
   session: ScrcpySession
   viewerSettings: ReturnType<typeof viewerSettingsFromSearchParams>
-  warningBanner: string | null
 }
 
 type DisplayViewerPageState = ViewerSplashState | ViewerStartupState | ViewerReadyState
@@ -197,16 +195,12 @@ export const resolveDisplayViewerPageState = async ({
     })
   }
 
-  const viewerError = getViewerError(session)
-  const viewerIssue = !session.viewerTargetConnected
-    ? describeViewerIssue({
-        viewerError,
-        message: session.viewerMessage,
-        startupDeadline
-      })
-    : null
+  // A display session exists only for a connected target, so these issues apply before one is created.
+  const viewerIssue = session.viewerTargetConnected
+    ? null
+    : describeViewerIssue({ viewerError: session.viewerError, startupDeadline })
 
-  if (!session.viewerTargetConnected && viewerIssue?.kind === 'pending') {
+  if (viewerIssue?.kind === 'pending') {
     return {
       kind: 'startup',
       title: viewerIssue.title,
@@ -216,7 +210,7 @@ export const resolveDisplayViewerPageState = async ({
     }
   }
 
-  if (!session.viewerTargetConnected && viewerIssue?.kind === 'fatal') {
+  if (viewerIssue?.kind === 'fatal') {
     return viewerUnavailable({
       title: viewerIssue.title,
       description: viewerIssue.description,
@@ -256,8 +250,6 @@ export const resolveDisplayViewerPageState = async ({
     controlsEnabled,
     selectedSurfaceId,
     session,
-    viewerSettings,
-    warningBanner:
-      viewerIssue?.kind === 'warning' ? viewerIssue.banner : 'Viewer connection could not be confirmed yet.'
+    viewerSettings
   }
 }

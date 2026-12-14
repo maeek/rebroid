@@ -9,7 +9,6 @@ import {
   IconFolder,
   IconFolderOpen,
   IconPencil,
-  IconRefresh,
   IconTrash
 } from '@tabler/icons-react'
 import { functionalUpdate } from '@tanstack/react-table'
@@ -19,8 +18,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MutationButton } from '@/components/ui/mutation-button'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useRefreshConfirmation, type RefreshResult } from '@/hooks/use-refresh-confirmation'
 import { formatDateLocale } from '@/lib/format'
+import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DataGrid, type DataGridRowFocus } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
@@ -30,6 +29,7 @@ import {
   type RuntimeFileSort,
   type RuntimeFileSortDirection
 } from './downloads-tools-section-model'
+import type { RefreshResult } from '@/hooks/use-refresh-confirmation'
 import type { ApplicationRuntimeFile } from '@/shared/contracts/application'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -104,7 +104,6 @@ export const RuntimeFileList = ({
   const selectedEntries = bulkSelection ? files.filter(entry => bulkSelection.selectedIds.has(entry.path)) : []
   const focusRequest = focus?.request
   const onFocusRestored = focus?.onRestored
-  const refreshConfirmation = useRefreshConfirmation(Boolean(refreshing), refreshResult)
   const listRef = useRef<HTMLDivElement>(null)
   const [listWidth, setListWidth] = useState(0)
   const compact = listWidth > 0 && listWidth < 560
@@ -282,23 +281,15 @@ export const RuntimeFileList = ({
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : null}
-            <MutationButton
-              type='button'
-              size='sm'
+            <PlatformPageRefreshButton
+              showLabel
               variant='ghost'
               disabled={loading}
-              pending={refreshing}
+              isRefreshing={refreshing}
               pendingLabel='Refreshing…'
-              success={refreshResult ? refreshConfirmation.confirmed : undefined}
-              successLabel='Updated'
-              onClick={() => {
-                refreshConfirmation.begin()
-                onRefresh()
-              }}
-            >
-              <IconRefresh className='size-4' />
-              Refresh
-            </MutationButton>
+              refreshResult={refreshResult}
+              onRefresh={onRefresh}
+            />
           </>
         }
       >

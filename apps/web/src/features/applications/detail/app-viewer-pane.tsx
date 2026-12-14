@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/core/android/redroid-runtime'
 import { IconShieldLock } from '@tabler/icons-react'
 import { Visible } from '@/components/ui/visible'
 import { useRuntimePowerActionContext } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime-power-action-context'
@@ -9,12 +8,12 @@ import { DisplayViewerEmbed } from '@/features/applications/viewer/display/displ
 import { AppViewer } from '@/features/applications/viewer/player/android-viewer'
 import { cn } from '@/lib/utils'
 import { hasPermission } from '@/shared/permissions/permissions'
+import { ownedViewerCapabilities } from '@/shared/permissions/viewer-capabilities'
 import { StateView } from '@/shared/ui/state-view'
 import { AppViewerStreamingSettings } from './app-viewer-streaming-settings'
 import { useApplicationViewerApp } from './application-viewer-context'
 import { createViewerStreamMetrics } from './viewer-stream-metrics'
 import type { ObservedStreamIssue } from './viewer-stream-issue'
-import type { ViewerOrientation } from '@/features/applications/viewer/player/android-viewer'
 
 export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'top' }) => {
   const {
@@ -31,8 +30,6 @@ export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'to
     viewerSettings
   } = useApplicationViewerApp()
   const [streamMetrics] = useState(createViewerStreamMetrics)
-  const display = getRedroidDisplayDimensionsFromArgs(app.containerArgs)
-  const orientation: ViewerOrientation = display.width >= display.height ? 'landscape' : 'portrait'
   const [streamIssue, setStreamIssue] = useState<ObservedStreamIssue & { appId: string; runtimeId: string | null }>()
   const currentIssue =
     streamIssue?.appId === app.id && streamIssue.runtimeId === app.containerId ? streamIssue : undefined
@@ -61,7 +58,7 @@ export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'to
                 streamMetrics={streamMetrics}
               />
             }
-            canClipboard={!isForeignOwnedApp && hasPermission(permissions, 'applications:sync-clipboard')}
+            canClipboard={ownedViewerCapabilities(permissions, isForeignOwnedApp).clipboard}
             canControlViewer={canControlViewer}
             canCaptureScreenshot={canCaptureScreenshot}
             onViewerSettingsChange={setViewerSettings}
@@ -77,10 +74,7 @@ export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'to
         <Visible when={!useDisplayWorkspace}>
           <AppViewer
             app={app}
-            fullscreen={false}
-            orientation={orientation}
             chrome={<AppViewerStreamingSettings streamMetrics={streamMetrics} />}
-            viewerSettings={viewerSettings}
             unavailableContent={
               canAttach ? undefined : (
                 <StateView

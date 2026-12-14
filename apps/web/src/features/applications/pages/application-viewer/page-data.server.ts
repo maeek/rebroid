@@ -2,10 +2,11 @@ import { unstable_rethrow } from 'next/navigation'
 import 'server-only'
 import { formatRuntimeCommand } from '@/features/applications/domain/format-runtime-arguments'
 import { getPlatformContainerAction } from '@/server/orchestrator/platform/container-actions'
+import { runtimeIdPattern } from '@/shared/model/input-limits'
 import type { InspectedContainerCommand } from '@/features/applications/manage/app-manage-technical-details'
 
 export const loadInspectedContainerCommand = async (containerId: string): Promise<InspectedContainerCommand | null> => {
-  if (!/^[a-f0-9]{64}$/.test(containerId)) return null
+  if (!runtimeIdPattern.test(containerId)) return null
   try {
     const { inspect } = await getPlatformContainerAction(containerId)
     const { Id, Path, Args } = inspect

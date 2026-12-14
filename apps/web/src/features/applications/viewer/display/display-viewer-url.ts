@@ -1,23 +1,8 @@
 import { defaultViewerSettings, type ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
 import type { ScrcpySession, ViewerStreamRequest } from '@/shared/contracts/application'
 
-export type DisplaySurfaceRef = {
-  id: string
-  sessionId: string
-  kind: 'main' | 'virtual'
-  name: string
-  viewerPath: string
-  newDisplay?: {
-    width: number
-    height: number
-    dpi: number
-  }
-}
-
-export type DisplaySessionWithSurfaces = NonNullable<ScrcpySession['displaySession']> & {
-  surface?: DisplaySurfaceRef
-  surfaces?: DisplaySurfaceRef[]
-}
+type DisplaySession = NonNullable<ScrcpySession['displaySession']>
+export type DisplaySurfaceRef = DisplaySession['surface']
 
 const trimTrailingSlash = (value: string) => value.replace(/\/$/, '')
 
@@ -72,33 +57,6 @@ export const getProtectedViewerShellUrl = (
   return `/viewer/devices/${applicationId}${query.size > 0 ? `?${query.toString()}` : ''}`
 }
 
-export const getProtectedDisplaySidecarUrl = ({
-  session,
-  baseUrl,
-  soundEnabled,
-  settings
-}: {
-  session: ScrcpySession
-  baseUrl: string
-  soundEnabled?: boolean
-  settings?: Pick<
-    ViewerSettings,
-    'bitrateMbps' | 'fitToFrame' | 'iFrameInterval' | 'maxFps' | 'maxSize' | 'player' | 'transport'
-  >
-}) => {
-  if (!session.displaySession?.viewerPath) {
-    throw new Error('The live viewer is not ready yet.')
-  }
-
-  return getProtectedDisplaySidecarSurfaceUrl({
-    surface: session.displaySession,
-    player: session.player,
-    baseUrl,
-    soundEnabled,
-    settings
-  })
-}
-
 export const getProtectedDisplaySidecarSurfaceUrl = ({
   surface,
   player,
@@ -107,7 +65,7 @@ export const getProtectedDisplaySidecarSurfaceUrl = ({
   settings,
   pointer
 }: {
-  surface: Pick<DisplaySessionWithSurfaces, 'viewerPath' | 'surfaceKind'> | DisplaySurfaceRef
+  surface: Pick<DisplaySurfaceRef, 'kind' | 'viewerPath'>
   player: string
   baseUrl: string
   soundEnabled?: boolean
@@ -119,7 +77,7 @@ export const getProtectedDisplaySidecarSurfaceUrl = ({
   pointer?: 'mouse'
 }) => {
   const viewerUrl = new URL(surface.viewerPath, `${trimTrailingSlash(baseUrl)}/`)
-  viewerUrl.searchParams.set('surfaceKind', ('kind' in surface ? surface.kind : surface.surfaceKind) ?? 'main')
+  viewerUrl.searchParams.set('surfaceKind', surface.kind)
   viewerUrl.searchParams.set('player', settings?.player ?? player)
   viewerUrl.searchParams.set('transport', settings?.transport ?? 'webrtc')
   const stream = viewerStreamRequest(settings, soundEnabled)

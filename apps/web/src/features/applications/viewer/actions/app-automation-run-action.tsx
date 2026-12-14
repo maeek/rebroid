@@ -27,7 +27,7 @@ import { failureToastFields, getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
-import { hasPermission } from '@/shared/permissions/permissions'
+import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
 import { staleRunInputsMessage, useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
@@ -80,9 +80,7 @@ export const AppAutomationRunAction = ({
     return null
   }
 
-  const canDeleteProfiles = hasPermission(permissions, 'applications:delete')
-  const canStart = hasPermission(permissions, 'applications:start')
-  const canPinProfile = hasPermission(permissions, 'applications:switch-profile')
+  const { canDeleteProfiles, canStart, canSwitchProfile: canPinProfile } = resolveRunLaunchAccess(permissions)
 
   const deleteProfile = async (deletedProfileName: string) => {
     await removeProfile(deletedProfileName)

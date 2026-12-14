@@ -1,6 +1,7 @@
 'use client'
 
 import { IconPlayerPlayFilled, IconPlayerStopFilled, IconReplace, IconRestore } from '@tabler/icons-react'
+import { isAppStartable } from '@/shared/model/applications/app-gallery-status'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { RuntimeMenuAction } from '@/features/applications/viewer/actions/app-viewer-power-action/types'
 
@@ -60,8 +61,7 @@ export const createRuntimeMenuActions = ({
     })
   }
   if (canStart && canStop) {
-    const canRecreate =
-      stopped && app?.lifecycleStage !== 'stopping' && (app?.status === 'stopped' || app?.status === 'error')
+    const canRecreate = stopped && app?.lifecycleStage !== 'stopping' && isAppStartable(app?.status)
     actions.push(
       {
         key: 'restart',

@@ -28,8 +28,8 @@ import { DisplayViewerProvider } from '../../viewer/display/display-viewer-shell
 import { DisplayViewerShellContent } from '../../viewer/display/display-viewer-shell/display-viewer-shell'
 import { DisplayViewerVisibility } from '../../viewer/display/display-viewer-visibility'
 import {
-  getViewerFrameClassName,
   getViewerFrameStyle,
+  viewerFrameClassName,
   viewerFrameLayoutForSize
 } from '../../viewer/player/android-viewer-layout'
 import { ViewerPlaceholderScreen } from '../../viewer/player/viewer-placeholder-screen'
@@ -179,7 +179,7 @@ function ExternalViewerPlaceholder({
   return (
     <div
       data-viewer-frame
-      className={getViewerFrameClassName()}
+      className={viewerFrameClassName}
       style={getViewerFrameStyle(viewerFrameLayoutForSize(size.width, size.height))}
     >
       <div className='relative min-h-0 flex-1 overflow-hidden rounded-overlay bg-black'>

@@ -11,6 +11,7 @@ import { createRuntimeMenuActions } from '@/features/applications/viewer/actions
 import { getPowerActionViewState } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime/runtime-view-state'
 import { useApplicationActionRunner } from '@/hooks/use-application-action-runner'
 import { hasPermission } from '@/shared/permissions/permissions'
+import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { RuntimeMenuAction } from '@/features/applications/viewer/actions/app-viewer-power-action/types'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
@@ -55,10 +56,10 @@ const RuntimePowerActionContext = createContext<RuntimePowerActionContextValue |
 export const RuntimePowerActionProvider = ({ children }: { children: ReactNode }) => {
   const { app, setApp, permissions, canAttach } = useApplicationViewerContext()
   const removeProfile = useRemoveApplicationProfile()
-  const canStart = canAttach && hasPermission(permissions, 'applications:start')
+  const launch = resolveRunLaunchAccess(permissions)
+  const canStart = canAttach && launch.canStart
   const canStop = canAttach && hasPermission(permissions, 'applications:stop')
-  const canSwitchProfile = hasPermission(permissions, 'applications:switch-profile')
-  const canDeleteProfiles = hasPermission(permissions, 'applications:delete')
+  const { canSwitchProfile, canDeleteProfiles } = launch
   const { isRunningAction, runAction } = useApplicationActionRunner()
   const [startDialogOpen, setStartDialogOpen] = useState(false)
   const [stopDialogOpen, setStopDialogOpen] = useState(false)

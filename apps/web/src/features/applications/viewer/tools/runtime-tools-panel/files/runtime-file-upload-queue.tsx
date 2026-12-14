@@ -8,7 +8,7 @@ import { Section } from '@/components/ui/section'
 import { StateTransition } from '@/components/ui/state-transition'
 import { useValueChange } from '@/hooks/use-value-change'
 import { cn } from '@/lib/utils'
-import type { RuntimeFileUploadItem } from './use-runtime-file-uploads'
+import { isUploadActive, type RuntimeFileUploadItem } from './use-runtime-file-uploads'
 
 const uploadStatusLabel = (item: RuntimeFileUploadItem) => {
   if (item.status === 'uploading') return item.progress >= 100 ? 'Processing…' : `${item.progress}%`
@@ -85,7 +85,7 @@ export const RuntimeFileUploadQueue = ({
                   </StateTransition>
                 </span>
               </span>
-              {item.status === 'queued' || item.status === 'uploading' ? (
+              {isUploadActive(item) ? (
                 <Button
                   type='button'
                   size='icon-sm'

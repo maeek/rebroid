@@ -2,6 +2,7 @@
 
 import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { redroidViewerRefreshIntervalMs } from '@/features/applications/viewer/display/display-viewer-startup'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { recordViewerActivityAction } from '@/server/orchestrator/applications/actions/runtime/viewer-actions'
 
@@ -39,21 +40,20 @@ const ViewerActivityTimer = ({ applicationId, runtimeKey }: { applicationId: str
 }
 
 /** Refreshes the page until the startup deadline; a new deadline restarts the timer. */
-export const ViewerStartupRefresh = ({ deadlineAt, intervalMs }: { deadlineAt: string; intervalMs: number }) => (
+export const ViewerStartupRefresh = ({ deadlineAt }: { deadlineAt: string }) => (
   <ViewerStartupRefreshTimer
     key={deadlineAt}
     deadlineMs={Date.parse(deadlineAt)}
-    intervalMs={intervalMs}
   />
 )
 
-const ViewerStartupRefreshTimer = ({ deadlineMs, intervalMs }: { deadlineMs: number; intervalMs: number }) => {
+const ViewerStartupRefreshTimer = ({ deadlineMs }: { deadlineMs: number }) => {
   const router = useRouter()
   const [refreshing, startRefresh] = useTransition()
 
   useVisibilityAwareInterval({
     enabled: !Number.isNaN(deadlineMs),
-    intervalMs,
+    intervalMs: redroidViewerRefreshIntervalMs,
     // A task that throws stops the timer once the deadline passes.
     stopOnError: true,
     task: () => {

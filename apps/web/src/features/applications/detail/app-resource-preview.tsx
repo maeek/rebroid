@@ -82,16 +82,11 @@ const dockedPreviewDisplay: DisplayViewerProviderValue = {
       requestAt: 0,
       value: {
         applicationId: previewApp.id,
-        transport: 'websocket',
-        udid: 'preview:5555',
-        proxyRemote: '',
         player: 'webcodecs',
         viewerServiceConfigured: true,
         viewerTargetConnected: true,
         viewerMessage: null,
         viewerError: null,
-        adbHost: 'preview',
-        adbPort: 5555,
         displaySession: null
       }
     }

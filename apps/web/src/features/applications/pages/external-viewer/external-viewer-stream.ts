@@ -83,7 +83,7 @@ export const externalViewerSurface = ({
     displaySize: session.displaySize ?? size,
     popoutUrl: externalDeviceViewerHref(deviceId, attachmentId),
     src: getProtectedDisplaySidecarSurfaceUrl({
-      surface: { viewerPath: session.viewerPath, surfaceKind: 'main' },
+      surface: { viewerPath: session.viewerPath, kind: 'main' },
       baseUrl: window.location.origin,
       player: settings.player,
       settings: { ...settings, transport: webrtcEnabled ? settings.transport : 'websocket' },

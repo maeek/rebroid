@@ -1,12 +1,9 @@
 import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/core/android/redroid-runtime'
-import { IconLoader2 } from '@tabler/icons-react'
-import { Visible } from '@/components/ui/visible'
 import { resolveDisplayViewerPageState } from '@/features/applications/viewer/display/display-viewer-page-state'
 import { getBaseUrl, type ViewerSearchParams } from '@/features/applications/viewer/display/display-viewer-page-utils'
 import { DisplayViewerProvider } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-context'
 import { DisplayViewerShell } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-shell'
 import { ViewerSplash } from '@/features/applications/viewer/display/display-viewer-splash'
-import { redroidViewerRefreshIntervalMs } from '@/features/applications/viewer/display/display-viewer-startup'
 import { buildDisplayViewerSurfaces } from '@/features/applications/viewer/display/display-viewer-surfaces'
 import { getStoredAppIcon } from '@/server/app-icons/store'
 import { DocumentIdentity } from '@/shared/ui/document-identity'
@@ -25,12 +22,15 @@ export async function DisplayViewerPage({
 
   if (state.kind === 'startup') {
     return (
-      <ViewerStartupSplash
-        title={state.title}
-        description={state.description}
-        detail={state.detail}
-        deadlineAt={state.deadlineAt}
-      />
+      <>
+        <ViewerStartupRefresh deadlineAt={state.deadlineAt} />
+        <ViewerSplash
+          title={state.title}
+          description={state.description}
+          detail={state.detail}
+          loading
+        />
+      </>
     )
   }
 
@@ -73,11 +73,6 @@ export async function DisplayViewerPage({
         applicationId={session.applicationId}
         runtimeKey={session.activityRuntimeKey}
       />
-      <Visible when={!session.viewerTargetConnected}>
-        <div className='absolute left-3 right-3 top-3 z-10 rounded-control border border-danger/(--feedback-border-opacity) bg-danger/20 px-3 py-2 text-xs text-foreground backdrop-blur-md'>
-          {state.warningBanner}
-        </div>
-      </Visible>
       <DisplayViewerProvider
         value={{
           applicationId: session.applicationId,
@@ -91,34 +86,6 @@ export async function DisplayViewerPage({
       >
         <DisplayViewerShell />
       </DisplayViewerProvider>
-      <div className='pointer-events-none absolute inset-0 hidden items-center justify-center bg-background/80 text-foreground-muted'>
-        <IconLoader2 className='size-8 animate-spin' />
-      </div>
     </main>
   )
 }
-
-const ViewerStartupSplash = ({
-  title,
-  description,
-  detail,
-  deadlineAt
-}: {
-  title: string
-  description: string
-  detail: string
-  deadlineAt: string
-}) => (
-  <>
-    <ViewerStartupRefresh
-      deadlineAt={deadlineAt}
-      intervalMs={redroidViewerRefreshIntervalMs}
-    />
-    <ViewerSplash
-      title={title}
-      description={description}
-      detail={detail}
-      loading
-    />
-  </>
-)

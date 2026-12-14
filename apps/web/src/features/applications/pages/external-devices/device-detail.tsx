@@ -15,7 +15,14 @@ import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { getWebSettings } from '@/server/web-settings/store'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
+import { runSelectorPattern } from '@/shared/model/input-limits'
 import { hasPermission } from '@/shared/permissions/permissions'
+import {
+  canInspectWorkflowRuns,
+  canRunAiAgent,
+  canSaveAgentWorkflow,
+  canViewFullWorkflowTrace
+} from '@/shared/permissions/workflows'
 import { AvailabilityNotice } from './availability-notice'
 import { DeviceDetails, DeviceDetailShell, DeviceSectionLoading } from './device-detail-layout'
 import {
@@ -63,9 +70,8 @@ export async function ExternalDeviceDetail({
   if (canUse && hasPermission(user.permissions, 'applications:view-logs')) views.push('diagnostics')
   if (workflowsEnabled) views.push('workflows')
   if (
-    canRun &&
-    enabled('feature.ai') &&
-    hasPermission(user.permissions, 'automations:run-ai') &&
+    canUse &&
+    canRunAiAgent(user.permissions, enabled) &&
     hasPermission(user.permissions, 'applications:capture-screenshot')
   )
     views.push('ai-agent')
@@ -78,7 +84,7 @@ export async function ExternalDeviceDetail({
   const launchWorkflow =
     views.includes('workflows') &&
     typeof search.launchWorkflow === 'string' &&
-    /^[a-zA-Z0-9_-]{1,128}$/.test(search.launchWorkflow)
+    runSelectorPattern.test(search.launchWorkflow)
       ? search.launchWorkflow
       : undefined
   const launchQuery = launchWorkflow ? '&' + new URLSearchParams({ launchWorkflow }).toString() : ''
@@ -164,11 +170,10 @@ export async function ExternalDeviceDetail({
           {workflowRun}
           <AppWorkflowsSection
             appId={id}
-            canViewFullTrace={hasPermission(user.permissions, 'automations:manage')}
+            canViewFullTrace={canViewFullWorkflowTrace(user.permissions)}
             launch={null}
             stepTarget={
-              hasPermission(user.permissions, 'automations:manage') &&
-              hasPermission(user.permissions, 'automations:run')
+              canInspectWorkflowRuns(user.permissions)
                 ? { external: true, attachmentId: attachment ?? undefined, ready: Boolean(attachment) }
                 : undefined
             }
@@ -182,7 +187,7 @@ export async function ExternalDeviceDetail({
           key={attachment}
           device={device}
           attachmentId={attachment}
-          canSaveWorkflow={workflowsEnabled && hasPermission(user.permissions, 'automations:manage')}
+          canSaveWorkflow={canRun && canSaveAgentWorkflow(user.permissions, enabled)}
           contextualSuggestionsEnabled={(await getWebSettings()).aiContextualSuggestionsEnabled}
         />
       ) : (

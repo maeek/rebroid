@@ -1,5 +1,6 @@
 'use client'
 
+import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { RuntimeActionPhase } from '@/features/applications/viewer/actions/app-viewer-power-action/types'
 
@@ -28,7 +29,7 @@ export const getPowerActionViewState = ({
   isRunningAction: boolean
 }) => {
   const isStopping = app?.lifecycleStage === 'stopping'
-  const isBusy = isStopping || app?.status === 'provisioning' || app?.status === 'removing'
+  const isBusy = Boolean(app && isAppInProgress(app.status, app.lifecycleStage))
   const dialogDisabled = !app || isBusy || isRunningAction
   let labelKey: PrimaryLabelKey = app?.running ? 'running' : 'idle'
   if (isStopping) labelKey = 'stopping'

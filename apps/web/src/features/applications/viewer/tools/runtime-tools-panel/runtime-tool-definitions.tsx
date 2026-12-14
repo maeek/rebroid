@@ -3,6 +3,7 @@ import { IconFolder, IconSchema } from '@tabler/icons-react'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import { resolveRuntimeFileAccess } from '@/shared/permissions/runtime-files'
+import { canRunAiAgent } from '@/shared/permissions/workflows'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 
 export type RuntimeToolId = 'files' | 'ai-agent' | 'workflows'
@@ -24,11 +25,7 @@ export const getRuntimeTools = ({
   isFeatureEnabled: (key: FeatureFlagKey) => boolean
 }): RuntimeToolDefinition[] => {
   const tools: RuntimeToolDefinition[] = []
-  if (
-    isFeatureEnabled('feature.ai') &&
-    hasPermission(permissions, 'automations:run') &&
-    hasPermission(permissions, 'automations:run-ai')
-  ) {
+  if (canRunAiAgent(permissions, isFeatureEnabled)) {
     tools.push({ id: 'ai-agent', title: 'AI agent', description: 'Run AI-assisted tasks', Icon: GradientSparklesIcon })
   }
   if (isFeatureEnabled('feature.workflows') && hasPermission(permissions, 'automations:run')) {

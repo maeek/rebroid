@@ -23,6 +23,7 @@ import { rememberRecentAppAction } from '@/server/recent-apps/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { hasPermission } from '@/shared/permissions/permissions'
+import { ownedViewerCapabilities } from '@/shared/permissions/viewer-capabilities'
 import type { ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
 import type { ApplicationDetailRefresh } from '@/shared/contracts/application'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -111,8 +112,7 @@ export const ApplicationViewerProvider = ({
   const refreshIntervalMs = getAppRefreshIntervalMs(currentApp)
   const isForeignOwnedApp = Boolean(isAdmin && currentApp && currentApp.ownerUserId !== currentOwnerUserId)
   const canStartCurrentApp = !isForeignOwnedApp && hasPermission(permissions, 'applications:start')
-  const canCaptureScreenshot = !isForeignOwnedApp && hasPermission(permissions, 'applications:capture-screenshot')
-  const canControlViewer = !isForeignOwnedApp && hasPermission(permissions, 'applications:control-viewer')
+  const viewerCapabilities = ownedViewerCapabilities(permissions, isForeignOwnedApp)
 
   useValueChange([app], () => {
     setCurrentApp(current => {
@@ -201,8 +201,8 @@ export const ApplicationViewerProvider = ({
         viewerStartup,
         recordStartupFirstFrame,
         canAttach: !isForeignOwnedApp,
-        canCaptureScreenshot,
-        canControlViewer,
+        canCaptureScreenshot: viewerCapabilities.screenshot,
+        canControlViewer: viewerCapabilities.control,
         canStartCurrentApp,
         canViewInfrastructure: isAdmin,
         canViewAuditActivity: isAdmin,

@@ -15,16 +15,6 @@ import type {
 
 type DisplayViewerShellState = ReturnType<typeof useDisplayViewerShellState>
 
-type DisplayViewerContextValue = {
-  applicationId: string
-  canCaptureScreenshot: boolean
-  canClipboard?: boolean
-  dockedSession?: Pick<DockedViewer, 'name' | 'runtime' | 'session'>
-  canControl: boolean
-  controlsEnabled: boolean
-  compact: boolean
-} & DisplayViewerShellState
-
 export type DisplayViewerProviderValue = {
   applicationId: string
   canCaptureScreenshot: boolean
@@ -41,6 +31,11 @@ export type DisplayViewerProviderValue = {
   surfaces: DisplayViewerSurface[]
   surfaceRefreshVersion?: number
 }
+
+type DisplayViewerContextValue = Pick<
+  DisplayViewerProviderValue,
+  'applicationId' | 'canCaptureScreenshot' | 'canClipboard' | 'dockedSession' | 'canControl' | 'controlsEnabled'
+> & { compact: boolean } & DisplayViewerShellState
 
 const DisplayViewerContext = createContext<DisplayViewerContextValue | null>(null)
 
@@ -100,7 +95,6 @@ export const useDisplayViewerSurface = (surface: DisplayViewerSurface) => {
   const {
     activeSurface,
     applicationId,
-    canCaptureScreenshot,
     canClipboard,
     dockedSession,
     canControl,
@@ -108,7 +102,6 @@ export const useDisplayViewerSurface = (surface: DisplayViewerSurface) => {
     compact,
     compactSwitcher,
     multipleDisplays,
-    fullscreen,
     fullscreenElement,
     fullscreenSurfaceId,
     keyboardCaptureEnabled,
@@ -120,7 +113,6 @@ export const useDisplayViewerSurface = (surface: DisplayViewerSurface) => {
     streamStatuses,
     surfaceViewportElementsRef,
     toggleFullscreen,
-    toggleKeyboardCapture,
     viewerActions,
     viewerRetry,
     workspaceSize,
@@ -137,7 +129,6 @@ export const useDisplayViewerSurface = (surface: DisplayViewerSurface) => {
 
   return {
     applicationId,
-    canCaptureScreenshot,
     canClipboard,
     dockedSession,
     canControl,
@@ -145,11 +136,9 @@ export const useDisplayViewerSurface = (surface: DisplayViewerSurface) => {
     compact,
     compactSwitcher,
     multipleDisplays,
-    fullscreen,
     fullscreenElement,
     fullscreenSurface,
     isActive: surface.id === activeSurface?.id,
-    isCapturing: viewerActions.isCapturing,
     isClosing: viewerActions.closingSurfaceId === surface.id,
     keyboardCaptureEnabled,
     displaySize,
@@ -161,7 +150,6 @@ export const useDisplayViewerSurface = (surface: DisplayViewerSurface) => {
     viewportSize,
     displayHeaderSpace: multipleDisplays ? workspaceSize.headerSpace : 0,
     workspaceHeight: workspaceSize.height,
-    onCaptureScreenshot: viewerActions.captureScreenshot,
     onClose: () => viewerActions.closeDisplay(surface),
     onOpenPopout: () => openViewerPopout(applicationId, surface),
     onSelect: () => setActiveSurfaceId(surface.id),
@@ -172,7 +160,6 @@ export const useDisplayViewerSurface = (surface: DisplayViewerSurface) => {
       surfaceElementsRef.current[surface.id] = element
     },
     onToggleFullscreen: toggleSurfaceFullscreen,
-    onToggleKeyboardCapture: toggleKeyboardCapture,
     onViewportElement: (element: HTMLDivElement | null) => {
       surfaceViewportElementsRef.current[surface.id] = element
     }

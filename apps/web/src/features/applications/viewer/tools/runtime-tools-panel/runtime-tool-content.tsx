@@ -2,10 +2,11 @@ import dynamic from 'next/dynamic'
 import { draftWorkflowFromAdHocRunAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { suggestAdHocAiPromptsAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
-import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
+import { canInspectWorkflowRuns, canSaveAgentWorkflow, canViewFullWorkflowTrace } from '@/shared/permissions/workflows'
 import { DownloadsToolsSection } from './files/downloads-tools-section'
 import { runtimeInlineSectionClassName, type RuntimeToolId } from './runtime-tool-definitions'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
+import type { PermissionMap } from '@/shared/permissions/permissions'
 
 const AiAgentToolsSection = dynamic(() =>
   import('./ai-agent/ai-agent-tools-section').then(module => module.AiAgentToolsSection)
@@ -42,7 +43,7 @@ export const RuntimeToolContent = ({
       <AiAgentToolsSection
         key={app.id}
         app={app}
-        canSaveWorkflow={isFeatureEnabled('feature.workflows') && hasPermission(permissions, 'automations:manage')}
+        canSaveWorkflow={canSaveAgentWorkflow(permissions, isFeatureEnabled)}
         className={runtimeInlineSectionClassName}
         contextualSuggestionsEnabled={initialAiContextualSuggestionsEnabled}
         draftWorkflowFromRun={draftWorkflowFromAdHocRunAction}
@@ -57,11 +58,9 @@ export const RuntimeToolContent = ({
       <AppWorkflowsSection
         key={app.id}
         appId={app.id}
-        canViewFullTrace={hasPermission(permissions, 'automations:manage')}
+        canViewFullTrace={canViewFullWorkflowTrace(permissions)}
         stepTarget={
-          hasPermission(permissions, 'automations:manage') && hasPermission(permissions, 'automations:run')
-            ? { external: false, ready: app.status === 'running' }
-            : undefined
+          canInspectWorkflowRuns(permissions) ? { external: false, ready: app.status === 'running' } : undefined
         }
       />
     )

@@ -23,7 +23,7 @@ export interface ChatTurn {
 }
 
 export const runStatusToTurnStatus = (status: AutomationRun['status']): ChatTurnStatus => {
-  if (status === 'queued' || status === 'running') return 'running'
+  if (isActiveRunStatus(status)) return 'running'
   return status
 }
 

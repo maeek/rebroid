@@ -8,9 +8,11 @@ import {
   type AppResourceView
 } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
-import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
+import { resolveAppDiagnosticsAccess } from '@/shared/permissions/applications'
+import { canConfigureEgress } from '@/shared/permissions/network'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { MobileDeviceViewerButton } from './mobile-device-action-slot'
+import type { PermissionMap } from '@/shared/permissions/permissions'
 
 const appTabs = [
   'overview',
@@ -40,18 +42,14 @@ export const AppResourceNavigation = ({
 }) => {
   const viewerButton = useContext(MobileDeviceViewerButton)
   const { isFeatureEnabled } = useFeatureFlags()
-  const canDiagnose =
-    hasPermission(permissions, 'applications:view-backend-details') ||
-    (!isForeignOwnedApp && hasPermission(permissions, 'applications:view-logs'))
+  const { canDiagnose } = resolveAppDiagnosticsAccess(permissions, isForeignOwnedApp)
   const visibleViews = new Set<AppResourceView>(['overview', 'configuration'])
   if (!isForeignOwnedApp) {
     for (const tool of getRuntimeTools({ permissions, isFeatureEnabled })) visibleViews.add(tool.id)
   }
   if (canViewAuditActivity) visibleViews.add('activity')
   if (canDiagnose) visibleViews.add('diagnostics')
-  if (isFeatureEnabled('feature.firewall') && hasPermission(permissions, 'applications:configure-egress')) {
-    visibleViews.add('network')
-  }
+  if (canConfigureEgress(permissions, isFeatureEnabled)) visibleViews.add('network')
 
   return (
     <ResourceNavigation

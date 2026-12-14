@@ -5,7 +5,6 @@ import type { ReactNode } from 'react'
 import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/core/android/redroid-runtime'
 import { IconLoader2, IconPictureInPicture } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Visible } from '@/components/ui/visible'
 import { ViewerActionBar } from '@/features/applications/viewer/components/viewer-action-bar'
 import { DisplayViewerProvider } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-context'
 import { DisplayViewerShell } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-shell'
@@ -21,9 +20,9 @@ import {
 import { viewerStreamRequest } from '@/features/applications/viewer/display/display-viewer-url'
 import { usePinnedViewer } from '@/features/applications/viewer/mini-player/pinned-viewer-context'
 import {
-  getViewerFrameClassName,
   getViewerFrameLayout,
-  getViewerFrameStyle
+  getViewerFrameStyle,
+  viewerFrameClassName
 } from '@/features/applications/viewer/player/android-viewer-layout'
 import { ViewerPlaceholderScreen } from '@/features/applications/viewer/player/viewer-placeholder-screen'
 import { getScrcpySessionAction } from '@/server/orchestrator/applications/actions/runtime/viewer-actions'
@@ -31,7 +30,6 @@ import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
 import { ViewerActivityKeepalive } from './viewer-activity-keepalive'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
-import type { ViewerOrientation } from '@/features/applications/viewer/player/android-viewer'
 import type { ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
 import type { ScrcpySession, ViewerStreamRequest } from '@/shared/contracts/application'
 import type {
@@ -136,11 +134,6 @@ const useBrowserBaseUrl = () =>
     () => 'http://localhost'
   )
 
-const viewerOrientation = (app: AppDefinition): ViewerOrientation => {
-  const display = getRedroidDisplayDimensionsFromArgs(app.containerArgs)
-  return display.width >= display.height ? 'landscape' : 'portrait'
-}
-
 const EmbeddedViewerFallback = ({
   app,
   loadingDescription,
@@ -154,7 +147,6 @@ const EmbeddedViewerFallback = ({
   error?: EmbeddedViewerError
   onRetry: () => void
 }) => {
-  const layout = getViewerFrameLayout(app, viewerOrientation(app))
   let action: StateViewAction = { label: 'Try again', onClick: onRetry }
   if (error?.recovery === 'app') action = { label: 'Open app', href: appResourceHref(app.id) }
   if (error?.recovery === 'apps') action = { label: 'Back to devices', href: '/devices' }
@@ -165,8 +157,8 @@ const EmbeddedViewerFallback = ({
         data-viewer-frame
         role='region'
         aria-label='Android display'
-        className={getViewerFrameClassName(false)}
-        style={getViewerFrameStyle(layout, false)}
+        className={viewerFrameClassName}
+        style={getViewerFrameStyle(getViewerFrameLayout(app))}
       >
         <div className='flex min-h-0 w-full flex-1 flex-col overflow-auto transform-gpu rounded-overlay bg-surface-panel'>
           {error ? (
@@ -295,13 +287,8 @@ export const DisplayViewerEmbed = ({
     [baseUrl, mainDisplaySize, session, viewerSettings]
   )
 
-  if (
-    !viewerSettingsHydrated ||
-    sessionError ||
-    !session?.viewerServiceConfigured ||
-    !session.displaySession?.viewerPath ||
-    surfaces.length === 0
-  ) {
+  // Surfaces exist only for a session with a display, which only a configured, connected service creates.
+  if (!viewerSettingsHydrated || sessionError || !session?.displaySession || surfaces.length === 0) {
     let error = sessionError ?? undefined
     if (session && !session.viewerServiceConfigured) {
       error = { description: 'The live display service is not ready.', recovery: 'retry' }
@@ -342,11 +329,6 @@ export const DisplayViewerEmbed = ({
           runtimeKey={session.activityRuntimeKey}
         />
       )}
-      <Visible when={!session.viewerTargetConnected}>
-        <div className='pointer-events-none absolute left-3 right-3 top-10 z-20 rounded-control border border-warning/(--feedback-border-opacity) bg-warning/10 px-3 py-2 text-xs text-warning backdrop-blur-md'>
-          Viewer connection could not be confirmed yet.
-        </div>
-      </Visible>
       <DisplayViewerProvider
         key={runtime}
         value={{

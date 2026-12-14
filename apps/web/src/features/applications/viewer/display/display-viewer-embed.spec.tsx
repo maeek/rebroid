@@ -18,16 +18,11 @@ vi.mock('@/features/applications/viewer/mini-player/pinned-viewer-context', () =
 
 const sessionWithoutDisplay: ScrcpySession = {
   applicationId: previewApp.id,
-  transport: 'websocket',
-  udid: 'adb:5555',
-  proxyRemote: 'tcp:8886',
   player: 'webcodecs',
   viewerServiceConfigured: true,
   viewerTargetConnected: true,
   viewerMessage: null,
   viewerError: null,
-  adbHost: 'adb',
-  adbPort: 5555,
   displaySession: null
 }
 
