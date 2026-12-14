@@ -37,7 +37,7 @@ export const KeepAttachedField = ({
       id={`keep-attached-${gateway.id}`}
       className='ps-7 text-foreground-muted'
     >
-      When {gateway.containerName} is recreated without the network, for example by{' '}
+      When {gateway.containerName} is recreated or restarted without the network, for example by{' '}
       <code className='font-mono text-xs'>docker compose up</code>, Rebroid attaches it again. If that needs a restart,
       Rebroid restarts {gateway.containerName} and the containers that share its network.
       {note ? <> {note}</> : null}

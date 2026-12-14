@@ -151,7 +151,7 @@ export const EditEgressGatewayDialog = ({
               tone='info'
               title={`Saving does not attach ${gateway.containerName}`}
               description={
-                'Saving restarts nothing. Keep attached applies the next time the container is recreated. ' +
+                'Saving restarts nothing. Keep attached applies the next time the container is recreated or restarted. ' +
                 'To attach it now, choose Attach for me instead.'
               }
             />
