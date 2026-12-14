@@ -12,4 +12,12 @@ appropriate, and credit reporters who request attribution. There is currently no
 
 Security-sensitive areas include authentication and permissions, secrets, uploads and archive extraction, Docker and
 host operations, ADB/scrcpy control, firewall policy, filesystem paths, provider requests, and generated API contracts.
-Only the latest repository state is supported while the project remains pre-release.
+## Supported versions
+
+Security fixes go into the latest release. Update to it to get them; fixes are not backported to older releases.
+
+| Version                   | Supported |
+| ------------------------- | --------- |
+| Latest release            | Yes       |
+| Older releases            | No        |
+| Unreleased `main`/`dev`   | No        |

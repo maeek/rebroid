@@ -26,17 +26,20 @@ docker compose up -d --build
 
 Nothing needs configuring. Egress gateways use the published adapter image; to build it from this checkout as well, run `docker compose --profile egress-adapter build`. On first start the stack generates its internal secrets, a self-signed certificate and an initial administrator password, and stores them in Docker volumes.
 
-Run every `docker compose` command in these guides from the `deploy` directory. Settings go in `deploy/.env`, which Compose and every service read; start from [`.env.example`](../deploy/.env.example). See [Configuration](configuration.md) for every setting.
+Run every `docker compose` command in these guides from the `deploy` directory. Settings go in `deploy/.env`, which Compose reads; start from [`.env.example`](../deploy/.env.example). See [Configuration](configuration.md) for every setting.
 
 ### Run a tagged release
 
-Prebuilt `linux/amd64` images are published to `ghcr.io/maeek/rebroid`: `app`, `display-sidecar`, `ocr-sidecar` and `egress-adapter`. The Compose file runs their `latest` tag, which is the newest release. Rebroid pulls `egress-adapter` itself when the first [egress gateway](egress-gateways.md) starts. Check out that release so the Compose file matches the images:
+Prebuilt `linux/amd64` images are published to `ghcr.io/maeek/rebroid`: `app`, `display-sidecar`, `ocr-sidecar` and `egress-adapter`. Rebroid pulls `egress-adapter` itself when the first [egress gateway](egress-gateways.md) starts. Check out a release and set `REBROID_IMAGE_TAG` in `deploy/.env` to the same tag, so the Compose file and the images match:
 
 ```bash
 git checkout v0.7.0
+echo REBROID_IMAGE_TAG=v0.7.0 >> .env
 docker compose pull
 docker compose up -d --no-build
 ```
+
+Without `REBROID_IMAGE_TAG`, Compose runs the `latest` images, which move to each new release on the next `pull`.
 
 Use `--no-build` wherever these guides say `--build`. Building replaces the downloaded images with images of your checkout under the same names.
 
@@ -50,9 +53,9 @@ The first Google Play image build also builds its patch worker image locally, wh
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | -------- |
 | `rebroid`         | The web console, its HTTPS entry point (nginx) and the orchestrator, which manages Android containers, workflows and settings. | root and the container engine socket for the orchestrator; the console and nginx run as an unprivileged user | Required |
 | `display-sidecar` | Streams the screens of virtual devices.                                                                                        | An unprivileged user, no capabilities                                                                        | Required |
-| `firewall-agent`  | Applies each device's outbound network rules on the host.                                                                      | root, the host network, `NET_ADMIN`                                                                          | Optional |
+| `firewall-agent`  | Applies each device's outbound network rules on the host.                                                                      | root, the host network, only `NET_ADMIN` and `NET_RAW`                                                       | Optional |
 | `external-adb`    | Connects phones and VMs over your network or USB.                                                                              | An unprivileged user, no capabilities, your LAN and optionally USB                                           | Optional |
-| `ocr-sidecar`     | Reads text on device screens for workflows. About 1.1 GB.                                                                      | An unprivileged user                                                                                         | Optional |
+| `ocr-sidecar`     | Reads text on device screens for workflows. About 1.1 GB.                                                                      | An unprivileged user, no capabilities                                                                                         | Optional |
 
 Without an optional service:
 
@@ -161,7 +164,7 @@ Your proxy must:
 
 ### Client addresses
 
-Set `REBROID_TRUSTED_PROXIES` in `deploy/.env` to the proxy's IP or CIDR **as seen by the `rebroid` container** so sign-in rate limits and audit events record real client addresses. With Docker port publishing this can be a bridge gateway address; for a proxy container, use the proxy network's subnet. To find it, check the first field of the access log line for a request to `/login` in `docker compose logs rebroid`. Your public proxy should replace any incoming `X-Forwarded-For` header.
+Set `REBROID_TRUSTED_PROXIES` in `deploy/.env` to the proxy's IP or CIDR **as seen by the `rebroid` container** so sign-in rate limits and audit events record real client addresses. With Docker port publishing this can be a bridge gateway address; for a proxy container, use the proxy network's subnet. To find it, set `REBROID_LOG_LEVEL=debug`, restart with `docker compose up -d`, and check the first field of the access log line for a request to `/login` in `docker compose logs rebroid`. Remove the setting afterwards. Your public proxy should replace any incoming `X-Forwarded-For` header.
 
 ### Examples
 
@@ -280,7 +283,7 @@ If Android fails to boot, switch back to **Software**, save, and start the devic
 
 ## Updates
 
-Take a [backup](operations.md#backups) first and keep a copy off the host. If your version has no **Backups** page yet, make a [manual copy](operations.md#manual-copy). Rebroid migrates its databases when the new version starts, and you can't go back to an older release without restoring that backup.
+Take a [backup](operations.md#backups) first and keep a copy off the host. If your version has no **Backups** page yet, make a [manual copy](operations.md#manual-copy). Rebroid migrates its databases when the new version starts. Updates are supported from v0.7.0 or later. Rebroid refuses to start on databases from a newer release, so to go back to an older release, restore a backup made with it.
 
 Releases with [egress gateways](egress-gateways.md) create new device networks with IPv6 off. Existing device networks keep their settings.
 
@@ -291,11 +294,12 @@ git pull
 docker compose up -d --build
 ```
 
-If you run releases, check out the newest release tag, then pull:
+If you run releases, read the release notes, check out the new release tag, set `REBROID_IMAGE_TAG` in `.env` to it, then pull:
 
 ```bash
 git fetch --tags
 git checkout v0.7.0
+# set REBROID_IMAGE_TAG=v0.7.0 in .env
 docker compose pull
 docker compose up -d --no-build
 ```

@@ -38,7 +38,7 @@ Android devices that live on the user's own server, with no apps or data handed 
 - AI (optional): an agent that operates a device from a text prompt, and AI-drafted workflows that the user reviews before saving.
 - Security: users, groups and permissions, MFA, audit log, per-device outbound firewall, APK review.
 - Backups: administrators back up and restore the whole instance from the console or the command line.
-- Rebroid is in pre-release; updates migrate stored data.
+- Updates migrate stored data forward from v0.7.0 or later; downgrades need a backup restore.
 - Hosts are Linux x86-64 with root Docker. Any browser works as a client.
 
 ## Brand Commitments

@@ -21,8 +21,8 @@ Rebroid gives you Android devices that live on your own server. Create a virtual
 
 It's built for testing apps, reaching Android-only tools remotely, and running device tasks on a schedule, without handing your apps or data to a cloud service.
 
-> [!WARNING]
-> Rebroid is in pre-release. Take a [backup](docs/operations.md#backups) before updating.
+> [!IMPORTANT]
+> Take a [backup](docs/operations.md#backups) before updating. Rebroid updates from v0.7.0 or later and can't go back to an older release without that backup. See [Updates](docs/deployment.md#updates).
 
 ## Tour
 
@@ -236,7 +236,7 @@ Most often the host is missing binder support; run the [ReDroid host checks](doc
 <details>
 <summary><b>Will my data survive updates?</b></summary>
 
-Yes. Rebroid migrates its databases when you update. Take a [backup](docs/operations.md#backups) first, so you can go back if the update causes problems.
+Yes, from v0.7.0 or later. Rebroid migrates its databases when you update. Take a [backup](docs/operations.md#backups) first, so you can go back if the update causes problems.
 
 </details>
 
@@ -258,4 +258,8 @@ Yes. Rebroid migrates its databases when you update. Take a [backup](docs/operat
 
 ## Built on
 
-[ReDroid](https://github.com/remote-android/redroid-doc) for Android containers, [scrcpy](https://github.com/Genymobile/scrcpy) for screen capture and control, and [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) for reading text on screen. Google Play images use [MindTheGapps](https://github.com/MindTheGapps). See the [third-party notices](THIRD_PARTY_NOTICES.md).
+[ReDroid](https://github.com/remote-android/redroid-doc) for Android containers, [scrcpy](https://github.com/Genymobile/scrcpy) for screen capture and control, and [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) for reading text on screen. See [Google Play image sources](docs/operations.md#google-play-images) and the [third-party notices](THIRD_PARTY_NOTICES.md).
+
+## License
+
+Rebroid is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE). If you run a modified version as a service for others, you must offer them its source.

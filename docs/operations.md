@@ -4,7 +4,7 @@ Run `docker compose` commands from the `deploy` directory, where `.env` selects 
 
 ## Health and logs
 
-**Administration → Server → System health** shows the state of every service. For the managed display service and the external device broker, **View logs** opens the container's recent output.
+**Administration → Server → System health** shows the state of every service and the Rebroid version under **This host**. For the managed display service and the external device broker, **View logs** opens the container's recent output.
 
 From the host:
 
@@ -14,6 +14,12 @@ docker compose logs --tail 200 rebroid
 ```
 
 Service names are `rebroid` (the orchestrator, web console and nginx), `display-sidecar`, and the optional `external-adb`, `ocr-sidecar` and `firewall-agent` (see [Components](deployment.md#components)). The only health endpoint exposed on the host is `https://<host>:3443/edge-health`. The OCR service becomes healthy only after its models have loaded, which can take a few minutes on first start.
+
+### Log level
+
+Rebroid logs at **Info** by default: errors, warnings, and events such as services starting, devices starting and stopping, and backups. Individual requests are not logged. To troubleshoot, open **Administration → Server → Logging** and choose **Debug**, which adds every request and stream detail; switch back afterwards, because debug logs grow quickly. The orchestrator, web console and display services apply the change within 30 seconds.
+
+`REBROID_LOG_LEVEL` in `deploy/.env` (`error`, `warn`, `info` or `debug`) sets the level services start with until a level is saved in the console. nginx and the OCR service follow only `REBROID_LOG_LEVEL`, after a restart: below `debug`, nginx logs only server errors.
 
 ## Troubleshooting
 
@@ -139,7 +145,7 @@ Android profile data is stored in separate volumes created per device and profil
 
 ## Docker volume sizes
 
-**Administration → Server → Volumes** shows each volume's size from its last measurement. Measuring reads every file in a volume, so Rebroid measures only when you ask: choose **Measure sizes** for every volume, select volumes and choose **Measure selected**, or open a volume and choose **Measure**. To keep sizes current, add a task with the **Measure Docker volume sizes** job under **Maintenance tasks** and schedule it for a quiet time. Backup size estimates use the same sizes.
+**Administration → Server → Volumes** shows each volume's size from its last measurement. Measuring reads every file in a volume, so Rebroid measures only when you ask: choose **Measure sizes** for the volumes the search and filters show, select volumes and choose **Measure selected**, or open a volume and choose **Measure**. Choose **Stop** on the progress notice to stop a measurement; volumes measured so far keep their new sizes. To keep sizes current, add a task with the **Measure Docker volume sizes** job under **Maintenance tasks** and schedule it for a quiet time. Backup size estimates use the same sizes.
 
 A volume that can't be measured shows **Couldn't measure** and the reason on its page, for example a volume backed by a host folder that no longer exists. The other volumes are still measured.
 
@@ -190,7 +196,14 @@ To rotate, add a new random 32-byte key (64 hex digits) at the start of the comm
 
 ## Google Play images
 
-Under **Administration → Server → Images → Google Play builder** you can build an Android 13, 14, 15 or 16 image with Google Play components. The builder patches the official ReDroid image with [MindTheGapps](https://github.com/MindTheGapps) in an unprivileged worker container. It needs at least 10 GB free disk and 3 GB of memory for Docker. Only one build runs at a time.
+Open **Administration → Server → Images → Google Play builder**. Choose an Android version and review its source and **Build steps**. The builder needs at least 10 GB free disk and 3 GB of memory for Docker. Only one build runs at a time.
+
+- **Android 16** uses a pinned [Android-Generic](https://gitlab.com/android-generic/vendor_gapps/-/tree/dev/baklava) package set for x86-64. The console shows the versions included in a new image. Play Store updates on a device can change them.
+- **Android 13–15** use [MindTheGapps](https://github.com/MindTheGapps).
+
+Google components are proprietary. Build only if you have the right to use them. An unprivileged worker downloads the files on your host and Rebroid reuses verified packages for later builds. If GitLab limits downloads, keep the package cache and retry later.
+
+To try the new Android 16 builder alongside an older image, enter a new tag such as `local/redroid-gapps:16-test`, choose **Build image**, then create a new device with that image. Check Google Play updates, sign-in and the apps you need before switching existing devices.
 
 The current step opens automatically. Select an earlier step to inspect its output, then select the running step to resume following the build. Only recent output is kept, so earlier steps may become unavailable. Search, copy and download apply to the open log.
 

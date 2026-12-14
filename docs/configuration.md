@@ -13,7 +13,7 @@ cp .env.example .env    # once
 docker compose up -d
 ```
 
-Every service reads `deploy/.env`, so a variable goes in the same file whichever service uses it. A variable read by several services, such as `OCR_LANGUAGE`, applies to all of them. Compose reads the same file for the ports and files it uses. Variables exported in your shell change those ports and files only; they do not reach the containers.
+All variables go in `deploy/.env`, whichever service uses them. The `rebroid` service reads the whole file. The other services receive only the variables listed in their sections below, so passwords and keys in `.env` stay in `rebroid`. A variable read by several services, such as `OCR_LANGUAGE`, applies to all of them. Compose reads the same file for the ports and files it uses.
 
 For other changes, such as joining a proxy's network or removing a published port, create `deploy/compose.override.yaml`. Compose loads it automatically unless `COMPOSE_FILE` is set; then add it to that list.
 
@@ -29,6 +29,8 @@ Read by Compose, not by the containers.
 | Variable                           | Default                                                   | Values                      | Description                                                                          |
 | ---------------------------------- | --------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------ |
 | `COMPOSE_FILE`                     | `compose.yaml`, and `compose.override.yaml` if it exists  | File names separated by `:` | Compose files to run, such as `compose.yaml:compose.proxy.yaml:compose.usb.yaml`.    |
+| `REBROID_IMAGE_TAG`                | `latest`                                                  | Release tag, such as `v1.0.0` | Release whose images Compose pulls and runs. Set it to the release you checked out. |
+| `REBROID_LOG_LEVEL`                | `info`                                                    | `error`, `warn`, `info`, `debug` | Log level services start with. **UI** under **Logging** overrides it for the orchestrator, web console and display services. nginx logs every request only at `debug`. |
 | `REBROID_HTTPS_PORT`               | `3443`                                                    | Port                        | Host port of the HTTPS console.                                                      |
 | `CONTAINER_ENGINE_SOCKET`          | `/var/run/docker.sock`                                    | Host path                   | Socket of the rootful container engine, such as `/run/podman/podman.sock`.           |
 | `DISPLAY_WEBRTC_UDP_PORT`          | `40000`                                                   | Port                        | UDP port for virtual device video, on the host and in `display-sidecar`.             |
@@ -51,7 +53,7 @@ The orchestrator, the web console and nginx.
 | `REBROID_TLS_HOSTS`       | empty     | Host names and IPs, comma-separated     | Names browsers use to open Rebroid, besides `localhost` and `127.0.0.1`. The generated certificate covers them, and requests for other names are refused with `421`. A change regenerates the certificate. |
 | `REBROID_TRUSTED_PROXIES` | empty     | IPs and CIDRs, comma-separated          | Reverse proxies allowed to set `X-Forwarded-For`. See [Client addresses](deployment.md#client-addresses).                                                                                           |
 | `REBROID_TLS_CERT_DAYS`   | `825`     | Days                                    | Validity of a newly generated certificate.                                                                                                                                                          |
-| `INITIAL_ADMIN_PASSWORD`  | generated | Text                                    | Password for `admin` when the account database is first created. Every service can read `.env`, so remove it after the first start.                                                                |
+| `INITIAL_ADMIN_PASSWORD`  | generated | Text                                    | Password for `admin` when the account database is first created. Remove it after the first start.                                                                |
 | `TZ`                      | `UTC`     | IANA time zone, such as `Europe/Warsaw` | Time zone of the services and of the Android devices they start.                                                                                                                                    |
 
 ### Devices

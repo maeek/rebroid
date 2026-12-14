@@ -25,7 +25,7 @@ browser ──HTTPS──▶ edge (nginx)
 | `apps/display-sidecar` | NestJS, Go (Pion)          | ADB and scrcpy capture, WebSocket and WebRTC streaming, input. Also runs as the external ADB broker.  |
 | `apps/firewall-agent`  | Node.js                    | Applies per-device outbound rules with iptables or nftables on the host.                              |
 | `apps/ocr-sidecar`     | Python, FastAPI, PaddleOCR | Text recognition for workflows and the AI agent.                                                      |
-| `apps/gapps-patcher`   | Shell                      | Unprivileged worker that builds Google Play images.                                                   |
+| `apps/gapps-patcher`   | Shell, Python              | Unprivileged worker that assembles Google Play packages.                                              |
 | `apps/egress-adapter`  | Shell                      | Forwards an egress gateway's traffic out of its VPN container's tunnel, never out of Docker networks. |
 | `deploy/edge`          | nginx                      | TLS termination and routing.                                                                          |
 | `deploy/app`           | Dockerfile, Node.js        | The app image and its supervisor: orchestrator, web and edge in one container, or the firewall agent. |
@@ -117,7 +117,7 @@ Do not run it on the same host as an active production stack: both manage the sa
 
 ### Database changes
 
-Every schema change in either app needs its own new migration, including a change to a table added since the last release. Never edit a committed migration or web migration step, including the initial schemas: development, test and release-candidate databases may already have applied it, and the runner does not apply an edited migration again. Fix a committed migration with a new one that also works on databases that applied either version.
+Every schema change in either app needs its own new migration, including a change to a table added since the last release. Never edit a committed migration or web migration step, including the initial schemas: development, test and release-candidate databases may already have applied it, and the runner does not apply an edited migration again. Fix a committed migration with a new one that also works on databases that applied either version. `pnpm migrations:check`, part of `pnpm check:static`, fails when an orchestrator migration from the latest release tag was edited or removed, or when the web schema changed since that tag without a new `webSchemaVersion`.
 
 - **Orchestrator:** add a TypeORM migration class to `apps/orchestrator/src/database/migrations/`, named `<timestamp>-<slug>.ts` with a timestamp after the last one, and append it to `orchestratorMigrations` in `index.ts`. Backups record the applied migration names, so a restore can check them.
 - **Web:** add a step to the ordered runner in `apps/web/src/server/persistence/migrations/`. The runner tracks the schema version in the database's `user_version`.
@@ -160,6 +160,16 @@ pnpm --filter rebroid-web test:e2e
 Playwright starts `next start` itself, or reuses a server already listening on port 3001 outside CI.
 
 Changes to ADB or scrcpy startup and cleanup ordering need a [manual ReDroid run](apps/display-sidecar/README.md#protected-scrcpy-lifecycle). Changes to the Google Play builder need `pnpm test:gapps-patcher` and a manual build of each affected Android version. Changes to egress routing need `pnpm test:egress-adapter`, the firewall agent tests and the [egress manual verification](apps/egress-adapter/README.md#manual-verification).
+
+### Google Play builders
+
+The [builder registry](apps/orchestrator/src/container-images/gapps/registry.ts) maps every supported Android version to exactly one builder. Each builder declares its source and an ordered array of labelled operations. The orchestrator sends a description of that array to the web app and saves it when a job is queued. A job executes only the registered code. Jobs created before workflow snapshots retain the original step list in the viewer.
+
+1. Add a builder alongside [MindTheGapps](apps/orchestrator/src/container-images/gapps/mind-the-gapps.ts) or extend an existing builder's versions. Register it and update the supported Android versions in core if necessary. Keep step IDs unique and use lowercase letters and underscores. The runner owns `queued`, `complete`, cancellation and cleanup.
+2. Compose [operations](apps/orchestrator/src/container-images/gapps/operations.ts) in the order the source needs. Mark the package acquisition step cacheable. Validate the package and base before patching, and finish with image validation. Use a new builder ID if a queued plan would become incompatible. Change the cache suffix whenever the same source revision could produce different bytes.
+3. For a new worker recipe, update the Docker worker contract, allowlist its handler in `apps/gapps-patcher/run.sh`, copy any new source files in both Dockerfiles and bump the worker version in the Dockerfile, orchestrator and tests. Keep downloads inside the unprivileged worker. Never bundle APKs or patched images.
+4. For Android-Generic updates, review the upstream revision, APK package names, SDK levels and native ABIs with `aapt2 dump badging`. Verify signing certificates with `apksigner verify --print-certs` against the previous trusted set. Review permission XML and init files. Update the [file hashes](apps/gapps-patcher/android16.py), then verify the assembled ZIP and record its SHA-256 and component versions in [the builder](apps/orchestrator/src/container-images/gapps/android-generic.ts).
+5. Run the checks and manual builds above. On a fresh profile verify Play Store updates, Google sign-in, a Maps view, and persistence after a restart. Confirm cache hits show the correct step. A successful image build alone cannot verify Google account access.
 
 ### API contracts
 
