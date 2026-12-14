@@ -6,6 +6,7 @@ import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
 import { listWorkflowDeviceNames } from '@/server/orchestrator/automations/workflow-device-options'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
+import { runSelectorPattern } from '@/shared/model/input-limits'
 import { hasPermission } from '@/shared/permissions/permissions'
 import type { WorkflowRunHistoryQuery } from '@/shared/contracts/automation'
 
@@ -33,7 +34,7 @@ export const loadAutomationTracesPageData = async (
 
   const loadSelectedRun = async () => {
     if (selectedRunId === undefined) return undefined
-    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(selectedRunId)) {
+    if (!runSelectorPattern.test(selectedRunId)) {
       if (!automation) notFound()
       return undefined
     }

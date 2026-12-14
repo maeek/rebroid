@@ -1,18 +1,16 @@
 'use client'
 
-import { IconChevronLeft, IconRefresh } from '@tabler/icons-react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { renameWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { EditableTitle } from '@/shared/ui/page/editable-title'
-import { PageBreadcrumbRow, PageBreadcrumbs, pageBackButtonClassName } from '@/shared/ui/page/page-breadcrumbs'
+import { PageBackLink, PageBreadcrumbRow, PageBreadcrumbs } from '@/shared/ui/page/page-breadcrumbs'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { WorkflowListRefresh } from '../../automations-page/shared/workflow-list-refresh'
 import { DeliverySettings } from './delivery-settings'
 import { WebhookDeliveriesGrid, WebhookListenersGrid } from './editor-grids'
 import { RemoveListener } from './endpoint-actions'
@@ -74,20 +72,11 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
           className='flex-nowrap items-center sm:pt-4'
           titleClassName='gap-2.5'
         >
-          <Button
-            asChild
-            size='icon-md'
-            variant='ghost'
-            className={`${pageBackButtonClassName} sm:hidden`}
-          >
-            <Link
-              href='/automations/webhooks'
-              aria-label='Back to webhooks'
-              title='Back to webhooks'
-            >
-              <IconChevronLeft aria-hidden />
-            </Link>
-          </Button>
+          <PageBackLink
+            href='/automations/webhooks'
+            label='Back to webhooks'
+            className='sm:hidden'
+          />
           <h1 className='min-w-0 text-lg font-medium [overflow-wrap:anywhere] sm:text-3xl'>
             {name === undefined ? (
               <Skeleton className='h-9 w-40 max-w-full' />
@@ -159,18 +148,13 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
           surface='plain'
           title='Recent deliveries'
           actions={
-            <Button
-              type='button'
+            <WorkflowListRefresh
+              label='Refresh deliveries'
+              version={data?.deliveries}
               variant='ghost'
-              size='icon-md'
               className='max-sm:size-11'
-              aria-label='Refresh deliveries'
-              title='Refresh deliveries'
               disabled={!data}
-              onClick={() => router.refresh()}
-            >
-              <IconRefresh aria-hidden />
-            </Button>
+            />
           }
         >
           <WebhookDeliveriesGrid

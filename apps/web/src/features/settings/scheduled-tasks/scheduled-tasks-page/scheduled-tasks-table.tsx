@@ -5,13 +5,12 @@ import { IconEdit, IconPlayerPlayFilled, IconTrash } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
-import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useScheduledTasksControllerContext } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-context'
 import { sortTasks } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-table-utils'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
+import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { reportBulkResults } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
@@ -172,95 +171,62 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
             title: 'Filter scheduled tasks',
             content: (
               <>
-                <FormField
+                <DataGridFilterSelect
                   label='Kind'
-                  layout='vertical'
-                >
-                  <Select
-                    value={kindFilter}
-                    onValueChange={setKindFilter}
-                  >
-                    <SelectTrigger className='w-full'>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value='all'>Any kind</SelectItem>
-                      <SelectItem value='predefined'>Built-in</SelectItem>
-                      <SelectItem value='custom'>Custom</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormField>
-                <FormField
+                  value={kindFilter}
+                  onChange={setKindFilter}
+                  allLabel='Any kind'
+                  options={[
+                    { value: 'predefined', label: 'Built-in' },
+                    { value: 'custom', label: 'Custom' }
+                  ]}
+                />
+                <DataGridFilterSelect
                   label='State'
-                  layout='vertical'
-                >
-                  <Select
-                    value={enabledFilter}
-                    onValueChange={setEnabledFilter}
-                  >
-                    <SelectTrigger className='w-full'>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value='all'>Any state</SelectItem>
-                      <SelectItem value='enabled'>Enabled</SelectItem>
-                      <SelectItem value='paused'>Paused</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormField>
-                <FormField
+                  value={enabledFilter}
+                  onChange={setEnabledFilter}
+                  allLabel='Any state'
+                  options={[
+                    { value: 'enabled', label: 'Enabled' },
+                    { value: 'paused', label: 'Paused' }
+                  ]}
+                />
+                <DataGridFilterSelect
                   label='Last result'
-                  layout='vertical'
-                >
-                  <Select
-                    value={statusFilter}
-                    onValueChange={setStatusFilter}
-                  >
-                    <SelectTrigger className='w-full'>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value='all'>Any result</SelectItem>
-                      <SelectItem value='never_run'>Never run</SelectItem>
-                      <SelectItem value='success'>Success</SelectItem>
-                      <SelectItem value='failed'>Failed</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormField>
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  allLabel='Any result'
+                  options={[
+                    { value: 'never_run', label: 'Never run' },
+                    { value: 'success', label: 'Success' },
+                    { value: 'failed', label: 'Failed' }
+                  ]}
+                />
               </>
             ),
-            active: [
-              ...(kindFilter !== 'all'
-                ? [
-                    {
-                      id: 'kind',
-                      label: 'Kind',
-                      value: kindFilter === 'predefined' ? 'Built-in' : 'Custom',
-                      onRemove: () => setKindFilter('all')
-                    }
-                  ]
-                : []),
-              ...(enabledFilter !== 'all'
-                ? [
-                    {
-                      id: 'enabled',
-                      label: 'State',
-                      value: enabledFilter === 'enabled' ? 'Enabled' : 'Paused',
-                      onRemove: () => setEnabledFilter('all')
-                    }
-                  ]
-                : []),
-              ...(statusFilter !== 'all'
-                ? [
-                    {
-                      id: 'status',
-                      label: 'Result',
-                      value: statusFilter === 'never_run' ? 'Never run' : statusFilter,
-                      onRemove: () => setStatusFilter('all')
-                    }
-                  ]
-                : [])
-            ],
+            active: dataGridFilterChips([
+              {
+                id: 'kind',
+                label: 'Kind',
+                value: kindFilter,
+                valueLabel: kindFilter === 'predefined' ? 'Built-in' : 'Custom',
+                onClear: () => setKindFilter('all')
+              },
+              {
+                id: 'enabled',
+                label: 'State',
+                value: enabledFilter,
+                valueLabel: enabledFilter === 'enabled' ? 'Enabled' : 'Paused',
+                onClear: () => setEnabledFilter('all')
+              },
+              {
+                id: 'status',
+                label: 'Result',
+                value: statusFilter,
+                valueLabel: statusFilter === 'never_run' ? 'Never run' : statusFilter,
+                onClear: () => setStatusFilter('all')
+              }
+            ]),
             onReset: () => {
               setKindFilter('all')
               setEnabledFilter('all')

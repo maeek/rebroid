@@ -1,7 +1,7 @@
 import { runSafeAction } from '@/server/actions/safe-action'
 import { personalShortcutUser } from '@/server/shortcuts/access'
 import { readDeviceShortcutOptions, readShortcuts } from '@/server/shortcuts/queries'
-import { hasPermission } from '@/shared/permissions/permissions'
+import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import { ShortcutList } from './shortcut-list'
 import { ShortcutSidebar } from './shortcut-sidebar'
 import type { ShortcutScope } from '@/shared/contracts/workflow-shortcut'
@@ -20,6 +20,7 @@ export async function PersonalShortcuts({ scope }: { scope: ShortcutScope }) {
     })
     if (options.ok && !options.data.length) return null
   }
+  const launch = resolveRunLaunchAccess(user.permissions)
   return (
     <ShortcutList
       key={user.ownerUserId + scope}
@@ -27,8 +28,8 @@ export async function PersonalShortcuts({ scope }: { scope: ShortcutScope }) {
       ownerId={user.ownerUserId}
       initial={initial}
       canRunWorkflows={user.canRunWorkflows}
-      canStart={hasPermission(user.permissions, 'applications:start')}
-      canPinProfile={hasPermission(user.permissions, 'applications:switch-profile')}
+      canStart={launch.canStart}
+      canPinProfile={launch.canSwitchProfile}
     />
   )
 }

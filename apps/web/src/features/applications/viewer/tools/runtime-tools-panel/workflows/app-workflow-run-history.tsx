@@ -4,7 +4,9 @@ import { useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
+import { useRefreshAction } from '@/hooks/use-refresh-action'
 import { getBff } from '@/lib/http/bff'
+import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import { runTriggerLabel } from '@/shared/model/workflow-run-draft'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
@@ -17,8 +19,7 @@ import { useAppendedPages } from '@/shared/ui/data-grid/use-appended-pages'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
 import { usePhoneViewport } from '@/shared/ui/use-phone-viewport'
-import { workflowRunDuration, workflowRunIsActive, workflowRunTriggerLabels } from './app-workflow-run-presentation'
-import type { RefreshResult } from '@/hooks/use-refresh-confirmation'
+import { workflowRunDuration, workflowRunTriggerLabels } from './app-workflow-run-presentation'
 import type {
   ApplicationWorkflowRunPage,
   ApplicationWorkflowRunRow
@@ -123,8 +124,6 @@ export function AppWorkflowRunHistory({
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
-  const [refreshing, setRefreshing] = useState(false)
-  const [refreshResult, setRefreshResult] = useState<RefreshResult>()
   const queryClient = useQueryClient()
   const runsPage = (pageIndex: number) => ({
     queryKey: ['application-workflow-runs', endpoint, pageIndex, pageSize, search],
@@ -139,7 +138,7 @@ export function AppWorkflowRunHistory({
     refetchInterval: current => {
       const runs = current.state.data?.items
       if (!runs || current.state.error) return false
-      return runs.some(run => workflowRunIsActive(run.status)) ? 5000 : 15000
+      return runs.some(run => isActiveRunStatus(run.status)) ? 5000 : 15000
     },
     retry: false
   })
@@ -166,15 +165,7 @@ export function AppWorkflowRunHistory({
     open: () => onOpen(run.id)
   })
 
-  const refresh = async () => {
-    setRefreshing(true)
-    try {
-      const result = await query.refetch()
-      setRefreshResult({ version: result.dataUpdatedAt, succeeded: result.isSuccess })
-    } finally {
-      setRefreshing(false)
-    }
-  }
+  const { refreshing, refresh, refreshResult } = useRefreshAction(async () => (await query.refetch()).isSuccess)
 
   return (
     <Section

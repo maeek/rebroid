@@ -3,9 +3,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { FormField } from '@/components/ui/form-field'
 import { Section } from '@/components/ui/section'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
@@ -15,6 +13,11 @@ import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
+import {
+  DataGridFilterSelect,
+  dataGridFilterChips,
+  dataGridFilterValueOptions
+} from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -240,98 +243,40 @@ export function AutomationTracesSection({
       filter={{
         content: (
           <>
-            <FormField
+            <DataGridFilterSelect
               label='Status'
-              layout='vertical'
-            >
-              <Select
-                value={statusFilter}
-                onValueChange={setStatusFilter}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>Any status</SelectItem>
-                  {['queued', 'running', 'success', 'failed', 'canceled'].map(value => (
-                    <SelectItem
-                      key={value}
-                      value={value}
-                    >
-                      {value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormField>
-            <FormField
+              value={statusFilter}
+              onChange={setStatusFilter}
+              allLabel='Any status'
+              options={dataGridFilterValueOptions(['queued', 'running', 'success', 'failed', 'canceled'])}
+            />
+            <DataGridFilterSelect
               label='Source'
-              layout='vertical'
-            >
-              <Select
-                value={sourceFilter}
-                onValueChange={setSourceFilter}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>Any source</SelectItem>
-                  {['manual', 'schedule', 'webhook', 'api'].map(value => (
-                    <SelectItem
-                      key={value}
-                      value={value}
-                    >
-                      {value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormField>
-            <FormField
+              value={sourceFilter}
+              onChange={setSourceFilter}
+              allLabel='Any source'
+              options={dataGridFilterValueOptions(['manual', 'schedule', 'webhook', 'api'])}
+            />
+            <DataGridFilterSelect
               label='Target'
-              layout='vertical'
-            >
-              <Select
-                value={targetFilter}
-                onValueChange={setTargetFilter}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>Any target</SelectItem>
-                  {applications.map(application => (
-                    <SelectItem
-                      key={application.id}
-                      value={application.id}
-                    >
-                      {application.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormField>
+              value={targetFilter}
+              onChange={setTargetFilter}
+              allLabel='Any target'
+              options={applications.map(application => ({ value: application.id, label: application.name }))}
+            />
           </>
         ),
-        active: [
-          ...(statusFilter !== 'all'
-            ? [{ id: 'status', label: 'Status', value: statusFilter, onRemove: () => setStatusFilter('all') }]
-            : []),
-          ...(sourceFilter !== 'all'
-            ? [{ id: 'source', label: 'Source', value: sourceFilter, onRemove: () => setSourceFilter('all') }]
-            : []),
-          ...(targetFilter !== 'all'
-            ? [
-                {
-                  id: 'target',
-                  label: 'Target',
-                  value: applicationById.get(targetFilter)?.name ?? targetFilter,
-                  onRemove: () => setTargetFilter('all')
-                }
-              ]
-            : [])
-        ],
+        active: dataGridFilterChips([
+          { id: 'status', label: 'Status', value: statusFilter, onClear: () => setStatusFilter('all') },
+          { id: 'source', label: 'Source', value: sourceFilter, onClear: () => setSourceFilter('all') },
+          {
+            id: 'target',
+            label: 'Target',
+            value: targetFilter,
+            valueLabel: applicationById.get(targetFilter)?.name ?? targetFilter,
+            onClear: () => setTargetFilter('all')
+          }
+        ]),
         onReset: () => applyFilters({ status: undefined, trigger: undefined, targetDeviceId: undefined })
       }}
       refresh={

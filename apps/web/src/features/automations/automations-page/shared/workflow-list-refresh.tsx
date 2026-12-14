@@ -1,27 +1,32 @@
 'use client'
 
-import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import type { ComponentProps } from 'react'
+import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 
 export function WorkflowListRefresh({
   label,
   version,
-  disabled
+  disabled,
+  variant,
+  className
 }: {
   label: string
   version: unknown
   disabled?: boolean
+  variant?: ComponentProps<typeof PlatformPageRefreshButton>['variant']
+  className?: string
 }) {
-  const router = useRouter()
-  const [refreshing, startRefresh] = useTransition()
+  const { isRefreshing, refresh } = useRouterRefresh()
   return (
     <PlatformPageRefreshButton
       label={label}
+      variant={variant}
+      className={className}
       disabled={disabled}
-      isRefreshing={refreshing}
+      isRefreshing={isRefreshing}
       refreshResult={{ version, succeeded: true }}
-      onRefresh={() => startRefresh(() => router.refresh())}
+      onRefresh={refresh}
     />
   )
 }

@@ -1,34 +1,29 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import { IconPlayerPlay } from '@tabler/icons-react'
-import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger
 } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
-import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { Switch } from '@/components/ui/switch'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields, getDisplayErrorMessage } from '@/lib/error-utils'
-import { getBff } from '@/lib/http/bff'
+import { failureToastFields } from '@/lib/error-utils'
 import { runAutomationFromEditorAction } from '@/server/orchestrator/automations/automation-run-actions'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { requestMiniPlayer } from '@/shared/model/mini-player-request'
-import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { staleRunInputsMessage } from '@/shared/ui/automation/use-manual-run-inputs'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
+import { useWorkflowTargetOptions, WorkflowTargetField, workflowTargetChoice } from './workflow-target-field'
 import type { AutomationRun, RunAutomationInput } from '@/shared/contracts/automation'
-import type { ShortcutDeviceOption, ShortcutOptions } from '@/shared/contracts/workflow-shortcut'
+import type { ShortcutDeviceOption } from '@/shared/contracts/workflow-shortcut'
 import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 
 const lastTargetKey = 'rebroid.workflow.test-target'
@@ -134,15 +129,9 @@ function TestRunDialog({
   const [startIfNeeded, setStartIfNeeded] = useState(false)
   const [running, setRunning] = useState(false)
   const pending = useRef(false)
-  const options = useQuery({
-    queryKey: ['workflow-test-targets'],
-    queryFn: ({ signal }) => getBff<ShortcutOptions>('/api/bff/shortcuts/options?scope=all', signal),
-    staleTime: 0,
-    gcTime: 0,
-    retry: false
-  })
+  const options = useWorkflowTargetOptions(['workflow-test-targets'])
   const targets = options.data?.targets ?? []
-  const target = targets.find(item => `${item.kind}:${item.id}` === choice)
+  const target = targets.find(item => workflowTargetChoice(item) === choice)
   const blocked = unsaved && draftYaml === null
 
   const run = async () => {
@@ -168,7 +157,7 @@ function TestRunDialog({
         toast({ title: 'Could not run workflow', description: staleRunInputsMessage, variant: 'danger' })
         return
       }
-      rememberTarget(`${target.kind}:${target.id}`)
+      rememberTarget(workflowTargetChoice(target))
       requestMiniPlayer({ kind: target.kind, id: target.id })
       onRunStarted({ run: result, target })
       close()
@@ -182,55 +171,6 @@ function TestRunDialog({
       pending.current = false
       setRunning(false)
     }
-  }
-
-  let field: ReactNode
-  if (options.error) {
-    field = (
-      <Notice
-        tone='warning'
-        title='Could not load devices'
-        description={getDisplayErrorMessage(options.error)}
-      >
-        <Button
-          type='button'
-          variant='outline'
-          onClick={() => void options.refetch()}
-        >
-          Retry
-        </Button>
-      </Notice>
-    )
-  } else if (options.isPending) {
-    field = <p role='status'>Loading devices…</p>
-  } else if (!targets.length) {
-    field = (
-      <Notice
-        title='No devices available'
-        description='You need a device you own before testing this workflow.'
-      />
-    )
-  } else {
-    field = (
-      <FormField
-        layout='vertical'
-        label='Device'
-        required
-      >
-        <SingleSelectCombobox
-          value={target ? choice : ''}
-          onValueChange={setChoice}
-          placeholder='Choose a device'
-          options={targets.map(item => ({
-            value: `${item.kind}:${item.id}`,
-            Artwork: item.kind === 'external' ? ExternalDeviceArtwork : undefined,
-            label: item.name,
-            description: item.description ?? item.id,
-            group: item.kind === 'managed' ? inventoryLabels.managed : inventoryLabels.external
-          }))}
-        />
-      </FormField>
-    )
   }
 
   return (
@@ -251,7 +191,19 @@ function TestRunDialog({
             description='The draft has errors, so it cannot run yet.'
           />
         ) : null}
-        {field}
+        <WorkflowTargetField
+          options={options}
+          value={target ? choice : ''}
+          onValueChange={setChoice}
+          label='Device'
+          placeholder='Choose a device'
+          empty={
+            <Notice
+              title='No devices available'
+              description='You need a device you own before testing this workflow.'
+            />
+          }
+        />
         {target?.kind === 'managed' ? (
           <FormField
             layout='horizontal'
@@ -272,27 +224,19 @@ function TestRunDialog({
           onChange={setValues}
         />
       </div>
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button
-            type='button'
-            variant='secondary'
-          >
-            Cancel
-          </Button>
-        </DialogClose>
-        <Button
-          type='button'
-          disabled={!target || running || blocked || options.isFetching}
-          onClick={() => void run()}
-        >
-          <IconPlayerPlay
-            aria-hidden
-            className='size-4'
-          />
-          {unsaved ? 'Test draft' : 'Run'}
-        </Button>
-      </DialogFooter>
+      <DialogActions
+        submitLabel={
+          <>
+            <IconPlayerPlay
+              aria-hidden
+              className='size-4'
+            />
+            {unsaved ? 'Test draft' : 'Run'}
+          </>
+        }
+        disabled={!target || running || blocked || options.isFetching}
+        onSubmit={() => void run()}
+      />
     </DialogContent>
   )
 }

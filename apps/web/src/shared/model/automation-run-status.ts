@@ -1,6 +1,7 @@
 import type { AutomationRunEvent, AutomationRunStatus } from '@/shared/contracts/automation'
 
-export const isActiveRunStatus = (status: AutomationRunStatus) => status === 'running' || status === 'queued'
+/** Takes any status string so loosely typed presentation rows share the same rule. */
+export const isActiveRunStatus = (status: string) => status === 'running' || status === 'queued'
 export const isTerminalRunStatus = (status: AutomationRunStatus) =>
   status === 'success' || status === 'failed' || status === 'canceled'
 

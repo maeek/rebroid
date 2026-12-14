@@ -7,6 +7,7 @@ import { CopyButton } from '@/components/ui/copy-button'
 import { Notice } from '@/components/ui/notice'
 import { getBff } from '@/lib/http/bff'
 import { cn } from '@/lib/utils'
+import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import { workflowAuthorizationFailure, workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
 import { workflowRunStepLabel } from '@/shared/model/workflow-action-presentation'
 import { runTriggerLabel } from '@/shared/model/workflow-run-draft'
@@ -16,7 +17,6 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import {
   recentRunsLabel,
   stepElapsed,
-  workflowRunIsActive,
   workflowRunOutcome,
   workflowRunTriggerLabels
 } from './app-workflow-run-presentation'
@@ -61,7 +61,7 @@ export const AppWorkflowRunSummary = ({
   const outcome = workflowRunOutcome(run, others)
   const failedStep = run.stepResults[outcome.failedIndex]
   const authorizationFailure = workflowAuthorizationFailure(run.failureCode)
-  const active = workflowRunIsActive(run.status)
+  const active = isActiveRunStatus(run.status)
   const profile =
     run.targetProfileMode === 'temporary' ? 'temporary profile' : `${run.targetProfileName ?? 'default'} profile`
   const recentLabel = recent ? recentRunsLabel(recent, run.id) : null
@@ -215,7 +215,7 @@ const runStatusLabel = (status: string) => runStatusLabels[status] ?? status
 const runStatusBarClassName = (status: string) => {
   if (status === 'success') return 'bg-success/70'
   if (status === 'failed') return 'bg-danger'
-  if (workflowRunIsActive(status)) return 'bg-info/70'
+  if (isActiveRunStatus(status)) return 'bg-info/70'
   return 'bg-foreground-subtle/50'
 }
 

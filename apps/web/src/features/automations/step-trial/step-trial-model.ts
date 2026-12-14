@@ -1,4 +1,5 @@
 import { stringify } from 'yaml'
+import { formatDuration } from '@/lib/format-duration'
 import type { AutomationRun } from '@/shared/contracts/automation'
 import type { ViewerPoint } from '@/shared/model/viewer-point-hint'
 
@@ -26,7 +27,7 @@ export const stepRunDurationMs = (run: AutomationRun | null) => {
 
 export const formatStepDuration = (ms: number | null) => {
   if (ms === null) return '—'
-  return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`
+  return formatDuration(ms, { roundMilliseconds: false, wholeSecondsFrom: 10_000 })
 }
 
 /** How the tried step ended, from the run's own step result when it has one. */

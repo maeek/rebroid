@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { FormField } from '@/components/ui/form-field'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
+import { DataGridFilterSelect, dataGridFilterValueOptions } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { allFilterValue } from './grid-query-utils'
 import type { ApplicationName } from '@/shared/contracts/application'
 import type { AutomationTriggersGridQuery } from '@/shared/contracts/automation'
@@ -48,30 +48,15 @@ export const AutomationGridFilterControls = ({
   children
 }: FilterProps & { tags: string[]; children?: ReactNode }) => (
   <>
-    <FormField
+    <DataGridFilterSelect
       label='Tag'
-      layout='vertical'
-    >
-      <Select
-        value={gridQuery.tag ?? ''}
-        onValueChange={nextValue => onUpdateGrid({ tag: nextValue || undefined, page: 1 })}
-      >
-        <SelectTrigger className='w-full'>
-          <SelectValue placeholder='All tags' />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value=''>All tags</SelectItem>
-          {tags.map(tag => (
-            <SelectItem
-              key={tag}
-              value={tag}
-            >
-              {tag}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </FormField>
+      value={gridQuery.tag ?? ''}
+      onChange={nextValue => onUpdateGrid({ tag: nextValue || undefined, page: 1 })}
+      allLabel='All tags'
+      allValue=''
+      placeholder='All tags'
+      options={dataGridFilterValueOptions(tags)}
+    />
     <FormField
       label='Target device'
       layout='vertical'
@@ -89,49 +74,31 @@ export const AutomationGridFilterControls = ({
       />
     </FormField>
     {children}
-    <FormField
+    <DataGridFilterSelect
       label='Last result'
-      layout='vertical'
-    >
-      <Select
-        value={gridQuery.status ?? allFilterValue}
-        onValueChange={nextValue =>
-          onUpdateGrid({ status: nextValue === allFilterValue ? undefined : nextValue, page: 1 })
-        }
-      >
-        <SelectTrigger className='w-full'>
-          <SelectValue placeholder='Status' />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={allFilterValue}>Any result</SelectItem>
-          <SelectItem value='never_run'>Never run</SelectItem>
-          <SelectItem value='running'>Running</SelectItem>
-          <SelectItem value='success'>Success</SelectItem>
-          <SelectItem value='failed'>Failed</SelectItem>
-        </SelectContent>
-      </Select>
-    </FormField>
-    <FormField
+      value={gridQuery.status ?? allFilterValue}
+      onChange={nextValue => onUpdateGrid({ status: nextValue === allFilterValue ? undefined : nextValue, page: 1 })}
+      allLabel='Any result'
+      placeholder='Status'
+      options={[
+        { value: 'never_run', label: 'Never run' },
+        { value: 'running', label: 'Running' },
+        { value: 'success', label: 'Success' },
+        { value: 'failed', label: 'Failed' }
+      ]}
+    />
+    <DataGridFilterSelect
       label='Last run'
-      layout='vertical'
-    >
-      <Select
-        value={gridQuery.lastRun ?? allFilterValue}
-        onValueChange={nextValue =>
-          onUpdateGrid({ lastRun: nextValue === allFilterValue ? undefined : nextValue, page: 1 })
-        }
-      >
-        <SelectTrigger className='w-full'>
-          <SelectValue placeholder='Last run' />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={allFilterValue}>Any run</SelectItem>
-          <SelectItem value='never'>Never run</SelectItem>
-          <SelectItem value='7d'>Last 7 days</SelectItem>
-          <SelectItem value='30d'>Last 30 days</SelectItem>
-          <SelectItem value='90d'>Last 90 days</SelectItem>
-        </SelectContent>
-      </Select>
-    </FormField>
+      value={gridQuery.lastRun ?? allFilterValue}
+      onChange={nextValue => onUpdateGrid({ lastRun: nextValue === allFilterValue ? undefined : nextValue, page: 1 })}
+      allLabel='Any run'
+      placeholder='Last run'
+      options={[
+        { value: 'never', label: 'Never run' },
+        { value: '7d', label: 'Last 7 days' },
+        { value: '30d', label: 'Last 30 days' },
+        { value: '90d', label: 'Last 90 days' }
+      ]}
+    />
   </>
 )

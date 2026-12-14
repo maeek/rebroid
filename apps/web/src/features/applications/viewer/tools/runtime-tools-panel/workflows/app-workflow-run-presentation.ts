@@ -1,3 +1,4 @@
+import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
 import type { AutomationRunTrigger } from '@/shared/contracts/automation'
 
@@ -17,8 +18,6 @@ export const workflowRunDuration = (startedAt: string | null, completedAt: strin
   if (seconds < 60) return `${seconds} s`
   return `${Math.floor(seconds / 60)} m ${seconds % 60} s`
 }
-
-export const workflowRunIsActive = (status: string) => status === 'queued' || status === 'running'
 
 type TimedRun = { status: string; startedAt: string | null; completedAt: string | null }
 type StepResult = ApplicationWorkflowRun['stepResults'][number]
@@ -97,7 +96,7 @@ export const workflowRunOutcome = (run: ApplicationWorkflowRun, recent: TimedRun
 
 /** One line on the workflow's recent runs on this device, newest first. */
 export const recentRunsLabel = (runs: (TimedRun & { id: string })[], currentId: string) => {
-  const finished = runs.filter(run => !workflowRunIsActive(run.status))
+  const finished = runs.filter(run => !isActiveRunStatus(run.status))
   if (finished.length < 2) return null
   const current = finished.findIndex(run => run.id === currentId)
   if (current !== -1 && finished[current].status === 'failed') {

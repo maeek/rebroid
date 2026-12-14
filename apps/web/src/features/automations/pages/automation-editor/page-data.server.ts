@@ -11,6 +11,7 @@ import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/w
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { orchestratorScheduledTasksClient } from '@/server/orchestrator/scheduled-tasks/client'
 import { hasPermission } from '@/shared/permissions/permissions'
+import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import {
   toTriggerApplication,
   toTriggerExternalDevice
@@ -54,6 +55,7 @@ async function loadWorkflowStarts(
         .then(value => value.timeZone)
         .catch(() => null)
     : null
+  const { canStart, canSwitchProfile } = resolveRunLaunchAccess(user.permissions)
   return {
     schedules: scopedSchedules,
     endpoints: endpoints.map(endpoint => ({
@@ -82,8 +84,8 @@ async function loadWorkflowStarts(
     },
     failedStep: latest?.stepResults.find(step => step.status === 'failed')?.stepId,
     schedulerTimeZone: zone,
-    canStart: hasPermission(user.permissions, 'applications:start'),
-    canSwitchProfile: hasPermission(user.permissions, 'applications:switch-profile')
+    canStart,
+    canSwitchProfile
   }
 }
 

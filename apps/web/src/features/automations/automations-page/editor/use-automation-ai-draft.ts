@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import { isActionFailure } from '@/shared/actions/action-result'
+import { readBffFailure } from '@/lib/http/bff'
 import { readAutomationDraftStream } from '@/shared/model/automation-draft/read-automation-draft-stream'
 import { definitionToForm } from './builder-utils'
 import { useAiDraftModelSelection } from './use-ai-draft-model-selection'
@@ -22,10 +22,8 @@ const eventId = () =>
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(16).slice(2)}`
 
-const responseErrorMessage = async (response: Response) => {
-  const body: unknown = await response.json().catch(() => null)
-  return isActionFailure(body) ? body.error.message : response.statusText || 'Draft request failed.'
-}
+const responseErrorMessage = async (response: Response) =>
+  (await readBffFailure(response, response.statusText || 'Draft request failed.')).message
 
 export const useAutomationAiDraft = ({
   commitEditorChange,

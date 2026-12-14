@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { IconCheck, IconPlayerSkipForward, IconX } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
+import { formatDuration } from '@/lib/format-duration'
 import { getBff } from '@/lib/http/bff'
 import { cn } from '@/lib/utils'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
@@ -47,7 +48,7 @@ const outcomesByStep = (results: WorkflowLastRunStep[]) => {
   return outcomes
 }
 
-const formatStepDuration = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`)
+const formatStepDuration = (ms: number) => formatDuration(ms, { roundMilliseconds: false })
 
 const toLastRun = (run: AutomationRun, previous: WorkflowLastRun): WorkflowLastRun => ({
   ...previous,

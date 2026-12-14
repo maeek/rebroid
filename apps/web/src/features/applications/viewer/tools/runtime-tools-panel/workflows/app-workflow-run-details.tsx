@@ -10,13 +10,13 @@ import { Section } from '@/components/ui/section'
 import { TabsList, TabsPanel, TabsRoot, TabsTrigger } from '@/components/ui/tabs'
 import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import { AutomationRunEventsPanel } from '@/shared/ui/automation/automation-run-live-events'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
-import { workflowRunIsActive } from './app-workflow-run-presentation'
 import { AppWorkflowRunSummary, useRecentWorkflowRuns } from './app-workflow-run-summary'
 import { AppWorkflowRunDetailsLoading } from './app-workflows-loading'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
@@ -53,7 +53,7 @@ export function AppWorkflowRunDetails({
   const { feed, active, stopping, stop, stopError } = useWorkflowRunUpdates(run, tab === 'events', () =>
     query.refetch({ throwOnError: true })
   )
-  const finished = Boolean(run && !workflowRunIsActive(feed.status))
+  const finished = Boolean(run && !isActiveRunStatus(feed.status))
   const recent = useRecentWorkflowRuns(endpoint, run?.automationId ?? '', Boolean(run?.automationName) && finished)
   if (!run) {
     const unavailable = query.error instanceof ActionResultError && query.error.failure.code === 'not_found'
