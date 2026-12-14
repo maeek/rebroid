@@ -71,12 +71,5 @@ export function createViewerUi(elements: ViewerElements): ViewerUi {
       message?.classList.add("hidden");
       return true;
     },
-    showStarting(text = "Rebroid is opening the app screen.") {
-      showStatus(
-        text,
-        "Starting live display",
-        "Rebroid is opening the app screen.",
-      );
-    },
   };
 }

@@ -103,7 +103,6 @@ function initialize(message: InitMessage): void {
     }
   }
   connection.websocketUrl = message.url;
-  audio.requested = message.audio;
   audio.port = message.audioPort ?? null;
   connection.effectiveProfile = message.effectiveProfile;
   listenToAudioWorklet(context);

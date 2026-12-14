@@ -24,7 +24,6 @@ export function closeVideoDecoder(context: MediaWorkerContext): void {
   }
   state.decoder = null;
   state.decoderCodec = null;
-  state.decodeStartedAt.clear();
   state.decodeSequences.clear();
 }
 
@@ -44,11 +43,9 @@ function onDecodedFrame(
     return;
   }
   const decodedAt = performance.now();
-  const startedAt = state.decodeStartedAt.get(frame.timestamp);
   const sequence = state.decodeSequences.get(frame.timestamp);
-  state.decodeStartedAt.delete(frame.timestamp);
   state.decodeSequences.delete(frame.timestamp);
-  stats.intervalMetrics.recordVideoDecode(decodedAt, startedAt);
+  stats.intervalMetrics.recordVideoDecode();
   stats.highestDecodedSequence = sequence ?? stats.highestDecodedSequence;
   queueDecodedFrame(
     context,
@@ -166,10 +163,6 @@ function receiveVideoConfiguration(
     profile.h264ProfileLevelId = next.profileLevelId;
     profile.width = next.width;
     profile.height = next.height;
-    profile.pixelRate =
-      next.width && next.height
-        ? next.width * next.height * profile.maxFps
-        : undefined;
   }
 }
 
@@ -261,7 +254,6 @@ export async function decodeVideo(
     state.needsKeyFrame && frame.keyFrame
       ? combinedRecoveryAccessUnit(context, frame.data)
       : frame.data;
-  state.decodeStartedAt.set(frame.timestampUs, performance.now());
   state.decodeSequences.set(frame.timestampUs, frame.sequence);
   state.decoder?.decode(
     new EncodedVideoChunk({

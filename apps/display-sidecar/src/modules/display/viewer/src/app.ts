@@ -6,11 +6,7 @@ import { createPageLifecycle } from "./page-lifecycle.js";
 import { applyControlRelayMetrics } from "./relay-metrics.js";
 import { setupMouseInput } from "./mouse-input.js";
 import { setupTouchInput } from "./touch-input.js";
-import {
-  emitViewerClipboard,
-  emitViewerStreamStatus,
-  statusFromCompatibility,
-} from "./stream-status.js";
+import { handleStreamNotice } from "./stream-status.js";
 import { createViewerUi } from "./ui.js";
 import { createViewerPresentation } from "./viewer-presentation.js";
 import { createWebrtcStream } from "./webrtc-stream.js";
@@ -28,26 +24,15 @@ const lifecycle = createPageLifecycle({
 const presentation = createViewerPresentation(lifecycle);
 const activeTransport = config.transport;
 let latestRelayMetrics: ViewerRelayMetrics | null = null;
-const emitAudioDisabled = (
-  message = "Audio capture is disabled for this stream.",
-) => {
-  emitViewerStreamStatus({
-    code: "audio-disabled",
-    severity: "info",
-    blocking: false,
-    message,
-    transport: activeTransport,
-  });
-};
 const handleSidecarMessage = (message: Record<string, unknown>) => {
   if (
-    !presentation.isCompact() &&
-    message.type === "clipboard" &&
-    typeof message.text === "string"
-  ) {
-    emitViewerClipboard(message.text);
+    handleStreamNotice(message, {
+      transport: activeTransport,
+      hasVisibleFrame: true,
+      compact: presentation.isCompact(),
+    })
+  )
     return;
-  }
   latestRelayMetrics = applyVideoRecoveryStatus(latestRelayMetrics, message);
   if (message.type === "video-reset" || message.type === "video-reset-complete")
     return;
@@ -84,26 +69,11 @@ const handleSidecarMessage = (message: Record<string, unknown>) => {
       droppedFrames: 0,
       queueDepthMs: 0,
     };
-    latestRelayMetrics.bridgeNackCount = optionalNumber("nacks");
-    latestRelayMetrics.bridgePliCount = optionalNumber("plis");
-    latestRelayMetrics.bridgePacketsLost = optionalNumber("packetsLost");
     latestRelayMetrics.bridgeRoundTripTimeMs =
       optionalNumber("roundTripTimeMs");
     latestRelayMetrics.bridgeInputFps = optionalNumber("bridgeInputFps");
     latestRelayMetrics.rtpSentFps = optionalNumber("rtpSentFps");
-    latestRelayMetrics.rtpPacketizationP95Ms =
-      optionalNumber("packetizationP95Ms");
     latestRelayMetrics.rtpWriteP95Ms = optionalNumber("rtpWriteP95Ms");
-    latestRelayMetrics.rtpSendErrors = optionalNumber("rtpSendErrors");
-    latestRelayMetrics.retransmittedPackets = optionalNumber(
-      "retransmittedPackets",
-    );
-    latestRelayMetrics.retransmittedBytes =
-      optionalNumber("retransmittedBytes");
-    latestRelayMetrics.packetsDiscardedOnSend = optionalNumber(
-      "packetsDiscardedOnSend",
-    );
-    latestRelayMetrics.rtpSendDelayMs = optionalNumber("rtpSendDelayMs");
     return;
   }
   if (message.type === "webrtc-profile") {
@@ -130,37 +100,6 @@ const handleSidecarMessage = (message: Record<string, unknown>) => {
       typeof message.actualEncoder === "string"
         ? message.actualEncoder
         : latestRelayMetrics.actualEncoder;
-    return;
-  }
-  if (message.type === "compatibility") {
-    const status = statusFromCompatibility({
-      mode: message.mode,
-      message: message.message,
-      hasVisibleFrame: true,
-      transport: activeTransport,
-    });
-    if (status) {
-      emitViewerStreamStatus(status);
-    }
-    return;
-  }
-  if (message.type === "audio-disabled") {
-    emitAudioDisabled(
-      typeof message.message === "string" ? message.message : undefined,
-    );
-    return;
-  }
-  if (message.type === "reconnecting") {
-    emitViewerStreamStatus({
-      code: "reconnecting",
-      severity: "info",
-      blocking: false,
-      message:
-        typeof message.message === "string"
-          ? message.message
-          : "Reconnecting live display...",
-      transport: activeTransport,
-    });
   }
 };
 document.addEventListener(

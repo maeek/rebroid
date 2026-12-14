@@ -148,13 +148,8 @@ function drawPendingFrame(context: MediaWorkerContext): void {
     { width: frameWidth, height: frameHeight },
     performance.timeOrigin + drawnAt,
   );
-  const timestampUs = pending.frame.timestamp;
   pending.frame.close();
-  context.stats.intervalMetrics.recordVideoDraw(
-    drawnAt,
-    pending.decodedAt,
-    timestampUs,
-  );
+  context.stats.intervalMetrics.recordVideoDraw(drawnAt);
   context.stats.highestPresentedSequence = pending.sequence;
   markFramePresented(context);
 }

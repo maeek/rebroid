@@ -638,7 +638,6 @@ class WebrtcStream {
       effectiveProfile: configuredStreamProfile(this.config, "webrtc"),
       getRelayMetrics: () =>
         reliableChannel.readyState === "open" ? this.getRelayMetrics() : null,
-      consumerGeneration: attempt.generation,
       getReconnectCount: () => this.reconnectCount,
       jitterController,
       negotiatedProfileLevelId: answer.profileLevelId,

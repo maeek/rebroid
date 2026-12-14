@@ -1,3 +1,4 @@
+import { sequenceLag } from "./media-frame.js";
 import { settleMediaCall } from "./background.js";
 import { configuredStreamProfile, displayRequestPath } from "./config.js";
 import type {
@@ -6,13 +7,13 @@ import type {
 } from "./media-worker-protocol.js";
 import { MseVideoPlayer } from "./mse-video-player.js";
 import {
-  emitViewerClipboard,
+  emitAudioDisabled,
   emitViewerSessionExpired,
   emitViewerSessionReady,
   emitViewerStreamMetrics,
   emitViewerSize,
   emitViewerStreamStatus,
-  statusFromCompatibility,
+  handleStreamNotice,
 } from "./stream-status.js";
 import type {
   DisplayTransport,
@@ -81,14 +82,6 @@ type ReconnectingMessage = Extract<
   MediaWorkerMessage,
   { type: "reconnecting" }
 >;
-
-function sequenceLag(
-  received: number | undefined,
-  presented: number | undefined,
-): number | undefined {
-  if (received === undefined || presented === undefined) return undefined;
-  return (received - presented) >>> 0;
-}
 
 class DisplayStream {
   private worker: Worker | null = null;
@@ -190,56 +183,6 @@ class DisplayStream {
     }
   }
 
-  private showAudioDisabled(message?: unknown): void {
-    emitViewerStreamStatus({
-      code: "audio-disabled",
-      severity: "info",
-      blocking: false,
-      message:
-        typeof message === "string"
-          ? message
-          : "Audio capture is disabled for this stream.",
-      transport: "websocket",
-    });
-  }
-
-  private handleStatus(payload: Record<string, unknown>): void {
-    if (payload.type === "compatibility") {
-      const status = statusFromCompatibility({
-        mode: payload.mode,
-        message: payload.message,
-        diagnostic: payload.diagnostic,
-        transport: "websocket",
-        hasVisibleFrame: this.hasVisibleFrame,
-      });
-      if (status) {
-        emitViewerStreamStatus(status);
-      }
-      return;
-    }
-    if (payload.type === "clipboard" && typeof payload.text === "string") {
-      if (this.presentation?.isCompact()) return;
-      emitViewerClipboard(payload.text);
-      return;
-    }
-    if (payload.type === "audio-disabled") {
-      this.showAudioDisabled(payload.message);
-      return;
-    }
-    if (payload.type === "reconnecting") {
-      emitViewerStreamStatus({
-        code: "reconnecting",
-        severity: this.hasVisibleFrame ? "info" : "warning",
-        blocking: !this.hasVisibleFrame,
-        message:
-          typeof payload.message === "string"
-            ? payload.message
-            : "Reconnecting live display...",
-        transport: "websocket",
-      });
-    }
-  }
-
   private handleMetrics(message: MetricsMessage): void {
     if (!this.msePlayer) {
       emitViewerStreamMetrics(message.metrics);
@@ -264,7 +207,7 @@ class DisplayStream {
       renderer: "firefox-mse",
       decoderPreference: "native",
       presentationSequenceLag: sequenceLag(
-        message.metrics.highestReceivedSequence,
+        message.receivedSequence,
         nativeMetrics.highestPresentedSequence,
       ),
     });
@@ -368,7 +311,11 @@ class DisplayStream {
         emitViewerSize(message.width, message.height);
         return;
       case "status":
-        this.handleStatus(message.payload);
+        handleStreamNotice(message.payload, {
+          transport: "websocket",
+          hasVisibleFrame: this.hasVisibleFrame,
+          compact: this.presentation?.isCompact() ?? false,
+        });
         return;
       case "metrics":
         this.handleMetrics(message);
@@ -547,7 +494,8 @@ class DisplayStream {
       return audio.workerPort;
     } catch (error) {
       if (this.active && !this.terminal) {
-        this.showAudioDisabled(
+        emitAudioDisabled(
+          "websocket",
           error instanceof Error ? error.message : undefined,
         );
       }

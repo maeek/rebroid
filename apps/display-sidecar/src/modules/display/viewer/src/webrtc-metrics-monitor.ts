@@ -158,7 +158,6 @@ type WebrtcMetricsMonitorOptions = {
   video: HTMLVideoElement;
   effectiveProfile: ViewerEffectiveProfile;
   getRelayMetrics: () => ViewerRelayMetrics | null;
-  consumerGeneration: number;
   getReconnectCount: () => number;
   jitterController: AdaptiveJitterBufferController;
   negotiatedProfileLevelId?: string;
@@ -173,7 +172,6 @@ export function startWebrtcMetricsMonitor({
   video,
   effectiveProfile,
   getRelayMetrics,
-  consumerGeneration,
   getReconnectCount,
   jitterController,
   negotiatedProfileLevelId,
@@ -200,25 +198,12 @@ export function startWebrtcMetricsMonitor({
   };
   let lastPresentedAt: number | null = null;
   const frameGaps = new WebrtcFrameGapSamples();
-  let freezeCount = 0;
   let sampling = false;
   let sourceActive = false;
   const progress = new WebrtcPresentationProgress();
   const idlePresentation = new WebrtcIdlePresentation();
   const tracks = videoTracks(video);
   for (const track of tracks) track.addEventListener("ended", onStall);
-  let mainThreadLongTaskCount = 0;
-  const longTaskObserver =
-    "PerformanceObserver" in window
-      ? new PerformanceObserver((entries) => {
-          mainThreadLongTaskCount += entries.getEntries().length;
-        })
-      : null;
-  try {
-    longTaskObserver?.observe({ type: "longtask", buffered: true });
-  } catch {
-    longTaskObserver?.disconnect();
-  }
 
   const requestNextFrame = () => {
     if (stopped || !hasFrameCallback) {
@@ -296,7 +281,6 @@ export function startWebrtcMetricsMonitor({
         );
         sourceActive = !presentation.idle;
         if (presentation.idle) lastPresentedAt = null;
-        if (presentation.freeze) freezeCount += 1;
 
         const gapMetrics = frameGaps.takeSummary();
         jitterController.sample(
@@ -318,12 +302,9 @@ export function startWebrtcMetricsMonitor({
               : "callback-unavailable",
             frameAcknowledgementsSent: frameAcknowledgement.sentCount,
             jitterBufferTargetMs: jitterController.target(),
-            freezeCount,
             reconnectCount: getReconnectCount(),
-            mainThreadLongTaskCount,
             width: video.videoWidth || undefined,
             height: video.videoHeight || undefined,
-            consumerGeneration,
             negotiatedProfileLevelId,
             collectedAt: Date.now(),
           }),
@@ -341,7 +322,6 @@ export function startWebrtcMetricsMonitor({
     if (frameCallbackHandle !== null) {
       video.cancelVideoFrameCallback?.(frameCallbackHandle);
     }
-    longTaskObserver?.disconnect();
     for (const track of tracks) track.removeEventListener("ended", onStall);
   };
 }

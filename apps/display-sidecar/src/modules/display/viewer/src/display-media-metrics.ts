@@ -26,15 +26,9 @@ export class DisplayMediaMetrics {
   private lastSampleAt: number;
   private lastArrivalAt: number | null = null;
   private lastReceivedPtsUs: number | null = null;
-  private latestSourcePtsUs = 0;
   private lastDrawAt: number | null = null;
   private sourceAdvancedSinceDraw = false;
-  private freezeCount = 0;
-  private readonly sourceGapsMs: number[] = [];
   private readonly networkJitterMs: number[] = [];
-  private readonly decodeTimesMs: number[] = [];
-  private readonly decodeToDrawMs: number[] = [];
-  private readonly liveEdgeAgesMs: number[] = [];
   private readonly frameGapsMs: number[] = [];
 
   constructor(now: number) {
@@ -48,7 +42,6 @@ export class DisplayMediaMetrics {
   resetArrivalTiming(): void {
     this.lastArrivalAt = null;
     this.lastReceivedPtsUs = null;
-    this.latestSourcePtsUs = 0;
   }
 
   recordWireBytes(bytes: number): void {
@@ -57,12 +50,10 @@ export class DisplayMediaMetrics {
 
   recordVideoArrival(arrivalAt: number, timestampUs: number): void {
     this.totals.receivedFrames += 1;
-    this.latestSourcePtsUs = Math.max(this.latestSourcePtsUs, timestampUs);
     this.sourceAdvancedSinceDraw = true;
     if (this.lastArrivalAt !== null && this.lastReceivedPtsUs !== null) {
       const sourceGapMs =
         Math.max(0, timestampUs - this.lastReceivedPtsUs) / 1_000;
-      this.sourceGapsMs.push(sourceGapMs);
       this.networkJitterMs.push(
         Math.abs(arrivalAt - this.lastArrivalAt - sourceGapMs),
       );
@@ -71,29 +62,15 @@ export class DisplayMediaMetrics {
     this.lastReceivedPtsUs = timestampUs;
   }
 
-  recordVideoDecode(decodedAt: number, startedAt: number | undefined): void {
-    if (startedAt !== undefined) {
-      this.decodeTimesMs.push(decodedAt - startedAt);
-    }
+  recordVideoDecode(): void {
     this.totals.decodedFrames += 1;
   }
 
-  recordVideoDraw(
-    drawnAt: number,
-    decodedAt: number,
-    timestampUs: number,
-  ): void {
-    this.decodeToDrawMs.push(drawnAt - decodedAt);
-    this.liveEdgeAgesMs.push(
-      Math.max(0, this.latestSourcePtsUs - timestampUs) / 1_000,
-    );
+  recordVideoDraw(drawnAt: number): void {
     this.totals.drawnFrames += 1;
     if (this.sourceAdvancedSinceDraw && this.lastDrawAt !== null) {
       const gap = drawnAt - this.lastDrawAt;
       this.frameGapsMs.push(gap);
-      if (gap > 100) {
-        this.freezeCount += 1;
-      }
     }
     this.sourceAdvancedSinceDraw = false;
     this.lastDrawAt = drawnAt;
@@ -117,23 +94,14 @@ export class DisplayMediaMetrics {
         seconds /
         1_000_000,
       ...summarizeFrameGaps(this.frameGapsMs),
-      sourceInterFrameP95Ms: percentile(this.sourceGapsMs, 0.95),
       networkInterArrivalJitterP95Ms: percentile(this.networkJitterMs, 0.95),
-      decodeP95Ms: percentile(this.decodeTimesMs, 0.95),
-      decodeToDrawP95Ms: percentile(this.decodeToDrawMs, 0.95),
-      liveEdgeAgeP95Ms: percentile(this.liveEdgeAgesMs, 0.95),
-      freezeCount: this.freezeCount,
     };
   }
 
   finishSample(now: number): void {
     this.previousTotals = { ...this.totals };
     this.lastSampleAt = now;
-    this.sourceGapsMs.length = 0;
     this.networkJitterMs.length = 0;
-    this.decodeTimesMs.length = 0;
-    this.decodeToDrawMs.length = 0;
-    this.liveEdgeAgesMs.length = 0;
     this.frameGapsMs.length = 0;
   }
 }

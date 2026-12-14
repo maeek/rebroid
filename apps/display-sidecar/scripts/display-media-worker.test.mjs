@@ -263,7 +263,7 @@ test("worker samples interval rates across reconnect and resets arrival timing",
     assert.equal(sample.decodedFps, 2);
     assert.equal(sample.drawnFps, 2);
     assert.equal(sample.presentedFps, 2);
-    assert.equal(sample.sourceInterFrameP95Ms, 17);
+    assert.equal(sample.presentationSequenceLag, 0);
     assert.equal(sample.networkInterArrivalJitterP95Ms, 3);
   };
 
@@ -273,7 +273,7 @@ test("worker samples interval rates across reconnect and resets arrival timing",
   advance(1_100, 1_000);
   assertActiveInterval();
   assert.equal(metrics().frameGapP95Ms, 20);
-  assert.equal(metrics().freezeCount, 0);
+  assert.equal(metrics().frameGapMaxMs, 20);
 
   socket.emit("close", { code: 1006 });
   assert.equal(
@@ -289,16 +289,18 @@ test("worker samples interval rates across reconnect and resets arrival timing",
   await draw(replacement, 102, false, 1_430);
   advance(2_100, 700);
   assertActiveInterval();
-  assert.equal(metrics().highestPresentedSequence, 102);
-  assert.equal(metrics().freezeCount, 1);
+  assert.equal(
+    posted.findLast(({ type }) => type === "metrics").receivedSequence,
+    102,
+  );
+  assert.equal(metrics().frameGapMaxMs, 1270);
 
   advance(3_100, 1_000);
   assert.equal(metrics().wireBitrateMbps, 0);
   assert.equal(metrics().receivedFps, 0);
-  assert.equal(metrics().sourceInterFrameP95Ms, undefined);
   assert.equal(metrics().networkInterArrivalJitterP95Ms, undefined);
   assert.equal(metrics().frameGapP95Ms, undefined);
-  assert.equal(metrics().freezeCount, 1);
+  assert.equal(metrics().frameGapMaxMs, undefined);
 });
 
 test("WebCodecs presents a new size on the same socket and fences a retired decoder", async (t) => {
@@ -947,8 +949,8 @@ test("replay: live heartbeats cannot hide stopped video delivery after the first
   t.mock.timers.tick(1_000);
   assert.equal(
     posted.filter(({ type }) => type === "metrics").at(-1).metrics
-      .highestPresentedSequence,
-    102,
+      .presentationSequenceLag,
+    0,
   );
   assert.deepEqual(replacement.closeCalls, []);
   assert.equal(

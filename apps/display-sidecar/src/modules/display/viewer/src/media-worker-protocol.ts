@@ -22,7 +22,6 @@ export type WorkerInput =
       type: "init";
       url: string;
       canvas: OffscreenCanvas;
-      audio: boolean;
       audioPort?: MessagePort;
       effectiveProfile: ViewerEffectiveProfile;
       renderer: "webcodecs" | "mse";
@@ -56,7 +55,12 @@ export type WorkerOutput =
   | { type: "stream-requested"; at: number }
   | { type: "resolution"; width: number; height: number }
   | { type: "status"; payload: Record<string, unknown> }
-  | { type: "metrics"; metrics: ViewerStreamMetricsV4 }
+  | {
+      type: "metrics";
+      metrics: ViewerStreamMetricsV4;
+      /** Highest video sequence received, for the MSE presentation lag. */
+      receivedSequence?: number;
+    }
   | { type: "mse-reset"; epoch: number }
   | MseVideoFragmentMessage
   | { type: "renderer-fallback"; reason: string }
@@ -66,9 +70,7 @@ export type WorkerOutput =
 
 export type MediaWorkerMessage = WorkerOutput & { demandEpoch: number };
 
-export type AudioWorkletMessage =
-  | { type: "playhead"; timestampUs: number; queueDepthMs: number }
-  | { type: "audio-drops"; droppedFrames: number };
+export type AudioWorkletMessage = { type: "playhead"; timestampUs: number };
 
 export type MediaWorkerScope = {
   onmessage: ((event: MessageEvent<WorkerInput>) => void) | null;

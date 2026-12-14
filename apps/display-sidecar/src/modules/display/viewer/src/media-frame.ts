@@ -52,3 +52,12 @@ export function parseViewerMediaFrame(buffer: ArrayBuffer): ViewerMediaFrame {
     data: new Uint8Array(buffer, rbd1HeaderBytes),
   };
 }
+
+/** Frames from an older to a newer RBD1 sequence, across the 32-bit wrap. */
+export function sequenceLag(
+  newest: number | undefined,
+  older: number | undefined,
+): number | undefined {
+  if (newest === undefined || older === undefined) return undefined;
+  return (newest - older) >>> 0;
+}

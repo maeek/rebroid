@@ -22,19 +22,10 @@ export function applyVideoRecoveryStatus(
       sourceAttemptId,
       consumerAttemptId: current?.consumerAttemptId,
       negotiatedH264ProfileLevelId: current?.negotiatedH264ProfileLevelId,
-      bridgeNackCount: current?.bridgeNackCount,
-      bridgePliCount: current?.bridgePliCount,
-      bridgePacketsLost: current?.bridgePacketsLost,
       bridgeRoundTripTimeMs: current?.bridgeRoundTripTimeMs,
       bridgeInputFps: current?.bridgeInputFps,
       rtpSentFps: current?.rtpSentFps,
-      rtpPacketizationP95Ms: current?.rtpPacketizationP95Ms,
       rtpWriteP95Ms: current?.rtpWriteP95Ms,
-      rtpSendErrors: current?.rtpSendErrors,
-      retransmittedPackets: current?.retransmittedPackets,
-      retransmittedBytes: current?.retransmittedBytes,
-      packetsDiscardedOnSend: current?.packetsDiscardedOnSend,
-      rtpSendDelayMs: current?.rtpSendDelayMs,
     };
   }
   if (message.type !== "video-reset" && message.type !== "video-reset-complete")

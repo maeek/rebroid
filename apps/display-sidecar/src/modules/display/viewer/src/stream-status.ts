@@ -18,7 +18,7 @@ type CompatibilityStatusInput = {
   hasVisibleFrame: boolean;
 };
 
-export function statusFromCompatibility({
+function statusFromCompatibility({
   mode,
   message,
   diagnostic,
@@ -50,6 +50,72 @@ export function statusFromCompatibility({
     message: detail ?? "The display stream changed compatibility mode.",
     transport,
   };
+}
+
+export function emitAudioDisabled(
+  transport: ViewerStreamStatus["transport"],
+  message?: unknown,
+): void {
+  emitViewerStreamStatus({
+    code: "audio-disabled",
+    severity: "info",
+    blocking: false,
+    message:
+      typeof message === "string"
+        ? message
+        : "Audio capture is disabled for this stream.",
+    transport,
+  });
+}
+
+type StreamNoticeContext = {
+  transport: ViewerStreamStatus["transport"];
+  hasVisibleFrame: boolean;
+  compact: boolean;
+};
+
+/**
+ * Posts a sidecar notice that both transports relay unchanged: compatibility,
+ * clipboard, audio-disabled and reconnecting. Returns whether it handled one.
+ */
+export function handleStreamNotice(
+  payload: Record<string, unknown>,
+  { transport, hasVisibleFrame, compact }: StreamNoticeContext,
+): boolean {
+  switch (payload.type) {
+    case "compatibility": {
+      const status = statusFromCompatibility({
+        mode: payload.mode,
+        message: payload.message,
+        diagnostic: payload.diagnostic,
+        transport,
+        hasVisibleFrame,
+      });
+      if (status) emitViewerStreamStatus(status);
+      return true;
+    }
+    case "clipboard":
+      if (typeof payload.text !== "string") return false;
+      if (!compact) emitViewerClipboard(payload.text);
+      return true;
+    case "audio-disabled":
+      emitAudioDisabled(transport, payload.message);
+      return true;
+    case "reconnecting":
+      emitViewerStreamStatus({
+        code: "reconnecting",
+        severity: hasVisibleFrame ? "info" : "warning",
+        blocking: !hasVisibleFrame,
+        message:
+          typeof payload.message === "string"
+            ? payload.message
+            : "Reconnecting live display...",
+        transport,
+      });
+      return true;
+    default:
+      return false;
+  }
 }
 
 let viewerPresented = false;
@@ -140,7 +206,7 @@ export function emitViewerStreamMetrics(metrics: ViewerStreamMetricsV4): void {
   );
 }
 
-export function emitViewerClipboard(text: string): void {
+function emitViewerClipboard(text: string): void {
   window.parent.postMessage(
     {
       type: viewerMessageType.clipboard,

@@ -74,10 +74,7 @@ export function createMediaIngress(
         currentGeneration,
         controller.signal,
       ),
-    (dropped) => {
-      context.stats.audioDroppedFrames += dropped;
-      resetAudioAdmission(context);
-    },
+    () => resetAudioAdmission(context),
     (error) => disableAudioPlayback(context, error, currentGeneration),
   );
   return {
@@ -177,7 +174,6 @@ function receiveReady(
 }
 
 function receiveSourceRestart(context: MediaWorkerContext): void {
-  context.stats.sourceRestartCount += 1;
   context.stats.videoProgress.reset();
   resetAudioAdmission(context);
   context.audio.description = undefined;

@@ -28,14 +28,7 @@ function readRelayDiagnostics(
   readNumber: ReadNumber,
 ) {
   return {
-    sourceBitrateMbps: readNumber(metrics.sourceBitrateMbps),
-    sourceFrameSizeP95Bytes: readNumber(metrics.sourceFrameSizeP95Bytes),
-    keyFrameSizeBytes: readNumber(metrics.keyFrameSizeBytes),
-    sourceInterFrameP95Ms: readNumber(metrics.sourceInterFrameP95Ms),
     relayP95Ms: readNumber(metrics.relayP95Ms),
-    relayP99Ms: readNumber(metrics.relayP99Ms),
-    eventLoopUtilization: readNumber(metrics.eventLoopUtilization),
-    gcPauseP95Ms: readNumber(metrics.gcPauseP95Ms),
   };
 }
 

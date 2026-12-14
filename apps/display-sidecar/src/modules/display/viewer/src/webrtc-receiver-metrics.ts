@@ -168,12 +168,9 @@ type WebrtcMetricsReportInput = {
   frameAcknowledgement: FrameAcknowledgementStatus;
   frameAcknowledgementsSent: number;
   jitterBufferTargetMs: number;
-  freezeCount: number;
   reconnectCount: number;
-  mainThreadLongTaskCount: number;
   width?: number;
   height?: number;
-  consumerGeneration: number;
   negotiatedProfileLevelId?: string;
   collectedAt: number;
 };
@@ -189,12 +186,9 @@ export function buildWebrtcMetricsReport({
   frameAcknowledgement,
   frameAcknowledgementsSent,
   jitterBufferTargetMs,
-  freezeCount,
   reconnectCount,
-  mainThreadLongTaskCount,
   width,
   height,
-  consumerGeneration,
   negotiatedProfileLevelId,
   collectedAt,
 }: WebrtcMetricsReportInput): ViewerStreamMetricsV4 {
@@ -241,38 +235,19 @@ export function buildWebrtcMetricsReport({
     drawnFps: presentedFps,
     presentedFps,
     wireBitrateMbps,
-    sourceBitrateMbps: relayMetrics?.sourceBitrateMbps,
-    sourceFrameSizeP95Bytes: relayMetrics?.sourceFrameSizeP95Bytes,
-    keyFrameSizeBytes: relayMetrics?.keyFrameSizeBytes,
-    sourceInterFrameP95Ms: relayMetrics?.sourceInterFrameP95Ms,
     networkInterArrivalJitterP95Ms: networkJitterMs,
     ...gapMetrics,
     relayQueueDepthMs: relayMetrics?.queueDepthMs,
     relayP95Ms: relayMetrics?.relayP95Ms,
-    relayP99Ms: relayMetrics?.relayP99Ms,
-    rtpPacketizationP95Ms: relayMetrics?.rtpPacketizationP95Ms,
     rtpWriteP95Ms: relayMetrics?.rtpWriteP95Ms,
-    rtpSendErrors: relayMetrics?.rtpSendErrors,
-    eventLoopUtilization: relayMetrics?.eventLoopUtilization,
-    gcPauseP95Ms: relayMetrics?.gcPauseP95Ms,
     decoderQueueDepth: 0,
-    pendingRenderFrames: 0,
     webrtcJitterBufferDepthMs: jitterQueueDepthMs,
     jitterBufferTargetMs,
     relayDroppedFrames: relayMetrics?.droppedFrames ?? 0,
     decodeDroppedFrames: droppedFrames ?? 0,
     presentationDroppedFrames: 0,
-    freezeCount,
     reconnectCount,
     roundTripTimeMs: roundTripTimeMs ?? relayMetrics?.bridgeRoundTripTimeMs,
-    packetsLost: packetsLost ?? relayMetrics?.bridgePacketsLost,
-    nackCount: relayMetrics?.bridgeNackCount ?? nackCount,
-    pliCount: relayMetrics?.bridgePliCount ?? pliCount,
-    retransmittedPackets: relayMetrics?.retransmittedPackets,
-    retransmittedBytes: relayMetrics?.retransmittedBytes,
-    packetsDiscardedOnSend: relayMetrics?.packetsDiscardedOnSend,
-    rtpSendDelayMs: relayMetrics?.rtpSendDelayMs,
-    mainThreadLongTaskCount,
     width,
     height,
     renderer: "webrtc-video",
@@ -280,16 +255,11 @@ export function buildWebrtcMetricsReport({
     h264ProfileLevelId: relayMetrics?.h264ProfileLevelId,
     negotiatedH264ProfileLevelId: negotiatedProfileLevelId,
     sourceAttemptId: relayMetrics?.sourceAttemptId,
-    consumerGeneration,
     effectiveProfile: {
       ...effectiveProfile,
       actualEncoder: relayMetrics?.actualEncoder,
       width: relayMetrics?.width,
       height: relayMetrics?.height,
-      pixelRate:
-        relayMetrics?.width && relayMetrics.height
-          ? relayMetrics.width * relayMetrics.height * effectiveProfile.maxFps
-          : undefined,
       h264ProfileLevelId: relayMetrics?.h264ProfileLevelId,
       negotiatedH264ProfileLevelId: negotiatedProfileLevelId,
       sourceAttemptId: relayMetrics?.sourceAttemptId,

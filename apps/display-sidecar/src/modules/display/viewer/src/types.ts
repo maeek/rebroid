@@ -22,7 +22,6 @@ export type ViewerUi = {
   showCanvas: () => void;
   showVideo: () => void;
   preserveVideoFrame: (source: HTMLVideoElement) => boolean;
-  showStarting: (text?: string) => void;
 };
 
 export type PageLifecycle = {
@@ -71,27 +70,11 @@ export type ViewerRelayMetrics = {
   sourceVideoFrames?: number;
   droppedFrames: number;
   queueDepthMs: number;
-  sourceBitrateMbps?: number;
-  sourceFrameSizeP95Bytes?: number;
-  keyFrameSizeBytes?: number;
-  sourceInterFrameP95Ms?: number;
   relayP95Ms?: number;
-  relayP99Ms?: number;
-  eventLoopUtilization?: number;
-  gcPauseP95Ms?: number;
-  bridgeNackCount?: number;
-  bridgePliCount?: number;
-  bridgePacketsLost?: number;
   bridgeRoundTripTimeMs?: number;
   bridgeInputFps?: number;
   rtpSentFps?: number;
-  rtpPacketizationP95Ms?: number;
   rtpWriteP95Ms?: number;
-  rtpSendErrors?: number;
-  retransmittedPackets?: number;
-  retransmittedBytes?: number;
-  packetsDiscardedOnSend?: number;
-  rtpSendDelayMs?: number;
   actualEncoder?: string;
   width?: number;
   height?: number;

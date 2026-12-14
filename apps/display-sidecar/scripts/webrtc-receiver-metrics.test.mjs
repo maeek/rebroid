@@ -25,9 +25,7 @@ test("WebRTC bounds gaps between successful stats polls to the latest 240 sample
   for (let gap = 1; gap <= 240; gap += 1) gaps.add(gap);
 
   assert.deepEqual(gaps.takeSummary(), {
-    frameGapP50Ms: 120,
     frameGapP95Ms: 228,
-    frameGapP99Ms: 238,
     frameGapMaxMs: 240,
   });
   assert.equal(gaps.takeSummary().frameGapMaxMs, undefined);

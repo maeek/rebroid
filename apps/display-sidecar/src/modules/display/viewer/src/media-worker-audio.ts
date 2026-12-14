@@ -18,8 +18,7 @@ export function closeAudioDecoder(context: MediaWorkerContext): void {
 }
 
 export function resetAudioAdmission(context: MediaWorkerContext): void {
-  context.stats.audioDroppedFrames +=
-    context.connection.ingress?.audio.clear() ?? 0;
+  context.connection.ingress?.audio.clear();
   context.audio.epoch += 1;
   closeAudioDecoder(context);
   context.audio.discontinuityPending = true;
@@ -27,7 +26,6 @@ export function resetAudioAdmission(context: MediaWorkerContext): void {
 
 export function resetAudioTimeline(context: MediaWorkerContext): void {
   context.audio.playheadUs = null;
-  context.audio.queueDepthMs = 0;
   context.audio.port?.postMessage({ type: "reset" });
 }
 
@@ -144,7 +142,6 @@ export async function decodeAudio(
   const state = context.audio;
   if (state.playbackDisabled) return;
   if (state.decoder && state.decoder.decodeQueueSize >= 8) {
-    context.stats.audioDroppedFrames += state.decoder.decodeQueueSize + 1;
     closeAudioDecoder(context);
     state.discontinuityPending = true;
   }
@@ -156,7 +153,6 @@ export async function decodeAudio(
   )
     return;
   if (performance.now() >= expiresAt) {
-    context.stats.audioDroppedFrames += 1;
     state.discontinuityPending = true;
     return;
   }
@@ -177,7 +173,7 @@ export function receiveAudioFrame(
   connection: MediaIngress,
 ): void {
   const state = context.audio;
-  if (!state.requested || !state.port || state.playbackDisabled) return;
+  if (!state.port || state.playbackDisabled) return;
   if (!contiguous || frame.discontinuity || frame.config)
     resetAudioAdmission(context);
   if (frame.config) {
@@ -194,8 +190,7 @@ export function receiveAudioFrame(
   }
   if (!connection.audio.offer(frame, receivedAt)) {
     resetAudioAdmission(context);
-    if (!connection.audio.offer(frame, receivedAt))
-      context.stats.audioDroppedFrames += 1;
+    connection.audio.offer(frame, receivedAt);
   }
 }
 
@@ -208,9 +203,6 @@ export function listenToAudioWorklet(context: MediaWorkerContext): void {
         return;
       if (audioEvent.data.type === "playhead") {
         audio.playheadUs = audioEvent.data.timestampUs;
-        audio.queueDepthMs = audioEvent.data.queueDepthMs;
-      } else {
-        context.stats.audioWorkletDroppedFrames = audioEvent.data.droppedFrames;
       }
     },
   );

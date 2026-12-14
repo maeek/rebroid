@@ -73,7 +73,6 @@ function createVideoState() {
     codecName: null as string | null,
     cachedConfiguration: null as Uint8Array<ArrayBufferLike> | null,
     needsKeyFrame: true,
-    decodeStartedAt: new Map<number, number>(),
     decodeSequences: new Map<number, number>(),
     decoderPreference: "hardware" as "hardware" | "software",
     softwareDecoderFallbackUsed: false,
@@ -100,13 +99,11 @@ function createPresentationState() {
 function createAudioState() {
   return {
     port: null as MessagePort | null,
-    requested: false,
     playbackDisabled: false,
     epoch: 0,
     decoder: null as AudioDecoder | null,
     description: undefined as Uint8Array<ArrayBufferLike> | undefined,
     playheadUs: null as number | null,
-    queueDepthMs: 0,
     discontinuityPending: false,
   };
 }
@@ -119,12 +116,9 @@ function createStatsState() {
     relayMetrics: parseRelayMetrics({}),
     decodeDroppedFrames: 0,
     presentationDroppedFrames: 0,
-    audioDroppedFrames: 0,
-    audioWorkletDroppedFrames: 0,
     reconnectCount: 0,
     resyncCount: 0,
     videoResetCount: 0,
-    sourceRestartCount: 0,
     highestReceivedSequence: undefined as number | undefined,
     highestDecodedSequence: undefined as number | undefined,
     highestPresentedSequence: undefined as number | undefined,

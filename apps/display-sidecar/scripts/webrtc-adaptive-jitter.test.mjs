@@ -287,7 +287,7 @@ test("reset diagnostics correlate completion and discard stale source/generation
       ...next,
       consumerAttemptId: "consumer-a",
       negotiatedH264ProfileLevelId: "42c033",
-      bridgePliCount: 6,
+      bridgeRoundTripTimeMs: 6,
     },
     {
       type: "ready",
@@ -296,7 +296,7 @@ test("reset diagnostics correlate completion and discard stale source/generation
   );
   assert.equal(restarted.consumerAttemptId, "consumer-a");
   assert.equal(restarted.negotiatedH264ProfileLevelId, "42c033");
-  assert.equal(restarted.bridgePliCount, 6);
+  assert.equal(restarted.bridgeRoundTripTimeMs, 6);
   assert.equal(restarted.videoResetGeneration, undefined);
   assert.equal(applyVideoRecoveryStatus(restarted, completion), restarted);
 });
@@ -311,7 +311,7 @@ test("control relay updates require summary fields and preserve the active sourc
     sourceFps: 60,
     droppedFrames: 1,
     queueDepthMs: 2,
-    bridgePliCount: 6,
+    bridgeRoundTripTimeMs: 6,
     videoResetGeneration: 2,
     sourceVideoFrames: 100,
     relayP95Ms: 3,
@@ -332,7 +332,7 @@ test("control relay updates require summary fields and preserve the active sourc
   assert.equal(relay.relayP95Ms, undefined);
   assert.equal(relay.sourceAttemptId, "source-a");
   assert.equal(relay.videoResetGeneration, 2);
-  assert.equal(relay.bridgePliCount, 6);
+  assert.equal(relay.bridgeRoundTripTimeMs, 6);
 
   const restarted = applyVideoRecoveryStatus(relay, {
     type: "ready",
@@ -347,5 +347,5 @@ test("control relay updates require summary fields and preserve the active sourc
   });
   assert.equal(next.sourceAttemptId, "source-b");
   assert.equal(next.videoResetGeneration, undefined);
-  assert.equal(next.bridgePliCount, 6);
+  assert.equal(next.bridgeRoundTripTimeMs, 6);
 });
